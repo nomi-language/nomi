@@ -43,17 +43,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
-const program = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick - 100, 0))\nend`;
+const program = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) - 100, 0))\nend`;
 // The frame of the circle at x.
-const at = (x) => `Save\nMove{x: ${x}, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore`;
+const at = (x) => `Save\nMove{x: ${x}.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore`;
 // The animation's record: its first frame and its frame at the later tick.
 const frame = `first frame:\nStage{width: 400, height: 300}\n${at(-100)}\nlater frame:\nStage{width: 400, height: 300}\n${at(-70)}`;
 // A goal lesson's circle that moves speed units a tick from x -100.
 const slide = (speed) =>
-  `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * ${speed} - 100, 0))\nend`;
+  `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * ${speed} - 100, 0))\nend`;
 // A picture shown once, a still, and its record.
 const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> canvas.show()\nend`;
-const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 
 const PAGE = `<!doctype html>
 <html><head><meta charset="utf-8">
@@ -367,7 +367,7 @@ test("an animation's picture has one Play control and pauses while the reader ca
       const [yours, goal] = draw.pictures.map((p) => p.id);
       const name = (id) => (id === yours ? "yours" : id === goal ? "goal" : id);
       const since = (n) => displays().slice(n).map((m) => [name(m.id), m.call, ...m.args]);
-      said.draw = draw.pictures.map((p) => ({ name: name(p.id), goal: p.goal !== undefined, later: p.later !== undefined, solution: p.source.includes("tick * 2 ") }));
+      said.draw = draw.pictures.map((p) => ({ name: name(p.id), goal: p.goal !== undefined, later: p.later !== undefined, solution: p.source.includes("tick) * 2 ") }));
       await waitFor("the answer that it differs", () => /Not yet/.test(lesson.parentElement.textContent + lesson.textContent));
       said.differs = { ...control(1), displays: since(at) };
       // A click on the goal's canvas gives the keys to the reader's, and

@@ -85,15 +85,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -121,7 +121,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ### What the message says
@@ -129,27 +129,97 @@ Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 With the quotes, the program does not run, and the page shows this:
 
 ```console
-main.nomi:7:20: argument 1: expected Int, got String
+main.nomi:7:20: argument 1: expected Float, got String
 ```
 
-It means that on line 7, `circle` was given a String where it needs an
-Int.
+It means that on line 7, `circle` was given a String where it needs a
+Float.
 
-- `Int` is Nomi's word for a whole number. It is short for integer.
+- `Float` is Nomi's word for a number written with a decimal point, like
+  `2.5` or `60.0`. Floats measure: sizes, places, angles.
 - `String` is its word for text.
 
 ### Types
 
-The kind of a value is called its **type**. `60` is an Int and `"60"` is a
-String, though they look alike. The circle function was written to take an
-Int, and the computer checks that before it runs anything.
+The kind of a value is called its **type**. Float is a type of number and
+String is the type of text, so `60` and `"60"` are different to Nomi,
+though they look alike. The circle function was written to take a Float,
+and the computer checks that before it runs anything.
 
 To find out which type a function needs, hold the pointer over its name.
-Over `circle` the box shows `radius: Int`, and over `text` it shows
+Over `circle` the box shows `radius: Float`, and over `text` it shows
 `words: String`.
 
-You have now used four types: Int for numbers, String for text, a color
+You have now used four types: Float for numbers, String for text, a color
 such as `.Red`, and the pictures themselves.
+
+## Two types of number
+
+The message said Float, and a Float is written with a decimal point. The
+`60` in `picture.circle(60)` has none. This section is about why that
+works.
+
+Nomi has two types of number that this book uses:
+
+- A `Float` is written with a decimal point: `2.5`, `60.0`. Floats
+  measure: sizes, places, angles.
+- An `Int` is a whole number, written with no decimal point: `3`, `60`.
+  Ints count: how many, which one.
+
+`60.0` and `60` are different types, as `60` and `"60"` are. A picture's
+sizes are Floats, so the full way to write the circle is
+`picture.circle(60.0)`.
+
+Writing `.0` after every size would be tiresome, so Nomi gives you a
+shorthand. A whole number written straight into a function that needs a
+Float is read as a Float: Nomi reads `picture.circle(60)` as
+`picture.circle(60.0)`. Every number you have written in this book so far
+has used the shorthand.
+
+The program below draws one circle each way. Press **Run**.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.circle(60)
+        |> picture.move(-80, 0),
+
+        picture.circle(60.0)
+        |> picture.move(80, 0),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -80.0, y: 0.0}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: 0.0}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+The two circles are the same size. Now make these changes, and press
+**Run** after each.
+
+1. Change `60.0` to `60.5`. The right circle is a little bigger. No whole
+   number says that size, so this one needs the decimal point.
+2. Change `-80` to `-80.0`. Nothing moves: a place is a Float too, and
+   `-80` was the shorthand.
+
+As you'll see in the
+[next chapter](/book/names/#a-name-keeps-its-type), Nomi decides a
+number's type at the place it is written.
 
 ## Predict it
 
@@ -212,15 +282,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Open", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -256,15 +326,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -302,15 +372,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -347,15 +417,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
@@ -369,8 +439,10 @@ Restore
   a value, as a number is.
 - `picture.text("Hello")` makes a picture of the words, which you can
   color, scale and move like any other picture.
-- Every value has a **type**, its kind. `60` is an Int, and `"60"` is a
-  String.
+- Every value has a **type**, its kind. `60.0` is a Float, `60` is an Int
+  and `"60"` is a String.
+- A whole number written straight into a function that needs a Float is
+  read as a Float, so `picture.circle(60)` means `picture.circle(60.0)`.
 - A function takes only the type it was written for. Given another, the
   program does not run, and the message says which type was expected and
   which it got.

@@ -72,7 +72,7 @@ func TestDrawing_EachFrameGoesWithItsTicksOutput(t *testing.T) {
 			n := 0
 			d.ps.out.WriteString(wantAt(n))
 			frame := func() stdcanvas.Frame {
-				return stdcanvas.Frame{Stage: stdcanvas.Stage{Width: 400, Height: 300}, Steps: []stdcanvas.Step{{Op: stdcanvas.OpMove, X: int64(n)}}}
+				return stdcanvas.Frame{Stage: stdcanvas.Stage{Width: 400, Height: 300}, Steps: []stdcanvas.Step{{Op: stdcanvas.OpMove, X: float64(n)}}}
 			}
 			d.ps.Present(frame())
 			for {

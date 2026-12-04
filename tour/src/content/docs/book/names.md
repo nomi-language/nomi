@@ -38,10 +38,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -20}
-Rectangle{width: 40, height: 70, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -20.0}
+Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 -->
 
@@ -62,7 +62,8 @@ A number can have a name too, and a name can be used more than once. In
 the program below, `width` is used twice: for the wall, and for a flat
 roof that is a little wider than the wall.
 
-Change `170` to `250` and press **Run**. Watch both the wall and the roof.
+Change `170.0` to `250.0` and press **Run**. Watch both the wall and the
+roof.
 
 ```nomi-run frame
 import
@@ -71,7 +72,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -90,15 +91,47 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 65}
-Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 65.0}
+Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
 Both grew, and the roof is still a little wider than the wall. You changed
 one number, and every place that uses `width` followed.
+
+### A name keeps its type
+
+Why `170.0`, when the wall's height is written `110`?
+[Chapter 4](/book/words/#two-types-of-number) named two types of number: a Float, written with a decimal point, and an Int, a
+whole number. They are the two this book uses. Nomi has others.
+
+A picture's sizes are Floats, so the full way to write the wall is
+`picture.rectangle(170.0, 110.0)`. The `110` is shorthand: a
+number written straight into a function that needs a Float is read as a
+Float, so `110` means `110.0`. The same goes for a number beside a Float:
+in `width + 40`, the `40` is read as `40.0`.
+
+A name gets no shorthand. Nomi decides a number's type at the place it is
+written, and nothing on the line `width = 170` needs a Float. So Nomi
+reads it as it is written, a whole number, and `width` is an Int, even
+though the next lines use it as a size. Then this rule applies, one of the firmest in Nomi:
+
+**Once a value has a type, it keeps that type.** Nomi never turns an Int
+into a Float for you, or a Float into an Int.
+
+See it happen. In the program above, take the `.0` away so the line reads
+`width = 170`, and press **Run**. The program does not run, and the page
+says:
+
+```console
+main.nomi:10:27: argument 1: expected Float, got Int
+```
+
+`width` is an Int, and `picture.rectangle` needs a Float. Put the `.0`
+back. [Chapter 8](/book/time-is-a-number/#a-number-that-counts) shows how to ask for
+a Float from an Int, and says what this strictness is good for.
 
 ### Arithmetic
 
@@ -108,8 +141,8 @@ rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 - `+` adds.
 - `-` takes away.
 - `*` multiplies. `width * 2` is twice the width.
-- `/` divides, and drops anything left over. `width / 2` is half the
-  width, and `7 / 2` is 3.
+- `/` divides. `width / 2` is half the width. Between two Ints it drops
+  anything left over: `7 / 2` is 3, and `7.0 / 2` is 3.5.
 
 ## Looking at a value
 
@@ -118,19 +151,20 @@ program worked with. The word `dbg` does: put it in front of a value, and
 the page prints that value under the picture. The program below is the
 house with the flat roof. Follow these steps.
 
-1. Under the line `width = 170`, add a line: `dbg width`. Press **Run**
-   and read **Output**, under the picture. It says `width = 170`, and the
+1. Under the line `width = 170.0`, add a line: `dbg width`. Press **Run**
+   and read **Output**, under the picture. It says `width = 170.0`, and the
    line of the program the `dbg` is on.
 2. Under that, add `dbg width + 40`. Press **Run**. The second line of
-   output is 210: the roof's width, worked out.
+   output is 210.0: the roof's width, worked out.
 3. Add `dbg width / 2` and `dbg 7 / 2`, and check them against what the
    list of signs above says.
 4. `dbg` can go in a pipeline as well. Under the wall's
    `picture.rectangle(width, 110)`, add a line: `|> dbg`. Press **Run**.
-   The output is the picture so far: `Rectangle{width: 170, height: 110}`.
+   The output is the picture so far:
+   `Rectangle{width: 170.0, height: 110.0}`.
 5. Move that line down one, under the wall's `picture.fill(.Orange)`,
    and press **Run**. Now it is
-   `Fill{picture: Rectangle{width: 170, height: 110}, color: Orange}`:
+   `Fill{picture: Rectangle{width: 170.0, height: 110.0}, color: Orange}`:
    the fill, with the rectangle inside it.
 
 ```nomi-run frame
@@ -140,7 +174,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -159,10 +193,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 65}
-Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 65.0}
+Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
@@ -222,10 +256,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -20}
-Rectangle{width: 40, height: 70, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -20.0}
+Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 -->
 
@@ -241,7 +275,7 @@ import
 end
 
 fn main()
-    size = 50
+    size = 50.0
 
     picture.circle(size * 2)
     |> canvas.show()
@@ -250,7 +284,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 The circle reaches 100 from its center. The computer works out `size * 2`
@@ -272,7 +306,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -291,10 +325,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 65}
-Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 65.0}
+Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
@@ -309,7 +343,7 @@ import
 end
 
 fn main()
-    width = 250
+    width = 250.0
 
     wall =
         picture.rectangle(width, 110)
@@ -328,10 +362,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 250, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 250.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 65}
-Rectangle{width: 290, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 65.0}
+Rectangle{width: 290.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
@@ -368,10 +402,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: -50, y: 10}
-Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -50.0, y: 10.0}
+Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
@@ -410,14 +444,14 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Save
-Move{x: -50, y: 10}
-Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -50.0, y: 10.0}
+Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 50, y: 10}
-Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 50.0, y: 10.0}
+Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
@@ -427,6 +461,9 @@ Restore
   and after it the name stands for the value.
 - A name can be used more than once. Change the value in one place and
   every use follows.
+- A number with a name has the type it is written as: `170.0` is a Float
+  and `170` is an Int. Once a value has a type it keeps it, and Nomi
+  never turns an Int into a Float for you.
 - The computer does arithmetic with `+`, `-`, `*` and `/`, and works it
   out before it uses the result.
 - A name that is never used stops the program, since it is nearly always

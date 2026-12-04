@@ -338,19 +338,10 @@ func stdlibFirstKeys(m map[string]*FileAnalysis) []string {
 }
 
 // addImplTypeArgs adds each of files' interface type-argument templates to
-// idx, in order: a later file's template for one (type, interface) pair
-// replaces an earlier one's, and every file's template sets are appended.
+// idx, in order: every file's template sets are appended.
 func addImplTypeArgs(idx *ProjectImplIndex, files []*FileAnalysis) {
 	for _, fa := range files {
 		noteStdlibWork(fa.Origin)
-		for typeName, byIface := range fa.ImplTypeArgs {
-			if idx.ImplTypeArgs[typeName] == nil {
-				idx.ImplTypeArgs[typeName] = make(map[string]*ImplTypeArgs)
-			}
-			for ifaceName, ita := range byIface {
-				idx.ImplTypeArgs[typeName][ifaceName] = ita
-			}
-		}
 		for typeName, byIface := range fa.ImplTypeArgSets {
 			if idx.ImplTypeArgSets[typeName] == nil {
 				idx.ImplTypeArgSets[typeName] = make(map[string][]*ImplTypeArgs)
@@ -467,7 +458,6 @@ func (s *programShare) fold(own *implTables, owned map[*FileAnalysis]bool) *Proj
 		ImplManifest:                maps.Clone(x.ImplManifest),
 		IfaceMethodImpls:            maps.Clone(x.IfaceMethodImpls),
 		ImplFiles:                   maps.Clone(x.ImplFiles),
-		ImplTypeArgs:                maps.Clone(x.ImplTypeArgs),
 		ImplTypeArgSets:             maps.Clone(x.ImplTypeArgSets),
 		ImplBlocks:                  maps.Clone(x.ImplBlocks),
 		ImplFuncTypes:               maps.Clone(x.ImplFuncTypes),
@@ -555,7 +545,6 @@ func (s *programShare) layOver(idx *ProjectImplIndex) {
 	maps.Copy(idx.ImplBlockInterfaceKey, u.ImplBlockInterfaceKey)
 	maps.Copy(idx.ImplBlockReceiverExtern, u.ImplBlockReceiverExtern)
 	maps.Copy(idx.ImplBlockInterfaceKeyExtern, u.ImplBlockInterfaceKeyExtern)
-	unionInner(idx.ImplTypeArgs, base.ImplTypeArgs, u.ImplTypeArgs)
 	appendInner(idx.ImplTypeArgSets, base.ImplTypeArgSets, u.ImplTypeArgSets)
 	appendInner(idx.ImplBlocks, base.ImplBlocks, u.ImplBlocks)
 	// A stdlib method is folded first and is typed (StdBase.fits), so a

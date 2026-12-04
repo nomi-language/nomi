@@ -22,21 +22,19 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 			for _, f := range fields[op] {
 				n += 7
 				switch v := f.of(&s).(type) {
-				case *int64:
-					*v = n
 				case *float64:
 					*v = float64(n) / 8
 				case *Paint:
 					*v = Paint{Red: n, Green: n + 1, Blue: n + 2}
-				case **Stroke:
+				case **Outline:
 					if edged {
-						*v = &Stroke{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: -n}
+						*v = &Outline{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: float64(-n) / 4}
 					}
 				case *string:
 					*v = `a "rocket" 🚀\n`
 				case *[]Point:
 					if edged {
-						*v = []Point{{X: n, Y: -n}, {X: 0, Y: 1}, {X: -2, Y: n}}
+						*v = []Point{{X: float64(n) / 2, Y: float64(-n)}, {X: 0, Y: 1}, {X: -2, Y: float64(n)}}
 					}
 				default:
 					t.Fatalf("%s's field %s is kept as %T, which Text and ParseFrame do not know", op, f.name, v)
@@ -68,15 +66,16 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 // and so is a text whose first line is not a stage.
 func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 	for line, want := range map[string]string{
-		"Square{size: 3}":                         `"Square" is no step`,
-		"Move{x: 1}":                              `want ", " at column 10`,
-		"Turn{degrees: ninety}":                   "want a number at column 15",
-		"Scale{factor: 2}":                        "want a Float at column 15",
-		"Save{}":                                  "more after the step at column 5",
-		"Text{words: rocket, fill: Paint{red":     "want a quoted string at column 13",
-		"Circle{radius: 1, fill: Paint{red: 1}":   `want ", green: " at column 37`,
-		"Polygon{points: [(1, 2) (3, 4)], fill: ": `want ", " at column 24`,
-		"Polygon{points: (1, 2), fill: ":          `want "[" at column 17`,
+		"Square{size: 3}":                                 `"Square" is no step`,
+		"Move{x: 1.0}":                                    `want ", " at column 12`,
+		"Turn{degrees: ninety}":                           "want a Float at column 15",
+		"Scale{factor: 2}":                                "want a Float at column 15",
+		"Circle{radius: 30, fill: ":                       "want a Float at column 16",
+		"Save{}":                                          "more after the step at column 5",
+		"Text{words: rocket, fill: Paint{red":             "want a quoted string at column 13",
+		"Circle{radius: 1.0, fill: Paint{red: 1}":         `want ", green: " at column 39`,
+		"Polygon{points: [(1.0, 2.0) (3.0, 4.0)], fill: ": `want ", " at column 28`,
+		"Polygon{points: (1.0, 2.0), fill: ":              `want "[" at column 17`,
 	} {
 		_, err := ParseFrame("Stage{width: 4, height: 3}\n" + line + "\n")
 		if err == nil {
@@ -98,16 +97,17 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 	}
 }
 
-// A polygon's points cross as their count and then each x and y, and a
-// count past the numbers that follow it is refused.
+// A polygon's points cross as their count and then each x and y, each a
+// Float's bits, and a count past the numbers that follow it is refused.
 func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 	ints := func(ns ...int64) *rt.List[rt.Int] { return rt.ListFromGo(ns, rt.SmallInt) }
-	steps, err := readSteps(ints(11, 3, 1, 2, -3, 4, 5, -6, 9, 8, 7, 1, 1, 2, 3, 4, 2, 1), nil)
+	bits := func(f float64) int64 { return int64(math.Float64bits(f)) }
+	steps, err := readSteps(ints(11, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 9, 8, 7, 1, 1, 2, 3, bits(4), 2, 1), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []Step{
-		{Op: OpPolygon, Points: []Point{{1, 2}, {-3, 4}, {5, -6}}, Fill: Paint{9, 8, 7}, Outline: &Stroke{Color: Paint{1, 2, 3}, Thickness: 4}},
+		{Op: OpPolygon, Points: []Point{{1, 2.5}, {-3, 4}, {5, -6}}, Fill: Paint{9, 8, 7}, Outline: &Outline{Color: Paint{1, 2, 3}, Thickness: 4}},
 		{Op: OpRestore},
 		{Op: OpSave},
 	}
@@ -119,21 +119,30 @@ func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 	}
 }
 
-// A Scale's factor and an Opacity's amount cross as their IEEE 754 bits, as
-// std::canvas's `Float.to_bits` writes them, and arrive as the same Float.
+// A Float field crosses as its IEEE 754 bits, as std::canvas's
+// `Float.to_bits` writes them, and arrives as the same Float, a negative
+// or fractional one too, and its text is the Float as Nomi writes it.
 func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 	bits := func(f float64) rt.Int { return rt.SmallInt(int64(math.Float64bits(f))) }
+	op := func(o Op) rt.Int { return rt.SmallInt(int64(o)) }
 	third, tenth := 1.0/3, 0.1
-	codes := rt.ListFromGo([]rt.Int{rt.SmallInt(int64(OpScale)), bits(third), rt.SmallInt(int64(OpOpacity)), bits(tenth)}, func(n rt.Int) rt.Int { return n })
+	codes := rt.ListFromGo([]rt.Int{
+		op(OpScale), bits(third),
+		op(OpOpacity), bits(tenth),
+		op(OpMove), bits(0.5), bits(-20),
+		op(OpTurn), bits(22.5),
+	}, func(n rt.Int) rt.Int { return n })
 	steps, err := readSteps(codes, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Step{{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}}
+	want := []Step{{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5}}
 	if !reflect.DeepEqual(steps, want) {
 		t.Errorf("read %+v, want %+v", steps, want)
 	}
-	if got := steps[0].Text(); got != "Scale{factor: 0.3333333333333333}" {
-		t.Errorf("the scale reads as %q", got)
+	for i, text := range []string{"Scale{factor: 0.3333333333333333}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}"} {
+		if got := steps[i].Text(); got != text {
+			t.Errorf("step %d reads as %q, want %q", i, got, text)
+		}
 	}
 }

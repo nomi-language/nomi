@@ -2225,12 +2225,12 @@
 19-locales/money_test.nomi:literal Currency"BHD" at 18:55 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 133:62 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 135:19 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 207:11 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 223:11 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 44:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 167:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 193:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 214:54 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 183:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 209:11 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 22:58 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 230:54 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 70:11 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 80:43 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 83:47 failure	ran
@@ -2239,7 +2239,7 @@
 19-locales/money_test.nomi:literal Currency"JPY" at 128:57 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 130:19 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 16:56 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 188:52 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 204:52 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 39:53 failure	ran
 19-locales/money_test.nomi:literal Currency"PLN" at 36:39 failure	ran
 19-locales/money_test.nomi:literal Currency"PLN" at 81:39 failure	ran
@@ -2252,15 +2252,15 @@
 19-locales/money_test.nomi:literal Locale"de" at 10:30 failure	ran
 19-locales/money_test.nomi:literal Locale"de" at 56:65 failure	ran
 19-locales/money_test.nomi:literal Locale"de-CH" at 14:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 170:42 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 172:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 175:38 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 179:36 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 185:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 186:42 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 188:40 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 18:71 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 201:43 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 209:38 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 191:38 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 195:36 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 201:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 204:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 217:43 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 225:38 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 22:74 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 23:70 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 24:35 failure	ran
@@ -2276,11 +2276,11 @@
 19-locales/money_test.nomi:literal Locale"ja" at 13:30 failure	ran
 19-locales/money_test.nomi:literal Locale"ja" at 16:72 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 11:30 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 168:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 182:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 195:36 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 184:40 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 198:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 204:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 211:36 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 214:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 220:40 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 37:30 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 52:31 failure	ran
 19-locales/money_test.nomi:literal Money"-10.05 EUR" at 151:30 failure	ran
@@ -2293,11 +2293,18 @@
 19-locales/money_test.nomi:literal Money"0.25 EUR" at 145:30 failure	ran
 19-locales/money_test.nomi:literal Money"12.50 EUR" at 155:32 failure	ran
 19-locales/money_test.nomi:literal Money"19.99 EUR" at 141:30 failure	ran
-19-locales/money_test.nomi:literal Money"19.99 EUR" at 163:32 failure	ran
+19-locales/money_test.nomi:literal Money"19.99 EUR" at 163:13 failure	ran
+19-locales/money_test.nomi:literal Money"19.99 EUR" at 179:32 failure	ran
+19-locales/money_test.nomi:literal Money"2.9985 EUR" at 164:27 failure	ran
+19-locales/money_test.nomi:literal Money"3.00 EUR" at 166:40 failure	ran
 19-locales/money_test.nomi:literal Money"3.30 USD" at 159:57 failure	ran
+19-locales/money_test.nomi:literal Money"4.5977 EUR" at 165:29 failure	ran
 19-locales/money_test.nomi:literal Money"4.60 EUR" at 141:58 failure	ran
 19-locales/money_test.nomi:literal Money"40.00 USD" at 159:30 failure	ran
+19-locales/money_test.nomi:literal Money"59.97 EUR" at 172:29 failure	ran
 19-locales/money_test.nomi:literal Money"80 JPY" at 148:56 failure	ran
+19-locales/money_test.nomi:literal Money"9.995 EUR" at 171:28 failure	ran
+19-locales/money_test.nomi:literal Money"9.995 EUR" at 175:27 failure	ran
 19-locales/money_test.nomi:literal Money"999 JPY" at 148:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 109:61 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 26:29 failure	ran
@@ -4707,6 +4714,7 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.sum	ran
+std/money.nomi:Multiply.multiply for Money	ran
 std/money.nomi:Multiply.multiply for Money	ran
 std/money.nomi:money.Money.hash	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

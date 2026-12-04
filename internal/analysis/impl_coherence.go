@@ -38,12 +38,10 @@ type ProjectImplIndex struct {
 	// IfaceMethodImplFiles. Read by the LSP to locate an impl's file.
 	ImplFiles map[*ast.FuncDef]string
 
-	// ImplTypeArgs aggregates per-FA ImplTypeArgs (general interface
-	// type-argument templates) into a project-level view, keyed
-	// [implTypeName][interfaceName]. Read by unify.go::lookupImplTypeArgs as the
-	// fallback after the file-local ImplTypeArgs map; the union follows a
-	// last-write-wins-on-collision semantic.
-	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
+	// ImplTypeArgSets appends every file's ImplTypeArgSets (interface
+	// type-argument templates), keyed [implTypeName][interfaceName]. Read
+	// by unify.go's lookupImplTypeArgs and lookupImplTypeArgSets after the
+	// file's own table.
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
 	// ImplBlocks is every file's FileAnalysis.ImplBlocks, by receiver and
 	// then interface base name.
@@ -243,24 +241,12 @@ func (idx *ProjectImplIndex) ReceiverOf(fn *ast.FuncDef) string {
 // triple. The same hazard does not exist for Impls / ImplManifest
 // (booleans, idempotent on write) or ImplFiles (FuncDef→string,
 // duplicate writes carry the same value).
-//
-// ImplTypeArgs union semantic: last-write-wins on key collision. Unlike
-// the bool sets (Impls / ImplManifest, idempotent) and the slice
-// append (IfaceMethodImpls, dedup'd by pointer triple), ImplTypeArgs
-// holds a single template per (type, iface) — two FAs claiming the same
-// pair with different templates would be a real coherence violation, but
-// catching that is the orphan rule's concern, not this aggregation's.
-// Iteration over filesByKey is deterministic in practice because callers
-// (BuildProjectWithCache, AttachStdlibProjectImpls) pass closed module
-// sets, and the same FA pointer carries the same ImplTypeArgs across
-// every key it appears under.
 func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables, owned map[*FileAnalysis]bool) *ProjectImplIndex {
 	idx := &ProjectImplIndex{
 		Impls:                 make(map[string]map[string]bool),
 		ImplManifest:          make(map[string]map[string][]Recording),
 		IfaceMethodImpls:      make(map[string]map[string][]*ast.FuncDef),
 		ImplFiles:             make(map[*ast.FuncDef]string),
-		ImplTypeArgs:          make(map[string]map[string]*ImplTypeArgs),
 		ImplTypeArgSets:       make(map[string]map[string][]*ImplTypeArgs),
 		ImplBlocks:            make(map[string]map[string][]*ImplTypeArgs),
 		ImplFuncTypes:         make(map[*ast.FuncDef]Type),
@@ -430,14 +416,6 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 		for ext, recv := range fa.ImplBlockReceiverExtern {
 			if ext != nil && recv != "" {
 				idx.ImplBlockReceiverExtern[ext] = recv
-			}
-		}
-		for typeName, byIface := range fa.ImplTypeArgs {
-			if idx.ImplTypeArgs[typeName] == nil {
-				idx.ImplTypeArgs[typeName] = make(map[string]*ImplTypeArgs)
-			}
-			for ifaceName, ita := range byIface {
-				idx.ImplTypeArgs[typeName][ifaceName] = ita
 			}
 		}
 		for typeName, byIface := range fa.ImplTypeArgSets {

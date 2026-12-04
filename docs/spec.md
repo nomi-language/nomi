@@ -477,6 +477,14 @@ when the program is compiled: `n / 4` divides by a `NonZeroDecimal`, and
 fixes its parameter, so `Comparable.max(n, 2)` and `Comparable.max(2, n)`
 are both `Decimal`.
 
+Beside an operand that is not a number, a literal keeps its own type when
+an impl of the operator takes it, and otherwise takes the one number type
+it can be that an impl takes, on either side. `Money` multiplies by an
+`Int` or a `Decimal`, so in `price * 2` the literal is an `Int`, and in
+`price * 0.5` a `Decimal`. When no impl, or more than
+one type, fits, the literal keeps its own type and the operator reports
+the mismatch.
+
 The expected type reaches every literal of arithmetic written with
 literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
 of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
@@ -6103,6 +6111,10 @@ end
   Set<T>> for Set<T>` makes `Set[1, 2] + Set[2, 3]` a `Set<Int>`. A right operand
   no impl takes is an error: `Set[1] + 2` is `binary + right operand mismatch: Add
   expects Set<Int>, got Int`.
+- An operator's impl is its left operand's, and the operands are never
+  swapped: a `Duration` multiplies by an `Int` on its right, so `pause * 2`
+  is a `Duration` and `2 * pause` is an error, whose help names the order
+  that is defined.
 - An operand type with no impl is an error at the operator that names the
   interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
   operator `&&&`)``, and for a `type Score Int` with no `Divide`, ``no impl

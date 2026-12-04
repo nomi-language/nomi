@@ -16,14 +16,16 @@
 //# amount or the currency is a value the program computes.
 //#
 //# The amount keeps every digit it has: adding, subtracting and multiplying
-//# by a count are exact, and only `Money.round` and `Money.multiply_by`, a
-//# product with a Decimal rate, round, to the currency's minor digits.
+//# are exact, and only `Money.round` and `Money.multiply_by`, a product
+//# with a Decimal rate, round, to the currency's minor digits.
 //# `Money.split` and `Money.allocate` divide an amount into parts that sum
 //# to it exactly, a bill shared three ways or 70 to 30. Two amounts in
 //# different currencies do not add, so Money has no `+` or `-`:
 //# `Money.add`, `Money.subtract`, `Money.sum`, `Money.min` and `Money.max`
-//# return `Err(CurrencyMismatch)` for them. `*` by an Int count always has
-//# an answer, so it is an operator: `price * 3`. Std has no exchange rates;
+//# return `Err(CurrencyMismatch)` for them. `*` by an Int count or a
+//# Decimal rate always has an answer, so it is an operator, with the
+//# amount first: `price * 3`, `price * 15%`, which is `Money"2.9985 EUR"` for a
+//# price of 19.99 until `Money.round` rounds it. Std has no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
 //# `Money.parse_in` reads one back, strictly by default.
@@ -234,12 +236,10 @@ impl Money
     /// digits with `mode` (half to even unless it says otherwise), as
     /// `Money.round` rounds: a tax, a discount or a share of a bill.
     ///
-    /// `*` takes only an Int. A whole count times an amount is exact, so
-    /// three of a book's price needs no rounding. A Decimal factor makes
-    /// more digits than the currency has, and the rounding that removes
-    /// them should be in the code where a reader sees it. There is no Float
-    /// form: a Float is binary, so `0.1` is not one tenth. Convert a Float
-    /// rate first, with `Float.to_decimal(rate, 4, RoundingMode.HalfEven)`.
+    /// `price * factor` is the same product with every digit kept, for a
+    /// sum that is rounded once at its end. There is no Float form: a
+    /// Float is binary, so `0.1` is not one tenth. Convert a Float rate
+    /// first, with `Float.to_decimal(rate, 4, RoundingMode.HalfEven)`.
     /// To refuse a product with more digits than the currency, round it
     /// with `Decimal.round_exact`.
     //! import std::float.Float
@@ -502,6 +502,20 @@ impl Multiply<Int, Money> for Money
     //
     fn multiply(money: Money, rhs: Int) -> Money
         Money{amount: money.amount * Int.to_decimal(rhs), currency: money.currency}
+    end
+end
+
+impl Multiply<Decimal, Money> for Money
+    /// The amount times a Decimal rate, exact: every digit of the product
+    /// is kept, so 15% of 19.99 is 2.9985. Round it with `Money.round`
+    /// when it is ready to charge, or use `Money.multiply_by`, which
+    /// multiplies and rounds.
+    //! assert Money"19.99 EUR" * 15% == Money"2.9985 EUR"
+    //! assert Money.round(Money"19.99 EUR" * 15%) == Money"3.00 EUR"
+    //! assert Money"19.99 EUR" * 0.5 == Money"9.995 EUR"
+    //
+    fn multiply(money: Money, rhs: Decimal) -> Money
+        Money{amount: money.amount * rhs, currency: money.currency}
     end
 end
 

@@ -44,11 +44,12 @@ func TestStdlibIterTypeArgsSolve(t *testing.T) {
 		"String":      "String",
 	}
 	for typeName, wantArg := range want {
-		info := pi.ImplTypeArgs[typeName]["Iter"]
-		if info == nil {
+		set := pi.ImplTypeArgSets[typeName]["Iter"]
+		if len(set) == 0 {
 			t.Errorf("%s: no (Iter) ImplTypeArgs entry", typeName)
 			continue
 		}
+		info := set[0]
 		if len(info.Args) != 1 {
 			t.Errorf("%s: expected 1 Iter type arg, got %d", typeName, len(info.Args))
 			continue

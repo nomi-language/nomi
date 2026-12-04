@@ -7967,17 +7967,17 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 					"%s bound on %s must specify right-hand and output types", opIface.Interface, lt))
 				return left, true
 			}
-			return c.checkOperatorRhs(n, opIface, right, bound.TypeArgs[0], bound.TypeArgs[1])
+			return c.checkOperatorRhs(n, opIface, left, right, bound.TypeArgs[0], bound.TypeArgs[1])
 		}
 		c.addError(n.Line, n.Col, fmt.Sprintf(
 			"type parameter %s cannot use `%s` without %s %s bound", lt, n.Op, ArticleFor(opIface.Interface), opIface.Interface))
 		return left, true
 	case *InterfaceType:
 		if lt.Name == opIface.Interface && len(lt.TypeArgs) == 2 {
-			return c.checkOperatorRhs(n, opIface, right, lt.TypeArgs[0], lt.TypeArgs[1])
+			return c.checkOperatorRhs(n, opIface, left, right, lt.TypeArgs[0], lt.TypeArgs[1])
 		}
 		if rhs, out, ok := c.defaultSelfOperator(lt, opIface.Interface); ok {
-			return c.checkOperatorRhs(n, opIface, right, rhs, out)
+			return c.checkOperatorRhs(n, opIface, left, right, rhs, out)
 		}
 		return nil, false
 	}
@@ -8003,17 +8003,17 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 		if rhsExpected != nil {
 			// One impl for this receiver, so the right operand is what is
 			// wrong: name the type that impl takes.
-			return c.checkOperatorRhs(n, opIface, right, rhsExpected, result)
+			return c.checkOperatorRhs(n, opIface, left, right, rhsExpected, result)
 		}
-		c.addError(n.Line, n.Col, c.typef(
-			"no matching %s impl for %s %s %s", opIface.Interface, left, n.Op, right))
+		c.report(TypeError{Line: n.Line, Col: n.Col, Message: c.typef(
+			"no matching %s impl for %s %s %s", opIface.Interface, left, n.Op, right)}.WithHint(c.swappedOperandHint(n, left, right)))
 		return left, true
 	}
 	c.fa.RecordManifest(name, opIface.Interface,
 		Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
 	c.recordArithmeticImpl(n, opIface, leftResolved, chosen)
 	c.recordImplReceiverBoundConformances(leftResolved, opIface.Interface, Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
-	return c.checkOperatorRhs(n, opIface, right, rhsExpected, result)
+	return c.checkOperatorRhs(n, opIface, left, right, rhsExpected, result)
 }
 
 // selectOperatorImpl selects the operator impl for `left op right` and
@@ -8096,7 +8096,7 @@ func (c *checker) reportAmbiguousOperator(line, col int, opIface operatorInterfa
 	c.addError(line, col, ambiguousImplMessage(implFunctionLabel(opIface.Interface, opIface.Method), resolveTypeVar(left), fits, !sameRhs))
 }
 
-func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, right, rhsExpected, result Type) (Type, bool) {
+func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, left, right, rhsExpected, result Type) (Type, bool) {
 	if subtypeOperandFits(rhsExpected, right) {
 		// `x / d` where the impl takes a NonZeroInt (operand_subtype.go).
 		c.checkSubtypeOperand(n.Right, n.Op, rhsExpected)
@@ -8105,10 +8105,38 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 	c.settleTodo(n.Right, rhsExpected)
 	if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
 		at := operandPos(n.Right, n.Line, n.Col)
-		c.addError(at.Line, at.Col, c.typef(
-			"binary %s right operand mismatch: %s expects %s, got %s", n.Op, opIface.Interface, rhsExpected, right))
+		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef(
+			"binary %s right operand mismatch: %s expects %s, got %s", n.Op, opIface.Interface, rhsExpected, right)}.WithHint(c.swappedOperandHint(n, left, right)))
 	}
 	return result, true
+}
+
+// swappedOperandHint is the help for `left op right` that no impl takes
+// when op is `+` or `*` and right's type has an impl taking left's:
+// `2 * pause` with a Duration, which multiplies by an Int on its right.
+// An operator's impl is its left operand's, and Nomi swaps nothing, so the
+// help says which order is defined. A number literal on the left counts
+// as each type it can take there, so `0.5 * price` is told of `Money *
+// Decimal`. "" otherwise.
+func (c *checker) swappedOperandHint(n *ast.Binary, left, right Type) string {
+	op := n.Op
+	opIface, isOp := operatorInterfaceForOp(op)
+	if !isOp || (op != "+" && op != "*") || left == nil || right == nil {
+		return ""
+	}
+	left, right = resolveTypeVar(left), resolveTypeVar(right)
+	if concreteTypeName(right) == "" {
+		return ""
+	}
+	for _, cand := range c.implCandidates(right, opIface.Interface, OriginUnresolved) {
+		if len(cand.args) != 2 {
+			continue
+		}
+		if TypesEqual(cand.args[0], left) || (holdsNumberLiteral(n.Left) && literalInType(cand.args[0]) && literalsTake(n.Left, cand.args[0])) {
+			return c.typef("`%s` is defined with the %s on the left, `%s %s %s`: swap the operands", op, right, right, op, cand.args[0])
+		}
+	}
+	return ""
 }
 
 // floatLiteralHint is the help for an operand beside a Float or a Decimal
@@ -8223,6 +8251,8 @@ func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, b
 		e := TypeError{Line: n.Line, Col: n.Col, Message: c.typef(
 			"`%s` needs two values of one type, and these are %s and %s", n.Op, left, right)}
 		if hint := floatLiteralHint(n, left, right); hint != "" {
+			e = e.WithHint(hint)
+		} else if hint := c.swappedOperandHint(n, left, right); hint != "" {
 			e = e.WithHint(hint)
 		}
 		if (n.Op == "+" || n.Op == "-") && collectionKind(left) != "" && collectionKind(left) == collectionKind(right) {
@@ -9803,7 +9833,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 	if open[0] != nil {
 		leftType = implementor
 	}
-	right := c.checkOperatorCallRight(n.Args[1], leftType)
+	right := c.checkOperatorCallRight(opIface.Op, n.Args[1], leftType)
 	if open[0] != nil || open[1] != nil {
 		expectedFn, _ := resolveTypeVar(expected).(*FuncType)
 		expected = nil
@@ -9822,9 +9852,9 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 // checkOperatorCallRight checks the right operand of an operator
 // interface's function called by name, as the operator checks its right
 // operand when it is written with literals alone (checkLiteralOperands).
-func (c *checker) checkOperatorCallRight(right ast.Node, left Type) Type {
+func (c *checker) checkOperatorCallRight(op string, right ast.Node, left Type) Type {
 	if literalArithmetic(right) {
-		return c.checkLiteralOperand(right, left)
+		return c.checkOperatorLiteral(op, right, left, true)
 	}
 	return c.checkNode(right)
 }
@@ -9874,7 +9904,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, 
 		c.checkArgs(stage.Args)
 		return nil, true
 	}
-	right := c.checkOperatorCallRight(stage.Args[0], left)
+	right := c.checkOperatorCallRight(opIface.Op, stage.Args[0], left)
 	if right == nil {
 		return nil, true
 	}

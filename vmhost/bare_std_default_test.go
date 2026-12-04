@@ -54,7 +54,7 @@ end
 	}
 	for i, radius := range []string{"60", "30"} {
 		got := frames[i].Text()
-		if !strings.HasPrefix(got, "Stage{width: 400, height: 300}\nCircle{radius: "+radius+",") {
+		if !strings.HasPrefix(got, "Stage{width: 400, height: 300}\nCircle{radius: "+radius+".0,") {
 			t.Fatalf("frame %d:\n%s\nwant the default stage and a circle of radius %s", i, got, radius)
 		}
 	}

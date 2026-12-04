@@ -843,16 +843,16 @@ import
     play.{self, Input}
 end
 
-fn update(x: Int, input: Input) -> Int
+fn update(x: Float, input: Input) -> Float
     if input.right then x + 4 else x
 end
 
-fn view(x: Int) -> Picture
+fn view(x: Float) -> Picture
     picture.circle(10) |> picture.move(x, 0)
 end
 
 fn main()
-    play.game(0, update, view)
+    play.game(0.0, update, view)
 end
 
 test "the right arrow moves it"
@@ -866,20 +866,20 @@ entry_points = ["main"]
 
 [dependencies]
 ` + tourpackages.Entry("play") + "\n"
-	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
-	other := "Stage{width: 400, height: 300}\nCircle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	other := "Stage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	// A circle that moves right two units a tick, and its frame at the tick
 	// a goal lesson compares second (tourpackages.ScreenTicks).
-	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * 2, 0))\nend\n"
+	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2, 0))\nend\n"
 	at := func(x int) string {
-		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
 	}
 	start := at(0)
 	goalLater := at(2 * tourpackages.ScreenTicks)
 	// The same circle moving left, which starts right and then differs,
 	// as the sun lesson's starter does; and one that draws its first frame
 	// and returns.
-	backward := strings.Replace(moving, "tick * 2", "0 - tick * 2", 1)
+	backward := strings.Replace(moving, "Int.to_float(tick) * 2", "0 - Int.to_float(tick) * 2", 1)
 	once := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.show(picture.circle(10) |> picture.move(0, 0))\nend\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},

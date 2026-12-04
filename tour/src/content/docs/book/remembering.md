@@ -47,9 +47,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -77,25 +77,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -134,9 +134,9 @@ underscore at the start of its name says so. Chapter 16 uses it.
 has, keeps the ship that comes back in its place, and shows `scene` of
 it.
 
-- At the start it has `start`, with `x` at -150.
-- After one tick it has `step(start)`, with `x` at -148.
-- After two ticks it has the step of that one, with `x` at -146.
+- At the start it has `start`, with `x` at -150.0.
+- After one tick it has `step(start)`, with `x` at -148.0.
+- After two ticks it has the step of that one, with `x` at -146.0.
 
 You can watch this happen. `step` ends with `|> dbg`, which prints the
 ship it is handed and passes it on, so **Output** under the picture shows
@@ -186,9 +186,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -216,25 +216,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -267,9 +267,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -295,13 +295,13 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-dbg line 8: second.x = 3
-dbg line 9: third.x = 6
-dbg line 10: first.x = 0
+dbg line 8: second.x = 3.0
+dbg line 9: third.x = 6.0
+dbg line 10: first.x = 0.0
 -->
 
-`second.x` is 3 and `third.x` is 6: each step starts from the ship before
-it. `first.x` is still 0. `canvas.run` does the same thing, once a tick,
+`second.x` is 3.0 and `third.x` is 6.0: each step starts from the ship
+before it. `first.x` is still 0.0. `canvas.run` does the same thing, once a tick,
 and keeps only the newest ship.
 
 ## A ship that bounces
@@ -347,9 +347,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -377,25 +377,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -411,7 +411,7 @@ along. Then it asks a question about it and hands back one of two ships.
 
 `step` prints the speed with `dbg`. Drag the slider to where the ship
 meets the right wall, near tick 150, and move it slowly across: the
-speed goes from 2 to -2.
+speed goes from 2.0 to -2.0.
 
 After a turn the speed stays flipped, because it is part of the state.
 The next step starts from that ship, so it moves the other way. The ship
@@ -456,9 +456,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -486,25 +486,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 120}
+Move{x: 0.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 60, y: 120}
+Move{x: 60.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -543,9 +543,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -573,25 +573,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 120}
+Move{x: 0.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 60}
+Move{x: 0.0, y: 60.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -632,9 +632,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -695,9 +695,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -766,9 +766,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -796,25 +796,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 100}
+Move{x: 0.0, y: 100.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 220}
+Move{x: 0.0, y: 220.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -863,9 +863,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -893,25 +893,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 100}
+Move{x: 0.0, y: 100.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 28}
+Move{x: 0.0, y: 28.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 

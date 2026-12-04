@@ -35,7 +35,7 @@ type Browser struct {
 
 	mu                 sync.Mutex
 	held               map[string]bool
-	pointerX, pointerY int64
+	pointerX, pointerY float64
 	down, pressed      bool
 	stopped            bool
 	// left is set once the display has left its clock (Stop, Ended).
@@ -141,7 +141,7 @@ func (b *Browser) Key(code string, down bool) {
 
 // Pointer reports the pointer at x, y in the canvas's pixels, from its top
 // left corner, which the next input gives in the units of the stage
-// presented last.
+// presented last, unrounded.
 func (b *Browser) Pointer(x, y float64) {
 	w, h := b.size()
 	b.mu.Lock()
@@ -150,8 +150,8 @@ func (b *Browser) Pointer(x, y float64) {
 	if scale <= 0 {
 		return
 	}
-	b.pointerX = int64(math.Round((x - cx) / scale))
-	b.pointerY = int64(math.Round((cy - y) / scale))
+	b.pointerX = (x - cx) / scale
+	b.pointerY = (cy - y) / scale
 }
 
 // Button reports the pointer's main button, or a touch, going down or up.
@@ -578,7 +578,7 @@ func (b *Browser) step(s Step, depth int) int {
 	case OpMove:
 		c.Call("translate", s.X, s.Y)
 	case OpTurn:
-		c.Call("rotate", float64(s.Degrees)*math.Pi/180)
+		c.Call("rotate", s.Degrees*math.Pi/180)
 	case OpScale:
 		c.Call("scale", s.Factor, s.Factor)
 	case OpOpacity:
@@ -592,14 +592,14 @@ func (b *Browser) step(s Step, depth int) int {
 		}
 	case OpRectangle:
 		c.Call("beginPath")
-		c.Call("rect", -float64(s.Width)/2, -float64(s.Height)/2, s.Width, s.Height)
+		c.Call("rect", -s.Width/2, -s.Height/2, s.Width, s.Height)
 		b.paint(s.Fill, s.Outline)
 	case OpLine:
 		if s.Thickness > 0 {
 			c.Call("beginPath")
 			c.Call("moveTo", 0, 0)
 			c.Call("lineTo", s.X, s.Y)
-			b.stroke(Stroke{Color: s.Color, Thickness: s.Thickness}, "stroke")
+			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
 		// Upright: the stage's y grows upward, a glyph's downward.
@@ -630,7 +630,7 @@ func (b *Browser) step(s Step, depth int) int {
 }
 
 // paint fills the path just made, then draws its outline when it has one.
-func (b *Browser) paint(fill Paint, outline *Stroke) {
+func (b *Browser) paint(fill Paint, outline *Outline) {
 	b.ctx.Set("fillStyle", css(fill))
 	b.ctx.Call("fill")
 	if outline != nil {
@@ -640,7 +640,7 @@ func (b *Browser) paint(fill Paint, outline *Stroke) {
 
 // stroke calls the context's method with args, edged as edge says. An
 // edge of no thickness draws nothing.
-func (b *Browser) stroke(edge Stroke, method string, args ...any) {
+func (b *Browser) stroke(edge Outline, method string, args ...any) {
 	if edge.Thickness <= 0 {
 		return
 	}

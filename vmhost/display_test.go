@@ -68,9 +68,9 @@ end
 		t.Fatalf("show presented %d frames, want 1", len(frames))
 	}
 	want := `Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 80}
+Move{x: 0.0, y: 80.0}
 Save
 Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
@@ -84,8 +84,9 @@ Restore
 
 // Each kind of step std::picture declares reaches the display as the step
 // the picture paints, which holds std/canvas.nomi's codes to
-// internal/stdcanvas's reading of them. A scale of a third arrives as the
-// same Float, with nothing rounded on the way.
+// internal/stdcanvas's reading of them. A scale of a third, and a length,
+// a place or an angle that is part of a unit, arrives as the same Float,
+// with nothing rounded on the way.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
 	src := `import
     std::canvas.{self, Stage}
@@ -98,17 +99,17 @@ end
 
 fn main()
     picture.group([
-        picture.circle(9) |> picture.fill(.Red),
-        picture.rectangle(2, 3) |> edged(),
-        picture.line(1, 2) |> picture.outline(.Red, thickness: 5),
+        picture.circle(9.5) |> picture.fill(.Red),
+        picture.rectangle(2, 3.25) |> edged(),
+        picture.line(1, -2.5) |> picture.outline(.Red, thickness: 0.5),
         picture.text("🚀") |> edged(),
         picture.text("two") |> picture.fill(.Red),
-        picture.polygon([(0, 0), (-10, 5), (3, -4)]) |> edged(),
+        picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
     ])
     |> picture.fade(75%)
     |> picture.scale(1.0 / 3.0)
-    |> picture.turn(90)
-    |> picture.move(-3, 4)
+    |> picture.turn(22.5)
+    |> picture.move(-3, 0.5)
     |> canvas.show(Stage{width: 640, height: 360})
 end
 `
@@ -122,19 +123,19 @@ end
 	}
 	want := `Stage{width: 640, height: 360}
 Save
-Move{x: -3, y: 4}
+Move{x: -3.0, y: 0.5}
 Save
-Turn{degrees: 90}
+Turn{degrees: 22.5}
 Save
 Scale{factor: 0.3333333333333333}
 Save
 Opacity{amount: 0.25}
-Circle{radius: 9, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
-Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}
-Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Circle{radius: 9.5, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 2.0, height: 3.25, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
+Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Restore
 Restore
 Restore
@@ -168,12 +169,12 @@ fn main()
     io.print(Debug.inspect(canvas.next_input()))
 end
 `
-	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, PointerX: -7, PointerY: 9, PointerDown: true, PointerPressed: true})
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
 	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `Some(Input{keys: Set[ArrowRight, W, Space], pointer_x: -7, pointer_y: 9, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
+	want := `Some(Input{keys: Set[ArrowRight, W, Space], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
@@ -188,7 +189,7 @@ func TestDisplay_RunShowsTheStartThenEachUpdate(t *testing.T) {
     std::picture
 end
 
-fn grow(radius: Int, input: Input) -> Int
+fn grow(radius: Float, input: Input) -> Float
     if Set.contains(input.keys, .Space) then radius + 10 else radius + 1
 end
 
@@ -202,13 +203,13 @@ end
 		t.Fatal(err)
 	}
 	frames := rec.Frames()
-	want := []int64{5, 6, 16, 17}
+	want := []float64{5, 6, 16, 17}
 	if len(frames) != len(want) {
 		t.Fatalf("run presented %d frames over 3 inputs, want %d", len(frames), len(want))
 	}
 	for i, f := range frames {
 		if f.Stage != (stdcanvas.Stage{Width: 640, Height: 360}) || len(f.Steps) != 1 || f.Steps[0].Op != stdcanvas.OpCircle || f.Steps[0].Radius != want[i] {
-			t.Errorf("frame %d is not a circle of radius %d on the stage 640 by 360:\n%s", i, want[i], f.Text())
+			t.Errorf("frame %d is not a circle of radius %v on the stage 640 by 360:\n%s", i, want[i], f.Text())
 		}
 	}
 }
@@ -219,7 +220,7 @@ const animateRocket = `import
 end
 
 fn main()
-    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick, 0))
+    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick), 0))
 end
 `
 
@@ -236,7 +237,7 @@ func TestDisplay_AnimatePresentsAFramePerTick(t *testing.T) {
 		t.Fatalf("animate presented %d frames over 3 inputs, want 4", len(frames))
 	}
 	for tick, f := range frames {
-		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(tick) {
+		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != float64(tick) {
 			t.Errorf("frame %d is not the rocket at tick %d:\n%s", tick, tick, f.Text())
 		}
 	}

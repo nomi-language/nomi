@@ -145,11 +145,6 @@ func DumpProgramIndexForTest(p *Program, root string) string {
 	for f, home := range idx.ImplFiles {
 		add("implFiles %s %s", fn(f), home)
 	}
-	for t, byIface := range idx.ImplTypeArgs {
-		for i, a := range byIface {
-			add("implTypeArgs %s %s %s", t, i, ita(a))
-		}
-	}
 	for t, byIface := range idx.ImplTypeArgSets {
 		for i, set := range byIface {
 			distinct := map[string]bool{}

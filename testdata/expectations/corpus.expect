@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 750
-declared-cases 4306
+declared-cases 4307
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4681,8 +4681,8 @@ T test result: ok. 9 passed, 0 failed
 T
 C 19-locales/money_test.nomi
 E 0
-N 12
-H 9a1fd2b53b20d9bd9a6ae9536f1d4198aa280833112f2228dcb4002b01b21cc4
+N 13
+H 9b1777c7258434c6a2551144f87197539da1a6ff67312c0c034b393d43b2217b
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
@@ -4691,11 +4691,12 @@ T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one curre
 T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies is an Err that names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
+T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate with `*` keeps every digit
 T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact
 T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
 T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none
 T ok <root>/tests/19-locales/money_test.nomi :: a wrong currency reads as a person reads it
-T test result: ok. 12 passed, 0 failed
+T test result: ok. 13 passed, 0 failed
 T
 C 19-locales/number_format_test.nomi
 E 0

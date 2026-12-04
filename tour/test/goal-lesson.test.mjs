@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
-const circle = (r) => `Circle{radius: ${r}, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const circle = (r) => `Circle{radius: ${r}.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 const program = (r) => `import play\n\nfn main()\n    play.circle(${r}) |> play.show()\nend`;
 const project = (r) =>
   `// FILE: main.nomi\n${program(r)}\n\n// FILE: nomi.toml\n[package]\nname = "picture"\nentry_points = ["main"]\n\n[dependencies]\nplay = { dir = "tour_packages/play" }`;
@@ -35,9 +35,9 @@ const tested = `fn double(n: Int) -> Int\n    n\nend\n\ntest "double"\n    asser
 // A circle that moves speed units a tick from x -100, one shown once at
 // -100, and the frame of the circle at x.
 const slide = (speed) =>
-  `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * ${speed} - 100, 0))\nend`;
+  `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * ${speed} - 100, 0))\nend`;
 const once = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> picture.move(-100, 0) |> canvas.show()\nend`;
-const at = (x) => `Save\nMove{x: ${x}, y: 0}\n${circle(10)}\nRestore`;
+const at = (x) => `Save\nMove{x: ${x}.0, y: 0.0}\n${circle(10)}\nRestore`;
 
 const goalLesson = (code, solution, goal, frame) => `<pre class="nomi-tour" data-nomi-manual="1" data-nomi-lesson="1" data-nomi-draws="1"><code class="language-nomi-run">${code}
 </code><span hidden data-nomi-recorded></span><span hidden data-nomi-frame>${frame}</span></pre>
@@ -64,7 +64,7 @@ window.Worker = class {
         if (m.op === "draw") {
           send({ id: p.id, kind: "frame", tick: 0 });
           if (p.goal !== undefined && p.later !== undefined) {
-            const matches = p.source.includes("tick * 2 ");
+            const matches = p.source.includes("tick) * 2 ");
             const difference = matches ? ""
               : p.source.includes("show()") ? "It starts right, but your picture should keep moving, and it stops."
               : "It starts right, but a moment later a shape is in a different place.";

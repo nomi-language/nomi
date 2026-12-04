@@ -19,18 +19,21 @@
 //# end
 //# ```
 //#
-//# Lengths and places are whole `Int`s, in the units of the stage the
-//# picture is drawn on. The point 0, 0 is the center, `x` grows to the right
-//# and `y` grows upward, as in school math. `turn` is in whole degrees,
-//# counterclockwise unless it is told `.Clockwise`. `scale` and `fade` take
-//# a `Float`, most easily written as a percent: `scale(300%)` is
-//# `scale(3.0)`, three times as big, and `fade(25%)` is `fade(0.25)`.
+//# Lengths, places and angles are `Float`s, in the units of the stage the
+//# picture is drawn on. A number written in the call is one: `circle(30)`
+//# and `move(0, -20)` need no `.0`. An `Int` value needs `Int.to_float`. The
+//# point 0, 0 is the center, `x` grows to the right and `y` grows upward, as
+//# in school math. `turn` is in degrees, counterclockwise unless it is told
+//# `.Clockwise`. `scale` and `fade` are most easily written as a percent:
+//# `scale(300%)` is `scale(3.0)`, three times as big, and `fade(25%)` is
+//# `fade(0.25)`.
 //#
-//# A size of zero or less draws nothing: a circle's radius, a rectangle's
-//# width or height, and the factor `scale` takes. So do a factor that is
-//# not finite and a polygon of fewer than three points. An outline of zero
-//# or less thickness draws no outline. `fade` and colors are clamped into
-//# their range.
+//# A size of zero or less, or one that is not finite, draws nothing: a
+//# circle's radius, a rectangle's width or height, and the factor `scale`
+//# takes. So do a `move` or `turn` by a number that is not finite and a
+//# polygon of fewer than three points. An outline whose thickness is zero
+//# or less, or not finite, draws no outline. `fade` and colors are clamped
+//# into their range.
 //#
 //# A picture is made of shapes only. Reading or writing an image file, such
 //# as a PNG, is not this module's job.
@@ -40,7 +43,7 @@
 //# in.
 
 import
-    bool.Bool
+    bool.Bool.{self, False, True}
     debug.Debug
     equatable.Equatable
     float.Float
@@ -87,16 +90,16 @@ derive Debug for Color
 //
 pub opaque enum Picture
     Empty
-    Circle Int
-    Rectangle {width: Int, height: Int}
-    Line {x: Int, y: Int}
-    Polygon List<(Int, Int)>
+    Circle Float
+    Rectangle {width: Float, height: Float}
+    Line {x: Float, y: Float}
+    Polygon List<(Float, Float)>
     Text String
     Group List<Picture>
     Fill {picture: Picture, color: Color}
-    Outline {picture: Picture, color: Color, thickness: Int}
-    Move {picture: Picture, x: Int, y: Int}
-    Turn {picture: Picture, degrees: Int}
+    Outline {picture: Picture, color: Color, thickness: Float}
+    Move {picture: Picture, x: Float, y: Float}
+    Turn {picture: Picture, degrees: Float}
     Scale {picture: Picture, factor: Float}
     Fade {picture: Picture, amount: Float}
 end
@@ -134,20 +137,21 @@ derive Debug for Paint
 //!
 //! assert edge.thickness == 2
 //
-pub struct Stroke
+pub struct Outline
     color:     Paint
-    thickness: Int
+    thickness: Float
 end
 
-derive Equatable for Stroke
-derive Debug for Stroke
+derive Equatable for Outline
+derive Debug for Outline
 
 /// One step of painting a picture, for a screen that follows the steps in
 /// order. `steps` answers them for a picture, and a screen such as
 /// `std::canvas` reads nothing else. `Move`, `Turn`, `Scale` and `Opacity`
 /// change every step after them, up to the `Restore` that ends their
-/// `Save`. `Turn` is counterclockwise and `y` grows upward. `Scale`'s
-/// factor is above zero and finite. `Opacity` runs from 0.0, unseen, to
+/// `Save`. `Turn` is counterclockwise and `y` grows upward. A `Move`'s and
+/// a `Turn`'s numbers are finite, and a size, a thickness and `Scale`'s
+/// factor are above zero and finite. `Opacity` runs from 0.0, unseen, to
 /// 1.0, solid, and replaces the one before. A `Polygon` is the closed
 /// shape through its points in order, and one of fewer than three points
 /// draws nothing.
@@ -167,15 +171,15 @@ derive Debug for Stroke
 pub enum Step
     Save
     Restore
-    Move {x: Int, y: Int}
-    Turn {degrees: Int}
+    Move {x: Float, y: Float}
+    Turn {degrees: Float}
     Scale {factor: Float}
     Opacity {amount: Float}
-    Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
-    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
-    Line {x: Int, y: Int, color: Paint, thickness: Int}
-    Text {words: String, fill: Paint, outline: Option<Stroke>}
-    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Stroke>}
+    Circle {radius: Float, fill: Paint, outline: Option<Outline>}
+    Rectangle {width: Float, height: Float, fill: Paint, outline: Option<Outline>}
+    Line {x: Float, y: Float, color: Paint, thickness: Float}
+    Text {words: String, fill: Paint, outline: Option<Outline>}
+    Polygon {points: List<(Float, Float)>, fill: Paint, outline: Option<Outline>}
 end
 
 derive Equatable for Step
@@ -185,7 +189,7 @@ derive Debug for Step
 //! assert [Step.Circle{radius: 20}] = steps(circle(20))
 //! assert circle(20) == circle(20) |> fill(.Black)
 //
-pub fn circle(radius: Int) -> Picture
+pub fn circle(radius: Float) -> Picture
     Picture.Circle(radius)
 end
 
@@ -193,7 +197,7 @@ end
 //! door = rectangle(40, 80)
 //! assert [Step.Rectangle{width: 40, height: 80}] = steps(door)
 //
-pub fn rectangle(width: Int, height: Int) -> Picture
+pub fn rectangle(width: Float, height: Float) -> Picture
     Picture.Rectangle{width:, height:}
 end
 
@@ -201,7 +205,7 @@ end
 //! slope = line(30, -10)
 //! assert [Step.Line{x: 30, y: -10, thickness: 2}] = steps(slope)
 //
-pub fn line(x: Int, y: Int) -> Picture
+pub fn line(x: Float, y: Float) -> Picture
     Picture.Line{x:, y:}
 end
 
@@ -215,7 +219,7 @@ end
 //!
 //! assert polygon([(0, 0), (50, 0)]) == empty
 //
-pub fn polygon(points: List<(Int, Int)>) -> Picture
+pub fn polygon(points: List<(Float, Float)>) -> Picture
     Picture.Polygon(points)
 end
 
@@ -241,8 +245,12 @@ end
 //
 pub once empty: Picture = Picture.Empty
 
-/// Colors the inside of a picture. In a group, a shape that has a fill
-/// of its own keeps it, and the others take this one.
+/// Colors the inside of a picture. A picture filled twice has the later
+/// color. In a group, a shape that has a fill of its own keeps it, and the
+/// others take this one.
+//! door = rectangle(40, 70) |> fill(.Green) |> fill(.Brown)
+//! assert door == rectangle(40, 70) |> fill(.Brown)
+//!
 //! sky = group([circle(10), circle(20) |> fill(.White)]) |> fill(.Blue)
 //! assert sky == group([circle(10) |> fill(.Blue), circle(20) |> fill(.White)])
 //
@@ -251,20 +259,32 @@ pub fn fill(picture: Picture, color: Color) -> Picture
 end
 
 /// Draws an edge around a picture, `thickness` wide. A line takes the
-/// outline's color and thickness.
+/// outline's color and thickness. A picture outlined twice has the later
+/// edge, and in a group a shape that has an outline of its own keeps it,
+/// as with `fill`.
 //! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
 //! assert [Step.Circle{outline: Some(edge)}] = steps(ring)
 //! assert edge.thickness == 4
 //
-pub fn outline(picture: Picture, color: Color, thickness: Int = 2) -> Picture
+pub fn outline(picture: Picture, color: Color, thickness: Float = 2) -> Picture
     Picture.Outline{picture:, color:, thickness:}
 end
 
-/// Moves a picture `x` to the right and `y` up.
+/// Moves a picture `x` to the right and `y` up. A number written here is a
+/// Float as it stands, but an `Int` value, such as the tick an animation
+/// counts, needs `Int.to_float`.
 //! rocket = text("🚀") |> move(0, 80)
 //! assert [Step.Save, Step.Move{x: 0, y: 80}, ..] = steps(rocket)
+//!
+//! tick = 25
+//! x = Int.to_float(tick) * 2 - 200
+//!
+//! assert [Step.Save, Step.Move{x: -150, y: 0}, ..] = steps(
+//!     text("🚀")
+//!     |> move(x, 0)
+//! )
 //
-pub fn move(picture: Picture, x: Int, y: Int) -> Picture
+pub fn move(picture: Picture, x: Float, y: Float) -> Picture
     Picture.Move{picture:, x:, y:}
 end
 
@@ -282,7 +302,7 @@ end
 //! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
 //! assert tilted == rectangle(40, 10) |> turn(45, .Counterclockwise)
 //
-pub fn turn(picture: Picture, degrees: Int, direction: Direction = .Counterclockwise) -> Picture
+pub fn turn(picture: Picture, degrees: Float, direction: Direction = .Counterclockwise) -> Picture
     case direction
         .Clockwise        -> Picture.Turn{picture:, degrees: -degrees}
         .Counterclockwise -> Picture.Turn{picture:, degrees:}
@@ -323,14 +343,23 @@ end
 //! ]
 //
 pub fn steps(picture: Picture) -> List<Step>
-    styled_steps(picture, Style{fill: black, outline: None, opacity: 1.0})
+    styled_steps(
+        picture,
+        Style{fill: black, fill_set: False, outline: None, outline_set: False, opacity: 1.0},
+    )
 end
 
-// What the pictures around a shape have set for it.
+// What the pictures around a shape have set for it. `fill_set` says a
+// `fill` around the shape, with no group between them, gave the fill: it
+// was written after any fill nearer the shape, so the nearer one does not
+// replace it. A group's pictures start with it False, so a fill of their
+// own replaces the group's. `outline_set` says the same of the outline.
 struct Style
-    fill:    Paint
-    outline: Option<Stroke>
-    opacity: Float
+    fill:        Paint
+    fill_set:    Bool
+    outline:     Option<Outline>
+    outline_set: Bool
+    opacity:     Float
 end
 
 once black = Paint{red: 0, green: 0, blue: 0}
@@ -341,10 +370,14 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             []
 
         .Circle(radius) ->
-            if radius > 0 then [.Circle{radius:, fill: style.fill, outline: style.outline}] else []
+            if drawn(radius) then
+                [.Circle{radius:, fill: style.fill, outline: style.outline}]
+            else
+                []
+            end
 
         .Rectangle{width: w, height: h} ->
-            if w > 0 and h > 0 then
+            if drawn(w) and drawn(h) then
                 [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
             else
                 []
@@ -367,27 +400,46 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             [.Text{words:, fill: style.fill, outline: style.outline}]
 
         .Group(pictures) ->
-            pictures |> Iter.flat_map(fn p -> styled_steps(p, style)) |> Iter.to_list()
+            within = {..style, fill_set: False, outline_set: False}
+            pictures |> Iter.flat_map(fn p -> styled_steps(p, within)) |> Iter.to_list()
 
         .Fill{picture: inner, color:} ->
-            styled_steps(inner, {..style, fill: paint(color)})
+            if style.fill_set then
+                styled_steps(inner, style)
+            else
+                styled_steps(inner, {..style, fill: paint(color), fill_set: True})
+            end
 
         .Outline{picture: inner, color:, thickness:} ->
-            edge = if thickness > 0 then Some(Stroke{color: paint(color), thickness:}) else None
-            styled_steps(inner, {..style, outline: edge})
+            if style.outline_set then
+                styled_steps(inner, style)
+            else
+                edge =
+                    if drawn(thickness) then
+                        Some(Outline{color: paint(color), thickness:})
+                    else
+                        None
+                    end
+
+                styled_steps(inner, {..style, outline: edge, outline_set: True})
+            end
 
         .Move{picture: inner, x:, y:} ->
-            wrap(Step.Move{x:, y:}, styled_steps(inner, style))
-
-        .Turn{picture: inner, degrees:} ->
-            wrap(Step.Turn{degrees:}, styled_steps(inner, style))
-
-        .Scale{picture: inner, factor:} ->
-            if factor > 0.0 and Float.is_finite(factor) then
-                wrap(Step.Scale{factor:}, styled_steps(inner, style))
+            if Float.is_finite(x) and Float.is_finite(y) then
+                wrap(Step.Move{x:, y:}, styled_steps(inner, style))
             else
                 []
             end
+
+        .Turn{picture: inner, degrees:} ->
+            if Float.is_finite(degrees) then
+                wrap(Step.Turn{degrees:}, styled_steps(inner, style))
+            else
+                []
+            end
+
+        .Scale{picture: inner, factor:} ->
+            if drawn(factor) then wrap(Step.Scale{factor:}, styled_steps(inner, style)) else []
 
         .Fade{picture: inner, amount:} ->
             opacity = style.opacity * (1.0 - Float.clamp(amount, 0.0..=1.0))
@@ -398,6 +450,11 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                 []
             end
     end
+end
+
+// Whether a size, a thickness or a factor draws: above zero and finite.
+fn drawn(size: Float) -> Bool
+    size > 0 and Float.is_finite(size)
 end
 
 // `inner` between a Save with `change` and a Restore, or nothing when
@@ -500,8 +557,45 @@ test "a group's fill reaches the shapes with none nearer"
     ]
 end
 
+test "the later of two fills or outlines on a picture wins"
+    brown = paint(.Brown)
+    edge = Outline{color: paint(.Red), thickness: 3}
+
+    assert steps(
+        circle(1)
+        |> fill(.Green)
+        |> fill(.Brown)
+    ) == [
+        .Circle{radius: 1, fill: brown, outline: None},
+    ]
+
+    // A move between the two changes nothing.
+    moved = circle(1) |> fill(.Green) |> move(0, 5) |> fill(.Brown)
+    assert moved == circle(1) |> fill(.Brown) |> move(0, 5)
+
+    assert steps(
+        circle(1)
+        |> outline(.Blue)
+        |> outline(.Red, thickness: 3)
+    ) == [
+        .Circle{radius: 1, fill: black, outline: Some(edge)},
+    ]
+
+    // A later outline of no thickness takes the edge away.
+    assert circle(1) |> outline(.Blue) |> outline(.Red, thickness: 0) == circle(1)
+end
+
+test "a group's own fill is the later one, and its shapes' fills still win"
+    picture = group([circle(1), circle(2) |> fill(.Blue)]) |> fill(.Green) |> fill(.Red)
+
+    assert steps(picture) == [
+        .Circle{radius: 1, fill: paint(.Red), outline: None},
+        .Circle{radius: 2, fill: paint(.Blue), outline: None},
+    ]
+end
+
 test "an outline reaches shapes, and a line takes its color"
-    edge = Stroke{color: paint(.Green), thickness: 5}
+    edge = Outline{color: paint(.Green), thickness: 5}
     picture = group([rectangle(2, 2), line(1, 0)]) |> outline(.Green, thickness: 5)
 
     assert steps(picture) == [
@@ -526,9 +620,67 @@ test "a size of zero or less draws nothing"
     assert steps(polygon([(0, 0), (5, 5)])) == []
 end
 
+test "a size, a move or a turn that is not finite draws nothing"
+    infinity = Float.positive_infinity()
+
+    assert steps(circle(infinity)) == []
+    assert steps(circle(Float.nan())) == []
+    assert steps(rectangle(5, infinity)) == []
+    assert steps(rectangle(Float.nan(), 5)) == []
+
+    assert steps(
+        circle(5)
+        |> move(infinity, 0)
+    ) == []
+
+    assert steps(
+        circle(5)
+        |> move(0, Float.nan())
+    ) == []
+
+    assert steps(
+        circle(5)
+        |> turn(Float.negative_infinity())
+    ) == []
+
+    assert steps(
+        circle(5)
+        |> turn(Float.nan())
+    ) == []
+
+    assert circle(5) |> outline(.Red, thickness: infinity) == circle(5)
+    assert circle(5) |> outline(.Red, thickness: Float.nan()) == circle(5)
+end
+
+test "a move and a turn by part of a unit reach the steps as they are"
+    dot = Step.Circle{radius: 0.5, fill: black, outline: None}
+
+    assert steps(
+        circle(0.5)
+        |> move(0.5, 0)
+    ) == [.Save, .Move{x: 0.5, y: 0}, dot, .Restore]
+
+    assert steps(
+        circle(0.5)
+        |> turn(22.5)
+    ) == [.Save, .Turn{degrees: 22.5}, dot, .Restore]
+
+    assert steps(
+        circle(0.5)
+        |> turn(22.5, .Clockwise)
+    ) == [.Save, .Turn{degrees: -22.5}, dot, .Restore]
+end
+
+test "an Int value is a length once it is a Float"
+    tick = 30
+    x = Int.to_float(tick) * 2 - 200
+
+    assert circle(1) |> move(x, 0) == circle(1) |> move(-140, 0)
+end
+
 test "a polygon takes the fill, the outline and the moves of its pictures"
-    triangle = [(0, 0), (10, 0), (0, 10)]
-    edge = Stroke{color: paint(.Red), thickness: 2}
+    triangle: List<(Float, Float)> = [(0, 0), (10, 0), (0, 10)]
+    edge = Outline{color: paint(.Red), thickness: 2}
 
     shape =
         polygon(triangle)

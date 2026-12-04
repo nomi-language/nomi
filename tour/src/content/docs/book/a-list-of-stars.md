@@ -83,9 +83,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -106,8 +106,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -126,65 +126,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -298,9 +298,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -321,8 +321,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -341,65 +341,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -423,7 +423,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -442,27 +442,27 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -120, y: -30}
-Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -120.0, y: -30.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0, y: 55}
-Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 0, y: -30}
-Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -30.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0, y: 55}
-Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 120, y: -30}
-Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 120.0, y: -30.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0, y: 55}
-Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 -->
@@ -588,9 +588,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -611,8 +611,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -631,65 +631,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 70}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 10}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 80}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: -10}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 60}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -740,8 +740,8 @@ end
 
 // FILE: space.nomi
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 ```
 
@@ -784,8 +784,8 @@ end
 
 // FILE: space.nomi
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 ```
 
@@ -850,9 +850,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -873,8 +873,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -893,25 +893,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -989,9 +989,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1012,8 +1012,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1032,65 +1032,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -1169,9 +1169,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1192,8 +1192,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1212,65 +1212,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -1358,9 +1358,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1381,8 +1381,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1401,65 +1401,65 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 100}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 40}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 110}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: 20}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 90}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 70}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70, y: 10}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -70.0, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 80}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 80, y: -10}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 80.0, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 150, y: 60}
-Circle{radius: 8, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -80}
+Move{x: 0.0, y: -80.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 

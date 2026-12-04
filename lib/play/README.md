@@ -25,7 +25,7 @@ import
 end
 
 struct Ship
-    x: Int
+    x: Float
 end
 
 fn main()

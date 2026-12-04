@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 544
+records 545
 declared-cases 216
 failing 24
 C app-fields.md:L105
@@ -279,21 +279,27 @@ T
 C book/a-list-of-stars.md:L714
 E 1
 N 1
-H ba84c9d440800b21a0c2a9a4650d62e91b8bcbc6e62c372fd84ae2e1932c9c6e
+H 17dfd1542b1854495547fa1257f80819cd40efe19fdd4cfbfd957514623b2e87
 T FAIL two stars both move 10 to the right
 T   line 15: assertion failed
 T     assert all_nudged(stars) == [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
 T     values:
 T       stars
-T         = [Star{x: 0, y: 0}, Star{x: 50, y: 20}]
+T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
 T       all_nudged(stars)
-T         = [Star{x: 0, y: 0}, Star{x: 50, y: 20}]
+T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
+T       [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
+T         = [Star{x: 10.0, y: 0.0}, Star{x: 60.0, y: 20.0}]
 T FAIL one star moves
 T   line 19: assertion failed
 T     assert all_nudged([Star{x: -5, y: 7}]) == [Star{x: 5, y: 7}]
 T     values:
+T       [Star{x: -5, y: 7}]
+T         = [Star{x: -5.0, y: 7.0}]
 T       all_nudged([Star{x: -5, y: 7}])
-T         = [Star{x: -5, y: 7}]
+T         = [Star{x: -5.0, y: 7.0}]
+T       [Star{x: 5, y: 7}]
+T         = [Star{x: 5.0, y: 7.0}]
 T ok no stars stay no stars
 T test result: FAILED. 1 passed, 2 failed
 T
@@ -345,20 +351,20 @@ T
 C book/a-small-game.md:L286
 E 0
 N 0
-H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
-T dbg line 12: step(ship, nothing).x = 0
-T dbg line 13: step(ship, right).x = 4
-T dbg line 14: step(ship, both).x = 0
+H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
+T dbg line 12: step(ship, nothing).x = 0.0
+T dbg line 13: step(ship, right).x = 4.0
+T dbg line 14: step(ship, both).x = 0.0
 T
-C book/a-small-game.md:L379
+C book/a-small-game.md:L380
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L579
+C book/a-small-game.md:L581
 E 1
 N 1
-H 48603d659f844775dc593dba3a6fcaa8a955687ce3d5f6981920d8f5828cc37e
+H 872fd903f8c1b4ebe415d6dc464df608d99492fdc80d84e64223867bcae79a76
 T ok nothing held
 T ok the right arrow
 T FAIL the left arrow
@@ -366,17 +372,19 @@ T   line 35: assertion failed
 T     assert step(ship, left).x == -4
 T     values:
 T       ship
-T         = Ship{speed: 4, x: 0, y: 0}
+T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
 T       left
-T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0, pointer_y: 0}
+T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
 T       step(ship, left).x
-T         = 0
+T         = 0.0
+T       -4
+T         = -4.0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L763
+C book/a-small-game.md:L765
 E 1
 N 1
-H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
+H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
 T ok the star is on the ship
 T ok the star is far to the right
 T FAIL the star is far above
@@ -384,15 +392,15 @@ T   line 29: assertion failed
 T     assert not has_caught(game)
 T     values:
 T       game
-T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
+T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L935
+C book/a-small-game.md:L937
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L125
+C book/a-thing-with-parts.md:L124
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -402,16 +410,16 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L195
+C book/a-thing-with-parts.md:L194
 E 0
 N 0
-H adf1173dfd006e958b605dcd26cb3cd390cc6acf30f487fcbf85a271414dff55
-T dbg line 11: moved.x = 150
+H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
+T dbg line 11: moved.x = 150.0
 T dbg line 12: moved.size = 1.0
-T dbg line 13: ship.x = 0
-T dbg line 14: moved = Ship{x: 150, y: 50, size: 1.0}
+T dbg line 13: ship.x = 0.0
+T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 T
-C book/a-thing-with-parts.md:L230
+C book/a-thing-with-parts.md:L229
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -424,13 +432,13 @@ T
 C book/a-thing-with-parts.md:L446
 E 1
 N 1
-H 5c6d0bc7926057bbde8f750f72fcd5bf5be3f9a2e8824892db3a2205c15690dc
+H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
 T FAIL grown doubles the size
 T   line 15: assertion failed
 T     assert grown(ship).size == 100%
 T     values:
 T       ship
-T         = Ship{size: 0.5, x: 10, y: 20}
+T         = Ship{size: 0.5, x: 10.0, y: 20.0}
 T       grown(ship).size
 T         = 0.5
 T ok grown keeps the place
@@ -714,13 +722,13 @@ T
 C book/more-than-one-file.md:L696
 E 1
 N 1
-H 79cdbfc6a962c11c3412ba1effa63680534223ad2a3c05cc9d65fc220448dae2
+H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
 T FAIL a ship of 50% grows to 100%
 T   line 8: assertion failed
 T     assert Ship.grown(ship).size == 100%
 T     values:
 T       ship
-T         = Ship{size: 0.5, x: 10, y: 20}
+T         = Ship{size: 0.5, x: 10.0, y: 20.0}
 T       Ship.grown(ship).size
 T         = 0.6
 T FAIL a ship of 100% grows to 200%
@@ -728,42 +736,42 @@ T   line 14: assertion failed
 T     assert Ship.grown(ship).size == 200%
 T     values:
 T       ship
-T         = Ship{size: 1.0, x: 10, y: 20}
+T         = Ship{size: 1.0, x: 10.0, y: 20.0}
 T       Ship.grown(ship).size
 T         = 1.1
 T test result: FAILED. 0 passed, 2 failed
-T
-C book/names.md:L136
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/names.md:L17
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L201
+C book/names.md:L170
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L237
+C book/names.md:L235
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L268
+C book/names.md:L271
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L343
+C book/names.md:L302
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L67
+C book/names.md:L377
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L68
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -776,80 +784,80 @@ T
 C book/remembering.md:L22
 E 0
 N 0
-H c6cd72982d1afb3a4b573a8b420d88b26ff2ead9bcdfc35b382fd0a682ea5c18
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -148, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -146, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -144, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -142, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -140, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -138, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -136, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -134, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -132, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -130, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -128, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -126, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -124, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -122, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -120, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -118, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -116, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -114, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -112, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -110, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -108, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -106, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -104, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -102, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -100, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -98, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -96, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92, y: 0, speed: 2}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90, y: 0, speed: 2}
+H 6c62aac98ee0b2bc9b297f2ad1c52e10340fcc3d8143979e2bf7fdbf20c60c26
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -148.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -146.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -144.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -142.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -140.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -138.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -136.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -134.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -132.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -130.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -128.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -126.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -124.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -122.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -120.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -118.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -116.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -114.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -112.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -110.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -108.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -106.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -104.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -102.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -100.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -98.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -96.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92.0, y: 0.0, speed: 2.0}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90.0, y: 0.0, speed: 2.0}
 T
 C book/remembering.md:L248
 E 0
 N 0
-H 7412827ce718c32b3164c9a59127dc343184635f399884ac04a9add48f72ee61
-T dbg line 8: second.x = 3
-T dbg line 9: third.x = 6
-T dbg line 10: first.x = 0
+H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
+T dbg line 8: second.x = 3.0
+T dbg line 9: third.x = 6.0
+T dbg line 10: first.x = 0.0
 T
 C book/remembering.md:L311
 E 0
 N 0
-H 9a0b9274f2867fdc3b2873f722997215c03b4ebd43533393e8c2dc73ed5db00e
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
-T dbg line 16: moved.speed = 2
+H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
 T
 C book/remembering.md:L432
 E 0
@@ -859,14 +867,14 @@ T
 C book/remembering.md:L604
 E 1
 N 1
-H 771c16dfd2ede20d708bf50171f2162dc057923ff85e8fdf002920b223eb4b8a
+H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
 T ok past the right wall
 T FAIL past the left wall
 T   line 17: assertion failed
 T     assert is_at_wall(ship)
 T     values:
 T       ship
-T         = Ship{speed: -2, x: -151, y: 0}
+T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
@@ -875,7 +883,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L116
+C book/round-and-round.md:L119
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -916,7 +924,7 @@ T dbg line 21: Int.remainder(tick, 400) = 28
 T dbg line 21: Int.remainder(tick, 400) = 29
 T dbg line 21: Int.remainder(tick, 400) = 30
 T
-C book/round-and-round.md:L199
+C book/round-and-round.md:L204
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -926,17 +934,17 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L234
+C book/round-and-round.md:L239
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L361
+C book/round-and-round.md:L370
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L132
+C book/time-is-a-number.md:L146
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -946,25 +954,25 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L201
+C book/time-is-a-number.md:L217
 E 0
 N 0
-H 4250a2162f4ee6cac8041d6bd569ea2c74bf4aa7b59ced15d7a133f554334995
-T dbg line 2: sun_x(0) = -200
-T dbg line 3: sun_x(60) = -140
-T dbg line 4: sun_x(400) = 200
+H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
+T dbg line 2: sun_x(0) = -200.0
+T dbg line 3: sun_x(60) = -140.0
+T dbg line 4: sun_x(400) = 200.0
 T
-C book/time-is-a-number.md:L239
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/time-is-a-number.md:L311
+C book/time-is-a-number.md:L256
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L434
+C book/time-is-a-number.md:L330
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L457
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -979,17 +987,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L158
+C book/words.md:L181
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L188
+C book/words.md:L228
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L278
+C book/words.md:L258
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L348
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -3828,12 +3841,14 @@ N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
 T 53.125
 T
-C money.md:L137
+C money.md:L138
 E 0
 N 0
-H 58e29abd72259ba9f7548f5749a0138c6bc9a14a4fcc0bc5a0ebd9e9d7ca9011
+H 691366f808a5e3278c9394499c1476fec8aac9f524dbebe1ce4c172dd3eae539
 T 3.333333 USD
 T 3.33 USD
+T 1.5992 USD
+T 1.60 USD
 T 0.12 USD
 T 0.14 USD
 T 0.13 USD
@@ -3848,14 +3863,14 @@ T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency"USD"
 T dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 T
-C money.md:L175
+C money.md:L182
 E 0
 N 0
 H c24b208de12ecc5f2b3777055a6456f1889036781616858b897415ca23a02d30
 T [3.34 USD, 3.33 USD, 3.33 USD]
 T [7.00 USD, 3.00 USD]
 T
-C money.md:L208
+C money.md:L215
 E 0
 N 0
 H a9e780568d71c1cace880e0198b6137418f8729350d15895cfdc9383e2777f9e
@@ -3863,7 +3878,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L277
+C money.md:L284
 E 0
 N 0
 H 04e6e5291e5baefe1c2223ebc2374aaa47988a30e1ee0581c436d5ba7b8e8e2c
@@ -3873,14 +3888,14 @@ T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
 T dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 T
-C money.md:L316
+C money.md:L323
 E 0
 N 0
 H 1014539db57d5749b31ffd1adda98f780f670a3c4d6d89b4d4ae2be0e0b78825
 T dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
 T
-C money.md:L344
+C money.md:L351
 E 0
 N 0
 H 4ad64c80d833f7601bc4bd9dadbeca11e57c2908537819f19952e7c1dc908e03
@@ -3888,7 +3903,7 @@ T dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount:
 T dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
 T dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
 T
-C money.md:L72
+C money.md:L73
 E 0
 N 0
 H 1953ed84207b6ff3fd4099a4d92fc643a381724cc0a24ca51cc194b2f24d65b4

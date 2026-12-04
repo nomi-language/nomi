@@ -2,6 +2,7 @@ package stdlibadapters
 
 import (
 	"context"
+	"math"
 	"strings"
 	"testing"
 
@@ -27,24 +28,25 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	words := func(ws ...string) *rt.List[any] {
 		return rt.ListFromGo(ws, func(w string) any { return w })
 	}
-	rec := stdcanvas.NewRecording(stdcanvas.Input{Keys: []string{"ArrowLeft", "KeyQ"}, PointerX: -5, PointerY: 7, PointerPressed: true})
+	rec := stdcanvas.NewRecording(stdcanvas.Input{Keys: []string{"ArrowLeft", "KeyQ"}, PointerX: -5, PointerY: 7.5, PointerPressed: true})
 	fr := rt.NewFrame(stdcanvas.WithDisplay(context.Background(), rec))
 
 	// A circle with no outline, then a text step with one, on a stage 640
-	// by 360.
-	codes := ints(7, 10, 1, 2, 3, 0, 0, 0, 0, 0, 10, 4, 5, 6, 1, 7, 8, 9, 2)
+	// by 360. A Float crosses as its bits.
+	bits := func(f float64) int64 { return int64(math.Float64bits(f)) }
+	codes := ints(7, bits(10), 1, 2, 3, 0, 0, 0, 0, 0, 10, 4, 5, 6, 1, 7, 8, 9, bits(2.5))
 	if v, err := table["canvas/host.present"](fr, []any{int64(640), int64(360), codes, words("hi")}); err != nil || canonText(v, false) != "Unit" {
 		t.Fatalf("present answered %v, %v", v, err)
 	}
 	want := "Stage{width: 640, height: 360}\n" +
-		"Circle{radius: 10, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}\n" +
-		"Text{words: \"hi\", fill: Paint{red: 4, green: 5, blue: 6}, outline: Some(Stroke{color: Paint{red: 7, green: 8, blue: 9}, thickness: 2})}\n"
+		"Circle{radius: 10.0, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}\n" +
+		"Text{words: \"hi\", fill: Paint{red: 4, green: 5, blue: 6}, outline: Some(Outline{color: Paint{red: 7, green: 8, blue: 9}, thickness: 2.5})}\n"
 	if frames := rec.Frames(); len(frames) != 1 || frames[0].Text() != want {
 		t.Errorf("the display holds %v, want one frame\n%s", frames, want)
 	}
 	for _, want := range []string{
-		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=Int(-5), 3=Int(7), 4=Bool(false), 5=Bool(true)}`,
-		"{0=Bool(false), 1=[], 2=Int(0), 3=Int(0), 4=Bool(false), 5=Bool(false)}",
+		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=Float(0xc014000000000000), 3=Float(0x401e000000000000), 4=Bool(false), 5=Bool(true)}`,
+		"{0=Bool(false), 1=[], 2=Float(0x0), 3=Float(0x0), 4=Bool(false), 5=Bool(false)}",
 	} {
 		v, err := table["canvas/host.next_input"](fr, nil)
 		if err != nil {

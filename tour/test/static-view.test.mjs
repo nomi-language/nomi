@@ -25,7 +25,7 @@ import { TOUR, built as build, fence, findChrome, openPage, serve } from "./chro
 const toml = '[package]\nname = "picture"\nentry_points = ["main"]\n\n[dependencies]\nplay = { dir = "tour_packages/play" }';
 const program = (body) => `import play\n\nfn main()\n    ${body} |> play.show()\nend`;
 const twoFiles = (body) => `// FILE: main.nomi\n${program(body)}\n\n// FILE: nomi.toml\n${toml}`;
-const circle = (r) => `Circle{radius: ${r}, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const circle = (r) => `Circle{radius: ${r}.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 const frame = (r) => `first frame:\nStage{width: 400, height: 300}\n${circle(r)}`;
 
 const paragraph = (s) => ({ type: "element", tagName: "p", properties: { className: ["after"] }, children: [{ type: "text", value: s }] });

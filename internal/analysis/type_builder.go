@@ -766,23 +766,14 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 			}
 		}
 	}
-	if fa.ImplTypeArgs == nil {
-		fa.ImplTypeArgs = make(map[string]map[string]*ImplTypeArgs)
-	}
 	if fa.ImplTypeArgSets == nil {
 		fa.ImplTypeArgSets = make(map[string]map[string][]*ImplTypeArgs)
-	}
-	if fa.ImplTypeArgs[implTypeName] == nil {
-		fa.ImplTypeArgs[implTypeName] = make(map[string]*ImplTypeArgs)
 	}
 	if fa.ImplTypeArgSets[implTypeName] == nil {
 		fa.ImplTypeArgSets[implTypeName] = make(map[string][]*ImplTypeArgs)
 	}
 	info.TypeParamDefs, info.Args, info.Open = typeParamDefs, args, open
 	info.Written = len(headerArgs) > 0 || headerWritesTypeArgs(n.Interface)
-	if fa.ImplTypeArgs[implTypeName][ifaceName] == nil {
-		fa.ImplTypeArgs[implTypeName][ifaceName] = info
-	}
 	fa.ImplTypeArgSets[implTypeName][ifaceName] = append(fa.ImplTypeArgSets[implTypeName][ifaceName], info)
 }
 

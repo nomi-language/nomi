@@ -63,7 +63,8 @@ second has two digits after the point.
 
 ## Adding amounts
 
-`*` multiplies an amount by an `Int`. Adding and subtracting are functions
+`*` multiplies an amount by an `Int` count or a `Decimal` rate, such as
+`15%`, with the amount first. Adding and subtracting are functions
 that return a `Result`, since dollars and euros don't add: `Money.add` and
 `Money.subtract` take two amounts, and `Money.sum` adds a list of them. It
 takes the currency too, so the sum of an empty list is zero in that
@@ -131,8 +132,8 @@ trusts. Where the currencies are known to match, as for two literals, write
 
 `Money` keeps every digit until you round it. A third of $10.00 is
 $3.333333 to six places, and it stays that way through more arithmetic.
-`Money.round` rounds an amount to its currency's digits: two for the
-dollar, none for the yen.
+So does a tax: 8% of $19.99 is $1.5992. `Money.round` rounds an amount to
+its currency's digits: two for the dollar, none for the yen.
 
 ```nomi-run
 import
@@ -146,6 +147,10 @@ fn main()
     io.print(third)
     io.print(Money.round(third))
 
+    tax = Money"19.99 USD" * 8%
+    io.print(tax)
+    io.print(Money.round(tax))
+
     io.print(Money.round(Money"0.125 USD"))
     io.print(Money.round(Money"0.135 USD"))
     io.print(Money.round(Money"0.125 USD", mode: .HalfUp))
@@ -155,6 +160,8 @@ end
 <!-- expect
 3.333333 USD
 3.33 USD
+1.5992 USD
+1.60 USD
 0.12 USD
 0.14 USD
 0.13 USD

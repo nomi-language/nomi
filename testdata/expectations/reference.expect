@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 99
-declared-cases 1556
+declared-cases 1557
 failing 0
 C actors
 E 0
@@ -1269,8 +1269,8 @@ H 90184696d8d380b04e0ccff629ad1df93c1ddaca7d61ee18d9d2f1d7931c48aa
 T ok interface Matcher
 C money
 E 0
-N 22
-H c5c2c2d6014b3788316498682d7741aad9d11dfeaa87e0f1d8f8ebcf49a59ba0
+N 23
+H d39c2561b6d8d836816db934024853ddca1ef8efd6dcbc3b2240ca871fedfd0e
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -1288,7 +1288,8 @@ T ok Money.parse
 T ok Money.parse_in
 T ok Money.split
 T ok Money.allocate
-T ok Money.multiply (impl Multiply<Int, Money> for Money)
+T ok Money.multiply Multiply<Int, Money> (impl Multiply<Int, Money> for Money)
+T ok Money.multiply Multiply<Decimal, Money> (impl Multiply<Decimal, Money> for Money)
 T ok Money.from_fragments (impl Literal for Money)
 T ok Money.to_string (impl Display for Money)
 T ok Error.to_string (impl Display for Error)
@@ -1360,11 +1361,11 @@ T ok path.matches
 C picture
 E 0
 N 20
-H 923b4b46e25e01108b184ee86e5c4bd8e8a76906fe06fbefb3658e83ed3a257d
+H f94c1f22178a487074cac311753030396a44b15bfd988c3e21e6286ab215559b
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
-T ok struct Stroke
+T ok struct Outline
 T ok enum Step
 T ok picture.circle
 T ok picture.rectangle

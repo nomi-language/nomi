@@ -34,9 +34,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -48,25 +50,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -88,7 +90,19 @@ For every tick, `canvas.animate` calls `scene` with the count so far:
 `scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
 one frame, so these programs run at 60 FPS.
 
-`sun` uses the count to place itself: `picture.move(tick - 200, 100)`.
+`tick` is an `Int`, a whole number that counts. A place on the canvas is
+a `Float`, and Nomi does not turn one into the other for you.
+`Int.to_float(tick)` gives the Float with the same value. `sun` names it
+`time` and uses it to place itself: `picture.move(time - 200, 100)`.
+
+Nomi is strict about this on purpose. The two kinds of number do not
+behave the same. For example, `7 / 2` is 3 and `7.0 / 2` is 3.5. If
+Nomi changed one into the other without saying so, you would have to work
+out which kind you had before you could trust an answer. As it is, the
+change is written in your program, on the line where it happens:
+`Int.to_float(tick)`. A number of the
+wrong kind is an error before the program runs, with the line it is on,
+and not a picture that comes out a little wrong.
 
 - At tick 0, that is 0 - 200, so the sun is at -200, the left edge.
 - At tick 200, it is at 0, the middle.
@@ -121,12 +135,12 @@ it, once for every tick. So `main` hands the function over by its name.
 The program below is the same one. Make these changes in the `sun`
 function, and press **Play** after each.
 
-1. Change `tick - 200` to `tick`. The sun starts in the middle and leaves
+1. Change `time - 200` to `time`. The sun starts in the middle and leaves
    on the right twice as soon.
-2. Change `tick` back to `tick - 200`, and change the `100` after it to
-   `tick / 4`. The sun now climbs as it crosses, one step up for every
+2. Change `time` back to `time - 200`, and change the `100` after it to
+   `time / 4`. The sun now climbs as it crosses, one step up for every
    four ticks.
-3. Change `picture.circle(30)` to `picture.circle(tick / 10)`. The sun
+3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
    starts as nothing and grows.
 
 ```nomi-run
@@ -150,9 +164,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -164,25 +180,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -205,21 +221,22 @@ fn main()
     dbg sun_x(400)
 end
 
-fn sun_x(tick: Int) -> Int
-    tick - 200
+fn sun_x(tick: Int) -> Float
+    Int.to_float(tick) - 200
 end
 ```
 <!-- expect
-dbg line 2: sun_x(0) = -200
-dbg line 3: sun_x(60) = -140
-dbg line 4: sun_x(400) = 200
+dbg line 2: sun_x(0) = -200.0
+dbg line 3: sun_x(60) = -140.0
+dbg line 4: sun_x(400) = 200.0
 -->
 
-The answers are -200, -140 and 200. Tick 60 is one second in, and by then
-the sun has moved 60 to the right of where it started.
+The answers are -200.0, -140.0 and 200.0. A Float prints with a decimal
+point, even when it is a whole number. Tick 60 is one second in, and by
+then the sun has moved 60 to the right of where it started.
 
-`sun_x` is a function that hands back a number instead of a picture, so
-its result type is `Int`. A function can hand back any type of value.
+`sun_x` is a function that hands back a place instead of a picture, so its
+result type is `Float`. A function can hand back any type of value.
 
 ## Look at a value as it changes
 
@@ -228,10 +245,10 @@ can use it in an animation too. It prints the value again at every tick,
 and the page shows the one for the tick on the screen. The program below
 is the sun from the start of this chapter. Follow these steps.
 
-1. In `sun`, add a line above `picture.circle(30)`: `dbg tick - 200`.
+1. In `sun`, add a line above `picture.circle(30)`: `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
    what `dbg` printed at the tick you stopped on.
-3. Drag the slider to tick 60. The output reads -140, the number you
+3. Drag the slider to tick 60. The output reads -140.0, the number you
    worked out above.
 4. Drag the slider until the sun's middle is on the line marked 100. Read
    the tick, and read what `dbg` shows.
@@ -257,9 +274,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -271,25 +290,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -329,9 +348,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(-200 - tick, 100)
+    |> picture.move(-200 - time, 100)
 end
 
 fn ground() -> picture.Picture
@@ -343,30 +364,30 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -230, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -230.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-The first number of the move must grow as the tick grows. In -200 - tick it shrinks. The chapter's first program has the one you need.
+The first number of the move must grow as the tick grows. In -200 - time it shrinks. The chapter's first program has the one you need.
 ```
 
 ```nomi-solution
@@ -390,9 +411,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -404,25 +427,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -452,9 +475,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, 0)
+    |> picture.move(time - 200, 0)
 end
 
 fn ground() -> picture.Picture
@@ -466,25 +491,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 0}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 0.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 0}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 0.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -493,7 +518,7 @@ Change only the second number of the move. It is 0 now, so the sun never rises. 
 ```
 
 ```nomi-hint
-One step up for every four ticks is tick / 4.
+One step up for every four ticks is time / 4.
 ```
 
 ```nomi-solution
@@ -517,9 +542,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick - 200, tick / 4)
+    |> picture.move(time - 200, time / 4)
 end
 
 fn ground() -> picture.Picture
@@ -531,25 +558,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200, y: 0}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 0.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170, y: 7}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 7.5}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
@@ -561,6 +588,8 @@ Restore
   are 60 in a second, counted from 0, and each one shows one **frame**.
 - `canvas.animate(scene)` calls `scene` once for every tick, with the
   count so far, and shows the picture it hands back.
+- The tick is an `Int`, a whole number. A place is a `Float`, and
+  `Int.to_float(tick)` gives the tick as a Float.
 - A function's name with no parentheses stands for the function itself,
   which can be handed to another function.
 - `dbg` prints a value, with the line it is on. In a picture that moves, it

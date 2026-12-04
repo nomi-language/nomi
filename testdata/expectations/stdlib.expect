@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1616
+declared-cases 1622
 failing 0
 C actors
 E 0
@@ -293,13 +293,13 @@ T
 C canvas
 E 0
 N 9
-H 27c6c1ead8e52d82a5117b92fb876b0d5255db420cf3a459cd4e62a22862f280
+H 76c86e69d080a1a19cc3a4600184af565034a7149587f1edcdd7b07940a24405
 T ok <root>/std/canvas.nomi :: Stage //! test lines 62-63
 T ok <root>/std/canvas.nomi :: Key //! test lines 78-80
 T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 148-150
 T ok <root>/std/canvas.nomi :: impl / code //! test lines 158-160
-T ok <root>/std/canvas.nomi :: Input //! test lines 289-291
-T ok <root>/std/canvas.nomi :: idle //! test line 306
+T ok <root>/std/canvas.nomi :: Input //! test lines 290-292
+T ok <root>/std/canvas.nomi :: idle //! test line 307
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: a key's code reads back as the key
 T ok <root>/std/canvas.nomi :: each step crosses as its code and its numbers
@@ -1411,13 +1411,13 @@ T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
-N 22
-H 15ea3555f0350f6b0ee8eb1ab5fc490660fd54406bc178aed1070491eb359277
-T ok <root>/std/money.nomi :: Money //! test lines 57-60
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 103-104
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 113-115
-T ok <root>/std/money.nomi :: impl / format //! test lines 180-195
-T ok <root>/std/money.nomi :: impl / round //! test lines 223-226
+N 23
+H bf155018ffa29cbd5658b61f3e21b7de0de5143ea1aaff52e98ad75cef5f5a0e
+T ok <root>/std/money.nomi :: Money //! test lines 59-62
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 105-106
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 115-117
+T ok <root>/std/money.nomi :: impl / format //! test lines 182-197
+T ok <root>/std/money.nomi :: impl / round //! test lines 225-228
 T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 245-254
 T ok <root>/std/money.nomi :: impl / abs //! test lines 265-266
 T ok <root>/std/money.nomi :: impl / negate //! test line 274
@@ -1433,9 +1433,10 @@ T ok <root>/std/money.nomi :: impl / parse_in //! test lines 424-433
 T ok <root>/std/money.nomi :: impl / split //! test lines 450-453
 T ok <root>/std/money.nomi :: impl / allocate //! test lines 476-486
 T ok <root>/std/money.nomi :: impl / multiply //! test line 501
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 531-534
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 561-562
-T test result: ok. 22 passed, 0 failed
+T ok <root>/std/money.nomi :: impl / multiply //! test lines 513-515
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 545-548
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 575-576
+T test result: ok. 23 passed, 0 failed
 T
 C net
 E 0
@@ -1528,34 +1529,39 @@ T test result: ok. 1 passed, 0 failed
 T
 C picture
 E 0
-N 33
-H 2689d9b395a2be06e270325815714f87ca6ddd7ec9544c4f76ae342c1f3975d3
-T ok <root>/std/picture.nomi :: Color //! test line 56
-T ok <root>/std/picture.nomi :: Picture //! test lines 84-86
-T ok <root>/std/picture.nomi :: Paint //! test lines 113-118
-T ok <root>/std/picture.nomi :: Stroke //! test lines 130-135
-T ok <root>/std/picture.nomi :: Step //! test lines 154-165
-T ok <root>/std/picture.nomi :: circle //! test lines 185-186
-T ok <root>/std/picture.nomi :: rectangle //! test lines 193-194
-T ok <root>/std/picture.nomi :: line //! test lines 201-202
-T ok <root>/std/picture.nomi :: polygon //! test lines 210-216
-T ok <root>/std/picture.nomi :: text //! test line 224
-T ok <root>/std/picture.nomi :: group //! test lines 231-232
-T ok <root>/std/picture.nomi :: empty //! test lines 239-240
-T ok <root>/std/picture.nomi :: fill //! test lines 246-247
-T ok <root>/std/picture.nomi :: outline //! test lines 255-257
-T ok <root>/std/picture.nomi :: move //! test lines 264-265
-T ok <root>/std/picture.nomi :: Direction //! test line 272
-T ok <root>/std/picture.nomi :: turn //! test lines 281-283
-T ok <root>/std/picture.nomi :: scale //! test lines 296-298
-T ok <root>/std/picture.nomi :: fade //! test lines 307-310
-T ok <root>/std/picture.nomi :: steps //! test lines 319-323
+N 38
+H f78235d9488b93c6679c17e82331242344a3f23dd0efa8eecaa2e57b7c37d8e0
+T ok <root>/std/picture.nomi :: Color //! test line 59
+T ok <root>/std/picture.nomi :: Picture //! test lines 87-89
+T ok <root>/std/picture.nomi :: Paint //! test lines 116-121
+T ok <root>/std/picture.nomi :: Outline //! test lines 133-138
+T ok <root>/std/picture.nomi :: Step //! test lines 158-169
+T ok <root>/std/picture.nomi :: circle //! test lines 189-190
+T ok <root>/std/picture.nomi :: rectangle //! test lines 197-198
+T ok <root>/std/picture.nomi :: line //! test lines 205-206
+T ok <root>/std/picture.nomi :: polygon //! test lines 214-220
+T ok <root>/std/picture.nomi :: text //! test line 228
+T ok <root>/std/picture.nomi :: group //! test lines 235-236
+T ok <root>/std/picture.nomi :: empty //! test lines 243-244
+T ok <root>/std/picture.nomi :: fill //! test lines 251-255
+T ok <root>/std/picture.nomi :: outline //! test lines 265-267
+T ok <root>/std/picture.nomi :: move //! test lines 276-285
+T ok <root>/std/picture.nomi :: Direction //! test line 292
+T ok <root>/std/picture.nomi :: turn //! test lines 301-303
+T ok <root>/std/picture.nomi :: scale //! test lines 316-318
+T ok <root>/std/picture.nomi :: fade //! test lines 327-330
+T ok <root>/std/picture.nomi :: steps //! test lines 339-343
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: move then turn differs from turn then move
 T ok <root>/std/picture.nomi :: a group's fill reaches the shapes with none nearer
+T ok <root>/std/picture.nomi :: the later of two fills or outlines on a picture wins
+T ok <root>/std/picture.nomi :: a group's own fill is the later one, and its shapes' fills still win
 T ok <root>/std/picture.nomi :: an outline reaches shapes, and a line takes its color
 T ok <root>/std/picture.nomi :: a size of zero or less draws nothing
+T ok <root>/std/picture.nomi :: a size, a move or a turn that is not finite draws nothing
+T ok <root>/std/picture.nomi :: a move and a turn by part of a unit reach the steps as they are
+T ok <root>/std/picture.nomi :: an Int value is a length once it is a Float
 T ok <root>/std/picture.nomi :: a polygon takes the fill, the outline and the moves of its pictures
 T ok <root>/std/picture.nomi :: wrappers around nothing draw nothing
 T ok <root>/std/picture.nomi :: fade and colors are clamped
@@ -1563,7 +1569,7 @@ T ok <root>/std/picture.nomi :: fades inside fades multiply
 T ok <root>/std/picture.nomi :: pictures that draw the same steps are equal
 T ok <root>/std/picture.nomi :: pictures that draw other steps differ
 T ok <root>/std/picture.nomi :: two pictures built alike are equal
-T test result: ok. 33 passed, 0 failed
+T test result: ok. 38 passed, 0 failed
 T
 C plural
 E 0

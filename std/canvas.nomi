@@ -22,11 +22,11 @@
 //#     std::picture.{self, Picture}
 //# end
 //#
-//# fn grow(radius: Int, input: Input) -> Int
+//# fn grow(radius: Float, input: Input) -> Float
 //#     if Set.contains(input.keys, .Space) then radius + 1 else radius
 //# end
 //#
-//# fn view(radius: Int) -> Picture
+//# fn view(radius: Float) -> Picture
 //#     picture.circle(radius) |> picture.fill(.Yellow)
 //# end
 //#
@@ -51,7 +51,7 @@ import
     lists.List
     maps.Map
     option.Option.{self, None, Some}
-    picture.{Paint, Picture, Step, Stroke, steps}
+    picture.{Outline, Paint, Picture, Step, steps}
     sets.Set
     strings.String
 end
@@ -284,7 +284,8 @@ once keys_by_code: Map<String, Key> =
 /// holds the browser's code for a key `Key` does not name.
 ///
 /// `pointer_x` and `pointer_y` are where the mouse or the touch is, in
-/// stage units. `pointer_down` is whether its main button is held, and
+/// stage units, not rounded: a place between two units is kept as it is.
+/// `pointer_down` is whether its main button is held, and
 /// `pointer_pressed` whether it went down since the tick before.
 //! jumping = {..idle, keys: [.Space]}
 //! assert Set.contains(jumping.keys, .Space)
@@ -292,8 +293,8 @@ once keys_by_code: Map<String, Key> =
 //
 pub struct Input
     keys:            Set<Key>
-    pointer_x:       Int
-    pointer_y:       Int
+    pointer_x:       Float
+    pointer_y:       Float
     pointer_down:    Bool
     pointer_pressed: Bool
 end
@@ -352,7 +353,7 @@ end
 /// a lambda while the stage is left out.
 ///
 /// ```nomi
-/// fn grow(radius: Int, input: Input) -> Int
+/// fn grow(radius: Float, input: Input) -> Float
 ///     if Set.contains(input.keys, .Space) then radius + 1 else radius
 /// end
 ///
@@ -382,22 +383,24 @@ pub fn run<S>(
 end
 
 /// Shows a new picture at each tick until the screen closes. `view` gets
-/// the count of ticks so far, from 0, and answers the picture for it. A
-/// stage, when the program names one, comes first:
+/// the count of ticks so far, from 0, an `Int`, and answers the picture
+/// for it; a length made from it needs `Int.to_float`. A stage, when the
+/// program names one, comes first:
 /// `canvas.animate(Stage{width: 640, height: 360}, view)`. As with `run`, a
 /// program has no way yet to end the animation itself.
 ///
 /// ```nomi
-/// canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+/// canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
 /// ```
 pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Picture)
     run(0, fn tick, _ -> tick + 1, stage, view)
 end
 
-// A step as host.present takes it: its code, then its numbers. An Int
-// crosses as itself and a Float as its IEEE 754 bits (Float.to_bits), so
-// both arrive exact. The codes are internal/stdcanvas's, which reads them
-// back.
+// A step as host.present takes it: its code, then its numbers. An Int (a
+// color's part, a polygon's count of points) crosses as itself and a Float
+// (a length, a place, an angle, a factor) as its IEEE 754 bits
+// (Float.to_bits), so both arrive exact. The codes are internal/stdcanvas's,
+// which reads them back.
 fn step_codes(step: Step) -> List<Int>
     case step
         .Save ->
@@ -407,10 +410,10 @@ fn step_codes(step: Step) -> List<Int>
             [2]
 
         .Move{x:, y:} ->
-            [3, x, y]
+            [3, Float.to_bits(x), Float.to_bits(y)]
 
         .Turn{degrees:} ->
-            [4, degrees]
+            [4, Float.to_bits(degrees)]
 
         .Scale{factor:} ->
             [5, Float.to_bits(factor)]
@@ -419,21 +422,25 @@ fn step_codes(step: Step) -> List<Int>
             [6, Float.to_bits(amount)]
 
         .Circle{radius:, fill:, outline:} ->
-            [7, radius, ..paint_codes(fill), ..stroke_codes(outline)]
+            [7, Float.to_bits(radius), ..paint_codes(fill), ..outline_codes(outline)]
 
         .Rectangle{width: w, height: h, fill:, outline:} ->
-            [8, w, h, ..paint_codes(fill), ..stroke_codes(outline)]
+            [8, Float.to_bits(w), Float.to_bits(h), ..paint_codes(fill), ..outline_codes(outline)]
 
         .Line{x:, y:, color:, thickness:} ->
-            [9, x, y, ..paint_codes(color), thickness]
+            [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
 
         .Text{fill:, outline:} ->
-            [10, ..paint_codes(fill), ..stroke_codes(outline)]
+            [10, ..paint_codes(fill), ..outline_codes(outline)]
 
         // A polygon's points cross as their count and then each x and y.
         .Polygon{points:, fill:, outline:} ->
-            corners = points |> Iter.flat_map(fn (x, y) -> [x, y]) |> Iter.to_list()
-            [11, List.length(points), ..corners, ..paint_codes(fill), ..stroke_codes(outline)]
+            corners =
+                points
+                |> Iter.flat_map(fn (x, y) -> [Float.to_bits(x), Float.to_bits(y)])
+                |> Iter.to_list()
+
+            [11, List.length(points), ..corners, ..paint_codes(fill), ..outline_codes(outline)]
     end
 end
 
@@ -449,9 +456,9 @@ fn paint_codes(paint: Paint) -> List<Int>
 end
 
 // An outline as 1 and its color and thickness, or five zeros for none.
-fn stroke_codes(outline: Option<Stroke>) -> List<Int>
+fn outline_codes(outline: Option<Outline>) -> List<Int>
     case outline
-        Some(edge) -> [1, ..paint_codes(edge.color), edge.thickness]
+        Some(edge) -> [1, ..paint_codes(edge.color), Float.to_bits(edge.thickness)]
         None       -> [0, 0, 0, 0, 0]
     end
 end
@@ -480,31 +487,75 @@ end
 
 test "each step crosses as its code and its numbers"
     red = Paint{red: 255, green: 0, blue: 0}
-    edge = Some(Stroke{color: red, thickness: 4})
+    edge = Some(Outline{color: red, thickness: 4})
+    bits = Float.to_bits
+    four = bits(4)
 
     assert step_codes(.Save) == [1]
     assert step_codes(.Restore) == [2]
-    assert step_codes(.Move{x: -3, y: 4}) == [3, -3, 4]
-    assert step_codes(.Turn{degrees: 90}) == [4, 90]
+    assert step_codes(.Move{x: -3, y: 0.5}) == [3, bits(-3), 0x3FE0_0000_0000_0000]
+    assert step_codes(.Turn{degrees: 22.5}) == [4, bits(22.5)]
     assert step_codes(.Scale{factor: 0.5}) == [5, 0x3FE0_0000_0000_0000]
     assert step_codes(.Opacity{amount: 0.25}) == [6, 0x3FD0_0000_0000_0000]
 
     assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
-        7, 9, 255, 0, 0, 0, 0, 0, 0, 0,
+        7,
+        bits(9),
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
     ]
 
     assert step_codes(.Rectangle{width: 2, height: 3, fill: red, outline: edge}) == [
-        8, 2, 3, 255, 0, 0, 1, 255, 0, 0, 4,
+        8,
+        bits(2),
+        bits(3),
+        255,
+        0,
+        0,
+        1,
+        255,
+        0,
+        0,
+        four,
     ]
 
-    assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [9, 1, 2, 255, 0, 0, 5]
+    assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [
+        9,
+        bits(1),
+        bits(2),
+        255,
+        0,
+        0,
+        bits(5),
+    ]
 
     assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
         10, 255, 0, 0, 0, 0, 0, 0, 0,
     ]
 
     assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill: red, outline: edge}) == [
-        11, 3, 1, 2, -3, 4, 5, -6, 255, 0, 0, 1, 255, 0, 0, 4,
+        11,
+        3,
+        bits(1),
+        bits(2),
+        bits(-3),
+        bits(4),
+        bits(5),
+        bits(-6),
+        255,
+        0,
+        0,
+        1,
+        255,
+        0,
+        0,
+        four,
     ]
 
     assert step_codes(.Polygon{points: [], fill: red, outline: None}) == [

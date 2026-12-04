@@ -27,7 +27,7 @@
 //
 // # How a frame crosses
 //
-// std::picture declares Step, Paint and Stroke, and std::canvas Stage and
+// std::picture declares Step, Paint and Outline, and std::canvas Stage and
 // Input, in Nomi, in modules lowered once for the process, so no Go type is
 // theirs at the host boundary. std::canvas's `show` flattens its picture
 // with `picture.steps`, and the frame crosses as numbers, as
@@ -35,15 +35,17 @@
 // each step's code and its fields (Op, and reader.step for each code's
 // fields; a polygon's points cross as their count and then each x and y),
 // and the words of its text steps in order. The numbers are one list of
-// Ints. An Int field crosses as itself, and a Float field (Scale's factor,
+// Ints. An Int (a color's part, a polygon's count of points) crosses as
+// itself, and a Float (every length, place and angle, Scale's factor,
 // Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
-// `Float.to_bits` and reader.step reads back with math.Float64frombits, so
+// `Float.to_bits` and reader.float reads back with math.Float64frombits, so
 // it arrives exact. This package reads them back into a Frame. The
 // codes are std/canvas.nomi's `step_codes`, held to this package's reading
 // by vmhost's display tests, which present one step of every kind. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
 // in order, after whether the display is still open, with the keys as a
-// list of names, which std::canvas collects into a Set.
+// list of names, which std::canvas collects into a Set, and the pointer's
+// place as two Floats, unrounded.
 //
 // One table, fields, names each variant's fields in the order `Step`
 // declares them and says where a Step keeps each. The crossing's reader
@@ -87,7 +89,7 @@
 // Its input lives on the Go side. The page reports what its reader does
 // through Key (a KeyboardEvent.code down or up, any key but Escape, which
 // the page keeps), Pointer (in the canvas's pixels, kept in the units of
-// the stage presented last), Button (the main button or a touch, down or
+// the stage presented last, unrounded), Button (the main button or a touch, down or
 // up), LetGo (the canvas lost the keys, so nothing held is held any more)
 // and Stop; Events wraps them, Resize, Pause, Resume and Seek as
 // JavaScript functions. NextInput waits for a tick of the display's Clock,

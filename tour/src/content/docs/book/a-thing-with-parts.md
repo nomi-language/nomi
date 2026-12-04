@@ -19,8 +19,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -56,16 +56,16 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -100, y: 50}
+Move{x: -100.0, y: 50.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -80,9 +80,8 @@ The lines from `struct Ship` to its `end` describe a new type, called
 structure.
 
 - Each part is called a **field**. `Ship` has three: `x`, `y` and `size`.
-- Each field has a name and, after the colon, a type. `x` and `y` are
-  `Int`. `size` is a `Float`, a number that can have a part after the
-  point, such as 1.5. A percent is a Float: `100%` is 1.0.
+- Each field has a name and, after the colon, a type. All three are
+  `Float`. A percent is a Float too: `100%` is 1.0.
 - The name of a type starts with a capital letter, as `Int` and `Bool` do.
 
 These lines draw nothing and make no ship. They only say what every ship
@@ -129,8 +128,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -166,16 +165,16 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -100, y: 50}
+Move{x: -100.0, y: 50.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -194,8 +193,8 @@ prints four values. Decide what each line prints, then press **Show me**.
 
 ```nomi-run predict
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -210,15 +209,15 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 11: moved.x = 150
+dbg line 11: moved.x = 150.0
 dbg line 12: moved.size = 1.0
-dbg line 13: ship.x = 0
-dbg line 14: moved = Ship{x: 150, y: 50, size: 1.0}
+dbg line 13: ship.x = 0.0
+dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 -->
 
-- `moved.x` is 150, the field that was replaced.
+- `moved.x` is 150.0, the field that was replaced.
 - `moved.size` is 1.0, which is 100%, copied from `ship`.
-- `ship.x` is still 0. Making the copy did not touch `ship`.
+- `ship.x` is still 0.0. Making the copy did not touch `ship`.
 - The last line prints the whole of `moved`, written the way you would
   write it in a program.
 
@@ -234,8 +233,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -245,7 +244,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -275,30 +274,30 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -250, y: 50}
+Move{x: -250.0, y: 50.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -220, y: 50}
+Move{x: -220.0, y: 50.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -307,7 +306,8 @@ Restore
 `home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
 comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
 again, as in chapter 9, so the ship crosses the canvas and comes back in
-on the left.
+on the left. That number is an `Int` and `x` is a `Float`, so
+`|> Int.to_float()` turns it into a Float, as in chapter 8.
 
 ## Your turn
 
@@ -324,8 +324,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -361,16 +361,16 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 0}
+Move{x: 0.0, y: 0.0}
 Save
 Scale{factor: 0.5}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -386,8 +386,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -423,16 +423,16 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 120, y: -80}
+Move{x: 120.0, y: -80.0}
 Save
 Scale{factor: 0.5}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -445,8 +445,8 @@ pass.
 
 ```nomi-run lesson
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -479,8 +479,8 @@ The new size is the old one times two: ship.size * 2.
 
 ```nomi-solution
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -516,8 +516,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -527,7 +527,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 0, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -557,30 +557,30 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -250, y: 0}
+Move{x: -250.0, y: 0.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -220, y: 0}
+Move{x: -220.0, y: 0.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->
@@ -600,8 +600,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -611,7 +611,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 0, size: 100%}
-    ship = {..home, y: Int.remainder(tick, 300) - 150}
+    ship = {..home, y: Int.remainder(tick, 300) - 150 |> Int.to_float()}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -641,30 +641,30 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -150}
+Move{x: 0.0, y: -150.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: -120}
+Move{x: 0.0, y: -120.0}
 Save
 Scale{factor: 1.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Restore
 -->

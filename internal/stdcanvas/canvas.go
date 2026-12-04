@@ -60,7 +60,7 @@ func Present(fr *rt.Frame, width, height rt.Int, codes *rt.List[rt.Int], words *
 // NextInput is std/canvas/host's `next_input`: whether the display is still
 // open, and its next input field by field, as std::canvas's `Input`
 // declares them.
-func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointerY int64, pointerDown, pointerPressed bool) {
+func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointerY float64, pointerDown, pointerPressed bool) {
 	in, ok := displayOf(fr).NextInput()
 	if !ok {
 		return false, nil, 0, 0, false, false
@@ -73,8 +73,9 @@ func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointe
 type Input struct {
 	// Keys is each key held, by its KeyboardEvent.code.
 	Keys []string
-	// PointerX and PointerY are the pointer's place in stage units.
-	PointerX, PointerY int64
+	// PointerX and PointerY are the pointer's place in stage units, as
+	// exactly as the display measures it.
+	PointerX, PointerY float64
 	// PointerDown is whether its main button is held, and PointerPressed
 	// whether it went down since the tick before.
 	PointerDown, PointerPressed bool
@@ -90,16 +91,16 @@ func (s Stage) Text() string {
 	return fmt.Sprintf("Stage{width: %d, height: %d}", s.Width, s.Height)
 }
 
-// Point is one corner of a Polygon step: std::picture's `(Int, Int)`.
-type Point struct{ X, Y int64 }
+// Point is one corner of a Polygon step: std::picture's `(Float, Float)`.
+type Point struct{ X, Y float64 }
 
 // Paint is std::picture's `Paint`: red, green and blue, each 0 to 255.
 type Paint struct{ Red, Green, Blue int64 }
 
-// Stroke is std::picture's `Stroke`: an edge's color and thickness.
-type Stroke struct {
+// Outline is std::picture's `Outline`: an edge's color and thickness.
+type Outline struct {
 	Color     Paint
-	Thickness int64
+	Thickness float64
 }
 
 // Op is which of std::picture's `Step` variants a Step is. Its value is the
@@ -135,25 +136,25 @@ func (o Op) String() string {
 }
 
 // Step is one step of a frame: std::picture's `Step`. Only the fields its
-// Op's variant declares are set.
+// Op's variant declares are set. Every number but a Paint's is a Float.
 type Step struct {
 	Op Op
 	// X and Y are Move's offset and Line's end.
-	X, Y    int64
-	Degrees int64
+	X, Y    float64
+	Degrees float64
 	// Factor is Scale's.
 	Factor float64
 	// Amount is Opacity's, 0 for unseen to 1 for solid.
 	Amount        float64
-	Radius        int64
-	Width, Height int64
+	Radius        float64
+	Width, Height float64
 	// Fill is Circle's, Rectangle's, Text's and Polygon's fill, and Color
 	// is Line's.
 	Fill, Color Paint
 	// Outline is Circle's, Rectangle's, Text's and Polygon's edge, or nil
 	// for none.
-	Outline   *Stroke
-	Thickness int64
+	Outline   *Outline
+	Thickness float64
 	Words     string
 	// Points is Polygon's corners, in order.
 	Points []Point
@@ -212,10 +213,13 @@ func (r *reader) num() int64 {
 	return n
 }
 
+// float reads a Float, which crosses as its IEEE 754 bits.
+func (r *reader) float() float64 { return math.Float64frombits(uint64(r.num())) }
+
 func (r *reader) paint() Paint { return Paint{Red: r.num(), Green: r.num(), Blue: r.num()} }
 
-func (r *reader) outline() *Stroke {
-	has, edge := r.num(), Stroke{Color: r.paint(), Thickness: r.num()}
+func (r *reader) outline() *Outline {
+	has, edge := r.num(), Outline{Color: r.paint(), Thickness: r.float()}
 	if has == 0 {
 		return nil
 	}
@@ -223,8 +227,9 @@ func (r *reader) outline() *Stroke {
 }
 
 // step reads one step: its code, then its fields (fields), as
-// std/canvas.nomi's `step_codes` writes them. A Float field crosses as its
-// IEEE 754 bits. A Text step's words come from the frame's words.
+// std/canvas.nomi's `step_codes` writes them. A Float crosses as its IEEE
+// 754 bits (reader.float). A Text step's words come from the frame's
+// words.
 func (r *reader) step() (Step, error) {
 	s := Step{Op: Op(r.num())}
 	if !s.Op.known() {
@@ -232,13 +237,11 @@ func (r *reader) step() (Step, error) {
 	}
 	for _, f := range fields[s.Op] {
 		switch v := f.of(&s).(type) {
-		case *int64:
-			*v = r.num()
 		case *float64:
-			*v = math.Float64frombits(uint64(r.num()))
+			*v = r.float()
 		case *Paint:
 			*v = r.paint()
-		case **Stroke:
+		case **Outline:
 			*v = r.outline()
 		case *string:
 			if len(r.words) == 0 {
@@ -252,7 +255,7 @@ func (r *reader) step() (Step, error) {
 				return s, fmt.Errorf("a polygon of %d points ends early", n)
 			}
 			for range n {
-				*v = append(*v, Point{X: r.num(), Y: r.num()})
+				*v = append(*v, Point{X: r.float(), Y: r.float()})
 			}
 		}
 	}
@@ -260,8 +263,8 @@ func (r *reader) step() (Step, error) {
 }
 
 // A field is one field of a `Step` variant: its name, and where a Step
-// keeps it, as an *int64, a *float64, a *Paint, a **Stroke (nil for no
-// outline), a *string or a *[]Point.
+// keeps it, as a *float64, a *Paint, a **Outline (nil for no outline), a
+// *string or a *[]Point.
 type field struct {
 	name string
 	of   func(*Step) any
@@ -311,7 +314,7 @@ var fields = [...][]field{
 func (o Op) known() bool { return o != 0 && int(o) < len(opNames) }
 
 // Text is the step as Nomi writes std::picture's `Step` value:
-// `Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}`.
+// `Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}`.
 // ParseFrame reads it back.
 func (s Step) Text() string {
 	if !s.Op.known() || len(fields[s.Op]) == 0 {
@@ -321,23 +324,21 @@ func (s Step) Text() string {
 	for _, f := range fields[s.Op] {
 		var value string
 		switch v := f.of(&s).(type) {
-		case *int64:
-			value = strconv.FormatInt(*v, 10)
 		case *float64:
 			value = rt.FormatFloat(*v)
 		case *Paint:
 			value = paintText(*v)
-		case **Stroke:
+		case **Outline:
 			value = "None"
 			if edge := *v; edge != nil {
-				value = fmt.Sprintf("Some(Stroke{color: %s, thickness: %d})", paintText(edge.Color), edge.Thickness)
+				value = fmt.Sprintf("Some(Outline{color: %s, thickness: %s})", paintText(edge.Color), rt.FormatFloat(edge.Thickness))
 			}
 		case *string:
 			value = strconv.Quote(*v)
 		case *[]Point:
 			corners := make([]string, len(*v))
 			for i, p := range *v {
-				corners[i] = fmt.Sprintf("(%d, %d)", p.X, p.Y)
+				corners[i] = fmt.Sprintf("(%s, %s)", rt.FormatFloat(p.X), rt.FormatFloat(p.Y))
 			}
 			value = "[" + strings.Join(corners, ", ") + "]"
 		}
@@ -417,13 +418,11 @@ func parseStep(line string) (Step, error) {
 			}
 			p.literal(f.name + ": ")
 			switch v := f.of(&s).(type) {
-			case *int64:
-				*v = p.int()
 			case *float64:
 				*v = p.float()
 			case *Paint:
 				*v = p.paint()
-			case **Stroke:
+			case **Outline:
 				*v = p.outline()
 			case *string:
 				*v = p.quoted()
@@ -473,7 +472,8 @@ func (p *textReader) literal(want string) {
 	p.at += len(want)
 }
 
-// int reads a whole number, with a minus sign before one below zero.
+// int reads a whole number, with a minus sign before one below zero: a
+// Paint's part or a Stage's measure.
 func (p *textReader) int() int64 {
 	if p.err != nil {
 		return 0
@@ -537,7 +537,7 @@ func (p *textReader) stage() Stage {
 }
 
 // points reads a polygon's corners as Step.Text writes them: a list of
-// pairs, `[(1, 2), (3, 4)]`.
+// pairs of Floats, `[(1.0, 2.0), (3.0, 4.5)]`.
 func (p *textReader) points() []Point {
 	var corners []Point
 	p.literal("[")
@@ -547,9 +547,9 @@ func (p *textReader) points() []Point {
 		}
 		var c Point
 		p.literal("(")
-		c.X = p.int()
+		c.X = p.float()
 		p.literal(", ")
-		c.Y = p.int()
+		c.Y = p.float()
 		p.literal(")")
 		corners = append(corners, c)
 	}
@@ -558,17 +558,17 @@ func (p *textReader) points() []Point {
 }
 
 // outline reads an outline as Step.Text writes it: None, or Some of a
-// Stroke.
-func (p *textReader) outline() *Stroke {
+// Outline.
+func (p *textReader) outline() *Outline {
 	if p.err == nil && strings.HasPrefix(p.text[p.at:], "None") {
 		p.at += len("None")
 		return nil
 	}
-	var edge Stroke
-	p.literal("Some(Stroke{color: ")
+	var edge Outline
+	p.literal("Some(Outline{color: ")
 	edge.Color = p.paint()
 	p.literal(", thickness: ")
-	edge.Thickness = p.int()
+	edge.Thickness = p.float()
 	p.literal("})")
 	return &edge
 }
