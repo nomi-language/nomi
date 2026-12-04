@@ -152,8 +152,12 @@ anything.
 Then why did `picture.circle(60)` work, when `60` is written like an Int?
 It is a shorthand. A number written straight into a function becomes the
 type of number that function needs. `circle` needs a Float, so Nomi reads
-`60` as `60.0`, and `picture.circle(60)` and `picture.circle(60.0)` make
-the same circle.
+`60` as `60.0`.
+
+Try it. In the program above, change `60` to `60.0` and press **Run**.
+The circle is the same: here the two spellings mean one number. Then
+change it to `90.5`, a size no whole number can say, and press **Run**
+again.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
