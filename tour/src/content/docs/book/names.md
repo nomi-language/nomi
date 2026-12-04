@@ -104,17 +104,14 @@ one number, and every place that uses `width` followed.
 ### Two kinds of number
 
 Why `170.0`, when the wall's height is written `110`? Chapter 4 named two
-types of number, and they are the two this book uses. Nomi has others.
-
-- A `Float` is written with a decimal point, like `2.5` or `170.0`.
-  Floats measure.
-- An `Int` is a whole number, like `3` or `170`. Ints count.
+types of number: a Float, written with a decimal point, and an Int, a
+whole number. They are the two this book uses. Nomi has others.
 
 A picture's sizes are Floats, so the full way to write the wall is
 `picture.rectangle(170.0, 110.0)`. The `110` is chapter 4's shorthand: a
 number written straight into a function that needs a Float is read as a
-Float, so `110` means `110.0`. The same goes for a
-number beside a Float: in `width + 40`, the `40` is read as `40.0`.
+Float, so `110` means `110.0`. The same goes for a number beside a Float:
+in `width + 40`, the `40` is read as `40.0`.
 
 A name gets no shorthand. In `width = 170` nothing says what the number is
 for, so Nomi reads it as it is written, a whole number, and `width` is an
@@ -463,6 +460,9 @@ Restore
   and after it the name stands for the value.
 - A name can be used more than once. Change the value in one place and
   every use follows.
+- A number with a name has the type it is written as: `170.0` is a Float
+  and `170` is an Int. Once a value has a type it keeps it, and Nomi
+  never turns an Int into a Float for you.
 - The computer does arithmetic with `+`, `-`, `*` and `/`, and works it
   out before it uses the result.
 - A name that is never used stops the program, since it is nearly always
