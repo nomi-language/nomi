@@ -38,8 +38,7 @@ fn step(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(ship: Ship) -> Picture
@@ -198,8 +197,7 @@ fn step(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(ship: Ship) -> Picture
@@ -309,8 +307,7 @@ fn step(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 // FILE: space.nomi
@@ -413,8 +410,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn has_caught(game: Game) -> Bool
@@ -592,8 +588,7 @@ fn step(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -685,8 +680,7 @@ fn step(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -970,8 +964,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn has_caught(game: Game) -> Bool
@@ -1121,8 +1114,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn has_caught(game: Game) -> Bool

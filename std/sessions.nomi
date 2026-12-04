@@ -15,12 +15,7 @@
 //# end
 //#
 //# routes = [
-//#     Route.to(
-//#         "POST /sign-in",
-//#
-//#         sign_in
-//#         |> sessions.with_session(App.sessions),
-//#     ),
+//#     Route.to("POST /sign-in", sessions.with_session(sign_in, App.sessions)),
 //# ]
 //# ```
 //#

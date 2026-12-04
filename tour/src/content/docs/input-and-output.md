@@ -64,7 +64,7 @@ end
 
 /// Write a report to whichever stream the caller picks.
 fn report(to: Writer, count: Int) -> Result<Unit, Error>
-    to |> Writer.print("${count} items")
+    Writer.print(to, "${count} items")
 end
 ```
 <!-- expect

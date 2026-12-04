@@ -290,8 +290,9 @@ end
 fn main()
     price = Money"1299.5 USD"
 
-    [Locale"en-US", Locale"de", Locale"fr"]
-    |> Iter.each(fn locale -> io.print("${locale}: ${Money.format(price, locale)}"))
+    Iter.each([Locale"en-US", Locale"de", Locale"fr"], fn locale ->
+        io.print("${locale}: ${Money.format(price, locale)}")
+    end)
 
     dbg "${price}"
     dbg Money.format(Money"1500 JPY", Locale"ja")
@@ -301,8 +302,8 @@ end
 en-US: $1,299.50
 de: 1.299,50 $
 fr: 1 299,50 $US
-dbg line 12: "${price}" = "1299.5 USD"
-dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
+dbg line 13: "${price}" = "1299.5 USD"
+dbg line 14: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 -->
 
 The dollar sign comes before the amount in American English and after it in

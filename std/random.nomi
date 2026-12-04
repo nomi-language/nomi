@@ -13,9 +13,9 @@
 //#
 //# die = Generator.int(1..=6)
 //#
-//# (roll, seed) = die |> Generator.step(seed)
+//# (roll, seed) = Generator.step(die, seed)
 //#
-//# (next, _) = die |> Generator.step(seed) // the new seed gives a new draw
+//# (next, _) = Generator.step(die, seed) // the new seed gives a new draw
 //# ```
 //#
 //# When several draws are known up front, compose them into one generator
@@ -163,7 +163,7 @@ impl Generator<T>
     /// ```nomi
     /// die = Generator.int(1..=6)
     ///
-    /// (n, _) = die |> Generator.step(Seed.from_int(42))
+    /// (n, _) = Generator.step(die, Seed.from_int(42))
     /// ```
     //! gen = Generator.constant("heads")
     //! (value, _) = Generator.step(gen, Seed.from_int(1))
@@ -301,7 +301,7 @@ impl Generator<T>
     /// ```nomi
     /// gen = Generator.int(1..=6)
     ///
-    /// gen |> Generator.flat_map(fn n -> Generator.list(Generator.bool(), n))
+    /// Generator.flat_map(gen, fn n -> Generator.list(Generator.bool(), n))
     /// ```
     //! gen =
     //!     Generator.constant(3)

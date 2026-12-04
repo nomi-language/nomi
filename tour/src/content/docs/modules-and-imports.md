@@ -631,7 +631,7 @@ fn main() -> Result<Unit, Error>
 end
 
 fn report(to: Writer, count: Int) -> Result<Unit, Error>
-    to |> Writer.print("${count} items")
+    Writer.print(to, "${count} items")
 end
 ```
 

@@ -172,7 +172,7 @@ fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) 
             Some(Sql"status IN " + Statement.values(statuses))
         end
 
-    by_total = min_total |> Option.map(fn t -> Sql"total >= ${t}")
+    by_total = Option.map(min_total, fn t -> Sql"total >= ${t}")
 
     order =
         case sort
@@ -483,7 +483,7 @@ fn main() -> Result<Unit, Error>
             return Ok(Unit)
     end
 
-    name = user.name |> Option.with_default("no name")
+    name = Option.with_default(user.name, "no name")
     io.print("user ${user.id}: ${user.email} (${name})")
 
     _ = queries.insert_user(db, "grace@example.com", None)?

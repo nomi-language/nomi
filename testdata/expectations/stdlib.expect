@@ -572,7 +572,7 @@ T
 C dynamic
 E 0
 N 8
-H 4a083f6f9d970e4d58ca198a8a1899e1b0a64515c4dcf3eaefbe57983f3cc084
+H 1e7b023a745fe5731560a8ab002bfb24ab26b879ae2a27dc2810ed8a71a539ad
 T ok <root>/std/dynamic.nomi :: Dynamic //! test lines 28-32
 T ok <root>/std/dynamic.nomi :: impl / field //! test lines 40-44
 T ok <root>/std/dynamic.nomi :: impl / index //! test lines 52-56
@@ -580,7 +580,7 @@ T ok <root>/std/dynamic.nomi :: impl / path //! test lines 65-69
 T ok <root>/std/dynamic.nomi :: impl / as_int //! test lines 78-82
 T ok <root>/std/dynamic.nomi :: impl / as_float //! test lines 87-89
 T ok <root>/std/dynamic.nomi :: impl / as_option //! test lines 114-117
-T ok <root>/std/dynamic.nomi :: impl / at_field //! test lines 156-163
+T ok <root>/std/dynamic.nomi :: impl / at_field //! test lines 155-162
 T test result: ok. 8 passed, 0 failed
 T
 C embed
@@ -1720,12 +1720,12 @@ T
 C sessions
 E 0
 N 5
-H e70b1034a89530f7b592e8410f4a72f05c52d263f27d02d65b19b4f6aecc674e
-T ok <root>/std/sessions.nomi :: impl / derive //! test lines 89-92
-T ok <root>/std/sessions.nomi :: impl / inspect //! test lines 112-132
-T ok <root>/std/sessions.nomi :: impl / new //! test lines 198-202
-T ok <root>/std/sessions.nomi :: with_session //! test lines 244-264
-T ok <root>/std/sessions.nomi :: write //! test lines 290-303
+H d844e21ae35392a23b9d026c24f7f61e7bc1d9bb9d235f98c966fea07ad5679b
+T ok <root>/std/sessions.nomi :: impl / derive //! test lines 84-87
+T ok <root>/std/sessions.nomi :: impl / inspect //! test lines 107-127
+T ok <root>/std/sessions.nomi :: impl / new //! test lines 193-197
+T ok <root>/std/sessions.nomi :: with_session //! test lines 239-259
+T ok <root>/std/sessions.nomi :: write //! test lines 285-298
 T test result: ok. 5 passed, 0 failed
 T
 C sets

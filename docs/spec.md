@@ -2604,7 +2604,7 @@ derive FromJson for Server
 fn main()
     dbg Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.is_ok() // True
     bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
-    dbg bad |> Result.map_err(&Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
+    dbg Result.map_err(bad, &Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
 end
 ```
 
@@ -4290,7 +4290,7 @@ interface the binding names:
 
 ```nomi
 fn main()
-    x: Iter<Display> = [1, 2, 3] |> Iter.filter(fn n -> n > 1)
+    x: Iter<Display> = Iter.filter([1, 2, 3], fn n -> n > 1)
 
     d: Display = Iter.loop(0, fn i ->
         if i > 2 then
@@ -10052,7 +10052,7 @@ end
 
 fn main()
     dbg Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() // [30, 20, 10]
-    dbg Countdown{remaining: 3} |> Iter.sum()                             // 6
+    dbg Iter.sum(Countdown{remaining: 3})                                 // 6
 end
 ```
 

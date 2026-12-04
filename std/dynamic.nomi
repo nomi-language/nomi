@@ -131,8 +131,7 @@ impl Dynamic
     /// the front of the path of any error `sub` returns. Nested calls
     ///
     /// ```nomi
-    /// d
-    /// |> Dynamic.at_field("user", fn user ->
+    /// Dynamic.at_field(d, "user", fn user ->
     ///     Dynamic.at_field(user, "zip", Dynamic.as_int)
     /// end)
     /// ```

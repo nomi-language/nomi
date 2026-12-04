@@ -666,7 +666,7 @@ end
 
 fn main()
     users = [User{name: "Cara", age: 35}, User{name: "Ann", age: 41}]
-    sorted = users |> Iter.sort_by(.name)
+    sorted = Iter.sort_by(users, .name)
 
     dbg sorted
 end

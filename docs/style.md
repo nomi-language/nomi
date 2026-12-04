@@ -1107,7 +1107,7 @@ something is false is `refute x` (spec §17 *Assertions*), not `assert not x`. A
 `Iter.reject`:
 
 ```nomi
-fresh = candidates |> Iter.reject(&(&1 in seen))
+fresh = Iter.reject(candidates, &(&1 in seen))
 ```
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
@@ -1410,7 +1410,7 @@ A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
 threads a state from one element to the next is `Iter.map_reduce`:
 
 ```nomi
-balances = deposits |> Iter.scan(opening, fn balance, amount -> balance + amount)
+balances = Iter.scan(deposits, opening, fn balance, amount -> balance + amount)
 
 (_width, rows) =
     lines
@@ -1696,9 +1696,10 @@ then shows a named expression:
 ```nomi
 found =
     [1, 2, 3, 4, 5]
-    |> Iter.find(fn x -> x == 3)
+    |> Iter.map(fn x -> x * 2)
+    |> Iter.find(fn x -> x == 6)
 
-assert found == Some(3)
+assert found == Some(6)
 ```
 
 For one-shot checks where a binding would only name the plumbing, let the
@@ -2246,7 +2247,7 @@ through the handle, up to `main`
 import std::io.{Error, Writer}
 
 fn report(to: Writer, count: Int) -> Result<Unit, Error>
-    to |> Writer.print("${count} items")
+    Writer.print(to, "${count} items")
 end
 ```
 
