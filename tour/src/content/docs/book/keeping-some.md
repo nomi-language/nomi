@@ -1,7 +1,7 @@
 ---
 title: "20. Keeping some"
 description: "Learn Programming with Nomi, chapter 20: keep the items of a list that a function answers True for with Iter.filter, and let the ship catch the stars."
-next: false
+next: true
 ---
 
 In chapter 19 the stars drifted toward the ship and flew straight through
@@ -1199,4 +1199,5 @@ Restore
 - An empty list of stars draws an empty sky, and the program goes on.
 - Filter makes a new list. The list it was given stays as it was.
 
-Chapter 21, Boiling it down, is not written yet.
+Next: [Boiling it down](/book/boiling-it-down/), where the game keeps a
+score worked out from the stars.
