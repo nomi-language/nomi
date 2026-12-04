@@ -217,8 +217,10 @@ The two circles are the same size. Now make these changes, and press
 2. Change `-80` to `-80.0`. Nothing moves: a place is a Float too, and
    `-80` was the shorthand.
 
-The shorthand is only for a number written straight into the place that
-needs it. Chapter 5 shows where it stops.
+The shorthand works here because the number sits inside
+`picture.circle(...)`, so Nomi can see that a Float is needed. In chapter
+5 you give a number a name first, as in `width = 170`. There Nomi cannot
+see what the number is for, so `170` stays an Int.
 
 ## Predict it
 
