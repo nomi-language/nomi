@@ -99,7 +99,8 @@ Nomi is strict about this on purpose. The two kinds of number do not
 behave the same: `7 / 2` is 3 and `7.0 / 2` is 3.5. If
 Nomi changed one into the other without saying so, you would have to work
 out which kind you had before you could trust an answer. As it is, the
-change is written in your program, where you can see it. A number of the
+change is written in your program, on the line where it happens:
+`Int.to_float(tick)`. A number of the
 wrong kind is an error before the program runs, with the line it is on,
 and not a picture that comes out a little wrong.
 
