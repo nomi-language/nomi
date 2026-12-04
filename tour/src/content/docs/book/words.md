@@ -217,11 +217,8 @@ The two circles are the same size. Now make these changes, and press
 2. Change `-80` to `-80.0`. Nothing moves: a place is a Float too, and
    `-80` was the shorthand.
 
-Nomi decides a number's type at the place it is written. Inside
-`picture.circle(...)`, that place needs a Float. In chapter 5 you give a
-number a name first, as in `width = 170`. Nothing on that line needs a
-Float, so `170` is an Int there, even when a later line uses `width` as a
-size.
+As you'll see in the next chapter, Nomi decides a number's type at the
+place it is written.
 
 ## Predict it
 
