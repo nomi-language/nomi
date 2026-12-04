@@ -101,7 +101,7 @@ Restore
 Both grew, and the roof is still a little wider than the wall. You changed
 one number, and every place that uses `width` followed.
 
-### Two kinds of number
+### A name keeps its type
 
 Why `170.0`, when the wall's height is written `110`? Chapter 4 named two
 types of number: a Float, written with a decimal point, and an Int, a
