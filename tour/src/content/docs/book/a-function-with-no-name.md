@@ -1,7 +1,6 @@
 ---
 title: "19. A function with no name"
 description: "Learn Programming with Nomi, chapter 19: write a function at the place it is used, where it can use the names around it, and make the stars drift toward the ship."
-next: false
 ---
 
 In chapter 18 the stars fell straight down. In this chapter they also
@@ -1092,4 +1091,5 @@ Restore
 - A named function is the usual choice. A lambda is for a short rule used
   once, or one that needs a name from the place it is used.
 
-Chapter 20, Keeping some, is not written yet.
+Next: [Keeping some](/book/keeping-some/), where the ship catches the
+stars.
