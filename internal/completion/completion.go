@@ -520,11 +520,21 @@ func (r *completionRequest) items(cands []candidate) []Item {
 		if seen[key] {
 			continue
 		}
-		name := c.label
+		q, ok := matchQuality(r.ctx.prefix, c.label)
 		if c.filter != "" {
-			name = c.filter
+			// A candidate with a filter matches by it, or by its label
+			// when what was typed starts the label: `ma` finds `Iter.map`
+			// by its name and `pictu` finds `picture.fill` by its module.
+			// One the label matched goes out with no filter, so that the
+			// client matches what is typed next against the label too.
+			ok = ok && q <= 2
+			fq, fok := matchQuality(r.ctx.prefix, c.filter)
+			if fok && (!ok || fq <= q) {
+				q, ok = fq, true
+			} else {
+				c.filter = ""
+			}
 		}
-		q, ok := matchQuality(r.ctx.prefix, name)
 		if !ok {
 			continue
 		}
