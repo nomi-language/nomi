@@ -93,7 +93,9 @@ async function highlight(code, { lang, chip }) {
 // `nomi` colors it in a terminal: the prompt (`$ `, or PowerShell's `PS> `,
 // PROMPT), `error:` and `warning:`
 // labels, `help:` and `note:` labels, the `-->` location, the source gutter,
-// the underline under the source, and `FAIL`/`ok` result lines.
+// the underline under the source, `FAIL`/`ok` result lines, and the one-line
+// `file.nomi:line:column: message` form, its position dimmed and its message
+// in the error color.
 function span(cls, value) {
   return { type: "element", tagName: "span", properties: { className: cls }, children: [{ type: "text", value }] };
 }
@@ -110,6 +112,10 @@ function consoleLine(line, severity) {
   if ((m = /^(error|warning)(\[[^\]]*\])?(:)(.*)$/.exec(line))) {
     const cls = m[1] === "error" ? "con-error" : "con-warning";
     return { nodes: [span(cls, m[1] + (m[2] || "") + m[3]), span("con-message", m[4])], severity: cls };
+  }
+  // The one-line form an editor's output panel shows: `main.nomi:7:20: message`.
+  if ((m = /^(\S+\.nomi:\d+:\d+:)( .*)$/.exec(line))) {
+    return { nodes: [span("con-location", m[1]), span("con-error", m[2])], severity: "con-error" };
   }
   if ((m = /^(FAIL)(\b.*)$/.exec(line))) return { nodes: [span("con-error", m[1]), { type: "text", value: m[2] }], severity };
   if ((m = /^(ok)( .*)$/.exec(line))) return { nodes: [span("con-ok", m[1]), { type: "text", value: m[2] }], severity };
