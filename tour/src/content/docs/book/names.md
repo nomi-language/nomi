@@ -108,7 +108,7 @@ Why `170.0`, when the wall's height is written `110`?
 whole number. They are the two this book uses. Nomi has others.
 
 A picture's sizes are Floats, so the full way to write the wall is
-`picture.rectangle(170.0, 110.0)`. The `110` is chapter 4's shorthand: a
+`picture.rectangle(170.0, 110.0)`. The `110` is shorthand: a
 number written straight into a function that needs a Float is read as a
 Float, so `110` means `110.0`. The same goes for a number beside a Float:
 in `width + 40`, the `40` is read as `40.0`.
