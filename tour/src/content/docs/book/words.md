@@ -139,15 +139,14 @@ Float.
   `2.5` or `60.0`. Floats measure: sizes, places, angles.
 - `String` is its word for text.
 
-Nomi has a second word for numbers, `Int`: a whole number, written with no
-decimal point, like `3` or `60`. Ints count.
-
 ### Types
 
-The kind of a value is called its **type**. `60.0` is a Float, `60` is an
-Int and `"60"` is a String, though they look alike. The circle function
-was written to take a Float, and the computer checks that before it runs
-anything.
+The kind of a value is called its **type**. `60.0` is a Float and `"60"`
+is a String, though they look alike. The circle function was written to
+take a Float, and the computer checks that before it runs anything.
+
+Nomi has a second type of number, `Int`: a whole number, written with no
+decimal point, like `3` or `60`. Ints count.
 
 Then why did `picture.circle(60)` work, when `60` is written like an Int?
 It is a shorthand. A number written straight into a function becomes the
