@@ -217,8 +217,9 @@ The two circles are the same size. Now make these changes, and press
 2. Change `-80` to `-80.0`. Nothing moves: a place is a Float too, and
    `-80` was the shorthand.
 
-As you'll see in the next chapter, Nomi decides a number's type at the
-place it is written.
+As you'll see in the
+[next chapter](/book/names/#a-name-keeps-its-type), Nomi decides a
+number's type at the place it is written.
 
 ## Predict it
 

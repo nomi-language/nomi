@@ -103,8 +103,8 @@ one number, and every place that uses `width` followed.
 
 ### A name keeps its type
 
-Why `170.0`, when the wall's height is written `110`? Chapter 4 named two
-types of number: a Float, written with a decimal point, and an Int, a
+Why `170.0`, when the wall's height is written `110`?
+[Chapter 4](/book/words/#two-types-of-number) named two types of number: a Float, written with a decimal point, and an Int, a
 whole number. They are the two this book uses. Nomi has others.
 
 A picture's sizes are Floats, so the full way to write the wall is
@@ -130,8 +130,8 @@ main.nomi:10:27: argument 1: expected Float, got Int
 ```
 
 `width` is an Int, and `picture.rectangle` needs a Float. Put the `.0`
-back. Chapter 8 shows how to ask for a Float from an Int, and says what
-this strictness is good for.
+back. [Chapter 8](/book/time-is-a-number/#a-number-that-counts) shows how to ask for
+a Float from an Int, and says what this strictness is good for.
 
 ### Arithmetic
 
