@@ -1,7 +1,6 @@
 ---
 title: "20. Keeping some"
 description: "Learn Programming with Nomi, chapter 20: keep the items of a list that a function answers True for with Iter.filter, and let the ship catch the stars."
-next: true
 ---
 
 In chapter 19 the stars drifted toward the ship and flew straight through
