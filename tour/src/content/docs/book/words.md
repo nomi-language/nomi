@@ -135,8 +135,8 @@ main.nomi:7:20: argument 1: expected Float, got String
 It means that on line 7, `circle` was given a String where it needs a
 Float.
 
-- `Float` is Nomi's word for a number that may have a decimal point, like
-  `2.5`.
+- `Float` is Nomi's word for a number written with a decimal point, like
+  `2.5`. Sixty as a Float is `60.0`.
 - `String` is its word for text.
 
 ### Types
@@ -145,10 +145,10 @@ The kind of a value is called its **type**. `60` is a number and `"60"` is
 a String, though they look alike. The circle function was written to take
 a Float, and the computer checks that before it runs anything.
 
-`60` has no decimal point, and here it is a Float all the same. A number
-written straight into a function becomes the kind of number that function
-needs, so `picture.circle(60)` and `picture.circle(60.0)` make the same
-circle.
+Then why did `60` work, with no decimal point? A number written straight
+into a function becomes the kind of number that function needs. `circle`
+needs a Float, so Nomi reads `60` as `60.0`, and `picture.circle(60)` and
+`picture.circle(60.0)` make the same circle.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
