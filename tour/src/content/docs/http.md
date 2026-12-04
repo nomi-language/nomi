@@ -414,7 +414,7 @@ struct User
 end
 
 fn main()
-    admin = [Route.to("GET /admin/stats", stats)] |> http.wrap_routes(require_admin)
+    admin = http.wrap_routes([Route.to("GET /admin/stats", stats)], require_admin)
     routes = [Route.to("GET /dashboard", require_user(dashboard))] + admin
     router = Router.new(routes)!
 
@@ -518,18 +518,8 @@ once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, k
 
 fn main()
     routes = [
-        Route.to(
-            "POST /sign-in",
-
-            sign_in
-            |> sessions.with_session(store),
-        ),
-        Route.to(
-            "POST /sign-out",
-
-            sign_out
-            |> sessions.with_session(store),
-        ),
+        Route.to("POST /sign-in",  sessions.with_session(sign_in, store)),
+        Route.to("POST /sign-out", sessions.with_session(sign_out, store)),
         Route.to("GET /dashboard", require_user(dashboard)),
     ]
 
@@ -571,13 +561,13 @@ fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Respons
             end
         end
 
-    check |> sessions.with_session(store)
+    sessions.with_session(check, store)
 end
 ```
 <!-- expect
-dbg line 39: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 40: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 47: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 29: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 30: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 37: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,

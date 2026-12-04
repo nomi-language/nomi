@@ -84,8 +84,7 @@ import
 end
 
 fn main()
-    [1, 2, 5, 22]
-    |> Iter.each(fn n ->
+    Iter.each([1, 2, 5, 22], fn n ->
         badge = cart.cart_count(n)
         en = Phrase.format(badge, Locale"en")
         pl = Phrase.format(badge, Locale"pl")
@@ -254,9 +253,8 @@ fn main()
         cart.greeting("Anna", cart.cart_count(22)),
     ]
 
-    [Locale"en", Locale"pl"]
-    |> Iter.each(fn locale ->
-        lines |> Iter.each(&io.print(Phrase.format(&1, locale)))
+    Iter.each([Locale"en", Locale"pl"], fn locale ->
+        Iter.each(lines, &io.print(Phrase.format(&1, locale)))
     end)
 end
 
@@ -407,9 +405,8 @@ fn main()
         order.ships_on(Date"2026-10-20"),
     ]
 
-    [Locale"en", Locale"pl"]
-    |> Iter.each(fn locale ->
-        lines |> Iter.each(&io.print(Phrase.format(&1, locale)))
+    Iter.each([Locale"en", Locale"pl"], fn locale ->
+        Iter.each(lines, &io.print(Phrase.format(&1, locale)))
     end)
 end
 
@@ -477,8 +474,7 @@ import
 end
 
 fn main()
-    [shop.book, shop.laptop]
-    |> Iter.each(fn product ->
+    Iter.each([shop.book, shop.laptop], fn product ->
         shipped = shop.has_shipped(product)
         en = Phrase.format(shipped, Locale"en")
         pl = Phrase.format(shipped, Locale"pl")

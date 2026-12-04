@@ -63,8 +63,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -278,8 +277,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -568,8 +566,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -837,8 +834,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -969,8 +965,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -1149,8 +1144,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture
@@ -1338,8 +1332,7 @@ fn steered(ship: Ship, input: Input) -> Ship
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
-    input.keys
-    |> Set.contains(key)
+    Set.contains(input.keys, key)
 end
 
 fn scene(game: Game) -> Picture

@@ -108,8 +108,7 @@ fn main()
     ships = Date"2026-10-20"
     order = DateTime"2026-10-20T17:30:00-04:00[America/New_York]"
 
-    [Locale"en-US", Locale"de"]
-    |> Iter.each(fn locale ->
+    Iter.each([Locale"en-US", Locale"de"], fn locale ->
         io.print(Date.format(ships, locale, style: .Full))
         io.print(Date.format(ships, locale, style: .Short))
         io.print(DateTime.format(order, locale))
@@ -152,8 +151,7 @@ end
 fn main()
     ships = Date"2026-10-20"
 
-    [Locale"en-US", Locale"de"]
-    |> Iter.each(fn locale ->
+    Iter.each([Locale"en-US", Locale"de"], fn locale ->
         day = Date.format_fields(ships, locale, DateFields"MMMMEEEEd")
         month = Date.format_fields(ships, locale, DateFields"yMMM")
         io.print("${locale}: ${day} | ${month}")
@@ -198,8 +196,7 @@ import
 end
 
 fn main()
-    [-1, 3, -3]
-    |> Iter.each(fn n ->
+    Iter.each([-1, 3, -3], fn n ->
         en = TimeUnit.format_relative(n, Locale"en-US", .Day)
         pl = TimeUnit.format_relative(n, Locale"pl", .Day)
         io.print("${n}: ${en} | ${pl}")
@@ -234,8 +231,7 @@ import std::io
 fn main()
     watching = ["Anna", "Ben", "Chloé"]
 
-    [Locale"en-US", Locale"en-GB", Locale"pl"]
-    |> Iter.each(fn locale ->
+    Iter.each([Locale"en-US", Locale"en-GB", Locale"pl"], fn locale ->
         io.print("${locale}: ${String.join_list(watching, locale)}")
     end)
 
@@ -249,10 +245,10 @@ end
 en-US: Anna, Ben, and Chloé
 en-GB: Anna, Ben and Chloé
 pl: Anna, Ben i Chloé
-dbg line 11: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
-dbg line 12: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
-dbg line 13: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
-dbg line 14: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
+dbg line 10: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
+dbg line 11: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
+dbg line 12: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
+dbg line 13: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
 -->
 
 American English puts a comma before "and", and British English doesn't.
@@ -496,8 +492,7 @@ end
 fn main()
     customers = ["Zorn", "Żak", "Śliwa", "Sowa", "Öberg", "Abel", "Åberg", "Ärlig"]
 
-    [Locale"de", Locale"sv", Locale"pl"]
-    |> Iter.each(fn locale ->
+    Iter.each([Locale"de", Locale"sv", Locale"pl"], fn locale ->
         by_name = Collator.new(locale)
         sorted = Iter.sort_with(customers, &Collator.compare(by_name, &1, &2))
         io.print("${locale}: ${String.join(sorted, ", ")}")

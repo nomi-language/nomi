@@ -136,9 +136,7 @@ still an `Option`, and the editor hints `NonEmptyList.first` there.
 
 ```nomi-run
 fn main()
-    names =
-        Vector["Ada", "Grace"]
-        |> Vector.push("Katherine")
+    names = Vector.push(Vector["Ada", "Grace"], "Katherine")
 
     dbg names
     dbg Vector.length(names)
@@ -149,12 +147,12 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 6: names = Vector["Ada", "Grace", "Katherine"]
-dbg line 7: Vector.length(names) = 3
-dbg line 8: Vector.get(names, 1) = Some("Grace")
-dbg line 9: Vector.get(names, 5) = None
-dbg line 10: Vector.get(names, 1)! = "Grace"
-dbg line 11: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
+dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
+dbg line 5: Vector.length(names) = 3
+dbg line 6: Vector.get(names, 1) = Some("Grace")
+dbg line 7: Vector.get(names, 5) = None
+dbg line 8: Vector.get(names, 1)! = "Grace"
+dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 -->
 
 You write a vector as `[a, b, c]` wherever one is expected: beside another

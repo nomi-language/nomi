@@ -32,6 +32,18 @@ func TestCompletion_PipeOffersFunctionsTakingTheValue(t *testing.T) {
 			[]string{"String.uppercase"},
 		},
 		{
+			"typed prefix of the module offers its functions that take the value",
+			"import std::picture\n\nfn f() -> picture.Picture\n    picture.circle(60)\n    |> pictu" + cursorMark + "\nend\n",
+			[]string{"picture.fill", "picture.move", "picture.steps"},
+			[]string{"picture.circle", "Debug.inspect"},
+		},
+		{
+			"one letter of the module offers them too",
+			"import std::picture\n\nfn f() -> picture.Picture\n    picture.circle(60)\n    |> p" + cursorMark + "\nend\n",
+			[]string{"picture.fill", "picture.move", "picture.steps"},
+			nil,
+		},
+		{
 			"the file's own functions whose first parameter fits",
 			"fn double(n: Int) -> Int\n    n * 2\nend\n\nfn shout(s: String) -> String\n    s\nend\n\nfn f() -> Int\n    3 |> " + cursorMark + "\nend\n",
 			[]string{"double", "Int.to_string"},

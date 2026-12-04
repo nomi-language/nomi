@@ -173,8 +173,7 @@ end
 
 // Print each user, or why it could not be read.
 fn print_users(users: Dynamic, count: Int)
-    0..count
-    |> Iter.each(fn i ->
+    Iter.each(0..count, fn i ->
         case Dynamic.at_index(users, i, user)
             Ok(u)  -> io.print("${u.name} is ${u.age}")
             Err(e) -> io.print("user ${i}: ${e}")

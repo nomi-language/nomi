@@ -244,12 +244,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L1102
+C book/a-list-of-stars.md:L1097
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L239
+C book/a-list-of-stars.md:L238
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -259,24 +259,24 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L412
+C book/a-list-of-stars.md:L410
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L483
+C book/a-list-of-stars.md:L481
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-stars.md:L515
+C book/a-list-of-stars.md:L513
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L714
+C book/a-list-of-stars.md:L711
 E 1
 N 1
 H 17dfd1542b1854495547fa1257f80819cd40efe19fdd4cfbfd957514623b2e87
@@ -303,7 +303,7 @@ T         = [Star{x: 5.0, y: 7.0}]
 T ok no stars stay no stars
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-stars.md:L798
+C book/a-list-of-stars.md:L795
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -343,12 +343,12 @@ T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T
-C book/a-small-game.md:L179
+C book/a-small-game.md:L178
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L286
+C book/a-small-game.md:L284
 E 0
 N 0
 H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
@@ -356,19 +356,19 @@ T dbg line 12: step(ship, nothing).x = 0.0
 T dbg line 13: step(ship, right).x = 4.0
 T dbg line 14: step(ship, both).x = 0.0
 T
-C book/a-small-game.md:L380
+C book/a-small-game.md:L377
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L581
+C book/a-small-game.md:L577
 E 1
 N 1
-H 872fd903f8c1b4ebe415d6dc464df608d99492fdc80d84e64223867bcae79a76
+H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
 T ok nothing held
 T ok the right arrow
 T FAIL the left arrow
-T   line 35: assertion failed
+T   line 34: assertion failed
 T     assert step(ship, left).x == -4
 T     values:
 T       ship
@@ -381,7 +381,7 @@ T       -4
 T         = -4.0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L765
+C book/a-small-game.md:L759
 E 1
 N 1
 H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
@@ -395,7 +395,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L937
+C book/a-small-game.md:L931
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -480,7 +480,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L198
+C book/change-the-game.md:L197
 E 0
 N 1
 H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
@@ -489,7 +489,7 @@ T ok a ship below the floor is put back on it
 T ok a ship in the middle stays where it is
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L260
+C book/change-the-game.md:L259
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1106,15 +1106,15 @@ T
 C collections.md:L137
 E 0
 N 0
-H b822631a1986055a1c5b50d7704b0df9966a5b83db4c3693424b481f701764dc
-T dbg line 6: names = Vector["Ada", "Grace", "Katherine"]
-T dbg line 7: Vector.length(names) = 3
-T dbg line 8: Vector.get(names, 1) = Some("Grace")
-T dbg line 9: Vector.get(names, 5) = None
-T dbg line 10: Vector.get(names, 1)! = "Grace"
-T dbg line 11: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
+H 420f5db3a113f97007b4e2b9bc5942d310fd2b202ac41962c17ce71457918053
+T dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
+T dbg line 5: Vector.length(names) = 3
+T dbg line 6: Vector.get(names, 1) = Some("Grace")
+T dbg line 7: Vector.get(names, 5) = None
+T dbg line 8: Vector.get(names, 1)! = "Grace"
+T dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
-C collections.md:L190
+C collections.md:L188
 E 0
 N 0
 H 7d90e5de8b76c61050edf03e6d430c195aac01f1562239e64b40859a8699b5c4
@@ -1122,7 +1122,7 @@ T dbg line 4: Map.size(config) = 2
 T dbg line 5: Map.get(config, "host") = Some("localhost")
 T dbg line 6: Map.get(config, "user") = None
 T
-C collections.md:L235
+C collections.md:L233
 E 0
 N 0
 H c0723da601934b73cf45644b18a377e3806849df2e6e3759ffe557ada862c4d4
@@ -1132,7 +1132,7 @@ T dbg line 6: not 9 in s = True
 T dbg line 7: s + [4, 5] = Set[1, 2, 3, 4, 5]
 T dbg line 8: s - [1] = Set[2, 3]
 T
-C collections.md:L303
+C collections.md:L301
 E 0
 N 0
 H a1be7f941cd64b875d7a473604080e0793afffa3ab21f2aa5828241a24d94609
@@ -1142,13 +1142,13 @@ T dbg line 9: ["Ada", ..v] = Vector["Ada", "Bo"]
 T dbg line 10: [..s, "blue"] = Set["red", "blue"]
 T dbg line 11: {..m, "port" => "9090", "user" => "ada"} = {"host" => "localhost", "port" => "9090", "user" => "ada"}
 T
-C collections.md:L335
+C collections.md:L333
 E 0
 N 0
 H b82743e0315237f416683a7f78267848de5a16f962872141c741e4dfeefa89c5
 T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "bob" => [1]}
 T
-C collections.md:L381
+C collections.md:L379
 E 0
 N 0
 H c8f5ef79c794b5fbe24b98617b4b8789477d23925944b939527b2267f97fc26f
@@ -1167,7 +1167,7 @@ T squaring 4
 T squaring 5
 T dbg line 14: result = [16, 25]
 T
-C collections.md:L395
+C collections.md:L393
 E 0
 N 0
 H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
@@ -1177,14 +1177,14 @@ T   |> Iter.map(Codepoint.to_string)
 T   |> Iter.to_list()
 T   = ["a", "b", "c", "d"]
 T
-C collections.md:L415
+C collections.md:L413
 E 0
 N 0
 H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
 T dbg line 2: Range.contains("a".."m", "h") = True
 T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
-C collections.md:L431
+C collections.md:L429
 E 0
 N 0
 H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e
@@ -2901,12 +2901,12 @@ T
 C http.md:L500
 E 0
 N 0
-H 4569a4b18c2044af35d2a288b27396b5f8d525ddad97ea8649dd80b71ca23499
-T dbg line 39: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 40: app(testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 47: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H ca25d055e8276b8f5d0d513f41afb2a40175be07b0dda07b5fb1ef7622f39498
+T dbg line 29: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 30: app(testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 37: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L619
+C http.md:L609
 E 0
 N 0
 H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
@@ -2921,7 +2921,7 @@ T dbg line 10: Response.text(found) = Ok("user 7")
 T dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L738
+C http.md:L728
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
@@ -3097,16 +3097,16 @@ T
 C iteration-and-loops.md:L125
 E 0
 N 0
-H ae8c6c2ef494f9c60ed2078f6531e13621dd3431a16064acc777190c26094019
-T dbg line 10: partial_sum = 60
-T dbg line 21: evens_doubled = [4, 8]
+H 5f7829e0bd5f3dcfa672a7b3d37977465cc82c507ca5f65b77b66c2ce437bb21
+T dbg line 8: partial_sum = 60
+T dbg line 19: evens_doubled = [4, 8]
 T
-C iteration-and-loops.md:L207
+C iteration-and-loops.md:L205
 E 0
 N 0
-H 0120c9ca4d37bb522cbbad0749df5a17478fa5ca8ac6e8a02b643c83f7e03c68
+H e86472c95a373362fd3fc23a32386a2dade4a0701bc426300660f7e2b6fc7e85
 T dbg line 7: small = [5, 7]
-T dbg line 13: total = 3
+T dbg line 11: total = 3
 T
 C iteration-and-loops.md:L22
 E 0
@@ -3116,19 +3116,19 @@ T dbg line 8: countdown = 0
 T dbg line 16: a = 89
 T dbg line 17: b = 144
 T
-C iteration-and-loops.md:L269
+C iteration-and-loops.md:L263
 E 0
 N 0
 H fe1e1b41d0175981614e6918b0975fdac1fd6dc1263b52f01ab4711ca4648bf2
 T dbg line 10: doubled = [10, 14]
 T
-C iteration-and-loops.md:L298
+C iteration-and-loops.md:L292
 E 0
 N 0
 H 51b359d8da0a1a2c0b66a41f0ce3b0d76ef0af3f7ffdb902db6b6e7d5e77a74d
 T dbg line 10: mapped = [10, 20, 300, 40, 50]
 T
-C iteration-and-loops.md:L346
+C iteration-and-loops.md:L340
 E 0
 N 0
 H 87c4ae63ccb8f45794ff04105c98c47cc11b42f1f3757a16296fa256254a4ac8
@@ -3149,7 +3149,7 @@ H 71fd30974ec2dbe550574e36c69e22bb55a2c7c6638fedb45b2217ecdb77eda7
 T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
 T dbg line 16: user = User{first_name: "Ada", age: 36}
 T
-C json-and-dynamic.md:L222
+C json-and-dynamic.md:L221
 E 0
 N 0
 H 21c5c1f016dd81b693f6e57b980bb5bcbc0ed396b45f6d61d2ee4cf3358b8061
@@ -3666,14 +3666,14 @@ T 20.10.26
 T 20.10.2026, 17:30
 T 20. Oktober 2026, 17:30:00 GMT-4
 T
-C locales-and-formatting.md:L146
+C locales-and-formatting.md:L145
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
 T en-US: Tuesday, October 20 | Oct 2026
 T de: Dienstag, 20. Oktober | Okt. 2026
 T
-C locales-and-formatting.md:L193
+C locales-and-formatting.md:L191
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -3684,19 +3684,19 @@ T 1 hour, 30 minutes
 T 1 godzina i 30 minut
 T 1h 30m
 T
-C locales-and-formatting.md:L231
+C locales-and-formatting.md:L228
 E 0
 N 0
-H 62cc104952e97b0a886e8f46fe17df5791d08ff0f7b3885fe2f80c35a0f71580
+H ddaa9a1b63afc336c71d87c3aba23776bf41a6aedbbb0795184cffcc7cc79acd
 T en-US: Anna, Ben, and Chloé
 T en-GB: Anna, Ben and Chloé
 T pl: Anna, Ben i Chloé
-T dbg line 11: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
-T dbg line 12: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
-T dbg line 13: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
-T dbg line 14: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
+T dbg line 10: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
+T dbg line 11: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
+T dbg line 12: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
+T dbg line 13: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
 T
-C locales-and-formatting.md:L272
+C locales-and-formatting.md:L268
 E 0
 N 0
 H 7de8d0cc94ae8ce3f3f84bf9e4cd5f47bb4f4611fe2bc6e894209a60c7c994b9
@@ -3709,7 +3709,7 @@ T dbg line 9: Int.parse_in(" 3 ", Locale"en-US") = Err(Unexpected{at: 0, text: "
 T dbg line 10: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L316
+C locales-and-formatting.md:L312
 E 0
 N 0
 H f76c6ca821944317a7c6b0dba85f53570f051b0d216f1a568119234617b6815c
@@ -3718,6 +3718,15 @@ T dbg line 7: Date.parse_in("10/20/2026", us) = Err(InvalidFormat("unexpected `2
 T dbg line 8: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
 T dbg line 9: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
 T dbg line 10: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
+T
+C locales-and-formatting.md:L349
+E 0
+N 0
+H 713a5e6f6dbc1c64b570c93bc90dd55810ad72b0de2a715bf6b7e52492451358
+T dbg line 2: Locale.parse("EN-us") = Ok(Locale"en-US")
+T dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
+T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
+T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
 T
 C locales-and-formatting.md:L35
 E 0
@@ -3730,16 +3739,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L353
-E 0
-N 0
-H 713a5e6f6dbc1c64b570c93bc90dd55810ad72b0de2a715bf6b7e52492451358
-T dbg line 2: Locale.parse("EN-us") = Ok(Locale"en-US")
-T dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
-T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
-T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
-T
-C locales-and-formatting.md:L391
+C locales-and-formatting.md:L387
 E 0
 N 0
 H 18b4bcab49d00ac02549d98168f72233ed9bddd0e05271e6feddc4353017a8ea
@@ -3748,14 +3748,14 @@ T dbg line 5: page_locale([Locale"de-AT"]) = Locale"de"
 T dbg line 6: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
 T dbg line 7: page_locale([Locale"ja"]) = Locale"en"
 T
-C locales-and-formatting.md:L426
+C locales-and-formatting.md:L422
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L490
+C locales-and-formatting.md:L486
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -3764,7 +3764,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L530
+C locales-and-formatting.md:L525
 E 0
 N 0
 H daf82ff8e13f61bbc508a2101ee77dc4cd429cb8b5e2ad86d3e31d30421861d5
@@ -3773,7 +3773,7 @@ T dbg line 3: String.uppercase_in("istanbul", Locale"tr") = "İSTANBUL"
 T dbg line 4: String.lowercase_in("KIRMIZI", Locale"tr") = "kırmızı"
 T dbg line 5: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L555
+C locales-and-formatting.md:L550
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
@@ -3881,21 +3881,21 @@ T
 C money.md:L284
 E 0
 N 0
-H 04e6e5291e5baefe1c2223ebc2374aaa47988a30e1ee0581c436d5ba7b8e8e2c
+H f75e907804918a0023c3dc3bb287c9999121487da46f983b2bfcca03954fb6ee
 T en-US: $1,299.50
 T de: 1.299,50 $
 T fr: 1 299,50 $US
-T dbg line 12: "${price}" = "1299.5 USD"
-T dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
+T dbg line 13: "${price}" = "1299.5 USD"
+T dbg line 14: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 T
-C money.md:L323
+C money.md:L324
 E 0
 N 0
 H 1014539db57d5749b31ffd1adda98f780f670a3c4d6d89b4d4ae2be0e0b78825
 T dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
 T
-C money.md:L351
+C money.md:L352
 E 0
 N 0
 H 4ad64c80d833f7601bc4bd9dadbeca11e57c2908537819f19952e7c1dc908e03
@@ -3947,8 +3947,8 @@ T
 C pattern-matching.md:L302
 E 0
 N 0
-H 35b5f8059e5c490ac8df8d8563317b5049701179da117c1dda4c1e47340cb276
-T dbg line 8: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
+H 4ce5e782dde1d3e4d025058330854c6c0436f100f9ca577adc970901e49ccc36
+T dbg line 8: Iter.count_by(blocks, &(&1 is .Item(_))) = 2
 T dbg line 9: closes(']') = True
 T dbg line 10: not Some(3) is None = True
 T
@@ -4498,7 +4498,7 @@ H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb
 T ok assert can match an error variant
 T test result: ok. 1 passed, 0 failed
 T
-C translating-text.md:L241
+C translating-text.md:L240
 E 0
 N 0
 H 1030230db848a213a42098dbf99578f22a23da347beaf53788f975fd14bab6aa
@@ -4513,7 +4513,7 @@ T Anna ogląda ten produkt
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C translating-text.md:L395
+C translating-text.md:L393
 E 0
 N 0
 H ba640e4c0e96c08217264b9e516dadb00a3697a7a479fe8e095f1ea1b8f28352
@@ -4522,7 +4522,7 @@ T Ships Tuesday, October 20
 T Razem: 27,35 USD
 T Wysyłka: wtorek, 20 października
 T
-C translating-text.md:L472
+C translating-text.md:L469
 E 0
 N 0
 H 84f8991f46beecdfda168d26ac8982e7663b2466be5c030ba443800df4709618

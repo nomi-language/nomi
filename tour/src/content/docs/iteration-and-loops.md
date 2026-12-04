@@ -125,12 +125,10 @@ stop early and `continue` to skip an element:
 ```nomi-run
 fn main()
     // break in reduce: stop adding once the total would pass 60.
-    partial_sum =
-        [10, 20, 30, 40, 50]
-        |> Iter.reduce(0, fn acc, x ->
-            if acc + x > 60 then break
-            acc + x
-        end)
+    partial_sum = Iter.reduce([10, 20, 30, 40, 50], 0, fn acc, x ->
+        if acc + x > 60 then break
+        acc + x
+    end)
 
     dbg partial_sum
 
@@ -147,8 +145,8 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 10: partial_sum = 60
-dbg line 21: evens_doubled = [4, 8]
+dbg line 8: partial_sum = 60
+dbg line 19: evens_doubled = [4, 8]
 -->
 
 The `reduce` stops when adding 40 would take the total past 60, and gives back
@@ -213,9 +211,7 @@ fn main()
 
     dbg small
 
-    total =
-        [1, 2, 0, 4]
-        |> Iter.reduce(0, add_until_zero)
+    total = Iter.reduce([1, 2, 0, 4], 0, add_until_zero)
 
     dbg total
 end
@@ -232,7 +228,7 @@ end
 ```
 <!-- expect
 dbg line 7: small = [5, 7]
-dbg line 13: total = 3
+dbg line 11: total = 3
 -->
 
 `keep_small`'s `continue` leaves 500 out of the list. `add_until_zero`'s
@@ -246,9 +242,7 @@ body of a lambda, so this is a compile error:
 
 ```nomi-run error
 fn main()
-    total =
-        [1, 2, 0, 4]
-        |> Iter.reduce(0, fn total, x -> add_until_zero(total, x))
+    total = Iter.reduce([1, 2, 0, 4], 0, fn total, x -> add_until_zero(total, x))
 
     dbg total
 end
@@ -259,8 +253,8 @@ fn add_until_zero(total: Int, x: Int) -> Int
 end
 ```
 <!-- expect
-main.nomi:4:42: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
-main.nomi:4:42: help: to decide in this callback instead, return an `Option` or an enum from `add_until_zero` and write `break` here
+main.nomi:2:57: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
+main.nomi:2:57: help: to decide in this callback instead, return an `Option` or an enum from `add_until_zero` and write `break` here
 -->
 
 When you want a helper to decide and the callback to act, have the helper

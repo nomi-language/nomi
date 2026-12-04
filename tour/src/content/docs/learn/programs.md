@@ -12,7 +12,7 @@ import std::io
 
 fn main()
     io.print("Shopping list")
-    ["eggs", "milk", "bread"] |> Iter.each(fn item -> io.print("- ${item}"))
+    Iter.each(["eggs", "milk", "bread"], fn item -> io.print("- ${item}"))
 end
 ```
 <!-- expect
