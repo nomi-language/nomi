@@ -96,8 +96,10 @@ a `Float`, and Nomi does not turn one into the other for you.
 `time` and uses it to place itself: `picture.move(time - 200, 100)`.
 
 Nomi is strict about this on purpose, as
-[chapter 5](/book/names/#a-name-keeps-its-type) said. There, `7 / 2` was 3 and
-`7.0 / 2` was 3.5, so the two kinds of number do not behave the same. If
+[chapter 5](/book/names/#a-name-keeps-its-type) said. The two kinds of
+number do not behave the same: in that chapter's
+[arithmetic](/book/names/#arithmetic), `7 / 2` was 3 and `7.0 / 2` was
+3.5. If
 Nomi changed one into the other without saying so, you would have to work
 out which kind you had before you could trust an answer. As it is, the
 change is written in your program, where you can see it. A number of the
