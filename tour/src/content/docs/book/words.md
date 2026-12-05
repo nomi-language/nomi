@@ -135,16 +135,16 @@ main.nomi:7:20: argument 1: expected Float, got String
 It means that on line 7, `circle` was given a String where it needs a
 Float.
 
-- `Float` is Nomi's word for a number written with a decimal point, like
-  `2.5` or `60.0`. Floats measure: sizes, places, angles.
+- `Float` is one of Nomi's words for a number. The next section says
+  which numbers.
 - `String` is its word for text.
 
 ### Types
 
 The kind of a value is called its **type**. Float is a type of number and
 String is the type of text, so `60` and `"60"` are different to Nomi,
-though they look alike. The circle function was written to take a Float,
-and the computer checks that before it runs anything.
+though they look alike. The computer checks that each function gets the
+type it needs before it runs anything.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
@@ -155,10 +155,6 @@ such as `.Red`, and the pictures themselves.
 
 ## Two types of number
 
-The message said Float, and a Float is written with a decimal point. The
-`60` in `picture.circle(60)` has none. This section is about why that
-works.
-
 Nomi has two types of number that this book uses:
 
 - A `Float` is written with a decimal point: `2.5`, `60.0`. Floats
@@ -166,8 +162,9 @@ Nomi has two types of number that this book uses:
 - An `Int` is a whole number, written with no decimal point: `3`, `60`.
   Ints count: how many, which one.
 
-`60.0` and `60` are different types, as `60` and `"60"` are. A picture's
-sizes are Floats, so the full way to write the circle is
+`60.0` and `60` are different types, as `60` and `"60"` are. The message
+said `circle` needs a Float, yet the `60` in `picture.circle(60)` has no
+decimal point. The full way to write the circle is
 `picture.circle(60.0)`.
 
 Writing `.0` after every size would be tiresome, so Nomi gives you a
