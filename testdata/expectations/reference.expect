@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 99
-declared-cases 1557
+declared-cases 1558
 failing 0
 C actors
 E 0
@@ -59,13 +59,14 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 85
-H f9e995ba9e445aa60b6ccd06ed7ce84dfb6c4d129aab532e21814cc1c12cf94c
+N 86
+H 7c8a1f843d78b7598c006e13dda460f7c7f97069a1261752984a9ae5853092a9
 T ok Byte.to_int
 T ok Byte.wrapping_shift_left
 T ok Byte.wrapping_shift_right
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
+T ok Byte.try_from (impl TryFrom<Int> for Byte)
 T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
 T ok Byte.bitwise_or (impl BitwiseOr<Byte, Byte> for Byte)
 T ok Byte.bitwise_xor (impl BitwiseXor<Byte, Byte> for Byte)
