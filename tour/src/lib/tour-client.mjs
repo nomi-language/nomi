@@ -1567,7 +1567,9 @@ function showRecorded(panel, recorded, expectError, button, parser, query) {
 // its output panel in place of everything else there (the record
 // showRecorded wrote, and a block's picture), and makes its editors
 // read-only. Show me takes them away, gives the editors back, and calls
-// reveal, which draws a block's picture once its canvas has a box.
+// reveal, which draws a block's picture once its canvas has a box. It also
+// shows what the page says after the block, which the build holds in a
+// .nomi-predict-answer after the block (rehype-shiki.mjs, holdAnswer).
 function holdForPrediction(panel, editors, reveal) {
   const held = editors.filter((ta) => !ta.readOnly);
   for (const ta of held) ta.readOnly = true;
@@ -1586,6 +1588,13 @@ function holdForPrediction(panel, editors, reveal) {
     cover.remove();
     panel.panel.classList.remove("is-predicting");
     for (const ta of held) ta.readOnly = false;
+    for (let at = panel.panel; at; at = at.parentElement) {
+      const next = at.nextElementSibling;
+      if (next?.classList.contains("nomi-predict-answer")) {
+        next.classList.remove("is-held");
+        break;
+      }
+    }
     reveal();
     // The button is gone, so focus moves to what it showed.
     panel.panel.tabIndex = -1;

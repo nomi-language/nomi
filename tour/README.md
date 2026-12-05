@@ -83,7 +83,10 @@ does. A `predict` block (`data-nomi-predict`) holds its panel, the record
 and a block's picture, behind "What will this do? Decide, then look." and
 a Show me button, with its editors read-only, until the reader presses the
 button (`holdForPrediction`); then it is an ordinary block, and a block
-that draws draws its recorded frame only then. The panel shows the record
+that draws draws its recorded frame only then. What the page says after
+a predict block, up to the next heading, gives the answer, so the build
+holds it in a `.nomi-predict-answer` (`holdAnswer` in `rehype-shiki.mjs`)
+that the page hides until Show me. The panel shows the record
 as a run's output. An error block's record
 whose first line names a file, line and column is a compile error, shown
 under the heading "Didn't compile" with no output. Any other is a run that
