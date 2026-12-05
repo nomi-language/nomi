@@ -238,6 +238,11 @@ then the sun has moved 60 to the right of where it started.
 `sun_x` is a function that hands back a place instead of a picture, so its
 result type is `Float`. A function can hand back any type of value.
 
+No clock runs in this program. `tick` is only the name `sun_x` gives its
+input, and `main` chose the three numbers. In an animation,
+`canvas.animate` passes the count to the function it was given, whatever
+that function names its input.
+
 ## Look at a value as it changes
 
 In chapter 5 you used `dbg` to look at a value while a program ran. You
