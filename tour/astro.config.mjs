@@ -267,6 +267,9 @@ export default defineConfig({
 							label: 'Part 3: Data',
 							items: [
 								{ label: '18. A list of stars', link: '/book/a-list-of-stars/' },
+								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
+								{ label: '20. Keeping some', link: '/book/keeping-some/' },
+								{ label: '21. Boiling it down', link: '/book/boiling-it-down/' },
 							],
 						},
 					],

@@ -342,8 +342,8 @@ Restore
 ### A bigger rocket
 
 The rocket on this sign is too small to see from the road. Make it three
-times as big, which is a scale of 300%. Scale works around the middle of
-the canvas, so the scale step goes before the move, as in chapter 2.
+times as big, which is a scale of 300%. The rocket grows where it is, as
+the circle did in chapter 2, so it stays in its place on the sign.
 
 ```nomi-run lesson frame
 import
@@ -386,7 +386,7 @@ Restore
 -->
 
 ```nomi-hint
-Add one line between picture.text("🚀") and its move: a pipe, then picture.scale(300%).
+Add one line after picture.text("🚀"): a pipe, then picture.scale(300%).
 ```
 
 ```nomi-solution

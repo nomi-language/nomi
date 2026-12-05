@@ -1,7 +1,6 @@
 ---
 title: "18. A list of stars"
 description: "Learn Programming with Nomi, chapter 18: keep every star of the game in one list, and do something to each of them with Iter.map."
-next: false
 ---
 
 Chapter 17 ended with changes to try, and one of them was a second star.
@@ -1469,4 +1468,5 @@ Restore
 - A program written with `Iter.map` does not say how many items there
   are.
 
-Chapter 19, A function with no name, is not written yet.
+Next: [A function with no name](/book/a-function-with-no-name/), where
+the stars drift toward the ship.

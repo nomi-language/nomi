@@ -64,10 +64,15 @@ was.
 
 ### Part 3: Data
 
-Only the first of these chapters is written.
+Only the first four of these chapters are written.
 
 18. [A list of stars](/book/a-list-of-stars/): five stars in the sky,
     from one field
+19. [A function with no name](/book/a-function-with-no-name/): stars
+    that drift toward the ship
+20. [Keeping some](/book/keeping-some/): the ship catches the stars
+21. [Boiling it down](/book/boiling-it-down/): a score worked out from
+    the stars, and a way to win
 
 ### Parts still to come
 

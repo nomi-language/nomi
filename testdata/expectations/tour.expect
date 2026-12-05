@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 545
-declared-cases 216
-failing 24
+records 565
+declared-cases 221
+failing 29
 C app-fields.md:L105
 E 0
 N 1
@@ -244,39 +244,95 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L1097
+C book/a-function-with-no-name.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L238
+C book/a-function-with-no-name.md:L291
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L24
+C book/a-function-with-no-name.md:L482
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L410
+C book/a-function-with-no-name.md:L573
+E 0
+N 0
+H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
+T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
+T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
+T
+C book/a-function-with-no-name.md:L617
+E 1
+N 1
+H 17efc8c7ca927633e427494a1ce64412d2ae1bf7f60525f4675b202e25f4d5cf
+T FAIL two stars both move 10 to the right
+T   line 13: assertion failed
+T     assert all_shifted(stars, 10) == [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
+T     values:
+T       stars
+T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
+T       all_shifted(stars, 10)
+T         = [Star{x: 10.0, y: 0.0}, Star{x: 10.0, y: 20.0}]
+T       [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
+T         = [Star{x: 10.0, y: 0.0}, Star{x: 60.0, y: 20.0}]
+T FAIL a negative number moves them to the left
+T   line 19: assertion failed
+T     assert all_shifted(stars, -25) == [Star{x: 5, y: 5}, Star{x: -65, y: 0}]
+T     values:
+T       stars
+T         = [Star{x: 30.0, y: 5.0}, Star{x: -40.0, y: 0.0}]
+T       -25
+T         = -25.0
+T       all_shifted(stars, -25)
+T         = [Star{x: -25.0, y: 5.0}, Star{x: -25.0, y: 0.0}]
+T       [Star{x: 5, y: 5}, Star{x: -65, y: 0}]
+T         = [Star{x: 5.0, y: 5.0}, Star{x: -65.0, y: 0.0}]
+T ok no stars stay no stars
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/a-function-with-no-name.md:L702
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L481
+C book/a-list-of-stars.md:L1096
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L23
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L237
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L409
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L480
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-stars.md:L513
+C book/a-list-of-stars.md:L512
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L711
+C book/a-list-of-stars.md:L710
 E 1
 N 1
 H 17dfd1542b1854495547fa1257f80819cd40efe19fdd4cfbfd957514623b2e87
@@ -303,7 +359,7 @@ T         = [Star{x: 5.0, y: 7.0}]
 T ok no stars stay no stars
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-stars.md:L795
+C book/a-list-of-stars.md:L794
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -480,6 +536,83 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/boiling-it-down.md:L19
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L344
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L580
+E 0
+N 0
+H 9a751ebc1618756d0aa2b9ad1d26a4fe1654db74a7bf5068eb5859ad9eb68eee
+T dbg line 4: Iter.count(points) = 5
+T dbg line 5: Iter.sum(points) = 14
+T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
+T dbg line 7: Iter.is_empty(points) = False
+T dbg line 8: count_above(points, 2) = 3
+T
+C book/boiling-it-down.md:L625
+E 0
+N 0
+H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
+T dbg line 5: high = []
+T dbg line 6: Iter.count(high) = 0
+T dbg line 7: Iter.sum(high) = 0
+T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
+T dbg line 9: Iter.is_empty(high) = True
+T
+C book/boiling-it-down.md:L664
+E 1
+N 1
+H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
+T FAIL three rounds
+T   line 7: assertion failed
+T     assert all_points([3, 0, 5]) == 8
+T     values:
+T       all_points([3, 0, 5])
+T         = 3
+T FAIL one round
+T   line 11: assertion failed
+T     assert all_points([4]) == 4
+T     values:
+T       all_points([4])
+T         = 1
+T ok no rounds
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/boiling-it-down.md:L716
+E 1
+N 1
+H a108c2b3a5a9740d37f8adc05767a03fc30258164428a36f8c61971da96574fc
+T FAIL two of the three stars are high
+T   line 11: assertion failed
+T     assert count_high(stars) == 2
+T     values:
+T       stars
+T         = [Star{x: 0.0, y: 100.0}, Star{x: 50.0, y: -40.0}, Star{x: -80.0, y: 60.0}]
+T       count_high(stars)
+T         = 3
+T FAIL low stars do not count
+T   line 17: assertion failed
+T     assert count_high(stars) == 0
+T     values:
+T       stars
+T         = [Star{x: 0.0, y: -10.0}, Star{x: 20.0, y: -90.0}]
+T       count_high(stars)
+T         = 2
+T ok no stars
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/boiling-it-down.md:L799
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/change-the-game.md:L197
 E 0
 N 1
@@ -558,17 +691,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L208
+C book/color-and-place.md:L209
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L253
+C book/color-and-place.md:L254
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L298
+C book/color-and-place.md:L299
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -665,6 +798,93 @@ N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/functions-that-use-functions.md:L731
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L291
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L496
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L561
+E 0
+N 0
+H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
+T dbg line 4: above(numbers, 5) = [9, 7]
+T dbg line 5: above(numbers, 10) = []
+T dbg line 6: numbers = [4, 9, 2, 7]
+T
+C book/keeping-some.md:L597
+E 1
+N 1
+H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
+T FAIL the numbers under 10 stay, in order
+T   line 11: assertion failed
+T     assert small_ones([4, 25, 7, 10, 3]) == [4, 7, 3]
+T     values:
+T       small_ones([4, 25, 7, 10, 3])
+T         = [4, 25, 7, 10, 3]
+T ok small numbers all stay
+T FAIL big numbers all go
+T   line 19: assertion failed
+T     assert small_ones([10, 50]) == []
+T     values:
+T       small_ones([10, 50])
+T         = [10, 50]
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/keeping-some.md:L658
+E 1
+N 1
+H af2cb3282086332c3f229ddacad11707f800d4ea1864455dad4c0254e68451fe
+T FAIL the star by the ship is gone
+T   line 21: assertion failed
+T     assert stars_left(stars, ship) == [Star{x: -100, y: 50}, Star{x: 120, y: 0}]
+T     values:
+T       stars
+T         = [Star{x: -100.0, y: 50.0}, Star{x: 10.0, y: 5.0}, Star{x: 120.0, y: 0.0}]
+T       ship
+T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
+T       stars_left(stars, ship)
+T         = [Star{x: 10.0, y: 5.0}]
+T       [Star{x: -100, y: 50}, Star{x: 120, y: 0}]
+T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
+T FAIL stars far from the ship all stay
+T   line 28: assertion failed
+T     assert stars_left(stars, ship) == stars
+T     values:
+T       stars
+T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
+T       ship
+T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
+T       stars_left(stars, ship)
+T         = []
+T       stars
+T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
+T FAIL when every star is caught, none are left
+T   line 35: assertion failed
+T     assert stars_left(stars, ship) == []
+T     values:
+T       stars
+T         = [Star{x: 0.0, y: 0.0}, Star{x: 20.0, y: -10.0}]
+T       ship
+T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
+T       stars_left(stars, ship)
+T         = [Star{x: 0.0, y: 0.0}, Star{x: 20.0, y: -10.0}]
+T test result: FAILED. 0 passed, 3 failed
+T
+C book/keeping-some.md:L780
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

@@ -1,6 +1,6 @@
 ---
 title: "2. Color and place"
-description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and see when the order of steps matters."
+description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and make it bigger where it is."
 ---
 
 In this chapter you find out what each part of chapter 1's program does.
@@ -198,8 +198,9 @@ it 200 percent of its size, twice as big, and `picture.scale(50%)` makes it
 half as big. A `%` after a number means percent.
 
 A pipeline of `picture.circle(40)`, then `picture.scale(200%)`, then
-`picture.move(50, 40)` grows a circle to twice its size, then moves it. It draws a circle that reaches 80 from its
-center, with its center at 50, 40.
+`picture.move(50, 40)` grows a circle to twice its size, then moves it.
+It draws a circle that reaches 80 from its center, with its center at
+50, 40.
 
 The program below has the same two steps the other way around: it moves
 first, then grows. Decide where its circle will be and how big, then press
@@ -222,22 +223,22 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Scale{factor: 2.0}
-Save
 Move{x: 50.0, y: 40.0}
+Save
+Scale{factor: 2.0}
 Circle{radius: 40.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
 -->
 
-The circle is as big as the first one, but twice as far from the middle.
-`scale` grows the whole picture around the middle of the canvas, so it
-doubles the picture's distance from the middle too. Moving first puts the circle at 50, 40, and
-growing then doubles that to 100, 80.
+It is the same picture as before: a circle that reaches 80 from its
+center, with its center at 50, 40. `scale` makes a picture bigger where
+it is. Its center stays in place, so it does not matter whether the
+circle is moved first or grown first.
 
-So the order of two steps matters when the later step changes what the
-earlier one did. Filling and moving do not change each other: a circle
-filled and then moved looks the same as one moved and then filled.
+Filling works the same way. A circle filled and then moved looks the
+same as one moved and then filled. You can write these steps in the order
+that reads best to you.
 
 ## Your turn
 
@@ -360,8 +361,8 @@ Restore
 - **Formatting** lays a program out again, with each line's
   **indentation** put right. The page does it when a program runs, and
   the button with four lines does it at any time.
-- The order of two steps matters when the later one changes what the
-  earlier one did, as `scale` changes a `move` before it.
+- `picture.scale(200%)` makes a picture twice as big where it is. Moving
+  and then scaling draws the same picture as scaling and then moving.
 
 Next: [Many shapes](/book/many-shapes/), where you build a house from
 several shapes.
