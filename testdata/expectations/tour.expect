@@ -480,12 +480,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L323
+C book/a-thing-with-parts.md:L327
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L449
+C book/a-thing-with-parts.md:L453
 E 1
 N 1
 H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
@@ -500,7 +500,7 @@ T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L515
+C book/a-thing-with-parts.md:L519
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -914,7 +914,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L122
+C book/more-than-one-file.md:L127
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -924,22 +924,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L235
+C book/more-than-one-file.md:L245
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L337
+C book/more-than-one-file.md:L352
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L478
+C book/more-than-one-file.md:L498
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L698
+C book/more-than-one-file.md:L728
 E 1
 N 1
 H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
@@ -1103,7 +1103,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L125
+C book/round-and-round.md:L128
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1111,40 +1111,133 @@ T
 C book/round-and-round.md:L15
 E 0
 N 0
-H dc79fe938582f25a2cb8f7cd99568d298d7fa90c45ccf0eb335c748558900dd8
-T dbg line 21: Int.remainder(tick, 400) = 0
-T dbg line 21: Int.remainder(tick, 400) = 1
-T dbg line 21: Int.remainder(tick, 400) = 2
-T dbg line 21: Int.remainder(tick, 400) = 3
-T dbg line 21: Int.remainder(tick, 400) = 4
-T dbg line 21: Int.remainder(tick, 400) = 5
-T dbg line 21: Int.remainder(tick, 400) = 6
-T dbg line 21: Int.remainder(tick, 400) = 7
-T dbg line 21: Int.remainder(tick, 400) = 8
-T dbg line 21: Int.remainder(tick, 400) = 9
-T dbg line 21: Int.remainder(tick, 400) = 10
-T dbg line 21: Int.remainder(tick, 400) = 11
-T dbg line 21: Int.remainder(tick, 400) = 12
-T dbg line 21: Int.remainder(tick, 400) = 13
-T dbg line 21: Int.remainder(tick, 400) = 14
-T dbg line 21: Int.remainder(tick, 400) = 15
-T dbg line 21: Int.remainder(tick, 400) = 16
-T dbg line 21: Int.remainder(tick, 400) = 17
-T dbg line 21: Int.remainder(tick, 400) = 18
-T dbg line 21: Int.remainder(tick, 400) = 19
-T dbg line 21: Int.remainder(tick, 400) = 20
-T dbg line 21: Int.remainder(tick, 400) = 21
-T dbg line 21: Int.remainder(tick, 400) = 22
-T dbg line 21: Int.remainder(tick, 400) = 23
-T dbg line 21: Int.remainder(tick, 400) = 24
-T dbg line 21: Int.remainder(tick, 400) = 25
-T dbg line 21: Int.remainder(tick, 400) = 26
-T dbg line 21: Int.remainder(tick, 400) = 27
-T dbg line 21: Int.remainder(tick, 400) = 28
-T dbg line 21: Int.remainder(tick, 400) = 29
-T dbg line 21: Int.remainder(tick, 400) = 30
+H 9677a8cb5333cd3271308ea86e2ba12c83850b4560728d235c3e7650adf05e4c
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 0
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 1
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 2
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 3
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 4
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 5
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 6
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 7
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 8
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 9
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 10
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 11
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 12
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 13
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 14
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 15
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 16
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 17
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 18
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 19
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 20
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 21
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 22
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 23
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 24
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 25
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 26
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 27
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 28
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 29
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 30
 T
-C book/round-and-round.md:L213
+C book/round-and-round.md:L216
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1154,12 +1247,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L248
+C book/round-and-round.md:L251
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L385
+C book/round-and-round.md:L388
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

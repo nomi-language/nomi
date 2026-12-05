@@ -33,11 +33,10 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
-    dbg Int.remainder(tick, 400)
-
     time =
         tick
         |> Int.remainder(400)
+        |> dbg
         |> Int.to_float()
 
     picture.circle(30)
@@ -52,7 +51,10 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
-dbg line 21: Int.remainder(tick, 400) = 0
+dbg line 24:
+  tick
+  |> Int.remainder(400)
+  = 0
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
@@ -83,10 +85,11 @@ hands that result to `Int.to_float`, as a picture is handed on to
 `picture.fill`. A pipe puts the value in as the first input, so
 `tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
 
-The first line of `sun` prints `Int.remainder(tick, 400)` with `dbg`. While the program
-plays, **Output** under the picture shows that number at each tick. Drag
-the slider across tick 400 and watch it go from 399 back to 0, at the
-moment the sun jumps back.
+The pipeline has a `|> dbg` in the middle. It prints what reaches it, the
+remainder, and hands it on to `Int.to_float`. While the program plays,
+**Output** under the picture shows that number at each tick. Drag the
+slider across tick 400 and watch it go from 399 back to 0, at the moment
+the sun jumps back.
 
 ### What is left over
 

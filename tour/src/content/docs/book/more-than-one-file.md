@@ -4,8 +4,8 @@ description: "Learn Programming with Nomi, chapter 14: change how a program is w
 ---
 
 The last program of
-[chapter 13](/book/a-thing-with-parts/#a-ship-that-flies) is about 40
-lines, and only eight of them are about flying. The rest say what a ship
+[chapter 13](/book/a-thing-with-parts/#a-ship-that-flies) is about 50
+lines, and only twelve of them are about flying. The rest say what a ship
 is and how to draw it. As a program grows, it gets harder to find the part
 you are working on. In this chapter you tidy that program, four times, and
 it keeps doing what it did.
@@ -32,8 +32,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [sky(), draw_ship(ship)]
     |> picture.group()
@@ -132,8 +137,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = space.Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -245,8 +255,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -347,8 +362,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -488,8 +508,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -596,8 +621,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     star = Star{x: 120, y: 90}
 
