@@ -208,8 +208,8 @@ Whatever depends on it changes as time passes.
 ## Predict it
 
 When a picture moves, it helps to ask where it will be at one moment.
-`dbg`, from chapter 5, answers that: it prints a value, with the line it
-is on.
+`dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that:
+it prints a value, with the line it is on.
 
 This program draws nothing. It asks where the sun is at three ticks.
 Decide the three numbers, then press **Show me**.
