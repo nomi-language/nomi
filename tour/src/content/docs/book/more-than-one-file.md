@@ -3,11 +3,12 @@ title: "14. More than one file"
 description: "Learn Programming with Nomi, chapter 14: change how a program is written without changing what it does, give a type its own functions, move the ship into a file of its own, and import it."
 ---
 
-The last program of chapter 13 is about 40 lines, and only eight of them
-are about flying. The rest say what a ship is and how to draw it. As a
-program grows, it gets harder to find the part you are working on. In
-this chapter you tidy that program, four times, and it keeps doing what
-it did.
+The last program of
+[chapter 13](/book/a-thing-with-parts/#a-ship-that-flies) is about 40
+lines, and only eight of them are about flying. The rest say what a ship
+is and how to draw it. As a program grows, it gets harder to find the part
+you are working on. In this chapter you tidy that program, four times, and
+it keeps doing what it did.
 
 ## A better name
 
@@ -107,8 +108,9 @@ both, then press **Play**. The ship flies as before. That was a
 refactoring.
 
 A refactoring has gone wrong when the program does something else
-afterward. Pressing **Play** is one way to check. The tests of chapter 12
-are a better one: they pass before, and they must still pass after.
+afterward. Pressing **Play** is one way to check. The tests of
+[chapter 12](/book/checking-your-work/) are a better one: they pass
+before, and they must still pass after.
 
 ## A file for the ship
 
@@ -211,9 +213,9 @@ without its ending, the same way `std::picture` brings in a module that
 comes with Nomi.
 
 After that, `main.nomi` uses what `space` holds by its name and a dot:
-`space.Ship`, `space.sky()` and `space.draw_ship(ship)`. You have
-written `picture.circle(60)` since chapter 1. `picture` is a module too,
-one that somebody else wrote.
+`space.Ship`, `space.sky()` and `space.draw_ship(ship)`. You have written
+`picture.circle(60)` since [chapter 1](/book/a-first-picture/). `picture`
+is a module too, one that somebody else wrote.
 
 ### Try it
 

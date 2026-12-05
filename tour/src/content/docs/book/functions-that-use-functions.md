@@ -3,9 +3,10 @@ title: "7. Functions that use functions"
 description: "Learn Programming with Nomi, chapter 7: build a row of trees from the tree function, and a forest from the row, each a small function that calls another."
 ---
 
-In chapter 6 you wrote a function that draws a tree. In this chapter you
-write functions that call it: a row of trees, and then a forest of rows.
-Each one is short, because it is built from the one before.
+In [chapter 6](/book/your-own-shapes/) you wrote a function that draws a
+tree. In this chapter you write functions that call it: a row of trees,
+and then a forest of rows. Each one is short, because it is built from the
+one before.
 
 ## A row of trees
 
@@ -721,7 +722,8 @@ yours. There is no goal picture to match. Some things to try:
 - Change the colors. A `.Black` sky and a `.White` sun make it night.
 - Add a third tree, or move the two you have.
 - Give `house` an input `x`, as `tree` has, and draw two houses.
-- Put words in the scene with `picture.text`, as in chapter 4.
+- Put words in the scene with `picture.text`, as in
+  [chapter 4](/book/words/#words-on-the-canvas).
 - Throw the house away and draw something else: a street, a beach, a
   rocket on its way to the moon.
 

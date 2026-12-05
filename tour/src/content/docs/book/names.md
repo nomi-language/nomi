@@ -8,8 +8,9 @@ read, and a value with a name can be used in more than one place.
 
 ## A name for a picture
 
-The program below is the wall and door from chapter 3, but each picture
-now has a name, and the list at the end holds the two names.
+The program below is the wall and door from
+[chapter 3](/book/many-shapes/), but each picture now has a name, and the
+list at the end holds the two names.
 
 Swap the names in the list, so that it reads `[door, wall]`, and press
 **Run**. Then swap them back.
@@ -45,8 +46,9 @@ Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42},
 Restore
 -->
 
-With the door first, the wall covers it, as in chapter 3. This time the
-change was two short words, and the list says what it holds.
+With the door first, the wall covers it, as in
+[chapter 3](/book/many-shapes/). This time the change was two short words,
+and the list says what it holds.
 
 `wall =` gives a name to the picture written under it. From that line on,
 writing `wall` means that picture. A name together with its value is

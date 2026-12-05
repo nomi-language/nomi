@@ -3,8 +3,9 @@ title: "9. Round and round"
 description: "Learn Programming with Nomi, chapter 9: make the sun come back after it leaves, with the remainder of a division, and change its speed."
 ---
 
-In chapter 8 the sun crossed the sky once and was gone. In this chapter it
-comes back, again and again. That takes one new function, `Int.remainder`.
+In [chapter 8](/book/time-is-a-number/) the sun crossed the sky once and
+was gone. In this chapter it comes back, again and again. That takes one
+new function, `Int.remainder`.
 
 ## A sun that comes back
 
@@ -84,10 +85,10 @@ moment the sun jumps back.
 
 ### What is left over
 
-Chapter 5 said that `/` divides and drops anything left over, so `7 / 3`
-is 2. `Int.remainder` gives the part that `/` drops. Seven is two threes
-with 1 left over, so `Int.remainder(7, 3)` is 1. The number it gives is
-called the **remainder**.
+[Chapter 5](/book/names/#arithmetic) said that `/` divides and drops
+anything left over, so `7 / 3` is 2. `Int.remainder` gives the part that
+`/` drops. Seven is two threes with 1 left over, so `Int.remainder(7, 3)`
+is 1. The number it gives is called the **remainder**.
 
 Here is `Int.remainder(tick, 400)` as the ticks go by:
 

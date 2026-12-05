@@ -116,9 +116,10 @@ Restore
 -->
 
 The ship and its picture are in `space.nomi`, the second tab, as since
-chapter 14. `step` is the function from chapter 15, with one change: its
-second input is called `input`, with no underscore, because now the
-program uses it.
+[chapter 14](/book/more-than-one-file/#a-file-for-the-ship). `step` is the
+function from [chapter 15](/book/remembering/#three-pieces), with one
+change: its second input is called `input`, with no underscore, because
+now the program uses it.
 
 ### What the input holds
 
@@ -541,8 +542,9 @@ the top right, and a score of 0.
 
 ### What happens each tick
 
-`step` follows the same plan as the bouncing ship in chapter 15: make the
-moved state, ask a question about it, and hand back one of two states.
+`step` follows the same plan as the bouncing ship in
+[chapter 15](/book/remembering/#a-ship-that-bounces): make the moved
+state, ask a question about it, and hand back one of two states.
 
 - `moved` is the game with its ship steered by the keys. `steered` is the
   `step` of the first program, with up and down added.
@@ -555,10 +557,11 @@ When the star is not caught, `step` hands back `moved` as it is.
 ### The next star
 
 `next_star` makes the new star's place from the old one. It adds a number
-and takes the remainder, as in chapter 9, so the star jumps around the
-canvas and never leaves it. A place is a `Float`, so it calls
-`Float.remainder`, which works as `Int.remainder` does. The places are not random: the stars show up
-in the same order in every game.
+and takes the remainder, as in
+[chapter 9](/book/round-and-round/#what-is-left-over), so the star jumps
+around the canvas and never leaves it. A place is a `Float`, so it calls
+`Float.remainder`, which works as `Int.remainder` does. The places are not
+random: the stars show up in the same order in every game.
 
 ### The score
 

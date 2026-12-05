@@ -5,7 +5,7 @@ description: "Learn Programming with Nomi, chapter 8: make a picture move by dra
 
 Part 1 drew pictures that stand still. In this part they move. In this
 chapter the sun crosses the sky of a scene like the one at the end of
-chapter 7.
+[chapter 7](/book/functions-that-use-functions/).
 
 ## A sun that moves
 
@@ -245,10 +245,11 @@ that function names its input.
 
 ## Look at a value as it changes
 
-In chapter 5 you used `dbg` to look at a value while a program ran. You
-can use it in an animation too. It prints the value again at every tick,
-and the page shows the one for the tick on the screen. The program below
-is the sun from the start of this chapter. Follow these steps.
+In [chapter 5](/book/names/#looking-at-a-value) you used `dbg` to look at
+a value while a program ran. You can use it in an animation too. It prints
+the value again at every tick, and the page shows the one for the tick on
+the screen. The program below is the sun from the start of this chapter.
+Follow these steps.
 
 1. In `sun`, add a line above `picture.circle(30)`: `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows

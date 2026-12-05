@@ -3,10 +3,12 @@ title: "20. Keeping some"
 description: "Learn Programming with Nomi, chapter 20: keep the items of a list that a function answers True for with Iter.filter, and let the ship catch the stars."
 ---
 
-In chapter 19 the stars drifted toward the ship and flew straight through
-it. In this chapter the ship catches them, as it caught one star in
-chapter 16. A caught star leaves the list of stars, and you meet the
-function that keeps some items of a list and drops the rest.
+In [chapter 19](/book/a-function-with-no-name/) the stars drifted toward
+the ship and flew straight through it. In this chapter the ship catches
+them, as it caught one star in
+[chapter 16](/book/a-small-game/#a-star-to-catch). A caught star leaves
+the list of stars, and you meet the function that keeps some items of a
+list and drops the rest.
 
 ## Stars you can catch
 
@@ -226,7 +228,8 @@ fn is_caught(star: Star, ship: Ship) -> Bool
 end
 ```
 
-It is the test `has_caught` made in chapter 16. `has_caught` took the
+It is the test `has_caught` made in
+[chapter 16](/book/a-small-game/#a-star-to-catch). `has_caught` took the
 whole game, because that game had one star. This game has many, so
 `is_caught` takes one star and the ship. It answers `True` when that star
 is close to the ship: less than 50 away to the left or right, and less
@@ -248,8 +251,9 @@ takes and what it hands on.
 The function answers `True` for what to keep. The game should keep the
 stars that are not caught, so the lambda answers
 `not is_caught(star, ship)`. `not` turns `True` into `False` and `False`
-into `True`, as in chapter 11. A star far from the ship gets `True` and
-stays. A caught star gets `False` and is dropped.
+into `True`, as in [chapter 11](/book/and-or-not/#the-other-way-around). A
+star far from the ship gets `True` and stays. A caught star gets `False`
+and is dropped.
 
 `is_caught` needs the ship as well as the star, and `Iter.filter` hands
 its function only a star. So the stage is a lambda that hands

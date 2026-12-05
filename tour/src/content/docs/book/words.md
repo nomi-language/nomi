@@ -340,7 +340,8 @@ Restore
 
 The rocket on this sign is too small to see from the road. Make it three
 times as big, which is a scale of 300%. The rocket grows where it is, as
-the circle did in chapter 2, so it stays in its place on the sign.
+the circle did in [chapter 2](/book/color-and-place/#predict-it), so it
+stays in its place on the sign.
 
 ```nomi-run lesson frame
 import

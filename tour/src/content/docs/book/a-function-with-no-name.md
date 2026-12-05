@@ -3,11 +3,11 @@ title: "19. A function with no name"
 description: "Learn Programming with Nomi, chapter 19: write a function at the place it is used, where it can use the names around it, and make the stars drift toward the ship."
 ---
 
-In chapter 18 the stars fell straight down. In this chapter they also
-drift toward the ship as they fall. The rule for that needs two things,
-a star and the ship, and `Iter.map` hands its function only one. You
-meet a way to write a function at the place it is used, where it can use
-the names around it.
+In [chapter 18](/book/a-list-of-stars/#stars-that-fall) the stars fell
+straight down. In this chapter they also drift toward the ship as they
+fall. The rule for that needs two things, a star and the ship, and
+`Iter.map` hands its function only one. You meet a way to write a function
+at the place it is used, where it can use the names around it.
 
 ## Stars that follow the ship
 
@@ -202,8 +202,9 @@ Restore
 
 ### A rule with two inputs
 
-`fallen` is the rule from chapter 18. It makes the next star from one
-star, and it needs nothing else. The new rule is `drifted`:
+`fallen` is the rule from
+[chapter 18](/book/a-list-of-stars/#stars-that-fall). It makes the next
+star from one star, and it needs nothing else. The new rule is `drifted`:
 
 ```nomi
 fn drifted(star: Star, ship: Ship) -> Star
@@ -213,8 +214,8 @@ end
 
 `ship.x - star.x` is how far the star is from the ship, sideways. Each
 tick the star moves 2% of that way. `2%` is a Float, 0.02, as `100%` was
-1.0 in chapter 13. A star far from the ship moves quickly, and a star
-close to it moves a little.
+1.0 in [chapter 13](/book/a-thing-with-parts/). A star far from the ship
+moves quickly, and a star close to it moves a little.
 
 `drifted` cannot know where the ship is unless it is told, so it takes
 two inputs: a star and a ship.

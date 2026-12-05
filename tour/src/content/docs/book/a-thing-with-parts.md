@@ -302,12 +302,15 @@ Restore
 Restore
 -->
 
-`scene` runs once for every tick, as in chapter 8. Each time, it makes
-`home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
-comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
-again, as in chapter 9, so the ship crosses the canvas and comes back in
-on the left. That number is an `Int` and `x` is a `Float`, so
-`|> Int.to_float()` turns it into a Float, as in chapter 8.
+`scene` runs once for every tick, as in
+[chapter 8](/book/time-is-a-number/#a-number-that-counts). Each time, it
+makes `home`, a ship in the middle, and then `ship`, a copy of `home`
+whose `x` comes from the tick. `Int.remainder(tick, 500) - 250` runs from
+-250 to 249 and starts again, as in
+[chapter 9](/book/round-and-round/#what-is-left-over), so the ship crosses
+the canvas and comes back in on the left. That number is an `Int` and `x`
+is a `Float`, so `|> Int.to_float()` turns it into a Float, as in chapter
+8.
 
 ## Your turn
 

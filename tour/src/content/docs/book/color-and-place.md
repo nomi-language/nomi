@@ -3,9 +3,10 @@ title: "2. Color and place"
 description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and make it bigger where it is."
 ---
 
-In this chapter you find out what each part of chapter 1's program does.
-Then you color the circle yellow and move it into a corner of the canvas.
-The result is a sun.
+In this chapter you find out what each part of
+[chapter 1](/book/a-first-picture/)'s program does. Then you color the
+circle yellow and move it into a corner of the canvas. The result is a
+sun.
 
 ## What the program says
 
@@ -55,8 +56,8 @@ then the circle is made but not on the screen.
   gave it the picture.
 
 :::note[The gray lines]
-The `import` lines name the two libraries the program uses. Chapter 6
-explains `fn` and `end`.
+The `import` lines name the two libraries the program uses.
+[Chapter 6](/book/your-own-shapes/) explains `fn` and `end`.
 :::
 
 ## A sun

@@ -64,19 +64,21 @@ The first line of the function says what it is:
 - `fn` starts a function, and the `end` at the bottom closes it.
 - `tree` is its name. You choose it, as you choose the name in a binding.
 - `(x: Float)` is its input. Each time the function is used it is given a
-  value, which has the name `x` inside the function. `Float` says the value
-  must be a number, and it may have a decimal point, like `2.5`. The name
-  is `x` because the value is how far across the tree stands, the x of
-  chapter 2. Any name would work, and you could call it `across`.
+  value, which has the name `x` inside the function. `Float` says the
+  value must be a number, and it may have a decimal point, like `2.5`. The
+  name is `x` because the value is how far across the tree stands, the x
+  of [chapter 2](/book/color-and-place/#places-on-the-canvas). Any name
+  would work, and you could call it `across`.
 - `-> picture.Picture` is the type of its **result**, the value the
   function hands back. This one hands back a picture.
 
 ### The body and the result
 
 The lines between are what the function does. It makes a trunk and a
-crown, as chapter 5 did, and groups them. The last thing in a function is
-its result. Here that is the group, moved across by `x` and down by 60 so
-that the tree stands near the bottom of the canvas.
+crown, as [chapter 5](/book/names/#a-name-for-a-picture) did, and groups
+them. The last thing in a function is its result. Here that is the group,
+moved across by `x` and down by 60 so that the tree stands near the bottom
+of the canvas.
 
 ### Calling it
 

@@ -3,9 +3,10 @@ title: "17. Change the game"
 description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
 ---
 
-The game of chapter 16 works, and it is small: one ship, one star, a
-score. In this chapter you change it: first one change worked through
-from start to finish, then changes of your own.
+The game of [chapter 16](/book/a-small-game/#a-star-to-catch) works, and
+it is small: one ship, one star, a score. In this chapter you change it:
+first one change worked through from start to finish, then changes of your
+own.
 
 ## Plan a change
 
@@ -26,9 +27,9 @@ should stop at the edge of the canvas and not fly out of it.
 
 ## The game to start from
 
-This is the game from chapter 16. Press **Play**, click the picture and
-fly the ship off the right edge. It keeps going, and you have to fly it
-back.
+This is the game from [chapter 16](/book/a-small-game/#a-star-to-catch).
+Press **Play**, click the picture and fly the ship off the right edge. It
+keeps going, and you have to fly it back.
 
 ```nomi-run
 // FILE: main.nomi
