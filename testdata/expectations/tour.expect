@@ -796,17 +796,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L361
+C book/functions-that-use-functions.md:L362
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L573
+C book/functions-that-use-functions.md:L546
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L733
+C book/functions-that-use-functions.md:L706
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1265,12 +1265,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L251
+C book/round-and-round.md:L252
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L388
+C book/round-and-round.md:L389
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1328,12 +1328,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L255
+C book/words.md:L256
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L346
+C book/words.md:L359
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1358,12 +1358,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L222
+C book/your-own-shapes.md:L224
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L336
+C book/your-own-shapes.md:L342
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

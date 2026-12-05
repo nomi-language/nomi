@@ -214,10 +214,12 @@ value 50, so inside the function `size` is 50 and `size * 2` is 100.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A third tree
+### A bush with a place
 
-This program draws two trees, at -100 and at 100. Add a third between
-them, at 0.
+This program has a second function, `bush`. It has no input, so its bush
+is always in the middle, in front of the tree. Give `bush` an input, `x`,
+as `tree` has, and use it in the move. Then call it twice, at -80 and at
+80.
 
 ```nomi-run lesson
 import
@@ -226,7 +228,7 @@ import
 end
 
 fn main()
-    [tree(-100), tree(100)]
+    [tree(0), bush()]
     |> picture.group()
     |> canvas.show()
 end
@@ -245,70 +247,16 @@ fn tree(x: Float) -> picture.Picture
     |> picture.group()
     |> picture.move(x, -60)
 end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Save
-Move{x: -100.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
-Save
-Move{x: 100.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
--->
 
-```nomi-hint
-Add one more call to the list in main, between the two that are there: tree(0), with a comma after it.
-```
-
-```nomi-solution
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    [tree(-100), tree(0), tree(100)]
-    |> picture.group()
-    |> canvas.show()
-end
-
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
-
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
-
-    [trunk, crown]
-    |> picture.group()
-    |> picture.move(x, -60)
+fn bush() -> picture.Picture
+    picture.circle(25)
+    |> picture.fill(.Green)
+    |> picture.move(0, -65)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: -100.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
 Save
 Move{x: 0.0, y: -60.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
@@ -318,12 +266,70 @@ Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 100.0, y: -60.0}
+Move{x: 0.0, y: -65.0}
+Circle{radius: 25.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Three places change: the first line of bush, its picture.move, and the list in main.
+```
+
+```nomi-hint
+The first line becomes fn bush(x: Float) -> picture.Picture, the move becomes picture.move(x, -65), and the list becomes [tree(0), bush(-80), bush(80)].
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [tree(0), bush(-80), bush(80)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn tree(x: Float) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, -60)
+end
+
+fn bush(x: Float) -> picture.Picture
+    picture.circle(25)
+    |> picture.fill(.Green)
+    |> picture.move(x, -65)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: -60.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0.0, y: 55.0}
 Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
+Restore
+Save
+Move{x: -80.0, y: -65.0}
+Circle{radius: 25.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: -65.0}
+Circle{radius: 25.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 

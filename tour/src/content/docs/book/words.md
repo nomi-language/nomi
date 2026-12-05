@@ -248,9 +248,10 @@ the program.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A closed sign
+### A second line
 
-The shop is shut. Change the sign from `Open` to `Closed`.
+This sign says `Rocket rides`. Add a second line of words under the
+first: the text `Half price`, filled with `.Red` and moved to 0, 20.
 
 ```nomi-run lesson frame
 import
@@ -268,8 +269,8 @@ fn main()
         |> picture.fill(.Yellow)
         |> picture.move(0, 40),
 
-        picture.text("Open")
-        |> picture.move(0, 40),
+        picture.text("Rocket rides")
+        |> picture.move(0, 60),
     ]
     |> picture.group()
     |> canvas.show()
@@ -287,13 +288,17 @@ Move{x: 0.0, y: 40.0}
 Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "Open", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 60.0}
+Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-Change only the letters between the two quotes. The goal starts with a capital C.
+The second line is one more picture at the end of the list, after the last comma.
+```
+
+```nomi-hint
+It takes three lines: picture.text("Half price"), then a pipe and picture.fill(.Red), then a pipe and picture.move(0, 20) with a comma after it.
 ```
 
 ```nomi-solution
@@ -312,8 +317,12 @@ fn main()
         |> picture.fill(.Yellow)
         |> picture.move(0, 40),
 
-        picture.text("Closed")
-        |> picture.move(0, 40),
+        picture.text("Rocket rides")
+        |> picture.move(0, 60),
+
+        picture.text("Half price")
+        |> picture.fill(.Red)
+        |> picture.move(0, 20),
     ]
     |> picture.group()
     |> canvas.show()
@@ -331,8 +340,12 @@ Move{x: 0.0, y: 40.0}
 Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 60.0}
+Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 

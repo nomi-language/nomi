@@ -352,11 +352,12 @@ It draws 12 trees. `main` calls `row` three times, and each `row` calls
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### Five trees in a row
+### A row that shifts
 
-Each row of this forest has three trees. Give each row five, by adding a
-tree at -160 at the start of the list in `row` and a tree at 160 at the
-end.
+The two rows of this forest stand one right above the other. Give `row`
+a second input, `shift`, in front of `y`, and add it to each tree's first
+number. Then call `row(0, 30)` and `row(40, -60)`, so that the lower row
+stands 40 to the right.
 
 ```nomi-run lesson
 import
@@ -444,7 +445,11 @@ Restore
 -->
 
 ```nomi-hint
-Change only the list in row. Each new tree is a call like the ones there, with y for its second input: tree(-160, y) and tree(160, y).
+The first line of row becomes fn row(shift: Float, y: Float) -> picture.Picture. A call gives its values in the same order: the shift, then y.
+```
+
+```nomi-hint
+In row, the list becomes [tree(-80 + shift, y), tree(shift, y), tree(80 + shift, y)]. In main, it becomes [row(0, 30), row(40, -60)].
 ```
 
 ```nomi-solution
@@ -454,13 +459,13 @@ import
 end
 
 fn main()
-    [row(30), row(-60)]
+    [row(0, 30), row(40, -60)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn row(y: Float) -> picture.Picture
-    [tree(-160, y), tree(-80, y), tree(0, y), tree(80, y), tree(160, y)]
+fn row(shift: Float, y: Float) -> picture.Picture
+    [tree(-80 + shift, y), tree(shift, y), tree(80 + shift, y)]
     |> picture.group()
 end
 
@@ -482,14 +487,6 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: -160.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
 Save
 Move{x: -80.0, y: 30.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
@@ -515,7 +512,7 @@ Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 160.0, y: 30.0}
+Move{x: -40.0, y: -60.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0.0, y: 55.0}
@@ -523,7 +520,7 @@ Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: -160.0, y: -60.0}
+Move{x: 40.0, y: -60.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0.0, y: 55.0}
@@ -531,31 +528,7 @@ Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: -80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
-Save
-Move{x: 80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
-Save
-Move{x: 160.0, y: -60.0}
+Move{x: 120.0, y: -60.0}
 Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0.0, y: 55.0}

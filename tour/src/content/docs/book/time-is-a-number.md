@@ -452,10 +452,10 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-### A sun that climbs
+### A sun that sets
 
-This sun crosses the sky at one height. Make it climb as it goes, one step
-up for every four ticks, starting from a height of 0.
+This sun crosses the sky at one height, 100. Make it sink as it goes, one
+step down for every two ticks, starting from a height of 100.
 
 ```nomi-run lesson
 import
@@ -482,7 +482,7 @@ fn sun(tick: Int) -> picture.Picture
 
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 0)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -496,7 +496,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200.0, y: 0.0}
+Move{x: -200.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -507,7 +507,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170.0, y: 0.0}
+Move{x: -170.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -517,11 +517,11 @@ Restore
 -->
 
 ```nomi-hint
-Change only the second number of the move. It is 0 now, so the sun never rises. It has to grow as the tick grows.
+Change only the second number of the move. It is 100 at every tick now. It has to get smaller as the tick grows.
 ```
 
 ```nomi-hint
-One step up for every four ticks is time / 4.
+One step down for every two ticks is time / 2. Take it away from 100: 100 - time / 2.
 ```
 
 ```nomi-solution
@@ -549,7 +549,7 @@ fn sun(tick: Int) -> picture.Picture
 
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(time - 200, time / 4)
+    |> picture.move(time - 200, 100 - time / 2)
 end
 
 fn ground() -> picture.Picture
@@ -563,7 +563,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200.0, y: 0.0}
+Move{x: -200.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -574,7 +574,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170.0, y: 7.5}
+Move{x: -170.0, y: 85.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save

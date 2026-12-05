@@ -244,9 +244,10 @@ Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
-### A faster sun
+### A sun that starts in the middle
 
-This sun takes too long to cross. Make it cross twice as fast.
+This sun starts its lap off the left edge. Make it start in the middle of
+the sky, and go round from there as before.
 
 ```nomi-run lesson
 import
@@ -311,11 +312,11 @@ Restore
 -->
 
 ```nomi-hint
-For the sun to cross twice as fast, time has to pass twice as fast for it. The chapter's Change it did that to the tick.
+The lap is 460 ticks long, and the middle of the sky is halfway round it. The sun has to start 230 ticks into its lap.
 ```
 
 ```nomi-hint
-Multiply the tick by 2 before the remainder is taken: start the pipeline from tick * 2.
+Start the pipeline from tick + 230 in place of tick.
 ```
 
 ```nomi-solution
@@ -340,7 +341,7 @@ end
 
 fn sun(tick: Int) -> picture.Picture
     time =
-        tick * 2
+        tick + 230
         |> Int.remainder(460)
         |> Int.to_float()
 
@@ -360,7 +361,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -230.0, y: 100.0}
+Move{x: 0.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -371,7 +372,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170.0, y: 100.0}
+Move{x: 30.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
