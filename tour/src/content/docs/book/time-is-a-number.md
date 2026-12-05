@@ -211,8 +211,10 @@ When a picture moves, it helps to ask where it will be at one moment.
 `dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that:
 it prints a value, with the line it is on.
 
-This program draws nothing. It asks where the sun is at three ticks.
-Decide the three numbers, then press **Show me**.
+This program draws nothing, and no clock runs in it. `main` calls `sun_x`
+three times, as `canvas.animate` would at ticks 0, 60 and 400, and prints
+where the sun is each time. Decide the three numbers, then press
+**Show me**.
 
 ```nomi-run predict
 fn main()
@@ -237,11 +239,6 @@ then the sun has moved 60 to the right of where it started.
 
 `sun_x` is a function that hands back a place instead of a picture, so its
 result type is `Float`. A function can hand back any type of value.
-
-No clock runs in this program. `tick` is only the name `sun_x` gives its
-input, and `main` chose the three numbers. In an animation,
-`canvas.animate` passes the count to the function it was given, whatever
-that function names its input.
 
 ## Look at a value as it changes
 
