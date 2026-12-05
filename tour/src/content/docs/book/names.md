@@ -297,9 +297,11 @@ first, which is 50 times 2, and gives `picture.circle` the result.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A wider house
+### A roof that follows
 
-This house is 170 wide. Make it 250 wide by changing one number.
+This house is 170 wide, and the roof does not use `width`: its width is
+typed in as a number of its own, `210`. Make the roof 40 wider than the
+wall by using the name, then make the house 250 wide.
 
 ```nomi-run lesson frame
 import
@@ -315,7 +317,7 @@ fn main()
         |> picture.fill(.Orange)
 
     roof =
-        picture.rectangle(width + 40, 20)
+        picture.rectangle(210, 20)
         |> picture.fill(.Red)
         |> picture.move(0, 65)
 
@@ -335,7 +337,7 @@ Restore
 -->
 
 ```nomi-hint
-Change the number on the line that starts with width. The wall and the roof both use that name.
+In the roof, write width + 40 in place of 210. Then change the number on the line that starts with width to 250.0.
 ```
 
 ```nomi-solution
