@@ -80,13 +80,21 @@ derive Debug for Color
 /// `polygon`, `text` or `group`, and change it with `fill`, `outline`,
 /// `move`, `turn`, `scale` and `fade`. Two pictures are equal when they draw
 /// the same steps, so filling and then moving equals moving and then
-/// filling. Moving and then turning draws other steps than turning and then
-/// moving, so those two differ. The steps are compared as they are, so
-/// `move(10, 0)` then `move(5, 0)` differs from `move(15, 0)`, though both
-/// end in the same place.
+/// filling. A picture turns and grows where it is, so moving and then
+/// turning equals turning and then moving. A group is one picture: its
+/// pictures keep their places in it, and turning or scaling the group
+/// carries them around the group's own 0, 0. The steps are compared as
+/// they are, so `move(10, 0)` then `move(5, 0)` differs from `move(15, 0)`,
+/// though both end in the same place.
 //! sun = circle(40) |> fill(.Yellow) |> move(150, 100)
 //! assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
-//! assert circle(40) |> move(150, 100) |> turn(90) != circle(40) |> turn(90) |> move(150, 100)
+//!
+//! assert rectangle(40, 10) |> move(150, 100) |> turn(90) == rectangle(40, 10)
+//! |> turn(90)
+//! |> move(150, 100)
+//!
+//! orbit = group([circle(5) |> move(100, 0)]) |> turn(90)
+//! assert orbit != circle(5) |> move(100, 0) |> turn(90)
 //
 pub opaque enum Picture
     Empty
@@ -296,8 +304,10 @@ pub enum Direction
     Counterclockwise
 end
 
-/// Turns a picture by `degrees` around 0, 0, counterclockwise unless
-/// `direction` says `.Clockwise`.
+/// Turns a picture by `degrees` where it is, around its own 0, 0,
+/// counterclockwise unless `direction` says `.Clockwise`. A picture that
+/// was moved turns in its new place. A group turns as one picture, around
+/// the group's 0, 0, so a picture moved inside a group circles that point.
 //! tilted = rectangle(40, 10) |> turn(45)
 //! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
 //! assert tilted == rectangle(40, 10) |> turn(45, .Counterclockwise)
@@ -309,10 +319,12 @@ pub fn turn(picture: Picture, degrees: Float, direction: Direction = .Counterclo
     end
 end
 
-/// Makes a picture bigger or smaller around 0, 0, by `factor`. `100%` keeps
+/// Makes a picture bigger or smaller where it is, by `factor`. `100%` keeps
 /// its size, `300%` makes it three times as big and `50%` halves it. A
-/// percent is a Float here, so `scale(300%)` is `scale(3.0)`. A factor of zero or
-/// less, or one that is not finite, draws nothing.
+/// picture that was moved stays in its place, and a group grows as one
+/// picture, around the group's 0, 0. A percent is a Float here, so
+/// `scale(300%)` is `scale(3.0)`. A factor of zero or less, or one that is
+/// not finite, draws nothing.
 //! big = text("🚀") |> scale(300%)
 //! assert [Step.Save, Step.Scale{factor: 3.0}, ..] = steps(big)
 //! assert big == text("🚀") |> scale(3.0)
@@ -432,14 +444,30 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             end
 
         .Turn{picture: inner, degrees:} ->
-            if Float.is_finite(degrees) then
-                wrap(Step.Turn{degrees:}, styled_steps(inner, style))
-            else
-                []
+            case placed(inner)
+                Some((x, y, rest)) ->
+                    styled_steps(.Move{picture: .Turn{picture: rest, degrees:}, x:, y:}, style)
+
+                None ->
+                    if Float.is_finite(degrees) then
+                        wrap(Step.Turn{degrees:}, styled_steps(inner, style))
+                    else
+                        []
+                    end
             end
 
         .Scale{picture: inner, factor:} ->
-            if drawn(factor) then wrap(Step.Scale{factor:}, styled_steps(inner, style)) else []
+            case placed(inner)
+                Some((x, y, rest)) ->
+                    styled_steps(.Move{picture: .Scale{picture: rest, factor:}, x:, y:}, style)
+
+                None ->
+                    if drawn(factor) then
+                        wrap(Step.Scale{factor:}, styled_steps(inner, style))
+                    else
+                        []
+                    end
+            end
 
         .Fade{picture: inner, amount:} ->
             opacity = style.opacity * (1.0 - Float.clamp(amount, 0.0..=1.0))
@@ -449,6 +477,51 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             else
                 []
             end
+    end
+end
+
+// The outermost move of `picture` and the picture without it, when it has
+// one: a turn or a scale happens where the picture is, so it goes inside
+// that move. The move is found under a fill, an outline, a fade, a turn and
+// a scale, none of which changes where the picture is. A group is one
+// picture with a place of its own, so the moves of its pictures stay in it.
+fn placed(picture: Picture) -> Option<(Float, Float, Picture)>
+    case picture
+        .Move{picture: inner, x:, y:} ->
+            Some((x, y, inner))
+
+        .Fill{picture: inner, color:} ->
+            case placed(inner)
+                Some((x, y, rest)) -> Some((x, y, .Fill{picture: rest, color:}))
+                None               -> None
+            end
+
+        .Outline{picture: inner, color:, thickness:} ->
+            case placed(inner)
+                Some((x, y, rest)) -> Some((x, y, .Outline{picture: rest, color:, thickness:}))
+                None               -> None
+            end
+
+        .Fade{picture: inner, amount:} ->
+            case placed(inner)
+                Some((x, y, rest)) -> Some((x, y, .Fade{picture: rest, amount:}))
+                None               -> None
+            end
+
+        .Turn{picture: inner, degrees:} ->
+            case placed(inner)
+                Some((x, y, rest)) -> Some((x, y, .Turn{picture: rest, degrees:}))
+                None               -> None
+            end
+
+        .Scale{picture: inner, factor:} ->
+            case placed(inner)
+                Some((x, y, rest)) -> Some((x, y, .Scale{picture: rest, factor:}))
+                None               -> None
+            end
+
+        _ ->
+            None
     end
 end
 
@@ -519,12 +592,57 @@ test "a later picture in a group draws on top"
     ]
 end
 
-test "move then turn differs from turn then move"
-    moved_first = circle(1) |> move(10, 0) |> turn(90)
-    turned_first = circle(1) |> turn(90) |> move(10, 0)
+test "a picture turns and grows where it is"
     dot = Step.Circle{radius: 1, fill: black, outline: None}
 
-    assert steps(moved_first) == [
+    turned = [
+        Step.Save,
+        .Move{x: 10, y: 0},
+        .Save,
+        .Turn{degrees: 90},
+        dot,
+        .Restore,
+        .Restore,
+    ]
+
+    assert steps(
+        circle(1)
+        |> move(10, 0)
+        |> turn(90)
+    ) == turned
+
+    assert steps(
+        circle(1)
+        |> turn(90)
+        |> move(10, 0)
+    ) == turned
+
+    assert circle(1) |> move(10, 0) |> scale(200%) == circle(1) |> scale(200%) |> move(10, 0)
+
+    // The move is found under a fill, a fade and an earlier turn.
+    assert circle(1) |> move(10, 0) |> fill(.Red) |> fade(50%) |> turn(45) |> scale(200%) == circle(
+        1
+    )
+    |> fill(.Red)
+    |> fade(50%)
+    |> turn(45)
+    |> scale(200%)
+    |> move(10, 0)
+
+    // Two moves both stay outside.
+    assert circle(1) |> move(10, 0) |> move(0, 5) |> scale(200%) == circle(1)
+    |> scale(200%)
+    |> move(10, 0)
+    |> move(0, 5)
+end
+
+test "a group turns and grows as one picture, around its own 0, 0"
+    dot = Step.Circle{radius: 1, fill: black, outline: None}
+
+    assert steps(
+        group([circle(1) |> move(10, 0)])
+        |> turn(90)
+    ) == [
         .Save,
         .Turn{degrees: 90},
         .Save,
@@ -534,15 +652,12 @@ test "move then turn differs from turn then move"
         .Restore,
     ]
 
-    assert steps(turned_first) == [
-        .Save,
-        .Move{x: 10, y: 0},
-        .Save,
-        .Turn{degrees: 90},
-        dot,
-        .Restore,
-        .Restore,
-    ]
+    // A moved group turns where it was moved to.
+    assert group([circle(1) |> move(10, 0)]) |> move(50, 0) |> scale(200%) == group([
+        circle(1) |> move(10, 0),
+    ])
+    |> scale(200%)
+    |> move(50, 0)
 end
 
 test "a group's fill reaches the shapes with none nearer"
@@ -695,11 +810,11 @@ test "a polygon takes the fill, the outline and the moves of its pictures"
         .Save,
         .Opacity{amount: 0.5},
         .Save,
+        .Move{x: 5, y: 5},
+        .Save,
         .Scale{factor: 0.5},
         .Save,
         .Turn{degrees: 90},
-        .Save,
-        .Move{x: 5, y: 5},
         .Polygon{points: triangle, fill: paint(.Blue), outline: Some(edge)},
         .Restore,
         .Restore,
@@ -765,7 +880,7 @@ test "pictures that draw the same steps are equal"
 end
 
 test "pictures that draw other steps differ"
-    refute circle(1) |> move(10, 0) |> turn(90) == circle(1) |> turn(90) |> move(10, 0)
+    refute group([circle(1) |> move(10, 0)]) |> turn(90) == circle(1) |> move(10, 0) |> turn(90)
     refute circle(1) |> fill(.Red) == circle(1) |> fill(.Blue)
 end
 

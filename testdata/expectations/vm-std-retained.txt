@@ -650,6 +650,7 @@ picture.nomi:outline	ran
 picture.nomi:paint	ran
 picture.nomi:picture.outline default 3	ran
 picture.nomi:picture.turn default 3	ran
+picture.nomi:placed	ran
 picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
