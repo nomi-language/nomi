@@ -487,5 +487,10 @@ have.
 - A program can read its **input**, and then it does something different
   each time it runs ([chapter 16](/book/a-small-game/)).
 
+The Language Tour covers these ideas in full, for readers who have
+programmed before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
+[Testing](/testing/) and [Modules & Imports](/modules-and-imports/). It
+moves faster than this book, and you do not need it to go on.
+
 Next: [A list of stars](/book/a-list-of-stars/), the first chapter of
 Part 3, where the game gets a sky full of stars.

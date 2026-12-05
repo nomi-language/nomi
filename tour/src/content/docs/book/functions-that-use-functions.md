@@ -869,5 +869,11 @@ Restore
 - Big things are built from small functions that call each other (this
   chapter).
 
+The Language Tour covers these ideas in full, for readers who have
+programmed before: [Bindings & Expressions](/bindings-and-expressions/),
+[Functions & Lambdas](/functions-and-lambdas/), [Pipes](/pipes/) and
+[Collections](/collections/). It moves faster than this book, and you do
+not need it to go on.
+
 Next: [Time is a number](/book/time-is-a-number/), the first chapter of
 Part 2, where your pictures start to move.
