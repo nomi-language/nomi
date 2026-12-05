@@ -35,7 +35,10 @@ end
 fn sun(tick: Int) -> picture.Picture
     dbg Int.remainder(tick, 400)
 
-    time = Int.remainder(tick, 400) |> Int.to_float()
+    time =
+        tick
+        |> Int.remainder(400)
+        |> Int.to_float()
 
     picture.circle(30)
     |> picture.fill(.Yellow)
@@ -74,9 +77,11 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-The only change from chapter 8 is in `sun`: `time` is made from
-`Int.remainder(tick, 400)` instead of from `tick`. The pipe hands that
-number on to `Int.to_float`, as it hands a picture on to `picture.fill`.
+The only change from chapter 8 is in `sun`: `time` is made by a pipeline
+of three steps. It starts from `tick`, hands it to `Int.remainder`, and
+hands that result to `Int.to_float`, as a picture is handed on to
+`picture.fill`. A pipe puts the value in as the first input, so
+`tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
 
 The first line of `sun` prints `Int.remainder(tick, 400)` with `dbg`. While the program
 plays, **Output** under the picture shows that number at each tick. Drag
@@ -112,8 +117,8 @@ function, and press **Play** after each.
    Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
    width of the sun, and it starts and ends fully off the canvas, so the
    sun glides in and out.
-2. Change `Int.remainder(tick, 460)` to `Int.remainder(tick * 2, 460)`. The
-   sun crosses twice as fast.
+2. Change `tick`, the first line of the pipeline, to `tick * 2`. The sun
+   crosses twice as fast.
 3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
    speed.
 
@@ -138,7 +143,10 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
-    time = Int.remainder(tick, 400) |> Int.to_float()
+    time =
+        tick
+        |> Int.remainder(400)
+        |> Int.to_float()
 
     picture.circle(30)
     |> picture.fill(.Yellow)
@@ -258,7 +266,10 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
-    time = Int.remainder(tick, 460) |> Int.to_float()
+    time =
+        tick
+        |> Int.remainder(460)
+        |> Int.to_float()
 
     picture.circle(30)
     |> picture.fill(.Yellow)
@@ -301,7 +312,7 @@ For the sun to cross twice as fast, time has to pass twice as fast for it. The c
 ```
 
 ```nomi-hint
-Multiply the tick by 2 before the remainder is taken: Int.remainder(tick * 2, 460).
+Multiply the tick by 2 before the remainder is taken: start the pipeline from tick * 2.
 ```
 
 ```nomi-solution
@@ -325,7 +336,10 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
-    time = Int.remainder(tick * 2, 460) |> Int.to_float()
+    time =
+        tick * 2
+        |> Int.remainder(460)
+        |> Int.to_float()
 
     picture.circle(30)
     |> picture.fill(.Yellow)
@@ -406,7 +420,7 @@ The ball's place comes from the tick, and the tick only goes up. The ball needs 
 ```
 
 ```nomi-hint
-That count is Int.remainder(tick, 20). Make time from it in place of tick: time = Int.remainder(tick, 20) |> Int.to_float().
+That count is Int.remainder(tick, 20). Make time from it in place of tick, with a pipeline as in the chapter's first program: start from tick, then |> Int.remainder(20), then |> Int.to_float().
 ```
 
 ```nomi-solution
@@ -420,7 +434,10 @@ fn main()
 end
 
 fn ball(tick: Int) -> picture.Picture
-    time = Int.remainder(tick, 20) |> Int.to_float()
+    time =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
 
     picture.circle(20)
     |> picture.fill(.Red)

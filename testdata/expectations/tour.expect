@@ -1103,7 +1103,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L120
+C book/round-and-round.md:L125
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1144,7 +1144,7 @@ T dbg line 21: Int.remainder(tick, 400) = 28
 T dbg line 21: Int.remainder(tick, 400) = 29
 T dbg line 21: Int.remainder(tick, 400) = 30
 T
-C book/round-and-round.md:L205
+C book/round-and-round.md:L213
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1154,12 +1154,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L240
+C book/round-and-round.md:L248
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L371
+C book/round-and-round.md:L385
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
