@@ -251,6 +251,38 @@ test result: ok. 3 passed, 0 failed
 The third test compares two whole ships with `==`. Two structs are equal
 when every field is equal.
 
+### Predict it
+
+Before the rule goes into the game, try `between` by hand. This program
+draws nothing. It asks where four numbers end up between the left wall,
+-155, and the right wall, 155. Decide the four numbers, then press
+**Show me**.
+
+```nomi-run predict
+fn main()
+    dbg between(0, -155, 155)
+    dbg between(155, -155, 155)
+    dbg between(160, -155, 155)
+    dbg between(-400, -155, 155)
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+```
+<!-- expect
+dbg line 2: between(0, -155, 155) = 0.0
+dbg line 3: between(155, -155, 155) = 155.0
+dbg line 4: between(160, -155, 155) = 155.0
+dbg line 5: between(-400, -155, 155) = -155.0
+-->
+
+The answers are 0.0, 155.0, 155.0 and -155.0. A number between the walls
+comes back as it was, and so does a number on a wall. A number past a
+wall comes back as that wall, however far past it was.
+
 ### Into the game
 
 `kept_in` and `between` are copied into the game below, and one line of

@@ -456,6 +456,52 @@ Every call still says where its function comes from: its type, as in
 `picture.group()`. The rest of this book writes programs this way: types
 imported by name, and each call with its type or its module in front.
 
+## Predict it
+
+This program draws nothing. It has a type, `Box`, with two functions of
+its own in `impl Box`. Decide the four numbers, then press **Show me**.
+
+```nomi-run predict
+struct Box
+    width:  Float
+    height: Float
+end
+
+fn main()
+    small = Box{width: 3, height: 4}
+    wide = Box.doubled(small)
+
+    dbg Box.area(small)
+    dbg Box.area(wide)
+    dbg wide.width
+    dbg small.width
+end
+
+impl Box
+    fn area(box: Box) -> Float
+        box.width * box.height
+    end
+
+    fn doubled(box: Box) -> Box
+        {..box, width: box.width * 2}
+    end
+end
+```
+<!-- expect
+dbg line 10: Box.area(small) = 12.0
+dbg line 11: Box.area(wide) = 24.0
+dbg line 12: wide.width = 6.0
+dbg line 13: small.width = 3.0
+-->
+
+The answers are 12.0, 24.0, 6.0 and 3.0. `Box.area(small)` is 3 times 4.
+`Box.doubled(small)` hands back a copy twice as wide, so `wide` is 6 by 4
+and its area is 24. `small` is still 3 wide: a changed copy leaves the
+first value as it was.
+
+Each call names the type and then the function, so you can find the code
+that runs: `Box.area` is the `area` inside `impl Box`.
+
 ## What goes where
 
 There is no one right way to sort a program into files. These habits

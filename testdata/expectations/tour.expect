@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 565
+records 567
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -622,7 +622,16 @@ T ok a ship below the floor is put back on it
 T ok a ship in the middle stays where it is
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L260
+C book/change-the-game.md:L261
+E 0
+N 0
+H 8aad01167833833c356e45d86f5cee172a5cb342aff8a93812653d87576f4498
+T dbg line 2: between(0, -155, 155) = 0.0
+T dbg line 3: between(155, -155, 155) = 155.0
+T dbg line 4: between(160, -155, 155) = 155.0
+T dbg line 5: between(-400, -155, 155) = -155.0
+T
+C book/change-the-game.md:L292
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -934,12 +943,21 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L498
+C book/more-than-one-file.md:L464
+E 0
+N 0
+H f8d25f01564142abdd7d514b54505449d6c439210aded7e589f969738a04799b
+T dbg line 10: Box.area(small) = 12.0
+T dbg line 11: Box.area(wide) = 24.0
+T dbg line 12: wide.width = 6.0
+T dbg line 13: small.width = 3.0
+T
+C book/more-than-one-file.md:L544
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L728
+C book/more-than-one-file.md:L774
 E 1
 N 1
 H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
