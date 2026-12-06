@@ -806,11 +806,51 @@ pre.nomi-tour {
 .nomi-interactive.nomi-preview {
   grid-template-areas: "out";
 }
-/* A build block's "Bring your program here" button (bringBuild in
-   tour-client.mjs), at each place of the block that does not hold its
-   editor: a rounded box with a pencil. */
-/* A build block's editor is marked as the reader's one program: "Your
-   program" at the start of its bar, in the button's color. */
+/* A build block's closed bar (bringBuild in tour-client.mjs), at each
+   place of the block that does not hold its editor: the editor's own bar,
+   with its border and corners, as one button. "Your program" and the
+   file's name are on the left as on the open editor, and "Open here" with
+   a pencil is on the right. */
+.nomi-edit-here {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 1em 0 1.75em;
+  padding: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: var(--tour-out-bg);
+  color: var(--tour-fg);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: inherit;
+  line-height: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.nomi-edit-here[hidden] {
+  display: none;
+}
+.nomi-edit-label {
+  flex: none;
+  padding: 0 0.4em 0 1em;
+  color: var(--sl-color-accent);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nomi-edit-file {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.45em 1em;
+  border-bottom: 2px solid transparent;
+  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
+  font-size: 0.82em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The open editor's bar starts with the same "Your program". */
 .nomi-edit-place > .nomi-interactive .nomi-bar::before {
   content: "Your program";
   flex: none;
@@ -824,33 +864,21 @@ pre.nomi-tour {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.nomi-edit-here {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-  padding: 0.6em 1em;
-  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
+.nomi-edit-open {
+  flex: none;
+  padding: 0 1em;
   color: var(--sl-color-accent);
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.75em;
   font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
 }
-.nomi-edit-here::before {
+.nomi-edit-open::before {
   content: "\270E"; /* a pencil */
   margin-right: 0.5em;
   font-size: 1.15em;
 }
-.nomi-edit-here[hidden] {
-  display: none;
-}
 .nomi-edit-here:hover {
-  background: var(--sl-color-accent);
   border-color: var(--sl-color-accent);
-  color: var(--sl-color-black);
+  background: color-mix(in srgb, var(--tour-out-bg) 88%, var(--sl-color-accent) 12%);
 }
 .nomi-edit-here:focus-visible {
   outline: 2px solid var(--sl-color-accent);

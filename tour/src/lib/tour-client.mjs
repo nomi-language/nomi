@@ -16,7 +16,7 @@
 //              block is its picture alone, with no editor, and its picture's
 //              button runs the program its view holds hidden
 //              (enhancePreview). A ```nomi-run build block's widget
-//              moves to the place of each "Bring your program here" button the reader
+//              moves to the place of each "Open here" button the reader
 //              presses (bringBuild). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
@@ -4781,7 +4781,7 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // A ```nomi-run build block arrives in the first of its places, and each
 // `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
 // editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
-// with an "Bring your program here" button, hidden. One place holds the block at a time,
+// with an "Open here" button, hidden. One place holds the block at a time,
 // and every other shows its button. bringBuild moves the widget, the same
 // nodes and not a copy, to the place whose button the reader pressed, as
 // openModal moves it into the large view: what the reader typed, the open
@@ -4809,18 +4809,32 @@ async function bringBuild(to) {
   // the reader was reading above it, the step's code, stays in sight: the
   // place the widget left closes, which moves everything under it up.
   const was = to.getBoundingClientRect().top;
+  const closed = to.querySelector(":scope > .nomi-edit-here").getBoundingClientRect().height;
   to.prepend(widget);
   for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
+  nameBuild(places, widget);
   restoreScroll();
   scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
   const top = to.getBoundingClientRect().top;
   const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   if (top < covered || top >= innerHeight) to.scrollIntoView({ block: "start" });
   editorOf(widget, focused)?.focus({ preventScroll: true });
+  // The editor opens downward from the closed bar the reader pressed.
+  if (closed > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const open = widget.getBoundingClientRect().height;
+    widget.animate([{ maxHeight: `${closed}px` }, { maxHeight: `${open}px` }], { duration: 220, easing: "ease-out" });
+  }
+}
+// nameBuild writes the file the block shows into each of its closed bars,
+// as the editor's own bar names it.
+function nameBuild(places, block) {
+  const name = block.querySelector(".nomi-path, .nomi-tab[aria-selected='true']")?.textContent || SINGLE_FILE;
+  for (const p of places) p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").textContent = name;
 }
 for (const place of document.querySelectorAll(".nomi-edit-place")) {
   const button = place.querySelector(":scope > .nomi-edit-here");
   button.hidden = place.firstElementChild !== button;
+  if (button.hidden) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
   button.addEventListener("click", () => bringBuild(place));
 }
 

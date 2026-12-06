@@ -22,7 +22,7 @@ type Block struct {
 }
 
 // EditHere is a line of a tour page that marks a step of a chapter: the
-// page shows an "Bring your program here" button there, which brings the editor of the
+// page shows an "Open here" button there, which brings the editor of the
 // nearest ```nomi-run InfoBuild block above it to that place.
 const EditHere = "<!-- edit here -->"
 

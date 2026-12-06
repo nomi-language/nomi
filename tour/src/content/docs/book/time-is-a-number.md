@@ -80,7 +80,7 @@ end
 
 <!-- edit here -->
 
-The button brings your program to this step, with everything you have
+**Open here** opens your program at this step, with everything you have
 typed in it. Each step has one.
 
 `scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one

@@ -520,20 +520,27 @@ function lessonAfter(parent, index) {
 // EditHere) after it, before the next build block, is a step's place.
 // editPlace is one place of the page's id-th build block: a div holding
 // the block, at the block's own place, or nothing else, at a marker's, and
-// an "Bring your program here" button, hidden. The client shows the button of every place
+// a button, hidden, that looks like the block's editor closed: its bar,
+// with "Your program", the file's name (the client's to fill) and "Open
+// here". The client shows the button of every place
 // that does not hold the block and moves the block's widget to the place
 // whose button the reader presses (bringBuild in tour-client.mjs). Without
 // a script the block stays where it was written and no button shows.
 const EDIT_HERE = /^<!--[ \t]*edit here[ \t]*-->$/;
 const EDIT_HERE_COMMENT = /^[ \t]*edit here[ \t]*$/;
-const EDIT_HERE_LABEL = "Bring your program here";
+const EDIT_HERE_LABEL = "Your program";
+const EDIT_HERE_OPEN = "Open here";
 function isEditHere(node) {
   return (node.type === "comment" && EDIT_HERE_COMMENT.test(node.value)) || (node.type === "raw" && EDIT_HERE.test(node.value.trim()));
 }
 const editPlace = (id, block) =>
   element("div", { className: "nomi-edit-place", dataNomiBuild: String(id) }, [
     ...block,
-    element("button", { type: "button", className: "nomi-edit-here", hidden: true, dataPagefindIgnore: "" }, [text(EDIT_HERE_LABEL)]),
+    element("button", { type: "button", className: "nomi-edit-here", hidden: true, dataPagefindIgnore: "" }, [
+      element("span", { className: "nomi-edit-label" }, [text(EDIT_HERE_LABEL)]),
+      element("span", { className: "nomi-edit-file" }, []),
+      element("span", { className: "nomi-edit-open" }, [text(EDIT_HERE_OPEN)]),
+    ]),
   ]);
 
 export default function rehypeShiki() {

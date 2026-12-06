@@ -291,8 +291,9 @@ A `build` block is the program a chapter's steps change, and each line
 after it that reads `<!-- edit here -->`, before the next build block, is
 a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
 `div.nomi-edit-place` and makes each marker an empty one, both named by
-the block's number on the page (`data-nomi-build`), each with a "Bring
-your program here" button, hidden, and the editor in a place has "Your
+the block's number on the page (`data-nomi-build`), each with a button,
+hidden, that looks like the editor closed (its bar, reading "Your program",
+the file's name and "Open here"), and the editor in a place has "Your
 program" in its bar (tour.css), so without a script the block stays where it was
 written and no button shows. `bringBuild` in `tour-client.mjs` shows the
 button of every place that does not hold the block, and a button moves

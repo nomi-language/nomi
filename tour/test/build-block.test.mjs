@@ -2,7 +2,7 @@
 // each `<!-- edit here -->` line after it, before the next build block, is
 // a step's place. The build puts the block in a div.nomi-edit-place and
 // makes each marker an empty one, all named by the block's number on the
-// page, each with an "Bring your program here" button, hidden (rehype-shiki.mjs's
+// page, each with an "Open here" button, hidden (rehype-shiki.mjs's
 // editPlace). The first test holds the build's HTML to that, for a block of
 // one file and one of several, and leaves a marker no build block comes
 // before as it was. The second loads tour-client.mjs into headless Chrome,
@@ -38,9 +38,9 @@ const marker = { type: "comment", value: " edit here " };
 const rawMarker = { type: "raw", value: "<!-- edit here -->" };
 const spacer = { type: "element", tagName: "div", properties: { style: "height: 3000px" }, children: [] };
 
-const BUTTON = '<button type="button" class="nomi-edit-here" hidden data-pagefind-ignore="">Bring your program here</button>';
+const BUTTON = '<button type="button" class="nomi-edit-here" hidden data-pagefind-ignore=""><span class="nomi-edit-label">Your program</span><span class="nomi-edit-file"></span><span class="nomi-edit-open">Open here</span></button>';
 
-test("a build block and each marker after it are its places, each with a hidden Bring your program here button", async () => {
+test("a build block and each marker after it are its places, each with a hidden Open here button", async () => {
   const html = await built([
     marker,
     ...fence("nomi-run", "build", still, stillFrame),
@@ -164,7 +164,7 @@ async function pixel(page, x, y) {
   return [row[1], row[2], row[3]];
 }
 
-test("Bring your program here moves the build block's widget, its edits and its run, to the step", async (t) => {
+test("Open here moves the build block's widget, its edits and its run, to the step", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
   if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
