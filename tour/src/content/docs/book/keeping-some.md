@@ -11,14 +11,14 @@ rest.
 
 ## Rocks that break
 
-Press **Play** on the program below and leave the keys alone. The rocks
-drift in toward the ship, and each one that reaches it breaks and is
-gone. Then click the picture and fly with the arrow keys. You can still
-catch the star and score, and you can dodge the rocks that are left.
-Breaking a rock costs nothing yet, and
+This is the game you build in this chapter. Press **Play** and leave the
+keys alone. The rocks drift in toward the ship, and each one that
+reaches it breaks and is gone. Then click the picture and fly with the
+arrow keys. You can still catch the star and score, and you can dodge
+the rocks that are left. Breaking a rock costs nothing yet, and
 [chapter 21](/book/boiling-it-down/) changes that.
 
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -206,89 +206,11 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
 -->
 
 ### Hit or not
 
-`is_hit` is the rule about one rock:
+`is_hit` is the rule about one rock. It goes in `main.nomi`:
 
 ```nomi
 fn is_hit(rock: Rock, ship: Ship) -> Bool
@@ -310,16 +232,34 @@ left or right, and less than 30 away up or down.
 
 In [chapter 19](/book/a-function-with-no-name/) the rocks of the next
 tick came from `all_moved`. That function does more than move them now,
-so it has a new name, `next_rocks`, and its first stage is new:
+so it has a new name, `next_rocks`. In `main.nomi` it takes the place of
+`all_moved`:
+
+```nomi
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+```
+
+Its first stage is new:
 
 ```nomi
     |> Iter.filter(fn rock -> not is_hit(rock, ship))
 ```
 
+`step` calls the function by its new name:
+
+```nomi
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+```
+
 `Iter.filter` calls its function once for each rock. When the function
 answers `True`, filter hands that rock on. When it answers `False`,
-filter drops the rock. Hold the pointer over `filter`, and the box shows
-what it takes and what it hands on.
+filter drops the rock.
 
 The function answers `True` for what to keep. The game should keep the
 rocks that have not hit the ship, so the lambda answers
@@ -353,8 +293,10 @@ dropped before it moves, so no work is spent moving it.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
-after each.
+Here is the whole game for the first time, with `is_hit` and
+`next_rocks` in place. Hold the pointer over `filter` in `next_rocks`,
+and the box shows what it takes and what it hands on. Then make these
+changes, and press **Play** after each.
 
 1. In `is_hit`, change both `50`s to `100`. A rock now breaks when it
    comes within 100 to the left or right, before it touches the ship.
