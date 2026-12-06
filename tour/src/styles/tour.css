@@ -810,7 +810,7 @@ pre.nomi-tour {
    place of the block that does not hold its editor: the editor's own bar,
    with its border and corners, as one button. "Your program" and the
    file's name are on the left as on the open editor, and "Open here" with
-   a down chevron is on the right. */
+   a right chevron is on the right. */
 .nomi-edit-here {
   display: flex;
   align-items: center;
@@ -879,7 +879,7 @@ pre.nomi-tour {
   margin-left: 0.7em;
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
-  transform: translateY(-0.2em) rotate(45deg); /* a chevron, pointing down */
+  transform: translateY(-0.05em) rotate(-45deg); /* a chevron, pointing right, as the sidebar's closed groups have */
 }
 .nomi-edit-here:hover {
   border-color: var(--sl-color-accent);
