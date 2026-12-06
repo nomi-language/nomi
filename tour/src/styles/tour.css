@@ -808,13 +808,9 @@ pre.nomi-tour {
 }
 /* A build block's "Bring your program here" button (bringBuild in
    tour-client.mjs), at each place of the block that does not hold its
-   editor: a box with the editor's accent edge, and a pencil. */
-/* A build block's editor is marked as the reader's one program: an accent
-   left edge and "Your program" at the start of its bar. The button
-   has the same edge, so the two read as one thing in two states. */
-.nomi-edit-place > .nomi-interactive {
-  border-left: 3px solid var(--sl-color-accent);
-}
+   editor: a rounded box with a pencil. */
+/* A build block's editor is marked as the reader's one program: "Your
+   program" at the start of its bar, in the button's color. */
 .nomi-edit-place > .nomi-interactive .nomi-bar::before {
   content: "Your program";
   flex: none;
@@ -834,7 +830,6 @@ pre.nomi-tour {
   margin: 0;
   padding: 0.6em 1em;
   border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-  border-left: 3px solid var(--sl-color-accent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
   color: var(--sl-color-accent);
