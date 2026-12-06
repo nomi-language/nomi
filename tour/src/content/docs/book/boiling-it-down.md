@@ -241,6 +241,92 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ### Counting the rocks
@@ -591,6 +677,92 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ## Away from the game
@@ -616,6 +788,11 @@ fn count_above(numbers: List<Int>, limit: Int) -> Int
 end
 ```
 <!-- expect
+dbg line 4: Iter.count(points) = 5
+dbg line 5: Iter.sum(points) = 14
+dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
+dbg line 7: Iter.is_empty(points) = False
+dbg line 8: count_above(points, 2) = 3
 -->
 
 - `Iter.count(points)` is 5, one for each round.
@@ -1032,6 +1209,100 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 40.0, y: 150.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: -1 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -1.6479402578751357, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: -1 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ```nomi-hint
@@ -1262,6 +1533,100 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 40.0, y: 150.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 6", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -1.6479402578751357, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 6", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ## What you learned
