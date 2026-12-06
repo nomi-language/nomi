@@ -167,6 +167,9 @@ fn main()
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 Make the circle bigger: change `40` to `80`.

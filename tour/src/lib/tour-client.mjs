@@ -4734,8 +4734,8 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // openModal moves it into the large view: what the reader typed, the open
 // tab, the output and a run in flight stay with it. A canvas handed to the
 // worker keeps drawing where it is moved, and its observers keep watching
-// it there. A block not enhanced yet is enhanced first. The widget comes
-// back into view if its top is not, with its editor focused.
+// it there. A block not enhanced yet is enhanced first. The widget opens
+// where the button was on the screen, with its editor focused.
 async function bringBuild(to) {
   const places = [...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === to.dataset.nomiBuild);
   const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-here"));
@@ -4752,9 +4752,14 @@ async function bringBuild(to) {
   widget.closeFileMenu?.();
   const restoreScroll = scrollState(widget);
   const focused = widget.contains(document.activeElement) ? document.activeElement : null;
+  // The widget opens where the pressed button was on the screen, so what
+  // the reader was reading above it, the step's code, stays in sight: the
+  // place the widget left closes, which moves everything under it up.
+  const was = to.getBoundingClientRect().top;
   to.prepend(widget);
   for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
   restoreScroll();
+  scrollBy({ top: widget.getBoundingClientRect().top - was, behavior: "instant" });
   const top = widget.getBoundingClientRect().top;
   const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   if (top < covered || top >= innerHeight) widget.scrollIntoView({ block: "start" });

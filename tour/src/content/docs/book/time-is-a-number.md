@@ -90,7 +90,7 @@ edge. Press **Run**: the sky, the ground and half a sun appear, and
 nothing moves. The rest of the chapter changes this program, step by
 step, into the one at the top.
 
-```nomi-run
+```nomi-run build
 import
     std::canvas
     std::picture
@@ -145,6 +145,8 @@ fn scene(tick: Int) -> picture.Picture
 end
 ```
 
+<!-- edit here -->
+
 `scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
 turn of the clock that drives the animation. The clock on these pages
 ticks 60 times a second, and the ticks are counted from 0. Other systems
@@ -170,6 +172,8 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(time - 200, 100)
 end
 ```
+
+<!-- edit here -->
 
 The error moves to `main`, which still calls `sun()` with no tick.
 
@@ -212,6 +216,8 @@ fn main()
     canvas.animate(scene)
 end
 ```
+
+<!-- edit here -->
 
 Look at how `scene` is written there. It has no parentheses after it.
 
