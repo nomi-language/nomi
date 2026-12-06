@@ -351,17 +351,14 @@ const text = (value) => ({ type: "text", value });
 // room under it. The block's data attributes and its frame move from pre
 // to the view, which the editor reads them from. With no script the
 // reader sees the open file and the other files' names.
+//
+// A ```nomi-run preview block's view, of one file or several (sections
+// null or not), is that output panel alone, with no file names, bar or
+// editor: pre, hidden, keeps the block's whole text, which the page runs
+// on the picture (tour-client.mjs's enhancePreview) and never shows.
 function staticView(pre, code, sections, record, frame, lesson) {
   const goal = lesson?.goal ?? null;
-  const files = sections.files;
-  const first = firstFile(files);
-  const tree = usesTree(files);
   const { className, ...data } = pre.properties;
-  const label = (name) => {
-    const slash = name.lastIndexOf("/");
-    if (slash < 0) return [text(name)];
-    return [element("span", { className: "nomi-tab-dir" }, [text(name.slice(0, slash + 1))]), text(name.slice(slash + 1))];
-  };
   // The view's labels are the editor's, which the site's search never
   // reads, so it reads none of them here.
   const head = (title) =>
@@ -405,6 +402,40 @@ function staticView(pre, code, sections, record, frame, lesson) {
       ...(animates ? [control(shown)] : []),
     ]);
 
+  const predict = data.dataNomiPredict === "1";
+  // A picture whose program runs on has a time control, an animation's
+  // under its canvas and a moving goal lesson's under the two pictures.
+  const pictures =
+    frame === null ? []
+    : goal != null ? [
+        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal, false, false), stage(YOURS_LABEL, frame)]),
+        ...(lesson.later != null ? [control(frame)] : []),
+      ]
+    : [stage(PICTURE_LABEL, frame, data.dataNomiAnimates === "1")];
+  // The recorded output shows where the editor shows it; the editor reads
+  // it from the same span.
+  const out = element("pre", { className: "nomi-out" }, record === null ? [] : [element("span", { dataNomiRecorded: "" }, [text(record)])]);
+  const cover = predict
+    ? [element("div", { className: "nomi-predict", dataPagefindIgnore: "" }, [element("p", {}, [text(PREDICT_PROMPT)]), element("span", { className: "nomi-lesson-button" }, [text(PREDICT_BUTTON)])])]
+    : [];
+  // A record of no output is silent, as the editor's showOutput marks it.
+  const silent = record !== null && record.trim() === "";
+  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
+  const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
+
+  if (data.dataNomiPreview === "1") {
+    pre.properties = { hidden: true, dataPagefindIgnore: "" };
+    return element("div", { ...data, className: "nomi-interactive nomi-preview is-static" }, [pre, panel, ...frameSpan]);
+  }
+
+  const files = sections.files;
+  const first = firstFile(files);
+  const tree = usesTree(files);
+  const label = (name) => {
+    const slash = name.lastIndexOf("/");
+    if (slash < 0) return [text(name)];
+    return [element("span", { className: "nomi-tab-dir" }, [text(name.slice(0, slash + 1))]), text(name.slice(slash + 1))];
+  };
   const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
   const shown = shownFile(sections, first);
   code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
@@ -445,27 +476,6 @@ function staticView(pre, code, sections, record, frame, lesson) {
       ),
     ];
   }
-
-  const predict = data.dataNomiPredict === "1";
-  // A picture whose program runs on has a time control, an animation's
-  // under its canvas and a moving goal lesson's under the two pictures.
-  const pictures =
-    frame === null ? []
-    : goal != null ? [
-        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal, false, false), stage(YOURS_LABEL, frame)]),
-        ...(lesson.later != null ? [control(frame)] : []),
-      ]
-    : [stage(PICTURE_LABEL, frame, data.dataNomiAnimates === "1")];
-  // The recorded output shows where the editor shows it; the editor reads
-  // it from the same span.
-  const out = element("pre", { className: "nomi-out" }, record === null ? [] : [element("span", { dataNomiRecorded: "" }, [text(record)])]);
-  const cover = predict
-    ? [element("div", { className: "nomi-predict", dataPagefindIgnore: "" }, [element("p", {}, [text(PREDICT_PROMPT)]), element("span", { className: "nomi-lesson-button" }, [text(PREDICT_BUTTON)])])]
-    : [];
-  // A record of no output is silent, as the editor's showOutput marks it.
-  const silent = record !== null && record.trim() === "";
-  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
-  const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
 
   return element(
     "div",
@@ -616,6 +626,10 @@ export default function rehypeShiki() {
               // ```nomi-run predict: the output panel asks the reader what
               // the block will do, and shows its record on Show me.
               if (words.includes("predict")) props.dataNomiPredict = "1";
+              // ```nomi-run preview: the page shows the block's picture and
+              // none of its code (staticView).
+              const preview = words.includes("preview");
+              if (preview) props.dataNomiPreview = "1";
               // ```nomi-run frame: the editor mutes the lines every program
               // has, and so does a lesson's solution.
               if (words.includes("frame")) props.dataNomiFramed = "1";
@@ -635,9 +649,10 @@ export default function rehypeShiki() {
               if (tools.length) props.dataNomiTools = tools.join(" ");
               child.properties = props;
               // A block of several files is shown as its editor's first
-              // view (staticView), built once the page's blocks are read.
+              // view (staticView), built once the page's blocks are read,
+              // and so is a preview block of any number.
               const sections = fileSections(textContent(code).replace(/\n+$/, ""));
-              if (sections && sections.files.length > 1) {
+              if (preview || (sections && sections.files.length > 1)) {
                 const { output, frame, later } = words.includes("no-run") ? { output: null, frame: null, later: null } : splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";

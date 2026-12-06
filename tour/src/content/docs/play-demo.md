@@ -1,6 +1,6 @@
 ---
 title: Play demo
-description: Three programs that draw, one still picture, one animation and one game.
+description: Programs that draw, a still picture, an animation, a game and a preview.
 pagefind: false
 ---
 
@@ -129,4 +129,20 @@ Save
 Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
+-->
+
+A preview shows a program's picture and none of its code, as a chapter
+opens with what it will build. Press Play to watch the circle grow.
+
+```nomi-run preview
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(fn tick -> picture.circle(Int.to_float(tick) + 10) |> picture.fill(.Yellow))
+end
+```
+<!-- expect
 -->

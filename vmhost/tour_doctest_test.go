@@ -34,6 +34,8 @@ import (
 // files the run must not read, and the run must read every data file not
 // marked (checkTourReads). A ```nomi-run predict block runs as any other
 // and needs the expect block its page reveals (predictErrors). A
+// ```nomi-run preview block carries no other word (previewErrors), and its
+// program draws (drawErrors). A
 // ```nomi-run frame block declares a `fn main` (frameErrors). Any other
 // info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
@@ -111,6 +113,10 @@ func TestTourDoctests(t *testing.T) {
 				continue
 			}
 			if msg := predictErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
+				continue
+			}
+			if msg := previewErrors(b); msg != "" {
 				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
 				continue
 			}
@@ -254,6 +260,54 @@ func TestTourDoctest_APredictBlockRevealsItsRecord(t *testing.T) {
 	}
 	for i, b := range blocks {
 		if got := predictErrors(b); got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
+	}
+}
+
+// previewErrors answers what keeps a ```nomi-run preview block from being
+// one before it runs, or "": its page shows the block's picture and none
+// of its code, so no other word means anything there. A preview whose
+// program draws nothing fails after its run (drawErrors).
+func previewErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoPreview) {
+		return ""
+	}
+	others := slices.DeleteFunc(slices.Clone(b.Info), func(w string) bool { return w == doctest.InfoPreview })
+	if len(others) > 0 {
+		return fmt.Sprintf("a preview block shows its program's picture and none of its code, so it carries no %s", strings.Join(others, " or "))
+	}
+	return ""
+}
+
+// A preview block carries no other word, and its program draws. Whether a
+// program draws is the doctest's own answer: the program loaded, and
+// whether it reaches the display class.
+func TestTourDoctest_APreviewBlockDrawsAndCarriesNoOtherWord(t *testing.T) {
+	page := "```nomi-run preview\nimport\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(60) |> canvas.show()\nend\n```\n\n" +
+		"```nomi-run preview\nfn main()\n    dbg 1\nend\n```\n\n" +
+		"```nomi-run preview lesson\nfn main()\nend\n```\n\n" +
+		"```nomi-run frame preview read-only:a.txt\nfn main()\nend\n```\n"
+	want := []string{
+		"",
+		"a preview block shows its program's picture and none of its code, so its program must draw, and this one does not",
+		"a preview block shows its program's picture and none of its code, so it carries no lesson",
+		"a preview block shows its program's picture and none of its code, so it carries no frame or read-only:a.txt",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		got := previewErrors(b)
+		if got == "" {
+			p, _, err := vmhost.LoadMarked(b.Code, t.TempDir())
+			if err != nil {
+				t.Fatalf("block %d does not load: %v\n%s", i, err, b.Code)
+			}
+			got = drawErrors(b, p.Uses(vmhost.ClassDisplay, false), "")
+		}
+		if got != want[i] {
 			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
 		}
 	}
@@ -489,17 +543,12 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 // with no tool.
 func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *stdcanvas.Watch, shown string) string {
 	t.Helper()
-	if !p.Uses(vmhost.ClassDisplay, false) {
-		if slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading) {
-			t.Fatalf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing:\n%s", doctest.FrameHeading, b.Code)
-		}
+	draws := p.Uses(vmhost.ClassDisplay, false)
+	if msg := drawErrors(b, draws, shown); msg != "" {
+		t.Fatalf("%s:\n%s", msg, b.Code)
+	}
+	if !draws {
 		return shown
-	}
-	if b.HasInfo(doctest.InfoManual) {
-		t.Fatalf("a block that draws runs only when the reader presses its picture's Run, so it carries no `manual`:\n%s", b.Code)
-	}
-	if len(b.Tools()) > 0 {
-		t.Fatalf("a block that draws has no tool: word, since the page gives a picture to no block whose tools run first:\n%s", b.Code)
 	}
 	seen, drew := screen.Seen()
 	frame, later := "", ""
@@ -510,6 +559,27 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *std
 		later = seen.Later.Text()
 	}
 	return doctest.WithFrame(shown, frame, later)
+}
+
+// drawErrors answers what keeps a block from drawing or not as its words
+// say, or "": draws is whether its program reaches the display class, and
+// shown what its run shows before any frame section. A block that draws
+// nothing prints no frame section's heading, and a preview block, whose
+// page shows only its picture, draws. A block that draws runs on its
+// picture's button and gives its picture to the page, so it carries
+// neither `manual` nor a tool: word.
+func drawErrors(b doctest.Block, draws bool, shown string) string {
+	switch {
+	case !draws && slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading):
+		return fmt.Sprintf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing", doctest.FrameHeading)
+	case !draws && b.HasInfo(doctest.InfoPreview):
+		return "a preview block shows its program's picture and none of its code, so its program must draw, and this one does not"
+	case draws && b.HasInfo(doctest.InfoManual):
+		return "a block that draws runs only when the reader presses its picture's Run, so it carries no `manual`"
+	case draws && len(b.Tools()) > 0:
+		return "a block that draws has no tool: word, since the page gives a picture to no block whose tools run first"
+	}
+	return ""
 }
 
 // checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its

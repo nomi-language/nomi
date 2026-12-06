@@ -69,12 +69,19 @@ const (
 	// combines with a block that draws, and with none of InfoLesson,
 	// InfoError, InfoNoRun, InfoCompileOnly and InfoManual.
 	InfoPredict = "predict"
+	// InfoPreview marks a block that shows what a chapter will build: the
+	// page shows its picture, which runs as any drawing block's does, and
+	// none of its code. A doctest runs and records it as any block that
+	// draws, and fails one whose program does not draw. It combines with no
+	// other word.
+	InfoPreview = "preview"
 	// InfoFrame marks a block whose frame, the lines every program has,
 	// the page draws muted: each line of an import declaration, the line
 	// that opens `fn main` and the line of the `end` that closes it (the
 	// lines highlight.FrameLines answers), so the eye goes to the lines
 	// inside main. It changes nothing a doctest runs, and combines with
-	// every other word. A block with it declares a `fn main`.
+	// every other word but InfoPreview, whose page shows no code. A block
+	// with it declares a `fn main`.
 	InfoFrame = "frame"
 	// InfoReadOnly, followed by a glob (`read-only:photos/*`), marks the
 	// data files the glob matches as files whose contents the program never
@@ -99,7 +106,7 @@ type Tool struct {
 }
 
 // infoWords are the words a ```nomi-run fence may carry.
-var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict, InfoFrame}
+var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict, InfoPreview, InfoFrame}
 
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.
