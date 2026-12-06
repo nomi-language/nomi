@@ -106,6 +106,69 @@ Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 255, green: 255, blue: 0},
 Restore
 -->
 
+Start from the program [chapter 10](/book/decisions/#change-it) ended
+with, in the editor below. It has two new pieces. `house` is split into
+two functions, `roof` and `wall`, with the same code, and `window` draws a
+gray square on the wall. `scene` lists the window last, so it is drawn on
+top of the wall. Press **Play**: the sky is blue until hour 12 and black
+after it, as in chapter 10, and the window stays gray. The rest of this
+chapter changes this program, step by step, into the one above.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), roof(), wall(), window()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+
+fn window() -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(.Gray)
+    |> picture.move(0, -50)
+end
+```
+<!-- expect
+-->
+
 ### Two questions at once
 
 It is day from 6 o'clock until 18 o'clock, which is 6 in the evening. That
@@ -119,7 +182,7 @@ hour(tick) >= 6 and hour(tick) < 18
 answers are `True`. At hour 3 the first is false, at hour 20 the second is
 false, and at hour 10 both are true.
 
-The question gets a name, `is_day`. It goes between `sky` and `hour`:
+The question gets a name, `is_day`. Add this function under `sky_color`:
 
 ```nomi
 fn is_day(tick: Int) -> Bool
@@ -127,10 +190,13 @@ fn is_day(tick: Int) -> Bool
 end
 ```
 
-Its answer is `True` or `False`, so its type is `Bool`. In
-[chapter 10's day and night](/book/decisions/#day-and-night), `sky` took
-its color from `sky_color`. Now `sky` asks `is_day` and chooses the color
-itself, and `sky_color` is gone:
+Its answer is `True` or `False`, so its type is `Bool`. Press **Play**: the
+picture is the same as before, because nothing asks `is_day` yet.
+
+In [chapter 10's day and night](/book/decisions/#day-and-night), `sky`
+took its color from `sky_color`. Now `sky` asks `is_day` and chooses the
+color itself. Change `sky` to this, and delete `sky_color`, which nothing
+uses now:
 
 ```nomi
 fn sky(tick: Int) -> picture.Picture
@@ -138,6 +204,9 @@ fn sky(tick: Int) -> picture.Picture
     |> picture.fill(if is_day(tick) then .Blue else .Black)
 end
 ```
+
+Press **Play**. The sky starts black, turns blue at hour 6, and turns
+black again at hour 18.
 
 ### One or the other
 
@@ -155,7 +224,7 @@ the answers is `True`.
 The window is lit when it is not day. `not` turns an answer around: `not`
 before `True` is `False`, and before `False` it is `True`. So the window
 asks `not is_day(tick)`, and has no need of a second function for night.
-`window` goes at the end of the program:
+Change `window` to this:
 
 ```nomi
 fn window(tick: Int) -> picture.Picture
@@ -165,44 +234,14 @@ fn window(tick: Int) -> picture.Picture
 end
 ```
 
-It is a square on the wall, gray by day and yellow at night.
-
-### A window on the wall
-
-Chapter 10's `house` drew the roof and the wall together. In this chapter
-they are two functions, `roof` and `wall`, with the same code:
-
-```nomi
-fn roof() -> picture.Picture
-    picture.rectangle(113, 113)
-    |> picture.turn(45)
-    |> picture.fill(.Red)
-end
-
-fn wall() -> picture.Picture
-    picture.rectangle(160, 120)
-    |> picture.fill(.Orange)
-    |> picture.move(0, -60)
-end
-```
-
-`scene` lists them in place of `house`, and the window last, so it is
-drawn on top of the wall:
-
-```nomi
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window(tick)]
-    |> picture.group()
-end
-```
-
-`main`, `hour` and `ground` stay as chapter 10 left them.
+`window` now takes the tick, so in `scene` change `window()` to
+`window(tick)` as well. Press **Play**. The window is gray by day and
+yellow at night.
 
 ## Change it
 
-Here is the whole program for the first time, with `is_day`, `window` and
-the other pieces above in place. Make these changes, and press **Play**
-after each.
+Your program should now match this one. If yours does not run, go on with
+this one. Make these changes, and press **Play** after each.
 
 1. In `is_day`, change `6` to `9`. The day starts three hours later, and
    the window stays lit until then.
