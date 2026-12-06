@@ -99,24 +99,40 @@ Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0
 Restore
 -->
 
-The picture starts from the one
-[chapter 9](/book/round-and-round/) ended with. The sun is gone, and a
-house stands on the ground in its place. `scene` draws the sky, the
-ground and the house. It hands the tick to `sky`, because the sky now
-changes with the time:
+Here is the program you start from. It is the clock from
+[chapter 9](/book/round-and-round/#a-clock), with a house where the sun
+was and a sky that never changes. The ground is a thinner strip than
+before, lower down, and `house` draws a red roof on an orange wall. The
+`dbg` line in `scene` prints the hour. Press **Play**: the sky stays blue
+all day, and **Output** counts the hours from 0 to 23. The rest of the
+chapter changes this program, step by step, into the one at the top.
 
-```nomi
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
+    dbg hour(tick)
+
+    [sky(), ground(), house()]
     |> picture.group()
 end
-```
 
-The ground is a thinner strip than before, lower down. `house` draws a
-red roof on an orange wall, and the roof is a square turned on its
-corner. Both functions come at the end of the program:
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
 
-```nomi
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
 fn ground() -> picture.Picture
     picture.rectangle(400, 60)
     |> picture.fill(.Green)
@@ -138,15 +154,15 @@ fn house() -> picture.Picture
     |> picture.group()
 end
 ```
-
-`main` stays as chapter 9 left it, and so does `hour`, the clock from
-[chapter 9](/book/round-and-round/#a-clock), which counts the hours of a
-day from 0 to 23.
+<!-- expect
+-->
 
 ### A question with two answers
 
-`sky` passes the tick on to a new function, `sky_color`, which uses the
-clock to decide the sky's color. It goes under `sky`:
+The sky now changes with the time, so `sky` needs the tick. In `scene`,
+change `sky()` to `sky(tick)`. Then change `sky` to this, and add the new
+function `sky_color` under it. `sky_color` uses the clock to decide the
+sky's color:
 
 ```nomi
 fn sky(tick: Int) -> picture.Picture
@@ -158,6 +174,9 @@ fn sky_color(tick: Int) -> picture.Color
     if hour(tick) < 12 then .Blue else .Black
 end
 ```
+
+Press **Play**. The sky is blue for half of each day and black for the
+other half.
 
 `hour(tick) < 12` is a question: is the hour less than 12? The answer is
 one of two values, `True` or `False`.
@@ -186,16 +205,22 @@ English. When the answer is `True` the line stands for the value after
 An `if` that stands for a value needs both parts. Whichever way the answer
 goes, `sky_color` then has a color to hand back.
 
+Drag the slider and watch **Output**: the sky turns black at the tick
+where the hour goes from 11 to 12.
+
+The program does not need to print the hour any more. Take the line
+`dbg hour(tick)` out of `scene`, with the empty line under it. Press
+**Play**: the picture is the same, and **Output** stays empty.
+
 This day is a simple one: light from midnight until noon, and dark after.
 [Chapter 11](/book/and-or-not/) gives it a morning and an evening.
 
 ## Change it
 
-Here is the whole program for the first time, with `sky_color`, the
-ground and the house in place. It is the picture from the start of the
-chapter without one line, `dbg hour(tick)` at the start of `sky_color`,
-which printed the hour in **Output**. Make these changes in `sky_color`,
-and press **Play** after each.
+Your program should now match this one. It is the picture from the start
+of the chapter without its `dbg` line. If yours does not run, go on with
+this one. Make these changes in `sky_color`, and press **Play** after
+each.
 
 1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
    evening, and the night is short.
