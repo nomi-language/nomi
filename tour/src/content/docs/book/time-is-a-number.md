@@ -80,6 +80,9 @@ end
 
 <!-- edit here -->
 
+The button brings your program to this step, with everything you have
+typed in it. Each step has one.
+
 `scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
 turn of the clock that drives the animation. The clock on these pages
 ticks 60 times a second, and the ticks are counted from 0. Other systems

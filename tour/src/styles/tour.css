@@ -806,29 +806,36 @@ pre.nomi-tour {
 .nomi-interactive.nomi-preview {
   grid-template-areas: "out";
 }
-/* A build block's "Edit your program here" button (bringBuild in
+/* A build block's "Bring your program here" button (bringBuild in
    tour-client.mjs), at each place of the block that does not hold its
-   editor: a pill like the Run button, with a pencil. */
-/* The place that holds a build block names it, so the reader knows the
-   editor they bring to each step is the one program. */
-.nomi-edit-place:has(> :not(.nomi-edit-here))::before {
+   editor: a box with the editor's accent edge, and a pencil. */
+/* A build block's editor is marked as the reader's one program: an accent
+   left edge and "Your program" at the start of its bar. The button
+   has the same edge, so the two read as one thing in two states. */
+.nomi-edit-place > .nomi-interactive {
+  border-left: 3px solid var(--sl-color-accent);
+}
+.nomi-edit-place > .nomi-interactive .nomi-bar::before {
   content: "Your program";
-  display: block;
-  margin-bottom: 0.4em;
-  color: var(--sl-color-gray-3);
+  flex: none;
+  align-self: center;
+  padding: 0 0.4em 0 1em;
+  color: var(--sl-color-accent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.7em;
+  font-size: 0.72em;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .nomi-edit-here {
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0.45em 1em;
+  padding: 0.6em 1em;
   border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-  border-radius: 999px;
+  border-left: 3px solid var(--sl-color-accent);
+  border-radius: 8px;
   background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
   color: var(--sl-color-accent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;

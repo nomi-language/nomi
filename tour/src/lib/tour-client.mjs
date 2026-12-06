@@ -16,7 +16,7 @@
 //              block is its picture alone, with no editor, and its picture's
 //              button runs the program its view holds hidden
 //              (enhancePreview). A ```nomi-run build block's widget
-//              moves to the place of each "Edit your program here" button the reader
+//              moves to the place of each "Bring your program here" button the reader
 //              presses (bringBuild). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
@@ -4781,7 +4781,7 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // A ```nomi-run build block arrives in the first of its places, and each
 // `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
 // editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
-// with an "Edit your program here" button, hidden. One place holds the block at a time,
+// with an "Bring your program here" button, hidden. One place holds the block at a time,
 // and every other shows its button. bringBuild moves the widget, the same
 // nodes and not a copy, to the place whose button the reader pressed, as
 // openModal moves it into the large view: what the reader typed, the open
