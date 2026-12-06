@@ -11,13 +11,13 @@ at the place it is used, where it can use the names around it.
 
 ## Rocks that follow the ship
 
-Press **Play** on the program below and watch the rocks lean in toward
-the ship. Then click the picture and fly the ship left and right with
+This is the game you build in this chapter. Press **Play** and watch the
+rocks lean in toward the ship. Then click the picture and fly the ship left and right with
 the arrow keys. The rocks follow it. The star, the score and the walls
 work as before. The rocks still pass through the ship, and the next two
 chapters change that.
 
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -197,91 +197,14 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
 -->
 
 ### A rule with two inputs
 
 `fallen` is the rule from
 [chapter 18](/book/a-list-of-rocks/#rocks-that-fall). It makes the next
-rock from one rock, and it needs nothing else. The new rule is `drifted`:
+rock from one rock, and it needs nothing else. The new rule is `drifted`,
+and it goes in `main.nomi`, after `fallen`:
 
 ```nomi
 fn drifted(rock: Rock, ship: Ship) -> Rock
@@ -299,8 +222,11 @@ two inputs: a rock and a ship.
 
 ### One rock at a time
 
-`all_moved` makes the new list of rocks. It maps `fallen` over the rocks,
-as `all_fallen` did. You might try to map `drifted` the same way:
+`all_moved` makes the new list of rocks. It takes the place of
+`all_fallen` from
+[chapter 18](/book/a-list-of-rocks/#rocks-that-fall), and it takes the
+ship as well as the rocks. It maps `fallen` over the rocks, as
+`all_fallen` did. You might try to map `drifted` the same way:
 
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -316,10 +242,15 @@ list, a rock, and nothing more. It has no ship to hand to `drifted`.
 
 ### A function with no name
 
-The program you ran has this line in `all_moved` instead:
+This `all_moved` works. Its second `Iter.map` is handed something new:
 
 ```nomi
+fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
 ```
 
 `fn rock -> drifted(rock, ship)` is a **lambda**, a function with no
@@ -339,14 +270,14 @@ parameters, so it could not do this.
 
 Nothing is written after `rock`: no colon and no type. A lambda's
 parameter takes its type from where the lambda is passed. `Iter.map` is
-going through a list of rocks, so `rock` is a `Rock`. Hold the pointer
-over `fn` in the lambda, and the box shows `rock` with its type.
+going through a list of rocks, so `rock` is a `Rock`.
 
 `all_moved` has two `Iter.map` stages in a row. The first hands on the
 fallen rocks one at a time, and the second takes them as it would take a
 list.
 
-`step` changed too:
+`step` changed too. It calls `all_moved` in place of `all_fallen`, and
+hands it the ship:
 
 ```nomi
 fn step(game: Game, input: Input) -> Game
@@ -363,7 +294,11 @@ the rocks always drift toward the ship where it is now.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
+Here is the whole game, with `drifted`, `all_moved` and the new `step` in
+place. It is the game you played at the start of the chapter.
+
+Hold the pointer over `fn` in the lambda in `all_moved`, and the box
+shows `rock` with its type. Then make these changes, and press **Play**
 after each.
 
 1. In `drifted`, change `1%` to `10%`. The rocks rush to line up above
