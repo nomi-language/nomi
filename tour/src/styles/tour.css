@@ -810,7 +810,7 @@ pre.nomi-tour {
    place of the block that does not hold its editor: the editor's own bar,
    with its border and corners, as one button. "Your program" and the
    file's name are on the left as on the open editor, and "Open here" with
-   a pencil is on the right. */
+   a down chevron is on the right. */
 .nomi-edit-here {
   display: flex;
   align-items: center;
@@ -871,10 +871,15 @@ pre.nomi-tour {
   font-size: 0.75em;
   font-weight: 700;
 }
-.nomi-edit-open::before {
-  content: "\270E"; /* a pencil */
-  margin-right: 0.5em;
-  font-size: 1.15em;
+.nomi-edit-open::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.7em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.2em) rotate(45deg); /* a chevron, pointing down */
 }
 .nomi-edit-here:hover {
   border-color: var(--sl-color-accent);
