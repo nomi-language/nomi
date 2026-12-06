@@ -15,7 +15,9 @@
 //              presses Show me (holdForPrediction). A ```nomi-run preview
 //              block is its picture alone, with no editor, and its picture's
 //              button runs the program its view holds hidden
-//              (enhancePreview). A reference example that
+//              (enhancePreview). A ```nomi-run build block's widget
+//              moves to the place of each "Edit here" button the reader
+//              presses (bringBuild). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
@@ -895,10 +897,13 @@ function openModal(widget, opener) {
   place?.refresh();
   addSplitters(widget);
   restoreScroll();
-  const editor = focused?.matches("textarea")
-    ? focused
-    : widget.querySelector(".nomi-editor:not([hidden]) textarea");
-  editor?.focus({ preventScroll: true });
+  editorOf(widget, focused)?.focus({ preventScroll: true });
+}
+
+// editorOf answers the editor a moved widget gives focus to: the one that
+// had it, focused, or the one its open tab shows.
+function editorOf(widget, focused) {
+  return focused?.matches("textarea") ? focused : widget.querySelector(".nomi-editor:not([hidden]) textarea");
 }
 
 function closeModal() {
@@ -3173,9 +3178,15 @@ function frameSeed(block) {
   }
 }
 
-async function enhance(pre) {
-  if (pre.dataset.enhanced) return;
-  pre.dataset.enhanced = "1";
+// enhance turns a runnable block, its <pre> or its static view, into its
+// widget, once: it answers the one enhancement's promise, which settles
+// once the widget has taken the block's place.
+function enhance(pre) {
+  pre.enhanced ??= enhanceBlock(pre);
+  return pre.enhanced;
+}
+
+async function enhanceBlock(pre) {
   const lesson = pre.dataset.nomiLesson === "1" ? lessonOf(pre) : null;
 
   const { parser, query, marked, DOMPurify } = await syntax();
@@ -4712,6 +4723,48 @@ function tabGroup(group) {
   group.classList.add("is-ready");
 }
 document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
+
+// --- build blocks: the editor the reader brings to a chapter's steps ---
+// A ```nomi-run build block arrives in the first of its places, and each
+// `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
+// editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
+// with an "Edit here" button, hidden. One place holds the block at a time,
+// and every other shows its button. bringBuild moves the widget, the same
+// nodes and not a copy, to the place whose button the reader pressed, as
+// openModal moves it into the large view: what the reader typed, the open
+// tab, the output and a run in flight stay with it. A canvas handed to the
+// worker keeps drawing where it is moved, and its observers keep watching
+// it there. A block not enhanced yet is enhanced first. The widget comes
+// back into view if its top is not, with its editor focused.
+async function bringBuild(to) {
+  const places = [...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === to.dataset.nomiBuild);
+  const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-here"));
+  const first = holder()?.firstElementChild;
+  if (!first) return;
+  if (first.matches("pre, .is-static")) {
+    io.unobserve(first);
+    await enhance(first).catch(() => {});
+  }
+  const from = holder();
+  if (!from || from === to) return;
+  const widget = from.firstElementChild;
+  hideTooltip();
+  widget.closeFileMenu?.();
+  const restoreScroll = scrollState(widget);
+  const focused = widget.contains(document.activeElement) ? document.activeElement : null;
+  to.prepend(widget);
+  for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
+  restoreScroll();
+  const top = widget.getBoundingClientRect().top;
+  const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  if (top < covered || top >= innerHeight) widget.scrollIntoView({ block: "start" });
+  editorOf(widget, focused)?.focus({ preventScroll: true });
+}
+for (const place of document.querySelectorAll(".nomi-edit-place")) {
+  const button = place.querySelector(":scope > .nomi-edit-here");
+  button.hidden = place.firstElementChild !== button;
+  button.addEventListener("click", () => bringBuild(place));
+}
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---
 

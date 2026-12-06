@@ -515,11 +515,37 @@ function lessonAfter(parent, index) {
   return found;
 }
 
+// A ```nomi-run build block is the program a chapter's steps change, and
+// each line of its page that reads `<!-- edit here -->` (internal/doctest's
+// EditHere) after it, before the next build block, is a step's place.
+// editPlace is one place of the page's id-th build block: a div holding
+// the block, at the block's own place, or nothing else, at a marker's, and
+// an "Edit here" button, hidden. The client shows the button of every place
+// that does not hold the block and moves the block's widget to the place
+// whose button the reader presses (bringBuild in tour-client.mjs). Without
+// a script the block stays where it was written and no button shows.
+const EDIT_HERE = /^<!--[ \t]*edit here[ \t]*-->$/;
+const EDIT_HERE_COMMENT = /^[ \t]*edit here[ \t]*$/;
+const EDIT_HERE_LABEL = "Edit here";
+function isEditHere(node) {
+  return (node.type === "comment" && EDIT_HERE_COMMENT.test(node.value)) || (node.type === "raw" && EDIT_HERE.test(node.value.trim()));
+}
+const editPlace = (id, block) =>
+  element("div", { className: "nomi-edit-place", dataNomiBuild: String(id) }, [
+    ...block,
+    element("button", { type: "button", className: "nomi-edit-here", hidden: true, dataPagefindIgnore: "" }, [text(EDIT_HERE_LABEL)]),
+  ]);
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
     const recorded = [];
     const views = [];
+    // The page's build blocks, each put in its place once its view is
+    // built, and the number of the last one read, whose places the markers
+    // after it are.
+    const builds = [];
+    let build = 0;
     // Whether the last ```nomi-run block was a frame lesson, whose
     // ```nomi-solution mutes its frame too.
     let framedLesson = false;
@@ -528,6 +554,10 @@ export default function rehypeShiki() {
       if (!node || !node.children) return;
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
+        if (build > 0 && isEditHere(child)) {
+          node.children[i] = editPlace(build, []);
+          continue;
+        }
         if (child?.type === "element" && child.tagName === "pre") {
           const code = child.children?.find((c) => c.type === "element" && c.tagName === "code");
           const fence = Object.keys(SHIKI_LANGS).find((name) => hasClass(code, `language-${name}`));
@@ -648,6 +678,9 @@ export default function rehypeShiki() {
               const tools = words.filter((w) => w.startsWith("tool:")).map((w) => w.slice("tool:".length));
               if (tools.length) props.dataNomiTools = tools.join(" ");
               child.properties = props;
+              // ```nomi-run build: the block goes in the first of its
+              // places (editPlace).
+              if (words.includes("build")) builds.push({ parent: node, index: i, id: ++build });
               // A block of several files is shown as its editor's first
               // view (staticView), built once the page's blocks are read,
               // and so is a preview block of any number.
@@ -707,5 +740,6 @@ export default function rehypeShiki() {
         });
       }
     }
+    for (const { parent, index, id } of builds) parent.children[index] = editPlace(id, [parent.children[index]]);
   };
 }

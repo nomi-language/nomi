@@ -271,6 +271,22 @@ Without a script the reader sees the picture's place, its grid and the
 recorded output. `test/preview-block.test.mjs` holds the build and the
 client to this.
 
+A `build` block is the program a chapter's steps change, and each line
+after it that reads `<!-- edit here -->`, before the next build block, is
+a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
+`div.nomi-edit-place` and makes each marker an empty one, both named by
+the block's number on the page (`data-nomi-build`), each with an "Edit
+here" button, hidden, so without a script the block stays where it was
+written and no button shows. `bringBuild` in `tour-client.mjs` shows the
+button of every place that does not hold the block, and a button moves
+the block's widget, the same nodes, into its place, as `openModal` moves
+it into the large view: the text, the open tab, the cursor, the output
+and a run in flight stay with it, its canvas keeps drawing, and its
+observers keep watching it there. A block not enhanced yet is enhanced
+first. The widget is scrolled into view when its top is not, and its
+editor takes focus. `test/build-block.test.mjs` holds the build and the
+client to this.
+
 **Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one
 or several in a row right after its block, and its ` ```nomi-solution `
 fence reach the page hidden (`rehype-shiki.mjs`). The lesson bar
@@ -381,8 +397,8 @@ steps are `## 1. Install` headings in `docs/install.md`, which docgen
 writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
 this in headless Chrome.
 
-**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict and
-preview blocks into headless Chrome with a fake worker and holds them to the rules
+**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict,
+preview and build blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the
 Chrome tests skip without Chrome or the staged `public/nomi/`).
 

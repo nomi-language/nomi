@@ -42,6 +42,19 @@ func TestFences(t *testing.T) {
 	}
 }
 
+// A marker belongs to the fence above it, and one before every fence to
+// none.
+func TestMarkedFences(t *testing.T) {
+	md := "<!-- edit here -->\n\n```nomi-run build\nx\n```\n<!-- expect\n1\n-->\n\ntext\n\n<!-- edit here -->\n\n```text\ny\n```\n\n  <!-- edit here -->\n"
+	blocks, before := MarkedFences(md)
+	if !reflect.DeepEqual(before, []int{1}) {
+		t.Errorf("before = %v, want [1]", before)
+	}
+	if len(blocks) != 2 || !reflect.DeepEqual(blocks[0].EditHere, []int{12}) || !reflect.DeepEqual(blocks[1].EditHere, []int{18}) {
+		t.Errorf("blocks = %+v, want the build block with the marker at 12 and the text block with the one at 18", blocks)
+	}
+}
+
 func TestDocCommentMarkdown(t *testing.T) {
 	src := "//# Module.\n//# ```text\n//# a\n//# ```\nfn f() -> Int\n    /// ```nomi\n    ///x = 1\n    /// ```\n    1\nend\n"
 	want := "Module.\n```text\na\n```\n\n```nomi\nx = 1\n```\n\n\n"

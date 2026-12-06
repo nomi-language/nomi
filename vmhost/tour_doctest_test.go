@@ -35,7 +35,10 @@ import (
 // marked (checkTourReads). A ```nomi-run predict block runs as any other
 // and needs the expect block its page reveals (predictErrors). A
 // ```nomi-run preview block carries no other word (previewErrors), and its
-// program draws (drawErrors). A
+// program draws (drawErrors). A ```nomi-run build block carries none of the
+// words that show a block another way (buildErrors), and is followed by an
+// `<!-- edit here -->` line, which a page has only after one
+// (editHereErrors). A
 // ```nomi-run frame block declares a `fn main` (frameErrors). Any other
 // info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
@@ -91,6 +94,9 @@ func TestTourDoctests(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read %s: %v", chapter, err)
 		}
+		for _, msg := range editHereErrors(string(data)) {
+			t.Errorf("%s: %s", filepath.Base(chapter), msg)
+		}
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
 			b := b
 			name := fmt.Sprintf("%s:'L%d", filepath.Base(chapter), b.Line)
@@ -117,6 +123,10 @@ func TestTourDoctests(t *testing.T) {
 				continue
 			}
 			if msg := previewErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
+				continue
+			}
+			if msg := buildErrors(b); msg != "" {
 				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
 				continue
 			}
@@ -308,6 +318,110 @@ func TestTourDoctest_APreviewBlockDrawsAndCarriesNoOtherWord(t *testing.T) {
 			got = drawErrors(b, p.Uses(vmhost.ClassDisplay, false), "")
 		}
 		if got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
+	}
+}
+
+// buildErrors answers what keeps a ```nomi-run build block from being one,
+// or "": its editor moves to each step of the chapter that changes it, so
+// it is an editor the page shows, the reader's to change, which a preview,
+// a lesson, a predict block, a compile-only block and an error block are
+// not.
+func buildErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoBuild) {
+		return ""
+	}
+	var clash []string
+	for _, w := range []string{doctest.InfoPreview, doctest.InfoLesson, doctest.InfoPredict, doctest.InfoCompileOnly, doctest.InfoError} {
+		if b.HasInfo(w) {
+			clash = append(clash, w)
+		}
+	}
+	if len(clash) > 0 {
+		return fmt.Sprintf("a build block is the editor the reader brings to each step of a chapter, so it carries no %s", strings.Join(clash, " or "))
+	}
+	return ""
+}
+
+// editHereErrors answers what is wrong with a page's doctest.EditHere
+// markers, one message each: a marker brings the editor of the nearest
+// ```nomi-run build block above it to its place, so it needs one, and a
+// build block is there to be brought to the steps after it, so it needs a
+// marker before the next build block or the end of the page.
+func editHereErrors(page string) []string {
+	blocks, before := doctest.MarkedFences(page)
+	var msgs []string
+	orphan := func(line int) {
+		msgs = append(msgs, fmt.Sprintf("line %d: %s brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it", line, doctest.EditHere))
+	}
+	for _, line := range before {
+		orphan(line)
+	}
+	build, steps := 0, 0 // the line of the build block the markers belong to, and its markers
+	unmarked := func() {
+		if build != 0 && steps == 0 {
+			msgs = append(msgs, fmt.Sprintf("line %d: a ```nomi-run build block is brought to the steps after it, and this one has no %s line before the next build block or the end of the page", build, doctest.EditHere))
+		}
+	}
+	for _, b := range blocks {
+		if b.Lang == "nomi-run" && b.HasInfo(doctest.InfoBuild) {
+			unmarked()
+			build, steps = b.Line, 0
+		}
+		for _, line := range b.EditHere {
+			if build == 0 {
+				orphan(line)
+				continue
+			}
+			steps++
+		}
+	}
+	unmarked()
+	return msgs
+}
+
+// A build block is an editor the reader changes, and each of its markers
+// comes after it: a page with a build block and a marker passes, a marker
+// with no build block above it fails, a build block with no marker after it
+// fails, and so does a build block that is a lesson.
+func TestTourDoctest_ABuildBlockHasItsMarkersAfterIt(t *testing.T) {
+	const marker = "<!-- edit here -->\n"
+	block := func(words string) string { return "```nomi-run " + words + "\nfn main()\nend\n```\n\n" }
+	for _, c := range []struct {
+		name, page string
+		want       []string
+	}{
+		{"marked", block("build") + "Add a line.\n\n" + marker + "\nAnd another.\n\n" + marker, nil},
+		{"each block its own", block("build") + marker + block("nomi") + marker + block("build frame") + "```nomi\nx\n```\n" + marker, nil},
+		{"marker first", marker + "\n" + block("") + marker + "\n" + block("build") + marker, []string{
+			"line 1: <!-- edit here --> brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it",
+			"line 8: <!-- edit here --> brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it",
+		}},
+		{"unmarked", block("build") + "text\n\n" + block("build") + marker + block("build"), []string{
+			"line 1: a ```nomi-run build block is brought to the steps after it, and this one has no <!-- edit here --> line before the next build block or the end of the page",
+			"line 14: a ```nomi-run build block is brought to the steps after it, and this one has no <!-- edit here --> line before the next build block or the end of the page",
+		}},
+	} {
+		if got := editHereErrors(c.page); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q\n%s", c.name, got, c.want, c.page)
+		}
+	}
+
+	page := block("build") + block("build manual no-run tool:a/b read-only:x frame") + block("build lesson") + block("build preview predict") + block("build error compile-only")
+	want := []string{
+		"",
+		"",
+		"a build block is the editor the reader brings to each step of a chapter, so it carries no lesson",
+		"a build block is the editor the reader brings to each step of a chapter, so it carries no preview or predict",
+		"a build block is the editor the reader brings to each step of a chapter, so it carries no compile-only or error",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		if got := buildErrors(b); got != want[i] {
 			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
 		}
 	}

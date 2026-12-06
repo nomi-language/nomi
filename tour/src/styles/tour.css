@@ -806,6 +806,26 @@ pre.nomi-tour {
 .nomi-interactive.nomi-preview {
   grid-template-areas: "out";
 }
+/* A build block's "Edit here" button (bringBuild in tour-client.mjs), at
+   each place of the block that does not hold its editor: a quiet action on
+   a line of its own, in the color of the lesson's buttons, with no box. */
+.nomi-edit-here {
+  display: block;
+  padding: 0.2em 0;
+  border: 0;
+  background: none;
+  color: var(--sl-color-accent);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.nomi-edit-here[hidden] {
+  display: none;
+}
+.nomi-edit-here:hover,
+.nomi-edit-here:focus-visible {
+  text-decoration: underline;
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */
