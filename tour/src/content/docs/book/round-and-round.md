@@ -9,10 +9,16 @@ new function, `Int.remainder`.
 
 ## A sun that comes back
 
-Press **Play** on the program below. Watch the sun reach the right edge,
-which takes a little under seven seconds, and see what it does next.
+This is the sun you make in this chapter. Press **Play**. Watch the sun
+reach the right edge, which takes a little under seven seconds, and see
+what it does next.
 
-```nomi-run
+While it plays, **Output** under the picture shows a number at each tick.
+Drag the slider across tick 400 and watch the number go from 399 back to
+0, at the moment the sun jumps back. The next section says what that
+number is.
+
+```nomi-run preview
 import
     std::canvas
     std::picture
@@ -51,45 +57,7 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
-dbg line 24:
-  tick
-  |> Int.remainder(400)
-  = 0
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
 -->
-
-The only change from chapter 8 is in `sun`: `time` is made by a pipeline
-of three steps. It starts from `tick`, hands it to `Int.remainder`, and
-hands that result to `Int.to_float`, as a picture is handed on to
-`picture.fill`. A pipe puts the value in as the first input, so
-`tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
-
-The pipeline has a `|> dbg` in the middle. It prints what reaches it, the
-remainder, and hands it on to `Int.to_float`. While the program plays,
-**Output** under the picture shows that number at each tick. Drag the
-slider across tick 400 and watch it go from 399 back to 0, at the moment
-the sun jumps back.
 
 ### What is left over
 
@@ -106,15 +74,46 @@ Here is `Int.remainder(tick, 400)` as the ticks go by:
 - At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
 
 So `Int.remainder(tick, 400)` counts from 0 up to 399 and then starts again at 0, however
-big `tick` gets. Take 200 away, and the sun's place runs from the left edge
-to the right edge and starts again.
+big `tick` gets.
+
+The only change from the sun of [chapter 8](/book/time-is-a-number/) is
+in `sun`. This is the whole function now:
+
+```nomi
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> dbg
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+```
+
+`main`, `scene`, `sky` and `ground` stay as chapter 8 left them.
+
+`time` is made by a pipeline. It starts from `tick`, hands it to
+`Int.remainder`, and hands that result on to `Int.to_float`, as a picture
+is handed on to `picture.fill`. A pipe puts the value in as the first
+input, so `tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
+
+The `|> dbg` stage in the middle prints what reaches it, the remainder,
+and hands it on to `Int.to_float`. That is the number **Output** shows at
+each tick.
+
+The sun moves to `time - 200`, so its place runs from the left edge to
+the right edge and starts again.
 
 A clock does the same. After 12 comes 1, not 13.
 
 ## Change it
 
-The program below is the same one. Make these changes in the `sun`
-function, and press **Play** after each.
+Here is the whole program for the first time. It is the sun from the
+start of the chapter without the `|> dbg` stage. Make these changes in
+the `sun` function, and press **Play** after each.
 
 1. Watch the edges first: the sun appears and vanishes half on the canvas.
    Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
