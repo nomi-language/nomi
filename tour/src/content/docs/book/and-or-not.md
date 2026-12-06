@@ -10,10 +10,10 @@ chapter a window in the house is lit only at night.
 
 ## A day from 6 to 18
 
-Press **Play** on the program below. Watch the sky and the window as the
-days pass.
+This is what you build in this chapter. Press **Play** and watch the sky
+and the window as the days pass.
 
-```nomi-run
+```nomi-run preview
 import
     std::canvas
     std::picture
@@ -66,44 +66,6 @@ fn window(tick: Int) -> picture.Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
 -->
 
 ### Two questions at once
@@ -118,6 +80,26 @@ hour(tick) >= 6 and hour(tick) < 18
 `and` joins two questions into one. The answer is `True` only when both
 answers are `True`. At hour 3 the first is false, at hour 20 the second is
 false, and at hour 10 both are true.
+
+The question gets a name, `is_day`. It goes between `sky` and `hour`:
+
+```nomi
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+```
+
+Its answer is `True` or `False`, so its type is `Bool`. In
+[chapter 10's day and night](/book/decisions/#day-and-night), `sky` took
+its color from `sky_color`. Now `sky` asks `is_day` and chooses the color
+itself, and `sky_color` is gone:
+
+```nomi
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+```
 
 ### One or the other
 
@@ -135,10 +117,53 @@ the answers is `True`.
 The window is lit when it is not day. `not` turns an answer around: `not`
 before `True` is `False`, and before `False` it is `True`. So the window
 asks `not is_day(tick)`, and has no need of a second function for night.
+`window` goes at the end of the program:
+
+```nomi
+fn window(tick: Int) -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
+    |> picture.move(0, -50)
+end
+```
+
+It is a square on the wall, gray by day and yellow at night.
+
+### A window on the wall
+
+Chapter 10's `house` drew the roof and the wall together. In this chapter
+they are two functions, `roof` and `wall`, with the same code:
+
+```nomi
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+```
+
+`scene` lists them in place of `house`, and the window last, so it is
+drawn on top of the wall:
+
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), roof(), wall(), window(tick)]
+    |> picture.group()
+end
+```
+
+`main`, `hour` and `ground` stay as chapter 10 left them.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
+Here is the whole program for the first time, with `is_day`, `window` and
+the other pieces above in place. Make these changes, and press **Play**
 after each.
 
 1. In `is_day`, change `6` to `9`. The day starts three hours later, and
