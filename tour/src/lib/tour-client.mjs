@@ -12,12 +12,16 @@
 //              recorded first frame on a picture above its output and runs
 //              only on the picture's Run (drawingStage). A ```nomi-run predict
 //              block holds its record and picture back until the reader
-//              presses Show me (holdForPrediction). A reference example that
+//              presses Show me (holdForPrediction). A ```nomi-run preview
+//              block is its picture alone, with no editor, and its picture's
+//              button runs the program its view holds hidden
+//              (enhancePreview). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
-// A block of several files arrives as its editor's first view, built by
-// rehype-shiki.mjs (staticView), which the editor replaces whole.
+// A block of several files, and a preview block, arrives as its first
+// view, built by rehype-shiki.mjs (staticView), which the editor, or a
+// preview's picture, replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
 import {
@@ -3199,6 +3203,9 @@ async function enhance(pre) {
   // first line and its end) are drawn muted (editorLayer).
   const framed = pre.dataset.nomiFramed === "1";
 
+  // ```nomi-run preview: the picture alone, its program hidden.
+  if (pre.dataset.nomiPreview === "1") return enhancePreview(pre, source, recorded, frame, parser, query);
+
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
     // ```nomi-run read-only:<glob>: the data files only named, never read.
@@ -3401,6 +3408,26 @@ async function enhance(pre) {
   requestSem(code, null, (sem, frame) => {
     if (block.req === id && sem) layer.draw(captures, sem, code, frame);
   });
+}
+
+// enhancePreview makes a ```nomi-run preview block's static view
+// (rehype-shiki.mjs's staticView) the output panel of a block that draws,
+// with no editor, bar or controls: its picture (blockPicture), whose button
+// runs source, the program the view holds hidden, as a drawing block's
+// does (drawOnStage), and its recorded output. Nothing on the page shows
+// the program's code.
+function enhancePreview(view, source, recorded, frame, parser, query) {
+  const widget = document.createElement("div");
+  widget.className = "nomi-interactive nomi-preview";
+  const out = outputPanel(OUTPUT_LABEL);
+  widget.append(out.panel);
+  const block = { req: 0 };
+  const files = nomiFilesOf(source);
+  const launch = (canvases) => drawOnStage(block, stage, out, source, files, canvases, parser, query, () => {});
+  const { stage } = blockPicture(out, frame, launch, null, view.dataset.nomiAnimates === "1");
+  view.replaceWith(widget);
+  stage?.still();
+  showRecorded(out, recorded, false, runWord(stage), parser, query);
 }
 
 // textGrid is the monospace grid an editor's textarea lays its text on: a

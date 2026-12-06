@@ -8,42 +8,81 @@ not: what happens depends on what the player does. In this chapter the
 program reads the keys you hold, and by the end the ship flies around and
 catches stars.
 
-## A ship you steer
+This is the game the chapter builds: the ship from
+[chapter 15](/book/remembering/), steered by your keys, and a star to
+catch. Press **Play**, then click the picture. Fly the ship to the star
+with the four arrow keys. Each star you catch adds one to the score, and a
+new star shows up somewhere else. Press Escape to give the keys back to
+the page.
 
-Press **Play** on the program below, then click the picture. Hold the left
-or the right arrow key, and the ship moves. Press Escape to give the keys
-back to the page.
-
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
-    space.{self, Ship}
+    space.{self, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
 end
 
 fn main()
-    start = Ship{x: 0, y: -60, speed: 4}
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
 
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, input: Input) -> Ship
-    dbg input.keys
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
 
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, .ArrowRight) then ship.speed else 0
     left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
 
-    {..ship, x: ship.x + right - left}
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
 fn is_key_down(input: Input, key: Key) -> Bool
     Set.contains(input.keys, key)
 end
 
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
     |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
 end
 
 // FILE: space.nomi
@@ -95,31 +134,55 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0.0, y: -60.0}
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0.0, y: -60.0}
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
-The ship and its picture are in `space.nomi`, the second tab, as since
-[chapter 14](/book/more-than-one-file/#a-file-for-the-ship). `step` is the
-function from [chapter 15](/book/remembering/#three-pieces), with one
-change: its second input is called `input`, with no underscore, because
-now the program uses it.
+## A ship you steer
+
+The game comes in two steps. At the first step there is a ship to steer
+and nothing to catch. It starts from the bouncing ship at the end of
+[chapter 15](/book/remembering/#a-ship-that-bounces). The ship and its
+picture stay in `space.nomi`, as since
+[chapter 14](/book/more-than-one-file/#a-file-for-the-ship).
+
+`step` still takes the ship and an input, as in
+[chapter 15](/book/remembering/#three-pieces). Its second input is now
+called `input`, with no underscore, because now the program uses it. Its
+body is new, and `is_at_wall` and `turned` go, because this ship does not
+bounce.
 
 ### What the input holds
 
@@ -129,24 +192,42 @@ the names of the keys held down right now.
 
 Each key has a name, written with a dot in front, as a color is:
 `.ArrowLeft`, `.ArrowRight`, `.ArrowUp`, `.ArrowDown`, `.Space`, and `.A`
-for the A key. Their type is `Key`. Type a dot where a key goes and the
-page lists them all.
+for the A key. Their type is `Key`. The import at the top of `main.nomi`
+names `Key` beside `Input`.
 
-The first line of `step` prints `input.keys` with `dbg`. Press **Play**,
-click the picture and hold the right arrow: **Output** reads
-`Set[ArrowRight]`. Let go, and it reads `Set[]`, a set with nothing in
-it.
+```nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+```
 
 ### One question about the keys
 
-`is_key_down` asks one question: is this key held down? It hands `input.keys` to
-`Set.contains`, which answers `True` when the key is among them. `keys`
-is a **set**: a collection like a list, where the order does not matter
-and nothing is in it twice.
+`is_key_down`, a new function in `main.nomi`, asks one question: is this
+key held down? It hands `input.keys` to `Set.contains`, which answers
+`True` when the key is among them. `keys` is a **set**: a collection like
+a list, where the order does not matter and nothing is in it twice.
+
+```nomi
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+```
 
 ### From a key to a move
 
 `step` asks that question twice.
+
+```nomi
+fn step(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+```
 
 - `right` is the ship's speed when the right arrow is held, and 0 when
   it is not.
@@ -158,20 +239,34 @@ With nothing held, both are 0 and the ship stays where it is. With both
 arrows held, the two cancel, and it stays too. The speed is 4, set in
 `main`.
 
+```nomi
+fn main()
+    start = Ship{x: 0, y: -60, speed: 4}
+
+    canvas.run(start, step, scene)
+end
+```
+
 No formula of the tick could say where this ship is. The program cannot
 know ahead of time what you will press, so it has to remember where the
 ship was and ask what you are holding now. That is what a state is for.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
-after each.
+Here is the whole program at this step, with the pieces above in place:
+a ship you steer, and nothing to catch yet. `space.nomi`, the second tab,
+holds the ship, the sky, and a `Star` that nothing uses yet. Make these
+changes. After each, press **Play** and click the picture.
 
-1. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
+1. Add `dbg input.keys` as the first line of `step`. Hold the right
+   arrow: **Output** reads `Set[ArrowRight]`. Let go, and it reads
+   `Set[]`, a set with nothing in it.
+2. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
    fast.
-2. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
-   and D keys steer the ship now.
-3. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
+3. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
+   and D keys steer the ship now. Type a dot where a key goes, and the
+   page lists them all.
+4. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
    `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
    `x` part, with a comma between them. The ship flies in four
    directions.
@@ -371,9 +466,144 @@ The first lesson below has three tests like that.
 
 ## A star to catch
 
-Press **Play** on the game below and click the picture. Fly the ship to
-the star with the four arrow keys. Each star you catch adds one to the
-score, and a new star shows up somewhere else.
+The second step puts a star in the sky and keeps a score. The ship flies
+in four directions, as after the last change above.
+
+### A state with three parts
+
+The state is now a `Game`, a new struct in `main.nomi`. It has a ship, a
+star and a score.
+
+```nomi
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+end
+```
+
+`Star` is in `space.nomi`, beside `Ship`, with a `draw` of its own. The
+import at the top of `main.nomi` names `Star` beside `Ship`.
+
+```nomi
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+```
+
+A part of a struct can be another struct: `game.ship` is a `Ship`, and
+`game.ship.x` is that ship's `x`.
+
+`main` makes the first game: the ship at the bottom left, the star at
+the top right, and a score of 0.
+
+```nomi
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
+end
+```
+
+### What happens each tick
+
+`step` follows the same plan as the bouncing ship in
+[chapter 15](/book/remembering/#a-ship-that-bounces): make the moved
+state, ask a question about it, and hand back one of two states.
+
+```nomi
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+- `moved` is the game with its ship steered by the keys. `steered` is the
+  `step` of the ship you steer, with up and down added.
+- `has_caught` answers `True` when the star is close to the ship: less than
+  50 away to the left or right, and less than 30 away up or down.
+- `scored` hands back a game with the next star and one more point.
+
+When the star is not caught, `step` hands back `moved` as it is.
+
+```nomi
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+```
+
+### The next star
+
+`next_star` makes the new star's place from the old one. It adds a number
+and takes the remainder, as in
+[chapter 9](/book/round-and-round/#what-is-left-over), so the star jumps
+around the canvas and never leaves it. A place is a `Float`, so it calls
+`Float.remainder`, which works as `Int.remainder` does. The places are not
+random: the stars show up in the same order in every game.
+
+```nomi
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+```
+
+### The score
+
+`draw_score` turns the score into words. Inside a string, `${score}`
+stands for the value of `score`, so a score of 3 makes the string
+`"Score: 3"`.
+
+```nomi
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+```
+
+`scene` draws the sky, then the star, the ship and the score, each on
+top of the ones before it.
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+```
+
+Here is the whole game, the one from the top of the chapter. Press
+**Play**, click the picture, and catch the stars.
 
 ```nomi-run
 // FILE: main.nomi
@@ -529,45 +759,6 @@ Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
-
-### A state with three parts
-
-The state is now a `Game`. It has a ship, a star and a score. `Star` is
-in `space.nomi`, beside `Ship`, with a `draw` of its own. A part of
-a struct can be another struct: `game.ship` is a `Ship`, and
-`game.ship.x` is that ship's `x`.
-
-`main` makes the first game: the ship at the bottom left, the star at
-the top right, and a score of 0.
-
-### What happens each tick
-
-`step` follows the same plan as the bouncing ship in
-[chapter 15](/book/remembering/#a-ship-that-bounces): make the moved
-state, ask a question about it, and hand back one of two states.
-
-- `moved` is the game with its ship steered by the keys. `steered` is the
-  `step` of the first program, with up and down added.
-- `has_caught` answers `True` when the star is close to the ship: less than
-  50 away to the left or right, and less than 30 away up or down.
-- `scored` hands back a game with the next star and one more point.
-
-When the star is not caught, `step` hands back `moved` as it is.
-
-### The next star
-
-`next_star` makes the new star's place from the old one. It adds a number
-and takes the remainder, as in
-[chapter 9](/book/round-and-round/#what-is-left-over), so the star jumps
-around the canvas and never leaves it. A place is a `Float`, so it calls
-`Float.remainder`, which works as `Int.remainder` does. The places are not
-random: the stars show up in the same order in every game.
-
-### The score
-
-`draw_score` turns the score into words. Inside a string, `${score}`
-stands for the value of `score`, so a score of 3 makes the string
-`"Score: 3"`.
 
 ## Your turn
 

@@ -801,6 +801,11 @@ pre.nomi-tour {
 .nomi-interactive.is-static.is-lesson {
   margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
 }
+/* A preview block (enhancePreview in tour-client.mjs) is its output panel
+   alone, its picture over its output: it has no code. */
+.nomi-interactive.nomi-preview {
+  grid-template-areas: "out";
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */

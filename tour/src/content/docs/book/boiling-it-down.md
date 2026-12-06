@@ -1,79 +1,113 @@
 ---
 title: "21. Boiling it down"
-description: "Learn Programming with Nomi, chapter 21: boil a list down to one number, or one True or False, with Iter.count, Iter.sum, Iter.any_match and Iter.is_empty, and score the game from its stars."
+description: "Learn Programming with Nomi, chapter 21: boil a list down to one number, or one True or False, with Iter.count, Iter.sum, Iter.any_match and Iter.is_empty, and end the game after five crashes."
 next: false
 ---
 
-In [chapter 20](/book/keeping-some/) the ship caught the stars, and
-nothing kept count. In this chapter the game shows a score, and "You win"
-once every star is caught. Both come from the list of stars. You meet
-functions that take a whole list and hand back one value.
+In [chapter 20](/book/keeping-some/) a rock that hit the ship broke, and
+nothing kept count. You could fly into every rock and lose nothing. In
+this chapter the game counts the crashes, and when the last rock breaks,
+the game is over. Both come from the list of rocks. You meet functions
+that take a whole list and hand back one value.
 
-## A score from the stars
+## Crashes from the rocks
 
-Press **Play** on the program below. The score at the top starts at 0. The
-sixth star falls onto the ship, and the score goes up to 1. Then click the
-picture and catch the other stars with the arrow keys. When the last one
-is gone, "You win" shows in the middle of the sky.
+Below is the game you build in this chapter. Press **Play** and leave the
+keys alone. The score is at the top left now, and "Crashes: 0 of 5" is at
+the top right. The rocks fall onto the ship and break, and the crashes go
+up one at a time. When the fifth rock breaks, "Game over" shows in the middle of the sky, and
+nothing moves anymore. It takes about four seconds.
 
-```nomi-run
+Now the game has a goal: catch as many stars as you can before five
+crashes. Click the picture before the rocks come down, and keep away from
+them with the arrow keys while you catch the star.
+
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    space.{self, Rock, Ship, Star}
 end
 
 struct Game
-    ship:  Ship
-    stars: List<Star>
-    total: Int
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
 end
 
 fn main()
-    all_stars = [
-        Star{x: -150, y: 100},
-        Star{x: -70, y: 40},
-        Star{x: 0, y: 110},
-        Star{x: 80, y: 20},
-        Star{x: 150, y: 90},
-        Star{x: 30, y: -30},
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
     ]
 
-    start = Game{ship: Ship{x: 0, y: -80, speed: 4}, stars: all_stars, total: Iter.count(all_stars)}
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
 
     canvas.run(start, step, scene)
 end
 
 fn step(game: Game, input: Input) -> Game
-    {..game, ship: steered(game.ship, input), stars: next_stars(game.stars, game.ship)}
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
 end
 
-fn next_stars(stars: List<Star>, ship: Ship) -> List<Star>
-    stars
-    |> Iter.filter(fn star -> not is_caught(star, ship))
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
-    |> Iter.map(fn star -> drifted(star, ship))
+    |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_caught(star: Star, ship: Ship) -> Bool
-    is_near_x = star.x > ship.x - 50 and star.x < ship.x + 50
-    is_near_y = star.y > ship.y - 30 and star.y < ship.y + 30
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
     is_near_x and is_near_y
 end
 
-fn fallen(star: Star) -> Star
-    if star.y < -150 then
-        {..star, y: 150}
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
     else
-        {..star, y: star.y - 1}
+        {..rock, y: rock.y - 2}
     end
 end
 
-fn drifted(star: Star, ship: Ship) -> Star
-    {..star, x: star.x + (ship.x - star.x) * 2%}
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
@@ -89,24 +123,41 @@ fn is_key_down(input: Input, key: Key) -> Bool
     Set.contains(input.keys, key)
 end
 
-fn stars_caught(game: Game) -> Int
-    game.total - Iter.count(game.stars)
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
 end
 
 fn scene(game: Game) -> Picture
     [
         space.sky(),
-        draw_stars(game.stars),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
         Ship.draw(game.ship),
-        draw_score(stars_caught(game)),
-        draw_win(game.stars),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
     ]
     |> picture.group()
 end
 
-fn draw_stars(stars: List<Star>) -> Picture
-    stars
-    |> Iter.map(Star.draw)
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
     |> Iter.to_list()
     |> picture.group()
 end
@@ -114,12 +165,18 @@ end
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
-    |> picture.move(0, 125)
+    |> picture.move(-120, 125)
 end
 
-fn draw_win(stars: List<Star>) -> Picture
-    if Iter.is_empty(stars) then
-        picture.text("You win")
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
         |> picture.fill(.White)
     else
         picture.empty
@@ -165,6 +222,19 @@ impl Star
     end
 end
 
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
 fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -175,31 +245,31 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150.0, y: 100.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70.0, y: 40.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 110.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 80.0, y: 20.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 150.0, y: 90.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 30.0, y: -30.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -207,34 +277,42 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
+Move{x: -120.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -81.82264790736556, y: 70.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -38.183902356770595, y: 10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 80.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 43.63874555059498, y: -10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 81.82264790736556, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -242,58 +320,161 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 1", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
-### Counting the stars
+### Counting the rocks
 
-`stars_caught` works out the score:
+The chapter starts from the game [chapter 20](/book/keeping-some/) ended
+with. Every change is in `main.nomi`, and `space.nomi` stays as it was.
+
+`crashes` works out how many rocks have hit the ship. It goes in
+`main.nomi`, after `next_star`:
 
 ```nomi
-fn stars_caught(game: Game) -> Int
-    game.total - Iter.count(game.stars)
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
 end
 ```
 
-`Iter.count` takes a list and hands back how many items it holds. Hold the
-pointer over `count`, and the box shows what it takes and what it hands
-back. It hands back a `NonNegativeInt`: an `Int` that is never less than
-zero. It goes wherever an `Int` goes.
+`Iter.count` takes a list and hands back how many items it holds. It
+hands back a `NonNegativeInt`, an `Int` that is never less than zero, and
+it goes wherever an `Int` goes.
 
-`game.total` is how many stars the game started with. A caught star leaves
-the list, so the stars caught are the total less the stars that are left.
-With six stars at the start and five left, the score is 1. `draw_score` is
-the one from [chapter 16](/book/a-small-game/#the-score), and it writes
-the number into the words.
+`game.total_rocks` is how many rocks the game started with. A rock that
+hits the ship leaves the list, so the crashes are the total less the
+rocks that are left. With five rocks at the start and three left, there
+were two crashes.
+
+`scene` gets two new lines at the end of its list. The first hands that
+number and the total to `draw_crashes`. The second calls `draw_over`,
+which comes later in this chapter.
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
+    ]
+    |> picture.group()
+end
+```
+
+`draw_crashes` writes both numbers into the words and moves them to the
+top right. It goes after `draw_score`:
+
+```nomi
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+```
+
+`draw_score` is the one from
+[chapter 16](/book/a-small-game/#the-score), moved to the left to make
+room. Its `picture.move` takes -120 where it took 0:
+
+```nomi
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+```
 
 ### How many there were
 
-`total` is a new field of `Game`, and `main` sets it:
+`total_rocks` is a new field of `Game`:
 
 ```nomi
-    start = Game{ship: Ship{x: 0, y: -80, speed: 4}, stars: all_stars, total: Iter.count(all_stars)}
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
 ```
 
-`main` names the list `all_stars` because it uses the list twice: once as
-the stars of the game, and once to count them. `step` never changes
-`total`.
+`main` sets it:
+
+```nomi
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+```
+
+`main` names the list `all_rocks` because it uses the list twice: once as
+the rocks of the game, and once to count them. The rocks are counted once,
+at the start, and `step` never changes `total_rocks`.
 
 ### Why not add one
 
-In [chapter 16](/book/a-small-game/#the-score) the game kept a `score`
-field, and catching the star added one to it. That works, but every change
-that removes a star has to change the score as well. Miss one, and the
-score and the stars disagree. Here the score is worked out from the list
-each time the picture is drawn, so it always matches the stars.
+The game could keep a `crashes` field instead, and add one to it each time
+a rock breaks. That works, but every change that takes a rock out of the
+list has to change the field as well. Miss one, and the field and the
+rocks disagree. Here the crashes are worked out from the list each time
+the picture is drawn, so they always match the rocks.
+
+The score is a field, as it was in
+[chapter 16](/book/a-small-game/#the-score), and catching the star adds
+one to it. It has no list to be worked out from: a caught star moves to a
+new place, and nothing is left behind to count.
 
 ### Empty or not
 
+The game ends in two places. `step` is first:
+
 ```nomi
-fn draw_win(stars: List<Star>) -> Picture
-    if Iter.is_empty(stars) then
-        picture.text("You win")
+fn step(game: Game, input: Input) -> Game
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
+end
+```
+
+`Iter.is_empty` answers `True` for a list with no items and `False` for
+any other list. While rocks are left, `step` hands the game to `played`,
+which is what `step` was in chapter 20 with a new name. It goes after
+`step`:
+
+```nomi
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+When the last rock is gone, `step` hands the game back as it is, so the
+ship and the star stay where they were, and the keys do nothing.
+
+`scene` is second. Its last line calls `draw_over`, which goes after
+`draw_crashes`:
+
+```nomi
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
         |> picture.fill(.White)
     else
         picture.empty
@@ -301,11 +482,10 @@ fn draw_win(stars: List<Star>) -> Picture
 end
 ```
 
-`Iter.is_empty` answers `True` for a list with no items and `False` for
-any other list. When the ship has caught every star, `draw_win` makes the
-words "You win". `picture.text` puts words with their center at 0, 0,
-which is the middle of the sky. While stars are left, `draw_win` hands
-back `picture.empty`, a picture that draws nothing.
+When no rocks are left, `draw_over` makes the words "Game over".
+`picture.text` puts words with their center at 0, 0, which is the middle
+of the sky. While rocks are left, `draw_over` hands back `picture.empty`,
+a picture that draws nothing.
 
 ### One value
 
@@ -314,12 +494,12 @@ them into a list. `Iter.count` and `Iter.is_empty` boil the whole list
 down to one value: a number, or `True` or `False`.
 
 When the list already has a name, write it in the parentheses, as
-`Iter.count(game.stars)` does. These functions can also end a pipeline.
-This one counts the stars to the left of the ship:
+`Iter.count(game.rocks)` does. These functions can also end a pipeline.
+This one counts the rocks to the left of the ship:
 
 ```nomi
-    stars
-    |> Iter.filter(fn star -> star.x < ship.x)
+    rocks
+    |> Iter.filter(fn rock -> rock.x < ship.x)
     |> Iter.count()
 ```
 
@@ -328,77 +508,109 @@ there are no items left to collect.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
-after each.
+Below is the whole game for the first time, with every piece above in
+place. Hold the pointer over `count` in `crashes`, and the box shows what
+it takes and what it hands back. Then make these changes, and press
+**Play** after each. Leave the keys alone, so the rocks can reach the
+ship.
 
-1. In `main`, take out every star but the last, so that the list holds
-   only `Star{x: 30, y: -30}`. The ship catches that star soon after the
-   start, the score is 1, and "You win" shows. Put the other stars back.
-2. Take out the first star alone. The score still starts at 0, and you
-   win when the five are caught. `total` is counted from the list, so it
-   is 5 without any change of yours. Put the star back.
-3. In `draw_win`, put `not` in front of `Iter.is_empty(stars)`. "You win"
-   shows from the start and goes away when the last star is caught. Take
-   `not` out again.
+1. In `main`, take out every rock but `Rock{x: -75, y: 90}`. The crashes
+   read "0 of 1". About a second in, that rock hits the ship, the crashes
+   read "1 of 1", and "Game over" shows. Put the other rocks back.
+2. Take out the first rock alone. The crashes read "0 of 4" from the
+   start, and the game is over after four. `total_rocks` is counted from
+   the list, so it is 4 without any other change of yours. Put the rock
+   back.
+3. In `draw_over`, put `not` in front of `Iter.is_empty(rocks)`. "Game
+   over" shows from the start and goes away when the last rock breaks.
+   Take `not` out again.
 
 ```nomi-run
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    space.{self, Rock, Ship, Star}
 end
 
 struct Game
-    ship:  Ship
-    stars: List<Star>
-    total: Int
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
 end
 
 fn main()
-    all_stars = [
-        Star{x: -150, y: 100},
-        Star{x: -70, y: 40},
-        Star{x: 0, y: 110},
-        Star{x: 80, y: 20},
-        Star{x: 150, y: 90},
-        Star{x: 30, y: -30},
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
     ]
 
-    start = Game{ship: Ship{x: 0, y: -80, speed: 4}, stars: all_stars, total: Iter.count(all_stars)}
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
 
     canvas.run(start, step, scene)
 end
 
 fn step(game: Game, input: Input) -> Game
-    {..game, ship: steered(game.ship, input), stars: next_stars(game.stars, game.ship)}
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
 end
 
-fn next_stars(stars: List<Star>, ship: Ship) -> List<Star>
-    stars
-    |> Iter.filter(fn star -> not is_caught(star, ship))
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
-    |> Iter.map(fn star -> drifted(star, ship))
+    |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_caught(star: Star, ship: Ship) -> Bool
-    is_near_x = star.x > ship.x - 50 and star.x < ship.x + 50
-    is_near_y = star.y > ship.y - 30 and star.y < ship.y + 30
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
     is_near_x and is_near_y
 end
 
-fn fallen(star: Star) -> Star
-    if star.y < -150 then
-        {..star, y: 150}
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
     else
-        {..star, y: star.y - 1}
+        {..rock, y: rock.y - 2}
     end
 end
 
-fn drifted(star: Star, ship: Ship) -> Star
-    {..star, x: star.x + (ship.x - star.x) * 2%}
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
@@ -414,24 +626,41 @@ fn is_key_down(input: Input, key: Key) -> Bool
     Set.contains(input.keys, key)
 end
 
-fn stars_caught(game: Game) -> Int
-    game.total - Iter.count(game.stars)
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
 end
 
 fn scene(game: Game) -> Picture
     [
         space.sky(),
-        draw_stars(game.stars),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
         Ship.draw(game.ship),
-        draw_score(stars_caught(game)),
-        draw_win(game.stars),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
     ]
     |> picture.group()
 end
 
-fn draw_stars(stars: List<Star>) -> Picture
-    stars
-    |> Iter.map(Star.draw)
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
     |> Iter.to_list()
     |> picture.group()
 end
@@ -439,12 +668,18 @@ end
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
-    |> picture.move(0, 125)
+    |> picture.move(-120, 125)
 end
 
-fn draw_win(stars: List<Star>) -> Picture
-    if Iter.is_empty(stars) then
-        picture.text("You win")
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
         |> picture.fill(.White)
     else
         picture.empty
@@ -490,6 +725,19 @@ impl Star
     end
 end
 
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
 fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -500,31 +748,31 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150.0, y: 100.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70.0, y: 40.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 110.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 80.0, y: 20.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 150.0, y: 90.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 30.0, y: -30.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -532,34 +780,42 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
+Move{x: -120.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -81.82264790736556, y: 70.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -38.183902356770595, y: 10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 80.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 43.63874555059498, y: -10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 81.82264790736556, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -567,8 +823,12 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 1", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
@@ -618,10 +878,9 @@ Change `n == 0` to `n > 5`, and press **Run**. No round scored more than
 
 ## Predict it
 
-This program draws nothing. `above` is the function from
-[chapter 20](/book/keeping-some/#away-from-the-game): it keeps the numbers
-that are greater than `limit`. Decide what the five lines print, then
-press **Show me**.
+This program draws nothing. `above` keeps the numbers that are greater
+than `limit`, with a filter, as in [chapter 20](/book/keeping-some/).
+Decide what the five lines print, then press **Show me**.
 
 ```nomi-run predict
 fn main()
@@ -708,153 +967,182 @@ test "no rounds"
 end
 ```
 
-### High stars
+### Low rocks
 
-`count_high` should hand back how many stars are high in the sky, where
-`y` is greater than 0. It counts every star. Fix it until all three tests
-pass.
+`count_low` should hand back how many rocks are low in the sky, where `y`
+is less than 0. It counts every rock. Fix it until all three tests pass.
 
 ```nomi-run lesson
 // FILE: main.nomi
-import space.Star
+import space.Rock
 
-fn count_high(stars: List<Star>) -> Int
-    Iter.count(stars)
+fn count_low(rocks: List<Rock>) -> Int
+    Iter.count(rocks)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two of the three stars are high"
-    stars = [Star{x: 0, y: 100}, Star{x: 50, y: -40}, Star{x: -80, y: 60}]
+test "two of the three rocks are low"
+    rocks = [Rock{x: 0, y: -100}, Rock{x: 50, y: 40}, Rock{x: -80, y: -60}]
 
-    assert count_high(stars) == 2
+    assert count_low(rocks) == 2
 end
 
-test "low stars do not count"
-    stars = [Star{x: 0, y: -10}, Star{x: 20, y: -90}]
+test "high rocks do not count"
+    rocks = [Rock{x: 0, y: 10}, Rock{x: 20, y: 90}]
 
-    assert count_high(stars) == 0
+    assert count_low(rocks) == 0
 end
 
-test "no stars"
-    assert count_high([]) == 0
+test "no rocks"
+    assert count_low([]) == 0
 end
 
 // FILE: space.nomi
-struct Star
+struct Rock
     x: Float
     y: Float
 end
 ```
 
 ```nomi-hint
-Keep the high stars with Iter.filter first, then count the ones that are left.
+Keep the low rocks with Iter.filter first, then count the ones that are left.
 ```
 
 ```nomi-hint
-Pipe stars into Iter.filter(fn star -> star.y > 0), and then into Iter.count().
+Pipe rocks into Iter.filter(fn rock -> rock.y < 0), and then into Iter.count().
 ```
 
 ```nomi-solution
 // FILE: main.nomi
-import space.Star
+import space.Rock
 
-fn count_high(stars: List<Star>) -> Int
-    stars
-    |> Iter.filter(fn star -> star.y > 0)
+fn count_low(rocks: List<Rock>) -> Int
+    rocks
+    |> Iter.filter(fn rock -> rock.y < 0)
     |> Iter.count()
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two of the three stars are high"
-    stars = [Star{x: 0, y: 100}, Star{x: 50, y: -40}, Star{x: -80, y: 60}]
+test "two of the three rocks are low"
+    rocks = [Rock{x: 0, y: -100}, Rock{x: 50, y: 40}, Rock{x: -80, y: -60}]
 
-    assert count_high(stars) == 2
+    assert count_low(rocks) == 2
 end
 
-test "low stars do not count"
-    stars = [Star{x: 0, y: -10}, Star{x: 20, y: -90}]
+test "high rocks do not count"
+    rocks = [Rock{x: 0, y: 10}, Rock{x: 20, y: 90}]
 
-    assert count_high(stars) == 0
+    assert count_low(rocks) == 0
 end
 
-test "no stars"
-    assert count_high([]) == 0
+test "no rocks"
+    assert count_low([]) == 0
 end
 
 // FILE: space.nomi
-struct Star
+struct Rock
     x: Float
     y: Float
 end
 ```
 
-No `Iter.to_list()` comes between filter and count. Count takes the stars
+No `Iter.to_list()` comes between filter and count. Count takes the rocks
 as filter hands them on.
 
-### Count up
+### Six rocks
 
-In this game the score counts the stars that are left. It starts at 6 and
-goes down when the ship catches one. In the goal, it starts at 0 and goes
-up by one for each star caught. Fix `stars_caught`.
+Someone added a sixth rock to this game and wrote the total in `main` by
+hand. Before any rock has come near the ship, the crashes read
+"-1 of 5", a number no game should show. In the goal they read "0 of 6".
+Fix the game, and keep all six rocks.
 
 ```nomi-run lesson
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    space.{self, Rock, Ship, Star}
 end
 
 struct Game
-    ship:  Ship
-    stars: List<Star>
-    total: Int
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
 end
 
 fn main()
-    all_stars = [
-        Star{x: -150, y: 100},
-        Star{x: -70, y: 40},
-        Star{x: 0, y: 110},
-        Star{x: 80, y: 20},
-        Star{x: 150, y: 90},
-        Star{x: 30, y: -30},
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+        Rock{x: 40, y: 150},
     ]
 
-    start = Game{ship: Ship{x: 0, y: -80, speed: 4}, stars: all_stars, total: Iter.count(all_stars)}
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: 5,
+    }
 
     canvas.run(start, step, scene)
 end
 
 fn step(game: Game, input: Input) -> Game
-    {..game, ship: steered(game.ship, input), stars: next_stars(game.stars, game.ship)}
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
 end
 
-fn next_stars(stars: List<Star>, ship: Ship) -> List<Star>
-    stars
-    |> Iter.filter(fn star -> not is_caught(star, ship))
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
-    |> Iter.map(fn star -> drifted(star, ship))
+    |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_caught(star: Star, ship: Ship) -> Bool
-    is_near_x = star.x > ship.x - 50 and star.x < ship.x + 50
-    is_near_y = star.y > ship.y - 30 and star.y < ship.y + 30
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
     is_near_x and is_near_y
 end
 
-fn fallen(star: Star) -> Star
-    if star.y < -150 then
-        {..star, y: 150}
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
     else
-        {..star, y: star.y - 1}
+        {..rock, y: rock.y - 2}
     end
 end
 
-fn drifted(star: Star, ship: Ship) -> Star
-    {..star, x: star.x + (ship.x - star.x) * 2%}
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
@@ -870,24 +1158,41 @@ fn is_key_down(input: Input, key: Key) -> Bool
     Set.contains(input.keys, key)
 end
 
-fn stars_caught(game: Game) -> Int
-    Iter.count(game.stars)
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
 end
 
 fn scene(game: Game) -> Picture
     [
         space.sky(),
-        draw_stars(game.stars),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
         Ship.draw(game.ship),
-        draw_score(stars_caught(game)),
-        draw_win(game.stars),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
     ]
     |> picture.group()
 end
 
-fn draw_stars(stars: List<Star>) -> Picture
-    stars
-    |> Iter.map(Star.draw)
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
     |> Iter.to_list()
     |> picture.group()
 end
@@ -895,12 +1200,18 @@ end
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
-    |> picture.move(0, 125)
+    |> picture.move(-120, 125)
 end
 
-fn draw_win(stars: List<Star>) -> Picture
-    if Iter.is_empty(stars) then
-        picture.text("You win")
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
         |> picture.fill(.White)
     else
         picture.empty
@@ -946,6 +1257,19 @@ impl Star
     end
 end
 
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
 fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -956,31 +1280,35 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150.0, y: 100.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70.0, y: 40.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 110.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 80.0, y: 20.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 150.0, y: 90.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 30.0, y: -30.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 40.0, y: 150.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -988,34 +1316,46 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 6", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: -1 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -81.82264790736556, y: 70.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -38.183902356770595, y: 10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 80.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 43.63874555059498, y: -10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 81.82264790736556, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -1.6479402578751357, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -1023,17 +1363,21 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: -1 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-game.total is how many stars there were at the start.
+Which number in main is written by hand, when it could be worked out?
 ```
 
 ```nomi-hint
-The stars caught are game.total less Iter.count(game.stars).
+Count the rocks from the list: total_rocks: Iter.count(all_rocks).
 ```
 
 ```nomi-solution
@@ -1041,59 +1385,88 @@ The stars caught are game.total less Iter.count(game.stars).
 import
     std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    space.{self, Rock, Ship, Star}
 end
 
 struct Game
-    ship:  Ship
-    stars: List<Star>
-    total: Int
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
 end
 
 fn main()
-    all_stars = [
-        Star{x: -150, y: 100},
-        Star{x: -70, y: 40},
-        Star{x: 0, y: 110},
-        Star{x: 80, y: 20},
-        Star{x: 150, y: 90},
-        Star{x: 30, y: -30},
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+        Rock{x: 40, y: 150},
     ]
 
-    start = Game{ship: Ship{x: 0, y: -80, speed: 4}, stars: all_stars, total: Iter.count(all_stars)}
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
 
     canvas.run(start, step, scene)
 end
 
 fn step(game: Game, input: Input) -> Game
-    {..game, ship: steered(game.ship, input), stars: next_stars(game.stars, game.ship)}
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
 end
 
-fn next_stars(stars: List<Star>, ship: Ship) -> List<Star>
-    stars
-    |> Iter.filter(fn star -> not is_caught(star, ship))
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
-    |> Iter.map(fn star -> drifted(star, ship))
+    |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_caught(star: Star, ship: Ship) -> Bool
-    is_near_x = star.x > ship.x - 50 and star.x < ship.x + 50
-    is_near_y = star.y > ship.y - 30 and star.y < ship.y + 30
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
     is_near_x and is_near_y
 end
 
-fn fallen(star: Star) -> Star
-    if star.y < -150 then
-        {..star, y: 150}
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
     else
-        {..star, y: star.y - 1}
+        {..rock, y: rock.y - 2}
     end
 end
 
-fn drifted(star: Star, ship: Ship) -> Star
-    {..star, x: star.x + (ship.x - star.x) * 2%}
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
@@ -1109,24 +1482,41 @@ fn is_key_down(input: Input, key: Key) -> Bool
     Set.contains(input.keys, key)
 end
 
-fn stars_caught(game: Game) -> Int
-    game.total - Iter.count(game.stars)
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
 end
 
 fn scene(game: Game) -> Picture
     [
         space.sky(),
-        draw_stars(game.stars),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
         Ship.draw(game.ship),
-        draw_score(stars_caught(game)),
-        draw_win(game.stars),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
     ]
     |> picture.group()
 end
 
-fn draw_stars(stars: List<Star>) -> Picture
-    stars
-    |> Iter.map(Star.draw)
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
     |> Iter.to_list()
     |> picture.group()
 end
@@ -1134,12 +1524,18 @@ end
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
-    |> picture.move(0, 125)
+    |> picture.move(-120, 125)
 end
 
-fn draw_win(stars: List<Star>) -> Picture
-    if Iter.is_empty(stars) then
-        picture.text("You win")
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
         |> picture.fill(.White)
     else
         picture.empty
@@ -1185,6 +1581,19 @@ impl Star
     end
 end
 
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
 fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -1195,31 +1604,35 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150.0, y: 100.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -70.0, y: 40.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 110.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 80.0, y: 20.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 150.0, y: 90.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 30.0, y: -30.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 40.0, y: 150.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -1227,34 +1640,46 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
+Move{x: -120.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 6", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -81.82264790736556, y: 70.0}
+Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -38.183902356770595, y: 10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -142.19101120164845, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 80.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -86.71348319752742, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 43.63874555059498, y: -10.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -31.235955193406348, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 81.82264790736556, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 24.241572810714686, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -80.0}
+Move{x: 79.7191008148357, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -1.6479402578751357, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -1262,8 +1687,12 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 1", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -120.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 100.0, y: 125.0}
+Text{words: "Crashes: 0 of 6", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
@@ -1276,11 +1705,11 @@ Restore
   for every item.
 - `Iter.is_empty` answers `True` for a list with no items.
 - These boil a list down to one value. Write a list that has a name in
-  the parentheses: `Iter.count(game.stars)`. At the end of a pipeline, no
+  the parentheses: `Iter.count(game.rocks)`. At the end of a pipeline, no
   `Iter.to_list()` follows them.
 - For an empty list, `count` and `sum` are 0, `any_match` is `False` and
   `is_empty` is `True`.
-- A score worked out from the list always agrees with the list. A field
+- A number worked out from the list always agrees with the list. A field
   kept beside the list has to be changed with it, every time.
 
 Chapter 22, Lists from numbers, is not written yet.

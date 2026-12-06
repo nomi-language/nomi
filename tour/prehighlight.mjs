@@ -12,7 +12,8 @@
 // - language-nomi-run / language-nomi-test (runnable): keep <pre><code> (the
 //   client still finds + turns it into the editor) but highlight inside. A
 //   block of several files is the <pre> inside its static view
-//   (rehype-shiki.mjs), and only the file the view shows is highlighted.
+//   (rehype-shiki.mjs), and only the file the view shows is highlighted. A
+//   preview block's hidden <pre> is not highlighted.
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -91,10 +92,13 @@ function frameAttr(frame) {
 // A block's recorded output follows its <code> as a hidden span, which is
 // kept as it is. A runnable block of several files is a <pre> in its
 // static view (rehype-shiki.mjs), whose <code> holds hidden spans: the
-// block's text is the code's text without its tags.
+// block's text is the code's text without its tags. A preview block's
+// <pre> is hidden, since the page shows none of its code, and is left as
+// it is.
 const BLOCK = /<pre([^>]*)><code class="language-(nomi(?:-run|-test)?)"([^>]*)>([\s\S]*?)<\/code>((?:<span hidden[\s\S]*?)?)<\/pre>/g;
 function processHtml(html) {
-  const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
+  const highlighted = html.replace(BLOCK, (m, preAttrs, lang, codeAttrs, body, hidden) => {
+    if (/(^|\s)hidden(\s|=|$)/.test(preAttrs)) return m;
     const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
     const { html: hl, frame } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi", framed);
     return lang === "nomi"

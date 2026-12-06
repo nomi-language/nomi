@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 567
+records 568
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -244,167 +244,142 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L18
+C book/a-function-with-no-name.md:L20
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L292
+C book/a-function-with-no-name.md:L396
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L483
+C book/a-function-with-no-name.md:L662
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L574
+C book/a-function-with-no-name.md:L753
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L618
+C book/a-function-with-no-name.md:L797
 E 1
 N 1
-H 17efc8c7ca927633e427494a1ce64412d2ae1bf7f60525f4675b202e25f4d5cf
-T FAIL two stars both move 10 to the right
+H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
+T FAIL two rocks both move 10 to the right
 T   line 13: assertion failed
-T     assert all_shifted(stars, 10) == [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
+T     assert all_shifted(rocks, 10) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
 T     values:
-T       stars
-T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
-T       all_shifted(stars, 10)
-T         = [Star{x: 10.0, y: 0.0}, Star{x: 10.0, y: 20.0}]
-T       [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
-T         = [Star{x: 10.0, y: 0.0}, Star{x: 60.0, y: 20.0}]
+T       rocks
+T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
+T       all_shifted(rocks, 10)
+T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 10.0, y: 20.0}]
+T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
 T FAIL a negative number moves them to the left
 T   line 19: assertion failed
-T     assert all_shifted(stars, -25) == [Star{x: 5, y: 5}, Star{x: -65, y: 0}]
+T     assert all_shifted(rocks, -25) == [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
 T     values:
-T       stars
-T         = [Star{x: 30.0, y: 5.0}, Star{x: -40.0, y: 0.0}]
+T       rocks
+T         = [Rock{x: 30.0, y: 5.0}, Rock{x: -40.0, y: 0.0}]
 T       -25
 T         = -25.0
-T       all_shifted(stars, -25)
-T         = [Star{x: -25.0, y: 5.0}, Star{x: -25.0, y: 0.0}]
-T       [Star{x: 5, y: 5}, Star{x: -65, y: 0}]
-T         = [Star{x: 5.0, y: 5.0}, Star{x: -65.0, y: 0.0}]
-T ok no stars stay no stars
+T       all_shifted(rocks, -25)
+T         = [Rock{x: -25.0, y: 5.0}, Rock{x: -25.0, y: 0.0}]
+T       [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
+T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
+T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L703
+C book/a-function-with-no-name.md:L884
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L1098
+C book/a-list-of-rocks.md:L1066
+E 1
+N 1
+H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
+T FAIL two rocks both move 10 to the right
+T   line 15: assertion failed
+T     assert all_nudged(rocks) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+T     values:
+T       rocks
+T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
+T       all_nudged(rocks)
+T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
+T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
+T FAIL one rock moves
+T   line 19: assertion failed
+T     assert all_nudged([Rock{x: -5, y: 7}]) == [Rock{x: 5, y: 7}]
+T     values:
+T       [Rock{x: -5, y: 7}]
+T         = [Rock{x: -5.0, y: 7.0}]
+T       all_nudged([Rock{x: -5, y: 7}])
+T         = [Rock{x: -5.0, y: 7.0}]
+T       [Rock{x: 5, y: 7}]
+T         = [Rock{x: 5.0, y: 7.0}]
+T ok no rocks stay no rocks
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/a-list-of-rocks.md:L1151
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L239
+C book/a-list-of-rocks.md:L1736
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L25
+C book/a-list-of-rocks.md:L25
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L411
+C book/a-list-of-rocks.md:L410
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L482
+C book/a-list-of-rocks.md:L656
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L727
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-stars.md:L514
+C book/a-list-of-rocks.md:L801
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L712
-E 1
-N 1
-H 17dfd1542b1854495547fa1257f80819cd40efe19fdd4cfbfd957514623b2e87
-T FAIL two stars both move 10 to the right
-T   line 15: assertion failed
-T     assert all_nudged(stars) == [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
-T     values:
-T       stars
-T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
-T       all_nudged(stars)
-T         = [Star{x: 0.0, y: 0.0}, Star{x: 50.0, y: 20.0}]
-T       [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
-T         = [Star{x: 10.0, y: 0.0}, Star{x: 60.0, y: 20.0}]
-T FAIL one star moves
-T   line 19: assertion failed
-T     assert all_nudged([Star{x: -5, y: 7}]) == [Star{x: 5, y: 7}]
-T     values:
-T       [Star{x: -5, y: 7}]
-T         = [Star{x: -5.0, y: 7.0}]
-T       all_nudged([Star{x: -5, y: 7}])
-T         = [Star{x: -5.0, y: 7.0}]
-T       [Star{x: 5, y: 7}]
-T         = [Star{x: 5.0, y: 7.0}]
-T ok no stars stay no stars
-T test result: FAILED. 1 passed, 2 failed
-T
-C book/a-list-of-stars.md:L796
+C book/a-small-game.md:L1125
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L17
-E 0
-N 0
-H b06efe5041872cd8f7532830da513c9f8ccdb8bfb9411996bcc0f5137759dd15
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T dbg line 14: input.keys = Set[]
-T
-C book/a-small-game.md:L179
+C book/a-small-game.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L285
+C book/a-small-game.md:L274
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L380
 E 0
 N 0
 H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
@@ -412,12 +387,12 @@ T dbg line 12: step(ship, nothing).x = 0.0
 T dbg line 13: step(ship, right).x = 4.0
 T dbg line 14: step(ship, both).x = 0.0
 T
-C book/a-small-game.md:L378
+C book/a-small-game.md:L608
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L580
+C book/a-small-game.md:L771
 E 1
 N 1
 H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
@@ -437,7 +412,7 @@ T       -4
 T         = -4.0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L762
+C book/a-small-game.md:L953
 E 1
 N 1
 H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
@@ -450,11 +425,6 @@ T     values:
 T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
-T
-C book/a-small-game.md:L934
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/a-thing-with-parts.md:L124
 E 0
@@ -536,17 +506,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L19
+C book/boiling-it-down.md:L1059
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L344
+C book/boiling-it-down.md:L25
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L580
+C book/boiling-it-down.md:L528
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L840
 E 0
 N 0
 H 9a751ebc1618756d0aa2b9ad1d26a4fe1654db74a7bf5068eb5859ad9eb68eee
@@ -556,7 +531,7 @@ T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
 T dbg line 7: Iter.is_empty(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L626
+C book/boiling-it-down.md:L885
 E 0
 N 0
 H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
@@ -566,7 +541,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
 T dbg line 9: Iter.is_empty(high) = True
 T
-C book/boiling-it-down.md:L665
+C book/boiling-it-down.md:L924
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -585,33 +560,28 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L717
+C book/boiling-it-down.md:L975
 E 1
 N 1
-H a108c2b3a5a9740d37f8adc05767a03fc30258164428a36f8c61971da96574fc
-T FAIL two of the three stars are high
+H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
+T FAIL two of the three rocks are low
 T   line 11: assertion failed
-T     assert count_high(stars) == 2
+T     assert count_low(rocks) == 2
 T     values:
-T       stars
-T         = [Star{x: 0.0, y: 100.0}, Star{x: 50.0, y: -40.0}, Star{x: -80.0, y: 60.0}]
-T       count_high(stars)
+T       rocks
+T         = [Rock{x: 0.0, y: -100.0}, Rock{x: 50.0, y: 40.0}, Rock{x: -80.0, y: -60.0}]
+T       count_low(rocks)
 T         = 3
-T FAIL low stars do not count
+T FAIL high rocks do not count
 T   line 17: assertion failed
-T     assert count_high(stars) == 0
+T     assert count_low(rocks) == 0
 T     values:
-T       stars
-T         = [Star{x: 0.0, y: -10.0}, Star{x: 20.0, y: -90.0}]
-T       count_high(stars)
+T       rocks
+T         = [Rock{x: 0.0, y: 10.0}, Rock{x: 20.0, y: 90.0}]
+T       count_low(rocks)
 T         = 2
-T ok no stars
+T ok no rocks
 T test result: FAILED. 1 passed, 2 failed
-T
-C book/boiling-it-down.md:L800
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/change-the-game.md:L198
 E 0
@@ -811,22 +781,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L20
+C book/keeping-some.md:L21
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L295
+C book/keeping-some.md:L385
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L500
+C book/keeping-some.md:L660
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L565
+C book/keeping-some.md:L725
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -834,7 +804,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L601
+C book/keeping-some.md:L761
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -853,47 +823,47 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L662
+C book/keeping-some.md:L822
 E 1
 N 1
-H af2cb3282086332c3f229ddacad11707f800d4ea1864455dad4c0254e68451fe
-T FAIL the star by the ship is gone
+H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
+T FAIL the rock by the ship breaks
 T   line 21: assertion failed
-T     assert stars_left(stars, ship) == [Star{x: -100, y: 50}, Star{x: 120, y: 0}]
+T     assert rocks_left(rocks, ship) == [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
 T     values:
-T       stars
-T         = [Star{x: -100.0, y: 50.0}, Star{x: 10.0, y: 5.0}, Star{x: 120.0, y: 0.0}]
+T       rocks
+T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 10.0, y: 5.0}, Rock{x: 120.0, y: 0.0}]
 T       ship
 T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       stars_left(stars, ship)
-T         = [Star{x: 10.0, y: 5.0}]
-T       [Star{x: -100, y: 50}, Star{x: 120, y: 0}]
-T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
-T FAIL stars far from the ship all stay
+T       rocks_left(rocks, ship)
+T         = [Rock{x: 10.0, y: 5.0}]
+T       [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
+T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
+T FAIL rocks far from the ship all stay
 T   line 28: assertion failed
-T     assert stars_left(stars, ship) == stars
+T     assert rocks_left(rocks, ship) == rocks
 T     values:
-T       stars
-T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
+T       rocks
+T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
 T       ship
 T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       stars_left(stars, ship)
+T       rocks_left(rocks, ship)
 T         = []
-T       stars
-T         = [Star{x: -100.0, y: 50.0}, Star{x: 120.0, y: 0.0}]
-T FAIL when every star is caught, none are left
+T       rocks
+T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
+T FAIL when every rock hits the ship, none are left
 T   line 35: assertion failed
-T     assert stars_left(stars, ship) == []
+T     assert rocks_left(rocks, ship) == []
 T     values:
-T       stars
-T         = [Star{x: 0.0, y: 0.0}, Star{x: 20.0, y: -10.0}]
+T       rocks
+T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T       ship
 T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       stars_left(stars, ship)
-T         = [Star{x: 0.0, y: 0.0}, Star{x: 20.0, y: -10.0}]
+T       rocks_left(rocks, ship)
+T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L784
+C book/keeping-some.md:L946
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1014,55 +984,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L167
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/remembering.md:L23
-E 0
-N 0
-H 6c62aac98ee0b2bc9b297f2ad1c52e10340fcc3d8143979e2bf7fdbf20c60c26
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -148.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -146.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -144.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -142.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -140.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -138.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -136.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -134.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -132.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -130.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -128.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -126.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -124.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -122.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -120.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -118.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -116.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -114.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -112.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -110.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -108.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -106.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -104.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -102.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -100.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -98.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -96.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92.0, y: 0.0, speed: 2.0}
-T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90.0, y: 0.0, speed: 2.0}
-T
-C book/remembering.md:L253
-E 0
-N 0
-H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
-T dbg line 8: second.x = 3.0
-T dbg line 9: third.x = 6.0
-T dbg line 10: first.x = 0.0
-T
-C book/remembering.md:L316
+C book/remembering.md:L19
 E 0
 N 0
 H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
@@ -1097,12 +1019,60 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/remembering.md:L437
+C book/remembering.md:L242
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L609
+C book/remembering.md:L328
+E 0
+N 0
+H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
+T dbg line 8: second.x = 3.0
+T dbg line 9: third.x = 6.0
+T dbg line 10: first.x = 0.0
+T
+C book/remembering.md:L434
+E 0
+N 0
+H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T
+C book/remembering.md:L536
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L708
 E 1
 N 1
 H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
@@ -1116,7 +1086,7 @@ T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L737
+C book/remembering.md:L836
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -4413,6 +4383,11 @@ T   [1, 2, 3, 4, 5]
 T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
+T
+C play-demo.md:L137
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C play-demo.md:L18
 E 0

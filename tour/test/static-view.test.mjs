@@ -124,6 +124,8 @@ const blocks = [
     ],
   ],
   ["predict", fence("nomi-run", "predict", twoFiles("play.rectangle(20, 200)"), frame(0))],
+  // A preview block, its picture and output alone.
+  ["preview", fence("nomi-run", "preview", twoFiles("play.circle(60)"), `printed\n${frame(60)}`)],
   [
     "goal lesson",
     [

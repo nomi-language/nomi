@@ -524,5 +524,5 @@ programmed before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
 [Testing](/testing/) and [Modules & Imports](/modules-and-imports/). It
 moves faster than this book, and you do not need it to go on.
 
-Next: [A list of stars](/book/a-list-of-stars/), the first chapter of
-Part 3, where the game gets a sky full of stars.
+Next: [A list of rocks](/book/a-list-of-rocks/), the first chapter of
+Part 3, where rocks fall through the sky.

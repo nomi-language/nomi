@@ -66,13 +66,14 @@ was.
 
 Only the first four of these chapters are written.
 
-18. [A list of stars](/book/a-list-of-stars/): five stars in the sky,
-    from one field
-19. [A function with no name](/book/a-function-with-no-name/): stars
-    that drift toward the ship
-20. [Keeping some](/book/keeping-some/): the ship catches the stars
-21. [Boiling it down](/book/boiling-it-down/): a score worked out from
-    the stars, and a way to win
+18. [A list of rocks](/book/a-list-of-rocks/): five rocks fall through
+    the sky, from one field
+19. [A function with no name](/book/a-function-with-no-name/): rocks
+    that follow the ship
+20. [Keeping some](/book/keeping-some/): a rock that hits the ship
+    breaks
+21. [Boiling it down](/book/boiling-it-down/): crashes counted from the
+    rocks, and a game that ends
 
 ### Parts still to come
 

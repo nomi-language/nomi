@@ -11,16 +11,12 @@ easy: move a little, and turn around at a wall. In this chapter the
 program keeps a value from one tick to the next, so it can follow a rule
 like that.
 
-## A ship that drifts
+This is what the chapter builds: a ship that bounces between two walls.
+Press **Play**. The ship crosses to the right wall, turns around, and goes
+back to the left one, over and over. **Output** under the picture shows
+the ship's speed: 2.0 while it goes right, and -2.0 while it goes left.
 
-Press **Play** on the program below. The ship drifts to the right and
-leaves the canvas.
-
-The ship is in `space.nomi`, the second tab, as in
-[chapter 14](/book/more-than-one-file/#a-file-for-the-ship). Its struct
-has a new field, `speed`, in place of `size`.
-
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -35,8 +31,19 @@ fn main()
 end
 
 fn step(ship: Ship, _input: Input) -> Ship
-    {..ship, x: ship.x + ship.speed}
-    |> dbg
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg moved.speed
+
+    if is_at_wall(moved) then turned(moved) else moved
+end
+
+fn is_at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
 end
 
 fn scene(ship: Ship) -> Picture
@@ -100,6 +107,60 @@ Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128
 Restore
 -->
 
+## A ship that drifts
+
+The ship comes in two steps. At the first step it drifts to the right,
+leaves the canvas at the edge and does not come back. Later in this
+chapter it turns around at the walls.
+
+The ship is in `space.nomi`, as in
+[chapter 14](/book/more-than-one-file/#a-file-for-the-ship). Its struct
+has a new field, `speed`, in place of `size`. A ship with no size is not
+scaled, so `draw` has no `picture.scale` line.
+
+```nomi
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+```
+
+`main.nomi` imports `Input` from `std::canvas`, beside `canvas` itself,
+because `step` below names it. `main` makes a ship called `start` and
+hands three things to `canvas.run`.
+
+```nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+```
+
 The clock still ticks 60 times a second, as it has since
 [chapter 8](/book/time-is-a-number/#a-number-that-counts). What is
 different is what the program gets at each tick.
@@ -114,15 +175,29 @@ Use `canvas.animate` when the picture is easy to work out from how much
 time has passed, and `canvas.run` when it is easier to say what happens
 next.
 
-Read `main`: it makes a ship called `start` and hands three things to
-`canvas.run`.
-
 ### Three pieces
 
 - `start` is the ship as it is at the beginning.
 - `step` takes the ship as it is now and hands back the ship as it is one
   tick later. Here that is a copy moved to the right by its `speed`.
 - `scene` takes a ship and hands back the picture to show for it.
+
+`step` goes in `main.nomi`, under `main`:
+
+```nomi
+fn step(ship: Ship, _input: Input) -> Ship
+    {..ship, x: ship.x + ship.speed}
+end
+```
+
+`scene` goes under it. It draws the ship in front of the sky:
+
+```nomi
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+```
 
 `step` and `scene` are handed over by name, with no parentheses, as
 `scene` was to `canvas.animate` in
@@ -142,11 +217,6 @@ it.
 - After one tick it has `step(start)`, with `x` at -148.0.
 - After two ticks it has the step of that one, with `x` at -146.0.
 
-You can watch this happen. `step` ends with `|> dbg`, which prints the
-ship it is handed and passes it on, so **Output** under the picture shows
-the ship that `step` made at each tick. Drag the slider to tick 1, then
-tick 2, and read `x`.
-
 The value that is kept from tick to tick is called the **state**. Here the
 state is one `Ship`. No ship is ever changed: each tick makes a new one
 from the old one, as a changed copy did in
@@ -154,13 +224,18 @@ from the old one, as a changed copy did in
 
 ## Change it
 
-The program below is the same one. Make these changes, and press
-**Play** after each.
+Here is the whole program at this step, with the pieces above in place.
+The ship drifts to the right and leaves the canvas. Make these changes,
+and press **Play** after each.
 
-1. In `main`, change `speed: 2` to `speed: 5`. The ship crosses faster.
-2. Change the speed to `-2`, and `x: -150` to `x: 150`. The ship starts
+1. In `step`, under `{..ship, x: ship.x + ship.speed}`, add a line:
+   `|> dbg`. It prints the ship it is handed and passes it on, so
+   **Output** under the picture shows the ship that `step` made at each
+   tick. Drag the slider to tick 1, then tick 2, and read `x`.
+2. In `main`, change `speed: 2` to `speed: 5`. The ship crosses faster.
+3. Change the speed to `-2`, and `x: -150` to `x: 150`. The ship starts
    on the right and drifts left.
-3. In `step`, change `x: ship.x + ship.speed` to
+4. In `step`, change `x: ship.x + ship.speed` to
    `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
    stays where it started.
 
@@ -311,7 +386,50 @@ and keeps only the newest ship.
 
 ## A ship that bounces
 
-The ship below turns around at the walls. Press **Play**.
+To turn around at the walls, `step` now does two things. It makes
+`moved`, the ship one step further along. Then it asks a question about
+it and hands back one of two ships. In `main.nomi`, `step` becomes:
+
+```nomi
+fn step(ship: Ship, _input: Input) -> Ship
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg moved.speed
+
+    if is_at_wall(moved) then turned(moved) else moved
+end
+```
+
+Two new functions go under it, in `main.nomi` too:
+
+```nomi
+fn is_at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+```
+
+- `is_at_wall` answers `True` when the ship has gone past 150 on the right
+  or -150 on the left.
+- `turned` hands back a copy with the speed flipped. The minus sign in
+  front of `ship.speed` makes 2 into -2 and -2 into 2.
+- `if is_at_wall(moved) then turned(moved) else moved` picks the turned ship
+  at a wall and the moved one everywhere else.
+
+After a turn the speed stays flipped, because it is part of the state.
+The next step starts from that ship, so it moves the other way. The ship
+remembers which way it is going.
+
+Nothing in `step` works out where the ship is from the time. It only says
+what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
+ship, and then no formula of the tick could say where it is, because the
+program cannot know ahead of time what the reader will press.
+
+Here is the whole program with the ship bouncing, the one from the top of
+the chapter. Press **Play**.
 
 ```nomi-run
 // FILE: main.nomi
@@ -404,28 +522,9 @@ Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128
 Restore
 -->
 
-`step` now does two things. It makes `moved`, the ship one step further
-along. Then it asks a question about it and hands back one of two ships.
-
-- `is_at_wall` answers `True` when the ship has gone past 150 on the right
-  or -150 on the left.
-- `turned` hands back a copy with the speed flipped. The minus sign in
-  front of `ship.speed` makes 2 into -2 and -2 into 2.
-- `if is_at_wall(moved) then turned(moved) else moved` picks the turned ship
-  at a wall and the moved one everywhere else.
-
 `step` prints the speed with `dbg`. Drag the slider to where the ship
 meets the right wall, near tick 150, and move it slowly across: the
 speed goes from 2.0 to -2.0.
-
-After a turn the speed stays flipped, because it is part of the state.
-The next step starts from that ship, so it moves the other way. The ship
-remembers which way it is going.
-
-Nothing in `step` works out where the ship is from the time. It only says
-what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
-ship, and then no formula of the tick could say where it is, because the
-program cannot know ahead of time what the reader will press.
 
 ## Your turn
 
