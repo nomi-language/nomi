@@ -5,13 +5,11 @@ description: "Learn Programming with Nomi, chapter 8: make a picture move by dra
 
 Part 1 drew pictures that stand still. In this part they move.
 
-## A sun that moves
-
 Start with the program below. It is the scene at the end of
 [chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
-without the house and the trees, and its `sun` puts the sun at the left
-edge. Press **Run**: the sky, the ground and half a sun appear, and
-nothing moves. In this chapter you change this program, step by step.
+without the house and the trees. Press **Run**: you see the sky, the
+ground, and half a sun at the left edge. In this chapter you change this
+program, step by step, until it moves.
 
 ```nomi-run build
 import
@@ -56,7 +54,7 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-### A number that counts
+## A number that counts
 
 So far `sun` has taken no input and put the sun in one place. Now it
 takes a number and works out the place from it. The number is called
@@ -116,7 +114,7 @@ Where the sun is depends on one number. If something counted for you,
 0, 1, 2 and on, and drew the picture again for each number, the sun
 would cross the sky.
 
-### Handing over a function
+## Handing over a function
 
 `canvas.animate` does that counting. Until now every program ended with
 `canvas.show`, which takes one picture and puts it on the canvas.
