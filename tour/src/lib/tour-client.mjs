@@ -16,7 +16,7 @@
 //              block is its picture alone, with no editor, and its picture's
 //              button runs the program its view holds hidden
 //              (enhancePreview). A ```nomi-run build block's widget
-//              moves to the place of each "Edit here" button the reader
+//              moves to the place of each "Edit your program here" button the reader
 //              presses (bringBuild). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
@@ -4781,7 +4781,7 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // A ```nomi-run build block arrives in the first of its places, and each
 // `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
 // editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
-// with an "Edit here" button, hidden. One place holds the block at a time,
+// with an "Edit your program here" button, hidden. One place holds the block at a time,
 // and every other shows its button. bringBuild moves the widget, the same
 // nodes and not a copy, to the place whose button the reader pressed, as
 // openModal moves it into the large view: what the reader typed, the open
@@ -4812,10 +4812,10 @@ async function bringBuild(to) {
   to.prepend(widget);
   for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
   restoreScroll();
-  scrollBy({ top: widget.getBoundingClientRect().top - was, behavior: "instant" });
-  const top = widget.getBoundingClientRect().top;
+  scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
+  const top = to.getBoundingClientRect().top;
   const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  if (top < covered || top >= innerHeight) widget.scrollIntoView({ block: "start" });
+  if (top < covered || top >= innerHeight) to.scrollIntoView({ block: "start" });
   editorOf(widget, focused)?.focus({ preventScroll: true });
 }
 for (const place of document.querySelectorAll(".nomi-edit-place")) {

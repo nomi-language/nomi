@@ -520,13 +520,13 @@ function lessonAfter(parent, index) {
 // EditHere) after it, before the next build block, is a step's place.
 // editPlace is one place of the page's id-th build block: a div holding
 // the block, at the block's own place, or nothing else, at a marker's, and
-// an "Edit here" button, hidden. The client shows the button of every place
+// an "Edit your program here" button, hidden. The client shows the button of every place
 // that does not hold the block and moves the block's widget to the place
 // whose button the reader presses (bringBuild in tour-client.mjs). Without
 // a script the block stays where it was written and no button shows.
 const EDIT_HERE = /^<!--[ \t]*edit here[ \t]*-->$/;
 const EDIT_HERE_COMMENT = /^[ \t]*edit here[ \t]*$/;
-const EDIT_HERE_LABEL = "Edit here";
+const EDIT_HERE_LABEL = "Edit your program here";
 function isEditHere(node) {
   return (node.type === "comment" && EDIT_HERE_COMMENT.test(node.value)) || (node.type === "raw" && EDIT_HERE.test(node.value.trim()));
 }

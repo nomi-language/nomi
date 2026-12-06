@@ -292,7 +292,8 @@ after it that reads `<!-- edit here -->`, before the next build block, is
 a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
 `div.nomi-edit-place` and makes each marker an empty one, both named by
 the block's number on the page (`data-nomi-build`), each with an "Edit
-here" button, hidden, so without a script the block stays where it was
+your program here" button, hidden, and the place that holds the block is
+headed "Your program" (tour.css), so without a script the block stays where it was
 written and no button shows. `bringBuild` in `tour-client.mjs` shows the
 button of every place that does not hold the block, and a button moves
 the block's widget, the same nodes, into its place, as `openModal` moves

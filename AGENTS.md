@@ -850,8 +850,9 @@ the doctest:
 - **`build`**: the program a chapter's steps change, an editable block like
   any other. Each line after it that reads exactly `<!-- edit here -->`,
   before the next build block, is a step's place: the page shows an "Edit
-  here" button there, which moves the block's editor, with its picture and
-  output, to that place, and leaves a button where it was. What the reader
+  your program here" button there, which moves the block's editor, with its picture and
+  output, to that place, and leaves a button where it was. The place that holds the editor is
+  headed "Your program". What the reader
   typed and a run in flight move with it. Without a script no button shows
   and the block stays where it was written. The doctest fails a marker with
   no build block above it on its page and a build block with no marker

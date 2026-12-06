@@ -806,9 +806,22 @@ pre.nomi-tour {
 .nomi-interactive.nomi-preview {
   grid-template-areas: "out";
 }
-/* A build block's "Edit here" button (bringBuild in tour-client.mjs), at
-   each place of the block that does not hold its editor: a quiet action on
-   a line of its own, in the color of the lesson's buttons, with no box. */
+/* A build block's "Edit your program here" button (bringBuild in
+   tour-client.mjs), at each place of the block that does not hold its
+   editor: a pill like the Run button, with a pencil. */
+/* The place that holds a build block names it, so the reader knows the
+   editor they bring to each step is the one program. */
+.nomi-edit-place:has(> :not(.nomi-edit-here))::before {
+  content: "Your program";
+  display: block;
+  margin-bottom: 0.4em;
+  color: var(--sl-color-gray-3);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .nomi-edit-here {
   display: inline-flex;
   align-items: center;

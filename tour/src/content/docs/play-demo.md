@@ -154,7 +154,7 @@ Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 A build block is the program a chapter's steps change. Under each step an
-Edit here button brings its editor, with its picture, to that step.
+Edit your program here button brings its editor, with its picture, to that step.
 
 ```nomi-run build
 import
