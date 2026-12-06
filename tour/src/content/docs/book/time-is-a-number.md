@@ -59,45 +59,27 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-A program never moves a picture. It draws a new picture many times a
-second, and each one has the sun a little further along. Seen one after
-another, the pictures look like one sun moving. A film works the same way.
-
-Each of those pictures is called a **frame**. A game that shows 60 of them
-a second runs at 60 frames per second, or 60 FPS.
-
 ### A number that counts
 
-`sky` and `ground` stay as they are. The first new piece is a function,
-`scene`, that makes the whole picture. Add it below `main`:
-
-```nomi
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-```
-
-<!-- edit here -->
-
-**Open here** opens your program at this step, with everything you have
-typed in it. Each step has one.
-
-`scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
-turn of the clock that drives the animation. The clock on these pages
-ticks 60 times a second, and the ticks are counted from 0. Other systems
-pick other speeds: 60 is this one's choice.
-
-For every tick, `canvas.animate` calls `scene` with the count so far:
-`scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
-one frame, so these programs run at 60 FPS.
-
-Your program has an error now, at `sun(tick)`, because `sun` takes no
-input. It has an error until the last step, under
-[Handing over a function](#handing-over-a-function).
-
 So far `sun` has taken no input and put the sun in one place. Now it
-takes the tick and works out the place from it. Change `sun` to this:
+takes a number and works out the place from it. The number is called
+`tick`, and it is an `Int`, a whole number that counts.
+
+A place on the canvas is a `Float`, and Nomi does not turn an `Int` into
+one for you. `Int.to_float(tick)` gives the Float with the same value.
+`sun` names it `time` and uses it to place itself:
+`picture.move(time - 200, 100)`.
+
+Nomi is strict about this on purpose. The two kinds of number do not
+behave the same. For example, `7 / 2` is 3 and `7.0 / 2` is 3.5. If
+Nomi changed one into the other without saying so, you would have to work
+out which kind you had before you could trust an answer. As it is, the
+change is written in your program, on the line where it happens:
+`Int.to_float(tick)`. A number of the
+wrong kind is an error before the program runs, with the line it is on,
+and not a picture that comes out a little wrong.
+
+Change `sun` to this:
 
 ```nomi
 fn sun(tick: Int) -> picture.Picture
@@ -109,43 +91,59 @@ fn sun(tick: Int) -> picture.Picture
 end
 ```
 
+`sun` needs a number now, so give it one. In `main`, change `sun()` to
+`sun(0)`:
+
+```nomi
+fn main()
+    [sky(), sun(0), ground()]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+
 <!-- edit here -->
 
-The error moves to `main`, which still calls `sun()` with no tick.
+**Open here** opens your program at this step, with everything you have
+typed in it. Each step has one.
 
-`tick` is an `Int`, a whole number that counts. A place on the canvas is
-a `Float`, and Nomi does not turn one into the other for you.
-`Int.to_float(tick)` gives the Float with the same value. `sun` names it
-`time` and uses it to place itself: `picture.move(time - 200, 100)`.
+Press **Run**. The picture is the one you started with, because 0 - 200
+is -200, the left edge. Now change the `0` in `main` and press **Run**
+after each change:
 
-Nomi is strict about this on purpose. The two kinds of number do not
-behave the same. For example, `7 / 2` is 3 and `7.0 / 2` is 3.5. If
-Nomi changed one into the other without saying so, you would have to work
-out which kind you had before you could trust an answer. As it is, the
-change is written in your program, on the line where it happens:
-`Int.to_float(tick)`. A number of the
-wrong kind is an error before the program runs, with the line it is on,
-and not a picture that comes out a little wrong.
+- With `sun(200)`, the sun is at 0, the middle.
+- With `sun(400)`, it is at 200, the right edge.
+- With `sun(100)`, it is halfway between the left edge and the middle.
 
-- At tick 0, that is 0 - 200, so the sun is at -200, the left edge.
-- At tick 200, it is at 0, the middle.
-- At tick 400, it is at 200, the right edge. That is a little under seven
-  seconds after the start.
-
-So time, in this program, is a number that goes up by one, and where the
-sun is depends on it.
+Where the sun is depends on one number. If something counted for you,
+0, 1, 2 and on, and drew the picture again for each number, the sun
+would cross the sky.
 
 ### Handing over a function
 
-Until now every program ended with `canvas.show`, which takes one picture
-and puts it on the canvas. A picture that moves needs a new picture for
-every tick, so one picture is not enough. `canvas.animate` takes a function
-instead: one that makes a picture from a tick. It calls that function at
-tick 0 and shows the picture, then at tick 1, and keeps going for as long
-as the animation plays.
+`canvas.animate` does that counting. Until now every program ended with
+`canvas.show`, which takes one picture and puts it on the canvas.
+`canvas.animate` takes a function instead: one that makes a picture from
+a number. It calls that function with 0 and shows the picture, then with
+1, then with 2, and keeps going for as long as the animation plays.
 
-The list that `main` grouped and showed is in `scene` now, so `main`
-needs one line. Change `main` to this:
+Each of those turns is called a **tick**. The clock on these pages ticks
+60 times a second, and the ticks are counted from 0. Other systems pick
+other speeds: 60 is this one's choice.
+
+The function to hand over makes the whole picture from a tick. Add it
+below `main`:
+
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+```
+
+`scene` has an input, `tick`, and hands it on to `sun`. The list that
+`main` grouped and showed is in `scene` now, so `main` needs one line.
+Change `main` to this:
 
 ```nomi
 fn main()
@@ -153,23 +151,31 @@ fn main()
 end
 ```
 
-<!-- edit here -->
-
 Look at how `scene` is written there. It has no parentheses after it.
 
 - `scene(0)` calls the function and stands for the picture it hands back.
 - `scene` alone stands for the function itself.
 
 `canvas.animate` needs the function, because it is the one that will call
-it, once for every tick. So `main` hands the function over by its name.
+it, once for every tick: `scene(0)`, then `scene(1)`, then `scene(2)`,
+and so on. So `main` hands the function over by its name.
 
-The error is gone. Press **Run**, and the sun crosses the sky from the
-left edge.
+<!-- edit here -->
+
+Press **Run**, and the sun crosses the sky from the left edge. It reaches
+the right edge at tick 400, a little under seven seconds after the start.
 
 Once the picture moves, its Run button becomes a **Pause** button. Press
 it to hold the sun where it is, and press **Play** to let it go on.
 Beside the button is the number of the tick on the screen, and a slider.
 Drag the slider to see the sun at any moment, earlier or later.
+
+The program never moves a picture. It draws a new picture many times a
+second, and each one has the sun a little further along. Seen one after
+another, the pictures look like one sun moving. A film works the same way.
+
+Each of those pictures is called a **frame**. Each call of `scene` makes
+one frame, so these programs show 60 frames per second, or 60 FPS.
 
 ## Change it
 

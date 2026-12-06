@@ -447,7 +447,7 @@ ship still stands still, because nothing calls `scene` yet.
 `main` no longer shows one picture. It hands `scene` to `canvas.animate`,
 as in [chapter 8](/book/time-is-a-number/#handing-over-a-function), and
 `canvas.animate` runs `scene` once for every
-[tick](/book/time-is-a-number/#a-number-that-counts). Change `main` to
+[tick](/book/time-is-a-number/#handing-over-a-function). Change `main` to
 this:
 
 ```nomi

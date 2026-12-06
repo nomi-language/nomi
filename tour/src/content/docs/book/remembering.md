@@ -205,7 +205,7 @@ chapter it turns around at the walls. `space.nomi` stays as it is: every
 step is in `main.nomi`.
 
 The clock still ticks 60 times a second, as it has since
-[chapter 8](/book/time-is-a-number/#a-number-that-counts). What is
+[chapter 8](/book/time-is-a-number/#handing-over-a-function). What is
 different is what the program gets at each tick.
 
 - With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
