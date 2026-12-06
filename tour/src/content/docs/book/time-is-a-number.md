@@ -3,9 +3,7 @@ title: "8. Time is a number"
 description: "Learn Programming with Nomi, chapter 8: make a picture move by drawing it again and again from a number that grows."
 ---
 
-Part 1 drew pictures that stand still. In this part they move. In this
-chapter the sun crosses the sky of a scene like the one at the end of
-[chapter 7](/book/functions-that-use-functions/).
+Part 1 drew pictures that stand still. In this part they move.
 
 ## A sun that moves
 
@@ -13,8 +11,7 @@ Start with the program below. It is the scene at the end of
 [chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
 without the house and the trees, and its `sun` puts the sun at the left
 edge. Press **Run**: the sky, the ground and half a sun appear, and
-nothing moves. In this chapter you change this program, step by step,
-until the sun crosses the sky.
+nothing moves. In this chapter you change this program, step by step.
 
 ```nomi-run build
 import
