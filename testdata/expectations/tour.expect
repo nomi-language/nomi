@@ -426,17 +426,17 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L124
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
 C book/a-thing-with-parts.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L194
+C book/a-thing-with-parts.md:L205
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L275
 E 0
 N 0
 H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
@@ -445,17 +445,17 @@ T dbg line 12: moved.size = 1.0
 T dbg line 13: ship.x = 0.0
 T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 T
-C book/a-thing-with-parts.md:L229
+C book/a-thing-with-parts.md:L352
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L327
+C book/a-thing-with-parts.md:L441
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L453
+C book/a-thing-with-parts.md:L567
 E 1
 N 1
 H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
@@ -470,12 +470,7 @@ T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L519
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/and-or-not.md:L152
+C book/a-thing-with-parts.md:L633
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -485,7 +480,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L250
+C book/and-or-not.md:L215
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L313
 E 0
 N 0
 H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
@@ -496,12 +496,12 @@ T dbg line 5: hour(100) = 10
 T dbg line 6: is_day(100) = True
 T dbg line 7: is_day(200) = False
 T
-C book/and-or-not.md:L294
+C book/and-or-not.md:L357
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L393
+C book/and-or-not.md:L456
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -690,7 +690,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L15
+C book/decisions.md:L17
 E 0
 N 0
 H bc2a3737388ffb314e1648c524b3a5ed8b6bb5231bad9d935ee9d44ff32870e8
@@ -726,12 +726,12 @@ T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 3
 T
-C book/decisions.md:L152
+C book/decisions.md:L206
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L239
+C book/decisions.md:L293
 E 0
 N 0
 H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
@@ -741,12 +741,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L286
+C book/decisions.md:L340
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L373
+C book/decisions.md:L427
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1091,12 +1091,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L128
+C book/round-and-round.md:L153
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L15
+C book/round-and-round.md:L21
 E 0
 N 0
 H 9677a8cb5333cd3271308ea86e2ba12c83850b4560728d235c3e7650adf05e4c
@@ -1225,7 +1225,7 @@ T   tick
 T   |> Int.remainder(400)
 T   = 30
 T
-C book/round-and-round.md:L216
+C book/round-and-round.md:L241
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1235,17 +1235,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L252
+C book/round-and-round.md:L277
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L389
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/time-is-a-number.md:L146
+C book/round-and-round.md:L414
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1255,7 +1250,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L219
+C book/time-is-a-number.md:L186
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L259
 E 0
 N 0
 H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
@@ -1263,17 +1263,17 @@ T dbg line 2: sun_x(0) = -200.0
 T dbg line 3: sun_x(60) = -140.0
 T dbg line 4: sun_x(400) = 200.0
 T
-C book/time-is-a-number.md:L259
+C book/time-is-a-number.md:L299
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L333
+C book/time-is-a-number.md:L373
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L460
+C book/time-is-a-number.md:L500
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

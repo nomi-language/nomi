@@ -66,6 +66,37 @@ fn house() -> picture.Picture
 end
 ```
 <!-- expect
+dbg line 21: hour(tick) = 0
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 0.0, y: -120.0}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45.0}
+Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -60.0}
+Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 0.0, y: -120.0}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45.0}
+Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -60.0}
+Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
 -->
 
 The picture starts from the one

@@ -57,6 +57,32 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
+dbg line 24:
+  tick
+  |> Int.remainder(400)
+  = 0
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170.0, y: 100.0}
+Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
 -->
 
 ### What is left over
@@ -423,7 +449,7 @@ The ball's place comes from the tick, and the tick only goes up. The ball needs 
 ```
 
 ```nomi-hint
-That count is Int.remainder(tick, 20). Make time from it in place of tick, with a pipeline as in the chapter's first program: start from tick, then |> Int.remainder(20), then |> Int.to_float().
+That count is Int.remainder(tick, 20). Make time from it in place of tick, with a pipeline as in the chapter's sun function: start from tick, then |> Int.remainder(20), then |> Int.to_float().
 ```
 
 ```nomi-solution
