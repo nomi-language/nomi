@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 568
+records 583
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -244,29 +244,14 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L20
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L396
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L662
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L753
+C book/a-function-with-no-name.md:L1024
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L797
+C book/a-function-with-no-name.md:L1068
 E 1
 N 1
 H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
@@ -295,12 +280,37 @@ T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L884
+C book/a-function-with-no-name.md:L1155
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1066
+C book/a-function-with-no-name.md:L20
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L285
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L667
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L933
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L1251
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L1516
 E 1
 N 1
 H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
@@ -327,12 +337,12 @@ T         = [Rock{x: 5.0, y: 7.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1151
+C book/a-list-of-rocks.md:L1601
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1736
+C book/a-list-of-rocks.md:L2186
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -342,57 +352,34 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L410
+C book/a-list-of-rocks.md:L285
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L656
+C book/a-list-of-rocks.md:L607
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L727
+C book/a-list-of-rocks.md:L853
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L924
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-rocks.md:L801
+C book/a-list-of-rocks.md:L959
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L1125
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-small-game.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-small-game.md:L274
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-small-game.md:L380
-E 0
-N 0
-H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
-T dbg line 12: step(ship, nothing).x = 0.0
-T dbg line 13: step(ship, right).x = 4.0
-T dbg line 14: step(ship, both).x = 0.0
-T
-C book/a-small-game.md:L608
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-small-game.md:L771
+C book/a-small-game.md:L1018
 E 1
 N 1
 H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
@@ -412,7 +399,7 @@ T       -4
 T         = -4.0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L953
+C book/a-small-game.md:L1200
 E 1
 N 1
 H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
@@ -426,17 +413,90 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
+C book/a-small-game.md:L1372
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L180
+E 0
+N 0
+H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T dbg line 16: moved.speed = 2.0
+T
+C book/a-small-game.md:L400
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L506
+E 0
+N 0
+H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
+T dbg line 12: step(ship, nothing).x = 0.0
+T dbg line 13: step(ship, right).x = 4.0
+T dbg line 14: step(ship, both).x = 0.0
+T
+C book/a-small-game.md:L599
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L855
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L103
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/a-thing-with-parts.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L205
+C book/a-thing-with-parts.md:L254
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L275
+C book/a-thing-with-parts.md:L324
 E 0
 N 0
 H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
@@ -445,17 +505,22 @@ T dbg line 12: moved.size = 1.0
 T dbg line 13: ship.x = 0.0
 T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 T
-C book/a-thing-with-parts.md:L352
+C book/a-thing-with-parts.md:L360
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L441
+C book/a-thing-with-parts.md:L465
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L567
+C book/a-thing-with-parts.md:L554
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L680
 E 1
 N 1
 H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
@@ -470,7 +535,12 @@ T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L633
+C book/a-thing-with-parts.md:L746
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L117
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -480,12 +550,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L215
+C book/and-or-not.md:L292
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L313
+C book/and-or-not.md:L390
 E 0
 N 0
 H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
@@ -496,32 +566,17 @@ T dbg line 5: hour(100) = 10
 T dbg line 6: is_day(100) = True
 T dbg line 7: is_day(200) = False
 T
-C book/and-or-not.md:L357
+C book/and-or-not.md:L434
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L456
+C book/and-or-not.md:L533
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L1059
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L25
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L528
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L840
+C book/boiling-it-down.md:L1145
 E 0
 N 0
 H 9a751ebc1618756d0aa2b9ad1d26a4fe1654db74a7bf5068eb5859ad9eb68eee
@@ -531,7 +586,7 @@ T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
 T dbg line 7: Iter.is_empty(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L885
+C book/boiling-it-down.md:L1190
 E 0
 N 0
 H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
@@ -541,7 +596,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
 T dbg line 9: Iter.is_empty(high) = True
 T
-C book/boiling-it-down.md:L924
+C book/boiling-it-down.md:L1229
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -560,7 +615,7 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L975
+C book/boiling-it-down.md:L1280
 E 1
 N 1
 H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
@@ -582,6 +637,26 @@ T       count_low(rocks)
 T         = 2
 T ok no rocks
 T test result: FAILED. 1 passed, 2 failed
+T
+C book/boiling-it-down.md:L1364
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L25
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L340
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/boiling-it-down.md:L833
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/change-the-game.md:L198
 E 0
@@ -690,6 +765,42 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/decisions.md:L110
+E 0
+N 0
+H 5f59b70dd5f980440d772febe249ecb4867303b8a8ef9df324da83e66715c8d9
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 0
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 1
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 2
+T dbg line 11: hour(tick) = 3
+T
 C book/decisions.md:L17
 E 0
 N 0
@@ -726,12 +837,12 @@ T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 3
 T
-C book/decisions.md:L206
+C book/decisions.md:L262
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L293
+C book/decisions.md:L349
 E 0
 N 0
 H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
@@ -741,12 +852,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L340
+C book/decisions.md:L396
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L427
+C book/decisions.md:L483
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -781,22 +892,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L21
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/keeping-some.md:L385
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/keeping-some.md:L660
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/keeping-some.md:L725
+C book/keeping-some.md:L1001
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -804,7 +900,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L761
+C book/keeping-some.md:L1037
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -823,7 +919,7 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L822
+C book/keeping-some.md:L1098
 E 1
 N 1
 H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
@@ -863,7 +959,27 @@ T       rocks_left(rocks, ship)
 T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L946
+C book/keeping-some.md:L1222
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L21
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L295
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L661
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L936
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -984,6 +1100,16 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/remembering.md:L1004
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L119
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/remembering.md:L19
 E 0
 N 0
@@ -1019,12 +1145,12 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/remembering.md:L242
+C book/remembering.md:L320
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L328
+C book/remembering.md:L406
 E 0
 N 0
 H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
@@ -1032,7 +1158,12 @@ T dbg line 8: second.x = 3.0
 T dbg line 9: third.x = 6.0
 T dbg line 10: first.x = 0.0
 T
-C book/remembering.md:L434
+C book/remembering.md:L471
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L602
 E 0
 N 0
 H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
@@ -1067,12 +1198,12 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/remembering.md:L536
+C book/remembering.md:L704
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L708
+C book/remembering.md:L876
 E 1
 N 1
 H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
@@ -1085,16 +1216,6 @@ T       ship
 T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
-T
-C book/remembering.md:L836
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/round-and-round.md:L153
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/round-and-round.md:L21
 E 0
@@ -1225,7 +1346,12 @@ T   tick
 T   |> Int.remainder(400)
 T   = 30
 T
-C book/round-and-round.md:L241
+C book/round-and-round.md:L223
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L311
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1235,12 +1361,17 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L277
+C book/round-and-round.md:L347
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L414
+C book/round-and-round.md:L484
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L92
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1250,12 +1381,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L186
+C book/time-is-a-number.md:L244
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L259
+C book/time-is-a-number.md:L317
 E 0
 N 0
 H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
@@ -1263,17 +1394,22 @@ T dbg line 2: sun_x(0) = -200.0
 T dbg line 3: sun_x(60) = -140.0
 T dbg line 4: sun_x(400) = 200.0
 T
-C book/time-is-a-number.md:L299
+C book/time-is-a-number.md:L357
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L373
+C book/time-is-a-number.md:L431
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L500
+C book/time-is-a-number.md:L558
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L93
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
