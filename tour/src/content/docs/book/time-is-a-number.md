@@ -9,11 +9,11 @@ chapter the sun crosses the sky of a scene like the one at the end of
 
 ## A sun that moves
 
-A picture that moves has a **Play** button where a still one has Run.
-Press it on the program below and watch the sun. Press **Pause** when you
-have seen enough.
+This is what the chapter builds. A picture that moves has a **Play**
+button where a still one has Run. Press it and watch the sun. Press
+**Pause** when you have seen enough.
 
-```nomi-run
+```nomi-run preview
 import
     std::canvas
     std::picture
@@ -48,38 +48,33 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
 -->
 
-Nothing in this program moves a picture. It draws a new picture many times
-a second, and each one has the sun a little further along. Seen one after
+Beside the button is the number of the tick on the screen, and a slider.
+Drag the slider to see the sun at any moment, earlier or later.
+[A number that counts](#a-number-that-counts) says what a tick is.
+
+The program never moves a picture. It draws a new picture many times a
+second, and each one has the sun a little further along. Seen one after
 another, the pictures look like one sun moving. A film works the same way.
 
 Each of those pictures is called a **frame**. A game that shows 60 of them
 a second runs at 60 frames per second, or 60 FPS.
 
 ### A number that counts
+
+The program starts from the scene at the end of
+[chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own),
+with no house and no trees. Its import, `sky` and `ground` stay as
+chapter 7 left them. What is new is a function, `scene`, that makes the
+whole picture. It goes below `main`:
+
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+```
 
 `scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
 turn of the clock that drives the animation. The clock on these pages
@@ -89,6 +84,19 @@ pick other speeds: 60 is this one's choice.
 For every tick, `canvas.animate` calls `scene` with the count so far:
 `scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
 one frame, so these programs run at 60 FPS.
+
+In chapter 7, `sun` took no input and put the sun in one place. Now it
+takes the tick and works out the place from it:
+
+```nomi
+fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+```
 
 `tick` is an `Int`, a whole number that counts. A place on the canvas is
 a `Float`, and Nomi does not turn one into the other for you.
@@ -121,8 +129,16 @@ instead: one that makes a picture from a tick. It calls that function at
 tick 0 and shows the picture, then at tick 1, and keeps going for as long
 as the animation plays.
 
-`main` has one line: `canvas.animate(scene)`. Look at how `scene` is
-written there. It has no parentheses after it.
+The list that chapter 7's `main` grouped and showed is in `scene` now,
+and `main` has one line:
+
+```nomi
+fn main()
+    canvas.animate(scene)
+end
+```
+
+Look at how `scene` is written there. It has no parentheses after it.
 
 - `scene(0)` calls the function and stands for the picture it hands back.
 - `scene` alone stands for the function itself.
@@ -132,8 +148,10 @@ it, once for every tick. So `main` hands the function over by its name.
 
 ## Change it
 
-The program below is the same one. Make these changes in the `sun`
-function, and press **Play** after each.
+Here is the whole program for the first time, with `main`, `scene` and
+`sun` from above in place. It is the sun you watched at the start of the
+chapter. Make these changes in the `sun` function, and press **Play**
+after each.
 
 1. Change `time - 200` to `time`. The sun starts in the middle and leaves
    on the right twice as soon.
@@ -245,8 +263,8 @@ result type is `Float`. A function can hand back any type of value.
 In [chapter 5](/book/names/#looking-at-a-value) you used `dbg` to look at
 a value while a program ran. You can use it in an animation too. It prints
 the value again at every tick, and the page shows the one for the tick on
-the screen. The program below is the sun from the start of this chapter.
-Follow these steps.
+the screen. The program below is this chapter's program again, as it was
+before your changes. Follow these steps.
 
 1. In `sun`, add a line above `picture.circle(30)`: `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
