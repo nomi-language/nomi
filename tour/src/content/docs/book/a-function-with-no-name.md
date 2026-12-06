@@ -860,279 +860,15 @@ end
 This lambda holds its whole rule. It is one short line and used once, so
 it needs no name.
 
-### Follow the ship
+### Rocks that warn
 
-`drifted` is written and nothing calls it, so the rocks fall straight
-down. In the goal they drift toward the ship. Change `all_moved` and
-`step` so that every rock drifts each tick as well as falling.
+`warning` is written, and nothing calls it. It draws a rock in red when
+the rock is less than 100 to the left or right of the ship, and as
+`Rock.draw` draws it otherwise. In the goal the rocks near the ship are
+red. Change `draw_rocks` to take the ship as well and to map a lambda
+that calls `warning`, and change `scene` to hand it `game.ship`.
 
 ```nomi-run lesson
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
-
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
-
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
-    ]
-
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
-end
-
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_moved(game.rocks)}
-
-    if has_caught(moved) then scored(moved) else moved
-end
-
-fn all_moved(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(fallen)
-    |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
-end
-
-fn has_caught(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    is_near_x and is_near_y
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
-    |> picture.group()
-end
-
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
-
-impl Ship
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-end
-
-impl Star
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-end
-
-impl Rock
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
-
-```nomi-hint
-all_moved needs the ship: give it a second parameter, ship: Ship. In step, give the flown ship a name, so you can hand it to all_moved as well as keep it in the game.
-```
-
-```nomi-hint
-Add a stage after Iter.map(fallen) that maps a lambda over the rocks. The lambda takes a rock and calls drifted with that rock and ship.
-```
-
-```nomi-solution
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -1248,6 +984,18 @@ fn draw_rocks(rocks: List<Rock>) -> Picture
     |> picture.group()
 end
 
+fn warning(rock: Rock, ship: Ship) -> Picture
+    is_near = rock.x > ship.x - 100 and rock.x < ship.x + 100
+
+    if is_near then
+        picture.circle(14)
+        |> picture.fill(.Red)
+        |> picture.move(rock.x, rock.y)
+    else
+        Rock.draw(rock)
+    end
+end
+
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
@@ -1312,85 +1060,213 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
 -->
+
+```nomi-hint
+draw_rocks needs the ship: give it a second parameter, ship: Ship. In scene, the ship is game.ship.
+```
+
+```nomi-hint
+Iter.map hands its function only a rock. In place of Rock.draw, map a lambda that takes a rock and calls warning with that rock and ship.
+```
+
+```nomi-solution
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks, game.ship),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>, ship: Ship) -> Picture
+    rocks
+    |> Iter.map(fn rock -> warning(rock, ship))
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn warning(rock: Rock, ship: Ship) -> Picture
+    is_near = rock.x > ship.x - 100 and rock.x < ship.x + 100
+
+    if is_near then
+        picture.circle(14)
+        |> picture.fill(.Red)
+        |> picture.move(rock.x, rock.y)
+    else
+        Rock.draw(rock)
+    end
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+<!-- expect
+-->
+
+This lambda is on `scene`'s side of the program, in a function that
+draws. A lambda is for any function that needs a name from around it,
+not only for the rules `step` uses.
 
 ## What you learned
 
