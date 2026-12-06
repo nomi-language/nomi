@@ -810,21 +810,36 @@ pre.nomi-tour {
    each place of the block that does not hold its editor: a quiet action on
    a line of its own, in the color of the lesson's buttons, with no box. */
 .nomi-edit-here {
-  display: block;
-  padding: 0.2em 0;
-  border: 0;
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.45em 1em;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
   color: var(--sl-color-accent);
-  font: inherit;
-  font-size: 0.9em;
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
+}
+.nomi-edit-here::before {
+  content: "\270E"; /* a pencil */
+  margin-right: 0.5em;
+  font-size: 1.15em;
 }
 .nomi-edit-here[hidden] {
   display: none;
 }
-.nomi-edit-here:hover,
+.nomi-edit-here:hover {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-black);
+}
 .nomi-edit-here:focus-visible {
-  text-decoration: underline;
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
 }
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
