@@ -277,12 +277,193 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
+You build it in the program below. It is the game from the end of
+[chapter 18](/book/a-list-of-rocks/#rocks-that-fall). Press **Play**: the
+rocks fall straight down, wherever the ship is. The rest of the chapter
+changes this program, step by step, into the one at the top.
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.to_list()
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+<!-- expect
+-->
+
 ### A rule with two inputs
 
 `fallen` is the rule from
 [chapter 18](/book/a-list-of-rocks/#rocks-that-fall). It makes the next
-rock from one rock, and it needs nothing else. The new rule is `drifted`,
-and it goes in `main.nomi`, after `fallen`:
+rock from one rock, and it needs nothing else. The new rule is `drifted`.
+Add it to `main.nomi`, after `fallen`:
 
 ```nomi
 fn drifted(rock: Rock, ship: Ship) -> Rock
@@ -298,16 +479,17 @@ far from the ship moves quickly, and a rock close to it moves a little.
 `drifted` cannot know where the ship is unless it is told, so it takes
 two inputs: a rock and a ship.
 
+Nothing calls `drifted` yet, so **Play** shows the rocks falling straight
+down as before.
+
 ### One rock at a time
 
-`all_moved` makes the new list of rocks. It takes the place of
-`all_fallen` from
-[chapter 18](/book/a-list-of-rocks/#rocks-that-fall), and it takes the
-ship as well as the rocks. It maps `fallen` over the rocks, as
-`all_fallen` did. You might try to map `drifted` the same way:
+`all_fallen` maps `fallen` over the rocks. You might try to map `drifted`
+the same way. Try it: in `all_fallen`, add `|> Iter.map(drifted)` under
+`|> Iter.map(fallen)`.
 
 ```nomi
-fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
     |> Iter.map(fallen)
     |> Iter.map(drifted)
@@ -315,12 +497,21 @@ fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 ```
 
-This does not work. `Iter.map` calls its function with one item of the
-list, a rock, and nothing more. It has no ship to hand to `drifted`.
+This step is meant to fail. The message says that `Iter.map` expected a
+function that takes a `Rock`, and `drifted` takes a `Rock` and a `Ship`.
+`Iter.map` calls its function with one item of the list, a rock, and
+nothing more. It has no ship to hand to `drifted`. Take the line out
+again, and the program runs as before.
 
 ### A function with no name
 
-This `all_moved` works. Its second `Iter.map` is handed something new:
+`all_moved` makes the new list of rocks. It takes the place of
+`all_fallen`, and it takes the ship as well as the rocks. It maps
+`fallen` over the rocks, as `all_fallen` did, and its second `Iter.map`
+is handed something new.
+
+This step has two changes, and the program has an error until you have
+made both. First, replace `all_fallen` with `all_moved`:
 
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -348,14 +539,16 @@ parameters, so it could not do this.
 
 Nothing is written after `rock`: no colon and no type. A lambda's
 parameter takes its type from where the lambda is passed. `Iter.map` is
-going through a list of rocks, so `rock` is a `Rock`.
+going through a list of rocks, so `rock` is a `Rock`. Hold the pointer
+over `fn` in the lambda, and the box shows `rock` with its type.
 
 `all_moved` has two `Iter.map` stages in a row. The first hands on the
 fallen rocks one at a time, and the second takes them as it would take a
 list.
 
-`step` changed too. It calls `all_moved` in place of `all_fallen`, and
-hands it the ship:
+The program has an error now, in `step`: it calls `all_fallen`, which is
+gone. Second, change `step` to call `all_moved` in place of
+`all_fallen`, and to hand it the ship:
 
 ```nomi
 fn step(game: Game, input: Input) -> Game
@@ -370,14 +563,14 @@ end
 twice: as the game's new ship, and as the ship the rocks drift toward. So
 the rocks always drift toward the ship where it is now.
 
+The error is gone. Press **Play**: the rocks lean in toward the ship as
+they fall. Fly the ship left and right, and they follow it.
+
 ## Change it
 
-Here is the whole game, with `drifted`, `all_moved` and the new `step` in
-place. It is the game you played at the start of the chapter.
-
-Hold the pointer over `fn` in the lambda in `all_moved`, and the box
-shows `rock` with its type. Then make these changes, and press **Play**
-after each.
+Your program should now match this one, the game from the top of the
+chapter. If yours does not run, go on with this one. Make these changes,
+and press **Play** after each.
 
 1. In `drifted`, change `1%` to `10%`. The rocks rush to line up above
    the ship. Put back `1%`.
