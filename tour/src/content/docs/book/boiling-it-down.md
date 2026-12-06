@@ -12,17 +12,17 @@ that take a whole list and hand back one value.
 
 ## Crashes from the rocks
 
-Press **Play** on the program below and leave the keys alone. The score is
-at the top left now, and "Crashes: 0 of 5" is at the top right. The rocks
-fall onto the ship and break, and the crashes go up one at a time. When
-the fifth rock breaks, "Game over" shows in the middle of the sky, and
+Below is the game you build in this chapter. Press **Play** and leave the
+keys alone. The score is at the top left now, and "Crashes: 0 of 5" is at
+the top right. The rocks fall onto the ship and break, and the crashes go
+up one at a time. When the fifth rock breaks, "Game over" shows in the middle of the sky, and
 nothing moves anymore. It takes about four seconds.
 
 Now the game has a goal: catch as many stars as you can before five
 crashes. Click the picture before the rocks come down, and keep away from
 them with the arrow keys while you catch the star.
 
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -241,97 +241,15 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
 -->
 
 ### Counting the rocks
 
-`crashes` works out how many rocks have hit the ship:
+The chapter starts from the game [chapter 20](/book/keeping-some/) ended
+with. Every change is in `main.nomi`, and `space.nomi` stays as it was.
+
+`crashes` works out how many rocks have hit the ship. It goes in
+`main.nomi`, after `next_star`:
 
 ```nomi
 fn crashes(game: Game) -> Int
@@ -339,24 +257,72 @@ fn crashes(game: Game) -> Int
 end
 ```
 
-`Iter.count` takes a list and hands back how many items it holds. Hold the
-pointer over `count`, and the box shows what it takes and what it hands
-back. It hands back a `NonNegativeInt`, an `Int` that is never less than
-zero, and it goes wherever an `Int` goes.
+`Iter.count` takes a list and hands back how many items it holds. It
+hands back a `NonNegativeInt`, an `Int` that is never less than zero, and
+it goes wherever an `Int` goes.
 
 `game.total_rocks` is how many rocks the game started with. A rock that
 hits the ship leaves the list, so the crashes are the total less the
 rocks that are left. With five rocks at the start and three left, there
 were two crashes.
 
-`scene` hands that number and the total to `draw_crashes`, which writes
-both into the words. `draw_score` is the one from
+`scene` gets two new lines at the end of its list. The first hands that
+number and the total to `draw_crashes`. The second calls `draw_over`,
+which comes later in this chapter.
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
+    ]
+    |> picture.group()
+end
+```
+
+`draw_crashes` writes both numbers into the words and moves them to the
+top right. It goes after `draw_score`:
+
+```nomi
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+```
+
+`draw_score` is the one from
 [chapter 16](/book/a-small-game/#the-score), moved to the left to make
-room.
+room. Its `picture.move` takes -120 where it took 0:
+
+```nomi
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+```
 
 ### How many there were
 
-`total_rocks` is a new field of `Game`, and `main` sets it:
+`total_rocks` is a new field of `Game`:
+
+```nomi
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+```
+
+`main` sets it:
 
 ```nomi
     start = Game{
@@ -401,11 +367,23 @@ end
 
 `Iter.is_empty` answers `True` for a list with no items and `False` for
 any other list. While rocks are left, `step` hands the game to `played`,
-which is what `step` was in chapter 20. When the last rock is gone, `step`
-hands the game back as it is, so the ship and the star stay where they
-were, and the keys do nothing.
+which is what `step` was in chapter 20 with a new name. It goes after
+`step`:
 
-`scene` is second, with `draw_over`:
+```nomi
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+When the last rock is gone, `step` hands the game back as it is, so the
+ship and the star stay where they were, and the keys do nothing.
+
+`scene` is second. Its last line calls `draw_over`, which goes after
+`draw_crashes`:
 
 ```nomi
 fn draw_over(rocks: List<Rock>) -> Picture
@@ -444,8 +422,11 @@ there are no items left to collect.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
-after each. Leave the keys alone, so the rocks can reach the ship.
+Below is the whole game for the first time, with every piece above in
+place. Hold the pointer over `count` in `crashes`, and the box shows what
+it takes and what it hands back. Then make these changes, and press
+**Play** after each. Leave the keys alone, so the rocks can reach the
+ship.
 
 1. In `main`, take out every rock but `Rock{x: -75, y: 90}`. The crashes
    read "0 of 1". About a second in, that rock hits the ship, the crashes
