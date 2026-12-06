@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 565
+records 567
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -219,12 +219,12 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-first-picture.md:L108
+C book/a-first-picture.md:L109
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L151
+C book/a-first-picture.md:L152
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -234,12 +234,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L56
+C book/a-first-picture.md:L57
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L78
+C book/a-first-picture.md:L79
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -249,24 +249,24 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L291
+C book/a-function-with-no-name.md:L292
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L482
+C book/a-function-with-no-name.md:L483
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L573
+C book/a-function-with-no-name.md:L574
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L617
+C book/a-function-with-no-name.md:L618
 E 1
 N 1
 H 17efc8c7ca927633e427494a1ce64412d2ae1bf7f60525f4675b202e25f4d5cf
@@ -295,44 +295,44 @@ T         = [Star{x: 5.0, y: 5.0}, Star{x: -65.0, y: 0.0}]
 T ok no stars stay no stars
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L702
+C book/a-function-with-no-name.md:L703
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L1096
+C book/a-list-of-stars.md:L1098
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L23
+C book/a-list-of-stars.md:L239
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L237
+C book/a-list-of-stars.md:L25
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L409
+C book/a-list-of-stars.md:L411
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L480
+C book/a-list-of-stars.md:L482
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-stars.md:L512
+C book/a-list-of-stars.md:L514
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-stars.md:L710
+C book/a-list-of-stars.md:L712
 E 1
 N 1
 H 17dfd1542b1854495547fa1257f80819cd40efe19fdd4cfbfd957514623b2e87
@@ -359,7 +359,7 @@ T         = [Star{x: 5.0, y: 7.0}]
 T ok no stars stay no stars
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-stars.md:L794
+C book/a-list-of-stars.md:L796
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -399,12 +399,12 @@ T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T
-C book/a-small-game.md:L178
+C book/a-small-game.md:L179
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L284
+C book/a-small-game.md:L285
 E 0
 N 0
 H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
@@ -412,12 +412,12 @@ T dbg line 12: step(ship, nothing).x = 0.0
 T dbg line 13: step(ship, right).x = 4.0
 T dbg line 14: step(ship, both).x = 0.0
 T
-C book/a-small-game.md:L377
+C book/a-small-game.md:L378
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L577
+C book/a-small-game.md:L580
 E 1
 N 1
 H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
@@ -437,7 +437,7 @@ T       -4
 T         = -4.0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L759
+C book/a-small-game.md:L762
 E 1
 N 1
 H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
@@ -451,7 +451,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L931
+C book/a-small-game.md:L934
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -480,12 +480,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L320
+C book/a-thing-with-parts.md:L327
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L446
+C book/a-thing-with-parts.md:L453
 E 1
 N 1
 H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
@@ -500,7 +500,7 @@ T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L512
+C book/a-thing-with-parts.md:L519
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -556,7 +556,7 @@ T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
 T dbg line 7: Iter.is_empty(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L625
+C book/boiling-it-down.md:L626
 E 0
 N 0
 H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
@@ -566,7 +566,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
 T dbg line 9: Iter.is_empty(high) = True
 T
-C book/boiling-it-down.md:L664
+C book/boiling-it-down.md:L665
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -585,7 +585,7 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L716
+C book/boiling-it-down.md:L717
 E 1
 N 1
 H a108c2b3a5a9740d37f8adc05767a03fc30258164428a36f8c61971da96574fc
@@ -608,12 +608,12 @@ T         = 2
 T ok no stars
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L799
+C book/boiling-it-down.md:L800
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L197
+C book/change-the-game.md:L198
 E 0
 N 1
 H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
@@ -622,17 +622,26 @@ T ok a ship below the floor is put back on it
 T ok a ship in the middle stays where it is
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L259
+C book/change-the-game.md:L261
+E 0
+N 0
+H 8aad01167833833c356e45d86f5cee172a5cb342aff8a93812653d87576f4498
+T dbg line 2: between(0, -155, 155) = 0.0
+T dbg line 3: between(155, -155, 155) = 155.0
+T dbg line 4: between(160, -155, 155) = 155.0
+T dbg line 5: between(-400, -155, 155) = -155.0
+T
+C book/change-the-game.md:L292
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L33
+C book/change-the-game.md:L34
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/checking-your-work.md:L116
+C book/checking-your-work.md:L118
 E 0
 N 0
 H 444879bc922bd787e4eea5f4a0dae16508fafe71edd848315d69860a11794e7b
@@ -640,7 +649,7 @@ T dbg line 2: is_day(60) = True
 T dbg line 3: is_day(180) = False
 T dbg line 4: hour(239) == 23 = True
 T
-C book/checking-your-work.md:L152
+C book/checking-your-work.md:L154
 E 1
 N 1
 H e3fd4b13c6b05cf5e9b341e3446363fa9fc20457c2cc4cebb683ba84bef19071
@@ -654,7 +663,7 @@ T       230
 T         = 230
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L16
+C book/checking-your-work.md:L17
 E 0
 N 1
 H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
@@ -663,7 +672,7 @@ T ok midnight is not day
 T ok the day starts at six
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L213
+C book/checking-your-work.md:L215
 E 1
 N 1
 H 4552f789707d7eb72f73ade2e059815896e88cb394a3b99382cc7d126fc1cf1c
@@ -677,7 +686,7 @@ T         = 60
 T ok the evening is night
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L77
+C book/checking-your-work.md:L79
 E 0
 N 1
 H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
@@ -686,27 +695,27 @@ T ok midnight is not day
 T ok the day starts at six
 T test result: ok. 3 passed, 0 failed
 T
-C book/color-and-place.md:L16
+C book/color-and-place.md:L17
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L209
+C book/color-and-place.md:L210
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L254
+C book/color-and-place.md:L255
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L299
+C book/color-and-place.md:L300
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L66
+C book/color-and-place.md:L67
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -747,12 +756,12 @@ T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 2
 T dbg line 21: hour(tick) = 3
 T
-C book/decisions.md:L151
+C book/decisions.md:L152
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L238
+C book/decisions.md:L239
 E 0
 N 0
 H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
@@ -762,62 +771,62 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L285
+C book/decisions.md:L286
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L372
+C book/decisions.md:L373
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L116
+C book/functions-that-use-functions.md:L117
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L18
+C book/functions-that-use-functions.md:L19
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L213
+C book/functions-that-use-functions.md:L214
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L360
+C book/functions-that-use-functions.md:L362
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L572
+C book/functions-that-use-functions.md:L546
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L731
+C book/functions-that-use-functions.md:L706
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L18
+C book/keeping-some.md:L20
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L291
+C book/keeping-some.md:L295
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L496
+C book/keeping-some.md:L500
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L561
+C book/keeping-some.md:L565
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -825,7 +834,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L597
+C book/keeping-some.md:L601
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -844,7 +853,7 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L658
+C book/keeping-some.md:L662
 E 1
 N 1
 H af2cb3282086332c3f229ddacad11707f800d4ea1864455dad4c0254e68451fe
@@ -884,7 +893,7 @@ T       stars_left(stars, ship)
 T         = [Star{x: 0.0, y: 0.0}, Star{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L780
+C book/keeping-some.md:L784
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -914,32 +923,41 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L120
+C book/more-than-one-file.md:L127
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L17
+C book/more-than-one-file.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L233
+C book/more-than-one-file.md:L245
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L335
+C book/more-than-one-file.md:L352
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L476
+C book/more-than-one-file.md:L464
+E 0
+N 0
+H f8d25f01564142abdd7d514b54505449d6c439210aded7e589f969738a04799b
+T dbg line 10: Box.area(small) = 12.0
+T dbg line 11: Box.area(wide) = 24.0
+T dbg line 12: wide.width = 6.0
+T dbg line 13: small.width = 3.0
+T
+C book/more-than-one-file.md:L544
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L696
+C book/more-than-one-file.md:L774
 E 1
 N 1
 H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
@@ -961,47 +979,47 @@ T       Ship.grown(ship).size
 T         = 1.1
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/names.md:L17
+C book/names.md:L172
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L170
+C book/names.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L235
+C book/names.md:L237
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L271
+C book/names.md:L273
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L302
+C book/names.md:L306
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L377
+C book/names.md:L381
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L68
+C book/names.md:L70
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L162
+C book/remembering.md:L167
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L22
+C book/remembering.md:L23
 E 0
 N 0
 H 6c62aac98ee0b2bc9b297f2ad1c52e10340fcc3d8143979e2bf7fdbf20c60c26
@@ -1036,7 +1054,7 @@ T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94.0, y: 0.0, speed: 
 T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92.0, y: 0.0, speed: 2.0}
 T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90.0, y: 0.0, speed: 2.0}
 T
-C book/remembering.md:L248
+C book/remembering.md:L253
 E 0
 N 0
 H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
@@ -1044,7 +1062,7 @@ T dbg line 8: second.x = 3.0
 T dbg line 9: third.x = 6.0
 T dbg line 10: first.x = 0.0
 T
-C book/remembering.md:L311
+C book/remembering.md:L316
 E 0
 N 0
 H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
@@ -1079,12 +1097,12 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/remembering.md:L432
+C book/remembering.md:L437
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L604
+C book/remembering.md:L609
 E 1
 N 1
 H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
@@ -1098,53 +1116,146 @@ T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L732
+C book/remembering.md:L737
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L119
+C book/round-and-round.md:L128
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L14
+C book/round-and-round.md:L15
 E 0
 N 0
-H dc79fe938582f25a2cb8f7cd99568d298d7fa90c45ccf0eb335c748558900dd8
-T dbg line 21: Int.remainder(tick, 400) = 0
-T dbg line 21: Int.remainder(tick, 400) = 1
-T dbg line 21: Int.remainder(tick, 400) = 2
-T dbg line 21: Int.remainder(tick, 400) = 3
-T dbg line 21: Int.remainder(tick, 400) = 4
-T dbg line 21: Int.remainder(tick, 400) = 5
-T dbg line 21: Int.remainder(tick, 400) = 6
-T dbg line 21: Int.remainder(tick, 400) = 7
-T dbg line 21: Int.remainder(tick, 400) = 8
-T dbg line 21: Int.remainder(tick, 400) = 9
-T dbg line 21: Int.remainder(tick, 400) = 10
-T dbg line 21: Int.remainder(tick, 400) = 11
-T dbg line 21: Int.remainder(tick, 400) = 12
-T dbg line 21: Int.remainder(tick, 400) = 13
-T dbg line 21: Int.remainder(tick, 400) = 14
-T dbg line 21: Int.remainder(tick, 400) = 15
-T dbg line 21: Int.remainder(tick, 400) = 16
-T dbg line 21: Int.remainder(tick, 400) = 17
-T dbg line 21: Int.remainder(tick, 400) = 18
-T dbg line 21: Int.remainder(tick, 400) = 19
-T dbg line 21: Int.remainder(tick, 400) = 20
-T dbg line 21: Int.remainder(tick, 400) = 21
-T dbg line 21: Int.remainder(tick, 400) = 22
-T dbg line 21: Int.remainder(tick, 400) = 23
-T dbg line 21: Int.remainder(tick, 400) = 24
-T dbg line 21: Int.remainder(tick, 400) = 25
-T dbg line 21: Int.remainder(tick, 400) = 26
-T dbg line 21: Int.remainder(tick, 400) = 27
-T dbg line 21: Int.remainder(tick, 400) = 28
-T dbg line 21: Int.remainder(tick, 400) = 29
-T dbg line 21: Int.remainder(tick, 400) = 30
+H 9677a8cb5333cd3271308ea86e2ba12c83850b4560728d235c3e7650adf05e4c
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 0
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 1
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 2
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 3
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 4
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 5
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 6
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 7
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 8
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 9
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 10
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 11
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 12
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 13
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 14
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 15
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 16
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 17
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 18
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 19
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 20
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 21
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 22
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 23
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 24
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 25
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 26
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 27
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 28
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 29
+T dbg line 24:
+T   tick
+T   |> Int.remainder(400)
+T   = 30
 T
-C book/round-and-round.md:L204
+C book/round-and-round.md:L216
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1154,12 +1265,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L239
+C book/round-and-round.md:L252
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L370
+C book/round-and-round.md:L389
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1174,7 +1285,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L217
+C book/time-is-a-number.md:L219
 E 0
 N 0
 H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
@@ -1182,17 +1293,17 @@ T dbg line 2: sun_x(0) = -200.0
 T dbg line 3: sun_x(60) = -140.0
 T dbg line 4: sun_x(400) = 200.0
 T
-C book/time-is-a-number.md:L256
+C book/time-is-a-number.md:L259
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L330
+C book/time-is-a-number.md:L333
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L457
+C book/time-is-a-number.md:L460
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1207,22 +1318,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L181
+C book/words.md:L178
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L228
+C book/words.md:L225
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L258
+C book/words.md:L256
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L348
+C book/words.md:L359
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1232,7 +1343,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L125
+C book/your-own-shapes.md:L127
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1242,17 +1353,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L186
+C book/your-own-shapes.md:L188
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L220
+C book/your-own-shapes.md:L224
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L334
+C book/your-own-shapes.md:L342
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

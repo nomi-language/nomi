@@ -157,7 +157,10 @@ test("a block of several files takes the same room before its editor opens as af
     return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
   }
   const body = [];
-  for (const [name, nodes] of blocks) body.push(...nodes, paragraph(name));
+  // A heading ends each block's text, as on a page: what follows a predict
+  // block up to the next heading is held until Show me.
+  const heading = (s) => ({ type: "element", tagName: "h2", properties: {}, children: [{ type: "text", value: s }] });
+  for (const [name, nodes] of blocks) body.push(...nodes, paragraph(name), heading(name));
   const page = `<!doctype html>
 <html data-theme="light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/tour.css">
@@ -171,14 +174,16 @@ test("a block of several files takes the same room before its editor opens as af
     // Each block's height, and where the text after it starts: the
     // paragraph's top less the block's.
     const measure = `(() => [...document.querySelectorAll("p.after")].map((p) => {
-      let block = p.previousElementSibling;
+      let block = (p.closest(".nomi-predict-answer") ?? p).previousElementSibling;
       while (block && !block.matches(".nomi-interactive, pre, .nomi-lesson-bar")) block = block.previousElementSibling;
       const widget = block.matches(".nomi-lesson-bar") ? block.previousElementSibling : block;
       const box = widget.getBoundingClientRect();
       // Where the picture's Grid button is, from the block's top left.
       const grid = widget.querySelector(".nomi-grid-button")?.getBoundingClientRect();
       const at = grid && grid.width > 0 ? [Math.round(grid.left - box.left), Math.round(grid.top - box.top)] : null;
-      return { name: p.textContent, height: Math.round(box.height), below: Math.round(p.getBoundingClientRect().top - box.top), grid: at };
+      // A predict block's paragraph is held, so its heading marks the place.
+      const mark = p.closest(".nomi-predict-answer")?.nextElementSibling ?? p;
+      return { name: p.textContent, height: Math.round(box.height), below: Math.round(mark.getBoundingClientRect().top - box.top), grid: at };
     }))()`;
     // At a desktop's width and at a phone's, where a file tree is a menu.
     for (const width of [1200, 390]) {

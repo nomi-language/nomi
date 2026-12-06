@@ -3,10 +3,11 @@ title: "18. A list of stars"
 description: "Learn Programming with Nomi, chapter 18: keep every star of the game in one list, and do something to each of them with Iter.map."
 ---
 
-Chapter 17 ended with changes to try, and one of them was a second star.
-It takes a second field in `Game`, a second line in `scene` and a second
-question in `step`. A third star takes all three again. Twenty stars
-would take twenty fields, and nobody would write that program.
+[Chapter 17](/book/change-the-game/#changes-to-try) ended with changes to
+try, and one of them was a second star. It takes a second field in `Game`,
+a second line in `scene` and a second question in `step`. A third star
+takes all three again. Twenty stars would take twenty fields, and nobody
+would write that program.
 
 In this chapter the game keeps all its stars in one field, a list, and
 you meet the function that does something with every item of a list. It
@@ -17,8 +18,9 @@ many things at once.
 
 Press **Play** on the program below, click the picture, and fly the ship
 with the arrow keys. The stars are scenery for now: the ship flies among
-them and cannot catch them. Catching comes back in chapter 20, and the
-score in chapter 21.
+them and cannot catch them. Catching comes back in
+[chapter 20](/book/keeping-some/), and the score in
+[chapter 21](/book/boiling-it-down/).
 
 ```nomi-run
 // FILE: main.nomi
@@ -188,10 +190,10 @@ Restore
 
 ### A list in the state
 
-`Game` has two fields now. The type of `stars` is `List<Star>`, a list
-of stars. You have written lists since chapter 3, with square brackets
-and commas. Those were lists of pictures. A list can hold values of any
-type, as long as every item has the same type.
+`Game` has two fields now. The type of `stars` is `List<Star>`, a list of
+stars. You have written lists since [chapter 3](/book/many-shapes/), with
+square brackets and commas. Those were lists of pictures. A list can hold
+values of any type, as long as every item has the same type.
 
 `main` writes the five stars into the list, one on each line.
 
@@ -203,13 +205,13 @@ steps.
 - `Iter.map(Star.draw)` calls `Star.draw` once for each star and hands on
   the five pictures, in the same order. `Star.draw` has no parentheses
   after it, because you are not calling it. You are handing it to
-  `Iter.map`, which calls it, as you handed `scene` to `canvas.animate`
-  in chapter 8.
+  `Iter.map`, which calls it, as you handed `scene` to `canvas.animate` in
+  [chapter 8](/book/time-is-a-number/#handing-over-a-function).
 - `Iter.to_list()` collects those pictures into a list. `Iter.map` hands
   its results on one at a time, and `picture.group` takes a list. Chapter
   22 says more about this step.
 - `picture.group()` makes one picture of the list, as it has since
-  chapter 3.
+  [chapter 3](/book/many-shapes/).
 
 `Iter` is short for "iterate", which means to go through things one
 after another. Its functions work through a list an item at a time, and

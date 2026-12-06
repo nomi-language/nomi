@@ -281,6 +281,34 @@ function recordedOutput(parent, index) {
   return null;
 }
 
+// What a page says after a ```nomi-run predict block, up to the next
+// heading, tells the reader the answer, so holdAnswer puts those nodes in
+// one div the page hides until Show me (tour.css, .nomi-predict-answer;
+// holdForPrediction in tour-client.mjs shows it). The block's expect
+// comment stays where it is. A block with nothing after it gets no div.
+function holdAnswer(parent, index) {
+  let start = index + 1;
+  while (start < parent.children.length) {
+    const node = parent.children[start];
+    const blank = node.type === "text" && !node.value.trim();
+    const expect =
+      (node.type === "comment" && EXPECT_COMMENT.test(node.value)) || (node.type === "raw" && EXPECT_RAW.test(node.value.trim()));
+    if (!blank && !expect) break;
+    start++;
+    if (expect) break;
+  }
+  let end = start;
+  while (end < parent.children.length) {
+    const node = parent.children[end];
+    // Starlight wraps a heading in a div when its plugin runs first.
+    if (node.type === "element" && (/^h[1-6]$/.test(node.tagName) || hasClass(node, "sl-heading-wrapper"))) break;
+    end++;
+  }
+  const held = parent.children.slice(start, end);
+  if (!held.some((node) => node.type === "element")) return;
+  parent.children.splice(start, end - start, element("div", { className: ["nomi-predict-answer", "is-held"] }, held));
+}
+
 // A block that draws records its first frame after its output, under a
 // line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
 // TestTourDoctests holds this to): the section is the last such line and
@@ -614,6 +642,7 @@ export default function rehypeShiki() {
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
                 views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
+                if (words.includes("predict")) holdAnswer(node, i);
                 continue;
               }
               // A block runs nothing when the page loads: its output panel
@@ -631,6 +660,7 @@ export default function rehypeShiki() {
                 if (later !== null) props.dataNomiAnimates = "1";
                 recorded.push({ pre: child, text: output, frame });
               }
+              if (words.includes("predict")) holdAnswer(node, i);
             }
           }
         }

@@ -135,16 +135,16 @@ main.nomi:7:20: argument 1: expected Float, got String
 It means that on line 7, `circle` was given a String where it needs a
 Float.
 
-- `Float` is Nomi's word for a number written with a decimal point, like
-  `2.5` or `60.0`. Floats measure: sizes, places, angles.
+- `Float` is one of Nomi's words for a number. The next section says
+  which numbers.
 - `String` is its word for text.
 
 ### Types
 
 The kind of a value is called its **type**. Float is a type of number and
 String is the type of text, so `60` and `"60"` are different to Nomi,
-though they look alike. The circle function was written to take a Float,
-and the computer checks that before it runs anything.
+though they look alike. The computer checks that each function gets the
+type it needs before it runs anything.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
@@ -155,10 +155,6 @@ such as `.Red`, and the pictures themselves.
 
 ## Two types of number
 
-The message said Float, and a Float is written with a decimal point. The
-`60` in `picture.circle(60)` has none. This section is about why that
-works.
-
 Nomi has two types of number that this book uses:
 
 - A `Float` is written with a decimal point: `2.5`, `60.0`. Floats
@@ -166,8 +162,9 @@ Nomi has two types of number that this book uses:
 - An `Int` is a whole number, written with no decimal point: `3`, `60`.
   Ints count: how many, which one.
 
-`60.0` and `60` are different types, as `60` and `"60"` are. A picture's
-sizes are Floats, so the full way to write the circle is
+`60.0` and `60` are different types, as `60` and `"60"` are. The message
+said `circle` needs a Float, yet the `60` in `picture.circle(60)` has no
+decimal point. The full way to write the circle is
 `picture.circle(60.0)`.
 
 Writing `.0` after every size would be tiresome, so Nomi gives you a
@@ -251,9 +248,10 @@ the program.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A closed sign
+### A second line
 
-The shop is shut. Change the sign from `Open` to `Closed`.
+This sign says `Rocket rides`. Add a second line of words under the
+first: the text `Half price`, filled with `.Red` and moved to 0, 20.
 
 ```nomi-run lesson frame
 import
@@ -271,8 +269,8 @@ fn main()
         |> picture.fill(.Yellow)
         |> picture.move(0, 40),
 
-        picture.text("Open")
-        |> picture.move(0, 40),
+        picture.text("Rocket rides")
+        |> picture.move(0, 60),
     ]
     |> picture.group()
     |> canvas.show()
@@ -290,13 +288,17 @@ Move{x: 0.0, y: 40.0}
 Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "Open", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 60.0}
+Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-Change only the letters between the two quotes. The goal starts with a capital C.
+The second line is one more picture at the end of the list, after the last comma.
+```
+
+```nomi-hint
+It takes three lines: picture.text("Half price"), then a pipe and picture.fill(.Red), then a pipe and picture.move(0, 20) with a comma after it.
 ```
 
 ```nomi-solution
@@ -315,8 +317,12 @@ fn main()
         |> picture.fill(.Yellow)
         |> picture.move(0, 40),
 
-        picture.text("Closed")
-        |> picture.move(0, 40),
+        picture.text("Rocket rides")
+        |> picture.move(0, 60),
+
+        picture.text("Half price")
+        |> picture.fill(.Red)
+        |> picture.move(0, 20),
     ]
     |> picture.group()
     |> canvas.show()
@@ -334,8 +340,12 @@ Move{x: 0.0, y: 40.0}
 Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 60.0}
+Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
@@ -343,7 +353,8 @@ Restore
 
 The rocket on this sign is too small to see from the road. Make it three
 times as big, which is a scale of 300%. The rocket grows where it is, as
-the circle did in chapter 2, so it stays in its place on the sign.
+the circle did in [chapter 2](/book/color-and-place/#predict-it), so it
+stays in its place on the sign.
 
 ```nomi-run lesson frame
 import

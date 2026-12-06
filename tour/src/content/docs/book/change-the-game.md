@@ -3,9 +3,10 @@ title: "17. Change the game"
 description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
 ---
 
-The game of chapter 16 works, and it is small: one ship, one star, a
-score. In this chapter you change it: first one change worked through
-from start to finish, then changes of your own.
+The game of [chapter 16](/book/a-small-game/#a-star-to-catch) works, and
+it is small: one ship, one star, a score. In this chapter you change it:
+first one change worked through from start to finish, then changes of your
+own.
 
 ## Plan a change
 
@@ -26,9 +27,9 @@ should stop at the edge of the canvas and not fly out of it.
 
 ## The game to start from
 
-This is the game from chapter 16. Press **Play**, click the picture and
-fly the ship off the right edge. It keeps going, and you have to fly it
-back.
+This is the game from [chapter 16](/book/a-small-game/#a-star-to-catch).
+Press **Play**, click the picture and fly the ship off the right edge. It
+keeps going, and you have to fly it back.
 
 ```nomi-run
 // FILE: main.nomi
@@ -249,6 +250,38 @@ test result: ok. 3 passed, 0 failed
 
 The third test compares two whole ships with `==`. Two structs are equal
 when every field is equal.
+
+### Predict it
+
+Before the rule goes into the game, try `between` by hand. This program
+draws nothing. It asks where four numbers end up between the left wall,
+-155, and the right wall, 155. Decide the four numbers, then press
+**Show me**.
+
+```nomi-run predict
+fn main()
+    dbg between(0, -155, 155)
+    dbg between(155, -155, 155)
+    dbg between(160, -155, 155)
+    dbg between(-400, -155, 155)
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+```
+<!-- expect
+dbg line 2: between(0, -155, 155) = 0.0
+dbg line 3: between(155, -155, 155) = 155.0
+dbg line 4: between(160, -155, 155) = 155.0
+dbg line 5: between(-400, -155, 155) = -155.0
+-->
+
+The answers are 0.0, 155.0, 155.0 and -155.0. A number between the walls
+comes back as it was, and so does a number on a wall. A number past a
+wall comes back as that wall, however far past it was.
 
 ### Into the game
 
@@ -485,6 +518,11 @@ have.
   ([chapter 15](/book/remembering/)).
 - A program can read its **input**, and then it does something different
   each time it runs ([chapter 16](/book/a-small-game/)).
+
+The Language Tour covers these ideas in full, for readers who have
+programmed before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
+[Testing](/testing/) and [Modules & Imports](/modules-and-imports/). It
+moves faster than this book, and you do not need it to go on.
 
 Next: [A list of stars](/book/a-list-of-stars/), the first chapter of
 Part 3, where the game gets a sky full of stars.

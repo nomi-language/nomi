@@ -83,6 +83,20 @@ test("the build carries each block's expect block into the page", async () => {
   assert.equal(predict.pre.properties.dataNomiPredict, "1");
   assert.equal(recordedSpan(predict.pre), "x < y", "a predict block carries the record Show me reveals");
 
+  const para = (value) => ({ type: "element", tagName: "p", properties: {}, children: [{ type: "text", value }] });
+  const heading = { type: "element", tagName: "h2", properties: {}, children: [{ type: "text", value: "Next" }] };
+  const answered = runBlock("predict", [{ type: "comment", value: " expect\nx < y\n" }, para("The answer is x < y."), para("Why."), heading, para("After.")]);
+  await transform(answered.tree);
+  const kids = answered.tree.children.filter((c) => c.type !== "text");
+  assert.deepEqual(
+    kids.map((c) => c.tagName ?? c.type),
+    ["pre", "comment", "div", "h2", "p"],
+    "what follows a predict block, up to the next heading, is held in one div",
+  );
+  assert.deepEqual(kids[2].properties.className, ["nomi-predict-answer", "is-held"]);
+  assert.equal(kids[2].children.filter((c) => c.tagName === "p").length, 2);
+  assert.equal(recordedSpan(answered.pre), "x < y", "the held answer leaves the record where it was");
+
   const blank = runBlock("lesson", [{ type: "comment", value: " expect\nfirst frame:\n" }]);
   await transform(blank.tree);
   assert.equal(blank.pre.properties.dataNomiDraws, "1", "a lesson that draws records only its frame");
@@ -436,6 +450,7 @@ const PREDICT_PAGE = PAGE.replace(
     io.print("four")
 }
 </code><span hidden data-nomi-recorded>four</span></pre>
+<div class="nomi-predict-answer is-held"><p>It prints four.</p></div>
 <pre class="nomi-tour" data-nomi-predict="1" data-nomi-draws="1"><code class="language-nomi-run">fn main() {}
 </code><span hidden data-nomi-recorded></span><span hidden data-nomi-frame>Save
 Restore</span></pre>
@@ -463,7 +478,7 @@ test("a predict block asks first, and Show me reveals its record and picture", a
     const before = await page.evaluate(`(async () => {${IN_PAGE}
       await waitFor("the two blocks", () => widgets().length === 2 && sems().length === 2);
       await new Promise((r) => setTimeout(r, 300));
-      return { blocks: ${state}, stills: window.posted.filter((m) => m.op === "still").length, runs: runs().length };
+      return { blocks: ${state}, stills: window.posted.filter((m) => m.op === "still").length, runs: runs().length, answerHeld: document.querySelector(".nomi-predict-answer").classList.contains("is-held") };
     })()`);
     const asked = { predicting: true, prompt: "What will this do? Decide, then look.", button: "Show me", readOnly: true };
     assert.deepEqual(before, {
@@ -473,13 +488,14 @@ test("a predict block asks first, and Show me reveals its record and picture", a
       ],
       stills: 0,
       runs: 0,
+      answerHeld: true,
     }, "the panels hold their records behind the question, the picture is not drawn, and nothing runs");
 
     const after = await page.evaluate(`(async () => {${IN_PAGE}
       for (const w of widgets()) w.querySelector(".nomi-predict button").click();
       const focused = document.activeElement === widgets()[1].querySelector(".nomi-out-panel");
       await waitFor("the picture", () => window.posted.some((m) => m.op === "still"));
-      return { blocks: ${state}, focused, stills: window.posted.filter((m) => m.op === "still").map((m) => m.frame) };
+      return { blocks: ${state}, focused, stills: window.posted.filter((m) => m.op === "still").map((m) => m.frame), answerHeld: document.querySelector(".nomi-predict-answer").classList.contains("is-held") };
     })()`);
     const shown = { predicting: false, prompt: null, button: null, readOnly: false };
     assert.deepEqual(after, {
@@ -489,6 +505,7 @@ test("a predict block asks first, and Show me reveals its record and picture", a
       ],
       focused: true,
       stills: ["Save\nRestore"],
+      answerHeld: false,
     }, "Show me reveals the record, draws the picture, gives the editor back and moves focus to the panel");
 
     const edited = await page.evaluate(`(async () => {${IN_PAGE}

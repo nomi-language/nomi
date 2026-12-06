@@ -10,8 +10,9 @@ Such a check is called a **test**.
 
 ## A first test
 
-The program below has the clock and `is_day` from chapter 11, and under
-them three tests. It draws nothing. Read the report under it.
+The program below has the clock and `is_day` from
+[chapter 11](/book/and-or-not/), and under them three tests. It draws
+nothing. Read the report under it.
 
 ```nomi-run
 fn is_day(tick: Int) -> Bool
@@ -50,9 +51,10 @@ passed, and a last line that counts them.
 A test starts with the word `test` and a name in quotes, and closes with
 `end`. The name is for you: it says what the test checks.
 
-Inside is one line or more that starts with `assert`. After `assert`
-comes a question, as in chapter 10, and the test passes only if every
-answer is `True`.
+Inside is one line or more that starts with `assert`. After `assert` comes
+a question, as in
+[chapter 10](/book/decisions/#a-question-with-two-answers), and the test
+passes only if every answer is `True`.
 
 - `assert is_day(120)` says that tick 120, which is noon, must be day.
 - `assert not is_day(0)` says that tick 0, midnight, must not be.

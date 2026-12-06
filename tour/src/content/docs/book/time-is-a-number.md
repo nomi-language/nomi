@@ -5,7 +5,7 @@ description: "Learn Programming with Nomi, chapter 8: make a picture move by dra
 
 Part 1 drew pictures that stand still. In this part they move. In this
 chapter the sun crosses the sky of a scene like the one at the end of
-chapter 7.
+[chapter 7](/book/functions-that-use-functions/).
 
 ## A sun that moves
 
@@ -208,11 +208,13 @@ Whatever depends on it changes as time passes.
 ## Predict it
 
 When a picture moves, it helps to ask where it will be at one moment.
-`dbg`, from chapter 5, answers that: it prints a value, with the line it
-is on.
+`dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that:
+it prints a value, with the line it is on.
 
-This program draws nothing. It asks where the sun is at three ticks.
-Decide the three numbers, then press **Show me**.
+This program draws nothing, and no clock runs in it. `main` calls `sun_x`
+three times, as `canvas.animate` would at ticks 0, 60 and 400, and prints
+where the sun is each time. Decide the three numbers, then press
+**Show me**.
 
 ```nomi-run predict
 fn main()
@@ -240,10 +242,11 @@ result type is `Float`. A function can hand back any type of value.
 
 ## Look at a value as it changes
 
-In chapter 5 you used `dbg` to look at a value while a program ran. You
-can use it in an animation too. It prints the value again at every tick,
-and the page shows the one for the tick on the screen. The program below
-is the sun from the start of this chapter. Follow these steps.
+In [chapter 5](/book/names/#looking-at-a-value) you used `dbg` to look at
+a value while a program ran. You can use it in an animation too. It prints
+the value again at every tick, and the page shows the one for the tick on
+the screen. The program below is the sun from the start of this chapter.
+Follow these steps.
 
 1. In `sun`, add a line above `picture.circle(30)`: `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
@@ -449,10 +452,10 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-### A sun that climbs
+### A sun that sets
 
-This sun crosses the sky at one height. Make it climb as it goes, one step
-up for every four ticks, starting from a height of 0.
+This sun crosses the sky at one height, 100. Make it sink as it goes, one
+step down for every two ticks, starting from a height of 100.
 
 ```nomi-run lesson
 import
@@ -479,7 +482,7 @@ fn sun(tick: Int) -> picture.Picture
 
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 0)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -493,7 +496,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200.0, y: 0.0}
+Move{x: -200.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -504,7 +507,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170.0, y: 0.0}
+Move{x: -170.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -514,11 +517,11 @@ Restore
 -->
 
 ```nomi-hint
-Change only the second number of the move. It is 0 now, so the sun never rises. It has to grow as the tick grows.
+Change only the second number of the move. It is 100 at every tick now. It has to get smaller as the tick grows.
 ```
 
 ```nomi-hint
-One step up for every four ticks is time / 4.
+One step down for every two ticks is time / 2. Take it away from 100: 100 - time / 2.
 ```
 
 ```nomi-solution
@@ -546,7 +549,7 @@ fn sun(tick: Int) -> picture.Picture
 
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(time - 200, time / 4)
+    |> picture.move(time - 200, 100 - time / 2)
 end
 
 fn ground() -> picture.Picture
@@ -560,7 +563,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -200.0, y: 0.0}
+Move{x: -200.0, y: 100.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -571,7 +574,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -170.0, y: 7.5}
+Move{x: -170.0, y: 85.0}
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save

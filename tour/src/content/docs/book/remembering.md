@@ -16,7 +16,8 @@ like that.
 Press **Play** on the program below. The ship drifts to the right and
 leaves the canvas.
 
-The ship is in `space.nomi`, the second tab, as in chapter 14. Its struct
+The ship is in `space.nomi`, the second tab, as in
+[chapter 14](/book/more-than-one-file/#a-file-for-the-ship). Its struct
 has a new field, `speed`, in place of `size`.
 
 ```nomi-run
@@ -99,8 +100,9 @@ Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128
 Restore
 -->
 
-The clock still ticks 60 times a second, as it has since chapter 8. What
-is different is what the program gets at each tick.
+The clock still ticks 60 times a second, as it has since
+[chapter 8](/book/time-is-a-number/#a-number-that-counts). What is
+different is what the program gets at each tick.
 
 - With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
   has to work the whole picture out from that one number.
@@ -123,10 +125,12 @@ Read `main`: it makes a ship called `start` and hands three things to
 - `scene` takes a ship and hands back the picture to show for it.
 
 `step` and `scene` are handed over by name, with no parentheses, as
-`scene` was to `canvas.animate` in chapter 8.
+`scene` was to `canvas.animate` in
+[chapter 8](/book/time-is-a-number/#handing-over-a-function).
 
 `step` has a second input, `_input`, which this program does not use. The
-underscore at the start of its name says so. Chapter 16 uses it.
+underscore at the start of its name says so.
+[Chapter 16](/book/a-small-game/) uses it.
 
 ### What happens each tick
 
@@ -143,9 +147,10 @@ ship it is handed and passes it on, so **Output** under the picture shows
 the ship that `step` made at each tick. Drag the slider to tick 1, then
 tick 2, and read `x`.
 
-The value that is kept from tick to tick is called the **state**. Here
-the state is one `Ship`. No ship is ever changed: each tick makes a new
-one from the old one, as a changed copy did in chapter 13.
+The value that is kept from tick to tick is called the **state**. Here the
+state is one `Ship`. No ship is ever changed: each tick makes a new one
+from the old one, as a changed copy did in
+[chapter 13](/book/a-thing-with-parts/#a-changed-copy).
 
 ## Change it
 
@@ -418,9 +423,9 @@ The next step starts from that ship, so it moves the other way. The ship
 remembers which way it is going.
 
 Nothing in `step` works out where the ship is from the time. It only says
-what happens next. In chapter 16 the keys steer the ship, and then no
-formula of the tick could say where it is, because the program cannot
-know ahead of time what the reader will press.
+what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
+ship, and then no formula of the tick could say where it is, because the
+program cannot know ahead of time what the reader will press.
 
 ## Your turn
 

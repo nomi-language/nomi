@@ -40,9 +40,10 @@ A number like `60` or `120` is called a **value**: a piece of information
 the program works with. This one says how far the circle reaches from its
 center to its edge.
 
-In this chapter you only change numbers. Chapter 2 explains the rest of
-the program. The gray lines are in every program in this book, and you can
-ignore them for now.
+In this chapter you only change numbers.
+[Chapter 2](/book/color-and-place/) explains the rest of the program. The
+gray lines are in every program in this book, and you can ignore them for
+now.
 
 ## Change it
 

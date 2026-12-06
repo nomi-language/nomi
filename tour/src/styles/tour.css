@@ -1498,6 +1498,11 @@ button.nomi-grid-button:hover {
 .nomi-out-panel.is-predicting > :not(.nomi-predict) {
   display: none;
 }
+/* What the page says after a predict block, which gives the answer away:
+   hidden until Show me. */
+.nomi-predict-answer.is-held {
+  display: none;
+}
 .nomi-predict {
   display: flex;
   flex-wrap: wrap;

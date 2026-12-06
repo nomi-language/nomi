@@ -834,7 +834,9 @@ the doctest:
 - **`predict`**: the reader predicts the output. The page shows the code and,
   in place of the output or picture, "What will this do? Decide, then look."
   and a Show me button, which reveals the expect block as the block would
-  have shown it; the editor is read-only until then. It needs an expect
+  have shown it; the editor is read-only until then. What the page says
+  after the block, up to the next heading, is hidden until then too, so
+  the answer and its explanation go there. It needs an expect
   block, combines with a block that draws, and with none of `lesson`,
   `error`, `no-run`, `compile-only` and `manual`.
 - **`frame`**: the editor mutes the lines every program has, the frame:

@@ -4,10 +4,10 @@ description: "Learn Programming with Nomi, chapter 21: boil a list down to one n
 next: false
 ---
 
-In chapter 20 the ship caught the stars, and nothing kept count. In this
-chapter the game shows a score, and "You win" once every star is caught.
-Both come from the list of stars. You meet functions that take a whole
-list and hand back one value.
+In [chapter 20](/book/keeping-some/) the ship caught the stars, and
+nothing kept count. In this chapter the game shows a score, and "You win"
+once every star is caught. Both come from the list of stars. You meet
+functions that take a whole list and hand back one value.
 
 ## A score from the stars
 
@@ -262,11 +262,11 @@ pointer over `count`, and the box shows what it takes and what it hands
 back. It hands back a `NonNegativeInt`: an `Int` that is never less than
 zero. It goes wherever an `Int` goes.
 
-`game.total` is how many stars the game started with. A caught star
-leaves the list, so the stars caught are the total less the stars that
-are left. With six stars at the start and five left, the score is 1.
-`draw_score` is the one from chapter 16, and it writes the number into
-the words.
+`game.total` is how many stars the game started with. A caught star leaves
+the list, so the stars caught are the total less the stars that are left.
+With six stars at the start and five left, the score is 1. `draw_score` is
+the one from [chapter 16](/book/a-small-game/#the-score), and it writes
+the number into the words.
 
 ### How many there were
 
@@ -282,11 +282,11 @@ the stars of the game, and once to count them. `step` never changes
 
 ### Why not add one
 
-In chapter 16 the game kept a `score` field, and catching the star added
-one to it. That works, but every change that removes a star has to change
-the score as well. Miss one, and the score and the stars disagree. Here
-the score is worked out from the list each time the picture is drawn, so
-it always matches the stars.
+In [chapter 16](/book/a-small-game/#the-score) the game kept a `score`
+field, and catching the star added one to it. That works, but every change
+that removes a star has to change the score as well. Miss one, and the
+score and the stars disagree. Here the score is worked out from the list
+each time the picture is drawn, so it always matches the stars.
 
 ### Empty or not
 
@@ -618,9 +618,10 @@ Change `n == 0` to `n > 5`, and press **Run**. No round scored more than
 
 ## Predict it
 
-This program draws nothing. `above` is the function from chapter 20: it
-keeps the numbers that are greater than `limit`. Decide what the five
-lines print, then press **Show me**.
+This program draws nothing. `above` is the function from
+[chapter 20](/book/keeping-some/#away-from-the-game): it keeps the numbers
+that are greater than `limit`. Decide what the five lines print, then
+press **Show me**.
 
 ```nomi-run predict
 fn main()

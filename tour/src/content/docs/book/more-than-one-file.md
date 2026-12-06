@@ -3,11 +3,12 @@ title: "14. More than one file"
 description: "Learn Programming with Nomi, chapter 14: change how a program is written without changing what it does, give a type its own functions, move the ship into a file of its own, and import it."
 ---
 
-The last program of chapter 13 is about 40 lines, and only eight of them
-are about flying. The rest say what a ship is and how to draw it. As a
-program grows, it gets harder to find the part you are working on. In
-this chapter you tidy that program, four times, and it keeps doing what
-it did.
+The last program of
+[chapter 13](/book/a-thing-with-parts/#a-ship-that-flies) is about 50
+lines, and only twelve of them are about flying. The rest say what a ship
+is and how to draw it. As a program grows, it gets harder to find the part
+you are working on. In this chapter you tidy that program, four times, and
+it keeps doing what it did.
 
 ## A better name
 
@@ -31,8 +32,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [sky(), draw_ship(ship)]
     |> picture.group()
@@ -107,8 +113,9 @@ both, then press **Play**. The ship flies as before. That was a
 refactoring.
 
 A refactoring has gone wrong when the program does something else
-afterward. Pressing **Play** is one way to check. The tests of chapter 12
-are a better one: they pass before, and they must still pass after.
+afterward. Pressing **Play** is one way to check. The tests of
+[chapter 12](/book/checking-your-work/) are a better one: they pass
+before, and they must still pass after.
 
 ## A file for the ship
 
@@ -130,8 +137,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = space.Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -211,9 +223,9 @@ without its ending, the same way `std::picture` brings in a module that
 comes with Nomi.
 
 After that, `main.nomi` uses what `space` holds by its name and a dot:
-`space.Ship`, `space.sky()` and `space.draw_ship(ship)`. You have
-written `picture.circle(60)` since chapter 1. `picture` is a module too,
-one that somebody else wrote.
+`space.Ship`, `space.sky()` and `space.draw_ship(ship)`. You have written
+`picture.circle(60)` since [chapter 1](/book/a-first-picture/). `picture`
+is a module too, one that somebody else wrote.
 
 ### Try it
 
@@ -243,8 +255,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -345,8 +362,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -434,6 +456,52 @@ Every call still says where its function comes from: its type, as in
 `picture.group()`. The rest of this book writes programs this way: types
 imported by name, and each call with its type or its module in front.
 
+## Predict it
+
+This program draws nothing. It has a type, `Box`, with two functions of
+its own in `impl Box`. Decide the four numbers, then press **Show me**.
+
+```nomi-run predict
+struct Box
+    width:  Float
+    height: Float
+end
+
+fn main()
+    small = Box{width: 3, height: 4}
+    wide = Box.doubled(small)
+
+    dbg Box.area(small)
+    dbg Box.area(wide)
+    dbg wide.width
+    dbg small.width
+end
+
+impl Box
+    fn area(box: Box) -> Float
+        box.width * box.height
+    end
+
+    fn doubled(box: Box) -> Box
+        {..box, width: box.width * 2}
+    end
+end
+```
+<!-- expect
+dbg line 10: Box.area(small) = 12.0
+dbg line 11: Box.area(wide) = 24.0
+dbg line 12: wide.width = 6.0
+dbg line 13: small.width = 3.0
+-->
+
+The answers are 12.0, 24.0, 6.0 and 3.0. `Box.area(small)` is 3 times 4.
+`Box.doubled(small)` hands back a copy twice as wide, so `wide` is 6 by 4
+and its area is 24. `small` is still 3 wide: a changed copy leaves the
+first value as it was.
+
+Each call names the type and then the function, so you can find the code
+that runs: `Box.area` is the `area` inside `impl Box`.
+
 ## What goes where
 
 There is no one right way to sort a program into files. These habits
@@ -486,8 +554,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -594,8 +667,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     star = Star{x: 120, y: 90}
 

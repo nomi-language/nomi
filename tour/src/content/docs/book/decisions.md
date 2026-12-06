@@ -97,9 +97,10 @@ Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0
 Restore
 -->
 
-The program has the clock from chapter 9, `hour`, which counts the hours
-of a day from 0 to 23. One line uses it to decide the sky's color: the
-last line of `sky_color`.
+The program has the clock from
+[chapter 9](/book/round-and-round/#a-clock), `hour`, which counts the
+hours of a day from 0 to 23. One line uses it to decide the sky's color:
+the last line of `sky_color`.
 
 The line above it prints the hour with `dbg`. Drag the slider and watch
 **Output**: the sky turns black at the tick where the hour goes from 11
@@ -135,7 +136,7 @@ An `if` that stands for a value needs both parts. Whichever way the answer
 goes, `sky_color` then has a color to hand back.
 
 This day is a simple one: light from midnight until noon, and dark after.
-Chapter 11 gives it a morning and an evening.
+[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
 
 ## Change it
 
@@ -264,8 +265,8 @@ The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
 which is less than 12. Tick 150 is hour 15, which is not.
 
 `is_morning` is a function that hands back a `Bool`. A question with a
-name is easier to read than the comparison itself, and chapter 11 uses
-that.
+name is easier to read than the comparison itself, and
+[chapter 11](/book/and-or-not/) uses that.
 
 A function that answers yes or no gets a name that reads as a question.
 In Nomi such a name starts with `is_` or `has_`, as in `is_morning`, so

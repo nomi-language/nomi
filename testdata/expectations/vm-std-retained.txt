@@ -35,6 +35,7 @@ bytes.nomi:Byte.BitwiseAnd<Byte, Byte>.bitwise_and	ran
 bytes.nomi:Byte.BitwiseNot<Byte>.bitwise_not	ran
 bytes.nomi:Byte.BitwiseOr<Byte, Byte>.bitwise_or	ran
 bytes.nomi:Byte.BitwiseXor<Byte, Byte>.bitwise_xor	ran
+bytes.nomi:Byte.TryFrom<Int>.try_from	ran
 bytes.nomi:Byte.equal	ran
 bytes.nomi:Byte.hash	ran
 bytes.nomi:Byte.inspect	ran

@@ -243,8 +243,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -302,12 +307,14 @@ Restore
 Restore
 -->
 
-`scene` runs once for every tick, as in chapter 8. Each time, it makes
-`home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
-comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
-again, as in chapter 9, so the ship crosses the canvas and comes back in
-on the left. That number is an `Int` and `x` is a `Float`, so
-`|> Int.to_float()` turns it into a Float, as in chapter 8.
+`scene` runs once for every tick, as in
+[chapter 8](/book/time-is-a-number/#a-number-that-counts). Each time, it
+makes `time` from the tick, with the pipeline of
+[chapter 9](/book/round-and-round/#a-sun-that-comes-back): a Float that
+runs from 0 to 499 and starts again. Then it makes `home`, a ship in the
+middle, and `ship`, a copy of `home` whose `x` is `time - 250`. That runs
+from -250 to 249, so the ship crosses the canvas and comes back in on the
+left.
 
 ## Your turn
 
@@ -526,8 +533,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 0, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
+    ship = {..home, x: time - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -590,7 +602,7 @@ The copy replaces x. Replace y instead, so that x stays 0, as it is in home.
 ```
 
 ```nomi-hint
-The canvas is 300 high, from -150 at the bottom to 150 at the top. Int.remainder(tick, 300) - 150 runs from -150 to 149 and starts again.
+The canvas is 300 high, from -150 at the bottom to 150 at the top. With Int.remainder(300) in the pipeline, time - 150 runs from -150 to 149 and starts again.
 ```
 
 ```nomi-solution
@@ -610,8 +622,13 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(300)
+        |> Int.to_float()
+
     home = Ship{x: 0, y: 0, size: 100%}
-    ship = {..home, y: Int.remainder(tick, 300) - 150 |> Int.to_float()}
+    ship = {..home, y: time - 150}
 
     [sky(), draw(ship)]
     |> picture.group()
