@@ -161,11 +161,10 @@ This day is a simple one: light from midnight until noon, and dark after.
 ## Change it
 
 Here is the whole program for the first time, with `sky_color`, the
-ground and the house in place. The picture at the top of the chapter had
-one more line, `dbg hour(tick)`, at the start of `sky_color`. That line
-printed the hour in **Output**.
-
-Make these changes in `sky_color`, and press **Play** after each.
+ground and the house in place. It is the picture from the start of the
+chapter without one line, `dbg hour(tick)` at the start of `sky_color`,
+which printed the hour in **Output**. Make these changes in `sky_color`,
+and press **Play** after each.
 
 1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
    evening, and the night is short.
