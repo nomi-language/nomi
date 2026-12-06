@@ -957,7 +957,10 @@ it. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). An animation's output panel shows what the
+package doc, "Seeking"). The record only chooses the control a picture
+starts with: a run that draws a frame past tick 0 gets the time control
+there and then, and a run that ends on its own at tick 0 with no error
+gets Run back, but in a goal lesson. An animation's output panel shows what the
 program wrote at the tick on screen, a sought tick's alone, and once the
 run has printed the panel stays in place, empty at a tick with no output
 (`tour/README.md`, "Blocks that draw"). An animation has no Stop: an

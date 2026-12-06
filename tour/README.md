@@ -200,6 +200,22 @@ worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
 
+The record chooses the control a picture starts with, and each run then
+moves it to what the program does (`useControl` in `drawingStage`). A
+picture with the Run button whose run draws a frame past tick 0 (`{ kind:
+"frame", tick }` with a tick above 0, which `stage.shown` hears) gets the
+time control at that frame, during the run: the same canvas and the same
+run, the control playing and at the tick shown. The reader can then pause,
+play and seek that run, since every drawing run keeps the input it answers
+(`Record` in cmd/nomi-wasm's `draw`), and the next start is the control's
+Play. A picture with the time control whose run ends on its own, with no
+error, having drawn tick 0 alone gets the Run button back. A stopped run,
+a failed one, or one that drew nothing, changes nothing. This is how a reader who edits a still
+picture into an animation meets Play and the slider. A goal lesson's
+pictures keep the control their goal gives them, and so does a picture in
+a browser without `OffscreenCanvas`. `test/control-follows.test.mjs` holds
+the client to this.
+
 An animation's output panel shows what its program wrote at the tick on
 screen: from the answer of that tick's input up to its frame, and for tick
 0 everything before the first frame. The Go side keeps the run's output a
