@@ -9,86 +9,12 @@ chapter the sun crosses the sky of a scene like the one at the end of
 
 ## A sun that moves
 
-This is what the chapter builds. A picture that moves has a **Play**
-button where a still one has Run. Press it and watch the sun. Press
-**Pause** when you have seen enough.
-
-```nomi-run preview
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    canvas.animate(scene)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
-    time = Int.to_float(tick)
-
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
-
-Beside the button is the number of the tick on the screen, and a slider.
-Drag the slider to see the sun at any moment, earlier or later.
-[A number that counts](#a-number-that-counts) says what a tick is.
-
-The program never moves a picture. It draws a new picture many times a
-second, and each one has the sun a little further along. Seen one after
-another, the pictures look like one sun moving. A film works the same way.
-
-Each of those pictures is called a **frame**. A game that shows 60 of them
-a second runs at 60 frames per second, or 60 FPS.
-
-You build it in the program below. It is the scene at the end of
+Start with the program below. It is the scene at the end of
 [chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
 without the house and the trees, and its `sun` puts the sun at the left
 edge. Press **Run**: the sky, the ground and half a sun appear, and
-nothing moves. The rest of the chapter changes this program, step by
-step, into the one at the top.
+nothing moves. In this chapter you change this program, step by step,
+until the sun crosses the sky.
 
 ```nomi-run build
 import
@@ -132,6 +58,13 @@ Move{x: 0.0, y: -100.0}
 Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
+
+A program never moves a picture. It draws a new picture many times a
+second, and each one has the sun a little further along. Seen one after
+another, the pictures look like one sun moving. A film works the same way.
+
+Each of those pictures is called a **frame**. A game that shows 60 of them
+a second runs at 60 frames per second, or 60 FPS.
 
 ### A number that counts
 
@@ -228,16 +161,18 @@ Look at how `scene` is written there. It has no parentheses after it.
 it, once for every tick. So `main` hands the function over by its name.
 
 The error is gone. Press **Run**, and the sun crosses the sky from the
-left edge, as at the top of the chapter. Your editor started with a still
-picture, so it keeps its Run button and has no slider. Press **Stop** to
-end the run.
+left edge.
+
+Once the picture moves, its Run button becomes a **Pause** button. Press
+it to hold the sun where it is, and press **Play** to let it go on.
+Beside the button is the number of the tick on the screen, and a slider.
+Drag the slider to see the sun at any moment, earlier or later.
 
 ## Change it
 
 Your program should now match this one. If yours does not run, go on
-with this one. It is the sun you watched at the start of the chapter,
-with **Play** and the slider. Make these changes in the `sun` function,
-and press **Play** after each.
+with this one. Make these changes in the `sun` function, and press
+**Play** after each.
 
 1. Change `time - 200` to `time`. The sun starts in the middle and leaves
    on the right twice as soon.
