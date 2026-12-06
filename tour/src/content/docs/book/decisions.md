@@ -9,10 +9,12 @@ the day and black for the other half.
 
 ## Day and night
 
-Press **Play** on the program below. A day lasts four seconds. Watch the
-sky.
+This is what you build in this chapter. Press **Play**. A day lasts four
+seconds. Watch the sky. **Output** under the picture shows the hour. Drag
+the slider and watch **Output**: the sky turns black at the tick where the
+hour goes from 11 to 12.
 
-```nomi-run
+```nomi-run preview
 import
     std::canvas
     std::picture
@@ -64,49 +66,67 @@ fn house() -> picture.Picture
 end
 ```
 <!-- expect
-dbg line 21: hour(tick) = 0
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
 -->
 
-The program has the clock from
-[chapter 9](/book/round-and-round/#a-clock), `hour`, which counts the
-hours of a day from 0 to 23. One line uses it to decide the sky's color:
-the last line of `sky_color`.
+The picture starts from the one
+[chapter 9](/book/round-and-round/) ended with. The sun is gone, and a
+house stands on the ground in its place. `scene` draws the sky, the
+ground and the house. It hands the tick to `sky`, because the sky now
+changes with the time:
 
-The line above it prints the hour with `dbg`. Drag the slider and watch
-**Output**: the sky turns black at the tick where the hour goes from 11
-to 12.
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+```
+
+The ground is a thinner strip than before, lower down. `house` draws a
+red roof on an orange wall, and the roof is a square turned on its
+corner. Both functions come at the end of the program:
+
+```nomi
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
+end
+```
+
+`main` stays as chapter 9 left it, and so does `hour`, the clock from
+[chapter 9](/book/round-and-round/#a-clock), which counts the hours of a
+day from 0 to 23.
 
 ### A question with two answers
+
+`sky` passes the tick on to a new function, `sky_color`, which uses the
+clock to decide the sky's color. It goes under `sky`:
+
+```nomi
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+```
 
 `hour(tick) < 12` is a question: is the hour less than 12? The answer is
 one of two values, `True` or `False`.
@@ -140,8 +160,12 @@ This day is a simple one: light from midnight until noon, and dark after.
 
 ## Change it
 
-The program below is the same one. Make these changes in `sky_color`, and
-press **Play** after each.
+Here is the whole program for the first time, with `sky_color`, the
+ground and the house in place. The picture at the top of the chapter had
+one more line, `dbg hour(tick)`, at the start of `sky_color`. That line
+printed the hour in **Output**.
+
+Make these changes in `sky_color`, and press **Play** after each.
 
 1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
    evening, and the night is short.
