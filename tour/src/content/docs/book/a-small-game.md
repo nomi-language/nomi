@@ -170,13 +170,100 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
+Start from the program in the editor below. It is the bouncing ship from
+the end of [chapter 15](/book/remembering/#a-ship-that-bounces), with one
+thing added: `space.nomi`, the second tab, also holds a `Star`, which
+nothing uses until later in this chapter. Press **Play**: the ship
+bounces between the walls, and **Output** shows its speed. The rest of
+the chapter changes this program, step by step, into the one at the top.
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, _input: Input) -> Ship
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg moved.speed
+
+    if is_at_wall(moved) then turned(moved) else moved
+end
+
+fn is_at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+<!-- expect
+-->
+
 ## A ship you steer
 
 The game comes in two steps. At the first step there is a ship to steer
-and nothing to catch. It starts from the bouncing ship at the end of
-[chapter 15](/book/remembering/#a-ship-that-bounces). The ship and its
-picture stay in `space.nomi`, as since
-[chapter 14](/book/more-than-one-file/#a-file-for-the-ship).
+and nothing to catch. The ship and its picture stay in `space.nomi`, as
+since [chapter 14](/book/more-than-one-file/#a-file-for-the-ship).
 
 `step` still takes the ship and an input, as in
 [chapter 15](/book/remembering/#three-pieces). Its second input is now
@@ -192,8 +279,22 @@ the names of the keys held down right now.
 
 Each key has a name, written with a dot in front, as a color is:
 `.ArrowLeft`, `.ArrowRight`, `.ArrowUp`, `.ArrowDown`, `.Space`, and `.A`
-for the A key. Their type is `Key`. The import at the top of `main.nomi`
-names `Key` beside `Input`.
+for the A key. Their type is `Key`.
+
+In `step`, rename `_input` to `input`, and change the line
+`dbg moved.speed` to `dbg input.keys`. Press **Play**, click the picture
+and hold the right arrow: **Output** reads `Set[ArrowRight]`. Let go, and
+it reads `Set[]`, a set with nothing in it. The ship still bounces,
+because nothing else reads the keys yet.
+
+### One question about the keys
+
+`is_key_down`, a new function in `main.nomi`, asks one question: is this
+key held down? It hands `input.keys` to `Set.contains`, which answers
+`True` when the key is among them. `keys` is a **set**: a collection like
+a list, where the order does not matter and nothing is in it twice.
+
+In the import at the top of `main.nomi`, add `Key` beside `Input`:
 
 ```nomi
 import
@@ -203,12 +304,7 @@ import
 end
 ```
 
-### One question about the keys
-
-`is_key_down`, a new function in `main.nomi`, asks one question: is this
-key held down? It hands `input.keys` to `Set.contains`, which answers
-`True` when the key is among them. `keys` is a **set**: a collection like
-a list, where the order does not matter and nothing is in it twice.
+Then add `is_key_down` below `step`:
 
 ```nomi
 fn is_key_down(input: Input, key: Key) -> Bool
@@ -216,9 +312,12 @@ fn is_key_down(input: Input, key: Key) -> Bool
 end
 ```
 
+Press **Play**. Nothing changes yet, because nothing calls `is_key_down`.
+
 ### From a key to a move
 
-`step` asks that question twice.
+`step` asks that question twice. Change `step` to this, and delete
+`is_at_wall` and `turned`:
 
 ```nomi
 fn step(ship: Ship, input: Input) -> Ship
@@ -236,8 +335,14 @@ end
 - The new `x` is the old one, plus `right`, minus `left`.
 
 With nothing held, both are 0 and the ship stays where it is. With both
-arrows held, the two cancel, and it stays too. The speed is 4, set in
-`main`.
+arrows held, the two cancel, and it stays too.
+
+Press **Play**, click the picture, and hold the left or right arrow: the
+ship moves while you hold it. The new `step` has no `dbg` line, so
+**Output** stays empty.
+
+Last, put the ship at the bottom of the canvas with a speed of 4. Change
+`main` to this:
 
 ```nomi
 fn main()
@@ -247,26 +352,25 @@ fn main()
 end
 ```
 
+Press **Play** and click the picture. The ship starts at the bottom and
+moves faster than before.
+
 No formula of the tick could say where this ship is. The program cannot
 know ahead of time what you will press, so it has to remember where the
 ship was and ask what you are holding now. That is what a state is for.
 
 ## Change it
 
-Here is the whole program at this step, with the pieces above in place:
-a ship you steer, and nothing to catch yet. `space.nomi`, the second tab,
-holds the ship, the sky, and a `Star` that nothing uses yet. Make these
+Your program should now match this one: a ship you steer, and nothing to
+catch yet. If yours does not run, go on with this one. Make these
 changes. After each, press **Play** and click the picture.
 
-1. Add `dbg input.keys` as the first line of `step`. Hold the right
-   arrow: **Output** reads `Set[ArrowRight]`. Let go, and it reads
-   `Set[]`, a set with nothing in it.
-2. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
+1. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
    fast.
-3. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
+2. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
    and D keys steer the ship now. Type a dot where a key goes, and the
    page lists them all.
-4. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
+3. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
    `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
    `x` part, with a comma between them. The ship flies in four
    directions.
@@ -466,8 +570,86 @@ The first lesson below has three tests like that.
 
 ## A star to catch
 
-The second step puts a star in the sky and keeps a score. The ship flies
-in four directions, as after the last change above.
+The second step puts a star in the sky and keeps a score. Start from the
+ship you steer, the program of [Change it](#change-it) without your
+changes, in the editor below.
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: 0, y: -60, speed: 4}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+<!-- expect
+-->
 
 ### A state with three parts
 
@@ -482,8 +664,7 @@ struct Game
 end
 ```
 
-`Star` is in `space.nomi`, beside `Ship`, with a `draw` of its own. The
-import at the top of `main.nomi` names `Star` beside `Ship`.
+`Star` is in `space.nomi`, beside `Ship`, with a `draw` of its own:
 
 ```nomi
 struct Star
@@ -500,11 +681,15 @@ impl Star
 end
 ```
 
+In the import at the top of `main.nomi`, add `Star` beside `Ship`. Then
+add `Game` below the import. Press **Play**: the ship steers as before,
+because nothing uses `Game` yet.
+
 A part of a struct can be another struct: `game.ship` is a `Ship`, and
 `game.ship.x` is that ship's `x`.
 
 `main` makes the first game: the ship at the bottom left, the star at
-the top right, and a score of 0.
+the top right, and a score of 0. Change `main` to this:
 
 ```nomi
 fn main()
@@ -514,11 +699,16 @@ fn main()
 end
 ```
 
+The program has an error now, and keeps one until the end of
+[The score](#the-score): `canvas.run` gets a `Game`, and `step` and
+`scene` still take a `Ship`.
+
 ### What happens each tick
 
 `step` follows the same plan as the bouncing ship in
 [chapter 15](/book/remembering/#a-ship-that-bounces): make the moved
-state, ask a question about it, and hand back one of two states.
+state, ask a question about it, and hand back one of two states. Rename
+the `step` you have to `steered`, and add this new `step` above it:
 
 ```nomi
 fn step(game: Game, input: Input) -> Game
@@ -535,6 +725,9 @@ end
 - `scored` hands back a game with the next star and one more point.
 
 When the star is not caught, `step` hands back `moved` as it is.
+
+Change `steered` to this, with lines for up and down. Then add
+`has_caught` and `scored` below `is_key_down`:
 
 ```nomi
 fn steered(ship: Ship, input: Input) -> Ship
@@ -558,6 +751,9 @@ fn scored(game: Game) -> Game
 end
 ```
 
+`scored` calls `next_star`, which the program does not have yet. It comes
+next.
+
 ### The next star
 
 `next_star` makes the new star's place from the old one. It adds a number
@@ -565,7 +761,8 @@ and takes the remainder, as in
 [chapter 9](/book/round-and-round/#what-is-left-over), so the star jumps
 around the canvas and never leaves it. A place is a `Float`, so it calls
 `Float.remainder`, which works as `Int.remainder` does. The places are not
-random: the stars show up in the same order in every game.
+random: the stars show up in the same order in every game. Add
+`next_star` below `scored`:
 
 ```nomi
 fn next_star(star: Star) -> Star
@@ -573,11 +770,13 @@ fn next_star(star: Star) -> Star
 end
 ```
 
+The program still has an error, because `scene` still takes a `Ship`.
+
 ### The score
 
 `draw_score` turns the score into words. Inside a string, `${score}`
 stands for the value of `score`, so a score of 3 makes the string
-`"Score: 3"`.
+`"Score: 3"`. Add it at the end of `main.nomi`:
 
 ```nomi
 fn draw_score(score: Int) -> Picture
@@ -588,7 +787,7 @@ end
 ```
 
 `scene` draws the sky, then the star, the ship and the score, each on
-top of the ones before it.
+top of the ones before it. Change `scene` to this:
 
 ```nomi
 fn scene(game: Game) -> Picture
@@ -602,8 +801,12 @@ fn scene(game: Game) -> Picture
 end
 ```
 
-Here is the whole game, the one from the top of the chapter. Press
-**Play**, click the picture, and catch the stars.
+The error is gone. Press **Play** and click the picture: the star and the
+score are in the sky, and catching the star adds one to the score.
+
+Your program should now match this one, the one from the top of the
+chapter. If yours does not run, go on with this one. Press **Play**,
+click the picture, and catch the stars.
 
 ```nomi-run
 // FILE: main.nomi
