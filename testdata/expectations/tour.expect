@@ -249,24 +249,24 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L383
+C book/a-function-with-no-name.md:L396
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L649
+C book/a-function-with-no-name.md:L662
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L740
+C book/a-function-with-no-name.md:L753
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L784
+C book/a-function-with-no-name.md:L797
 E 1
 N 1
 H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
@@ -295,49 +295,12 @@ T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L871
+C book/a-function-with-no-name.md:L884
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1029
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L1614
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L26
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L319
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L565
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L636
-E 0
-N 0
-H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
-T dbg line 9: doubles = [2, 4, 6]
-T dbg line 10: numbers = [1, 2, 3]
-T
-C book/a-list-of-rocks.md:L669
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L944
+C book/a-list-of-rocks.md:L1066
 E 1
 N 1
 H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
@@ -363,6 +326,43 @@ T       [Rock{x: 5, y: 7}]
 T         = [Rock{x: 5.0, y: 7.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
+T
+C book/a-list-of-rocks.md:L1151
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L1736
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L25
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L410
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L656
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L727
+E 0
+N 0
+H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
+T dbg line 9: doubles = [2, 4, 6]
+T dbg line 10: numbers = [1, 2, 3]
+T
+C book/a-list-of-rocks.md:L801
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/a-small-game.md:L17
 E 0
@@ -536,17 +536,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/boiling-it-down.md:L1059
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/boiling-it-down.md:L25
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L461
+C book/boiling-it-down.md:L528
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L773
+C book/boiling-it-down.md:L840
 E 0
 N 0
 H 9a751ebc1618756d0aa2b9ad1d26a4fe1654db74a7bf5068eb5859ad9eb68eee
@@ -556,7 +561,7 @@ T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
 T dbg line 7: Iter.is_empty(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L818
+C book/boiling-it-down.md:L885
 E 0
 N 0
 H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
@@ -566,7 +571,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
 T dbg line 9: Iter.is_empty(high) = True
 T
-C book/boiling-it-down.md:L857
+C book/boiling-it-down.md:L924
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -585,7 +590,7 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L908
+C book/boiling-it-down.md:L975
 E 1
 N 1
 H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
@@ -607,11 +612,6 @@ T       count_low(rocks)
 T         = 2
 T ok no rocks
 T test result: FAILED. 1 passed, 2 failed
-T
-C book/boiling-it-down.md:L992
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/change-the-game.md:L198
 E 0
@@ -816,17 +816,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L370
+C book/keeping-some.md:L385
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L645
+C book/keeping-some.md:L660
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L710
+C book/keeping-some.md:L725
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -834,7 +834,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L746
+C book/keeping-some.md:L761
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -853,7 +853,7 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L807
+C book/keeping-some.md:L822
 E 1
 N 1
 H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
@@ -893,7 +893,7 @@ T       rocks_left(rocks, ship)
 T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L931
+C book/keeping-some.md:L946
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
