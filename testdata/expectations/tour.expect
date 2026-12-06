@@ -295,17 +295,17 @@ T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L869
+C book/a-function-with-no-name.md:L871
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1028
+C book/a-list-of-rocks.md:L1029
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1501
+C book/a-list-of-rocks.md:L1614
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -893,7 +893,7 @@ T       rocks_left(rocks, ship)
 T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L929
+C book/keeping-some.md:L931
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

@@ -1206,6 +1206,84 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ```nomi-hint
@@ -1404,15 +1482,133 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: -140.0}
+Circle{radius: 10.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 80.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 30.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 60.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 10.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 40.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ### Rocks from the side
 
-`step` moves the rocks with `all_moved`, which maps `moved` over the
-list. `moved` hands its rock back as it was, so the rocks stand still. In
+`step` moves the rocks with `all_slid`, which maps `slid` over the
+list. `slid` hands its rock back as it was, so the rocks stand still. In
 the goal each rock moves 3 to the right every tick, and one that goes past
 the right edge, where `x` is more than 200, comes back at the left edge.
-Change only `moved`: the list code stays as it is, because `Iter.map` does
+Change only `slid`: the list code stays as it is, because `Iter.map` does
 not care what the rule is.
 
 ```nomi-run lesson
@@ -1450,18 +1646,18 @@ fn main()
 end
 
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_moved(game.rocks)}
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_slid(game.rocks)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn all_moved(rocks: List<Rock>) -> List<Rock>
+fn all_slid(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(moved)
+    |> Iter.map(slid)
     |> Iter.to_list()
 end
 
-fn moved(rock: Rock) -> Rock
+fn slid(rock: Rock) -> Rock
     rock
 end
 
@@ -1585,10 +1781,88 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ```nomi-hint
-Write moved the way fallen was written earlier in the chapter: an if that checks the rock, with x in place of y.
+Write slid the way fallen was written earlier in the chapter: an if that checks the rock, with x in place of y.
 ```
 
 ```nomi-hint
@@ -1630,18 +1904,18 @@ fn main()
 end
 
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_moved(game.rocks)}
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_slid(game.rocks)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn all_moved(rocks: List<Rock>) -> List<Rock>
+fn all_slid(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(moved)
+    |> Iter.map(slid)
     |> Iter.to_list()
 end
 
-fn moved(rock: Rock) -> Rock
+fn slid(rock: Rock) -> Rock
     if rock.x > 200 then
         {..rock, x: -200}
     else
@@ -1769,6 +2043,84 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -150.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -75.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 75.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -60.0, y: 140.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 15.0, y: 90.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 90.0, y: 120.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 165.0, y: 70.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -164.0, y: 100.0}
+Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -120.0, y: -60.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ## What you learned
