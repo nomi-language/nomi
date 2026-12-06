@@ -296,7 +296,8 @@ hidden, that looks like the editor closed (its bar, reading "Your program",
 the file's name and "Open here"), and the editor in a place has "Your
 program" in its bar (tour.css), so without a script the block stays where it was
 written and no button shows. `bringBuild` in `tour-client.mjs` shows the
-button of every place that does not hold the block, and a button moves
+button of every place that does not hold the block, and a button, once
+its chevron has turned down (160 ms, none under reduced motion), moves
 the block's widget, the same nodes, into its place, as `openModal` moves
 it into the large view: the text, the open tab, the cursor, the output
 and a run in flight stay with it, its canvas keeps drawing, and its

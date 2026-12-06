@@ -880,6 +880,16 @@ pre.nomi-tour {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-0.05em) rotate(-45deg); /* a chevron, pointing right, as the sidebar's closed groups have */
+  transition: transform 160ms ease-out;
+}
+/* Pressed: the chevron turns down, and then the editor opens (bringBuild). */
+.nomi-edit-here.is-opening .nomi-edit-open::after {
+  transform: translateY(-0.2em) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nomi-edit-open::after {
+    transition: none;
+  }
 }
 .nomi-edit-here:hover {
   border-color: var(--sl-color-accent);

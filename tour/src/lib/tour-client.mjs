@@ -4798,6 +4798,16 @@ async function bringBuild(to) {
     io.unobserve(first);
     await enhance(first).catch(() => {});
   }
+  if (!holder() || holder() === to) return;
+  // The pressed bar's chevron turns down, and then the editor opens.
+  const bar = to.querySelector(":scope > .nomi-edit-here");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!still) {
+    if (bar.classList.contains("is-opening")) return;
+    bar.classList.add("is-opening");
+    await new Promise((done) => setTimeout(done, 160));
+    bar.classList.remove("is-opening");
+  }
   const from = holder();
   if (!from || from === to) return;
   const widget = from.firstElementChild;
@@ -4820,7 +4830,7 @@ async function bringBuild(to) {
   if (top < covered || top >= innerHeight) to.scrollIntoView({ block: "start" });
   editorOf(widget, focused)?.focus({ preventScroll: true });
   // The editor opens downward from the closed bar the reader pressed.
-  if (closed > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (closed > 0 && !still) {
     const open = widget.getBoundingClientRect().height;
     widget.animate([{ maxHeight: `${closed}px` }, { maxHeight: `${open}px` }], { duration: 220, easing: "ease-out" });
   }
