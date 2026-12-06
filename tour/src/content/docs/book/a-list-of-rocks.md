@@ -16,14 +16,13 @@ function that does something with every item of a list. It is the first
 chapter of Part 3, which is about programs that work with many things at
 once.
 
-## Five rocks, one field
+This is the game the chapter builds: the game of
+[chapter 17](/book/change-the-game/) with five rocks that fall. Press
+**Play**, click the picture, and fly the ship with the arrow keys. The
+star, the score and the walls work as before. Catch the star while the
+rocks fall.
 
-Press **Play** on the program below, click the picture, and fly the ship
-with the arrow keys. It is the game from chapter 17 with five rocks added.
-The star, the score and the walls work as before. The rocks stand still
-for now, and later in this chapter they fall.
-
-```nomi-run
+```nomi-run preview
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -58,9 +57,23 @@ fn main()
 end
 
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
 
     if has_caught(moved) then scored(moved) else moved
+end
+
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.to_list()
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -183,103 +196,86 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
 -->
+
+## Five rocks, one field
+
+The rocks come in two steps. At the first step they stand still, and
+later in this chapter they fall.
 
 ### A list in the state
 
-`Game` has a fourth field, `rocks`. Its type is `List<Rock>`, a list of
-rocks. You have written lists since [chapter 3](/book/many-shapes/), with
-square brackets and commas. Those were lists of pictures. A list can hold
-values of any type, as long as every item has the same type.
+`Game`, in `main.nomi`, has a fourth field, `rocks`. Its type is
+`List<Rock>`, a list of rocks. You have written lists since
+[chapter 3](/book/many-shapes/), with square brackets and commas. Those
+were lists of pictures. A list can hold values of any type, as long as
+every item has the same type.
 
-`Rock` is a struct in `space.nomi`, the second tab. It has an `x` and a
-`y`, as `Star` does, and its own `draw`, which makes a brown circle.
+```nomi
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+```
+
+`Rock` is a struct in `space.nomi`, beside `Star`. It has an `x` and a
+`y`, as `Star` does, and its own `draw`, which makes a brown circle. The
+import at the top of `main.nomi` names `Rock` beside `Ship` and `Star`.
+
+```nomi
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+```
 
 `main` writes the five rocks into a list, one on each line, and names it
 `all_rocks`. Then it puts that list in the game as `rocks`.
 
+```nomi
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+```
+
 ### Something for each rock
 
-`scene` needs a picture of every rock, and `draw_rocks` makes it in three
-steps.
+`scene` needs a picture of every rock. `draw_rocks`, a new function in
+`main.nomi`, makes it in three steps.
+
+```nomi
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+```
 
 - `Iter.map(Rock.draw)` calls `Rock.draw` once for each rock and hands on
   the five pictures, in the same order. `Rock.draw` has no parentheses
@@ -296,14 +292,31 @@ steps.
 after another. Its functions work through a list an item at a time, and
 `map` is the one you will use most.
 
-`scene` draws the rocks after the star and before the ship, so the ship
-flies in front of them. Nothing in `draw_rocks` says five. It works for one
-rock, for fifty, and for none.
+`scene` calls `draw_rocks` after the star and before the ship, so the
+ship flies in front of the rocks.
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+```
+
+Nothing in `draw_rocks` says five. It works for one rock, for fifty, and
+for none. Nothing in `step` changes at this step, so the rocks stand
+still.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Play**
-after each.
+Here is the whole game at this step, with the pieces above in place and
+the rocks standing still. Make these changes, and press **Play** after
+each.
 
 1. In `main`, add a sixth rock to the list: `Rock{x: -110, y: 40},` on a
    line of its own. Nothing else has to change.
@@ -663,8 +676,49 @@ given alone, as a changed copy of a struct leaves the struct alone.
 
 A game changes because `step` makes a new state from the old one each
 tick. A list in the state changes the same way: `step` makes a new list
-from the old one, and `Iter.map` is how. Press **Play**, and catch the
-star while the rocks fall.
+from the old one, and `Iter.map` is how.
+
+`fallen`, in `main.nomi`, makes the next rock from one rock: two lower,
+or back at the top once it is below the bottom edge. It is a rule about
+one rock and knows nothing about lists.
+
+```nomi
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+```
+
+`all_fallen` maps `fallen` over the rocks and collects the results into
+a list, because the `rocks` field is a `List<Rock>`.
+
+```nomi
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.to_list()
+end
+```
+
+`step` puts that list into the moved game, beside the steered ship. Its
+first line is the one that changes.
+
+```nomi
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+The program maps over its rocks twice each tick. In `scene` it makes
+pictures from rocks. In `step` it makes rocks from rocks.
+
+Here is the whole game with the rocks falling, the one from the top of the
+chapter. Press **Play**, and catch the star while the rocks fall.
 
 ```nomi-run
 // FILE: main.nomi
@@ -919,16 +973,6 @@ Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
-
-- `fallen` makes the next rock from one rock: two lower, or back at the
-  top once it is below the bottom edge. It is a rule about one rock and
-  knows nothing about lists.
-- `all_fallen` maps `fallen` over the rocks and collects the results into
-  a list, because the `rocks` field is a `List<Rock>`.
-- `step` puts that list into the moved game, beside the steered ship.
-
-The program maps over its rocks twice each tick. In `scene` it makes
-pictures from rocks. In `step` it makes rocks from rocks.
 
 For now a rock passes through the ship and nothing happens, and chapters
 20 and 21 change that.
