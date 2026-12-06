@@ -83,13 +83,49 @@ another, the pictures look like one sun moving. A film works the same way.
 Each of those pictures is called a **frame**. A game that shows 60 of them
 a second runs at 60 frames per second, or 60 FPS.
 
+You build it in the program below. It is the scene at the end of
+[chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
+without the house and the trees, and its `sun` puts the sun at the left
+edge. Press **Run**: the sky, the ground and half a sun appear, and
+nothing moves. The rest of the chapter changes this program, step by
+step, into the one at the top.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sky(), sun(), ground()]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun() -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(-200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+-->
+
 ### A number that counts
 
-The program starts from the scene at the end of
-[chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own),
-with no house and no trees. Its import, `sky` and `ground` stay as
-chapter 7 left them. What is new is a function, `scene`, that makes the
-whole picture. It goes below `main`:
+`sky` and `ground` stay as they are. The first new piece is a function,
+`scene`, that makes the whole picture. Add it below `main`:
 
 ```nomi
 fn scene(tick: Int) -> picture.Picture
@@ -107,8 +143,12 @@ For every tick, `canvas.animate` calls `scene` with the count so far:
 `scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
 one frame, so these programs run at 60 FPS.
 
-In chapter 7, `sun` took no input and put the sun in one place. Now it
-takes the tick and works out the place from it:
+Your program has an error now, at `sun(tick)`, because `sun` takes no
+input. It has an error until the last step, under
+[Handing over a function](#handing-over-a-function).
+
+So far `sun` has taken no input and put the sun in one place. Now it
+takes the tick and works out the place from it. Change `sun` to this:
 
 ```nomi
 fn sun(tick: Int) -> picture.Picture
@@ -119,6 +159,8 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(time - 200, 100)
 end
 ```
+
+The error moves to `main`, which still calls `sun()` with no tick.
 
 `tick` is an `Int`, a whole number that counts. A place on the canvas is
 a `Float`, and Nomi does not turn one into the other for you.
@@ -151,8 +193,8 @@ instead: one that makes a picture from a tick. It calls that function at
 tick 0 and shows the picture, then at tick 1, and keeps going for as long
 as the animation plays.
 
-The list that chapter 7's `main` grouped and showed is in `scene` now,
-and `main` has one line:
+The list that `main` grouped and showed is in `scene` now, so `main`
+needs one line. Change `main` to this:
 
 ```nomi
 fn main()
@@ -168,12 +210,17 @@ Look at how `scene` is written there. It has no parentheses after it.
 `canvas.animate` needs the function, because it is the one that will call
 it, once for every tick. So `main` hands the function over by its name.
 
+The error is gone. Press **Run**, and the sun crosses the sky from the
+left edge, as at the top of the chapter. Your editor started with a still
+picture, so it keeps its Run button and has no slider. Press **Stop** to
+end the run.
+
 ## Change it
 
-Here is the whole program for the first time, with `main`, `scene` and
-`sun` from above in place. It is the sun you watched at the start of the
-chapter. Make these changes in the `sun` function, and press **Play**
-after each.
+Your program should now match this one. If yours does not run, go on
+with this one. It is the sun you watched at the start of the chapter,
+with **Play** and the slider. Make these changes in the `sun` function,
+and press **Play** after each.
 
 1. Change `time - 200` to `time`. The sun starts in the middle and leaves
    on the right twice as soon.
