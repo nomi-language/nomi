@@ -234,7 +234,9 @@ test("Open here moves the build block's widget, its edits and its run, to the st
     assert.equal(moved.textareas, 1, "one editor for the block");
     assert.deepEqual(moved.holders, [false, false, true], "the step's place holds the block");
     assert.deepEqual(moved.buttons, [[true, true, false], [false, true]], "a button where the widget was, none where it is, the other block's as they were");
-    assert.ok(moved.top >= 0 && moved.top < moved.height, `the widget's top in view (${moved.top})`);
+    // A scroll lands on a whole pixel and a place's top need not be one, so
+    // a top a fraction of a pixel above the window's edge is in view.
+    assert.ok(moved.top > -1 && moved.top < moved.height, `the widget's top in view (${moved.top})`);
 
     await page.evaluate(`window.paint("rgb(0, 255, 0)")`);
     assert.deepEqual(await pixel(page, moved.canvas.x, moved.canvas.y), [0, 255, 0], "the run draws on its canvas in its new place");
@@ -265,7 +267,7 @@ test("Open here moves the build block's widget, its edits and its run, to the st
     assert.deepEqual(second.buttons, [[true, true, false], [true, false]], "the buttons of each block's other places");
     assert.equal(second.widgets, 1, "one widget for the second block");
     assert.ok(second.focused, "its editor has focus");
-    assert.ok(second.top >= 0 && second.top < second.height, `its top in view (${second.top})`);
+    assert.ok(second.top > -1 && second.top < second.height, `its top in view (${second.top})`);
 
     // And back to where it was written.
     const back = await page.evaluate(`(async () => {${IN_PAGE}
