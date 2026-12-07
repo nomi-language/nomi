@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 583
+records 580
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -540,22 +540,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L117
+C book/and-or-not.md:L19
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L16
+C book/and-or-not.md:L204
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L292
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/and-or-not.md:L390
+C book/and-or-not.md:L302
 E 0
 N 0
 H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
@@ -566,12 +561,12 @@ T dbg line 5: hour(100) = 10
 T dbg line 6: is_day(100) = True
 T dbg line 7: is_day(200) = False
 T
-C book/and-or-not.md:L434
+C book/and-or-not.md:L346
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L533
+C book/and-or-not.md:L445
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -765,84 +760,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L110
-E 0
-N 0
-H 5f59b70dd5f980440d772febe249ecb4867303b8a8ef9df324da83e66715c8d9
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 0
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 1
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 2
-T dbg line 11: hour(tick) = 3
-T
 C book/decisions.md:L17
-E 0
-N 0
-H bc2a3737388ffb314e1648c524b3a5ed8b6bb5231bad9d935ee9d44ff32870e8
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 0
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 1
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 2
-T dbg line 21: hour(tick) = 3
-T
-C book/decisions.md:L262
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L349
+C book/decisions.md:L187
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L274
 E 0
 N 0
 H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
@@ -852,12 +780,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L396
+C book/decisions.md:L321
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L483
+C book/decisions.md:L408
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1217,141 +1145,17 @@ T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/round-and-round.md:L21
-E 0
-N 0
-H 9677a8cb5333cd3271308ea86e2ba12c83850b4560728d235c3e7650adf05e4c
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 0
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 1
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 2
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 3
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 4
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 5
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 6
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 7
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 8
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 9
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 10
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 11
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 12
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 13
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 14
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 15
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 16
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 17
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 18
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 19
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 20
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 21
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 22
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 23
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 24
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 25
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 26
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 27
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 28
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 29
-T dbg line 24:
-T   tick
-T   |> Int.remainder(400)
-T   = 30
-T
-C book/round-and-round.md:L223
+C book/round-and-round.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L311
+C book/round-and-round.md:L168
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L256
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1361,17 +1165,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L347
+C book/round-and-round.md:L292
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L484
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/round-and-round.md:L92
+C book/round-and-round.md:L429
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
