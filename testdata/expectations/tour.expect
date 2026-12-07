@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 580
+records 575
 declared-cases 221
 failing 29
 C app-fields.md:L105
@@ -244,14 +244,29 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L1024
+C book/a-function-with-no-name.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L385
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L651
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L742
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L1068
+C book/a-function-with-no-name.md:L786
 E 1
 N 1
 H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
@@ -280,37 +295,12 @@ T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L1155
+C book/a-function-with-no-name.md:L873
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L20
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L285
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L667
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L933
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L1251
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L1516
+C book/a-list-of-rocks.md:L1246
 E 1
 N 1
 H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
@@ -337,69 +327,49 @@ T         = [Rock{x: 5.0, y: 7.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1601
+C book/a-list-of-rocks.md:L1331
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L2186
+C book/a-list-of-rocks.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L25
+C book/a-list-of-rocks.md:L1916
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L285
+C book/a-list-of-rocks.md:L341
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L607
+C book/a-list-of-rocks.md:L587
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L853
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L924
+C book/a-list-of-rocks.md:L658
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-list-of-rocks.md:L959
+C book/a-list-of-rocks.md:L693
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L1018
-E 1
-N 1
-H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
-T ok nothing held
-T ok the right arrow
-T FAIL the left arrow
-T   line 34: assertion failed
-T     assert step(ship, left).x == -4
-T     values:
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       left
-T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
-T       step(ship, left).x
-T         = 0.0
-T       -4
-T         = -4.0
-T test result: FAILED. 2 passed, 1 failed
+C book/a-list-of-rocks.md:L981
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L1200
+C book/a-small-game.md:L1068
 E 1
 N 1
 H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
@@ -413,17 +383,12 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L1372
+C book/a-small-game.md:L1240
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-small-game.md:L180
+C book/a-small-game.md:L17
 E 0
 N 0
 H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
@@ -458,12 +423,12 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/a-small-game.md:L400
+C book/a-small-game.md:L248
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L506
+C book/a-small-game.md:L354
 E 0
 N 0
 H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
@@ -471,32 +436,47 @@ T dbg line 12: step(ship, nothing).x = 0.0
 T dbg line 13: step(ship, right).x = 4.0
 T dbg line 14: step(ship, both).x = 0.0
 T
-C book/a-small-game.md:L599
+C book/a-small-game.md:L450
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L855
+C book/a-small-game.md:L723
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L103
+C book/a-small-game.md:L886
+E 1
+N 1
+H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
+T ok nothing held
+T ok the right arrow
+T FAIL the left arrow
+T   line 34: assertion failed
+T     assert step(ship, left).x == -4
+T     values:
+T       ship
+T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
+T       left
+T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       step(ship, left).x
+T         = 0.0
+T       -4
+T         = -4.0
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-thing-with-parts.md:L173
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L15
+C book/a-thing-with-parts.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L254
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L324
+C book/a-thing-with-parts.md:L243
 E 0
 N 0
 H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
@@ -505,22 +485,22 @@ T dbg line 12: moved.size = 1.0
 T dbg line 13: ship.x = 0.0
 T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 T
-C book/a-thing-with-parts.md:L360
+C book/a-thing-with-parts.md:L279
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L465
+C book/a-thing-with-parts.md:L399
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L554
+C book/a-thing-with-parts.md:L488
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L680
+C book/a-thing-with-parts.md:L614
 E 1
 N 1
 H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
@@ -535,7 +515,7 @@ T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L746
+C book/a-thing-with-parts.md:L680
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1028,57 +1008,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L1004
+C book/remembering.md:L20
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L119
+C book/remembering.md:L223
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L19
-E 0
-N 0
-H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T
-C book/remembering.md:L320
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/remembering.md:L406
+C book/remembering.md:L309
 E 0
 N 0
 H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
@@ -1086,12 +1026,12 @@ T dbg line 8: second.x = 3.0
 T dbg line 9: third.x = 6.0
 T dbg line 10: first.x = 0.0
 T
-C book/remembering.md:L471
+C book/remembering.md:L375
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L602
+C book/remembering.md:L510
 E 0
 N 0
 H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
@@ -1126,12 +1066,12 @@ T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T dbg line 16: moved.speed = 2.0
 T
-C book/remembering.md:L704
+C book/remembering.md:L608
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L876
+C book/remembering.md:L780
 E 1
 N 1
 H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
@@ -1144,6 +1084,11 @@ T       ship
 T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
+T
+C book/remembering.md:L908
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/round-and-round.md:L15
 E 0
