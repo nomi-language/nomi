@@ -502,14 +502,3 @@ money.
 <p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>. Working with an AI agent? Give it the <a href="/cheat-sheet/">cheat sheet</a> or <a href="https://nomi-lang.org/llms-full.txt">llms-full.txt</a>.</p>
 
 </div>
-
-<div class="nomi-home-section">
-
-:::note[Design Status]
-Nomi is very early. This site is the main place to try the language while the
-design is still being worked out. Expressions, types, pattern matching,
-imports, interfaces, derives, tests, collections and control flow are the most
-used and tested parts. Concurrency and package management are newer.
-:::
-
-</div>

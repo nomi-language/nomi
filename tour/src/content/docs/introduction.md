@@ -36,13 +36,6 @@ start with [First Steps](/learn/values/).
 - **Built-in tests.** [`test` blocks](/testing/), assertions and `//!`
   examples are ordinary Nomi code, and `nomi test` runs them.
 
-:::note[Design Status]
-Nomi is very early. This site is the main place to try the language while the
-design is still being worked out. Expressions, types, pattern matching,
-imports, interfaces, derives, tests, collections and control flow are the most
-used and tested parts. Concurrency and package management are newer.
-:::
-
 ## Running Nomi
 
 [Installing Nomi](/tooling/install/) covers getting the `nomi` command.

@@ -288,6 +288,32 @@ func TestReleaseTagsChecksTheLibPackages(t *testing.T) {
 	}
 }
 
+// scripts/release-tags.sh --create makes no tag for a version other than the
+// one tour/release.txt holds, which the site's header shows: over a tree
+// whose file names the release before, it exits 1 and names the file.
+func TestReleaseTagsRefusesAReleaseTheSiteDoesNotShow(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("runs a bash script; the Unix jobs check it")
+	}
+	text, err := os.ReadFile(filepath.Join("scripts", "release-tags.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := t.TempDir()
+	script := filepath.Join(fake, "scripts", "release-tags.sh")
+	mustWrite(t, script, string(text))
+	mustWrite(t, filepath.Join(fake, "lib", "good", "nomi.toml"), "[package]\nname = \"good\"\n")
+	mustWrite(t, filepath.Join(fake, "tour", "release.txt"), "v0.0.5\n")
+	out, err := exec.Command("bash", script, "--create", "v0.0.6").CombinedOutput()
+	exitErr := (*exec.ExitError)(nil)
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+		t.Fatalf("release-tags.sh --create v0.0.6 over a tour/release.txt of v0.0.5: %v\n%s\nwant exit 1", err, out)
+	}
+	if want := `tour/release.txt holds "v0.0.5"`; !strings.Contains(string(out), want) {
+		t.Errorf("release-tags.sh says\n%s\nwant a line holding %q", out, want)
+	}
+}
+
 // scripts/release.sh builds each -nonet runner, the lean one, with every
 // optional family's tag, as internal/runners builds one and as its identity check
 // expects (families.LeanTags). A family added without its tag there

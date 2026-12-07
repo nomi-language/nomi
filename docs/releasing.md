@@ -66,6 +66,10 @@ package under `lib/`: a release `nomi` takes them at its own version, so
      published yet, and the source build it leads to, in favor of the
      install page.
 
+   Set `tour/release.txt` to the version. The site's header shows it,
+   linked to the release's page, and `scripts/release-tags.sh --create`
+   makes no tag for another version.
+
    Gather the release's notes in `next-notes.txt` as for any batch.
 2. **The whole-tree check.** `make check-full` on `next`, then
    `make publish-main`, which pushes `next`'s tree to `main` as one commit.

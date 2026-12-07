@@ -2858,3 +2858,56 @@ dialog.nomi-modal::backdrop {
   height: auto;
   margin: 1.25rem 0;
 }
+
+/* The site's line under Starlight's footer (src/components/Footer.astro):
+   the license at the left and a few links at the right, muted, wrapping to
+   two lines on a narrow page. */
+.nomi-site-footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.5rem 2rem;
+	margin-top: 2.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--sl-color-hairline);
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+.nomi-site-footer p {
+	margin: 0;
+}
+.nomi-site-footer nav {
+	display: flex;
+	gap: 1.25rem;
+}
+.nomi-site-footer a {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--sl-color-hairline);
+	text-underline-offset: 0.2em;
+}
+.nomi-site-footer a:hover {
+	color: var(--sl-color-white);
+}
+
+/* The current release beside the wordmark (src/components/SiteTitle.astro):
+   a small outlined pill, linked to the release's page. */
+.title-wrapper {
+	align-items: center;
+	gap: 0.6rem;
+}
+.nomi-release {
+	flex: none;
+	padding: 0.1rem 0.45rem;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 999px;
+	font-family: var(--sl-font-mono);
+	font-size: var(--sl-text-xs);
+	line-height: 1.4;
+	color: var(--sl-color-gray-3);
+	text-decoration: none;
+}
+.nomi-release:hover {
+	color: var(--sl-color-white);
+	border-color: var(--sl-color-gray-4);
+}

@@ -1,0 +1,13 @@
+---
+// Starlight's site title (the wordmark, linked home) and, beside it, the
+// current release, linked to its page on GitHub. The release is the one
+// line of tour/release.txt, which a release's commit sets
+// (docs/releasing.md). Its rules are in tour.css.
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import text from '../../release.txt?raw';
+
+const release = text.trim();
+---
+
+<Default><slot /></Default>
+<a class="nomi-release" href={`https://github.com/nomi-language/nomi/releases/tag/${release}`} translate="no">{release}</a>
