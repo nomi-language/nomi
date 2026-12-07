@@ -16,6 +16,10 @@
 //# of its runs so far, so a burst that slows one run is outlasted by the
 //# next pair. The check passes at the first pair whose least times are
 //# within the margin and fails after eight pairs that are not.
+//#
+//# A measurement of a few microseconds is no longer than a clock's step or
+//# one pause of the scheduler, so both sides are repeated, by the same
+//# count, until the smaller side's eight renderings take two milliseconds.
 
 import
     std::duration.Duration
@@ -41,28 +45,47 @@ fn scales_linearly(make: (NonNegativeInt) -> String, n: NonNegativeInt) -> Bool
     within(make(n), make(n * 8))
 end
 
-/// Whether one rendering of `large`, eight times as long as `small`, costs
-/// less than three times eight renderings of `small`, in one of at most
-/// eight pairs of runs. `small` is rendered once first, untimed, so its
-/// first timed run does not include the machine compiling the renderer's
-/// functions.
+/// Whether `times` renderings of `large`, eight times as long as `small`,
+/// cost less than three times `times` by eight renderings of `small`, in
+/// one of at most eight pairs of runs, `times` being `repeats(small, 1)`.
+/// `small` is rendered once first, untimed, so its first timed run does not
+/// include the machine compiling the renderer's functions.
 fn within(small: String, large: String) -> Bool
     _ = markdown.render(small)
-    settles(small, large, 8, cost(small, 8), cost(large, 1))
+    times = repeats(small, 1)
+    settles(small, large, times, 8, cost(small, 8 * times), cost(large, times))
+end
+
+/// The count, `times` or the first doubling of it up to 128, at which eight
+/// times that many renderings of `small` take two milliseconds.
+fn repeats(small: String, times: Int) -> Int
+    if times >= 128 or cost(small, 8 * times) >= 2_000_000 then
+        times
+    else
+        repeats(small, times * 2)
+    end
 end
 
 /// Whether the least times so far, `least_small` and `least_large`, are
 /// within the margin, or are after one more pair of runs, `pairs` counting
-/// the pairs left including the one they came from.
-fn settles(small: String, large: String, pairs: Int, least_small: Int, least_large: Int) -> Bool
+/// the pairs left including the one they came from. Each run repeats its
+/// side `times` times.
+fn settles(
+    small:       String,
+    large:       String,
+    times:       Int,
+    pairs:       Int,
+    least_small: Int,
+    least_large: Int,
+) -> Bool
     if least_large < 3 * Int.max(1, least_small) then
         True
     else if pairs <= 1 then
         False
     else
-        s = Int.min(least_small, cost(small, 8))
-        l = Int.min(least_large, cost(large, 1))
-        settles(small, large, pairs - 1, s, l)
+        s = Int.min(least_small, cost(small, 8 * times))
+        l = Int.min(least_large, cost(large, times))
+        settles(small, large, times, pairs - 1, s, l)
     end
 end
 
