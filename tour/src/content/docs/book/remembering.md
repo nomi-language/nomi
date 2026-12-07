@@ -139,6 +139,57 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.show(scene(start))
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**: the ship stands on the left and nothing moves, so the
 button goes back to **Run**. Change `x: -150` to `x: 0` and press
 **Run**: the ship is in the middle. Put `-150` back.
@@ -180,52 +231,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**: the ship starts on the left, drifts to the right and
-leaves the canvas, and the button becomes **Pause**.
-
-The clock still ticks 60 times a second, as it has since
-[chapter 8](/book/time-is-a-number/#handing-over-a-function). What is
-different is what the program gets at each tick.
-
-- With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
-  has to work the whole picture out from that one number.
-- With `canvas.run`, the program gets back the ship it made at the tick
-  before, and makes the next one from it. Nothing here needs the count, so
-  no input in this program is called `tick`.
-
-Use `canvas.animate` when the picture is easy to work out from how much
-time has passed, and `canvas.run` when it is easier to say what happens
-next.
-
-### What happens each tick
-
-`canvas.run` keeps one ship. Each tick it calls `step` with the ship it
-has, keeps the ship that comes back in its place, and shows `scene` of
-it.
-
-- At the start it has `start`, with `x` at -150.0.
-- After one tick it has `step(start)`, with `x` at -148.0.
-- After two ticks it has the step of that one, with `x` at -146.0.
-
-You can watch this happen. In `step`, under
-`{..ship, x: ship.x + ship.speed}`, add a line: `|> dbg`. It prints the
-ship it is handed and passes it on, so **Output** under the picture shows
-the ship that `step` made at each tick. Drag the slider to tick 1, then
-tick 2, and read `x`.
-
-The value that is kept from tick to tick is called the **state**. Here the
-state is one `Ship`. No ship is ever changed: each tick makes a new one
-from the old one, as a changed copy did in
-[chapter 13](/book/a-thing-with-parts/#a-changed-copy).
-
-## Change it
-
-Your program should now match this one, apart from the `|> dbg` line:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -280,7 +286,45 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Run**: the ship starts on the left, drifts to the right and
+leaves the canvas, and the button becomes **Pause**.
+
+The clock still ticks 60 times a second, as it has since
+[chapter 8](/book/time-is-a-number/#handing-over-a-function). What is
+different is what the program gets at each tick.
+
+- With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
+  has to work the whole picture out from that one number.
+- With `canvas.run`, the program gets back the ship it made at the tick
+  before, and makes the next one from it. Nothing here needs the count, so
+  no input in this program is called `tick`.
+
+Use `canvas.animate` when the picture is easy to work out from how much
+time has passed, and `canvas.run` when it is easier to say what happens
+next.
+
+### What happens each tick
+
+`canvas.run` keeps one ship. Each tick it calls `step` with the ship it
+has, keeps the ship that comes back in its place, and shows `scene` of
+it.
+
+- At the start it has `start`, with `x` at -150.0.
+- After one tick it has `step(start)`, with `x` at -148.0.
+- After two ticks it has the step of that one, with `x` at -146.0.
+
+You can watch this happen. In `step`, under
+`{..ship, x: ship.x + ship.speed}`, add a line: `|> dbg`. It prints the
+ship it is handed and passes it on, so **Output** under the picture shows
+the ship that `step` made at each tick. Drag the slider to tick 1, then
+tick 2, and read `x`.
+
+The value that is kept from tick to tick is called the **state**. Here the
+state is one `Ship`. No ship is ever changed: each tick makes a new one
+from the old one, as a changed copy did in
+[chapter 13](/book/a-thing-with-parts/#a-changed-copy).
+
+## Change it
 
 The ship drifts to the right and leaves the canvas. Make these changes to
 your program, and press **Play** after each.
@@ -291,11 +335,67 @@ your program, and press **Play** after each.
 3. In `step`, change `x: ship.x + ship.speed` to
    `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
    stays where it started.
-4. Put all three back: `x: -150` and `speed: 2` in `main`, and
-   `x: ship.x + ship.speed` in `step`. The next part goes on from the
-   ship that drifts to the right.
+4. Press **Stuck?** in the bar of your program and choose **Replace**.
+   Your program is back as it was before these changes, ready for the
+   next part.
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, _input: Input) -> Ship
+    {..ship, x: ship.x + ship.speed}
+    |> dbg
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 ## Predict it
 
@@ -407,27 +507,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**: the ship crosses to the right wall, turns around, and
-goes back to the left one. **Output** under the picture shows the speed:
-2.0 while the ship goes right, and -2.0 while it goes left. Drag the
-slider to where the ship meets the right wall, near tick 150, and move it
-slowly across: the speed goes from 2.0 to -2.0.
-
-After a turn the speed stays flipped, because it is part of the state.
-The next step starts from that ship, so it moves the other way. The ship
-remembers which way it is going.
-
-Nothing in `step` works out where the ship is from the time. It only says
-what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
-ship, and then no formula of the tick could say where it is, because the
-program cannot know ahead of time what you will press.
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -494,7 +574,20 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play**: the ship crosses to the right wall, turns around, and
+goes back to the left one. **Output** under the picture shows the speed:
+2.0 while the ship goes right, and -2.0 while it goes left. Drag the
+slider to where the ship meets the right wall, near tick 150, and move it
+slowly across: the speed goes from 2.0 to -2.0.
+
+After a turn the speed stays flipped, because it is part of the state.
+The next step starts from that ship, so it moves the other way. The ship
+remembers which way it is going.
+
+Nothing in `step` works out where the ship is from the time. It only says
+what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
+ship, and then no formula of the tick could say where it is, because the
+program cannot know ahead of time what you will press.
 
 ## Your turn
 
