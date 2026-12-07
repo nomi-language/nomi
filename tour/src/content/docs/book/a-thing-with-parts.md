@@ -274,67 +274,9 @@ dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 
 ## A ship that flies
 
-A changed copy and a tick make a ship that moves. Start from the still
-ship, the program of [Change it](#change-it) without your changes, in the
-editor below.
-
-```nomi-run build
-import
-    std::canvas
-    std::picture
-end
-
-struct Ship
-    x:    Float
-    y:    Float
-    size: Float
-end
-
-fn main()
-    ship = Ship{x: -100, y: 50, size: 100%}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
-end
-
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-
-fn draw(ship: Ship) -> picture.Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.scale(ship.size)
-    |> picture.move(ship.x, ship.y)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -100.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
--->
+A changed copy and a tick make a ship that moves. Go on with your
+program, the still ship. It should match the one under
+[Change it](#change-it) as that one was before your changes there.
 
 A new function, `scene`, makes the picture from a tick. Add it below
 `main`:

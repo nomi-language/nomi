@@ -440,111 +440,11 @@ The first lesson below has three tests like that.
 
 ## A star to catch
 
-The second part puts a star in the sky and keeps a score. Start with the
-program below. It is the ship you steer, the program of
-[Change it](#change-it) without your changes. Press **Play** and click the
-picture: the left and right arrows steer the ship. In this part you change
-this program, step by step, until the ship catches stars and the game
-counts them.
-
-```nomi-run build
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Ship}
-end
-
-fn main()
-    start = Ship{x: 0, y: -60, speed: 4}
-
-    canvas.run(start, step, scene)
-end
-
-fn step(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left}
-end
-
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
-end
-
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
-    |> picture.group()
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
-
-impl Ship
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-end
-
-impl Star
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
+The second part puts a star in the sky and keeps a score. Go on with
+your program, the ship you steer. It should match the one under
+[Change it](#change-it) as that one was before your changes there. In
+this part you change it, step by step, until the ship catches stars and
+the game counts them.
 
 ### A state with three parts
 

@@ -378,89 +378,11 @@ and keeps only the newest ship.
 
 ## A ship that bounces
 
-Start this part with the program below. It is the program from
-[Change it](#change-it), before your changes. Press **Play**: the ship
-drifts to the right and leaves the canvas. In this part you change it,
-step by step, until the ship bounces between two walls.
-
-```nomi-run build
-// FILE: main.nomi
-import
-    std::canvas.{self, Input}
-    std::picture.{self, Picture}
-    space.{self, Ship}
-end
-
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
-end
-
-fn step(ship: Ship, _input: Input) -> Ship
-    {..ship, x: ship.x + ship.speed}
-end
-
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
-    |> picture.group()
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
-
-impl Ship
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -150.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -90.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
+Go on with your program, the ship that drifts to the right and leaves
+the canvas. It should match the one under [Change it](#change-it) as that
+one was before your changes there, apart from the `|> dbg` line. In this
+part you change it, step by step, until the ship bounces between two
+walls.
 
 To turn around at the walls, `step` will do two things. It makes
 `moved`, the ship one step further along. Then it asks a question about
