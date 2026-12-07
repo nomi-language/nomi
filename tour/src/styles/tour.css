@@ -810,7 +810,7 @@ pre.nomi-tour {
   display: flex;
   align-items: center;
   width: 100%;
-  margin: 1em 0 1.75em;
+  margin: 2em 0 1.75em;
   padding: 0;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 8px;
@@ -837,7 +837,7 @@ pre.nomi-tour {
 .nomi-edit-file {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.45em 1em;
+  padding: 0.85em 1em;
   border-bottom: 2px solid transparent;
   color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
   font-size: 0.82em;
