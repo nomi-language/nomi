@@ -9,290 +9,14 @@ rock that hits the ship breaks. A broken rock leaves the list of rocks,
 and you meet the function that keeps some items of a list and drops the
 rest.
 
-## Rocks that break
+Start with the program below. It is the game from the end of
+[chapter 19](/book/a-function-with-no-name/#change-it). Press **Play**,
+then click the picture and fly the ship with the arrow keys: the rocks
+fall and drift toward the ship, and pass through it. You can catch the
+star and score. In this chapter you change this program, step by step,
+until a rock that hits the ship breaks.
 
-This is the game you build in this chapter. Press **Play** and leave the
-keys alone. The rocks drift in toward the ship, and each one that
-reaches it breaks and is gone. Then click the picture and fly with the
-arrow keys. You can still catch the star and score, and you can dodge
-the rocks that are left. Breaking a rock costs nothing yet, and
-[chapter 21](/book/boiling-it-down/) changes that.
-
-```nomi-run preview
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
-
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
-
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
-    ]
-
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
-end
-
-fn step(game: Game, input: Input) -> Game
-    flown = kept_in(steered(game.ship, input))
-    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
-
-    if has_caught(moved) then scored(moved) else moved
-end
-
-fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
-    rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
-    |> Iter.to_list()
-end
-
-fn is_hit(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    is_near_x and is_near_y
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
-end
-
-fn has_caught(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    is_near_x and is_near_y
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
-    |> picture.group()
-end
-
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
-
-impl Ship
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-end
-
-impl Star
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-end
-
-impl Rock
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
-
-Start from the program in the editor below. It is the game from the end
-of [chapter 19](/book/a-function-with-no-name/#change-it). Press
-**Play**: the rocks fall and drift toward the ship, and pass through it.
-The rest of the chapter changes this program, step by step, into the one
-at the top.
-
-```nomi-run
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -552,10 +276,18 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
+## Rocks that break
+
 ### Hit or not
 
-`is_hit` is the rule about one rock. Add it to `main.nomi`, below
-`all_moved`:
+`is_hit` is the rule about one rock. It is the test `has_caught` makes
+for the star, from [chapter 16](/book/a-small-game/#a-star-to-catch),
+with the same numbers. `has_caught` takes the whole game, because the
+game has one star. There are five rocks, so `is_hit` takes one rock and
+the ship. It answers `True` when that rock is close to the ship: less
+than 50 away to the left or right, and less than 30 away up or down.
+
+Add it to `main.nomi`, below `all_moved`:
 
 ```nomi
 fn is_hit(rock: Rock, ship: Ship) -> Bool
@@ -565,15 +297,6 @@ fn is_hit(rock: Rock, ship: Ship) -> Bool
     is_near_x and is_near_y
 end
 ```
-
-It is the test `has_caught` makes for the star, from
-[chapter 16](/book/a-small-game/#a-star-to-catch), with the same numbers.
-`has_caught` takes the whole game, because the game has one star. There
-are five rocks, so `is_hit` takes one rock and the ship. It answers
-`True` when that rock is close to the ship: less than 50 away to the
-left or right, and less than 30 away up or down.
-
-Press **Play**. Nothing changes yet, because nothing calls `is_hit`.
 
 ### Keeping some
 
@@ -591,6 +314,14 @@ fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 ```
 
+<!-- edit here -->
+
+Press **Play** and leave the keys alone. The rocks drift in toward the
+ship, and each one that reaches it breaks and is gone. Then click the
+picture and fly with the arrow keys. You can still catch the star, and
+dodge the rocks that are left. Breaking a rock costs nothing yet, and
+[chapter 21](/book/boiling-it-down/) changes that.
+
 Hold the pointer over `filter`, and the box shows what it takes and what
 it hands on. `Iter.filter` calls its function once for each rock. When
 the function answers `True`, filter hands that rock on. When it answers
@@ -607,20 +338,37 @@ ship gets `False` and is dropped.
 function only a rock. So the stage is a lambda that hands `is_hit` both,
 as the drifting stage does for `drifted`.
 
-Press **Play** and leave the keys alone. The rocks drift in toward the
-ship, and each one that reaches it breaks and is gone.
+### A new name
 
 `all_moved` does more than move the rocks now, so it gets a new name,
-`next_rocks`. Change `fn all_moved` to `fn next_rocks`, and change the
-line of `step` that calls it to:
+`next_rocks`. The name is in two places, and the program has an error
+until both are changed. Change the first line of `all_moved`, so that it
+reads:
 
 ```nomi
-    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
 ```
 
-Make both changes before you press **Play**. With one made and not the
-other, the program has an error. With both made, the game plays as it
-did before the new name.
+Then change the line of `step` that calls it, so that `step` reads:
+
+```nomi
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+<!-- edit here -->
+
+Press **Play**. The game plays as it did before the new name.
 
 ### Map and filter
 
@@ -643,9 +391,8 @@ dropped before it moves, so no work is spent moving it.
 
 ## Change it
 
-Your program should now match this one, with `is_hit` and `next_rocks`
-in place. If yours does not run, go on with this one. Make these changes,
-and press **Play** after each.
+Your program should now match this one. If yours does not run, go on
+with this one. Make these changes, and press **Play** after each.
 
 1. In `is_hit`, change both `50`s to `100`. A rock now breaks when it
    comes within 100 to the left or right, before it touches the ship.
