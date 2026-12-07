@@ -8,99 +8,14 @@ separate numbers, and a function that draws the ship would need all three
 as inputs. In this chapter the three numbers travel together, as one
 value with one name.
 
-This is what the chapter builds: a ship that flies across a night sky.
-Press **Play**, and watch it cross the canvas and come back in on the
-left.
+Start with the program below. It draws a ship standing still on a night
+sky. `sky` draws the night: a black rectangle the size of the canvas.
+`draw` draws the ship and takes three inputs, its place `x` and `y` and
+its `size`, and `main` calls it with three numbers. Press **Run**: you see
+the ship on the black sky, left of the middle. In this chapter you change
+this program, step by step, until the ship flies across the sky.
 
-```nomi-run preview
-import
-    std::canvas
-    std::picture
-end
-
-struct Ship
-    x:    Float
-    y:    Float
-    size: Float
-end
-
-fn main()
-    canvas.animate(scene)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    time =
-        tick
-        |> Int.remainder(500)
-        |> Int.to_float()
-
-    home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: time - 250}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-end
-
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-
-fn draw(ship: Ship) -> picture.Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.scale(ship.size)
-    |> picture.move(ship.x, ship.y)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -250.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -220.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
--->
-
-Start from the program in the editor below. It draws the same ship,
-standing still on the night sky, but with no struct yet. `sky` draws the
-night: a black rectangle the size of the canvas. `draw` draws the ship and
-takes three inputs, its place `x` and `y` and its `size`, and `main` calls
-it with three numbers. Press **Run** to see the ship. The rest of this
-chapter changes this program, step by step, into the one above.
-
-```nomi-run
+```nomi-run build
 import
     std::canvas
     std::picture
@@ -152,9 +67,8 @@ Restore
 
 ## A ship
 
-The ship comes in two steps. At the first step it stands still on the
-night sky, and the three numbers `draw` takes become one value of a new
-type, `Ship`. Later in this chapter it flies.
+In this section the ship stands still, and the three numbers `draw` takes
+become one value of a new type, `Ship`. Later in this chapter it flies.
 
 ### A type of your own
 
@@ -176,8 +90,11 @@ end
 - The name of a type starts with a capital letter, as `Int` and `Bool` do.
 
 These lines draw nothing and make no ship. They only say what every ship
-has. Press **Run**: the picture is the same, because nothing uses `Ship`
-yet.
+has.
+
+<!-- edit here -->
+
+Press **Run**: the picture is the same, because nothing uses `Ship` yet.
 
 ### Making one
 
@@ -197,12 +114,8 @@ end
 `Ship{x: -100, y: 50, size: 100%}` makes a ship. It is the type's name,
 then braces, and inside them a value for each field by name.
 
-The three numbers are now one value. It can have one name, go into a
-function as one input, and come back from a function as one result. A
-ship that later needs a fourth number gets it in one place, the struct.
-
-The program has an error until the next step: `draw` still takes three
-numbers, and `main` now hands it one ship.
+`draw` still takes three numbers, and `main` now hands it one ship, so
+change `draw` too before you press **Run**.
 
 ### Reading a field
 
@@ -231,8 +144,14 @@ end
 - `ship.size` is 100%, and goes to `picture.scale`.
 - `ship.x` is -100 and `ship.y` is 50, and they go to `picture.move`.
 
-Press **Run**. `main` draws the ship once, where its fields say, so at
-this step the ship stands where it stood before.
+<!-- edit here -->
+
+Press **Run**. `main` draws the ship once, where its fields say, so the
+ship stands where it stood before.
+
+The three numbers are now one value. It can have one name, go into a
+function as one input, and come back from a function as one result. A
+ship that later needs a fourth number gets it in one place, the struct.
 
 ## Change it
 
@@ -357,7 +276,7 @@ A changed copy and a tick make a ship that moves. Start from the still
 ship, the program of [Change it](#change-it) without your changes, in the
 editor below.
 
-```nomi-run
+```nomi-run build
 import
     std::canvas
     std::picture
@@ -415,7 +334,8 @@ Restore
 Restore
 -->
 
-A new function, `scene`, makes each picture. Add it below `main`:
+A new function, `scene`, makes the picture from a tick. Add it below
+`main`:
 
 ```nomi
 fn scene(tick: Int) -> picture.Picture
@@ -437,12 +357,23 @@ Each time, it makes `time` from the tick, with the pipeline of
 runs from 0 to 499 and starts again.
 
 Then it makes `home`, a ship in the middle, and `ship`, a copy of `home`
-whose `x` is `time - 250`. That runs from -250 to 249, so the ship
-crosses the canvas and comes back in on the left.
+whose `x` is `time - 250`.
 
 Last, `scene` puts the sky and `ship` in one picture, as `main` does now,
-and hands it back. `sky` and `draw` stay as they are. Press **Run**: the
-ship still stands still, because nothing calls `scene` yet.
+and hands it back. `sky` and `draw` stay as they are. For now, give
+`scene` a tick by hand. Change `main` to this:
+
+```nomi
+fn main()
+    canvas.show(scene(250))
+end
+```
+
+<!-- edit here -->
+
+Press **Run**. At tick 250, `time - 250` is 0, so the ship is in the
+middle. Change `250` to `400` and press **Run**: the ship is at 150, on the
+right. At tick 0 it is at -250, past the left edge, out of sight.
 
 `main` no longer shows one picture. It hands `scene` to `canvas.animate`,
 as in [chapter 8](/book/time-is-a-number/#handing-over-a-function), and
@@ -456,11 +387,14 @@ fn main()
 end
 ```
 
-Press **Run**. The ship crosses the canvas and comes back in on the left.
-The button reads **Stop** while it flies.
+<!-- edit here -->
 
-Your program should now match this one, the one from the top of the
-chapter. If yours does not run, go on with this one. Press **Play**.
+Press **Run**. The ship comes in on the left, crosses the canvas, and
+once it moves the Run button becomes **Pause**. `time - 250` runs from
+-250 to 249 and starts again, so the ship comes back in on the left.
+
+Your program should now match this one. If yours does not run, go on with
+this one. Press **Play**.
 
 ```nomi-run
 import
