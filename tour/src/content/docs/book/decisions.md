@@ -6,13 +6,12 @@ description: "Learn Programming with Nomi, chapter 10: make a program choose bet
 So far a program has done the same thing at every tick, with bigger
 numbers. In this chapter it chooses.
 
-Start with the program below. It has the `hour` function from the clock in
-[chapter 9](/book/round-and-round/#a-clock), and a house where the sun
-was. The ground is a thinner strip than before, lower down, and `house`
-draws a red roof on an orange wall. The program draws one picture, and
-nothing uses `hour` yet. Press **Run**: you see the house under a blue
-sky. In this chapter you change this program, step by step, until the sky
-is blue by day and black at night.
+Start with the program below. It has a house where the sun was, and the
+`hour` function from the clock in
+[chapter 9](/book/round-and-round/#a-clock), which nothing uses yet. Press
+**Run**: you see the house under a blue sky. In this chapter you change
+this program, step by step, until the sky is blue by day and black at
+night.
 
 ```nomi-run build
 import

@@ -1,6 +1,6 @@
 ---
 title: "16. A small game"
-description: "Learn Programming with Nomi, chapter 16: read the keys the reader holds, steer a ship with them, and keep a ship, a star and a score in one state."
+description: "Learn Programming with Nomi, chapter 16: read the keys the player holds, steer a ship with them, and keep a ship, a star and a score in one state."
 ---
 
 Every program so far did the same thing each time you ran it. A game does
