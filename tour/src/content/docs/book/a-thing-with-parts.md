@@ -72,9 +72,7 @@ become one value of a new type, `Ship`. Later in this chapter it flies.
 
 ### A type of your own
 
-The lines from `struct Ship` to its `end` describe a new type, called
-`Ship`. A type made of named parts is called a **struct**, short for
-structure. Add these lines above `main`:
+Add these lines above `main`:
 
 ```nomi
 struct Ship
@@ -83,6 +81,10 @@ struct Ship
     size: Float
 end
 ```
+
+The lines from `struct Ship` to its `end` describe a new type, called
+`Ship`. A type made of named parts is called a **struct**, short for
+structure.
 
 - Each part is called a **field**. `Ship` has three: `x`, `y` and `size`.
 - Each field has a name and, after the colon, a type. All three are
@@ -389,9 +391,9 @@ end
 
 <!-- edit here -->
 
-Press **Run**. The ship comes in on the left, crosses the canvas, and
-once it moves the Run button becomes **Pause**. `time - 250` runs from
--250 to 249 and starts again, so the ship comes back in on the left.
+Press **Run**. The ship comes in on the left and crosses the canvas, and
+the button becomes **Pause**. `time - 250` runs from -250 to 249 and
+starts again, so the ship comes back in on the left.
 
 Your program should now match this one. If yours does not run, go on with
 this one. Press **Play**.

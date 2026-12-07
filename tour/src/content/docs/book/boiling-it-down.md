@@ -10,13 +10,11 @@ list of rocks, and you meet functions that take a whole list and hand
 back one value.
 
 Start with the program below. It is the game you finished in
-[chapter 20](/book/keeping-some/): a rock that hits the ship breaks, and
-nothing keeps count. Press **Play**, click the picture, and fly the ship
-with the arrow keys. Then leave the keys alone: the rocks break on the
-ship, and the game goes on with none left. Every change in this chapter
-is in `main.nomi`, and `space.nomi`, the second tab, stays as it was. In
-this chapter you change this program, step by step, until the game ends
-after five crashes.
+[chapter 20](/book/keeping-some/). Press **Play**, click the picture, and
+fly the ship with the arrow keys. Then leave the keys alone: the rocks
+break on the ship, and the game goes on with none left. In this chapter
+you change this program, step by step, until the game ends after five
+crashes. Every change is in `main.nomi`.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -420,8 +418,8 @@ new place, and nothing is left behind to count.
 ### Empty or not
 
 The game ends in two places. `step` is first. While rocks are left, it
-hands the game to `played`, which is the `step` you had, with a new name.
-Add `played` after `step`:
+hands the game to `played`, which is the `step` you have now, under a
+new name. Rename `step` to `played`, so that it reads:
 
 ```nomi
 fn played(game: Game, input: Input) -> Game
@@ -433,8 +431,8 @@ end
 ```
 
 `Iter.is_empty` answers `True` for a list with no items and `False` for
-any other list. `step` asks it whether any rocks are left. Change `step`
-to this:
+any other list. The new `step` asks it whether any rocks are left. Add it
+above `played`:
 
 ```nomi
 fn step(game: Game, input: Input) -> Game

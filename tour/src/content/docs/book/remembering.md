@@ -115,10 +115,37 @@ function `canvas.animate` takes.
   tick later. Here that is a copy moved to the right by its `speed`.
 - `scene` takes a ship and hands back the picture to show for it.
 
-`step` has a second input, `_input`, which this program does not use. The
-underscore at the start of its name says so.
-[Chapter 16](/book/a-small-game/) uses it. Add `step` under `main`, in
-`main.nomi`:
+Start with `scene` and `start`. `scene` takes a ship in place of the
+tick, and draws it in front of the sky. In `main.nomi`, change `scene` to
+this:
+
+```nomi
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+```
+
+`main` makes a ship called `start` and, for now, shows `scene` of it
+once. Change `main` to this:
+
+```nomi
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.show(scene(start))
+end
+```
+
+<!-- edit here -->
+
+Press **Play**: the ship stands on the left and nothing moves, so the
+button goes back to **Run**. Change `x: -150` to `x: 0` and press
+**Run**: the ship is in the middle. Put `-150` back.
+
+Now `step`. It has a second input, `_input`, which this program does not
+use. The underscore at the start of its name says so.
+[Chapter 16](/book/a-small-game/) uses it. Add `step` under `main`:
 
 ```nomi
 fn step(ship: Ship, _input: Input) -> Ship
@@ -137,23 +164,7 @@ import
 end
 ```
 
-<!-- edit here -->
-
-Nothing calls `step` yet, so **Play** shows the ship flying by as before.
-
-Next, `scene` takes a ship in place of the tick, and draws it in front of
-the sky. `canvas.animate` would hand it a tick, so `main` hands three
-things to `canvas.run` instead: a ship called `start`, `step` and
-`scene`. In `main.nomi`, change `scene` to this:
-
-```nomi
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
-    |> picture.group()
-end
-```
-
-And change `main` to this:
+Then hand all three pieces to `canvas.run`. Change `main` to this:
 
 ```nomi
 fn main()
@@ -169,8 +180,8 @@ end
 
 <!-- edit here -->
 
-Press **Play**: the ship starts on the left, drifts to the right and
-leaves the canvas.
+Press **Run**: the ship starts on the left, drifts to the right and
+leaves the canvas, and the button becomes **Pause**.
 
 The clock still ticks 60 times a second, as it has since
 [chapter 8](/book/time-is-a-number/#handing-over-a-function). What is
@@ -502,7 +513,7 @@ remembers which way it is going.
 Nothing in `step` works out where the ship is from the time. It only says
 what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
 ship, and then no formula of the tick could say where it is, because the
-program cannot know ahead of time what the reader will press.
+program cannot know ahead of time what you will press.
 
 Your program should now match this one. If yours does not run, go on
 with this one.
