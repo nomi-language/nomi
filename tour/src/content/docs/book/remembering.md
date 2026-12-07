@@ -3,120 +3,21 @@ title: "15. Remembering"
 description: "Learn Programming with Nomi, chapter 15: keep a value from one tick to the next, a state, and make each new state from the old one."
 ---
 
-Every moving picture so far was worked out from the tick alone: give
-`scene` a tick, and it says where everything is. That gets hard for a
-ship that bounces between two walls. A formula for where it is at any
-tick exists, but it is not easy to find. A rule for what happens next is
-easy: move a little, and turn around at a wall. In this chapter the
-program keeps a value from one tick to the next, so it can follow a rule
-like that.
+Every moving picture so far was worked out from the tick alone. For a
+ship that bounces between two walls, a rule for what happens next is
+easier: move a little, and turn around at a wall. To follow a rule like
+that, the program keeps a value from one tick to the next.
 
-This is what the chapter builds: a ship that bounces between two walls.
-Press **Play**. The ship crosses to the right wall, turns around, and goes
-back to the left one, over and over. **Output** under the picture shows
-the ship's speed: 2.0 while it goes right, and -2.0 while it goes left.
-
-```nomi-run preview
-// FILE: main.nomi
-import
-    std::canvas.{self, Input}
-    std::picture.{self, Picture}
-    space.{self, Ship}
-end
-
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
-end
-
-fn step(ship: Ship, _input: Input) -> Ship
-    moved = {..ship, x: ship.x + ship.speed}
-
-    dbg moved.speed
-
-    if is_at_wall(moved) then turned(moved) else moved
-end
-
-fn is_at_wall(ship: Ship) -> Bool
-    ship.x > 150 or ship.x < -150
-end
-
-fn turned(ship: Ship) -> Ship
-    {..ship, speed: -ship.speed}
-end
-
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
-    |> picture.group()
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
-
-impl Ship
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -150.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -90.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
-
-You build it in the program below. It is the program from the end of
+Start with the program below. It is the program from the end of
 [chapter 14](/book/more-than-one-file/#a-function-that-belongs-to-a-type),
 with one difference: the ship has a `speed` in place of its `size`, so
 `draw` in `space.nomi` has no `picture.scale` line. Nothing uses `speed`
 yet. Press **Play**: the ship flies across the sky from left to right,
-over and over, and `scene` works out where it is from the tick. The rest
-of the chapter changes this program, step by step, into the one at the
-top.
+over and over, and `scene` works out where it is from the tick. In this
+chapter you change this program, step by step, until the ship bounces
+between two walls.
 
-```nomi-run
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas
@@ -199,10 +100,77 @@ Restore
 
 ## A ship that drifts
 
-The ship comes in two steps. At the first step it drifts to the right,
-leaves the canvas at the edge and does not come back. Later in this
-chapter it turns around at the walls. `space.nomi` stays as it is: every
-step is in `main.nomi`.
+The chapter builds the ship in two parts. In this one it drifts to the
+right, leaves the canvas at the edge and does not come back. In
+[the next](#a-ship-that-bounces) it turns around at the walls.
+`space.nomi` stays as it is: every step is in `main.nomi`.
+
+### Three pieces
+
+`canvas.run` moves the ship with three pieces in place of the one
+function `canvas.animate` takes.
+
+- `start` is the ship as it is at the beginning.
+- `step` takes the ship as it is now and hands back the ship as it is one
+  tick later. Here that is a copy moved to the right by its `speed`.
+- `scene` takes a ship and hands back the picture to show for it.
+
+`step` has a second input, `_input`, which this program does not use. The
+underscore at the start of its name says so.
+[Chapter 16](/book/a-small-game/) uses it. Add `step` under `main`, in
+`main.nomi`:
+
+```nomi
+fn step(ship: Ship, _input: Input) -> Ship
+    {..ship, x: ship.x + ship.speed}
+end
+```
+
+`step` names `Input`, which comes from `std::canvas`. Change the import at
+the top of `main.nomi` to bring it in, beside `canvas` itself:
+
+```nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+```
+
+<!-- edit here -->
+
+Nothing calls `step` yet, so **Play** shows the ship flying by as before.
+
+Next, `scene` takes a ship in place of the tick, and draws it in front of
+the sky. `canvas.animate` would hand it a tick, so `main` hands three
+things to `canvas.run` instead: a ship called `start`, `step` and
+`scene`. In `main.nomi`, change `scene` to this:
+
+```nomi
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+```
+
+And change `main` to this:
+
+```nomi
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+```
+
+`step` and `scene` are handed over by name, with no parentheses, as
+`scene` was to `canvas.animate` in
+[chapter 8](/book/time-is-a-number/#handing-over-a-function).
+
+<!-- edit here -->
+
+Press **Play**: the ship starts on the left, drifts to the right and
+leaves the canvas.
 
 The clock still ticks 60 times a second, as it has since
 [chapter 8](/book/time-is-a-number/#handing-over-a-function). What is
@@ -217,71 +185,6 @@ different is what the program gets at each tick.
 Use `canvas.animate` when the picture is easy to work out from how much
 time has passed, and `canvas.run` when it is easier to say what happens
 next.
-
-### Three pieces
-
-- `start` is the ship as it is at the beginning.
-- `step` takes the ship as it is now and hands back the ship as it is one
-  tick later. Here that is a copy moved to the right by its `speed`.
-- `scene` takes a ship and hands back the picture to show for it.
-
-Add `step` under `main`:
-
-```nomi
-fn step(ship: Ship, _input: Input) -> Ship
-    {..ship, x: ship.x + ship.speed}
-end
-```
-
-`step` names `Input`, which comes from `std::canvas`. Your program has an
-error at `Input` until you change the import at the top of `main.nomi`
-to bring it in, beside `canvas` itself:
-
-```nomi
-import
-    std::canvas.{self, Input}
-    std::picture.{self, Picture}
-    space.{self, Ship}
-end
-```
-
-`step` has a second input, `_input`, which this program does not use. The
-underscore at the start of its name says so.
-[Chapter 16](/book/a-small-game/) uses it.
-
-Nothing calls `step` yet, so **Play** shows the ship flying by as before.
-
-Change `scene` to this. It takes a ship in place of the tick, and draws
-it in front of the sky:
-
-```nomi
-fn scene(ship: Ship) -> Picture
-    [space.sky(), Ship.draw(ship)]
-    |> picture.group()
-end
-```
-
-The program has an error now, at `canvas.animate(scene)` in `main`:
-`canvas.animate` hands `scene` a tick, and `scene` takes a ship. It has
-an error until the next step.
-
-Change `main` to this. It makes a ship called `start` and hands three
-things to `canvas.run`:
-
-```nomi
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
-end
-```
-
-`step` and `scene` are handed over by name, with no parentheses, as
-`scene` was to `canvas.animate` in
-[chapter 8](/book/time-is-a-number/#handing-over-a-function).
-
-The error is gone. Press **Play**: the ship starts on the left, drifts to
-the right and leaves the canvas.
 
 ### What happens each tick
 
@@ -464,11 +367,12 @@ and keeps only the newest ship.
 
 ## A ship that bounces
 
-The second step goes on from the drifting ship. This is the program from
-[Change it](#change-it), before your changes. The ship drifts to the
-right and leaves the canvas.
+Start this part with the program below. It is the program from
+[Change it](#change-it), before your changes. Press **Play**: the ship
+drifts to the right and leaves the canvas. In this part you change it,
+step by step, until the ship bounces between two walls.
 
-```nomi-run
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -550,7 +454,14 @@ Restore
 To turn around at the walls, `step` will do two things. It makes
 `moved`, the ship one step further along. Then it asks a question about
 it and hands back one of two ships. The question and the second ship come
-from two new functions. Add them under `step`, in `main.nomi`:
+from two new functions.
+
+- `is_at_wall` answers `True` when the ship has gone past 150 on the right
+  or -150 on the left.
+- `turned` hands back a copy with the speed flipped. The minus sign in
+  front of `ship.speed` makes 2 into -2 and -2 into 2.
+
+Add them under `step`, in `main.nomi`:
 
 ```nomi
 fn is_at_wall(ship: Ship) -> Bool
@@ -562,14 +473,9 @@ fn turned(ship: Ship) -> Ship
 end
 ```
 
-- `is_at_wall` answers `True` when the ship has gone past 150 on the right
-  or -150 on the left.
-- `turned` hands back a copy with the speed flipped. The minus sign in
-  front of `ship.speed` makes 2 into -2 and -2 into 2.
-
-Nothing calls them yet, so **Play** shows the same drift.
-
-Change `step` to this:
+In the new `step`, `if is_at_wall(moved) then turned(moved) else moved`
+picks the turned ship at a wall and the moved one everywhere else, and
+`dbg` prints the moved ship's speed. Change `step` to this:
 
 ```nomi
 fn step(ship: Ship, _input: Input) -> Ship
@@ -581,10 +487,13 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 ```
 
-`if is_at_wall(moved) then turned(moved) else moved` picks the turned
-ship at a wall and the moved one everywhere else. Press **Play**: the
-ship crosses to the right wall, turns around, and goes back to the left
-one.
+<!-- edit here -->
+
+Press **Play**: the ship crosses to the right wall, turns around, and
+goes back to the left one. **Output** under the picture shows the speed:
+2.0 while the ship goes right, and -2.0 while it goes left. Drag the
+slider to where the ship meets the right wall, near tick 150, and move it
+slowly across: the speed goes from 2.0 to -2.0.
 
 After a turn the speed stays flipped, because it is part of the state.
 The next step starts from that ship, so it moves the other way. The ship
@@ -595,9 +504,8 @@ what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
 ship, and then no formula of the tick could say where it is, because the
 program cannot know ahead of time what the reader will press.
 
-Your program should now match this one, the bouncing ship from the top
-of the chapter. If yours does not run, go on with this one. Press
-**Play**.
+Your program should now match this one. If yours does not run, go on
+with this one.
 
 ```nomi-run
 // FILE: main.nomi
@@ -689,10 +597,6 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
-
-`step` prints the speed with `dbg`. Drag the slider to where the ship
-meets the right wall, near tick 150, and move it slowly across: the
-speed goes from 2.0 to -2.0.
 
 ## Your turn
 
