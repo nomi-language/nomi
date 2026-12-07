@@ -23,6 +23,10 @@
 # It lists each problem and exits 1. TestReleaseTagsChecksTheLibPackages
 # (cmd/nomi) runs it on this tree and on a tree with each problem.
 #
+# With --create it also checks that tour/release.txt, the release the
+# site's header shows, holds the version, so a release whose commit did not
+# set it gets no tag.
+#
 # Usage:
 #
 #	scripts/release-tags.sh <version>             print the tag and check the libraries
@@ -109,6 +113,11 @@ if [ "$create" != "true" ]; then
 	exit 0
 fi
 
+shown="$(tr -d '[:space:]' <"$repo_root/tour/release.txt" 2>/dev/null || true)"
+if [ "$shown" != "$version" ]; then
+	echo "release-tags.sh: tour/release.txt holds \"$shown\", and the site's header shows it; set it to $version, commit, and run this again" >&2
+	exit 1
+fi
 if [ -n "$(git -C "$repo_root" status --porcelain)" ]; then
 	echo "release-tags.sh: the tree has uncommitted changes; tag a clean commit" >&2
 	exit 1

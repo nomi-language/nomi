@@ -2889,3 +2889,25 @@ dialog.nomi-modal::backdrop {
 .nomi-site-footer a:hover {
 	color: var(--sl-color-white);
 }
+
+/* The current release beside the wordmark (src/components/SiteTitle.astro):
+   a small outlined pill, linked to the release's page. */
+.title-wrapper {
+	align-items: center;
+	gap: 0.6rem;
+}
+.nomi-release {
+	flex: none;
+	padding: 0.1rem 0.45rem;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 999px;
+	font-family: var(--sl-font-mono);
+	font-size: var(--sl-text-xs);
+	line-height: 1.4;
+	color: var(--sl-color-gray-3);
+	text-decoration: none;
+}
+.nomi-release:hover {
+	color: var(--sl-color-white);
+	border-color: var(--sl-color-gray-4);
+}
