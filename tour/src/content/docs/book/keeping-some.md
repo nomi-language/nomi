@@ -9,16 +9,14 @@ rock that hits the ship breaks. A broken rock leaves the list of rocks,
 and you meet the function that keeps some items of a list and drops the
 rest.
 
-## Rocks that break
+Start with the program below. It is the game from the end of
+[chapter 19](/book/a-function-with-no-name/#change-it). Press **Play**,
+then click the picture and fly the ship with the arrow keys: the rocks
+fall and drift toward the ship, and pass through it. You can catch the
+star and score. In this chapter you change this program, step by step,
+until a rock that hits the ship breaks.
 
-This is the game you build in this chapter. Press **Play** and leave the
-keys alone. The rocks drift in toward the ship, and each one that
-reaches it breaks and is gone. Then click the picture and fly with the
-arrow keys. You can still catch the star and score, and you can dodge
-the rocks that are left. Breaking a rock costs nothing yet, and
-[chapter 21](/book/boiling-it-down/) changes that.
-
-```nomi-run preview
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -54,24 +52,16 @@ end
 
 fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
-    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn is_hit(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    is_near_x and is_near_y
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -286,9 +276,18 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
+## Rocks that break
+
 ### Hit or not
 
-`is_hit` is the rule about one rock. It goes in `main.nomi`:
+`is_hit` is the rule about one rock. It is the test `has_caught` makes
+for the star, from [chapter 16](/book/a-small-game/#a-star-to-catch),
+with the same numbers. `has_caught` takes the whole game, because the
+game has one star. There are five rocks, so `is_hit` takes one rock and
+the ship. It answers `True` when that rock is close to the ship: less
+than 50 away to the left or right, and less than 30 away up or down.
+
+Add it to `main.nomi`, below `all_moved`:
 
 ```nomi
 fn is_hit(rock: Rock, ship: Ship) -> Bool
@@ -299,22 +298,14 @@ fn is_hit(rock: Rock, ship: Ship) -> Bool
 end
 ```
 
-It is the test `has_caught` makes for the star, from
-[chapter 16](/book/a-small-game/#a-star-to-catch), with the same numbers.
-`has_caught` takes the whole game, because the game has one star. There
-are five rocks, so `is_hit` takes one rock and the ship. It answers
-`True` when that rock is close to the ship: less than 50 away to the
-left or right, and less than 30 away up or down.
-
 ### Keeping some
 
 In [chapter 19](/book/a-function-with-no-name/) the rocks of the next
-tick came from `all_moved`. That function does more than move them now,
-so it has a new name, `next_rocks`. In `main.nomi` it takes the place of
-`all_moved`:
+tick came from `all_moved`. Give its pipeline a new first stage, the
+`Iter.filter` line, so that `all_moved` reads:
 
 ```nomi
-fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
     |> Iter.filter(fn rock -> not is_hit(rock, ship))
     |> Iter.map(fallen)
@@ -323,16 +314,18 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 ```
 
-Its first stage, the `Iter.filter` line, is new. `step` calls the
-function by its new name:
+<!-- edit here -->
 
-```nomi
-    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
-```
+Press **Play** and leave the keys alone. The rocks drift in toward the
+ship, and each one that reaches it breaks and is gone. Then click the
+picture and fly with the arrow keys. You can still catch the star, and
+dodge the rocks that are left. Breaking a rock costs nothing yet, and
+[chapter 21](/book/boiling-it-down/) changes that.
 
-`Iter.filter` calls its function once for each rock. When the function
-answers `True`, filter hands that rock on. When it answers `False`,
-filter drops the rock.
+Hold the pointer over `filter`, and the box shows what it takes and what
+it hands on. `Iter.filter` calls its function once for each rock. When
+the function answers `True`, filter hands that rock on. When it answers
+`False`, filter drops the rock.
 
 The function answers `True` for what to keep. The game should keep the
 rocks that have not hit the ship, so the lambda answers
@@ -344,6 +337,38 @@ ship gets `False` and is dropped.
 `is_hit` needs the ship as well as the rock, and `Iter.filter` hands its
 function only a rock. So the stage is a lambda that hands `is_hit` both,
 as the drifting stage does for `drifted`.
+
+### A new name
+
+`all_moved` does more than move the rocks now, so it gets a new name,
+`next_rocks`. The name is in two places, and the program has an error
+until both are changed. Change the first line of `all_moved`, so that it
+reads:
+
+```nomi
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+```
+
+Then change the line of `step` that calls it, so that `step` reads:
+
+```nomi
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+<!-- edit here -->
+
+Press **Play**. The game plays as it did before the new name.
 
 ### Map and filter
 
@@ -366,10 +391,8 @@ dropped before it moves, so no work is spent moving it.
 
 ## Change it
 
-Here is the whole game for the first time, with `is_hit` and
-`next_rocks` in place. Hold the pointer over `filter` in `next_rocks`,
-and the box shows what it takes and what it hands on. Then make these
-changes, and press **Play** after each.
+Your program should now match this one. If yours does not run, go on
+with this one. Make these changes, and press **Play** after each.
 
 1. In `is_hit`, change both `50`s to `100`. A rock now breaks when it
    comes within 100 to the left or right, before it touches the ship.

@@ -200,6 +200,22 @@ worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
 
+The record chooses the control a picture starts with, and each run then
+moves it to what the program does (`useControl` in `drawingStage`). A
+picture with the Run button whose run draws a frame past tick 0 (`{ kind:
+"frame", tick }` with a tick above 0, which `stage.shown` hears) gets the
+time control at that frame, during the run: the same canvas and the same
+run, the control playing and at the tick shown. The reader can then pause,
+play and seek that run, since every drawing run keeps the input it answers
+(`Record` in cmd/nomi-wasm's `draw`), and the next start is the control's
+Play. A picture with the time control whose run ends on its own, with no
+error, having drawn tick 0 alone gets the Run button back. A stopped run,
+a failed one, or one that drew nothing, changes nothing. This is how a reader who edits a still
+picture into an animation meets Play and the slider. A goal lesson's
+pictures keep the control their goal gives them, and so does a picture in
+a browser without `OffscreenCanvas`. `test/control-follows.test.mjs` holds
+the client to this.
+
 An animation's output panel shows what its program wrote at the tick on
 screen: from the answer of that tick's input up to its frame, and for tick
 0 everything before the first frame. The Go side keeps the run's output a
@@ -258,17 +274,23 @@ last tick when the goal moves, with the goal's recorded ones
 (`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
-A `preview` block (`data-nomi-preview`), of one file or several, is a
-block that draws with no code on the page: its picture, grid, Run or
-time control and output, and nothing else. `staticView` in
-`rehype-shiki.mjs` builds it as that output panel alone and keeps the
-block's text in a hidden `<pre>`, which `prehighlight.mjs` leaves as it
-is and the site's search ignores. `enhancePreview` in `tour-client.mjs`
-replaces the view with an output panel and its picture (`blockPicture`),
-whose button runs the hidden program through `drawOnStage`, as any
-drawing block's does; there is no editor, bar, Copy or Open large.
-Without a script the reader sees the picture's place, its grid and the
-recorded output. `test/preview-block.test.mjs` holds the build and the
+A `build` block is the program a chapter's steps change, and each line
+after it that reads `<!-- edit here -->`, before the next build block, is
+a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
+`div.nomi-edit-place` and makes each marker an empty one, both named by
+the block's number on the page (`data-nomi-build`), each with a button,
+hidden, that looks like the editor closed (its bar, reading "Your program",
+the file's name and "Open here"), and the editor in a place has "Your
+program" in its bar (tour.css), so without a script the block stays where it was
+written and no button shows. `bringBuild` in `tour-client.mjs` shows the
+button of every place that does not hold the block, and a button, once
+its chevron has turned down (160 ms, none under reduced motion), moves
+the block's widget, the same nodes, into its place, as `openModal` moves
+it into the large view: the text, the open tab, the cursor, the output
+and a run in flight stay with it, its canvas keeps drawing, and its
+observers keep watching it there. A block not enhanced yet is enhanced
+first. The widget is scrolled into view when its top is not, and its
+editor takes focus. `test/build-block.test.mjs` holds the build and the
 client to this.
 
 **Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one
@@ -381,8 +403,8 @@ steps are `## 1. Install` headings in `docs/install.md`, which docgen
 writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
 this in headless Chrome.
 
-**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict and
-preview blocks into headless Chrome with a fake worker and holds them to the rules
+**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict
+and build blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the
 Chrome tests skip without Chrome or the staged `public/nomi/`).
 

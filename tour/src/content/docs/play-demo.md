@@ -1,6 +1,6 @@
 ---
 title: Play demo
-description: Programs that draw, a still picture, an animation, a game and a preview.
+description: Programs that draw, a still picture, an animation, a game and a build block.
 pagefind: false
 ---
 
@@ -131,24 +131,29 @@ Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
-A preview shows a program's picture and none of its code, as a chapter
-opens with what it will build. Press Play to watch the circle grow.
+A build block is the program a chapter's steps change. Under each step an
+Open here button brings its editor, with its picture, to that step.
 
-```nomi-run preview
+```nomi-run build
 import
     std::canvas
     std::picture
 end
 
 fn main()
-    canvas.animate(fn tick -> picture.circle(Int.to_float(tick) + 10) |> picture.fill(.Yellow))
+    picture.circle(40) |> picture.fill(.Yellow) |> canvas.show()
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 10.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-later frame:
-Stage{width: 400, height: 300}
 Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
+
+Make the circle bigger: change `40` to `80`.
+
+<!-- edit here -->
+
+Now paint it red: change `.Yellow` to `.Red`.
+
+<!-- edit here -->

@@ -5,24 +5,20 @@ next: false
 ---
 
 In [chapter 20](/book/keeping-some/) a rock that hit the ship broke, and
-nothing kept count. You could fly into every rock and lose nothing. In
-this chapter the game counts the crashes, and when the last rock breaks,
-the game is over. Both come from the list of rocks. You meet functions
-that take a whole list and hand back one value.
+nothing kept count. In this chapter the game counts the crashes from the
+list of rocks, and you meet functions that take a whole list and hand
+back one value.
 
-## Crashes from the rocks
+Start with the program below. It is the game you finished in
+[chapter 20](/book/keeping-some/): a rock that hits the ship breaks, and
+nothing keeps count. Press **Play**, click the picture, and fly the ship
+with the arrow keys. Then leave the keys alone: the rocks break on the
+ship, and the game goes on with none left. Every change in this chapter
+is in `main.nomi`, and `space.nomi`, the second tab, stays as it was. In
+this chapter you change this program, step by step, until the game ends
+after five crashes.
 
-Below is the game you build in this chapter. Press **Play** and leave the
-keys alone. The score is at the top left now, and "Crashes: 0 of 5" is at
-the top right. The rocks fall onto the ship and break, and the crashes go
-up one at a time. When the fifth rock breaks, "Game over" shows in the middle of the sky, and
-nothing moves anymore. It takes about four seconds.
-
-Now the game has a goal: catch as many stars as you can before five
-crashes. Click the picture before the rocks come down, and keep away from
-them with the arrow keys while you catch the star.
-
-```nomi-run preview
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -31,11 +27,10 @@ import
 end
 
 struct Game
-    ship:        Ship
-    star:        Star
-    score:       Int
-    rocks:       List<Rock>
-    total_rocks: Int
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
 end
 
 fn main()
@@ -48,25 +43,16 @@ fn main()
     ]
 
     start = Game{
-        ship:        Ship{x: -120, y: -60, speed: 4},
-        star:        Star{x: 100, y: 60},
-        score:       0,
-        rocks:       all_rocks,
-        total_rocks: Iter.count(all_rocks),
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
     }
 
     canvas.run(start, step, scene)
 end
 
 fn step(game: Game, input: Input) -> Game
-    if Iter.is_empty(game.rocks) then
-        game
-    else
-        played(game, input)
-    end
-end
-
-fn played(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
@@ -138,10 +124,6 @@ fn next_star(star: Star) -> Star
     Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
-fn crashes(game: Game) -> Int
-    game.total_rocks - Iter.count(game.rocks)
-end
-
 fn scene(game: Game) -> Picture
     [
         space.sky(),
@@ -149,8 +131,6 @@ fn scene(game: Game) -> Picture
         draw_rocks(game.rocks),
         Ship.draw(game.ship),
         draw_score(game.score),
-        draw_crashes(crashes(game), game.total_rocks),
-        draw_over(game.rocks),
     ]
     |> picture.group()
 end
@@ -165,22 +145,7 @@ end
 fn draw_score(score: Int) -> Picture
     picture.text("Score: ${score}")
     |> picture.fill(.White)
-    |> picture.move(-120, 125)
-end
-
-fn draw_crashes(crashes: Int, total: Int) -> Picture
-    picture.text("Crashes: ${crashes} of ${total}")
-    |> picture.fill(.White)
-    |> picture.move(100, 125)
-end
-
-fn draw_over(rocks: List<Rock>) -> Picture
-    if Iter.is_empty(rocks) then
-        picture.text("Game over")
-        |> picture.fill(.White)
-    else
-        picture.empty
-    end
+    |> picture.move(0, 125)
 end
 
 // FILE: space.nomi
@@ -277,12 +242,8 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: -120.0, y: 125.0}
+Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
@@ -320,83 +281,16 @@ Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: -120.0, y: 125.0}
+Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 -->
 
-### Counting the rocks
-
-The chapter starts from the game [chapter 20](/book/keeping-some/) ended
-with. Every change is in `main.nomi`, and `space.nomi` stays as it was.
-
-`crashes` works out how many rocks have hit the ship. It goes in
-`main.nomi`, after `next_star`:
-
-```nomi
-fn crashes(game: Game) -> Int
-    game.total_rocks - Iter.count(game.rocks)
-end
-```
-
-`Iter.count` takes a list and hands back how many items it holds. It
-hands back a `NonNegativeInt`, an `Int` that is never less than zero, and
-it goes wherever an `Int` goes.
-
-`game.total_rocks` is how many rocks the game started with. A rock that
-hits the ship leaves the list, so the crashes are the total less the
-rocks that are left. With five rocks at the start and three left, there
-were two crashes.
-
-`scene` gets two new lines at the end of its list. The first hands that
-number and the total to `draw_crashes`. The second calls `draw_over`,
-which comes later in this chapter.
-
-```nomi
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-        draw_crashes(crashes(game), game.total_rocks),
-        draw_over(game.rocks),
-    ]
-    |> picture.group()
-end
-```
-
-`draw_crashes` writes both numbers into the words and moves them to the
-top right. It goes after `draw_score`:
-
-```nomi
-fn draw_crashes(crashes: Int, total: Int) -> Picture
-    picture.text("Crashes: ${crashes} of ${total}")
-    |> picture.fill(.White)
-    |> picture.move(100, 125)
-end
-```
-
-`draw_score` is the one from
-[chapter 16](/book/a-small-game/#the-score), moved to the left to make
-room. Its `picture.move` takes -120 where it took 0:
-
-```nomi
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(-120, 125)
-end
-```
+## Crashes from the rocks
 
 ### How many there were
 
-`total_rocks` is a new field of `Game`:
+`total_rocks` is a new field of `Game`. Change `Game` to this:
 
 ```nomi
 struct Game
@@ -408,9 +302,18 @@ struct Game
 end
 ```
 
-`main` sets it:
+`main` sets it. Change `main` to this:
 
 ```nomi
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
     start = Game{
         ship:        Ship{x: -120, y: -60, speed: 4},
         star:        Star{x: 100, y: 60},
@@ -418,11 +321,88 @@ end
         rocks:       all_rocks,
         total_rocks: Iter.count(all_rocks),
     }
+
+    canvas.run(start, step, scene)
+end
 ```
+
+<!-- edit here -->
+
+Press **Play**. The game is the same as before, because nothing reads
+`total_rocks` yet.
+
+`Iter.count` takes a list and hands back how many items it holds. It
+hands back a `NonNegativeInt`, an `Int` that is never less than zero, and
+it goes wherever an `Int` goes.
 
 `main` names the list `all_rocks` because it uses the list twice: once as
 the rocks of the game, and once to count them. The rocks are counted once,
 at the start, and `step` never changes `total_rocks`.
+
+### Counting the rocks
+
+`crashes` works out how many rocks have hit the ship. `game.total_rocks`
+is how many rocks the game started with. A rock that hits the ship
+leaves the list, so the crashes are the total less the rocks that are
+left. With five rocks at the start and three left, there were two
+crashes. Add `crashes` to `main.nomi`, after `next_star`:
+
+```nomi
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
+end
+```
+
+`draw_crashes` takes the crashes and the total. It writes both numbers
+into the words and moves them to the top right. Add it after
+`draw_score`:
+
+```nomi
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+```
+
+`draw_score` is the one from
+[chapter 16](/book/a-small-game/#the-score), moved to the left to make
+room. Change its `picture.move` to take -120 where it took 0:
+
+```nomi
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+```
+
+`scene` gets a new line at the end of its list. It hands the crashes and
+the total to `draw_crashes`. Change `scene` to this:
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+    ]
+    |> picture.group()
+end
+```
+
+<!-- edit here -->
+
+Press **Play** and leave the keys alone. The score is at the top left,
+and "Crashes: 0 of 5" is at the top right. Each rock that breaks on the
+ship adds one to the crashes. After "5 of 5" the game goes on, with no
+rocks left.
+
+Hold the pointer over `count` in `crashes`, and the box shows what it
+takes and what it hands back.
 
 ### Why not add one
 
@@ -439,7 +419,22 @@ new place, and nothing is left behind to count.
 
 ### Empty or not
 
-The game ends in two places. `step` is first:
+The game ends in two places. `step` is first. While rocks are left, it
+hands the game to `played`, which is the `step` you had, with a new name.
+Add `played` after `step`:
+
+```nomi
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+`Iter.is_empty` answers `True` for a list with no items and `False` for
+any other list. `step` asks it whether any rocks are left. Change `step`
+to this:
 
 ```nomi
 fn step(game: Game, input: Input) -> Game
@@ -451,25 +446,18 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
-`Iter.is_empty` answers `True` for a list with no items and `False` for
-any other list. While rocks are left, `step` hands the game to `played`,
-which is what `step` was in chapter 20 with a new name. It goes after
-`step`:
-
-```nomi
-fn played(game: Game, input: Input) -> Game
-    flown = kept_in(steered(game.ship, input))
-    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
-
-    if has_caught(moved) then scored(moved) else moved
-end
-```
+<!-- edit here -->
 
 When the last rock is gone, `step` hands the game back as it is, so the
-ship and the star stay where they were, and the keys do nothing.
+ship and the star stay where they were, and the keys do nothing. Press
+**Play** and leave the keys alone. When the fifth rock breaks, nothing
+moves anymore.
 
-`scene` is second. Its last line calls `draw_over`, which goes after
-`draw_crashes`:
+`scene` is second. It draws "Game over" with `draw_over`. When no rocks
+are left, `draw_over` makes the words "Game over". `picture.text` puts
+words with their center at 0, 0, which is the middle of the sky. While
+rocks are left, `draw_over` hands back `picture.empty`, a picture that
+draws nothing. Add `draw_over` after `draw_crashes`:
 
 ```nomi
 fn draw_over(rocks: List<Rock>) -> Picture
@@ -482,10 +470,32 @@ fn draw_over(rocks: List<Rock>) -> Picture
 end
 ```
 
-When no rocks are left, `draw_over` makes the words "Game over".
-`picture.text` puts words with their center at 0, 0, which is the middle
-of the sky. While rocks are left, `draw_over` hands back `picture.empty`,
-a picture that draws nothing.
+Its call is the last line of the list in `scene`. Change `scene` to this:
+
+```nomi
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
+    ]
+    |> picture.group()
+end
+```
+
+<!-- edit here -->
+
+Press **Play** and leave the keys alone. When the fifth rock breaks,
+"Game over" shows in the middle of the sky.
+
+Now the game has a goal: catch as many stars as you can before five
+crashes. Drag the slider back to tick 0, press **Play**, and click the
+picture. Keep away from the rocks with the arrow keys while you catch
+the star.
 
 ### One value
 
@@ -508,11 +518,9 @@ there are no items left to collect.
 
 ## Change it
 
-Below is the whole game for the first time, with every piece above in
-place. Hold the pointer over `count` in `crashes`, and the box shows what
-it takes and what it hands back. Then make these changes, and press
-**Play** after each. Leave the keys alone, so the rocks can reach the
-ship.
+Your program should now match this one. If yours does not run, go on
+with this one. Make these changes, and press **Play** after each. Leave
+the keys alone, so the rocks can reach the ship.
 
 1. In `main`, take out every rock but `Rock{x: -75, y: 90}`. The crashes
    read "0 of 1". About a second in, that rock hits the ship, the crashes

@@ -12,16 +12,14 @@
 //              recorded first frame on a picture above its output and runs
 //              only on the picture's Run (drawingStage). A ```nomi-run predict
 //              block holds its record and picture back until the reader
-//              presses Show me (holdForPrediction). A ```nomi-run preview
-//              block is its picture alone, with no editor, and its picture's
-//              button runs the program its view holds hidden
-//              (enhancePreview). A reference example that
+//              presses Show me (holdForPrediction). A ```nomi-run build
+//              block's widget moves to the place of each "Open here" button
+//              the reader presses (bringBuild). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
-// A block of several files, and a preview block, arrives as its first
-// view, built by rehype-shiki.mjs (staticView), which the editor, or a
-// preview's picture, replaces whole.
+// A block of several files arrives as its editor's first view, built by
+// rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
 import {
@@ -895,10 +893,13 @@ function openModal(widget, opener) {
   place?.refresh();
   addSplitters(widget);
   restoreScroll();
-  const editor = focused?.matches("textarea")
-    ? focused
-    : widget.querySelector(".nomi-editor:not([hidden]) textarea");
-  editor?.focus({ preventScroll: true });
+  editorOf(widget, focused)?.focus({ preventScroll: true });
+}
+
+// editorOf answers the editor a moved widget gives focus to: the one that
+// had it, focused, or the one its open tab shows.
+function editorOf(widget, focused) {
+  return focused?.matches("textarea") ? focused : widget.querySelector(".nomi-editor:not([hidden]) textarea");
 }
 
 function closeModal() {
@@ -1768,6 +1769,13 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // animation has no Stop: an edit ends its run, and so does another block's
 // pictures starting, and the next Play starts it from tick 0.
 //
+// The record chooses only the control a picture starts with. A run on a
+// picture with the Run button that draws a frame past tick 0 hands the
+// picture the time control at that frame, playing; a run on one with the
+// time control that ends on its own, with no error, having drawn tick 0
+// alone gives it the Run button back (drawingStage's useControl). A goal
+// lesson's pictures keep theirs.
+//
 // While the canvas is out of the window or the page is hidden the program
 // is paused too, and it goes on when the canvas is in sight again, unless
 // the reader paused it (drawingStage's settle). One block's pictures run at
@@ -1966,19 +1974,23 @@ function pointerPlace(c, shape, e) {
 // starts the program on canvases[0], an OffscreenCanvas, and a partner's
 // on canvases[1], or with no OffscreenCanvas in this browser (null) runs
 // its tests, and answers the runs' ids, this picture's first; the block
-// calls ended(id) when a run reports its end, and shown(id, tick) for each
-// frame it draws. Every picture has the grid and the pointer's readout, and
-// one with a launch a Grid button (the section above). With no launch the
-// picture only shows frames, and has no button: a goal lesson's goal, whose
-// grid the reader's picture's Grid button reaches. With animates the
-// picture's program runs
-// on, and the picture has a time control (timeControl, stage.control) in
-// place of a Run button; without it, a Run button that reads Stop while
-// the program runs. partner, a picture with no launch, is a goal that
-// moves: starting lends its canvas to the solution's program (lend,
-// follow), which runs beside this one's, in step, and this picture's time
-// control reaches both; the block puts the control under the two.
-function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false) {
+// calls ended(id, clean) when a run reports its end, clean with no error,
+// and shown(id, tick) for each frame it draws. Every picture has the grid
+// and the pointer's readout, and one with a launch a Grid button (the
+// section above). With no launch the picture only shows frames, and has no
+// button: a goal lesson's goal, whose grid the reader's picture's Grid
+// button reaches. With animates the picture's program runs on, and the
+// picture has a time control (timeControl, stage.control) in place of a
+// Run button; without it, a Run button that reads Stop while the program
+// runs. With follows the control changes with what a run does
+// (useControl): a run that draws a frame past tick 0 gets the time
+// control, there and then, and a run that ends on its own with no error,
+// having drawn tick 0 alone, gets the Run button back. partner, a picture
+// with no launch, is a goal that moves: starting lends its canvas to the
+// solution's program (lend, follow), which runs beside this one's, in
+// step, and this picture's time control reaches both; the block puts the
+// control under the two.
+function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false, follows = false) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
   const head = document.createElement("div");
@@ -2001,11 +2013,13 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     typeof HTMLCanvasElement.prototype.transferControlToOffscreen === "function";
   // A picture whose program runs on has the time control, where a browser
   // can show the picture; any other with a program has the Run button.
-  const control = launch && animates && supported ? timeControl() : null;
+  // control is the time control once the picture has had one, and moving
+  // whether it is the one the picture shows (useControl).
+  let control = null;
+  let moving = false;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nomi-run-button";
-  if (launch && !control) head.append(button);
   let canvas = null;
   let grid = null; // the grid over the canvas
   let shape = DEFAULT_STAGE; // the stage the canvas shows
@@ -2043,7 +2057,6 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     return c;
   };
   fresh();
-  if (control) el.append(control.el);
   // The readout names the point of the stage under the pointer, and
   // nothing while the pointer is elsewhere. It listens on the picture, not
   // the canvas, and takes nothing from the program's own listeners.
@@ -2178,6 +2191,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       pauseBudget(id, on);
     }
   };
+  let drew = false; // whether this run has drawn a frame
+  let beyond = false; // whether this run has drawn a frame past tick 0
   // showTime draws the time control at the tick the canvas shows.
   const showTime = () =>
     control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging });
@@ -2206,8 +2221,64 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     if (running) stopLabel = setTimeout(() => paint(true), STOP_AFTER_MS);
     else paint(false);
   };
+  // useControl puts the time control in the Run button's place (on), or
+  // the Run button back in the time control's, and builds the control the
+  // first time. The control takes over a run in flight as if it had
+  // started it: playing, at the tick shown. Every drawing run keeps the
+  // input it answers (cmd/nomi-wasm's draw), so the slider seeks a run
+  // the Run button started as it seeks any other.
+  const useControl = (on) => {
+    moving = on;
+    if (!on) {
+      control.el.remove();
+      head.append(button);
+      return;
+    }
+    clearTimeout(stopLabel);
+    stopLabel = null;
+    button.remove();
+    if (!control) {
+      control = timeControl();
+      listen(control);
+    }
+    control.el.style.setProperty("--stage-width", String(shape[0]));
+    control.el.style.setProperty("--stage-height", String(shape[1]));
+    el.append(control.el);
+    showTime();
+  };
+  // listen has the time control c start, hold, let go on and seek the
+  // program.
+  const listen = (c) => {
+    // The control's button starts the program, holds it, and lets it go on.
+    c.button.addEventListener("click", () => {
+      if (!live()) {
+        stage.start();
+        return;
+      }
+      held = !held;
+      if (!held) sought = next = null;
+      settle();
+      showTime();
+      // Play gives the picture the keys again, as starting it does: the
+      // button took the focus when it was pressed.
+      if (!held) canvas?.focus({ preventScroll: true });
+    });
+    // The slider seeks as it moves, by the pointer or a key, one tick to
+    // an arrow key.
+    const time = c.slider;
+    time.addEventListener("pointerdown", () => (dragging = true));
+    time.addEventListener("input", () => stage.seek(Number(time.value)));
+    const letGo = () => {
+      dragging = false;
+      showTime();
+    };
+    time.addEventListener("pointerup", letGo);
+    time.addEventListener("pointercancel", letGo);
+    time.addEventListener("change", letGo);
+  };
   show(false);
-  showTime();
+  if (launch && animates && supported) useControl(true);
+  else if (launch) head.append(button);
   if (!supported && launch) {
     note.textContent = NO_OFFSCREEN_NOTE;
     note.hidden = false;
@@ -2225,8 +2296,11 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   const stage = {
     el,
     partner,
-    // control is the picture's time control's element, or null.
-    control: control?.el ?? null,
+    // control is the element of the time control the picture shows, or
+    // null.
+    get control() {
+      return moving ? control.el : null;
+    },
     // running answers the picture's run in flight, or null.
     running: () => runId,
     // still draws text, a frame's text (the recorded first frame unless
@@ -2254,6 +2328,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       stopped = false;
       show(true);
       tick = furthest = 0;
+      drew = beyond = false;
       if (!supported) {
         [runId] = launch(null);
         return;
@@ -2293,6 +2368,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     // answers whether the picture now shows that tick.
     shown(id, at) {
       if (id !== runId || !live()) return false;
+      drew = true;
+      beyond ||= at > 0;
+      if (beyond && !moving && follows) useControl(true);
       if (sought !== null) {
         if (at !== sought) return false;
         sought = null;
@@ -2318,7 +2396,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     // seek waits for its frame, the control shows the newest tick asked
     // for, and only that one is sent when the frame arrives.
     seek(at) {
-      if (!control) return;
+      if (!moving) return;
       at = Math.max(0, Math.round(at));
       if (live() && sought !== null) {
         next = tick = at;
@@ -2345,15 +2423,19 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       stopped = true;
       ends();
     },
-    // ended hears that run id ended. A picture whose own run ended on its
-    // own, not stopped, stops its partner's, which goes with it.
-    ended(id) {
+    // ended hears that run id ended, with no error when clean. A picture
+    // whose own run ended on its own, not stopped, stops its partner's,
+    // which goes with it. A run that ended on its own and clean, having
+    // drawn tick 0 alone, drew a still picture (useControl).
+    ended(id, clean = false) {
       if (id !== runId) return;
       if (!stopped) postDisplay(partner?.running() ?? null, "stop");
+      const still = clean && !stopped && drew && !beyond;
       ends();
       runId = null;
       stopped = false;
       show(false);
+      if (still && moving && follows) useControl(false);
       showTime();
       if (activeStage === stage) activeStage = null;
     },
@@ -2361,38 +2443,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     // the picture's button as having something new to run.
     edited() {
       stage.stop();
-      (control?.button ?? button).classList.add("is-stale");
+      (moving ? control.button : button).classList.add("is-stale");
     },
   };
   button.addEventListener("click", () => (live() ? stage.stop() : stage.start()));
-  if (control) {
-    // The control's button starts the program, holds it, and lets it go on.
-    control.button.addEventListener("click", () => {
-      if (!live()) {
-        stage.start();
-        return;
-      }
-      held = !held;
-      if (!held) sought = next = null;
-      settle();
-      showTime();
-      // Play gives the picture the keys again, as starting it does: the
-      // button took the focus when it was pressed.
-      if (!held) canvas?.focus({ preventScroll: true });
-    });
-    // The slider seeks as it moves, by the pointer or a key, one tick to
-    // an arrow key.
-    const time = control.slider;
-    time.addEventListener("pointerdown", () => (dragging = true));
-    time.addEventListener("input", () => stage.seek(Number(time.value)));
-    const letGo = () => {
-      dragging = false;
-      showTime();
-    };
-    time.addEventListener("pointerup", letGo);
-    time.addEventListener("pointercancel", letGo);
-    time.addEventListener("change", letGo);
-  }
   return stage;
 }
 
@@ -2412,7 +2466,7 @@ function blockPicture(out, frame, launch, lesson, animates) {
   if (frame === null) return { stage: null, goal: null };
   const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
   const moves = goal ? lesson.later != null : animates;
-  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves);
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves, !goal);
   if (goal) {
     const pair = document.createElement("div");
     pair.className = "nomi-goal-pair";
@@ -2518,7 +2572,7 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
       judge("", "");
     },
     onRun: (output, error, _written, stage_, answered) => {
-      stage.ended(id);
+      stage.ended(id, !error);
       status.end();
       if (block.req !== id) return;
       showOutput(out, output, error, stage_, parser, query, printed);
@@ -3173,9 +3227,15 @@ function frameSeed(block) {
   }
 }
 
-async function enhance(pre) {
-  if (pre.dataset.enhanced) return;
-  pre.dataset.enhanced = "1";
+// enhance turns a runnable block, its <pre> or its static view, into its
+// widget, once: it answers the one enhancement's promise, which settles
+// once the widget has taken the block's place.
+function enhance(pre) {
+  pre.enhanced ??= enhanceBlock(pre);
+  return pre.enhanced;
+}
+
+async function enhanceBlock(pre) {
   const lesson = pre.dataset.nomiLesson === "1" ? lessonOf(pre) : null;
 
   const { parser, query, marked, DOMPurify } = await syntax();
@@ -3202,9 +3262,6 @@ async function enhance(pre) {
   // ```nomi-run frame: the lines every program has (its imports, main's
   // first line and its end) are drawn muted (editorLayer).
   const framed = pre.dataset.nomiFramed === "1";
-
-  // ```nomi-run preview: the picture alone, its program hidden.
-  if (pre.dataset.nomiPreview === "1") return enhancePreview(pre, source, recorded, frame, parser, query);
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
@@ -3408,26 +3465,6 @@ async function enhance(pre) {
   requestSem(code, null, (sem, frame) => {
     if (block.req === id && sem) layer.draw(captures, sem, code, frame);
   });
-}
-
-// enhancePreview makes a ```nomi-run preview block's static view
-// (rehype-shiki.mjs's staticView) the output panel of a block that draws,
-// with no editor, bar or controls: its picture (blockPicture), whose button
-// runs source, the program the view holds hidden, as a drawing block's
-// does (drawOnStage), and its recorded output. Nothing on the page shows
-// the program's code.
-function enhancePreview(view, source, recorded, frame, parser, query) {
-  const widget = document.createElement("div");
-  widget.className = "nomi-interactive nomi-preview";
-  const out = outputPanel(OUTPUT_LABEL);
-  widget.append(out.panel);
-  const block = { req: 0 };
-  const files = nomiFilesOf(source);
-  const launch = (canvases) => drawOnStage(block, stage, out, source, files, canvases, parser, query, () => {});
-  const { stage } = blockPicture(out, frame, launch, null, view.dataset.nomiAnimates === "1");
-  view.replaceWith(widget);
-  stage?.still();
-  showRecorded(out, recorded, false, runWord(stage), parser, query);
 }
 
 // textGrid is the monospace grid an editor's textarea lays its text on: a
@@ -4712,6 +4749,77 @@ function tabGroup(group) {
   group.classList.add("is-ready");
 }
 document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
+
+// --- build blocks: the editor the reader brings to a chapter's steps ---
+// A ```nomi-run build block arrives in the first of its places, and each
+// `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
+// editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
+// with an "Open here" button, hidden. One place holds the block at a time,
+// and every other shows its button. bringBuild moves the widget, the same
+// nodes and not a copy, to the place whose button the reader pressed, as
+// openModal moves it into the large view: what the reader typed, the open
+// tab, the output and a run in flight stay with it. A canvas handed to the
+// worker keeps drawing where it is moved, and its observers keep watching
+// it there. A block not enhanced yet is enhanced first. The widget opens
+// where the button was on the screen, with its editor focused.
+async function bringBuild(to) {
+  const places = [...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === to.dataset.nomiBuild);
+  const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-here"));
+  const first = holder()?.firstElementChild;
+  if (!first) return;
+  if (first.matches("pre, .is-static")) {
+    io.unobserve(first);
+    await enhance(first).catch(() => {});
+  }
+  if (!holder() || holder() === to) return;
+  // The pressed bar's chevron turns down, and then the editor opens.
+  const bar = to.querySelector(":scope > .nomi-edit-here");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!still) {
+    if (bar.classList.contains("is-opening")) return;
+    bar.classList.add("is-opening");
+    await new Promise((done) => setTimeout(done, 160));
+    bar.classList.remove("is-opening");
+  }
+  const from = holder();
+  if (!from || from === to) return;
+  const widget = from.firstElementChild;
+  hideTooltip();
+  widget.closeFileMenu?.();
+  const restoreScroll = scrollState(widget);
+  const focused = widget.contains(document.activeElement) ? document.activeElement : null;
+  // The widget opens where the pressed button was on the screen, so what
+  // the reader was reading above it, the step's code, stays in sight: the
+  // place the widget left closes, which moves everything under it up.
+  const was = to.getBoundingClientRect().top;
+  const closed = to.querySelector(":scope > .nomi-edit-here").getBoundingClientRect().height;
+  to.prepend(widget);
+  for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
+  nameBuild(places, widget);
+  restoreScroll();
+  scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
+  const top = to.getBoundingClientRect().top;
+  const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  if (top < covered || top >= innerHeight) to.scrollIntoView({ block: "start" });
+  editorOf(widget, focused)?.focus({ preventScroll: true });
+  // The editor opens downward from the closed bar the reader pressed.
+  if (closed > 0 && !still) {
+    const open = widget.getBoundingClientRect().height;
+    widget.animate([{ maxHeight: `${closed}px` }, { maxHeight: `${open}px` }], { duration: 220, easing: "ease-out" });
+  }
+}
+// nameBuild writes the file the block shows into each of its closed bars,
+// as the editor's own bar names it.
+function nameBuild(places, block) {
+  const name = block.querySelector(".nomi-path, .nomi-tab[aria-selected='true']")?.textContent || SINGLE_FILE;
+  for (const p of places) p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").textContent = name;
+}
+for (const place of document.querySelectorAll(".nomi-edit-place")) {
+  const button = place.querySelector(":scope > .nomi-edit-here");
+  button.hidden = place.firstElementChild !== button;
+  if (button.hidden) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
+  button.addEventListener("click", () => bringBuild(place));
+}
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---
 

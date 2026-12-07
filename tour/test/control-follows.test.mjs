@@ -1,0 +1,262 @@
+// A picture's control follows what its program does. The record chooses
+// the control a picture starts with: the Run button for a still, the time
+// control for an animation. A run on a picture with the Run button that
+// draws a frame past tick 0 turns the button into the time control at that
+// frame, on the same canvas and the same run, playing and at the tick
+// shown; Pause holds the run, the slider seeks it, and the next start is
+// Play. A run on a picture with the time control that ends on its own
+// having drawn tick 0 alone brings the Run button back. A still run as
+// recorded keeps its Run button.
+//
+// The test loads tour-client.mjs into headless Chrome over the DevTools
+// protocol, on a page holding a block recorded as a still and one recorded
+// as an animation, with a run worker faked to record each message: a
+// drawing run draws the frame of tick 0, then the ticks the test sends
+// (frame), answers a seek with the frame of its tick, and ends when the
+// page stops it or the test ends it (end). It needs the staged assets in
+// public/nomi/ (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names
+// its binary), and skips without them.
+//
+//   npm --prefix tour test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
+
+const animation = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) - 100, 0))\nend`;
+const at = (x) => `Save\nMove{x: ${x}.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore`;
+const animationFrame = `first frame:\nStage{width: 400, height: 300}\n${at(-100)}\nlater frame:\nStage{width: 400, height: 300}\n${at(-70)}`;
+const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> canvas.show()\nend`;
+const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+
+const PAGE = `<!doctype html>
+<html><head><meta charset="utf-8">
+<script>
+window.posted = [];
+window.Worker = class {
+  constructor() {
+    this.drawing = new Set();
+    window.worker = this;
+  }
+  postMessage(m) {
+    window.posted.push(m.op === "draw" ? { ...m, pictures: m.pictures.map((p) => ({ ...p, canvas: undefined })) } : { ...m, canvas: undefined });
+    setTimeout(() => {
+      const send = (data) => this.onmessage && this.onmessage({ data });
+      if (m.op === "sem") send({ id: m.id, op: "sem", semtokens: [] });
+      else if (m.op === "format") send({ id: m.id, op: "format", output: m.source, error: "" });
+      else if (m.op === "hover") send({ id: m.id, op: "hover", markdown: "" });
+      else if (m.op === "still" || m.op === "forget") return;
+      else if (m.op === "display") {
+        if (!this.drawing.has(m.id)) return;
+        if (m.call === "stop") window.end(m.id);
+        else if (m.call === "seek") send({ id: m.id, kind: "frame", tick: m.args[0] });
+      } else if (m.op === "draw") {
+        for (const p of m.pictures) {
+          this.drawing.add(p.id);
+          send({ id: p.id, kind: "start" });
+          send({ id: p.id, kind: "sem", semtokens: [] });
+          send({ id: p.id, kind: "frame", tick: 0 });
+        }
+      } else {
+        send({ id: m.id, kind: "start" });
+        send({ id: m.id, kind: "sem", semtokens: [] });
+        send({ id: m.id, kind: "run", output: "", error: "", stage: "" });
+      }
+    }, 0);
+  }
+  terminate() {}
+};
+// frame has every drawing run draw the frame of tick, with output, what
+// the program wrote at that tick, when it is given.
+window.frame = (tick, output) => {
+  for (const id of window.worker.drawing) {
+    const data = { id, kind: "frame", tick };
+    if (output !== undefined) data.output = output;
+    window.worker.onmessage({ data });
+  }
+};
+// end has run id, or every drawing run, end, as a program whose main
+// returns does, or with error, as one that fails.
+window.end = (id, error = "") => {
+  for (const run of id === undefined ? [...window.worker.drawing] : [id]) {
+    window.worker.drawing.delete(run);
+    window.worker.onmessage({ data: { id: run, kind: "drawn" } });
+    window.worker.onmessage({ data: { id: run, kind: "run", output: "", error, stage: "" } });
+  }
+};
+</script>
+<script type="module" src="/nomi/tour-client.mjs"></script>
+</head><body>
+${await built(fence("nomi-run", "", still, stillFrame))}
+${await built(fence("nomi-run", "", animation, animationFrame))}
+</body></html>`;
+
+const IN_PAGE = `
+const waitFor = async (what, ok, tries = 300) => {
+  for (let i = 0; i < tries; i++) {
+    if (ok()) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("timed out waiting for " + what + ": " + JSON.stringify(window.posted));
+};
+// block 0 was recorded as a still, block 1 as an animation.
+const block = (i) => document.querySelectorAll(".nomi-interactive")[i];
+const stageOf = (i) => block(i)?.querySelector(".nomi-stage");
+const button = (i) => stageOf(i)?.querySelector(".nomi-run-button") ?? null;
+const controlOf = (i) => block(i)?.querySelector(".nomi-stage-control") ?? null;
+const canvasOf = (i) => stageOf(i).querySelector("canvas.nomi-stage-canvas");
+const hold = (i) => controlOf(i)?.querySelector(".nomi-hold-button") ?? null;
+const slider = (i) => controlOf(i).querySelector(".nomi-stage-time");
+const displays = () => window.posted.filter((m) => m.op === "display").map((m) => [m.call, ...m.args]);
+const draws = () => window.posted.filter((m) => m.op === "draw");
+// look is what block i's picture shows for its control.
+const look = (i) => ({
+  run: button(i)?.textContent ?? null,
+  control: controlOf(i)
+    ? { hold: hold(i).textContent, readout: controlOf(i).querySelector(".nomi-stage-tick").textContent, slider: slider(i).value }
+    : null,
+});
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100))));
+// edit changes block i's code, which ends its run, and waits for the end.
+const edit = async (i) => {
+  const ta = block(i).querySelector("textarea");
+  ta.value += "\\n";
+  ta.dispatchEvent(new Event("input"));
+  await waitFor("the run's end", () => window.worker.drawing.size === 0);
+  await frames();
+};
+// started presses press and waits for the drawing run it starts.
+const started = async (press) => {
+  const before = draws().length;
+  press.click();
+  await waitFor("the drawing run", () => draws().length > before);
+  await frames();
+};
+`;
+
+test("a picture's control follows whether its program runs on", async (t) => {
+  const chrome = findChrome();
+  if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
+  if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
+    return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
+  }
+  const server = await serve(PAGE);
+  const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
+  let page = null;
+  try {
+    page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
+
+    // A still run as recorded keeps its Run button, which reads Stop once
+    // the run has gone on a moment, and gets no time control.
+    const kept = await page.evaluate(`(async () => {${IN_PAGE}
+      await waitFor("the pictures", () => button(0) && hold(1));
+      block(0).scrollIntoView();
+      await frames();
+      const said = { before: look(0) };
+      await started(button(0));
+      await waitFor("Stop", () => button(0).textContent === "Stop");
+      said.running = look(0);
+      window.end();
+      await frames();
+      said.ended = look(0);
+      return said;
+    })()`);
+    assert.deepEqual(kept, {
+      before: { run: "Run", control: null },
+      running: { run: "Stop", control: null },
+      ended: { run: "Run", control: null },
+    }, "a still run as recorded keeps Run and gets no time control");
+
+    // The still edited into an animation: its run draws a frame past tick
+    // 0, and the time control takes the Run button's place there, on the
+    // same canvas, playing at the tick shown. Pause holds the run, and the
+    // slider seeks it to an earlier tick, whose frame the picture shows.
+    // An edit ends the run and leaves the time control, whose Play starts
+    // the next run.
+    const moved = await page.evaluate(`(async () => {${IN_PAGE}
+      await edit(0);
+      await started(button(0));
+      const canvas = canvasOf(0);
+      const said = { atTick0: look(0) };
+      window.frame(1, "moving\\n");
+      await frames();
+      said.atTick1 = { ...look(0), sameCanvas: canvasOf(0) === canvas, output: block(0).querySelector(".nomi-out-panel > .nomi-out").textContent };
+      window.frame(40);
+      await frames();
+      said.atTick40 = look(0);
+      let n = displays().length;
+      hold(0).click();
+      await frames();
+      said.paused = { ...look(0), displays: displays().slice(n) };
+      n = displays().length;
+      slider(0).value = "12";
+      slider(0).dispatchEvent(new Event("input"));
+      slider(0).dispatchEvent(new Event("change"));
+      await frames();
+      said.sought = { ...look(0), displays: displays().slice(n), sameCanvas: canvasOf(0) === canvas };
+      n = displays().length;
+      hold(0).click();
+      await frames();
+      said.played = { ...look(0), displays: displays().slice(n) };
+      await edit(0);
+      said.edited = look(0);
+      await started(hold(0));
+      said.again = look(0);
+      await edit(0);
+      return said;
+    })()`);
+    assert.deepEqual(moved, {
+      atTick0: { run: "Run", control: null },
+      atTick1: { run: null, control: { hold: "Pause", readout: "tick 1", slider: "1" }, sameCanvas: true, output: "moving\n" },
+      atTick40: { run: null, control: { hold: "Pause", readout: "tick 40", slider: "40" } },
+      paused: { run: null, control: { hold: "Play", readout: "tick 40", slider: "40" }, displays: [["pause"]] },
+      sought: { run: null, control: { hold: "Play", readout: "tick 12", slider: "12" }, displays: [["seek", 12]], sameCanvas: true },
+      played: { run: null, control: { hold: "Pause", readout: "tick 12", slider: "12" }, displays: [["resume"]] },
+      edited: { run: null, control: { hold: "Play", readout: "tick 12", slider: "12" } },
+      again: { run: null, control: { hold: "Pause", readout: "tick 0", slider: "0" } },
+    }, "a run that draws past tick 0 gets the time control during the run, which holds and seeks it, and the next start is Play");
+
+    // An animation edited into a still: its run ends on its own having
+    // drawn tick 0 alone, and the Run button comes back, which runs it
+    // again. An animation's run the page stops, or one that fails, keeps
+    // the time control.
+    const stilled = await page.evaluate(`(async () => {${IN_PAGE}
+      block(1).scrollIntoView();
+      await frames();
+      const said = { before: look(1) };
+      await started(hold(1));
+      await edit(1);
+      said.stopped = look(1);
+      await started(hold(1));
+      window.end(undefined, "error: div by zero");
+      await frames();
+      said.failed = look(1);
+      await started(hold(1));
+      said.running = look(1);
+      window.end();
+      await frames();
+      said.ended = look(1);
+      await started(button(1));
+      said.again = look(1);
+      window.end();
+      await frames();
+      said.againEnded = look(1);
+      return said;
+    })()`);
+    assert.deepEqual(stilled, {
+      before: { run: null, control: { hold: "Play", readout: "tick 0", slider: "0" } },
+      stopped: { run: null, control: { hold: "Play", readout: "tick 0", slider: "0" } },
+      failed: { run: null, control: { hold: "Play", readout: "tick 0", slider: "0" } },
+      running: { run: null, control: { hold: "Pause", readout: "tick 0", slider: "0" } },
+      ended: { run: "Run", control: null },
+      again: { run: "Run", control: null },
+      againEnded: { run: "Run", control: null },
+    }, "a run that ends on its own at tick 0 brings the Run button back; a stopped or failed run does not");
+  } finally {
+    await page?.close();
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+});

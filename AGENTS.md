@@ -839,21 +839,23 @@ the doctest:
   the answer and its explanation go there. It needs an expect
   block, combines with a block that draws, and with none of `lesson`,
   `error`, `no-run`, `compile-only` and `manual`.
-- **`preview`**: what a chapter will build, for the reader to play before
-  the chapter explains it. The page shows the block's picture, with its
-  grid, its Run or time control and its output, and no editor, file
-  names or code; the program reaches the page hidden, and the picture's
-  button runs it as any drawing block's runs. Without a script the page
-  shows the picture's place and the recorded output. The doctest runs and
-  records it as any block that draws, and fails one whose program does
-  not draw. It needs an expect block and combines with no other word.
+- **`build`**: the program a chapter's steps change, an editable block like
+  any other. Each line after it that reads exactly `<!-- edit here -->`,
+  before the next build block, is a step's place: the page shows the editor's
+  closed bar there, a button reading "Your program" and "Open here", which moves the block's editor, with its picture and
+  output, to that place, and leaves a button where it was. The editor is marked "Your program"
+  in its bar. What the reader
+  typed and a run in flight move with it. Without a script no button shows
+  and the block stays where it was written. The doctest fails a marker with
+  no build block above it on its page and a build block with no marker
+  after it. It combines with none of `lesson`, `predict`, `compile-only`
+  and `error`.
 - **`frame`**: the editor mutes the lines every program has, the frame:
   each line of an import declaration, the line that opens `fn main` and the
   line of its closing `end`, in each Nomi file (`highlight.FrameLines`, which
   the wasm answers with the tokens). The rest, `main`'s body included, is
   drawn as usual, and so is the line the cursor is on. It combines with
-  every other word but `preview`, and a lesson's solution follows its
-  lesson. The doctest fails a block with no `fn main`.
+  every other word, and a lesson's solution follows its lesson. The doctest fails a block with no `fn main`.
 - **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
@@ -947,7 +949,10 @@ it. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). An animation's output panel shows what the
+package doc, "Seeking"). The record only chooses the control a picture
+starts with: a run that draws a frame past tick 0 gets the time control
+there and then, and a run that ends on its own at tick 0 with no error
+gets Run back, but in a goal lesson. An animation's output panel shows what the
 program wrote at the tick on screen, a sought tick's alone, and once the
 run has printed the panel stays in place, empty at a tick with no output
 (`tour/README.md`, "Blocks that draw"). An animation has no Stop: an

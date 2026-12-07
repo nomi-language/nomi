@@ -5,19 +5,15 @@ description: "Learn Programming with Nomi, chapter 19: write a function at the p
 
 In [chapter 18](/book/a-list-of-rocks/#rocks-that-fall) the rocks fell
 straight down. In this chapter they also drift toward the ship as they
-fall. The rule for that needs two things, a rock and the ship, and
-`Iter.map` hands its function only one. You meet a way to write a function
-at the place it is used, where it can use the names around it.
+fall, and you meet a way to write a function at the place it is used.
 
-## Rocks that follow the ship
+Start with the program below. It is the game from the end of
+[chapter 18](/book/a-list-of-rocks/#rocks-that-fall). Press **Play**: the
+rocks fall straight down, wherever the ship is. Click the picture and fly
+the ship with the arrow keys. In this chapter you change this program,
+step by step, until the rocks follow the ship.
 
-This is the game you build in this chapter. Press **Play** and watch the
-rocks lean in toward the ship. Then click the picture and fly the ship left and right with
-the arrow keys. The rocks follow it. The star, the score and the walls
-work as before. The rocks still pass through the ship, and the next two
-chapters change that.
-
-```nomi-run preview
+```nomi-run build
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -52,16 +48,14 @@ fn main()
 end
 
 fn step(game: Game, input: Input) -> Game
-    flown = kept_in(steered(game.ship, input))
-    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
     |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
@@ -71,10 +65,6 @@ fn fallen(rock: Rock) -> Rock
     else
         {..rock, y: rock.y - 2}
     end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -244,23 +234,23 @@ Move{x: 100.0, y: 60.0}
 Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -142.19101120164845, y: 80.0}
+Move{x: -150.0, y: 80.0}
 Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: -86.71348319752742, y: 30.0}
+Move{x: -75.0, y: 30.0}
 Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: -31.235955193406348, y: 60.0}
+Move{x: 0.0, y: 60.0}
 Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 24.241572810714686, y: 10.0}
+Move{x: 75.0, y: 10.0}
 Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 79.7191008148357, y: 40.0}
+Move{x: 150.0, y: 40.0}
 Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
@@ -277,12 +267,13 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
-### A rule with two inputs
+## A rule with two inputs
 
 `fallen` is the rule from
 [chapter 18](/book/a-list-of-rocks/#rocks-that-fall). It makes the next
-rock from one rock, and it needs nothing else. The new rule is `drifted`,
-and it goes in `main.nomi`, after `fallen`:
+rock from one rock, and it needs nothing else. The new rule is `drifted`.
+It cannot know where the ship is unless it is told, so it takes two
+inputs: a rock and a ship. Add it to `main.nomi`, after `fallen`:
 
 ```nomi
 fn drifted(rock: Rock, ship: Ship) -> Rock
@@ -295,32 +286,27 @@ tick the rock moves 1% of that way. `1%` is a Float, 0.01, as `100%` was
 1.0 in [chapter 13](/book/a-thing-with-parts/#a-type-of-your-own). A rock
 far from the ship moves quickly, and a rock close to it moves a little.
 
-`drifted` cannot know where the ship is unless it is told, so it takes
-two inputs: a rock and a ship.
+<!-- edit here -->
 
-### One rock at a time
+Nothing calls `drifted` yet, so **Play** shows the rocks falling straight
+down as before.
+
+## One rock at a time
+
+`all_fallen` maps `fallen` over the rocks. You might try to map `drifted`
+the same way, with `|> Iter.map(drifted)` under `|> Iter.map(fallen)`.
+That does not work. `Iter.map` calls its function with one item of the
+list, a rock, and nothing more. It has no ship to hand to `drifted`, so
+Nomi refuses that line before the program runs. You try it in
+[Change it](#change-it).
+
+## A function with no name
 
 `all_moved` makes the new list of rocks. It takes the place of
-`all_fallen` from
-[chapter 18](/book/a-list-of-rocks/#rocks-that-fall), and it takes the
-ship as well as the rocks. It maps `fallen` over the rocks, as
-`all_fallen` did. You might try to map `drifted` the same way:
-
-```nomi
-fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
-    rocks
-    |> Iter.map(fallen)
-    |> Iter.map(drifted)
-    |> Iter.to_list()
-end
-```
-
-This does not work. `Iter.map` calls its function with one item of the
-list, a rock, and nothing more. It has no ship to hand to `drifted`.
-
-### A function with no name
-
-This `all_moved` works. Its second `Iter.map` is handed something new:
+`all_fallen`, and it takes the ship as well as the rocks. It maps
+`fallen` over the rocks, as `all_fallen` did, and its second `Iter.map`
+is handed something new. In `main.nomi`, replace `all_fallen` with
+`all_moved`:
 
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -330,6 +316,28 @@ fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     |> Iter.to_list()
 end
 ```
+
+`step` calls `all_fallen`, which is gone. Change `step` to call
+`all_moved` in its place, and to hand it the ship:
+
+```nomi
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+```
+
+`flown` is the ship after this tick's steering and walls. `step` uses it
+twice: as the game's new ship, and as the ship the rocks drift toward. So
+the rocks always drift toward the ship where it is now.
+
+<!-- edit here -->
+
+Press **Play**: the rocks lean in toward the ship as they fall. Fly the
+ship left and right, and they follow it. The rocks still pass through the
+ship, and the next two chapters change that.
 
 `fn rock -> drifted(rock, ship)` is a **lambda**, a function with no
 name, written at the place it is used. It has three parts.
@@ -348,36 +356,17 @@ parameters, so it could not do this.
 
 Nothing is written after `rock`: no colon and no type. A lambda's
 parameter takes its type from where the lambda is passed. `Iter.map` is
-going through a list of rocks, so `rock` is a `Rock`.
+going through a list of rocks, so `rock` is a `Rock`. Hold the pointer
+over `fn` in the lambda, and the box shows `rock` with its type.
 
 `all_moved` has two `Iter.map` stages in a row. The first hands on the
 fallen rocks one at a time, and the second takes them as it would take a
 list.
 
-`step` changed too. It calls `all_moved` in place of `all_fallen`, and
-hands it the ship:
-
-```nomi
-fn step(game: Game, input: Input) -> Game
-    flown = kept_in(steered(game.ship, input))
-    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
-
-    if has_caught(moved) then scored(moved) else moved
-end
-```
-
-`flown` is the ship after this tick's steering and walls. `step` uses it
-twice: as the game's new ship, and as the ship the rocks drift toward. So
-the rocks always drift toward the ship where it is now.
-
 ## Change it
 
-Here is the whole game, with `drifted`, `all_moved` and the new `step` in
-place. It is the game you played at the start of the chapter.
-
-Hold the pointer over `fn` in the lambda in `all_moved`, and the box
-shows `rock` with its type. Then make these changes, and press **Play**
-after each.
+Your program should now match this one. If yours does not run, go on
+with this one. Make these changes, and press **Play** after each.
 
 1. In `drifted`, change `1%` to `10%`. The rocks rush to line up above
    the ship. Put back `1%`.

@@ -18,7 +18,13 @@ type Block struct {
 	Code     string   // the block body, newline-joined, no trailing newline
 	Line     int      // 1-based source line of the opening fence
 	Expected []string // optional hidden `<!-- expect ... -->` output lines
+	EditHere []int    // 1-based lines of the EditHere markers after the block, before the next fence
 }
+
+// EditHere is a line of a tour page that marks a step of a chapter: the
+// page shows an "Open here" button there, which brings the editor of the
+// nearest ```nomi-run InfoBuild block above it to that place.
+const EditHere = "<!-- edit here -->"
 
 // The words a tour ```nomi-run fence may carry after its language.
 const (
@@ -69,19 +75,22 @@ const (
 	// combines with a block that draws, and with none of InfoLesson,
 	// InfoError, InfoNoRun, InfoCompileOnly and InfoManual.
 	InfoPredict = "predict"
-	// InfoPreview marks a block that shows what a chapter will build: the
-	// page shows its picture, which runs as any drawing block's does, and
-	// none of its code. A doctest runs and records it as any block that
-	// draws, and fails one whose program does not draw. It combines with no
-	// other word.
-	InfoPreview = "preview"
+	// InfoBuild marks the program a chapter's steps change: an editable
+	// block like any other, whose editor, with its picture and output, the
+	// reader brings to each step. Each EditHere line after it, before the
+	// next build block, is a step's place, and the page shows an "Edit
+	// here" button there and, while the editor is away, at the block's own
+	// place. A doctest runs it as any other block, fails a page with a
+	// marker no build block comes before and a build block with no marker,
+	// and refuses it with InfoLesson, InfoPredict, InfoCompileOnly and
+	// InfoError, whose pages show the block another way.
+	InfoBuild = "build"
 	// InfoFrame marks a block whose frame, the lines every program has,
 	// the page draws muted: each line of an import declaration, the line
 	// that opens `fn main` and the line of the `end` that closes it (the
 	// lines highlight.FrameLines answers), so the eye goes to the lines
 	// inside main. It changes nothing a doctest runs, and combines with
-	// every other word but InfoPreview, whose page shows no code. A block
-	// with it declares a `fn main`.
+	// every other word. A block with it declares a `fn main`.
 	InfoFrame = "frame"
 	// InfoReadOnly, followed by a glob (`read-only:photos/*`), marks the
 	// data files the glob matches as files whose contents the program never
@@ -106,7 +115,7 @@ type Tool struct {
 }
 
 // infoWords are the words a ```nomi-run fence may carry.
-var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict, InfoPreview, InfoFrame}
+var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict, InfoBuild, InfoFrame}
 
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.
@@ -210,10 +219,26 @@ func ExtractBlocks(markdown, lang string) []Block {
 // Fences returns every fenced ``` code block in markdown, in order. A fence
 // with no info string has an empty Lang.
 func Fences(markdown string) []Block {
-	var blocks []Block
+	blocks, _ := MarkedFences(markdown)
+	return blocks
+}
+
+// MarkedFences is Fences, each block with the EditHere markers that follow
+// it, and before, the lines of the markers that come before the first
+// fence and so follow no block.
+func MarkedFences(markdown string) (blocks []Block, before []int) {
 	lines := strings.Split(markdown, "\n")
 	for i := 0; i < len(lines); i++ {
 		trimmed := strings.TrimSpace(lines[i])
+		if trimmed == EditHere {
+			if len(blocks) == 0 {
+				before = append(before, i+1)
+			} else {
+				last := &blocks[len(blocks)-1]
+				last.EditHere = append(last.EditHere, i+1)
+			}
+			continue
+		}
 		if !strings.HasPrefix(trimmed, "```") {
 			continue
 		}
@@ -234,7 +259,7 @@ func Fences(markdown string) []Block {
 		b.Expected, _ = parseHiddenExpect(lines, i+1)
 		blocks = append(blocks, b)
 	}
-	return blocks
+	return blocks, before
 }
 
 // DocCommentMarkdown answers the Markdown a Nomi file's `///` and `//#`

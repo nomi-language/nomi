@@ -4,38 +4,31 @@ description: "Learn Programming with Nomi, chapter 10: make a program choose bet
 ---
 
 So far a program has done the same thing at every tick, with bigger
-numbers. In this chapter it chooses. The sky over a house is blue for half
-the day and black for the other half.
+numbers. In this chapter it chooses.
 
-## Day and night
+Start with the program below. It has the `hour` function from the clock in
+[chapter 9](/book/round-and-round/#a-clock), and a house where the sun
+was. The ground is a thinner strip than before, lower down, and `house`
+draws a red roof on an orange wall. The program draws one picture, and
+nothing uses `hour` yet. Press **Run**: you see the house under a blue
+sky. In this chapter you change this program, step by step, until the sky
+is blue by day and black at night.
 
-Press **Play** on the program below. A day lasts four seconds. Watch the
-sky.
-
-```nomi-run
+```nomi-run build
 import
     std::canvas
     std::picture
 end
 
 fn main()
-    canvas.animate(scene)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
+    [sky(), ground(), house()]
     |> picture.group()
+    |> canvas.show()
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn sky() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
-end
-
-fn sky_color(tick: Int) -> picture.Color
-    dbg hour(tick)
-
-    if hour(tick) < 12 then .Blue else .Black
+    |> picture.fill(.Blue)
 end
 
 fn hour(tick: Int) -> Int
@@ -64,23 +57,7 @@ fn house() -> picture.Picture
 end
 ```
 <!-- expect
-dbg line 21: hour(tick) = 0
 first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
@@ -97,16 +74,44 @@ Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0
 Restore
 -->
 
-The program has the clock from
-[chapter 9](/book/round-and-round/#a-clock), `hour`, which counts the
-hours of a day from 0 to 23. One line uses it to decide the sky's color:
-the last line of `sky_color`.
-
-The line above it prints the hour with `dbg`. Drag the slider and watch
-**Output**: the sky turns black at the tick where the hour goes from 11
-to 12.
+## Day and night
 
 ### A question with two answers
+
+The sky's color will depend on the time, so `sky` needs the tick. Change
+`sky` to this, and add the new function `sky_color` under it. `sky_color`
+uses the clock to decide the sky's color:
+
+```nomi
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+```
+
+`sky` needs a tick now, so give it one. In `main`, change `sky()` to
+`sky(0)`:
+
+```nomi
+fn main()
+    [sky(0), ground(), house()]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+
+<!-- edit here -->
+
+Press **Run**. The sky is blue, because tick 0 is hour 0. Now change the
+`0` in `main` and press **Run** after each change:
+
+- With `sky(150)`, hour 15, the sky is black.
+- With `sky(115)`, hour 11, it is blue.
+- With `sky(120)`, hour 12, it is black.
 
 `hour(tick) < 12` is a question: is the hour less than 12? The answer is
 one of two values, `True` or `False`.
@@ -135,13 +140,43 @@ English. When the answer is `True` the line stands for the value after
 An `if` that stands for a value needs both parts. Whichever way the answer
 goes, `sky_color` then has a color to hand back.
 
+### A day that passes
+
+Now let the clock run, as the sun did in
+[chapter 8](/book/time-is-a-number/#handing-over-a-function). Add `scene`
+below `main`. It makes the whole picture from a tick and hands the tick on
+to `sky`:
+
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+```
+
+Then change `main` to hand `scene` to `canvas.animate`:
+
+```nomi
+fn main()
+    canvas.animate(scene)
+end
+```
+
+<!-- edit here -->
+
+Press **Run**. A day lasts four seconds. The sky is blue for half of each
+day and black for the other half. The button becomes **Pause**, with the
+tick and a slider beside it. Drag the slider: the sky turns black at tick
+120, where the hour goes from 11 to 12.
+
 This day is a simple one: light from midnight until noon, and dark after.
 [Chapter 11](/book/and-or-not/) gives it a morning and an evening.
 
 ## Change it
 
-The program below is the same one. Make these changes in `sky_color`, and
-press **Play** after each.
+Your program should now match this one. If yours does not run, go on with
+this one. Make these changes in `sky_color`, and press **Play** after
+each.
 
 1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
    evening, and the night is short.

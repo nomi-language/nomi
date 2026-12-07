@@ -351,11 +351,6 @@ const text = (value) => ({ type: "text", value });
 // room under it. The block's data attributes and its frame move from pre
 // to the view, which the editor reads them from. With no script the
 // reader sees the open file and the other files' names.
-//
-// A ```nomi-run preview block's view, of one file or several (sections
-// null or not), is that output panel alone, with no file names, bar or
-// editor: pre, hidden, keeps the block's whole text, which the page runs
-// on the picture (tour-client.mjs's enhancePreview) and never shows.
 function staticView(pre, code, sections, record, frame, lesson) {
   const goal = lesson?.goal ?? null;
   const { className, ...data } = pre.properties;
@@ -422,11 +417,6 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const silent = record !== null && record.trim() === "";
   const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
   const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
-
-  if (data.dataNomiPreview === "1") {
-    pre.properties = { hidden: true, dataPagefindIgnore: "" };
-    return element("div", { ...data, className: "nomi-interactive nomi-preview is-static" }, [pre, panel, ...frameSpan]);
-  }
 
   const files = sections.files;
   const first = firstFile(files);
@@ -515,11 +505,44 @@ function lessonAfter(parent, index) {
   return found;
 }
 
+// A ```nomi-run build block is the program a chapter's steps change, and
+// each line of its page that reads `<!-- edit here -->` (internal/doctest's
+// EditHere) after it, before the next build block, is a step's place.
+// editPlace is one place of the page's id-th build block: a div holding
+// the block, at the block's own place, or nothing else, at a marker's, and
+// a button, hidden, that looks like the block's editor closed: its bar,
+// with "Your program", the file's name (the client's to fill) and "Open
+// here". The client shows the button of every place
+// that does not hold the block and moves the block's widget to the place
+// whose button the reader presses (bringBuild in tour-client.mjs). Without
+// a script the block stays where it was written and no button shows.
+const EDIT_HERE = /^<!--[ \t]*edit here[ \t]*-->$/;
+const EDIT_HERE_COMMENT = /^[ \t]*edit here[ \t]*$/;
+const EDIT_HERE_LABEL = "Your program";
+const EDIT_HERE_OPEN = "Open here";
+function isEditHere(node) {
+  return (node.type === "comment" && EDIT_HERE_COMMENT.test(node.value)) || (node.type === "raw" && EDIT_HERE.test(node.value.trim()));
+}
+const editPlace = (id, block) =>
+  element("div", { className: "nomi-edit-place", dataNomiBuild: String(id) }, [
+    ...block,
+    element("button", { type: "button", className: "nomi-edit-here", hidden: true, dataPagefindIgnore: "" }, [
+      element("span", { className: "nomi-edit-label" }, [text(EDIT_HERE_LABEL)]),
+      element("span", { className: "nomi-edit-file" }, []),
+      element("span", { className: "nomi-edit-open" }, [text(EDIT_HERE_OPEN)]),
+    ]),
+  ]);
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
     const recorded = [];
     const views = [];
+    // The page's build blocks, each put in its place once its view is
+    // built, and the number of the last one read, whose places the markers
+    // after it are.
+    const builds = [];
+    let build = 0;
     // Whether the last ```nomi-run block was a frame lesson, whose
     // ```nomi-solution mutes its frame too.
     let framedLesson = false;
@@ -528,6 +551,10 @@ export default function rehypeShiki() {
       if (!node || !node.children) return;
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
+        if (build > 0 && isEditHere(child)) {
+          node.children[i] = editPlace(build, []);
+          continue;
+        }
         if (child?.type === "element" && child.tagName === "pre") {
           const code = child.children?.find((c) => c.type === "element" && c.tagName === "code");
           const fence = Object.keys(SHIKI_LANGS).find((name) => hasClass(code, `language-${name}`));
@@ -626,10 +653,6 @@ export default function rehypeShiki() {
               // ```nomi-run predict: the output panel asks the reader what
               // the block will do, and shows its record on Show me.
               if (words.includes("predict")) props.dataNomiPredict = "1";
-              // ```nomi-run preview: the page shows the block's picture and
-              // none of its code (staticView).
-              const preview = words.includes("preview");
-              if (preview) props.dataNomiPreview = "1";
               // ```nomi-run frame: the editor mutes the lines every program
               // has, and so does a lesson's solution.
               if (words.includes("frame")) props.dataNomiFramed = "1";
@@ -648,11 +671,13 @@ export default function rehypeShiki() {
               const tools = words.filter((w) => w.startsWith("tool:")).map((w) => w.slice("tool:".length));
               if (tools.length) props.dataNomiTools = tools.join(" ");
               child.properties = props;
+              // ```nomi-run build: the block goes in the first of its
+              // places (editPlace).
+              if (words.includes("build")) builds.push({ parent: node, index: i, id: ++build });
               // A block of several files is shown as its editor's first
-              // view (staticView), built once the page's blocks are read,
-              // and so is a preview block of any number.
+              // view (staticView), built once the page's blocks are read.
               const sections = fileSections(textContent(code).replace(/\n+$/, ""));
-              if (preview || (sections && sections.files.length > 1)) {
+              if (sections && sections.files.length > 1) {
                 const { output, frame, later } = words.includes("no-run") ? { output: null, frame: null, later: null } : splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
@@ -707,5 +732,6 @@ export default function rehypeShiki() {
         });
       }
     }
+    for (const { parent, index, id } of builds) parent.children[index] = editPlace(id, [parent.children[index]]);
   };
 }

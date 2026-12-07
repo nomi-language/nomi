@@ -801,10 +801,98 @@ pre.nomi-tour {
 .nomi-interactive.is-static.is-lesson {
   margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
 }
-/* A preview block (enhancePreview in tour-client.mjs) is its output panel
-   alone, its picture over its output: it has no code. */
-.nomi-interactive.nomi-preview {
-  grid-template-areas: "out";
+/* A build block's closed bar (bringBuild in tour-client.mjs), at each
+   place of the block that does not hold its editor: the editor's own bar,
+   with its border and corners, as one button. "Your program" and the
+   file's name are on the left as on the open editor, and "Open here" with
+   a right chevron is on the right. */
+.nomi-edit-here {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 1em 0 1.75em;
+  padding: 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: var(--tour-out-bg);
+  color: var(--tour-fg);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: inherit;
+  line-height: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.nomi-edit-here[hidden] {
+  display: none;
+}
+.nomi-edit-label {
+  flex: none;
+  padding: 0 0.4em 0 1em;
+  color: var(--sl-color-accent);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nomi-edit-file {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.45em 1em;
+  border-bottom: 2px solid transparent;
+  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
+  font-size: 0.82em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The open editor's bar starts with the same "Your program". */
+.nomi-edit-place > .nomi-interactive .nomi-bar::before {
+  content: "Your program";
+  flex: none;
+  align-self: center;
+  padding: 0 0.4em 0 1em;
+  color: var(--sl-color-accent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nomi-edit-open {
+  flex: none;
+  padding: 0 1em;
+  color: var(--sl-color-accent);
+  font-size: 0.75em;
+  font-weight: 700;
+}
+.nomi-edit-open::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.7em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.05em) rotate(-45deg); /* a chevron, pointing right, as the sidebar's closed groups have */
+  transition: transform 160ms ease-out;
+}
+/* Pressed: the chevron turns down, and then the editor opens (bringBuild). */
+.nomi-edit-here.is-opening .nomi-edit-open::after {
+  transform: translateY(-0.2em) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nomi-edit-open::after {
+    transition: none;
+  }
+}
+.nomi-edit-here:hover {
+  border-color: var(--sl-color-accent);
+  background: color-mix(in srgb, var(--tour-out-bg) 88%, var(--sl-color-accent) 12%);
+}
+.nomi-edit-here:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
 }
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
