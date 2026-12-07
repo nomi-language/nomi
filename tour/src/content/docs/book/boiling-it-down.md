@@ -326,6 +326,196 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**. The game is the same as before, because nothing reads
 `total_rocks` yet.
 
@@ -394,6 +584,207 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play** and leave the keys alone. The score is at the top left,
 and "Crashes: 0 of 5" is at the top right. Each rock that breaks on the
 ship adds one to the crashes. After "5 of 5" the game goes on, with no
@@ -446,6 +837,215 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
+end
+
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 When the last rock is gone, `step` hands the game back as it is, so the
 ship and the star stay where they were, and the keys do nothing. Press
 **Play** and leave the keys alone. When the fifth rock breaks, nothing
@@ -487,41 +1087,7 @@ end
 
 <!-- edit here -->
 
-Press **Play** and leave the keys alone. When the fifth rock breaks,
-"Game over" shows in the middle of the sky.
-
-Now the game has a goal: catch as many stars as you can before five
-crashes. Drag the slider back to tick 0, press **Play**, and click the
-picture. Keep away from the rocks with the arrow keys while you catch
-the star.
-
-### One value
-
-`Iter.map` and `Iter.filter` hand on items, and `Iter.to_list()` collects
-them into a list. `Iter.count` and `Iter.is_empty` boil the whole list
-down to one value: a number, or `True` or `False`.
-
-When the list already has a name, write it in the parentheses, as
-`Iter.count(game.rocks)` does. These functions can also end a pipeline.
-This one counts the rocks to the left of the ship:
-
-```nomi
-    rocks
-    |> Iter.filter(fn rock -> rock.x < ship.x)
-    |> Iter.count()
-```
-
-No `Iter.to_list()` follows `Iter.count()`. It hands back one number, and
-there are no items left to collect.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -740,7 +1306,34 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play** and leave the keys alone. When the fifth rock breaks,
+"Game over" shows in the middle of the sky.
+
+Now the game has a goal: catch as many stars as you can before five
+crashes. Drag the slider back to tick 0, press **Play**, and click the
+picture. Keep away from the rocks with the arrow keys while you catch
+the star.
+
+### One value
+
+`Iter.map` and `Iter.filter` hand on items, and `Iter.to_list()` collects
+them into a list. `Iter.count` and `Iter.is_empty` boil the whole list
+down to one value: a number, or `True` or `False`.
+
+When the list already has a name, write it in the parentheses, as
+`Iter.count(game.rocks)` does. These functions can also end a pipeline.
+This one counts the rocks to the left of the ship:
+
+```nomi
+    rocks
+    |> Iter.filter(fn rock -> rock.x < ship.x)
+    |> Iter.count()
+```
+
+No `Iter.to_list()` follows `Iter.count()`. It hands back one number, and
+there are no items left to collect.
+
+## Change it
 
 Make these changes to your program, and press **Play** after each. Leave the
 keys alone, so the rocks can reach the ship.
@@ -757,6 +1350,225 @@ keys alone, so the rocks can reach the ship.
    Take `not` out again.
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    if Iter.is_empty(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
+end
+
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn is_hit(rock: Rock, ship: Ship) -> Bool
+    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.is_empty(rocks) then
+        picture.text("Game over")
+        |> picture.fill(.White)
+    else
+        picture.empty
+    end
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 ## Away from the game
 
