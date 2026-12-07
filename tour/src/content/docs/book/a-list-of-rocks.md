@@ -262,6 +262,158 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: kept_in(steered(game.ship, input))}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**. The game holds five rocks now, but you see none of them,
 because `scene` does not draw them yet.
 
@@ -297,38 +449,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**. Five brown rocks stand in the sky, and the ship flies in
-front of them. Nothing in `step` changes at this step, so the rocks stand
-still.
-
-`draw_rocks` makes the picture of the rocks in three steps:
-
-- `Iter.map(Rock.draw)` calls `Rock.draw` once for each rock and hands on
-  the five pictures, in the same order. `Rock.draw` has no parentheses
-  after it, because you are not calling it. You are handing it to
-  `Iter.map`, which calls it, as you handed `scene` to `canvas.animate` in
-  [chapter 8](/book/time-is-a-number/#handing-over-a-function).
-- `Iter.to_list()` collects those pictures into a list, because `Iter.map`
-  hands its results on one at a time and `picture.group` takes a list.
-  Chapter 22 says more about this step.
-- `picture.group()` makes one picture of the list, as it has since
-  [chapter 3](/book/many-shapes/).
-
-`Iter` is short for "iterate", which means to go through things one
-after another. Its functions work through a list an item at a time, and
-`map` is the one you will use most.
-
-Nothing in `draw_rocks` says five. It works for one rock, for fifty, and
-for none.
-
-## Change it
-
-Your program should now match this one, with the rocks standing still:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -488,7 +609,31 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play**. Five brown rocks stand in the sky, and the ship flies in
+front of them. Nothing in `step` changes at this step, so the rocks stand
+still.
+
+`draw_rocks` makes the picture of the rocks in three steps:
+
+- `Iter.map(Rock.draw)` calls `Rock.draw` once for each rock and hands on
+  the five pictures, in the same order. `Rock.draw` has no parentheses
+  after it, because you are not calling it. You are handing it to
+  `Iter.map`, which calls it, as you handed `scene` to `canvas.animate` in
+  [chapter 8](/book/time-is-a-number/#handing-over-a-function).
+- `Iter.to_list()` collects those pictures into a list, because `Iter.map`
+  hands its results on one at a time and `picture.group` takes a list.
+  Chapter 22 says more about this step.
+- `picture.group()` makes one picture of the list, as it has since
+  [chapter 3](/book/many-shapes/).
+
+`Iter` is short for "iterate", which means to go through things one
+after another. Its functions work through a list an item at a time, and
+`map` is the one you will use most.
+
+Nothing in `draw_rocks` says five. It works for one rock, for fifty, and
+for none.
+
+## Change it
 
 Make these changes to your program, and press **Play** after each.
 
@@ -502,10 +647,171 @@ Make these changes to your program, and press **Play** after each.
    says that `picture.group` takes a `List<Picture>` and the pipe passes
    an `Iter<Picture>`, and its help line gives the fix. Put the line
    back.
-5. Put the five rocks back in `main`, as the whole program above has
-   them, and `.Brown` in `Rock.draw`. The next part goes on from there.
+5. Press **Stuck?** in the bar of your program and choose **Replace**.
+   Your program is back as it was before these changes, ready for the
+   next part.
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: kept_in(steered(game.ship, input))}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 ## Any list, any function
 
@@ -657,18 +963,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**. The rocks fall, and each one that leaves the bottom comes
-back at the top.
-
-The program maps over its rocks twice each tick. In `scene` it makes
-pictures from rocks. In `step` it makes rocks from rocks.
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -842,7 +1137,11 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play**. The rocks fall, and each one that leaves the bottom comes
+back at the top.
+
+The program maps over its rocks twice each tick. In `scene` it makes
+pictures from rocks. In `step` it makes rocks from rocks.
 
 For now a rock passes through the ship and nothing happens, and chapters
 20 and 21 change that.
