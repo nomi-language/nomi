@@ -96,6 +96,46 @@ has.
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    [sky(), draw(-100, 50, 100%)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(x: Float, y: Float, size: Float) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(size)
+    |> picture.move(x, y)
+end
+```
+
 Press **Run**: the picture is the same, because nothing uses `Ship` yet.
 
 ### Making one
@@ -148,21 +188,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. `main` draws the ship once, where its fields say, so the
-ship stands where it stood before.
-
-The three numbers are now one value. It can have one name, go into a
-function as one input, and come back from a function as one result. A
-ship that later needs a fourth number gets it in one place, the struct.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 import
     std::canvas
     std::picture
@@ -204,7 +230,14 @@ fn draw(ship: Ship) -> picture.Picture
 end
 ```
 
-</details>
+Press **Run**. `main` draws the ship once, where its fields say, so the
+ship stands where it stood before.
+
+The three numbers are now one value. It can have one name, go into a
+function as one input, and come back from a function as one result. A
+ship that later needs a fourth number gets it in one place, the struct.
+
+## Change it
 
 Make these changes to your program in `main`, and press **Run** after each.
 
@@ -219,11 +252,53 @@ Make these changes to your program in `main`, and press **Run** after each.
    `size: Float = 100%`. The program runs again, and the second ship is
    size 100%. The value after `=` is a **default**: a ship that gives no
    size gets that one.
-6. Take the second ship out again, both the `small` line and
-   `draw(small)`, and change the struct back to `size: Float`. The next
-   part goes on from one ship.
+6. Press **Stuck?** in the bar of your program and choose **Replace**.
+   Your program is back as it was before these changes, ready for the
+   next part.
 
 <!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    ship = Ship{x: -100, y: 50, size: 100%}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(ship: Ship) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(ship.size)
+    |> picture.move(ship.x, ship.y)
+end
+```
 
 ## A changed copy
 
@@ -309,6 +384,57 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    canvas.show(scene(250))
+end
+
+fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
+    home = Ship{x: 0, y: 50, size: 100%}
+    ship = {..home, x: time - 250}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(ship: Ship) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(ship.size)
+    |> picture.move(ship.x, ship.y)
+end
+```
+
 Press **Run**. At tick 250, `time - 250` is 0, so the ship is in the
 middle. Change `250` to `400` and press **Run**: the ship is at 150, on the
 right. At tick 0 it is at -250, past the left edge, out of sight.
@@ -327,16 +453,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. The ship comes in on the left and crosses the canvas, and
-the button becomes **Pause**. `time - 250` runs from -250 to 249 and
-starts again, so the ship comes back in on the left.
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 import
     std::canvas
     std::picture
@@ -387,7 +504,9 @@ fn draw(ship: Ship) -> picture.Picture
 end
 ```
 
-</details>
+Press **Run**. The ship comes in on the left and crosses the canvas, and
+the button becomes **Pause**. `time - 250` runs from -250 to 249 and
+starts again, so the ship comes back in on the left.
 
 ## Your turn
 
