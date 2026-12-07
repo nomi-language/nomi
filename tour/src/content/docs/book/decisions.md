@@ -105,6 +105,53 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sky(0), ground(), house()]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
+end
+```
+
 Press **Run**. The sky is blue, because tick 0 is hour 0. Now change the
 `0` in `main` and press **Run** after each change:
 
@@ -163,22 +210,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. A day lasts four seconds. The sky is blue for half of each
-day and black for the other half. The button becomes **Pause**, with the
-tick and a slider beside it. Drag the slider: the sky turns black at tick
-120, where the hour goes from 11 to 12.
-
-This day is a simple one: light from midnight until noon, and dark after.
-[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 import
     std::canvas
     std::picture
@@ -228,7 +260,15 @@ fn house() -> picture.Picture
 end
 ```
 
-</details>
+Press **Run**. A day lasts four seconds. The sky is blue for half of each
+day and black for the other half. The button becomes **Pause**, with the
+tick and a slider beside it. Drag the slider: the sky turns black at tick
+120, where the hour goes from 11 to 12.
+
+This day is a simple one: light from midnight until noon, and dark after.
+[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
+
+## Change it
 
 Make these changes to your program in `sky_color`, and press **Play** after
 each.
@@ -240,6 +280,56 @@ each.
 3. Change `.Black` to `.Purple`, or to any color you like.
 
 <!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
+end
+```
 
 ## Predict it
 
