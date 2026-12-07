@@ -274,19 +274,6 @@ last tick when the goal moves, with the goal's recorded ones
 (`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
-A `preview` block (`data-nomi-preview`), of one file or several, is a
-block that draws with no code on the page: its picture, grid, Run or
-time control and output, and nothing else. `staticView` in
-`rehype-shiki.mjs` builds it as that output panel alone and keeps the
-block's text in a hidden `<pre>`, which `prehighlight.mjs` leaves as it
-is and the site's search ignores. `enhancePreview` in `tour-client.mjs`
-replaces the view with an output panel and its picture (`blockPicture`),
-whose button runs the hidden program through `drawOnStage`, as any
-drawing block's does; there is no editor, bar, Copy or Open large.
-Without a script the reader sees the picture's place, its grid and the
-recorded output. `test/preview-block.test.mjs` holds the build and the
-client to this.
-
 A `build` block is the program a chapter's steps change, and each line
 after it that reads `<!-- edit here -->`, before the next build block, is
 a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
@@ -416,8 +403,8 @@ steps are `## 1. Install` headings in `docs/install.md`, which docgen
 writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
 this in headless Chrome.
 
-**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict,
-preview and build blocks into headless Chrome with a fake worker and holds them to the rules
+**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict
+and build blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the
 Chrome tests skip without Chrome or the staged `public/nomi/`).
 

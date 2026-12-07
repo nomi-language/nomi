@@ -801,11 +801,6 @@ pre.nomi-tour {
 .nomi-interactive.is-static.is-lesson {
   margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
 }
-/* A preview block (enhancePreview in tour-client.mjs) is its output panel
-   alone, its picture over its output: it has no code. */
-.nomi-interactive.nomi-preview {
-  grid-template-areas: "out";
-}
 /* A build block's closed bar (bringBuild in tour-client.mjs), at each
    place of the block that does not hold its editor: the editor's own bar,
    with its border and corners, as one button. "Your program" and the
