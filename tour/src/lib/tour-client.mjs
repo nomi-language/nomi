@@ -4858,7 +4858,11 @@ function stepOffer(widget) {
   row.setAttribute("aria-label", STUCK_PROMPT);
   const replace = make("button", "nomi-stuck-replace", "Replace");
   const keep = make("button", "nomi-stuck-keep", "Keep mine");
-  row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), replace, keep);
+  // The two buttons are one item of the row, so a narrow bar puts them
+  // both under the question and never one beside it and one below.
+  const choices = make("span", "nomi-stuck-choices", "");
+  choices.append(replace, keep);
+  row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), choices);
   bar.append(stuck);
   bar.after(row);
   let step = null;

@@ -931,6 +931,11 @@ pre.nomi-tour {
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.78em;
 }
+.nomi-stuck-choices {
+  display: inline-flex;
+  gap: 0.6em;
+  white-space: nowrap;
+}
 .nomi-stuck-row button {
   padding: 0.15em 0.7em;
   border: 1px solid var(--sl-color-hairline);
