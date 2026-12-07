@@ -7,89 +7,12 @@ In [chapter 8](/book/time-is-a-number/) the sun crossed the sky once and
 was gone. In this chapter it comes back, again and again. That takes one
 new function, `Int.remainder`.
 
-## A sun that comes back
+Start with the program below. It is the program you finished chapter 8
+with. Press **Play**: the sun crosses the sky in a little under seven
+seconds and leaves. In this chapter you change this program, step by
+step, until the sun comes back.
 
-This is the sun you make in this chapter. Press **Play**. Watch the sun
-reach the right edge, which takes a little under seven seconds, and see
-what it does next.
-
-While it plays, **Output** under the picture shows a number at each tick.
-Drag the slider across tick 400 and watch the number go from 399 back to
-0, at the moment the sun jumps back. The next section says what that
-number is.
-
-```nomi-run preview
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    canvas.animate(scene)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
-    time =
-        tick
-        |> Int.remainder(400)
-        |> dbg
-        |> Int.to_float()
-
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
-end
-```
-<!-- expect
-dbg line 24:
-  tick
-  |> Int.remainder(400)
-  = 0
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
-
-You start from the program you finished [chapter 8](/book/time-is-a-number/)
-with. Press **Play**: the sun crosses the sky once and leaves. The rest of
-this chapter changes this program, step by step, into the one above.
-
-```nomi-run
+```nomi-run build
 import
     std::canvas
     std::picture
@@ -148,24 +71,12 @@ Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0},
 Restore
 -->
 
-### What is left over
+## A sun that comes back
 
-[Chapter 5](/book/names/#arithmetic) said that `/` divides and drops
-anything left over, so `7 / 3` is 2. `Int.remainder` gives the part that
-`/` drops. Seven is two threes with 1 left over, so `Int.remainder(7, 3)`
-is 1. The number it gives is called the **remainder**.
-
-Here is `Int.remainder(tick, 400)` as the ticks go by:
-
-- At tick 0 it is 0, and at tick 399 it is 399. No whole 400 fits yet, so
-  everything is left over.
-- At tick 400 it is 0. One 400 fits exactly, with nothing left over.
-- At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
-
-So `Int.remainder(tick, 400)` counts from 0 up to 399 and then starts again at 0, however
-big `tick` gets.
-
-The only change to your program is in `sun`. Change `sun` to this:
+The sun leaves because its place grows with the tick, and the tick never
+stops growing. To bring the sun back, `sun` needs a number that counts up
+and then starts again from 0. `Int.remainder` gives one. Change `sun` to
+this:
 
 ```nomi
 fn sun(tick: Int) -> picture.Picture
@@ -189,27 +100,61 @@ is handed on to `picture.fill`. A pipe puts the value in as the first
 input, so `tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
 
 The `|> dbg` stage in the middle prints what reaches it, the remainder,
-and hands it on to `Int.to_float`. That is the number **Output** shows at
-each tick.
+and hands it on to `Int.to_float`. That is the number **Output** under
+the picture shows at each tick.
+
+<!-- edit here -->
 
 Press **Play**. The sun crosses, jumps back to the left edge at tick 400,
 and crosses again. Drag the slider across tick 400 and watch **Output**
-go from 399 back to 0.
+go from 399 back to 0, at the moment the sun jumps back.
 
-The sun moves to `time - 200`, so its place runs from the left edge to
-the right edge and starts again.
+### What is left over
+
+[Chapter 5](/book/names/#arithmetic) said that `/` divides and drops
+anything left over, so `7 / 3` is 2. `Int.remainder` gives the part that
+`/` drops. Seven is two threes with 1 left over, so `Int.remainder(7, 3)`
+is 1. The number it gives is called the **remainder**.
+
+Here is `Int.remainder(tick, 400)` as the ticks go by:
+
+- At tick 0 it is 0, and at tick 399 it is 399. No whole 400 fits yet, so
+  everything is left over.
+- At tick 400 it is 0. One 400 fits exactly, with nothing left over.
+- At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
+
+So `Int.remainder(tick, 400)` counts from 0 up to 399 and then starts
+again at 0, however big `tick` gets. The sun moves to `time - 200`, so its
+place runs from the left edge to the right edge and starts again.
 
 A clock does the same. After 12 comes 1, not 13.
 
-Take the `|> dbg` line out of `sun`. Press **Play**: the sun goes
-round as before, and **Output** shows nothing.
+**Output** has shown you the numbers, so the `|> dbg` stage can go. Take
+it out of `sun`:
+
+```nomi
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+```
+
+<!-- edit here -->
+
+Press **Play**: the sun goes round as before, and **Output** shows
+nothing.
 
 ## Change it
 
-Here is the whole program. It is the sun from the start of the chapter
-without the `|> dbg` stage, and your program should match it. If yours
-does not run, go on with this one. Make these changes in the `sun`
-function, and press **Play** after each.
+Your program should now match this one. If yours does not run, go on
+with this one. Make these changes in the `sun` function, and press
+**Play** after each.
 
 1. Watch the edges first: the sun appears and vanishes half on the canvas.
    Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
