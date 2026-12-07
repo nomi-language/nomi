@@ -321,11 +321,22 @@ it.
 - After one tick it has `step(start)`, with `x` at -148.0.
 - After two ticks it has the step of that one, with `x` at -146.0.
 
-You can watch this happen. In `step`, under
-`{..ship, x: ship.x + ship.speed}`, add a line: `|> dbg`. It prints the
-ship it is handed and passes it on, so **Output** under the picture shows
-the ship that `step` made at each tick. Drag the slider to tick 1, then
-tick 2, and read `x`.
+You can watch this happen. Change `step` to this:
+
+```nomi
+fn step(ship: Ship, _input: Input) -> Ship
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg moved.x
+
+    moved
+end
+```
+
+It names the new ship `moved`, prints its `x`, and hands `moved` back.
+**Output** under the picture shows the `x` of the ship that `step` made
+at each tick. Press **Play**, then drag the slider to tick 1, then tick
+2, and read it.
 
 The value that is kept from tick to tick is called the **state**. Here the
 state is one `Ship`. No ship is ever changed: each tick makes a new one
@@ -342,7 +353,7 @@ your program, and press **Play** after each.
    on the right and drifts left.
 3. In `step`, change `x: ship.x + ship.speed` to
    `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
-   stays where it started.
+   stays where it started, as **Output** shows.
 4. Press **Stuck?** in the bar of your program and choose **Replace**.
    Your program is back as it was before these changes, ready for the
    next part.
@@ -364,8 +375,11 @@ fn main()
 end
 
 fn step(ship: Ship, _input: Input) -> Ship
-    {..ship, x: ship.x + ship.speed}
-    |> dbg
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg moved.x
+
+    moved
 end
 
 fn scene(ship: Ship) -> Picture
