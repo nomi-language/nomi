@@ -105,6 +105,45 @@ the picture shows at each tick.
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> dbg
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+
 Press **Play**. The sun crosses, jumps back to the left edge at tick 400,
 and crosses again. Drag the slider across tick 400 and watch **Output**
 go from 399 back to 0, at the moment the sun jumps back.
@@ -147,17 +186,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**: the sun goes round as before, and **Output** shows
-nothing.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 import
     std::canvas
     std::picture
@@ -195,7 +224,10 @@ fn ground() -> picture.Picture
 end
 ```
 
-</details>
+Press **Play**: the sun goes round as before, and **Output** shows
+nothing.
+
+## Change it
 
 Make these changes to your program in the `sun` function, and press **Play**
 after each.
@@ -210,6 +242,44 @@ after each.
    speed.
 
 <!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
 
 Multiplying the tick makes time pass faster for the sun, and dividing it
 makes time pass slower. The multiplying or dividing comes first, and
