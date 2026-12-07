@@ -4824,7 +4824,7 @@ function nameBuild(places, block) {
 }
 // A marker's place may keep the block's program after that step, a hidden
 // div[data-nomi-step] (rehype-shiki.mjs's stepAfter). While the widget is
-// in such a place its bar shows Stuck?, before its icon buttons, and in
+// in such a place its bar shows Stuck?, after the file's name or tabs, and in
 // any other place it hides it. Stuck? opens a row under the bar that asks
 // whether to replace the reader's program with the step's: Keep mine,
 // Escape or moving the widget closes it and changes nothing, and Replace
@@ -4853,7 +4853,7 @@ function stepOffer(widget) {
   const replace = make("button", "nomi-stuck-replace", "Replace");
   const keep = make("button", "nomi-stuck-keep", "Keep mine");
   row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), replace, keep);
-  (bar.querySelector(".nomi-live-controls") ?? bar).prepend(stuck);
+  bar.append(stuck);
   bar.after(row);
   let step = null;
   const close = () => {

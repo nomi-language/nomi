@@ -125,13 +125,13 @@ test("Stuck? offers a step's program, and Replace puts it in the editor as an ed
       const atPlain = shown(stuck(1));
       await bring(1, 2);
       const controls = widget(1).querySelector(".nomi-bar .nomi-live-controls");
-      return { atFirst, atPlain, atStep: shown(stuck(1)), label: stuck(1).textContent, before: controls.firstElementChild === stuck(1), row: shown(row(1)) };
+      return { atFirst, atPlain, atStep: shown(stuck(1)), label: stuck(1).textContent, before: stuck(1).parentElement === controls.parentElement && !controls.contains(stuck(1)), row: shown(row(1)) };
     })()`);
     assert.equal(first.atFirst, false, "no Stuck? in the block's own place");
     assert.equal(first.atPlain, false, "no Stuck? at a marker with no step program");
     assert.equal(first.atStep, true, "Stuck? at the step with a program");
     assert.equal(first.label, "Stuck?");
-    assert.ok(first.before, "Stuck? comes before the bar's icon buttons");
+    assert.ok(first.before, "Stuck? is in the bar, outside its icon buttons");
     assert.equal(first.row, false, "the row is closed until Stuck? is pressed");
 
     // The reader types at the top of the editor, then asks and keeps it.

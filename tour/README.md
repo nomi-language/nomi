@@ -298,7 +298,7 @@ between, is the block's program after that step. `rehype-shiki.mjs`
 (`stepAfter`) takes it out of the page's flow into the marker's place, a
 hidden `div[data-nomi-step]` after the button, and leaves one anywhere else
 as a plain code block. While the widget is in a place with one, its bar
-shows Stuck? before its icon buttons (`offerStep` in `tour-client.mjs`).
+shows Stuck? after the file's name or tabs (`offerStep` in `tour-client.mjs`).
 Stuck? opens a row under the bar, "Replace your program with this step's?"
 with Replace and Keep mine. Keep mine, Escape or moving the widget closes
 it. Replace types each of the step's files into the editor of its name

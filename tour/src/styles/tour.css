@@ -898,7 +898,12 @@ pre.nomi-tour {
    (offerStep in tour-client.mjs): a small Stuck? before the icon buttons,
    and under the bar a row that asks before Replace puts the step's
    program in the editor. */
+/* Stuck? sits at the left of the bar, after the file's name or tabs, away
+   from the keys hint's "?" mark and the icon buttons at the right. */
 .nomi-stuck {
+  flex: none;
+  align-self: center;
+  margin-left: 0.6em;
   padding: 0;
   border: 0;
   background: none;
