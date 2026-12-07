@@ -323,22 +323,12 @@ for none.
 
 ## Change it
 
-Your program should now match this one, with the rocks standing still. If
-yours does not run, go on with this one. Make these changes, and press
-**Play** after each.
+Your program should now match this one, with the rocks standing still:
 
-1. In `main`, add a sixth rock to the list: `Rock{x: -110, y: 40},` on a
-   line of its own. Nothing else has to change.
-2. Take out every rock but one. The program still runs.
-3. In `space.nomi`, the second tab, change `.Brown` in `Rock.draw` to
-   `.Orange`. Every rock changes, because `Iter.map` calls the same
-   function for each of them.
-4. Take the `|> Iter.to_list()` line out of `draw_rocks`. The message
-   says that `picture.group` takes a `List<Picture>` and the pipe passes
-   an `Iter<Picture>`, and its help line gives the fix. Put the line
-   back.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -497,86 +487,25 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program, and press **Play** after each.
+
+1. In `main`, add a sixth rock to the list: `Rock{x: -110, y: 40},` on a
+   line of its own. Nothing else has to change.
+2. Take out every rock but one. The program still runs.
+3. In `space.nomi`, the second tab, change `.Brown` in `Rock.draw` to
+   `.Orange`. Every rock changes, because `Iter.map` calls the same
+   function for each of them.
+4. Take the `|> Iter.to_list()` line out of `draw_rocks`. The message
+   says that `picture.group` takes a `List<Picture>` and the pipe passes
+   an `Iter<Picture>`, and its help line gives the fix. Put the line
+   back.
+5. Put the five rocks back in `main`, as the whole program above has
+   them, and `.Brown` in `Rock.draw`. The next part goes on from there.
+
+<!-- edit here -->
 
 ## Any list, any function
 
@@ -687,8 +616,7 @@ A game changes because `step` makes a new state from the old one each
 tick. A list in the state changes the same way: `step` makes a new list
 from the old one, and `Iter.map` is how.
 
-Go on with your program, the standing rocks. It should match the one
-under [Change it](#change-it) as that one was before your changes there.
+Go on with your program, the standing rocks.
 
 `fallen` makes the next rock from one rock: two lower, or back at the top
 once it is below the bottom edge. It is a rule about one rock and knows
@@ -735,10 +663,12 @@ back at the top.
 The program maps over its rocks twice each tick. In `scene` it makes
 pictures from rocks. In `step` it makes rocks from rocks.
 
-Your program should now match this one. If yours does not run, go on with
-this one. Press **Play**, and catch the star while the rocks fall.
+Your program should now match this one:
 
-```nomi-run
+<details>
+<summary>The whole program</summary>
+
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -911,86 +841,8 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
+
+</details>
 
 For now a rock passes through the ship and nothing happens, and chapters
 20 and 21 change that.

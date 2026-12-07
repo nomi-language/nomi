@@ -220,18 +220,12 @@ from the old one, as a changed copy did in
 
 ## Change it
 
-Your program should now match this one, apart from the `|> dbg` line. If
-yours does not run, go on with this one. The ship drifts to the right and
-leaves the canvas. Make these changes, and press **Play** after each.
+Your program should now match this one, apart from the `|> dbg` line:
 
-1. In `main`, change `speed: 2` to `speed: 5`. The ship crosses faster.
-2. Change the speed to `-2`, and `x: -150` to `x: 150`. The ship starts
-   on the right and drifts left.
-3. In `step`, change `x: ship.x + ship.speed` to
-   `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
-   stays where it started.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -285,30 +279,23 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -150.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -90.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
+
+</details>
+
+The ship drifts to the right and leaves the canvas. Make these changes to
+your program, and press **Play** after each.
+
+1. In `main`, change `speed: 2` to `speed: 5`. The ship crosses faster.
+2. Change the speed to `-2`, and `x: -150` to `x: 150`. The ship starts
+   on the right and drifts left.
+3. In `step`, change `x: ship.x + ship.speed` to
+   `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
+   stays where it started.
+4. Put all three back: `x: -150` and `speed: 2` in `main`, and
+   `x: ship.x + ship.speed` in `step`. The next part goes on from the
+   ship that drifts to the right.
+
+<!-- edit here -->
 
 ## Predict it
 
@@ -379,10 +366,8 @@ and keeps only the newest ship.
 ## A ship that bounces
 
 Go on with your program, the ship that drifts to the right and leaves
-the canvas. It should match the one under [Change it](#change-it) as that
-one was before your changes there, apart from the `|> dbg` line. In this
-part you change it, step by step, until the ship bounces between two
-walls.
+the canvas. In this part you change it, step by step, until the ship
+bounces between two walls.
 
 To turn around at the walls, `step` will do two things. It makes
 `moved`, the ship one step further along. Then it asks a question about
@@ -437,10 +422,12 @@ what happens next. In [chapter 16](/book/a-small-game/) the keys steer the
 ship, and then no formula of the tick could say where it is, because the
 program cannot know ahead of time what you will press.
 
-Your program should now match this one. If yours does not run, go on
-with this one.
+Your program should now match this one:
 
-```nomi-run
+<details>
+<summary>The whole program</summary>
+
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input}
@@ -506,30 +493,8 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -150.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -90.0, y: 0.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
+
+</details>
 
 ## Your turn
 

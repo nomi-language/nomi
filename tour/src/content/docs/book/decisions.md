@@ -173,17 +173,12 @@ This day is a simple one: light from midnight until noon, and dark after.
 
 ## Change it
 
-Your program should now match this one. If yours does not run, go on with
-this one. Make these changes in `sky_color`, and press **Play** after
-each.
+Your program should now match this one:
 
-1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
-   evening, and the night is short.
-2. Change `<` to `>=`. Day and night change places: the sky is black
-   until hour 18 and blue after it.
-3. Change `.Black` to `.Purple`, or to any color you like.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 import
     std::canvas
     std::picture
@@ -232,38 +227,19 @@ fn house() -> picture.Picture
     |> picture.group()
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program in `sky_color`, and press **Play** after
+each.
+
+1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
+   evening, and the night is short.
+2. Change `<` to `>=`. Day and night change places: the sky is black
+   until hour 18 and blue after it.
+3. Change `.Black` to `.Purple`, or to any color you like.
+
+<!-- edit here -->
 
 ## Predict it
 

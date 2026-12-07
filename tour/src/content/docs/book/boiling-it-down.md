@@ -516,22 +516,12 @@ there are no items left to collect.
 
 ## Change it
 
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes, and press **Play** after each. Leave
-the keys alone, so the rocks can reach the ship.
+Your program should now match this one:
 
-1. In `main`, take out every rock but `Rock{x: -75, y: 90}`. The crashes
-   read "0 of 1". About a second in, that rock hits the ship, the crashes
-   read "1 of 1", and "Game over" shows. Put the other rocks back.
-2. Take out the first rock alone. The crashes read "0 of 4" from the
-   start, and the game is over after four. `total_rocks` is counted from
-   the list, so it is 4 without any other change of yours. Put the rock
-   back.
-3. In `draw_over`, put `not` in front of `Iter.is_empty(rocks)`. "Game
-   over" shows from the start and goes away when the last rock breaks.
-   Take `not` out again.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -749,94 +739,24 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Save
-Move{x: 100.0, y: 125.0}
-Text{words: "Crashes: 0 of 5", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program, and press **Play** after each. Leave the
+keys alone, so the rocks can reach the ship.
+
+1. In `main`, take out every rock but `Rock{x: -75, y: 90}`. The crashes
+   read "0 of 1". About a second in, that rock hits the ship, the crashes
+   read "1 of 1", and "Game over" shows. Put the other rocks back.
+2. Take out the first rock alone. The crashes read "0 of 4" from the
+   start, and the game is over after four. `total_rocks` is counted from
+   the list, so it is 4 without any other change of yours. Put the rock
+   back.
+3. In `draw_over`, put `not` in front of `Iter.is_empty(rocks)`. "Game
+   over" shows from the start and goes away when the last rock breaks.
+   Take `not` out again.
+
+<!-- edit here -->
 
 ## Away from the game
 

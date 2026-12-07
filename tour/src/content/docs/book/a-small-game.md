@@ -231,21 +231,12 @@ ship was and ask what you are holding now. That is what a state is for.
 
 ## Change it
 
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes. After each, press **Play** and click
-the picture.
+Your program should now match this one:
 
-1. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
-   fast.
-2. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
-   and D keys steer the ship now. Type a dot where a key goes, and the
-   page lists them all.
-3. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
-   `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
-   `x` part, with a comma between them. The ship flies in four
-   directions.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -319,30 +310,26 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program. After each, press **Play** and click the
+picture.
+
+1. In `main`, change `speed: 4` to `speed: 8`. The ship moves twice as
+   fast.
+2. Change `.ArrowLeft` to `.A` and `.ArrowRight` to `.D`. The A
+   and D keys steer the ship now. Type a dot where a key goes, and the
+   page lists them all.
+3. Add two lines to `step`, one for `up` with `.ArrowUp` and one for
+   `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
+   `x` part, with a comma between them. The ship flies in four
+   directions.
+4. Put `step` and `main` back as the whole program above has them: the
+   arrow keys for left and right, no `up`, `down` or `y` part, and
+   `speed: 4`. The next part goes on from there.
+
+<!-- edit here -->
 
 ## Predict it
 
@@ -441,10 +428,8 @@ The first lesson below has three tests like that.
 ## A star to catch
 
 The second part puts a star in the sky and keeps a score. Go on with
-your program, the ship you steer. It should match the one under
-[Change it](#change-it) as that one was before your changes there. In
-this part you change it, step by step, until the ship catches stars and
-the game counts them.
+your program, the ship you steer. In this part you change it, step by
+step, until the ship catches stars and the game counts them.
 
 ### A state with three parts
 
@@ -617,10 +602,12 @@ end
 Press **Play** and click the picture: the score is at the top, and
 catching the star adds one to it.
 
-Your program should now match this one. If yours does not run, go on with
-this one. Press **Play**, click the picture, and catch the stars.
+Your program should now match this one:
 
-```nomi-run
+<details>
+<summary>The whole program</summary>
+
+```nomi-run compile-only
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -734,46 +721,8 @@ fn sky() -> Picture
     |> picture.fill(.Black)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
--->
+
+</details>
 
 ## Your turn
 

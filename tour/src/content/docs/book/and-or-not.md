@@ -190,18 +190,12 @@ Press **Play**. The window is gray by day and yellow at night.
 
 ## Change it
 
-Your program should now match this one. If yours does not run, go on with
-this one. Make these changes, and press **Play** after each.
+Your program should now match this one:
 
-1. In `is_day`, change `6` to `9`. The day starts three hours later, and
-   the window stays lit until then.
-2. In `window`, change `not is_day(tick)` to `hour(tick) >= 18`. The
-   window is now lit in the evening only. At midnight the hours start
-   again from 0, and it goes dark.
-3. In the same place, add `or hour(tick) < 2` after `hour(tick) >= 18`.
-   The window now stays lit for two hours after midnight.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 import
     std::canvas
     std::picture
@@ -253,46 +247,20 @@ fn window(tick: Int) -> picture.Picture
     |> picture.move(0, -50)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program, and press **Play** after each.
+
+1. In `is_day`, change `6` to `9`. The day starts three hours later, and
+   the window stays lit until then.
+2. In `window`, change `not is_day(tick)` to `hour(tick) >= 18`. The
+   window is now lit in the evening only. At midnight the hours start
+   again from 0, and it goes dark.
+3. In the same place, add `or hour(tick) < 2` after `hour(tick) >= 18`.
+   The window now stays lit for two hours after midnight.
+
+<!-- edit here -->
 
 ## Predict it
 

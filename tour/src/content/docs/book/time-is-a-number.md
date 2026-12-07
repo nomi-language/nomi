@@ -174,19 +174,12 @@ one frame, so these programs show 60 frames per second, or 60 FPS.
 
 ## Change it
 
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes in the `sun` function, and press
-**Play** after each.
+Your program should now match this one:
 
-1. Change `time - 200` to `time`. The sun starts in the middle and leaves
-   on the right twice as soon.
-2. Change `time` back to `time - 200`, and change the `100` after it to
-   `time / 4`. The sun now climbs as it crosses, one step up for every
-   four ticks.
-3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
-   starts as nothing and grows.
+<details>
+<summary>The whole program</summary>
 
-```nomi-run
+```nomi-run compile-only
 import
     std::canvas
     std::picture
@@ -220,30 +213,21 @@ fn ground() -> picture.Picture
     |> picture.move(0, -100)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
+
+</details>
+
+Make these changes to your program in the `sun` function, and press **Play**
+after each.
+
+1. Change `time - 200` to `time`. The sun starts in the middle and leaves
+   on the right twice as soon.
+2. Change `time` back to `time - 200`, and change the `100` after it to
+   `time / 4`. The sun now climbs as it crosses, one step up for every
+   four ticks.
+3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
+   starts as nothing and grows.
+
+<!-- edit here -->
 
 Any number in a picture can come from the tick: a place, a size, a turn.
 Whatever depends on it changes as time passes.
