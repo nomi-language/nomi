@@ -1,0 +1,21 @@
+---
+// Starlight's footer (the previous and next links) and, under it, the
+// site's own line: the license and a few links. Its rules are in tour.css.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const repo = 'https://github.com/nomi-language/nomi';
+---
+
+<Default><slot /></Default>
+
+<div class="nomi-site-footer">
+	<p>
+		Nomi is licensed under <a href={`${repo}/blob/main/LICENSE-MIT`}>MIT</a> or
+		<a href={`${repo}/blob/main/LICENSE-APACHE`}>Apache 2.0</a>.
+	</p>
+	<nav aria-label="Site">
+		<a href={repo}>GitHub</a>
+		<a href="/tooling/install/">Install</a>
+		<a href="/llms-full.txt">llms-full.txt</a>
+	</nav>
+</div>

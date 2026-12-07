@@ -223,6 +223,9 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nomi-language/nomi' }],
 			expressiveCode: false, // our client enhancer owns Nomi code blocks
 			customCss: ['./src/styles/tour.css'],
+			// Starlight's footer with the site's line under it: the license
+			// and a few links.
+			components: { Footer: './src/components/Footer.astro' },
 			head: [
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
