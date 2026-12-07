@@ -1629,6 +1629,12 @@ const FORMAT_ICON =
   '<path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const FORMAT_LABEL = "Format the code (Shift+Alt+F)";
 
+// A question mark in a ring: the keys hint's mark, drawn as the buttons
+// beside it are.
+const HINT_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
+  '<path d="M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12M6.3 6.5a1.75 1.75 0 1 1 2.65 1.5c-.6.36-.95.75-.95 1.35M8 11.5v.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.";
 
 // attachControls adds the widget's controls to host: for a ```nomi-run
@@ -2745,7 +2751,7 @@ function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
   // content leaves spans alone. It sits in the editor's header before the
   // controls, and shows its sentence where the header has room for it and
-  // a "?" that shows the sentence in the page's tooltip where it has not
+  // a mark that shows the sentence in the page's tooltip where it has not
   // (tour.css).
   const hint = document.createElement("span");
   hint.className = "nomi-tab-hint";
@@ -2757,7 +2763,7 @@ function tabHint(main) {
   const mark = document.createElement("span");
   mark.className = "nomi-tab-hint-mark";
   mark.setAttribute("aria-hidden", "true");
-  mark.textContent = "?";
+  mark.innerHTML = HINT_ICON;
   // The page's own tooltip, at once: a title attribute waits a second or
   // more before the browser shows it.
   mark.addEventListener("mouseenter", () => {

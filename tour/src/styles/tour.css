@@ -899,7 +899,9 @@ pre.nomi-tour {
    and under the bar a row that asks before Replace puts the step's
    program in the editor. */
 /* Stuck? sits at the left of the bar, after the file's name or tabs, away
-   from the keys hint's "?" mark and the icon buttons at the right. */
+   from the keys hint's mark and the icon buttons at the right. It is drawn
+   as the page's links are, so it reads as something to press and not as
+   part of the file's name. */
 .nomi-stuck {
   flex: none;
   align-self: center;
@@ -907,13 +909,15 @@ pre.nomi-tour {
   padding: 0;
   border: 0;
   background: none;
-  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
+  color: var(--sl-color-text-accent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.72em;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 .nomi-stuck:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 .nomi-stuck-row {
   display: flex;
@@ -994,12 +998,15 @@ pre.nomi-tour {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* The mark is the size and color of the icon buttons after it. */
 .nomi-tab-hint-mark {
-  display: inline-block;
-  width: 1.5em;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  vertical-align: middle;
+  color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
   cursor: help;
 }
 @container (min-width: 37em) {
