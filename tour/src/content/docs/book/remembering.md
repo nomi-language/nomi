@@ -105,19 +105,11 @@ right, leaves the canvas at the edge and does not come back. In
 [the next](#a-ship-that-bounces) it turns around at the walls.
 `space.nomi` stays as it is: every step is in `main.nomi`.
 
-### Three pieces
+### A ship that stands still
 
-`canvas.run` moves the ship with three pieces in place of the one
-function `canvas.animate` takes.
-
-- `start` is the ship as it is at the beginning.
-- `step` takes the ship as it is now and hands back the ship as it is one
-  tick later. Here that is a copy moved to the right by its `speed`.
-- `scene` takes a ship and hands back the picture to show for it.
-
-Start with `scene` and `start`. `scene` takes a ship in place of the
-tick, and draws it in front of the sky. In `main.nomi`, change `scene` to
-this:
+Until now `scene` took the tick and worked out where the ship is. From
+here on the program keeps a ship, and `scene` only draws the ship it is
+handed. In `main.nomi`, change `scene` to this:
 
 ```nomi
 fn scene(ship: Ship) -> Picture
@@ -126,10 +118,9 @@ fn scene(ship: Ship) -> Picture
 end
 ```
 
-`scene` no longer takes a tick, so `canvas.animate` cannot call it, and
-`canvas.run` needs a `step` that is not written yet. Until it is, `main`
-makes a ship called `start` and shows `scene` of it once, with
-`canvas.show`. Change `main` to this:
+`canvas.animate` hands its function a tick, so it cannot call this
+`scene`. For this step, `main` makes one ship, called `start`, and shows
+`scene` of it once. Change `main` to this:
 
 ```nomi
 fn main()
@@ -196,8 +187,15 @@ Press **Play**: the ship stands on the left and nothing moves, so the
 button goes back to **Run**. Change `x: -150` to `x: 0` and press
 **Run**: the ship is in the middle. Put `-150` back.
 
-Now `step`. It has a second input, `_input`, which this program does not
-use. The underscore at the start of its name says so.
+### Three pieces
+
+The ship does not move yet, because nothing makes a second ship from the
+first. A function called `step` does that: it takes the ship as it is now
+and hands back the ship as it is one tick later. Here that is a copy
+moved to the right by its `speed`.
+
+`step` has a second input, `_input`, which this program does not use. The
+underscore at the start of its name says so.
 [Chapter 16](/book/a-small-game/) uses it. Add `step` under `main`:
 
 ```nomi
@@ -217,7 +215,15 @@ import
 end
 ```
 
-Then hand all three pieces to `canvas.run`. Change `main` to this:
+The program now has three pieces.
+
+- `start` is the ship as it is at the beginning.
+- `step` takes a ship and hands back the ship one tick later.
+- `scene` takes a ship and hands back the picture to show for it.
+
+`canvas.run` takes all three, in place of the one function
+`canvas.animate` takes. It begins with `start`, calls `step` at each tick
+to make the next ship, and shows `scene` of it. Change `main` to this:
 
 ```nomi
 fn main()
