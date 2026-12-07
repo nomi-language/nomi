@@ -145,6 +145,86 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, input: Input) -> Ship
+    moved = {..ship, x: ship.x + ship.speed}
+
+    dbg input.keys
+
+    if is_at_wall(moved) then turned(moved) else moved
+end
+
+fn is_at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**, click the picture and hold the right arrow: **Output**
 reads `Set[ArrowRight]`. Let go, and it reads `Set[]`, a set with nothing
 in it. The ship still bounces, because nothing else reads the keys yet.
@@ -194,6 +274,81 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**, click the picture, and hold the left or right arrow: the
 ship moves while you hold it. The new `step` has no `dbg` line, so
 **Output** stays empty.
@@ -222,21 +377,7 @@ end
 
 <!-- edit here -->
 
-Press **Play** and click the picture. The ship starts at the bottom and
-moves faster than before.
-
-No formula of the tick could say where this ship is. The program cannot
-know ahead of time what you will press, so it has to remember where the
-ship was and ask what you are holding now. That is what a state is for.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -311,7 +452,14 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play** and click the picture. The ship starts at the bottom and
+moves faster than before.
+
+No formula of the tick could say where this ship is. The program cannot
+know ahead of time what you will press, so it has to remember where the
+ship was and ask what you are holding now. That is what a state is for.
+
+## Change it
 
 Make these changes to your program. After each, press **Play** and click the
 picture.
@@ -325,11 +473,86 @@ picture.
    `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
    `x` part, with a comma between them. The ship flies in four
    directions.
-4. Put `step` and `main` back as the whole program above has them: the
-   arrow keys for left and right, no `up`, `down` or `y` part, and
-   `speed: 4`. The next part goes on from there.
+4. Press **Stuck?** in the bar of your program and choose **Replace**.
+   Your program is back as it was before these changes, ready for the
+   next part.
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    start = Ship{x: 0, y: -60, speed: 4}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn scene(ship: Ship) -> Picture
+    [space.sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 ## Predict it
 
@@ -485,6 +708,91 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+end
+
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    {..game, ship: steered(game.ship, input)}
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn scene(game: Game) -> Picture
+    [space.sky(), Star.draw(game.star), Ship.draw(game.ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play** and click the picture. The star is at the top right, the
 ship is at the bottom left, and the left and right arrows steer the ship
 as before.
@@ -509,6 +817,93 @@ end
 ```
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+end
+
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    {..game, ship: steered(game.ship, input)}
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn scene(game: Game) -> Picture
+    [space.sky(), Star.draw(game.star), Ship.draw(game.ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 Press **Play**, click the picture, and fly the ship to the star with the
 four arrow keys. Nothing happens when it gets there yet.
@@ -558,6 +953,110 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+end
+
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [space.sky(), Star.draw(game.star), Ship.draw(game.ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Press **Play**, click the picture, and fly the ship to the star. When you
 catch it, a new star shows up somewhere else. The score goes up too, but
 nothing draws it yet.
@@ -599,15 +1098,7 @@ end
 
 <!-- edit here -->
 
-Press **Play** and click the picture: the score is at the top, and
-catching the star adds one to it.
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -722,7 +1213,8 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play** and click the picture: the score is at the top, and
+catching the star adds one to it.
 
 ## Your turn
 
