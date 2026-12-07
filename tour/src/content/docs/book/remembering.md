@@ -126,8 +126,10 @@ fn scene(ship: Ship) -> Picture
 end
 ```
 
-`main` makes a ship called `start` and, for now, shows `scene` of it
-once. Change `main` to this:
+`scene` no longer takes a tick, so `canvas.animate` cannot call it, and
+`canvas.run` needs a `step` that is not written yet. Until it is, `main`
+makes a ship called `start` and shows `scene` of it once, with
+`canvas.show`. Change `main` to this:
 
 ```nomi
 fn main()
