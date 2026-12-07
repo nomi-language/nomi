@@ -92,11 +92,11 @@ func lessonRefusal(b doctest.Block, solution, bug *doctest.Block) string {
 	if solution == nil {
 		return "a lesson block is followed by a ```nomi-solution fence, its starter solved"
 	}
-	if refusal := sameLessonFiles(b.Code, solution.Code, "```nomi-solution"); refusal != "" {
+	if refusal := sameLessonFiles(b.Code, solution.Code, "lesson", "```nomi-solution"); refusal != "" {
 		return refusal
 	}
 	if bug != nil {
-		if refusal := sameLessonFiles(b.Code, bug.Code, "```nomi-bug"); refusal != "" {
+		if refusal := sameLessonFiles(b.Code, bug.Code, "lesson", "```nomi-bug"); refusal != "" {
 			return refusal
 		}
 	}
@@ -108,18 +108,19 @@ func lessonRefusal(b doctest.Block, solution, bug *doctest.Block) string {
 	return ""
 }
 
-// sameLessonFiles answers why other, a fence after a lesson whose starter is
+// sameLessonFiles answers why other, a fence after a block whose code is
 // starter, does not hold the starter's files in the same order, differing
-// from them only in Nomi files, or "".
-func sameLessonFiles(starter, other, fence string) string {
+// from them only in Nomi files, or "". of names the block in the answer:
+// "lesson", or "build block" for a step's fence.
+func sameLessonFiles(starter, other, of, fence string) string {
 	want, got := lessonFiles(starter), lessonFiles(other)
 	if !slices.Equal(lessonFileNames(want), lessonFileNames(got)) {
-		return "a lesson's " + fence + " fence holds the lesson's files in the same order; the lesson holds " +
+		return "a " + of + "'s " + fence + " fence holds the " + of + "'s files in the same order; the " + of + " holds " +
 			describeLessonFiles(want) + ", the fence " + describeLessonFiles(got)
 	}
 	for i, f := range want {
 		if !f.isNomi() && f.body != got[i].body {
-			return "a lesson's " + fence + " fence differs from the lesson only in its Nomi files, and its " + f.name + " is another"
+			return "a " + of + "'s " + fence + " fence differs from the " + of + " only in its Nomi files, and its " + f.name + " is another"
 		}
 	}
 	return ""

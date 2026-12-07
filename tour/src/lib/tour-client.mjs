@@ -14,7 +14,8 @@
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
 //              block's widget moves to the place of each "Open here" button
-//              the reader presses (bringBuild). A reference example that
+//              the reader presses (bringBuild), and at a step that carries
+//              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
@@ -2790,11 +2791,18 @@ function tabKeys(ta, hint) {
     }
     if (ev.key !== "Tab") return;
     ev.preventDefault();
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(e);
-    ta.selectionStart = ta.selectionEnd = s + 4;
-    ta.dispatchEvent(new Event("input"));
+    typeText(ta, ta.selectionStart, ta.selectionEnd, "    ");
   });
+}
+
+// typeText replaces ta's text from start to end with text, the caret at the
+// inserted text's end (or its start, caret "start"), and tells ta's
+// listeners with an input event, so the editor paints, analyzes and runs
+// the change as it does one the reader typed: Tab's indent, a completion
+// the browser's own editing cannot insert, and a step's program (offerStep).
+function typeText(ta, start, end, text, caret = "end") {
+  ta.setRangeText(text, start, end, caret);
+  ta.dispatchEvent(new Event("input"));
 }
 
 // --- per-block wiring ---
@@ -3308,6 +3316,7 @@ async function enhanceBlock(pre) {
   const hl = widget.querySelector(".nomi-hl");
   const ta = widget.querySelector(".nomi-src");
   ta.value = source;
+  ta.dataset.file = SINGLE_FILE;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
   const seed = frameSeed(pre);
@@ -3825,10 +3834,7 @@ function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
     } finally {
       accepting = false;
     }
-    if (!inserted) {
-      ta.setRangeText(insert, start, end, "end");
-      ta.dispatchEvent(new Event("input"));
-    }
+    if (!inserted) typeText(ta, start, end, insert);
   };
 
   function onScroll(ev) {
@@ -3958,6 +3964,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     // later would scroll the textarea and the page to it.
     ta.setSelectionRange(0, 0);
     ta.setAttribute("aria-label", file.name);
+    ta.dataset.file = file.name;
     const readOnly = readOnlyReason(file, lang, readOnlyGlobs);
     if (readOnly) {
       ta.readOnly = true;
@@ -4796,6 +4803,7 @@ async function bringBuild(to) {
   to.prepend(widget);
   for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
   nameBuild(places, widget);
+  offerStep(widget, to);
   restoreScroll();
   scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
   const top = to.getBoundingClientRect().top;
@@ -4813,6 +4821,79 @@ async function bringBuild(to) {
 function nameBuild(places, block) {
   const name = block.querySelector(".nomi-path, .nomi-tab[aria-selected='true']")?.textContent || SINGLE_FILE;
   for (const p of places) p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").textContent = name;
+}
+// A marker's place may keep the block's program after that step, a hidden
+// div[data-nomi-step] (rehype-shiki.mjs's stepAfter). While the widget is
+// in such a place its bar shows Stuck?, before its icon buttons, and in
+// any other place it hides it. Stuck? opens a row under the bar that asks
+// whether to replace the reader's program with the step's: Keep mine,
+// Escape or moving the widget closes it and changes nothing, and Replace
+// types each of the step's files into the editor of its name (typeText),
+// closes it and focuses the editor. offerStep makes the button and the
+// row the first time the widget moves, and points them at place's step.
+const STUCK_LABEL = "Stuck?";
+const STUCK_PROMPT = "Replace your program with this step's?";
+function offerStep(widget, place) {
+  widget.stepOffer ??= stepOffer(widget);
+  widget.stepOffer.at(place.querySelector(":scope > [data-nomi-step]")?.textContent ?? null);
+}
+function stepOffer(widget) {
+  const bar = widget.querySelector(".nomi-bar");
+  const make = (tag, className, label) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = label;
+    if (tag === "button") el.type = "button";
+    return el;
+  };
+  const stuck = make("button", "nomi-stuck", STUCK_LABEL);
+  const row = make("div", "nomi-stuck-row", "");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", STUCK_PROMPT);
+  const replace = make("button", "nomi-stuck-replace", "Replace");
+  const keep = make("button", "nomi-stuck-keep", "Keep mine");
+  row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), replace, keep);
+  (bar.querySelector(".nomi-live-controls") ?? bar).prepend(stuck);
+  bar.after(row);
+  let step = null;
+  const close = () => {
+    row.hidden = true;
+    stuck.setAttribute("aria-expanded", "false");
+  };
+  stuck.addEventListener("click", () => {
+    row.hidden = false;
+    stuck.setAttribute("aria-expanded", "true");
+    replace.focus({ preventScroll: true });
+  });
+  keep.addEventListener("click", () => {
+    close();
+    stuck.focus({ preventScroll: true });
+  });
+  const escape = (ev) => {
+    if (ev.key !== "Escape" || row.hidden) return;
+    ev.preventDefault();
+    claimEscape();
+    close();
+    stuck.focus({ preventScroll: true });
+  };
+  row.addEventListener("keydown", escape);
+  stuck.addEventListener("keydown", escape);
+  replace.addEventListener("click", () => {
+    close();
+    const files = splitFiles(step) ?? [{ name: SINGLE_FILE, body: step }];
+    for (const ta of widget.querySelectorAll("textarea.nomi-src")) {
+      const file = files.find((f) => f.name === ta.dataset.file);
+      if (file && !file.base64 && file.body !== ta.value) typeText(ta, 0, ta.value.length, file.body, "start");
+    }
+    editorOf(widget)?.focus({ preventScroll: true });
+  });
+  return {
+    at(text) {
+      step = text;
+      close();
+      stuck.hidden = text === null;
+    },
+  };
 }
 for (const place of document.querySelectorAll(".nomi-edit-place")) {
   const button = place.querySelector(":scope > .nomi-edit-here");

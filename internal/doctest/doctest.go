@@ -18,13 +18,27 @@ type Block struct {
 	Code     string   // the block body, newline-joined, no trailing newline
 	Line     int      // 1-based source line of the opening fence
 	Expected []string // optional hidden `<!-- expect ... -->` output lines
-	EditHere []int    // 1-based lines of the EditHere markers after the block, before the next fence
+	EditHere []Marker // the EditHere markers after the block, before the next fence
 }
 
 // EditHere is a line of a tour page that marks a step of a chapter: the
 // page shows an "Open here" button there, which brings the editor of the
 // nearest ```nomi-run InfoBuild block above it to that place.
 const EditHere = "<!-- edit here -->"
+
+// StepLang is the language of the fence that may follow an EditHere line,
+// with only blank lines between: the build block's program as it is after
+// the step, one file or the build block's files in the `// FILE:` form,
+// with no expect block. While the editor is at the marker's place its bar
+// offers Stuck?, which replaces the reader's program with this one.
+const StepLang = "nomi-step"
+
+// Marker is one EditHere line: its 1-based line, and the StepLang fence
+// that follows it, or nil.
+type Marker struct {
+	Line int
+	Step *Block
+}
 
 // The words a tour ```nomi-run fence may carry after its language.
 const (
@@ -78,11 +92,13 @@ const (
 	// InfoBuild marks the program a chapter's steps change: an editable
 	// block like any other, whose editor, with its picture and output, the
 	// reader brings to each step. Each EditHere line after it, before the
-	// next build block, is a step's place, and the page shows an "Edit
+	// next build block, is a step's place, and the page shows an "Open
 	// here" button there and, while the editor is away, at the block's own
-	// place. A doctest runs it as any other block, fails a page with a
-	// marker no build block comes before and a build block with no marker,
-	// and refuses it with InfoLesson, InfoPredict, InfoCompileOnly and
+	// place, and a StepLang fence after a marker is the block's program
+	// after that step. A doctest runs it as any other block, fails a page
+	// with a marker no build block comes before, a build block with no
+	// marker and a StepLang fence after no build block's marker, and
+	// refuses it with InfoLesson, InfoPredict, InfoCompileOnly and
 	// InfoError, whose pages show the block another way.
 	InfoBuild = "build"
 	// InfoFrame marks a block whose frame, the lines every program has,
@@ -224,21 +240,31 @@ func Fences(markdown string) []Block {
 }
 
 // MarkedFences is Fences, each block with the EditHere markers that follow
-// it, and before, the lines of the markers that come before the first
-// fence and so follow no block.
+// it, each marker with its StepLang fence, and before, the lines of the
+// markers that come before the first fence and so follow no block.
 func MarkedFences(markdown string) (blocks []Block, before []int) {
 	lines := strings.Split(markdown, "\n")
+	// marked is the marker the lines since it leave a StepLang fence
+	// following, or nil.
+	var marked *Marker
 	for i := 0; i < len(lines); i++ {
 		trimmed := strings.TrimSpace(lines[i])
 		if trimmed == EditHere {
+			marked = nil
 			if len(blocks) == 0 {
 				before = append(before, i+1)
 			} else {
 				last := &blocks[len(blocks)-1]
-				last.EditHere = append(last.EditHere, i+1)
+				last.EditHere = append(last.EditHere, Marker{Line: i + 1})
+				marked = &last.EditHere[len(last.EditHere)-1]
 			}
 			continue
 		}
+		if trimmed == "" {
+			continue
+		}
+		step := marked
+		marked = nil
 		if !strings.HasPrefix(trimmed, "```") {
 			continue
 		}
@@ -257,6 +283,9 @@ func MarkedFences(markdown string) (blocks []Block, before []int) {
 			b.Lang, b.Info = info[0], info[1:]
 		}
 		b.Expected, _ = parseHiddenExpect(lines, i+1)
+		if step != nil && b.Lang == StepLang {
+			step.Step = &b
+		}
 		blocks = append(blocks, b)
 	}
 	return blocks, before

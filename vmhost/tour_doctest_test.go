@@ -36,7 +36,8 @@ import (
 // and needs the expect block its page reveals (predictErrors). A
 // ```nomi-run build block carries none of the words that show a block
 // another way (buildErrors), and is followed by an `<!-- edit here -->`
-// line, which a page has only after one (editHereErrors). A
+// line, which a page has only after one, and which a ```nomi-step fence,
+// the build block's program after that step, may follow (editHereErrors). A
 // ```nomi-run frame block declares a `fn main` (frameErrors). Any other
 // info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
@@ -92,7 +93,7 @@ func TestTourDoctests(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read %s: %v", chapter, err)
 		}
-		for _, msg := range editHereErrors(string(data)) {
+		for _, msg := range editHereErrors(string(data), func(code string) string { return tourCompileError(t, code) }) {
 			t.Errorf("%s: %s", filepath.Base(chapter), msg)
 		}
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
@@ -290,11 +291,14 @@ func buildErrors(b doctest.Block) string {
 }
 
 // editHereErrors answers what is wrong with a page's doctest.EditHere
-// markers, one message each: a marker brings the editor of the nearest
-// ```nomi-run build block above it to its place, so it needs one, and a
-// build block is there to be brought to the steps after it, so it needs a
-// marker before the next build block or the end of the page.
-func editHereErrors(page string) []string {
+// markers and their doctest.StepLang fences, one message each: a marker
+// brings the editor of the nearest ```nomi-run build block above it to its
+// place, so it needs one, and a build block is there to be brought to the
+// steps after it, so it needs a marker before the next build block or the
+// end of the page. A step fence is the program the page offers in the
+// reader's place at its marker, so it follows a marker of a build block
+// (stepError), and compile answers a program's compile error, or "".
+func editHereErrors(page string, compile func(code string) string) []string {
 	blocks, before := doctest.MarkedFences(page)
 	var msgs []string
 	orphan := func(line int) {
@@ -303,27 +307,59 @@ func editHereErrors(page string) []string {
 	for _, line := range before {
 		orphan(line)
 	}
-	build, steps := 0, 0 // the line of the build block the markers belong to, and its markers
+	var build *doctest.Block // the build block the markers belong to
+	steps := 0               // its markers
 	unmarked := func() {
-		if build != 0 && steps == 0 {
-			msgs = append(msgs, fmt.Sprintf("line %d: a ```nomi-run build block is brought to the steps after it, and this one has no %s line before the next build block or the end of the page", build, doctest.EditHere))
+		if build != nil && steps == 0 {
+			msgs = append(msgs, fmt.Sprintf("line %d: a ```nomi-run build block is brought to the steps after it, and this one has no %s line before the next build block or the end of the page", build.Line, doctest.EditHere))
 		}
 	}
-	for _, b := range blocks {
+	placed := map[int]bool{} // the lines of the step fences that follow a build block's marker
+	for i, b := range blocks {
 		if b.Lang == "nomi-run" && b.HasInfo(doctest.InfoBuild) {
 			unmarked()
-			build, steps = b.Line, 0
+			build, steps = &blocks[i], 0
 		}
-		for _, line := range b.EditHere {
-			if build == 0 {
-				orphan(line)
+		for _, m := range b.EditHere {
+			if build == nil {
+				orphan(m.Line)
 				continue
 			}
 			steps++
+			if m.Step != nil {
+				placed[m.Step.Line] = true
+				if msg := stepError(*build, *m.Step, compile); msg != "" {
+					msgs = append(msgs, fmt.Sprintf("line %d: %s", m.Step.Line, msg))
+				}
+			}
 		}
 	}
 	unmarked()
+	for _, b := range blocks {
+		if b.Lang == doctest.StepLang && !placed[b.Line] {
+			msgs = append(msgs, fmt.Sprintf("line %d: a ```%s fence is the build block's program after a step, so it comes right after a build block's %s line, with only blank lines between", b.Line, doctest.StepLang, doctest.EditHere))
+		}
+	}
 	return msgs
+}
+
+// stepError answers what keeps step, the doctest.StepLang fence after a
+// marker of build, from being the build block's program after that step,
+// or "": the page puts its files in the reader's editor, so it holds the
+// build block's files in the same order, differing only in Nomi files
+// (sameLessonFiles), and compiles. It is never run, so it has no expect
+// block.
+func stepError(build, step doctest.Block, compile func(code string) string) string {
+	if refusal := sameLessonFiles(build.Code, step.Code, "build block", "```"+doctest.StepLang); refusal != "" {
+		return refusal
+	}
+	if step.Expected != nil {
+		return "a ```" + doctest.StepLang + " fence is never run, so it has no <!-- expect ... --> block"
+	}
+	if msg := compile(step.Code); msg != "" {
+		return "a ```" + doctest.StepLang + " fence is a program the reader's editor takes, so it compiles:\n" + msg
+	}
+	return ""
 }
 
 // A build block is an editor the reader changes, and each of its markers
@@ -348,7 +384,7 @@ func TestTourDoctest_ABuildBlockHasItsMarkersAfterIt(t *testing.T) {
 			"line 14: a ```nomi-run build block is brought to the steps after it, and this one has no <!-- edit here --> line before the next build block or the end of the page",
 		}},
 	} {
-		if got := editHereErrors(c.page); !slices.Equal(got, c.want) {
+		if got := editHereErrors(c.page, func(string) string { return "" }); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q\n%s", c.name, got, c.want, c.page)
 		}
 	}
@@ -368,6 +404,56 @@ func TestTourDoctest_ABuildBlockHasItsMarkersAfterIt(t *testing.T) {
 	for i, b := range blocks {
 		if got := buildErrors(b); got != want[i] {
 			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
+	}
+}
+
+// A ```nomi-step fence comes right after a build block's marker, with only
+// blank lines between, holds the build block's files in the same order,
+// differing only in Nomi files, has no expect block, and compiles. Each
+// page gives the messages listed, by line.
+func TestTourDoctest_AStepFenceIsTheBuildBlocksProgram(t *testing.T) {
+	const marker = "<!-- edit here -->\n"
+	const one, bad = "fn main()\n    dbg 1\nend", "fn main()\n    dbg nope\nend"
+	const toml = "[package]\nname = \"two\"\nentry_points = [\"main\"]"
+	two := func(main, toml string) string {
+		return "// FILE: main.nomi\n" + main + "\n\n// FILE: nomi.toml\n" + toml
+	}
+	build := func(code string) string { return "```nomi-run build\n" + code + "\n```\n\n" }
+	step := func(code string) string { return "```nomi-step\n" + code + "\n```\n" }
+	compile := func(code string) string { return tourCompileError(t, code) }
+	broken := compile(bad)
+	if broken == "" {
+		t.Fatalf("the front end accepts this, which the case of a step that does not compile needs it to reject:\n%s", bad)
+	}
+	const placedNowhere = "a ```nomi-step fence is the build block's program after a step, so it comes right after a build block's <!-- edit here --> line, with only blank lines between"
+	for _, c := range []struct {
+		name, page string
+		want       []string
+	}{
+		{"after its marker", build(one) + "Print two.\n\n" + marker + "\n" + step("fn main()\n    dbg 2\nend") + "\nMore.\n\n" + marker, nil},
+		{"of several files", build(two(one, toml)) + marker + step(two("fn main()\n    dbg 2\nend", toml)), nil},
+		{"no marker", build(one) + step(one) + marker, []string{"line 7: " + placedNowhere}},
+		{"text between", build(one) + marker + "Then this.\n" + step(one), []string{"line 9: " + placedNowhere}},
+		{"no build block", marker + step(one) + build(one) + marker, []string{
+			"line 1: <!-- edit here --> brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it",
+			"line 2: " + placedNowhere,
+		}},
+		{"other files", build(two(one, toml)) + marker + step(one), []string{
+			"line 14: a build block's ```nomi-step fence holds the build block's files in the same order; the build block holds main.nomi, nomi.toml, the fence one file",
+		}},
+		{"another nomi.toml", build(two(one, toml)) + marker + step(two(one, strings.Replace(toml, "two", "three", 1))), []string{
+			"line 14: a build block's ```nomi-step fence differs from the build block only in its Nomi files, and its nomi.toml is another",
+		}},
+		{"an expect block", build(one) + marker + step(one) + "<!-- expect\ndbg line 2: 1 = 1\n-->\n", []string{
+			"line 8: a ```nomi-step fence is never run, so it has no <!-- expect ... --> block",
+		}},
+		{"does not compile", build(one) + marker + step(bad), []string{
+			"line 8: a ```nomi-step fence is a program the reader's editor takes, so it compiles:\n" + broken,
+		}},
+	} {
+		if got := editHereErrors(c.page, compile); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q\n%s", c.name, got, c.want, c.page)
 		}
 	}
 }

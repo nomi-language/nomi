@@ -894,6 +894,50 @@ pre.nomi-tour {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
+/* At a step that carries its program, the open editor's bar offers it
+   (offerStep in tour-client.mjs): a small Stuck? before the icon buttons,
+   and under the bar a row that asks before Replace puts the step's
+   program in the editor. */
+.nomi-stuck {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  cursor: pointer;
+}
+.nomi-stuck:hover {
+  text-decoration: underline;
+}
+.nomi-stuck-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.9em;
+  padding: 0.45em 1em;
+  border-top: 1px solid var(--sl-color-hairline);
+  background: var(--tour-out-bg);
+  color: var(--tour-fg);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.78em;
+}
+.nomi-stuck-row button {
+  padding: 0.15em 0.7em;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 6px;
+  background: var(--tour-bg);
+  color: var(--tour-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.nomi-stuck-row button:hover {
+  border-color: var(--sl-color-accent);
+}
+.nomi-stuck[hidden],
+.nomi-stuck-row[hidden] {
+  display: none;
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */

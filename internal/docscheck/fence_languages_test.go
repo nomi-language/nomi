@@ -107,7 +107,7 @@ func rendererFenceLanguages(t *testing.T, root string) map[string]bool {
 	for _, m := range languageClass.FindAllSubmatch(src, -1) {
 		known[string(m[1])] = true
 	}
-	for _, want := range []string{"nomi", "nomi-run", "nomi-solution", "console", "tree", "gomod", "text", "toml", "go", "sh"} {
+	for _, want := range []string{"nomi", "nomi-run", "nomi-solution", "nomi-step", "console", "tree", "gomod", "text", "toml", "go", "sh"} {
 		if !known[want] {
 			names := make([]string, 0, len(known))
 			for k := range known {
