@@ -288,6 +288,184 @@ far from the ship moves quickly, and a rock close to it moves a little.
 
 <!-- edit here -->
 
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn all_fallen(rocks: List<Rock>) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.to_list()
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
 Nothing calls `drifted` yet, so **Play** shows the rocks falling straight
 down as before.
 
@@ -335,42 +513,7 @@ the rocks always drift toward the ship where it is now.
 
 <!-- edit here -->
 
-Press **Play**: the rocks lean in toward the ship as they fall. Fly the
-ship left and right, and they follow it. The rocks still pass through the
-ship, and the next two chapters change that.
-
-`fn rock -> drifted(rock, ship)` is a **lambda**, a function with no
-name, written at the place it is used. It has three parts.
-
-- `fn` starts it, as it starts every function.
-- `rock` is its parameter. `Iter.map` calls the lambda once for each
-  rock, and `rock` is the name of that rock.
-- After the `->` comes its body. What the body makes is what the lambda
-  hands back, here the rock after `drifted`.
-
-The lambda is written inside `all_moved`, where `ship` is a parameter, so
-the lambda can use `ship`. `Iter.map` hands the lambda a rock, and the
-lambda hands `drifted` that rock and the ship. A function with a name is
-written on its own, outside `all_moved`, and sees only its own
-parameters, so it could not do this.
-
-Nothing is written after `rock`: no colon and no type. A lambda's
-parameter takes its type from where the lambda is passed. `Iter.map` is
-going through a list of rocks, so `rock` is a `Rock`. Hold the pointer
-over `fn` in the lambda, and the box shows `rock` with its type.
-
-`all_moved` has two `Iter.map` stages in a row. The first hands on the
-fallen rocks one at a time, and the second takes them as it would take a
-list.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 // FILE: main.nomi
 import
     std::canvas.{self, Input, Key}
@@ -550,7 +693,35 @@ fn sky() -> Picture
 end
 ```
 
-</details>
+Press **Play**: the rocks lean in toward the ship as they fall. Fly the
+ship left and right, and they follow it. The rocks still pass through the
+ship, and the next two chapters change that.
+
+`fn rock -> drifted(rock, ship)` is a **lambda**, a function with no
+name, written at the place it is used. It has three parts.
+
+- `fn` starts it, as it starts every function.
+- `rock` is its parameter. `Iter.map` calls the lambda once for each
+  rock, and `rock` is the name of that rock.
+- After the `->` comes its body. What the body makes is what the lambda
+  hands back, here the rock after `drifted`.
+
+The lambda is written inside `all_moved`, where `ship` is a parameter, so
+the lambda can use `ship`. `Iter.map` hands the lambda a rock, and the
+lambda hands `drifted` that rock and the ship. A function with a name is
+written on its own, outside `all_moved`, and sees only its own
+parameters, so it could not do this.
+
+Nothing is written after `rock`: no colon and no type. A lambda's
+parameter takes its type from where the lambda is passed. `Iter.map` is
+going through a list of rocks, so `rock` is a `Rock`. Hold the pointer
+over `fn` in the lambda, and the box shows `rock` with its type.
+
+`all_moved` has two `Iter.map` stages in a row. The first hands on the
+fallen rocks one at a time, and the second takes them as it would take a
+list.
+
+## Change it
 
 Make these changes to your program, and press **Play** after each.
 
@@ -569,6 +740,186 @@ Make these changes to your program, and press **Play** after each.
    parameter names are its own.
 
 <!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:  Ship
+    star:  Star
+    score: Int
+    rocks: List<Rock>
+end
+
+fn main()
+    all_rocks = [
+        Rock{x: -150, y: 140},
+        Rock{x: -75, y: 90},
+        Rock{x: 0, y: 120},
+        Rock{x: 75, y: 70},
+        Rock{x: 150, y: 100},
+    ]
+
+    start = Game{
+        ship:  Ship{x: -120, y: -60, speed: 4},
+        star:  Star{x: 100, y: 60},
+        score: 0,
+        rocks: all_rocks,
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn step(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
+
+    if has_caught(moved) then scored(moved) else moved
+end
+
+fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        {..rock, y: 160}
+    else
+        {..rock, y: rock.y - 2}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
+    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
+    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
+    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn is_key_down(input: Input, key: Key) -> Bool
+    Set.contains(input.keys, key)
+end
+
+fn has_caught(game: Game) -> Bool
+    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    is_near_x and is_near_y
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
 
 ## Away from the game
 
