@@ -145,6 +145,59 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), roof(), wall(), window()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+
+fn window() -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(.Gray)
+    |> picture.move(0, -50)
+end
+```
+
 Press **Play**. The sky starts black, turns blue at hour 6, and turns
 black again at hour 18.
 
@@ -186,16 +239,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**. The window is gray by day and yellow at night.
-
-## Change it
-
-Your program should now match this one:
-
-<details>
-<summary>The whole program</summary>
-
-```nomi-run compile-only
+```nomi-step
 import
     std::canvas
     std::picture
@@ -248,7 +292,9 @@ fn window(tick: Int) -> picture.Picture
 end
 ```
 
-</details>
+Press **Play**. The window is gray by day and yellow at night.
+
+## Change it
 
 Make these changes to your program, and press **Play** after each.
 
@@ -261,6 +307,59 @@ Make these changes to your program, and press **Play** after each.
    The window now stays lit for two hours after midnight.
 
 <!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), roof(), wall(), window(tick)]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+
+fn window(tick: Int) -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
+    |> picture.move(0, -50)
+end
+```
 
 ## Predict it
 
