@@ -310,9 +310,7 @@ test result: ok. 1 passed, 0 failed
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
 - A postfix `??` returns an `Err` or `None` from the enclosing function, lambda
-  or test. A postfix `!!` traps on one. A lone `?` or `!` is an error, and two
-  in a row need parentheses: `(x!!)??`. A program's `main` may return a
-  `Result`.
+  or test. `!!` traps on one. A program's `main` may return a `Result`.
 - When the `Err`'s type is not the function's declared error type, `??`
   applies the declared type's `From` impl: with `impl From<DbError> for
   ApiError`, `count()??` in a function returning `Result<_, ApiError>`
