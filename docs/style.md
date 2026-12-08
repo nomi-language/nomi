@@ -729,9 +729,9 @@ typed parameter), write `{...}`, not `Order{...}`:
 ```nomi
 fn describe(order: Order) -> String
     case order
-        {status: .Paid, total:} when total > 100 -> "big order"
-        {status: .Paid}                          -> "paid"
-        {status: .Refunded}                      -> "refunded"
+        {status: .Paid, total:, ..} when total > 100 -> "big order"
+        {status: .Paid, ..}                          -> "paid"
+        {status: .Refunded, ..}                      -> "refunded"
     end
 end
 ```
@@ -989,9 +989,9 @@ fields and leave the whole unnamed:
 
 ```nomi
 case result
-    Ok(Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(Transaction{amount:})             -> amount
-    Err(msg)                             -> msg
+    Ok(Transaction{kind: .Deposit, ..} as t) -> record(t)
+    Ok(Transaction{amount:, ..})             -> amount
+    Err(msg)                                 -> msg
 end
 ```
 

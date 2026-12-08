@@ -412,11 +412,15 @@ func mapLitParts(v *ast.MapLit, child func(ast.Node) Doc, b alignBlock) (nodes, 
 	return nodes, ends, docs
 }
 
-// structPatternComments is each field's comments.
-func structPatternComments(fields []ast.StructPatternField) []*ast.ItemComments {
-	out := make([]*ast.ItemComments, len(fields))
-	for i := range fields {
-		out[i] = &fields[i].Comments
+// structPatternComments is each field's comments, then the rest's, `..`,
+// when the pattern ends in one.
+func structPatternComments(sp *ast.StructPattern) []*ast.ItemComments {
+	out := make([]*ast.ItemComments, len(sp.Fields), len(sp.Fields)+1)
+	for i := range sp.Fields {
+		out[i] = &sp.Fields[i].Comments
+	}
+	if sp.Rest {
+		out = append(out, &sp.RestComments)
 	}
 	return out
 }

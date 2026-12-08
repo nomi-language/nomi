@@ -95,6 +95,11 @@ dbg line 8: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
 Tuples and structs work the same way: `(a, b) -> ...` and
 `Point{x:, y:} -> ...`. A pattern is written the way the value is built.
 
+A struct pattern names every field, so adding a field to the struct points
+you at each pattern that reads it. To leave fields out on purpose, end the
+pattern with `..`: `.Rectangle{width:, ..}`. `.Rectangle` alone matches any
+rectangle.
+
 ### Lists, vectors and sets
 
 A bracket pattern takes apart the list, vector or set it matches. Over a

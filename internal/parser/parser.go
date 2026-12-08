@@ -1699,12 +1699,13 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				for _, f := range bare {
 					p.softError(barePunError(f, ""))
 				}
+				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
+				p.recordSpan(pattern, savedPos)
 				p.advance() // consume EQ
 				val, err := p.parseExpr(1)
 				if err != nil {
 					return nil, err
 				}
-				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
 				return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 			}
 		}
@@ -5225,10 +5226,10 @@ func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int,
 // commits only when a pattern is followed by `=`, and otherwise rewinds.
 func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	start := p.peek()
-	savedPos, savedRecoveries := p.pos, p.recoveries
+	saved := p.mark()
 	pattern, err := p.parseSinglePattern()
 	if err != nil || p.atEnd() || p.peek().Type != token.EQ {
-		p.pos, p.recoveries = savedPos, savedRecoveries
+		p.rewind(saved)
 		return nil, false, nil
 	}
 	p.advance() // consume EQ
@@ -9084,10 +9085,49 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	lc.open(p)
 	p.skipSeparatorsOnly()
 	var fields []ast.StructPatternField
+	var rest token.Token
+	var restComments ast.ItemComments
 	separated := true
+	// misplaced is set once a field follows the `..`, reported once;
+	// lastRest is whether the item just read is the `..`.
+	misplaced, lastRest := false, false
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		if !separated && p.peek().Type == token.IDENT {
+		if !separated && (p.peek().Type == token.IDENT || p.peek().Type == token.DOTDOT) {
+			if lastRest {
+				return nil, errorAt(p.peek().Line, p.peek().Col, "expected `,` or `}` after `..`")
+			}
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
+		}
+		lastRest = p.peek().Type == token.DOTDOT
+		if p.peek().Type == token.DOTDOT {
+			// The rest, `..`: the fields the pattern does not name are
+			// not matched. It binds nothing, comes last and is written
+			// once; each is a soft error, and the parse goes on.
+			dots := p.peek()
+			if rest.Type == token.DOTDOT {
+				p.softError(ParseError{Line: dots.Line, Col: dots.Col, Message: "a struct pattern takes one `..`",
+					Fix: Replace("Drop the second `..`", dots.Line, dots.Col, dots.Line, dots.Col+2, "")})
+			} else {
+				rest = dots
+			}
+			p.advance() // consume DOTDOT
+			if t := p.peek(); !p.atEnd() && (t.Type == token.IDENT || t.Type == token.UNDERSCORE) {
+				p.softError(ParseError{Line: t.Line, Col: t.Col,
+					Message: "the `..` of a struct pattern binds nothing; write `..` alone",
+					Fix:     Replace("Drop `"+t.Lexeme+"`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "")})
+				p.advance()
+			}
+			lc.item(fieldComments(&restComments))
+			end := p.pos
+			if err := p.listSeparators(&lc); err != nil {
+				return nil, err
+			}
+			separated = p.commaSince(end)
+			continue
+		}
+		if rest.Type == token.DOTDOT && !misplaced {
+			misplaced = true
+			p.softError(ParseError{Line: rest.Line, Col: rest.Col, Message: "`..` goes last in a struct pattern"})
 		}
 		if p.peek().Type != token.IDENT {
 			if err := p.doubledComma(); err != nil {
@@ -9125,12 +9165,16 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, p.errorOnLine(lbraceLine, "expected '}' in struct pattern")
 	}
-	if typeName == nil && len(fields) == 0 {
+	if typeName == nil && len(fields) == 0 && rest.Type != token.DOTDOT {
 		return nil, errorAt(line, col, "%s", emptyAnonStructMessage)
 	}
 	lc.close()
 	p.advance() // consume RBRACE
-	return &ast.StructPattern{TypeName: typeName, Fields: fields, Line: line, Col: col}, nil
+	sp := &ast.StructPattern{TypeName: typeName, Fields: fields, Line: line, Col: col}
+	if rest.Type == token.DOTDOT {
+		sp.Rest, sp.RestLine, sp.RestCol, sp.RestComments = true, rest.Line, rest.Col, restComments
+	}
+	return sp, nil
 }
 
 // parseTypePrefixedMapLit parses a map literal that names a type built on a

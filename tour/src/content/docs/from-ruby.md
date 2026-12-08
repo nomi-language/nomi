@@ -41,7 +41,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `{a: 1}`, `{"k" => v}` | `{a: 1}` is an anonymous struct with a field `a`, read as `x.a`; `{"k" => v}` is a map |
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
-| `case x in {status: :paid, total:}` | `case x`, an arm `{status: .Paid, total:} -> ..`, `end` |
+| `case x in {status: :paid, total:}` | `case x`, an arm `{status: .Paid, total:, ..} -> ..`, `end` |
 | `do .. end` | `end` without `do`: `fn x ->` .. `end`, `if c then` .. `end` |
 | `xs.empty?`, `h.key?(k)` | `Iter.empty?(xs)`, `k in h`: a function that returns `Bool` must end in `?`, and no other name may |
 | `fetch`, `save!` that raise | A postfix `!!` on an `Option` or `Result`, which traps on `None` or `Err` |
@@ -100,9 +100,9 @@ end
 
 fn describe(order: Order) -> String
     case order
-        {status: .Paid, total:} when total > 100 -> "big order"
-        {status: .Paid}                          -> "paid"
-        {status: .Refunded}                      -> "refunded"
+        {status: .Paid, total:, ..} when total > 100 -> "big order"
+        {status: .Paid, ..}                          -> "paid"
+        {status: .Refunded, ..}                      -> "refunded"
     end
 end
 
@@ -134,4 +134,6 @@ The chain keeps its order and its words: `select` is `Iter.filter`,
 `group_by` is `Iter.group_by`, `transform_values` is `Map.map_values`, and
 `sum(&:total)` is `Iter.sum_by(paid, .total)`. `&:customer` becomes the
 field accessor `.customer`. `find_order` returns
-`None` where Ruby returns `nil`, and its type says so.
+`None` where Ruby returns `nil`, and its type says so. A hash pattern in Ruby
+ignores the keys it does not name; a struct pattern names every field or ends
+in `..`, as `{status: .Paid, ..}` does.

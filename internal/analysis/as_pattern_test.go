@@ -56,7 +56,7 @@ func asNameTypes(t *testing.T, src string) map[string]string {
 func TestAsPattern_NameHasTheTypeOfItsPosition(t *testing.T) {
 	src := asDecls + `fn arm(r: Result<Tx, String>) -> Int
     case r
-        Ok(Tx{kind: .Deposit} as deposit) -> deposit.stop
+        Ok(Tx{kind: .Deposit, ..} as deposit) -> deposit.stop
         Ok(_) as whole -> ok_count(whole)
         Err(_) -> 0
     end
@@ -75,13 +75,13 @@ fn nested(xs: List<(Option<Int>, String)>, m: Map<String, Kind>, l: Line) -> Int
         _ -> 0
     end
     c = case l
-        Line{from: Tx{kind: .Withdrawal} as src} -> src.start
+        Line{from: Tx{kind: .Withdrawal, ..} as src, ..} -> src.start
         _ -> 0
     end
     a + b + c
 end
 
-fn param({start:, stop:} as tx: Tx) -> Int
+fn param({start:, stop:, ..} as tx: Tx) -> Int
     start + stop + tx.start
 end
 

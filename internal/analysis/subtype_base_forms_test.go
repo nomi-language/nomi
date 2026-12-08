@@ -74,7 +74,7 @@ func TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue(t *testing.T) {
 		{"a field accessor", "fn f(rs: List<Right>) -> List<Int>\n    Iter.map(rs, .x) |> Iter.to_list()\nend\n"},
 		{"a tuple item", "fn f(a: Asc) -> Int\n    a.second - a.first\nend\n"},
 		{"a struct pattern", "fn f(r: Right) -> Int\n    Point{x:, y:} = r\n    x + y\nend\n"},
-		{"an anonymous struct pattern", "fn f(r: Right) -> Int\n    {x:} = r\n    x\nend\n"},
+		{"an anonymous struct pattern", "fn f(r: Right) -> Int\n    {x:, ..} = r\n    x\nend\n"},
 		{"a struct pattern in a parameter", "fn f(Point{x:, y:}: Right) -> Int\n    x + y\nend\n"},
 		{"a variant pattern, every variant of the enum", "fn f(r: Round) -> Float\n    case r\n        .Circle(radius) -> radius\n        .Rect{w:, h:}   -> w * h\n        .Dot            -> 0.0\n    end\nend\n"},
 		{"a qualified variant pattern", "fn f?(r: Round) -> Bool\n    case r\n        Shape.Dot -> True\n        _         -> False\n    end\nend\n"},

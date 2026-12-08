@@ -3428,13 +3428,22 @@ type StructPatternField struct {
 }
 
 // StructPattern matches a struct value by type name and field patterns.
+// It names every field of the struct it matches, or ends in a bare `..`,
+// Rest, which leaves the fields it does not name unmatched (spec §10
+// *Struct Destructuring*).
 type StructPattern struct {
 	TriviaCarrier
 	SpanCarrier
 	TypeName TypeExpr // nil for anonymous struct patterns
 	Fields   []StructPatternField
-	Line     int
-	Col      int
+	// Rest is the trailing `..`; RestLine and RestCol are its position, and
+	// RestComments the comments around it, as a field's are.
+	Rest         bool
+	RestLine     int
+	RestCol      int
+	RestComments ItemComments
+	Line         int
+	Col          int
 }
 
 func (*StructPattern) NodeType() string { return "StructPattern" }

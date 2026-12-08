@@ -36,6 +36,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `v.iter().map(f).collect()` | `xs \|> Iter.map(f) \|> Iter.to_list()` |
 | `match x { A => .. }` | `case x`, arms such as `A -> ..` one per line, then `end`; guards are written `when` |
 | `Point { x: 1 }` | `Point{x: 1}` |
+| `Point { x, .. }` in a pattern | `Point{x:, ..}`: as in Rust, a struct pattern names every field or ends in `..` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]`, a list, or a vector where one is expected (`Vector[1, 2]` where nothing says which), `{"a" => 1}` |
 | `parse(s)?` | `parse(s)??` |
 | `Option<T>`, `.unwrap()` | `Option<T>`, a postfix `!!` |

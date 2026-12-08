@@ -2022,8 +2022,8 @@ end
 
 fn total(s: Shape) -> Float
     case s
-        .Circle{} -> area(s) // s is a Circle in this arm
-        _         -> 0.0
+        .Circle{..} -> area(s) // s is a Circle in this arm
+        _           -> 0.0
     end
 end
 
@@ -2527,7 +2527,7 @@ value of it, so a `case` over a `Port` whose arms are literals needs a
 `_` or `Port(n)` arm. A read and a pattern take the value as its base's
 too. With `subtype Right Point when ...` over a struct, `r.x` reads the
 field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
-`{x:} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
+`{x:, ..} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
 nothing has checked the update against Right's rule. A subtype of an enum
 is matched by the enum's variants, a subtype of a tuple by a tuple
 pattern, a subtype of a String by a string prefix, and a subtype of a
@@ -4759,10 +4759,10 @@ includes a destructured parameter's names, the names a `case` arm, an
 parameters in every body (`boot` and interface defaults included). An
 unread one is an error: `fn f((word, count): ...)` that reads only `count`
 is `parameter 'word' is never read`. A value kept on purpose is bound to a
-discard name (§2 *Discard names*). A struct pattern leaves out a field it
-does not need (`.Suspended{reason:}`). An impl function that must keep a
-parameter's name may discard it in its body with `_ = name`. A bodyless
-declaration has nothing to check.
+discard name (§2 *Discard names*). A struct pattern ends in `..` to leave
+out the fields it does not need (`.Suspended{reason:, ..}`). An impl
+function that must keep a parameter's name may discard it in its body with
+`_ = name`. A bodyless declaration has nothing to check.
 
 ### Shadowing and redeclaration
 
@@ -7502,9 +7502,11 @@ end
   `True`, `False`) or one an owner selector imports (`import
   shape.Shape.{Circle}`). Otherwise it is the error `bare variant 'Blue' in
   pattern position; use '.Blue' (or 'Color.Blue')`.
-- A variant that carries data is matched with its payload written:
-  `Some(_)`, `Err(_)`, `.Rect{}`. A bare `Err` is the error `variant Err
-  carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))`.
+- A variant whose payload is a value is matched with its payload written:
+  `Some(_)`, `Err(_)`. A bare `Err` is the error `variant Err carries data;
+  pattern needs an explicit payload (e.g. Err(_) or Err(name))`. A variant
+  with fields is matched by its name alone, `.Rect`, whatever its fields
+  hold, or by a struct pattern of its fields (*Struct Destructuring*).
   A payload of a type with one value is still data: `Ping(Unit)` is matched as
   `.Ping(_)`. Only an `embeds` of a zero-sized type (`embeds Expired`) is
   matched bare.
@@ -7526,14 +7528,26 @@ end
 
 fn describe(user: User) -> String
     case user
-        User{name: "Alice"}             -> "found Alice"
+        User{name: "Alice", ..}         -> "found Alice"
         User{name:, age:} when age > 18 -> "adult: ${name}"
-        {age: years}                    -> "minor of ${years}"
+        {age: years, ..}                -> "minor of ${years}"
     end
 end
 ```
 
-- Matching is partial: fields left out are not tested.
+- A struct pattern names every field of the struct it matches, or ends in
+  `..`, which leaves the fields it does not name untested. `field: _` names a
+  field and matches anything there. `User{name:} = user` is the error ``this
+  User pattern leaves out the field 'age'``, whose help gives both ways out:
+  `age: _`, or `User{name:, ..}`. `User{}` is that error for a struct with
+  fields, and `User{..}` matches any `User`.
+- The fields are those of the struct or variant the value has, for a named
+  pattern, a variant's (`.Paid{total:, ..}`) and an anonymous one (`{age:,
+  ..}` over a `User`). A pattern over a variant that embeds an opaque struct,
+  outside the struct's file, names no field and needs no `..`.
+- `..` binds nothing: `User{name:, ..rest}` is the error ``the `..` of a
+  struct pattern binds nothing; write `..` alone``. It comes last (`` `..`
+  goes last in a struct pattern ``), once.
 - `field:` alone binds the field to a name of the same name, and `field:
   pattern` matches it against the pattern.
 - A written type name must name the value's struct, directly or through a
@@ -7917,9 +7931,9 @@ end
 ```
 
 - **Scope.** `as` binds looser than every other pattern construct, `or`
-  included. It names everything to its left in its position: `Ok(x) as r` binds
-  the whole `Result`, `Ok(T{kind: .A} as t)` the payload, and `"/u/" + id as
-  path` the whole string. `A or B as x` names the value whichever alternative
+  included. It names everything to its left in its position: `Ok(x) as r`
+  binds the whole `Result`, `Ok(T{kind: .A, ..} as t)` the payload, and
+  `"/u/" + id as path` the whole string. `A or B as x` names the value whichever alternative
   matched. To name one alternative, parenthesize it: `.A(n) as a or .B(n)` is
   the parse error ``` an `as` names the whole `or` pattern, so it goes after
   the last alternative; to name one alternative, parenthesize it: `(P as a) or

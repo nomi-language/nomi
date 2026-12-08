@@ -37,11 +37,11 @@ func TestStructPatternName_TheValuesStructIsAccepted(t *testing.T) {
 		"typealias Human Person\n\n" +
 		"fn main()\n" +
 		"  p = Person{name: \"Lin\", age: 3}\n" +
-		"  Person{name:} = p\n" +
-		"  Human{age:} = p\n" +
+		"  Person{name:, ..} = p\n" +
+		"  Human{age:, ..} = p\n" +
 		"  Box{v:} = Box{v: 4}\n" +
 		"  {name: n2} = {name: \"Ada\"}\n" +
-		"  r = case p\n    Human{name: n3} -> n3\n  end\n" +
+		"  r = case p\n    Human{name: n3, ..} -> n3\n  end\n" +
 		"  _ = (name, age, v, n2, r)\n" +
 		"end\n"
 	_, errs := checkSourceWithStdlib(src)

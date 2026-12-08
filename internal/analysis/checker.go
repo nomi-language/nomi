@@ -18296,6 +18296,8 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 	// declared is the struct whose declaration names the fields, for a
 	// key's reference to its field.
 	var declared *StructType
+	// variant is the variant a variant pattern names.
+	var variant *VariantDef
 	switch st := expectedTy.(type) {
 	case *StructType:
 		// Opaque-types: destructuring an opaque struct (inline-body
@@ -18377,6 +18379,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 			c.checkPatternFieldsUntyped(n)
 			return
 		}
+		variant = vd
 		// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
 		// enum scrutinee): the same rule as EnumPattern's above, so a
 		// drill-through import (`import shapes.Holder.{Of}`) is
@@ -18411,6 +18414,9 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 		return
 	}
 	_, anon := expectedTy.(*AnonStructType)
+	// A pattern that names a field its struct lacks is reported for that
+	// field alone, not also for the fields it leaves out.
+	unknown := false
 	for _, f := range n.Fields {
 		var fieldType Type
 		var field FieldDef
@@ -18424,6 +18430,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 			}
 		}
 		if !found {
+			unknown = true
 			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("field %s not found in type %s", f.Name, structName)}.WithHint(didYouMean(f.Name, fieldNames(fields))))
 			if f.Pattern != nil {
 				c.checkPattern(f.Pattern, nil)
@@ -18486,6 +18493,9 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 				}
 			}
 		}
+	}
+	if !unknown {
+		c.checkStructPatternNamesAll(n, fields, variant)
 	}
 }
 

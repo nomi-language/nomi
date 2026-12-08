@@ -2,8 +2,8 @@
 
 Nomi is a statically typed language where every value is immutable. This page
 holds the rules most often written wrong by someone coming from Rust, Go,
-Elixir, TypeScript or Python. Every example is a test that the
-compiler checks. The full rules are in the
+Elixir, TypeScript or Python. The compiler checks every example.
+The full rules are in the
 [specification](https://nomi-lang.org/spec/), and the idiom is in
 [Writing Nomi](https://nomi-lang.org/writing/).
 
@@ -19,8 +19,8 @@ compiler checks. The full rules are in the
   `then` are reserved words.
 - There is no `let`, `var`, `const` or `:=`. A binding is `name = expr`, with
   an optional type: `total: Int = 0`. A later `name = ...` binds the name again.
-- Values are immutable. A struct or collection is "changed" by building a new
-  one. Closures capture values when they are created.
+- A struct or collection is "changed" by building a new one. Closures
+  capture values when they are created.
 - A named function writes its parameter types and any return type other than
   `Unit`. Its body's last expression is its result. `return` is there for an
   early exit.
@@ -95,9 +95,10 @@ test result: ok. 1 passed, 0 failed
 - A field or a named argument whose value is a binding of its own name is
   punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
   status:)`. The name alone is no field: `Point{x}` is an error.
-- Patterns use the same forms as literals. `[first, ..rest]` takes apart the
-  list, vector or set its subject is; over a set its elements are constants
-  the set must hold: `["admin", ..rest]`.
+- Patterns use the same forms as literals. `[first, ..rest]` takes apart a list,
+  vector or set; over a set its elements are constants it must hold:
+  `["admin", ..rest]`. A struct pattern names each field or ends in `..`:
+  `User{name:, ..}`.
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
@@ -245,8 +246,8 @@ end
 impl Named for Shape
     fn name(shape: Shape) -> String
         case shape
-            .Circle{} -> "circle"
-            .Square{} -> "square"
+            .Circle -> "circle"
+            .Square -> "square"
         end
     end
 end
@@ -286,7 +287,7 @@ test result: ok. 1 passed, 0 failed
   right as it can, so `(if c then a else b) |> f` pipes the whole `if`.
 - `case x`, one arm per line, then `end`. An arm is `pattern -> expr`, or
   `pattern ->` at the line's end with its statements below, up to the next
-  arm or `end`. `case` must cover every shape the value can take. A guard is
+  arm or `end`. `case` must cover every shape of the value. A guard is
   written `when`: `Some(n) when n > 0 -> ...`.
 - A name in a pattern binds a new variable; it never compares. A pattern
   name that names a `once` is an error, so write the comparison as a guard:

@@ -6623,6 +6623,10 @@ func (e *Encoder) structStructPattern(x *ast.StructPattern) {
 			e.structStructPatternField(&x.Fields[i2])
 		}
 	}
+	e.bool(x.Rest)
+	e.int(int64(x.RestLine))
+	e.int(int64(x.RestCol))
+	e.structItemComments(&x.RestComments)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 }
@@ -6648,6 +6652,10 @@ func (d *Decoder) structStructPattern(x *ast.StructPattern) {
 			x.Fields = x7
 		}
 	}
+	x.Rest = bool(d.bool())
+	x.RestLine = int(d.int())
+	x.RestCol = int(d.int())
+	d.structItemComments(&x.RestComments)
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
@@ -8647,4 +8655,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "623e1caeced6bdbc"
+const CodecDigest = "9960474a7710ec19"

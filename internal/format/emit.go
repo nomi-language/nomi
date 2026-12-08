@@ -3553,13 +3553,17 @@ func emitPatternNode(n ast.Node) Doc {
 				elems = append(elems, Text(f.Name+":"))
 			}
 		}
-		first := 0
+		if v.Rest {
+			// The rest, `..`, is the last element, laid out as a field.
+			elems = append(elems, Text(".."))
+		}
+		first := v.RestLine
 		if len(v.Fields) > 0 {
 			first = v.Fields[0].NameLine
 		}
 		// A comment forces the broken form, and so do depth and a line
 		// break after the `{` (brokenAfterOpen).
-		if cs := structPatternComments(v.Fields); anyComments(cs) || tooDeep(v, len(v.Fields)) || brokenAfterOpen(v.Line, first) {
+		if cs := structPatternComments(v); anyComments(cs) || tooDeep(v, len(elems)) || brokenAfterOpen(v.Line, first) {
 			return emitCommentedList(open, "}", elems, cs, nil)
 		}
 		return emitBracedList(open, "}", elems)

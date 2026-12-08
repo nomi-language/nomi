@@ -197,11 +197,11 @@ end`, "23:18: the fallback stands in for Ok's payload of type Int, got Unit"},
     n
 end`, "19:15: non-exhaustive `else` on Result: missing Err"},
 		"non-exhaustive struct-variant arms": {`fn f(c: Check) -> Int
-    .Valid{score:} = c else
+    .Valid{score:, ..} = c else
         .Invalid("x") -> {addr: "", score: 0}
     end
     score
-end`, "19:24: non-exhaustive `else` on Check: missing Invalid"},
+end`, "19:28: non-exhaustive `else` on Check: missing Invalid"},
 		"irrefutable pattern with else": {`fn f(p: (Int, Int)) -> Int
     (x, y) = p else
         return 0
@@ -264,7 +264,7 @@ func TestPatternBindingElse_StructVariantPatternIsNotACatchAll(t *testing.T) {
 	errs := elseErrors(t, elseDecls+`
 fn f(c: Check) -> Int
     case c
-        .Valid{score:} -> score
+        .Valid{score:, ..} -> score
     end
 end
 `)

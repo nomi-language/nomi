@@ -241,6 +241,10 @@ var explanations = map[string]string{
 	"enum-field-not-in-every-variant": "A field is read off a value typed as an enum (`s.w`), and some variant of the enum " +
 		"has no such field, so a value of that variant would have nothing to read. The message names the variants that lack it. " +
 		"Match the value with `case` and read the field in the arms whose variants have it, or give every variant the field.",
+	"partial-struct-pattern": "A struct pattern leaves out a field of the struct or variant it matches. A struct pattern " +
+		"names every field, so a field added later is seen at each pattern. Name the field (`email: _` matches it without " +
+		"binding it), or end the pattern with `..` to leave the rest untested: `User{name:, ..}`. A variant pattern that " +
+		"names no field is the variant's name alone: `.NotFound`.",
 	"non-exhaustive-case": "A `case` has no arm for some value of its subject. Add an arm for each value the message names, " +
 		"or a `_` arm that takes the rest. A guarded arm does not count toward coverage.",
 	"bare-pipe-stage": "A pipe stage is a name without parentheses (`3 |> double`). A stage is a call that the pipe fills at " +

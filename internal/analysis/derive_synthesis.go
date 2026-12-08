@@ -2737,7 +2737,7 @@ func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.St
 		body = built(requiredFields())
 	} else {
 		branches := []ast.CaseBranch{{
-			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Line: line, Col: col},
+			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Rest: true, Line: line, Col: col},
 			Body:    built(append(requiredFields(), defaulted...)),
 			Line:    line,
 			Col:     col,
