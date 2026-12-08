@@ -55,45 +55,7 @@ func (gap loweringGap) check(dir string) lowerOutcome {
 	return o
 }
 
-var knownLoweringGaps = []loweringGap{
-	{
-		name: "gapBlocksNameEachOthersLargerInstance",
-		fix: "the builder: registering an instance of a generic type resolves the signatures of its blocks' functions, " +
-			"and `fn wrap(b: Box<T>) -> Wrap<Box<T>>` in `impl Box<T>` builds `Wrap<Box<Int>>`, whose block's " +
-			"`fn box(w: Wrap<T>) -> Box<Wrap<T>>` builds `Box<Wrap<Box<Int>>>`, until the instance bounds refuse the " +
-			"chain (typeInstCap); expansiveImplItem withholds only a function that names its own block's type at a " +
-			"larger argument, so a function that names another template's larger instance must be withheld too, or " +
-			"its block registered only when something asks for the instance's impls",
-		reason: "a struct literal: Box",
-		noSkip: true,
-		src: `import std::io
-
-struct Box<T>
-    t: T
-end
-
-struct Wrap<T>
-    w: T
-end
-
-impl Box<T>
-    fn wrap(b: Box<T>) -> Wrap<Box<T>>
-        Wrap{w: b}
-    end
-end
-
-impl Wrap<T>
-    fn box(w: Wrap<T>) -> Box<Wrap<T>>
-        Box{t: w}
-    end
-end
-
-fn main()
-    io.print(Box.wrap(Box{t: 1}).w.t)
-end
-`,
-	},
-}
+var knownLoweringGaps []loweringGap
 
 // knownGapFor is the known gap every one of reasons matches, or nil. A gap
 // of a std module's own tests excuses nothing here: knownGapIn.

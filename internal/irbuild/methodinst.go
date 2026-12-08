@@ -331,14 +331,19 @@ func (g *gen) methodInstSlotDefaults(mi *methodInst) {
 }
 
 // expansiveImplItem reports whether fd, a member of a block registered for an
-// instance of a generic template, names that same template at an argument that
-// wraps a type parameter. In `impl Result<T, E>`,
-// `fn collect<T, E>(results: Iter<Result<T, E>>) -> Result<List<T>, E>` is one.
+// instance of a generic template, names a generic template, its own block's
+// or another, at an argument that wraps a type parameter. In
+// `impl Result<T, E>`, `fn collect<T, E>(results: Iter<Result<T, E>>) ->
+// Result<List<T>, E>` is one, and in `impl Box<T>`, `fn wrap(b: Box<T>) ->
+// Wrap<Box<T>>` is another.
 //
 // A block registered for an instance builds every member it supplies, and
 // this member's signature mints a larger instance: built for `Result<Int, E>`
 // it names `Result<List<Int>, E>`, whose block builds it again for
-// `Result<List<List<Int>>, E>`, without end. Withheld from the block, a call
+// `Result<List<List<Int>>, E>`, without end. Through another template the
+// chain runs through that template's blocks: `Box<Int>`'s `wrap` names
+// `Wrap<Box<Int>>`, whose `impl Wrap<T>` names `Box<Wrap<Box<Int>>>` in
+// `fn box(w: Wrap<T>) -> Box<Wrap<T>>`. Withheld from the block, a call
 // builds it once per solved argument tuple (genericMethodItem), and the
 // instance that build mints withholds it in turn, so the chain stops after one
 // step.
@@ -381,7 +386,7 @@ func (g *gen) expansiveImplItem(d *implDef, fd *ast.FuncDef) bool {
 		switch t := te.(type) {
 		case *ast.GenericType:
 			rec, _ := g.recordedTypeExpr(t)
-			if named, _, ok := g.genericTemplateOf(rec); ok && named == tpl {
+			if _, _, ok := g.genericTemplateOf(rec); ok {
 				for _, a := range t.Params {
 					if _, bare := a.(*ast.SimpleType); !bare && mentions(a) {
 						return true
