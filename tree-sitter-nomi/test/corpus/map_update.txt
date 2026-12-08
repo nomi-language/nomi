@@ -111,3 +111,25 @@ once c = {..cfg, prefs: {..cfg.prefs, "theme" => "dark"}}
               (string_content))
             (string
               (string_content))))))))
+
+================================================================================
+Named map literal with spreads
+================================================================================
+
+once s = Scores{..m, "c" => 3, ..n}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    name: (identifier)
+    value: (map_construction
+      type: (type_identifier)
+      (map_update_spread
+        head: (identifier))
+      (map_entry
+        (string
+          (string_content))
+        (integer))
+      (map_update_spread
+        head: (identifier)))))

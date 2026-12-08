@@ -2295,13 +2295,14 @@ module.exports = grammar({
     // `.Obj{..}`, `Json.Obj{..}`. Its first entry's `=>` tells it from a
     // struct literal, whose fields are `name:`; `Name{}` is the struct
     // literal, which the compiler reads as the empty map when Name is a type
-    // over one. The anonymous form takes spreads anywhere among its entries
-    // (`{..base, k => v}`, `{"a" => 1, ..m}`); a `..` with no head
+    // over one. Both forms take spreads anywhere among their entries
+    // (`{..base, k => v}`, `{"a" => 1, ..m}`, `Scores{..m, k => v}`, the
+    // named one for a type over a map); a `..` with no head
     // (`{.., k => v}`) is the map already at the field or key the literal is
     // written at.
     map_construction: $ => prec.dynamic(10, prec(10, choice(
       seq('{', commaSep(choice($.map_update_spread, $.map_entry)), '}'),
-      seq(field('type', $._struct_name), token.immediate('{'), commaSep1($.map_entry), '}'),
+      seq(field('type', $._struct_name), token.immediate('{'), commaSep1(choice($.map_update_spread, $.map_entry)), '}'),
     ))),
 
     // The elements of a list, vector or set literal: expressions and `..`

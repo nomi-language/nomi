@@ -12890,8 +12890,17 @@
                   "type": "SEQ",
                   "members": [
                     {
-                      "type": "SYMBOL",
-                      "name": "map_entry"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "map_update_spread"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "map_entry"
+                        }
+                      ]
                     },
                     {
                       "type": "REPEAT",
@@ -12903,8 +12912,17 @@
                             "value": ","
                           },
                           {
-                            "type": "SYMBOL",
-                            "name": "map_entry"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "map_update_spread"
+                              },
+                              {
+                                "type": "SYMBOL",
+                                "name": "map_entry"
+                              }
+                            ]
                           }
                         ]
                       }
