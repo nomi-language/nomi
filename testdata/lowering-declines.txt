@@ -105,7 +105,7 @@ a	-	gen.templateAt | false | tpl == nil#1	generictype.go:939	expect
 b	-	gen.literalTypeArgs | false | n == 0 ¦¦ len(typeArgs) != n#1	generictype.go:1058	-	the checker types a generic typed literal at its declaration's type arguments, so the counts agree; n == 0 is a non-generic literal, which its caller does not send here
 a	-	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:1067	irbuild	
 d	host	gen.hostFnReject | note | reason#1	hostpkg.go:211	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-d	invariant	irScalarBuilder.interfaceCall | false | unguarded#1	ifacecall.go:139	-	a qualified call of an operator interface's function whose record answers no form the switch reads (noteUnreadCall, held at 0 sites over the golden programs), or a form its interface has no arm for (an arithmetic function by shape, which the checker never records); no program in the corpus or std reaches it
+c	-	irScalarBuilder.interfaceCall | false | unguarded#1	ifacecall.go:139	-	gapOperatorInterfaceValue: `BitwiseNot.bitwise_not(n)` over `n: BitwiseNot<V>`
 d	domain	gen.irImplForwardDefault | note | why#1	ifacedefault.go:90	-	why names a forwarding default whose parameter or result has no IR type: a domain guard over the impl's signature. Impls of a generic interface with an open default at Int and at String, for a generic struct in another file, lower; not found
 b	-	irScalarBuilder.membership | note | "an `in` test the checker did not check"#1	in.go:25	-	the checker records the call of every `in` test it checks (FileAnalysis.Memberships); the one it does not, with no `Contains` in scope in a std file, is its error
 d	unlowerable	gen.importIfaceInstKind | false | inst == nil ¦¦ !inst.def.lowerable#1	instimpl.go:348	-	the declaring file's instance fails only when an argument kind does not cross back to it; cross-file existentials of local, sibling and std argument types lower (matrix two-instantiation existential), not found
@@ -468,7 +468,7 @@ d	route	irScalarBuilder.structMake | false | tn.Member == nil#1	irstruct.go:733	
 b	-	irScalarBuilder.structMake | false | tn.ResolvedEnum == ""#1	irstruct.go:755	-	checker resolves every `.Variant{...}` literal it accepts (ResolvedEnum set)
 a	-	irScalarBuilder.structMake | false | bl.g.namesFromGen() == nil#1	irstruct.go:790	irbuild	
 d	route	irScalarBuilder.structMake | false | !isStruct#1	irstruct.go:794	-	another file's source lowered under its names, whose literal the checker typed as no struct: a variant literal is taken by importedVariantAt and the dotted forms above, so what is left declines. No program found that reaches it
-d	invariant	irScalarBuilder.genericStructMake | false | !ok ¦¦ k.tag != tagNamed#1	irstruct.go:819	-	needs a user generic struct literal whose checked type arguments do not instantiate; generic literals lowered everywhere tried
+c	-	irScalarBuilder.genericStructMake | false | !ok ¦¦ k.tag != tagNamed#1	irstruct.go:819	-	gapMutualLargerInstanceStruct: two impl bodies each building the other's larger generic struct
 a	-	irScalarBuilder.structMakeOf | false | !(irRetainedStructKind(d) ¦¦ bl.boot && irBootStructKind(d))#1	irstruct.go:828	irbuild	
 b	-	irScalarBuilder.structMakeOf | false | fd == nil#1	irstruct.go:836	-	checker rejects an unknown field in a struct literal
 b	-	irScalarBuilder.structMakeOf | false | dup#1	irstruct.go:839	-	checker: "field 'name' is given twice in this ... literal"
@@ -520,7 +520,7 @@ b	-	irScalarBuilder.setupValue | note | "a bare return in a setup whose value is
 a	-	irScalarBuilder.tupleMakeWant | false | !ok ¦¦ !irCompositePartKind(pk)#1	irtuple.go:82	irbuild	
 a	-	irScalarBuilder.turbofishDispatch | false | unguarded#1	irturbofish.go:56	irbuild	
 a	-	irScalarBuilder.arithmetic | false | unguarded#1	iruseroperator.go:32	expect,irbuild	
-d	invariant	irScalarBuilder.bitwiseNot | false | unguarded#1	iruseroperator.go:137	-	a `~~~` whose record names no impl an arm reads (noteUnreadOperator, held at 0 sites over the golden programs), or whose impl the builder cannot call (std's with no IR body or a host call, a program's that is unlowerable); no program found that reaches it
+c	-	irScalarBuilder.bitwiseNot | false | unguarded#1	iruseroperator.go:137	-	gapOperatorInterfaceValue: `~~~n` over `n: BitwiseNot<V>`
 b	-	irScalarBuilder.enumCaseTest | false | !ok#1	irvariantpattern.go:64	-	a non-variant pattern over Bool is a checker error
 b	-	irScalarBuilder.enumCaseTest | false | !ok ¦¦ (member != "True" && member != "False")#1	irvariantpattern.go:68	-	checker: a Bool pattern names True or False
 b	-	irScalarBuilder.enumCaseTest | false | !wild && pat.Payload != nil#1	irvariantpattern.go:79	-	checker: True/False carry only a binding
@@ -540,7 +540,7 @@ b	-	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == n
 a	-	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:999	irbuild	
 b	-	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:1015	-	checker arity for the record call form
 b	-	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:1031	-	the embedded struct literal is typed by the checker; tried literal and record forms
-d	invariant	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:1053	-	generic struct variant whose args the checker did not record; `Box.Named(.{value: 5})` is rejected by the checker (expected T, got Int), so not reached
+c	-	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:1053	-	gapMutualLargerInstanceVariant: two impl bodies each building the other's larger generic enum variant
 a	-	irScalarBuilder.variantStructLit | false | d == nil#1	irvariantvalues.go:1063	irbuild	
 b	-	irScalarBuilder.variantFields | false | target == nil#1	irvariantvalues.go:1096	-	checker rejects an unknown field
 b	-	irScalarBuilder.variantFields | false | dup#1	irvariantvalues.go:1099	-	checker rejects a repeated field
@@ -600,7 +600,7 @@ d	scope	irScalarBuilder.testImport/no | note | "an `import` in a block that rebi
 d	unlowerable	irScalarBuilder.uncheckedSubtype | note | "a subtype's `unchecked` whose type's constructor does not build its value: " + ty.String(…#1	subtype.go:815	-	the constructor of the subtype's own def declines (distinctMakeOf, structCallFormOf), which a written `T(...)` of the type declines at too; unreached: every subtype in the suites builds
 b	-	irScalarBuilder.errEdgeTry | note | "a `??` rebuilding its error whose boundary is not a Result"#1	tryfrom.go:100	-	its callers come with a Result boundary: the checker records a conversion only when the boundary returns Result<_, F> (checkTryBoundary), and irTryWidens requires one
 b	-	irScalarBuilder.errEdgeTry | note | "a `??` rebuilding its error whose operand and boundary are not both Results"#1	tryfrom.go:104	-	the checker records a conversion only for a `?` on a Result inside a Result boundary, and irTryWidens is asked only after irTryFits checked the two share their prelude spec
-d	invariant	irScalarBuilder.fromCall | false | !isFn ¦¦ owner == ""#1	tryfrom.go:146	-	the checker records a converting `?`'s From impl as a function, and the boundary's error type has an owner name; no program found that reaches it
+c	-	irScalarBuilder.fromCall | false | !isFn ¦¦ owner == ""#1	tryfrom.go:146	-	gapFromImplForListError: a converting `??` into a `List<String>` error through `impl From<DbError> for List<String>`
 d	plan	irScalarBuilder.fromCall | false | plan == nil ¦¦ plan.result != fk#1	tryfrom.go:173	-	a From impl the impl-item or sibling-impl plan refuses, or one whose result is not the boundary's error: a local, a sibling file's, a generic and a std receiver's From impl all plan (tests/08-pattern-matching/try_from)
 a	-	irScalarBuilder.fromCall | computed | return ok && rk == fk#1	tryfrom.go:176	irbuild	
 b	-	irScalarBuilder.unwrapValue | note | "a `!!` over a value that is not a retained Result or Option: " + k.nomi()#1	unwrap.go:60	-	the checker accepts a postfix `!` only on a Result or an Option (analysis.unwrapBang), and an operand whose type the builder cannot represent declines where it is lowered first
