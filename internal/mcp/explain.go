@@ -246,6 +246,9 @@ var explanations = map[string]string{
 		"its first argument, and a bare name is a function reference. Write the call: `3 |> double()`.",
 	"lambda-pipe-stage": "A lambda stands where a pipe stage is expected (`x |> fn v -> v + 1`). A lambda is not a stage; " +
 		"`then` applies one to the piped value: `x |> then fn v -> v + 1`.",
+	"variant-carries-no-data": "A variant declared with no payload is written with parentheses or braces after it " +
+		"(`Shape.Dot()`, `Shape.Dot{}`), as a constructor is. Such a variant is a value, not a constructor: write its name " +
+		"alone, `Shape.Dot`.",
 	"useless-return": "A bare `return` is the last statement of its body, where the body ends anyway. Remove it. " +
 		"If the function is not written yet, write `todo`.",
 	"missing-translation": "A `phrase` or a `noun` has no entry in the catalog of a locale the project lists. " +

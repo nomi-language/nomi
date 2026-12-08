@@ -543,7 +543,6 @@ b	-	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantval
 b	-	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:1031	-	the embedded struct literal is typed by the checker; tried literal and record forms
 d	invariant	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:1053	-	generic struct variant whose args the checker did not record; `Box.Named(.{value: 5})` is rejected by the checker (expected T, got Int), so not reached
 a	-	irScalarBuilder.variantStructLit | false | d == nil#1	irvariantvalues.go:1063	irbuild	
-c	-	irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1	irvariantvalues.go:1077	-	gapBareVariantWithBraces (vmhost's inventoryLoweringGaps): `Shape.Dot{}` for a bare variant Dot
 b	-	irScalarBuilder.variantFields | false | target == nil#1	irvariantvalues.go:1096	-	checker rejects an unknown field
 b	-	irScalarBuilder.variantFields | false | dup#1	irvariantvalues.go:1099	-	checker rejects a repeated field
 b	-	irScalarBuilder.variantFromRecord | false | len(call.Args) != 1 ¦¦ namedArgNode(call.Args) != nil#1	irvariantvalues.go:1131	-	the checker gives the record call form one positional argument

@@ -20,6 +20,10 @@ import (
 //   - An embedded wrapping distinct takes the distinct's call form:
 //     `Shape.Id(5)` is checked as `Id(5)` is and builds an `Id`.
 //   - An embedded zero-sized type takes no arguments: `Shape.Expired`.
+//   - A bare variant is a value and takes no construction syntax:
+//     `Shape.Dot`, never `Shape.Dot()` or `Shape.Dot{}` (noDataVariantError).
+//   - A variant with a payload that is not struct-shaped takes its call form
+//     alone: `Shape.Seg{}` is refused (notStructShapedLitError).
 //
 // Passing an already-built value of the embedded type is not construction.
 // `Shape.Circle(c)` with `c: Circle` is rejected with a message naming the
@@ -197,11 +201,30 @@ func (c *checker) structShapedVariantCallee(callee ast.Node, fnTy Type) bool {
 	if !ok {
 		return false
 	}
-	if form.vd.Kind == VariantStruct {
+	return structShapedVariant(form.vd)
+}
+
+// structShapedVariant reports whether vd is struct-shaped: declared with
+// fields in braces, or embedding a struct. Only such a variant has a brace
+// form, `Shape.Rect{...}`, and a record call form, `Shape.Rect({...})`.
+func structShapedVariant(vd *VariantDef) bool {
+	if vd.Kind == VariantStruct {
 		return true
 	}
-	_, isStruct := form.vd.Embedded.(*StructType)
-	return isStruct
+	_, isStruct := vd.Embedded.(*StructType)
+	return vd.Kind == VariantEmbedded && isStruct
+}
+
+// notStructShapedLitError is the error at the brace literal n whose head,
+// spelled label, names vd, a variant that is not struct-shaped. A variant
+// that is a value takes no braces (noDataVariantError); one with a payload
+// is built by its call form.
+func notStructShapedLitError(n ast.Node, label string, vd *VariantDef) TypeError {
+	if vd.Kind == VariantBare || vd.Kind == VariantEmbedded && embeddedZeroSized(vd) {
+		return noDataVariantError(n, label, "braces")
+	}
+	return errAt(n, fmt.Sprintf("`%s` is a variant with a payload, not a struct, so a struct literal cannot build it", label)).
+		WithHint(fmt.Sprintf("write `%s(...)`", label))
 }
 
 // openVariantEnum gives each of a generic enum's parameters that a variant
@@ -215,6 +238,36 @@ func (c *checker) openVariantEnum(ty Type) Type {
 		return ty
 	}
 	return instantiateUnboundCalleeParams(et, c.fnTypeParams, c)
+}
+
+// NoDataVariantCode tags the error for a variant with no payload written as
+// a constructor is, with parentheses (`Shape.Dot()`) or braces
+// (`Shape.Dot{}`) after it. Its one argument is the variant as written
+// (`Shape.Dot`, `.Dot`).
+const NoDataVariantCode = "variant-carries-no-data"
+
+// noDataVariantError is the error at n for the bare variant label written
+// with delims ("parentheses", "braces") after it. A bare variant is a
+// value, so it takes no construction syntax (spec §4 *Construction and
+// Typing*).
+func noDataVariantError(n ast.Node, label, delims string) TypeError {
+	return errAt(n, fmt.Sprintf("variant %s carries no data; write %s without %s", label, label, delims)).
+		coded(NoDataVariantCode, label)
+}
+
+// variantLitLabel is how the head of a brace literal of et's variant name
+// spells it: `Shape.Dot`, `.Dot`, or `Dot` when an owner selector imported
+// it.
+func variantLitLabel(head ast.TypeExpr, et *EnumType, name string) string {
+	switch h := head.(type) {
+	case *ast.DotVariantType:
+		return "." + name
+	case *ast.SimpleType:
+		return name
+	case *ast.QualifiedType:
+		return h.Module + "." + name
+	}
+	return et.Name + "." + name
 }
 
 // bareVariantCallee reports how a call spells its callee when that callee is

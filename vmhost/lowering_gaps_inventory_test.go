@@ -9,27 +9,6 @@ package vmhost
 // shapes, so it needs no avoidance for them.
 var inventoryLoweringGaps = []loweringGap{
 	{
-		name: "gapBareVariantWithBraces",
-		fix: "the checker, which rejects a field on a bare variant and admits the empty braces, or the builder: variantStructLitOf builds only a struct-shaped variant " +
-			"(irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1)",
-		reason: "a struct literal: Shape.Dot",
-		noSkip: true,
-		src: `import std::io
-
-enum Shape
-    Circle {radius: Int}
-    Dot
-end
-
-derive Debug for Shape
-
-fn main()
-    b = Shape.Dot{}
-    io.inspect(b)
-end
-`,
-	},
-	{
 		name: "gapPartialOpenSlotOfAnUndispatchableFunction",
 		fix: "the builder: an impl function builds accessors for its defaults only when its interface function can be dispatched on " +
 			"(slotDispatchMethod), so a partial on a Ring that leaves `by` open finds none for Ring's default " +

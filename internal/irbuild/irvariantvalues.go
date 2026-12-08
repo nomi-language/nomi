@@ -1067,14 +1067,15 @@ func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, variant string) (i
 
 // variantStructLitOf builds the brace literal t of d's variant v.
 func (bl *irScalarBuilder) variantStructLitOf(t *ast.StructLit, d *typeDef, v *variantDef) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	// The enum the checker typed the literal as, which projects into the
 	// domain as every checked type does, and an enum there is retained.
 	if !irRetainedEnumKind(d) {
 		panic("irbuild: a variant literal of the enum " + d.nomi + ", which is not retained")
 	}
+	// The checker refuses a brace literal of a variant that is not
+	// struct-shaped (notStructShapedLitError), so the variant is one.
 	if v == nil || !irStructShapedVariant(v) {
-		return no()
+		panic("irbuild: a brace literal of a variant of " + d.nomi + " that is not struct-shaped, which the checker refuses")
 	}
 	return bl.variantFromLit(t, t, d, v)
 }

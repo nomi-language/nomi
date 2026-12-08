@@ -1858,6 +1858,11 @@ A single-payload variant over a tuple also has a flat call:
 solved from them. A struct variant has no positional form:
 `Shape.Rectangle(4.0, 5.0)` is
 `` Shape.Rectangle is a struct-shaped variant and has no positional form; construct it with Shape.Rectangle{...} or Shape.Rectangle({...}) ``.
+A bare variant is a value and takes no construction syntax: `Shape.Point{}`
+is `variant Shape.Point carries no data; write Shape.Point without braces`,
+and `Shape.Point()` is the same error with parentheses. Only a struct
+variant, or one that embeds a struct, has a brace form: `Shape.Circle{}` is
+`` `Shape.Circle` is a variant with a payload, not a struct, so a struct literal cannot build it ``.
 A struct variant's paren pattern matches the anonymous struct of its fields,
 so `.Rectangle(r)` binds that record.
 

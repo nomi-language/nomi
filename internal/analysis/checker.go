@@ -9723,7 +9723,7 @@ func calledFunction(fnTy Type) Type {
 func (c *checker) checkCallOfNoFunction(n *ast.Call, fnTy Type) Type {
 	c.checkArgs(n.Args)
 	if label, ok := c.bareVariantCallee(n.Func, fnTy); ok {
-		c.report(errAt(n.Func, fmt.Sprintf("variant %s carries no data; write %s without parentheses", label, label)))
+		c.report(noDataVariantError(n.Func, label, "parentheses"))
 		return c.openVariantEnum(fnTy)
 	}
 	// A variant constructor's callee can carry its enum's type (an
@@ -20528,6 +20528,13 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 	// callee is the name, refused where it was checked.
 	if n.TypeName != nil {
 		c.refuseOpaqueVariant(nameLine, nameCol, et, variantName)
+	}
+	if !structShapedVariant(vd) {
+		for _, f := range n.Fields {
+			c.checkNode(f.Value)
+		}
+		c.report(notStructShapedLitError(n, variantLitLabel(n.TypeName, et, variantName), vd))
+		return nil
 	}
 	fields := variantStructFields(vd)
 	if len(n.Positional) > 0 {
