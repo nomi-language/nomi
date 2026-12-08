@@ -57,38 +57,6 @@ func (gap loweringGap) check(dir string) lowerOutcome {
 
 var knownLoweringGaps = []loweringGap{
 	{
-		name: "gapHandleOfMutuallyRecursiveTypes",
-		fix: "the builder: irReachesNominalChannel answers true for every cycle of declarations a handle's element reaches, " +
-			"one through plain fields (`P{q: List<Q>}`, `Q{p: List<P>}`) as well as one through another handle, " +
-			"so a struct with a field `Channel<P>` is outside the value domain; only a cycle through a handle needs refusing",
-		reason: "a once of a kind outside the domain: WP",
-		noSkip: true,
-		src: `import
-    std::channels.Channel
-    std::io
-end
-
-struct P
-    q: List<Q>
-end
-
-struct Q
-    p: List<P>
-end
-
-struct WP
-    c: Channel<P>
-end
-
-once plain: WP = WP{c: Channel.buffered(1)}
-
-fn main()
-    _ = plain
-    io.print("ok")
-end
-`,
-	},
-	{
 		name: "gapBlocksNameEachOthersLargerInstance",
 		fix: "the builder: registering an instance of a generic type resolves the signatures of its blocks' functions, " +
 			"and `fn wrap(b: Box<T>) -> Wrap<Box<T>>` in `impl Box<T>` builds `Wrap<Box<Int>>`, whose block's " +
