@@ -142,7 +142,7 @@ literal there fails to compile.
 
 A `Float` follows IEEE 754, so dividing by zero doesn't stop the program:
 `1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
-[`Float.nan?`](/reference/float/#floatnan-1) detects.
+[`Float.nan?`](/reference/float/#floatnan-q) detects.
 
 [`Decimal`](/reference/decimal/) stores numbers in base 10 and adds them
 exactly. Use it when a rounding error would be a bug, as with money. A
@@ -364,11 +364,11 @@ dbg line 6:
 -->
 
 To classify a codepoint, ask `Codepoint`:
-[`letter?`](/reference/code_points/#codepointletter),
-[`punctuation?`](/reference/code_points/#codepointpunctuation),
-[`whitespace?`](/reference/code_points/#codepointwhitespace) and the
+[`letter?`](/reference/code_points/#codepointletter-q),
+[`punctuation?`](/reference/code_points/#codepointpunctuation-q),
+[`whitespace?`](/reference/code_points/#codepointwhitespace-q) and the
 other categories beside them follow Unicode, so `é` and `ж` are letters and
-`«` is punctuation. [`digit?`](/reference/code_points/#codepointdigit)
+`«` is punctuation. [`digit?`](/reference/code_points/#codepointdigit-q)
 and [`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII
 `0` to `9`, which is what a phone number or a checksum means.
 

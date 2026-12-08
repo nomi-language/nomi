@@ -90,7 +90,7 @@ when an endless iterator is passed in as a parameter. Then the program stops
 with a similar message at the `Iter.to_list` line, before it squares
 anything, instead of running until it runs out of memory. An iterator says
 that it never ends through
-[`Iter.infinite?`](/reference/iter/#iterinfinite).
+[`Iter.infinite?`](/reference/iter/#iterinfinite-q).
 
 ## Lists
 

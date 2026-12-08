@@ -311,7 +311,7 @@ body.
 
 `immutable` lists the files a browser may keep for a year without asking
 again. Each entry is a glob over the file's path in the tree
-([`path.matches?`](/reference/path/#pathmatches)), and an entry with no
+([`path.matches?`](/reference/path/#pathmatches-q)), and an entry with no
 wildcard names a file or a folder and everything in it, so `["assets"]`
 works too. Match only files with a hash of their contents in their names,
 as a bundler writes them. When a `.br` or `.gz` copy sits beside a file,

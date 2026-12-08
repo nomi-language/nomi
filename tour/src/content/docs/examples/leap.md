@@ -51,8 +51,8 @@ test result: ok. 9 passed, 0 failed
   (`Int.remainder(year, 4) == 0 and (Int.remainder(year, 100) != 0 or Int.remainder(year, 400) == 0)`), so the
   solution does not write it again. Python's solution can call
   `calendar.isleap` the same way.
-- The function is `leap_year?`: a predicate of a state takes `is_`
-  (style §4), and std's own is named the same.
+- The function is `leap_year?`: a predicate of a state is the bare
+  word and its `?` (style §4), and std's own is named the same.
 - The cases are one `subtests` table. Each row's first column is the
   canonical description, which names the row (`subtests cases, (description,
   year, expected), description`), so a failed row's report

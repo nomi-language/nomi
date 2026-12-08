@@ -148,7 +148,7 @@ test result: ok. 1 passed, 0 failed
 `nomi test` runs these as tests. Editors treat them as code, with hovers and
 errors. The standard library uses them for its examples: the reference
 entry for
-[`String.contains?`](/reference/strings/#stringcontains-containsstring) is
+[`String.contains?`](/reference/strings/#stringcontains-q-containsstring) is
 generated from them.
 
 `assert` and `refute` are for tests. [Testing](/testing/) covers the rest.

@@ -580,7 +580,7 @@ Restore
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
 - A function can hand back a `Bool`, which gives a question a name. Its
-  name starts with `is_` or `has_`.
+  name ends in `?`, and Nomi requires it.
 
 Next: [And, or, not](/book/and-or-not/), where a window lights up only at
 night.
