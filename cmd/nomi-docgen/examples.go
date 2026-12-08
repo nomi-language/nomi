@@ -429,8 +429,12 @@ func chaptersOf(files []exerciseFile) []chapter {
 				// A map literal's or pattern's entry, `{"k" => v}`.
 				uses[chapterCollection] = true
 			case token.DOTDOT, token.DOTDOTEQ:
-				// A spread (`[x, ..rest]`) or a range (`1..10`).
-				uses[chapterCollection] = true
+				// A spread (`[x, ..rest]`) or a range (`1..10`). A `..`
+				// that closes braces ends a struct pattern (`User{name:, ..}`),
+				// which is no collection; a map pattern's has its `=>`.
+				if next.Type != token.RBRACE {
+					uses[chapterCollection] = true
+				}
 			case token.IN:
 				// A membership test, `x in xs`.
 				uses[chapterCollection] = true
