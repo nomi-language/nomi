@@ -3,8 +3,8 @@ package vmhost_test
 import "testing"
 
 // A struct pattern that ends in `..` leaves the fields it does not name
-// untested, and a variant's name alone matches it whatever its fields
-// hold: in a case arm, a binding, a parameter, a lambda's parameter, an
+// untested, and `.Paid{..}` matches the variant whatever its fields hold:
+// in a case arm, a binding, a parameter, a lambda's parameter, an
 // `is` test and a nested pattern, the program runs as written.
 func TestRun_StructPatternRest(t *testing.T) {
 	out := runOutput(t, `import std::io
@@ -27,7 +27,7 @@ end
 fn describe(pay: Pay) -> String
     case pay
         .Paid{total:, ..} when total > 10 -> "big ${total}"
-        .Paid                              -> "paid"
+        .Paid{..}                          -> "paid"
         .Owed{..}                          -> "owed"
     end
 end

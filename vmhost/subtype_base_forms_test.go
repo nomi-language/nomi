@@ -41,7 +41,7 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect)
+subtype Round Shape when fn s -> not (s is .Rect{..})
 
 subtype Asc (Int, Int) when fn p -> p.first <= p.second
 

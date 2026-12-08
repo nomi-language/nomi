@@ -74,7 +74,7 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Square)
+subtype Round Shape when fn s -> not (s is .Square{..})
 
 subtype Shapes List<Shape> when fn ss -> List.length(ss) < 4
 
