@@ -57,11 +57,12 @@ type irSlotDispatch struct {
 
 // irImplSlotDispatch builds or asks for the accessor of each defaulted
 // parameter of the program interface function that impl function it of d
-// implements, and notes it for the dispatch entries. Called from implFunc,
-// so a generic block's instance is under its frame, after the function's
-// body: a gen that has retained nothing by then builds no accessor.
+// implements, and notes it for the dispatch entries when the function can
+// be dispatched on. Called from implFunc, so a generic block's instance is
+// under its frame, after the function's body: a gen that has retained
+// nothing by then builds no accessor.
 func (g *gen) irImplSlotDispatch(d *implDef, it *implItem) {
-	m := g.slotDispatchMethod(d, it)
+	m := g.slotAccessorMethod(d, it)
 	if m == nil || g.irMod == nil {
 		return
 	}
@@ -69,9 +70,14 @@ func (g *gen) irImplSlotDispatch(d *implDef, it *implItem) {
 		if p.Default == nil {
 			continue
 		}
-		method := g.irIfaceSlotDispatchSym(d.iface, m, slot)
-		if method == nil {
-			continue
+		// A function no erased receiver selects (`-> List<self>`) has no
+		// dispatch entries, and its accessors serve the calls whose
+		// receiver's type is known (implSlotHome).
+		var method *ir.Symbol
+		if m.dispatchable() {
+			if method = g.irIfaceSlotDispatchSym(d.iface, m, slot); method == nil {
+				continue
+			}
 		}
 		fn, owner, own := g.implSlotSym(d, it, slot)
 		if fn == nil {
@@ -80,6 +86,9 @@ func (g *gen) irImplSlotDispatch(d *implDef, it *implItem) {
 		if own {
 			g.irImplOwnSlotRetain(d, it, slot, fn)
 		}
+		if method == nil {
+			continue
+		}
 		if g.slotDispatches == nil {
 			g.slotDispatches = map[*implItem][]irSlotDispatch{}
 		}
@@ -87,19 +96,19 @@ func (g *gen) irImplSlotDispatch(d *implDef, it *implItem) {
 	}
 }
 
-// slotDispatchMethod is the interface function that impl function it of d
+// slotAccessorMethod is the interface function that impl function it of d
 // implements when it has an accessor for each of that function's defaulted
-// parameters (irImplSlotDispatch): a program interface's dispatchable
-// function. Nil otherwise. It is the declaration's answer, the same
-// whether or not g has lowered anything yet, so a call in a file lowered
-// before g's (implSlotHome) calls the accessors g builds.
-func (g *gen) slotDispatchMethod(d *implDef, it *implItem) *ifaceMethod {
+// parameters (irImplSlotDispatch): a program interface's function, whether
+// or not it can be dispatched on. Nil otherwise. It is the declaration's
+// answer, the same whether or not g has lowered anything yet, so a call in
+// a file lowered before g's (implSlotHome) calls the accessors g builds.
+func (g *gen) slotAccessorMethod(d *implDef, it *implItem) *ifaceMethod {
 	iface := d.iface
 	if iface == nil || iface.stdOrigin != "" || !it.lowerable {
 		return nil
 	}
 	m := iface.methods[it.name]
-	if m == nil || m.decl == nil || !m.dispatchable() || len(m.decl.Params) != len(it.params) {
+	if m == nil || m.decl == nil || len(m.decl.Params) != len(it.params) {
 		return nil
 	}
 	return m
@@ -179,7 +188,7 @@ func (g *gen) irImplOwnSlotRetain(d *implDef, it *implItem, slot int, sym *ir.Sy
 // accessor answers nil for a slot the interface function does not
 // default, for which g builds none.
 func (g *gen) implSlotHome(d *implDef, it *implItem) defaultHome {
-	m := g.slotDispatchMethod(d, it)
+	m := g.slotAccessorMethod(d, it)
 	if m == nil {
 		return defaultHome{owner: g}
 	}

@@ -2054,11 +2054,12 @@
 // interface value chooses it by dispatch (ifaceslotdispatch.go): each
 // defaulted parameter of a dispatchable interface function has a dispatch
 // symbol interned beside the function's (`irIfaceSlotDispatchSym`, linked
-// as the function's linkage name with ` default N`), and as each impl
-// function is lowered (`irImplSlotDispatch`, from `implFunc`, so a generic
-// block's instance is under its frame) its accessor for each such slot is
-// built: its own default's (`irImplOwnSlotRetain`) or the interface's at
-// its kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
+// as the function's linkage name with ` default N`). As each impl function
+// of a program interface is lowered (`irImplSlotDispatch`, from `implFunc`,
+// so a generic block's instance is under its frame) its accessor for each
+// defaulted slot is built, whether or not the function dispatches
+// (`slotAccessorMethod`): its own default's (`irImplOwnSlotRetain`) or the
+// interface's at its kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
 // record each as an entry beside the function's own, unretained where the
 // function's is or the accessor did not lower. The call dispatches to the
 // slot's symbol over the slots before it, so the receiver precedes the slot.

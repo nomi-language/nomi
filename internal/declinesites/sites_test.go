@@ -243,7 +243,7 @@ const (
 	maxSites             = 560
 	maxDeadSites         = 291
 	maxUnclassifiedSites = 0
-	maxUndecidedSites    = 127
+	maxUndecidedSites    = 128
 )
 
 // promote runs only the suites named and marks the sites they execute a,
