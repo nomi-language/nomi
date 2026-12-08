@@ -31,7 +31,7 @@ struct Measure<P>
 end
 
 impl Equatable for Measure<P> where P: Unit2
-    fn equal(a: Measure<P>, b: Measure<P>) -> Bool
+    fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
         a.amount == b.amount
     end
 end
@@ -47,7 +47,7 @@ struct Shaped<P>
 end
 
 impl Equatable for Shaped<P>
-    host fn equal(a: Shaped<P>, b: Shaped<P>) -> Bool
+    host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
 end
 
 struct Box<T>
@@ -60,7 +60,7 @@ struct Bag<T>
     value: T
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
@@ -90,13 +90,13 @@ func TestWrittenImplEquality_DecidesWhatIsCompared(t *testing.T) {
 		`[m] == [m]`,
 		`m in [m]`,
 		`Some(m) == Some(m)`,
-		`Equatable.equal(m, m)`,
-		`List.equal([m], [m])`,
+		`Equatable.equal?(m, m)`,
+		`List.equal?([m], [m])`,
 		`Vector[m] == Vector[m]`,
 		`Box{value: m} == Box{value: m}`,
 		`Bag{value: m} == Bag{value: m}`,
-		`same(m, m)`,
-		`same([Some(m)], [])`,
+		`same?(m, m)`,
+		`same?([Some(m)], [])`,
 		`Hashable.hash(m)`,
 		`key([m])`,
 		`Map.get({m => 1}, m)`,
@@ -110,7 +110,7 @@ func TestWrittenImplEquality_DecidesWhatIsCompared(t *testing.T) {
 		})
 	}
 	refused := map[string]string{
-		`List.equal([inc], [inc])`:                                 "List<(Int) -> Int> does not implement Equatable (required by `List.equal`) | `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality",
+		`List.equal?([inc], [inc])`:                                "List<(Int) -> Int> does not implement Equatable (required by `List.equal?`) | `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality",
 		`[inc] == [inc]`:                                           "`==` cannot compare `List<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality",
 		`inc in [inc]`:                                             "no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`) | a function value has no equality",
 		`Some(inc) == Some(inc)`:                                   "`==` cannot compare `Option<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality",

@@ -247,7 +247,7 @@ end
 	}
 }
 
-// `Bytes.each_while` and `String.each_while` called by their type run on the
+// `Bytes.each_while?` and `String.each_while?` called by their type run on the
 // VM's byte and grapheme views: each yields until the callback answers False,
 // and answers False when stopped and True when the source ran out.
 func TestRunCommand_EachWhileRunsDirectly(t *testing.T) {
@@ -259,18 +259,18 @@ func TestRunCommand_EachWhileRunsDirectly(t *testing.T) {
 
 fn main()
   b = String.to_bytes("abc")
-  stopped = Bytes.each_while(b, fn x ->
+  stopped = Bytes.each_while?(b, fn x ->
     io.print(Byte.to_int(x))
     Byte.to_int(x) < 98
   end)
   io.print(stopped)
-  io.print(Bytes.each_while(b, fn _x -> True))
-  graphemes = String.each_while("héllo", fn g ->
+  io.print(Bytes.each_while?(b, fn _x -> True))
+  graphemes = String.each_while?("héllo", fn g ->
     io.print(g)
     g != "l"
   end)
   io.print(graphemes)
-  io.print(String.each_while("ab", fn _g -> True))
+  io.print(String.each_while?("ab", fn _g -> True))
 end
 `)
 	out, err := runNomi(t, t.TempDir(), "run", entry)

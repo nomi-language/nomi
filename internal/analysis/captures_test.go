@@ -121,7 +121,7 @@ func TestCapture_EachBodyIsAFunction(t *testing.T) {
 		{"set", "fn f() -> (Int) -> Set<Int>\n    &Set[&1]\nend\n", "(Int) -> Set<Int>"},
 		{"map", "fn f() -> (String) -> Map<String, Int>\n    &{&1 => 0}\nend\n", "(String) -> Map<String, Int>"},
 		{"a generic callback", "fn f() -> List<Int>\n    [1, 2] |> Iter.map(&(&1 * 2)) |> Iter.to_list()\nend\n", "(Int) -> Int"},
-		{"an annotated binding", "fn f() -> Bool\n    big: (Int) -> Bool = &(&1 > 2)\n    big(3)\nend\n", "(Int) -> Bool"},
+		{"an annotated binding", "fn f?() -> Bool\n    big: (Int) -> Bool = &(&1 > 2)\n    big(3)\nend\n", "(Int) -> Bool"},
 		{"a struct field of function type", "fn f() -> Rule\n    Rule{keep: &(&1 > 2)}\nend\n", "(Int) -> Bool"},
 		{"the argument of Some", "fn f() -> Option<(Int) -> Int>\n    Some(&(&1 + 1))\nend\n", "(Int) -> Int"},
 		{"an ignored parameter", "fn f() -> Int\n    apply2(&(&2 * 10))\nend\n", "(Int, Int) -> Int"},
@@ -163,7 +163,7 @@ func TestCapture_APartialNeedsNoExpectedType(t *testing.T) {
 func TestCapture_AStructIsCalledByItsFields(t *testing.T) {
 	_, errs := checkSourceWithStdlib(captureDecls + "fn f() -> Point\n    mk: (Int) -> Point = &Point{x: &1, y: 0}\n    mk(x: 3)\nend\n")
 	expectNoStdlibErrors(t, errs)
-	_, errs = checkSourceWithStdlib(captureDecls + "fn f() -> Bool\n    big: (Int) -> Bool = &(&1 > 2)\n    big(lhs: 3)\nend\n")
+	_, errs = checkSourceWithStdlib(captureDecls + "fn f?() -> Bool\n    big: (Int) -> Bool = &(&1 > 2)\n    big(lhs: 3)\nend\n")
 	wantOnlyError(t, errs, "no parameter named 'lhs'")
 }
 
@@ -185,7 +185,7 @@ func wantOnlyError(t *testing.T, errs []analysis.TypeError, want string) {
 // accepted, and checks its message.
 func TestCapture_Rejections(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
-		{"no expected type", "fn f() -> Bool\n    big = &(&1 > 2)\n    big(3)\nend\n",
+		{"no expected type", "fn f?() -> Bool\n    big = &(&1 > 2)\n    big(3)\nend\n",
 			"cannot infer type for `&1` in `&(&1 > 2)`\nhelp: annotate the binding with the function's type, as in `f: (Int) -> Bool = &(&1 > 2)`, or write a lambda with an annotated parameter, as in `fn x: Int -> x > 2`; a later use of the function does not give it one"},
 		{"no expected type, a struct", "fn f() -> Point\n    mk = &Point{x: &1, y: 0}\n    mk(1)\nend\n",
 			"cannot infer type for `&1` in `&Point{x: &1, y: 0}`\nhelp: annotate the binding with the function's type, as in `f: (Int) -> Point = &Point{x: &1, y: 0}`, or write a lambda with an annotated parameter, as in `fn x: Int -> Point{x:, y: 0}`; a later use of the function does not give it one"},

@@ -328,7 +328,7 @@ end
 //!
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!!
 //! token = jwt.sign({"sub" => Json.String("ada"), "admin" => Json.Bool(True)}, key)
-//! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
+//! assert String.starts_with?(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //!
 //! claims = jwt.verify(token, SigningKey.verifying_key(key), jwt.Validation{require_expiry: False})!!
 //! assert Map.get(claims, "sub") == Some(Json.String("ada"))
@@ -362,7 +362,7 @@ end
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!!
 //! claims = JsonObject.try_from(ToJson.to_json({uid: 7}))!!
 //! token = jwt.sign_as(claims, key)
-//! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
+//! assert String.starts_with?(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //
 pub fn sign_as(claims: JsonObject, key: SigningKey) -> NonEmptyString
     sign(JsonObject.fields(claims), key)
@@ -413,10 +413,10 @@ pub fn verify(
     valid =
         case key.checker
             .Hmac(secret) ->
-                hash.equal_in_constant_time(hash.hmac_sha256(secret, input), signature)
+                hash.equal_in_constant_time?(hash.hmac_sha256(secret, input), signature)
 
             .Key(public) ->
-                signatures.is_valid_with(public, scheme(key.algorithm)!!, input, signature)
+                signatures.valid_with?(public, scheme(key.algorithm)!!, input, signature)
         end
 
     if not valid then return Err(JwtError.BadSignature)
@@ -500,7 +500,7 @@ end
 
 /// A token part's bytes: unpadded base64url.
 fn decoded(text: String, what: String) -> Result<Bytes, JwtError>
-    if String.contains(text, "=") then
+    if String.contains?(text, "=") then
         Err(JwtError.Malformed("the ${what} is padded with `=`"))
     else
         base64.decode_url(text)
@@ -529,7 +529,7 @@ fn object(text: String, what: String) -> Result<Map<String, Json>, JwtError>
 end
 
 fn check_header(header: Map<String, Json>, algorithm: Algorithm) -> Result<Unit, JwtError>
-    if Map.get(header, "crit") |> Option.is_some() then
+    if Map.get(header, "crit") |> Option.some?() then
         return Err(
             JwtError.Malformed(
                 "the header names critical extensions (`crit`), which are not supported"
@@ -585,7 +585,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
     end
 
     case (validation.audience, Map.get(claims, "aud"))
-        (_, None) when validation.audience |> Option.is_some() ->
+        (_, None) when validation.audience |> Option.some?() ->
             Err(JwtError.WrongAudience)
 
         (None, Some(_)) ->
@@ -594,7 +594,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
         (Some(audience), Some(.String(aud))) when aud == audience ->
             Ok(Unit)
 
-        (Some(audience), Some(.Arr(list))) when Iter.any_match(list, fn a ->
+        (Some(audience), Some(.Arr(list))) when Iter.any_match?(list, fn a ->
             a == Json.String(audience)
         end) ->
             Ok(Unit)

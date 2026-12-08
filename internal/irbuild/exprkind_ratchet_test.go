@@ -211,7 +211,7 @@ impl Bag<T>
     end
 end
 
-fn flip(b: Bool) -> Bool
+fn flip?(b: Bool) -> Bool
     case b
         Bool.False(x) -> x
         Bool.True(_) -> False
@@ -221,7 +221,7 @@ end
 fn main()
     dbg Bag.from([1, 2]) |> Bag.items()
     t = True
-    dbg flip(t)
+    dbg flip?(t)
     xss = [[1, 2], [3]]
     dbg xss |> Iter.map(&Iter.sum(&1)) |> Iter.to_list()
     d: Display = Iter.loop(Set[1, 2], fn s -> if True then break s else s)

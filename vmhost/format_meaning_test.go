@@ -415,14 +415,14 @@ func TestFormatKeepsMeaningRotating(t *testing.T) {
 // operator starts the next line, above and after a pipe stage, and inside
 // parentheses around a pattern. commentVariants puts a second comment
 // beside each.
-const commentedSource = `fn checks(o: Option<Int>, xs: List<Int>, a: Int, b: Int) -> Bool
+const commentedSource = `fn checks?(o: Option<Int>, xs: List<Int>, a: Int, b: Int) -> Bool
     first = o // the value
         is (Some(_) or None)
     second = a // in the list
         in xs
     third = a // the low bits
         &&& b
-    fourth = xs |> List.is_empty() // none
+    fourth = xs |> List.empty?() // none
         and first
     fifth = Int.parse // as an Int
         <Int>("1")

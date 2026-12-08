@@ -18,10 +18,10 @@ import (
 // bodies as any generic std function is (`Iter.frequencies`).
 func irIterOwnArity(method string) (int, bool) {
 	switch method {
-	case "map", "filter", "reduce", "scan", "map_reduce", "take", "sort_with", "sort_by", "any_match", "all_match", "each_while", "find", "zip", "concat", "get", "partition", "group_by",
+	case "map", "filter", "reduce", "scan", "map_reduce", "take", "sort_with", "sort_by", "any_match?", "all_match?", "each_while?", "find", "zip", "concat", "get", "partition", "group_by",
 		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "windows", "chunk_by", "join":
 		return 2, true
-	case "to_list", "count", "is_empty", "sort", "first", "last", "reverse", "with_index", "known_count", "is_infinite",
+	case "to_list", "count", "empty?", "sort", "first", "last", "reverse", "with_index", "known_count", "infinite?",
 		"cycle", "to_set", "to_vector", "to_map":
 		return 1, true
 	}
@@ -31,7 +31,7 @@ func irIterOwnArity(method string) (int, bool) {
 // iterCall lowers t, a call of the `Iter` operation method, over its
 // source's view. srcAt is the source expression, whose view the checker
 // recorded (viewSourceAt), or nil where the callee's own type names the
-// source (`Range.each_while(r, f)`) or the source is no expression the
+// source (`Range.each_while?(r, f)`) or the source is no expression the
 // checker typed against an Iter (a spread's part): its kind names it.
 func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string, srcAt ast.Node) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
@@ -100,7 +100,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	case analysis.IterViewRange:
 		if method == "known_count" && !bl.inheritsStepsBetween(elem) {
 			// A Range's count protocol is answered with rt.RangeKnownCount
-			// rather than through the view; `count` and `is_empty`
+			// rather than through the view; `count` and `empty?`
 			// walk the view.
 			return bl.rangeKnownCount(t, src, elem, vs.elemType)
 		}
@@ -166,7 +166,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			result = seqKindIn(bl.g, elem)
 		}
 	}
-	if method == "any_match" || method == "all_match" || method == "each_while" || method == "find" || method == "partition" {
+	if method == "any_match?" || method == "all_match?" || method == "each_while?" || method == "find" || method == "partition" {
 		// A predicate: a one-parameter Bool function over the element.
 		fk := args.kinds[1]
 		if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != elem || funcResult(fk) != kindBool {
@@ -225,7 +225,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	}
 	// A callback lowered under a signaling form makes its operation the
 	// signaling one.
-	signaling := (method == "map" || method == "filter" || irSeededIterMethod(method) || method == "find" || method == "any_match" || method == "all_match") &&
+	signaling := (method == "map" || method == "filter" || irSeededIterMethod(method) || method == "find" || method == "any_match?" || method == "all_match?") &&
 		len(args.temps) > 1 && bl.iterSignaling(args, 1)
 	appendOp := func(at ast.Node, op ir.IterOp, over ir.IterDomain, k kind, operands ...ir.Temp) ir.Temp {
 		n := ir.NewIter(bl.g.irNodePos(at), bl.f.NewTemp(), op, over, operands...)
@@ -321,7 +321,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		// through the view.
 		mk, _ := bl.iterOptionKind(kindInt)
 		return appendOp(t, ir.IterKnownCount, ir.IterOverSeq, mk, src), mk, false, true
-	case "is_infinite":
+	case "infinite?":
 		// Every family is asked through its view: a collection's view never
 		// ends, a Range's and a user source's answer their own.
 		return appendOp(t, ir.IterInfinite, ir.IterOverSeq, kindBool, src), kindBool, false, true
@@ -406,16 +406,16 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			return no()
 		}
 		return appendOp(t, ir.IterJoin, ir.IterOverSeq, kindString, src, args.temps[1]), kindString, false, true
-	case "is_empty":
+	case "empty?":
 		return appendOp(t, ir.IterEmpty, ir.IterOverSeq, kindBool, src), kindBool, false, true
 	}
-	if method == "any_match" {
+	if method == "any_match?" {
 		return appendOp(t, ir.IterAny, ir.IterOverSeq, kindBool, src, args.temps[1]), kindBool, false, true
 	}
-	if method == "all_match" {
+	if method == "all_match?" {
 		return appendOp(t, ir.IterAll, ir.IterOverSeq, kindBool, src, args.temps[1]), kindBool, false, true
 	}
-	if method == "each_while" {
+	if method == "each_while?" {
 		return appendOp(t, ir.IterEachWhile, ir.IterOverSeq, kindBool, src, args.temps[1]), kindBool, false, true
 	}
 	if method == "find" {
@@ -624,8 +624,8 @@ func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
 }
 
 // userIterSource is a named source's own `impl Iter`, in this file or a
-// sibling, as the retained pipeline walks it: its `each_while`, the element
-// it pushes, and its written `known_count` and `is_infinite` when it writes
+// sibling, as the retained pipeline walks it: its `each_while?`, the element
+// it pushes, and its written `known_count` and `infinite?` when it writes
 // them.
 type userIterSource struct {
 	each       userIterFn
@@ -633,11 +633,11 @@ type userIterSource struct {
 	infinite   *userIterFn
 }
 
-// userSource is the `each_while` u, a named source's own `impl Iter`,
+// userSource is the `each_while?` u, a named source's own `impl Iter`,
 // declares, and the element it pushes, when the retained pipeline can walk
 // it: iterUserEachWhile's recognition, a retained element, and a
 // source-written body the VM can link. A written `known_count` or
-// `is_infinite` override the VM cannot link declines.
+// `infinite?` override the VM cannot link declines.
 func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource, kind) {
 	each, elem, ok := bl.g.iterUserEachWhile(u, sk)
 	if !ok || !irRetainedValueKind(elem) {
@@ -651,8 +651,8 @@ func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource,
 		}
 		src.knownCount = &f
 	}
-	if inf := u.d.items["is_infinite"]; inf != nil && !inf.inherited {
-		f, ok := u.fn(bl.g, "is_infinite")
+	if inf := u.d.items["infinite?"]; inf != nil && !inf.inherited {
+		f, ok := u.fn(bl.g, "infinite?")
 		if !ok || len(f.params) != 1 || f.params[0] != sk || f.result != kindBool {
 			return nil, kindInvalid
 		}
@@ -662,8 +662,8 @@ func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource,
 }
 
 // userView views a user source through rt.UserSeq. The view's second operand
-// references the impl's `each_while`, a third its written `known_count`, and
-// a fourth its written `is_infinite`. A view with a fourth and no written
+// references the impl's `each_while?`, a third its written `known_count`, and
+// a fourth its written `infinite?`. A view with a fourth and no written
 // `known_count` holds Unit third: the source inherits the declining default.
 func (bl *irScalarBuilder) userView(at ast.Node, src ir.Temp, sk kind, us *userIterSource, elem kind) ir.Temp {
 	pos := bl.g.irNodePos(at)
@@ -1042,7 +1042,7 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 	case analysis.IterViewMap, analysis.IterViewRange, analysis.IterViewImpl:
 		// `Iter.zip(xs, m)`, `Iter.zip(xs, 5..9)`: a Map pushes its `(K, V)`
 		// pairs, a Range its elements and a user source what its
-		// `each_while` does, viewed as an Iter call's first operand is.
+		// `each_while?` does, viewed as an Iter call's first operand is.
 		if v, ok := bl.viewAs(at, src, sk, vs, vs.elem); ok {
 			return v, vs.elem, true
 		}

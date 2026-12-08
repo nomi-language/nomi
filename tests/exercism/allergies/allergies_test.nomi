@@ -12,7 +12,7 @@ test "testing for eggs allergy"
         ("allergic to everything",              255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Eggs) == expected
+        assert allergies.allergic_to?(score, .Eggs) == expected
     end
 end
 
@@ -25,7 +25,7 @@ test "testing for peanuts allergy"
         ("allergic to everything",                 255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Peanuts) == expected
+        assert allergies.allergic_to?(score, .Peanuts) == expected
     end
 end
 
@@ -38,7 +38,7 @@ test "testing for shellfish allergy"
         ("allergic to everything",                   255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Shellfish) == expected
+        assert allergies.allergic_to?(score, .Shellfish) == expected
     end
 end
 
@@ -51,7 +51,7 @@ test "testing for strawberries allergy"
         ("allergic to everything",                      255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Strawberries) == expected
+        assert allergies.allergic_to?(score, .Strawberries) == expected
     end
 end
 
@@ -64,7 +64,7 @@ test "testing for tomatoes allergy"
         ("allergic to everything",                  255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Tomatoes) == expected
+        assert allergies.allergic_to?(score, .Tomatoes) == expected
     end
 end
 
@@ -77,7 +77,7 @@ test "testing for chocolate allergy"
         ("allergic to everything",                   255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Chocolate) == expected
+        assert allergies.allergic_to?(score, .Chocolate) == expected
     end
 end
 
@@ -90,7 +90,7 @@ test "testing for pollen allergy"
         ("allergic to everything",                255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Pollen) == expected
+        assert allergies.allergic_to?(score, .Pollen) == expected
     end
 end
 
@@ -103,7 +103,7 @@ test "testing for cats allergy"
         ("allergic to everything",              255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Cats) == expected
+        assert allergies.allergic_to?(score, .Cats) == expected
     end
 end
 

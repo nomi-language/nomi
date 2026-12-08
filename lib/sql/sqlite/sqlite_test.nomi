@@ -158,7 +158,7 @@ test "a Decimal SQLite would round is refused when it is written"
 
     // 2^53 + 1 cents: one digit too many for a float to hold.
     assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${90_071_992_547_409.93d})"))
-        |> String.starts_with("parameter ?1 is the Decimal 90071992547409.93, of 16 digits")
+        |> String.starts_with?("parameter ?1 is the Decimal 90071992547409.93, of 16 digits")
 
     assert amounts(db)?? == []
 end
@@ -173,7 +173,7 @@ test "an Int past 64 bits is refused when it is written"
     ) == "parameter ?1 is the Int 9223372036854775808, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
 
     assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${-top - 2})"))
-        |> String.starts_with("parameter ?1 is the Int -9223372036854775809,")
+        |> String.starts_with?("parameter ?1 is the Int -9223372036854775809,")
 
     assert amounts(db)?? == []
 end
@@ -211,7 +211,7 @@ test "a stored value that is not exactly a decimal of the column's scale is refu
     _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (90071992547409.93)")??
 
     assert mismatch(amounts(db))
-        |> String.starts_with("the column `amount` is DECIMAL(12, 2) and holds 90071992547409.94")
+        |> String.starts_with?("the column `amount` is DECIMAL(12, 2) and holds 90071992547409.94")
 end
 
 fn users_db() -> Result<Conn, sql.Error>
@@ -584,7 +584,7 @@ end
 fn system(dir: String, statement: String) -> (Bool, String)
     process.output(Command{program: "/usr/bin/sqlite3", args: ["${dir}/shared.db", statement]})
     |> Result.map(fn out ->
-        (Status.is_success(out.status), String.trim(Bytes.to_string_lossy(out.stdout)))
+        (Status.success?(out.status), String.trim(Bytes.to_string_lossy(out.stdout)))
     end)
     |> Result.with_default((False, ""))
 end
@@ -662,7 +662,7 @@ fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
 
     syncs =
         ran.log
-        |> Iter.filter(fn entry -> String.starts_with(entry, "sync"))
+        |> Iter.filter(fn entry -> String.starts_with?(entry, "sync"))
         |> Iter.to_list()
 
     (ran.value, syncs)

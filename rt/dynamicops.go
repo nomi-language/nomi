@@ -357,10 +357,10 @@ func DynamicAsDict(d Dynamic) Result[Map[string, Dynamic], DynamicDecodeError] {
 
 // --- predicates ------------------------------------------------------------
 
-// DynamicIsNull is `std/dynamic.Dynamic.is_null`. Never fails, so no Result.
+// DynamicIsNull is `std/dynamic.Dynamic.null?`. Never fails, so no Result.
 func DynamicIsNull(d Dynamic) bool { return d.Inner == nil }
 
-// DynamicHas is `std/dynamic.Dynamic.has`: True iff d is a dict with that key.
+// DynamicHas is `std/dynamic.Dynamic.has?`: True iff d is a dict with that key.
 //
 // False for a non-dict and for a missing key alike, and the conflation is
 // deliberate: the use case is "decode if present", where allocating a dynamic.Error to

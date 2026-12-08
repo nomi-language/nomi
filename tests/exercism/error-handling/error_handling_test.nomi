@@ -5,7 +5,7 @@ import
 end
 
 /// Whether `reader` has been closed: reading from it again is refused.
-fn is_closed(reader: Reader) -> Bool
+fn closed?(reader: Reader) -> Bool
     Reader.read_line(reader) == Err(io.Error.Closed)
 end
 
@@ -33,14 +33,14 @@ test "a resource is released when the work succeeds"
     reader = Reader.from_text("1\n2\n3\n")
 
     assert error_handling.sum_lines(reader) == Ok(6)
-    assert is_closed(reader)
+    assert closed?(reader)
 end
 
 test "a resource is released when the work fails"
     reader = Reader.from_text("1\nx\n3\n")
 
     assert error_handling.sum_lines(reader) == Err(.NotANumber{text: "x"})
-    assert is_closed(reader)
+    assert closed?(reader)
 end
 
 test "a resource is released when the work traps"
@@ -53,5 +53,5 @@ test "a resource is released when the work traps"
         end
 
     assert .Failed(_) = outcome
-    assert is_closed(reader)
+    assert closed?(reader)
 end

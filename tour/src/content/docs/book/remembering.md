@@ -496,7 +496,7 @@ To turn around at the walls, `step` will do two things. It makes
 it and hands back one of two ships. The question and the second ship come
 from two new functions.
 
-- `is_at_wall` answers `True` when the ship has gone past 150 on the right
+- `at_wall?` answers `True` when the ship has gone past 150 on the right
   or -150 on the left.
 - `turned` hands back a copy with the speed flipped. The minus sign in
   front of `ship.speed` makes 2 into -2 and -2 into 2.
@@ -504,7 +504,7 @@ from two new functions.
 Add them under `step`, in `main.nomi`:
 
 ```nomi
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -513,7 +513,7 @@ fn turned(ship: Ship) -> Ship
 end
 ```
 
-In the new `step`, `if is_at_wall(moved) then turned(moved) else moved`
+In the new `step`, `if at_wall?(moved) then turned(moved) else moved`
 picks the turned ship at a wall and the moved one everywhere else, and
 `dbg` prints the moved ship's speed. Change `step` to this:
 
@@ -523,7 +523,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 
     dbg moved.speed
 
-    if is_at_wall(moved) then turned(moved) else moved
+    if at_wall?(moved) then turned(moved) else moved
 end
 ```
 
@@ -548,10 +548,10 @@ fn step(ship: Ship, _input: Input) -> Ship
 
     dbg moved.speed
 
-    if is_at_wall(moved) then turned(moved) else moved
+    if at_wall?(moved) then turned(moved) else moved
 end
 
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -786,7 +786,7 @@ Restore
 
 ### A wall on both sides
 
-`is_at_wall` should be `True` when a ship is past 150 on the right or past
+`at_wall?` should be `True` when a ship is past 150 on the right or past
 -150 on the left. It only knows about the right wall. Fix it until all
 three tests pass.
 
@@ -794,7 +794,7 @@ three tests pass.
 // FILE: main.nomi
 import space.Ship
 
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.x > 150
 end
 
@@ -802,19 +802,19 @@ end
 test "past the right wall"
     ship = Ship{x: 151, y: 0, speed: 2}
 
-    assert is_at_wall(ship)
+    assert at_wall?(ship)
 end
 
 test "past the left wall"
     ship = Ship{x: -151, y: 0, speed: -2}
 
-    assert is_at_wall(ship)
+    assert at_wall?(ship)
 end
 
 test "in the middle"
     ship = Ship{x: 0, y: 0, speed: 2}
 
-    assert not is_at_wall(ship)
+    assert not at_wall?(ship)
 end
 
 // FILE: space.nomi
@@ -857,7 +857,7 @@ Join two questions with or, as in chapter 11. The second asks whether x is less 
 // FILE: main.nomi
 import space.Ship
 
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -865,19 +865,19 @@ end
 test "past the right wall"
     ship = Ship{x: 151, y: 0, speed: 2}
 
-    assert is_at_wall(ship)
+    assert at_wall?(ship)
 end
 
 test "past the left wall"
     ship = Ship{x: -151, y: 0, speed: -2}
 
-    assert is_at_wall(ship)
+    assert at_wall?(ship)
 end
 
 test "in the middle"
     ship = Ship{x: 0, y: 0, speed: 2}
 
-    assert not is_at_wall(ship)
+    assert not at_wall?(ship)
 end
 
 // FILE: space.nomi
@@ -916,7 +916,7 @@ end
 
 This ship should bounce between the top and the bottom, as the goal's
 does, turning around when its `y` goes above 120 or below -120. It rises
-and never comes back. Fix `is_at_wall`.
+and never comes back. Fix `at_wall?`.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -935,10 +935,10 @@ end
 fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
-    if is_at_wall(moved) then turned(moved) else moved
+    if at_wall?(moved) then turned(moved) else moved
 end
 
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -1032,10 +1032,10 @@ end
 fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
-    if is_at_wall(moved) then turned(moved) else moved
+    if at_wall?(moved) then turned(moved) else moved
 end
 
-fn is_at_wall(ship: Ship) -> Bool
+fn at_wall?(ship: Ship) -> Bool
     ship.y > 120 or ship.y < -120
 end
 

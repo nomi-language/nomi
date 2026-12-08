@@ -293,7 +293,7 @@ end
 
 impl HavlakLoopFinder
     /// Whether `w` is a true ancestor of `v` in the depth-first spanning tree.
-    fn is_ancestor(f: HavlakLoopFinder, w: Int, v: Int) -> Bool
+    fn ancestor?(f: HavlakLoopFinder, w: Int, v: Int) -> Bool
         w <= v and v <= Vector.get(f.last, w)!!
     end
 
@@ -355,7 +355,7 @@ impl HavlakLoopFinder
 
                 if v == unvisited then
                     f
-                else if HavlakLoopFinder.is_ancestor(f, w, v) then
+                else if HavlakLoopFinder.ancestor?(f, w, v) then
                     {
                         ..f,
                         back_preds: Vector.set(
@@ -516,7 +516,7 @@ impl HavlakLoopFinder
             f = {..f, nodes:}
             ydash_dfs = HavlakLoopFinder.node(f, ydash).dfs_number
 
-            if not HavlakLoopFinder.is_ancestor(f, w, ydash_dfs) then
+            if not HavlakLoopFinder.ancestor?(f, w, ydash_dfs) then
                 f = HavlakLoopFinder.set_type(f, w, .Irreducible)
 
                 f = {
@@ -717,7 +717,7 @@ impl LoopTesterApp
     end
 end
 
-fn verify_result(result: (Int, Int), inner_iterations: Int) -> Bool
+fn verify_result?(result: (Int, Int), inner_iterations: Int) -> Bool
     (num_loops, num_nodes) = result
 
     case inner_iterations
@@ -730,12 +730,12 @@ fn verify_result(result: (Int, Int), inner_iterations: Int) -> Bool
     end
 end
 
-fn inner_benchmark_loop(inner_iterations: Int) -> Bool
+fn inner_benchmark_loop?(inner_iterations: Int) -> Bool
     LoopTesterApp.new()
     |> LoopTesterApp.main(inner_iterations, 50, 10, 10, 5)
-    |> verify_result(inner_iterations)
+    |> verify_result?(inner_iterations)
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Havlak", App.config, inner_benchmark_loop)
+    harness.run("Havlak", App.config, inner_benchmark_loop?)
 end

@@ -160,13 +160,13 @@ struct P
 end
 
 impl Eq for P
-    fn equal(a: P, b: P) -> Bool
+    fn equal?(a: P, b: P) -> Bool
         a.x == b.x
     end
 end
 
 impl Equatable for P
-    fn equal(a: P, b: P) -> Bool
+    fn equal?(a: P, b: P) -> Bool
         a.x != b.x
     end
 end

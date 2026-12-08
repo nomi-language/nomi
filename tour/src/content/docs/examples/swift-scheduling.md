@@ -126,7 +126,7 @@ fn first_workday(year: Int, month: Int) -> Date
     Some(found) =
         0..7
         |> Iter.map(&(first + Days(&1)))
-        |> Iter.find(is_workday)
+        |> Iter.find(workday?)
     else
         unreachable "seven days in a row hold five workdays"
     end
@@ -142,7 +142,7 @@ fn last_workday_of_quarter(year: Int, quarter: Int) -> Date
     Some(found) =
         0..7
         |> Iter.map(&(last_day - Days(&1)))
-        |> Iter.find(is_workday)
+        |> Iter.find(workday?)
     else
         unreachable "seven days in a row hold five workdays"
     end
@@ -150,7 +150,7 @@ fn last_workday_of_quarter(year: Int, quarter: Int) -> Date
     found
 end
 
-fn is_workday(day: Date) -> Bool
+fn workday?(day: Date) -> Bool
     not Date.weekday(day) is (.Saturday or .Sunday)
 end
 

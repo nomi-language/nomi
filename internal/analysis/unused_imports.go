@@ -336,7 +336,7 @@ type importBindingUseKey struct {
 func markQualifiedObjectUses(nodes []ast.Node, byName map[string]int, used []bool) {
 	for _, n := range nodes {
 		ast.Inspect(n, func(n ast.Node) bool {
-			// `x in c` is `Contains.contains(c, x)` (checkIn), so it uses
+			// `x in c` is `Contains.contains?(c, x)` (checkIn), so it uses
 			// the import that brings Contains into scope, which only a std
 			// file, having no prelude, writes. Contains is a reserved name.
 			if b, ok := n.(*ast.Binary); ok && b.Op == "in" && !compilerWritten(b.Line) {

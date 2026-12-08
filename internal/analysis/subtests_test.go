@@ -332,7 +332,7 @@ end`},
             break
         end)
         assert first == Unit
-        assert Iter.all_match(xs, fn x ->
+        assert Iter.all_match?(xs, fn x ->
             if x > 5 then
                 return False
             end

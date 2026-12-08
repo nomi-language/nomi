@@ -14,14 +14,14 @@ import (
 // let two rows keep passing while the third's reason expired unnoticed.
 //
 //	siblingImplSiteBy (irqualcall.go): the RIVAL refusal, which declines rather than picking
-//	     when two files each provide `Equatable.equal` for one receiver.
+//	     when two files each provide `Equatable.equal?` for one receiver.
 //	     registerImpl's rule at a second site: never let ordering decide. The
 //	     front end forecloses the input. EXPIRES if the derive-collision check or
 //	     interface coherence is relaxed.
 //
 //	equatableImplCall (irequality.go): the result-is-Bool check. The analyzer rejects an
 //	     impl function whose return type disagrees with the interface's, so an
-//	     `Equatable.equal` returning anything but Bool cannot be declared.
+//	     `Equatable.equal?` returning anything but Bool cannot be declared.
 //	     EXPIRES if that check is dropped.
 //
 //	irfuncbody.go: the `+` gate. Every other arithmetic operator on two
@@ -39,7 +39,7 @@ func TestTypeQualMember_SurvivorPreconditionsStillHold(t *testing.T) {
 			name:   "two Equatable impls for one type",
 			mutant: "the rival refusal in siblingEqualCall",
 			src: "struct P\n  x: Int\nend\n\n" +
-				"impl Equatable for P\n  fn equal(a: P, b: P) -> Bool\n    a.x == b.x\n  end\nend\n\n" +
+				"impl Equatable for P\n  fn equal?(a: P, b: P) -> Bool\n    a.x == b.x\n  end\nend\n\n" +
 				"derive Equatable for P\n\nfn main()\n  _ = 1\nend\n",
 		},
 		{

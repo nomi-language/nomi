@@ -31,7 +31,7 @@ fn main()
   s |> Iter.reduce(0, fn a, x -> a + x) |> io.print()
 end
 `, "[6, 12]\n[1]\n2\n14\n[10, 20]\n6\n"},
-		{"a user source pushes through its own each_while", `import std::io
+		{"a user source pushes through its own each_while?", `import std::io
 
 struct Span
   lo: Int
@@ -39,8 +39,8 @@ struct Span
 end
 
 impl Iter for Span
-  fn each_while(s: Span, yield: (Int) -> Bool) -> Bool
-    Iter.all_match(s.lo..s.hi, fn x ->
+  fn each_while?(s: Span, yield: (Int) -> Bool) -> Bool
+    Iter.all_match?(s.lo..s.hi, fn x ->
       io.print("visit ${x}")
       yield(x)
     end)
@@ -52,8 +52,8 @@ fn main()
   span |> Iter.to_list() |> io.inspect()
   span |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_list() |> io.inspect()
   Iter.count(span) |> io.print()
-  Iter.each_while(span, fn x -> x < 2) |> io.print()
-  Iter.each_while(Span{lo: 3, hi: 3}, fn _x -> False) |> io.print()
+  Iter.each_while?(span, fn x -> x < 2) |> io.print()
+  Iter.each_while?(Span{lo: 3, hi: 3}, fn _x -> False) |> io.print()
   odd = span |> Iter.filter(fn x -> Int.remainder(x, 2) == 1)
   odd |> Iter.to_list() |> io.inspect()
   odd |> Iter.to_list() |> io.inspect()
@@ -72,17 +72,17 @@ fn main()
   v |> Iter.map(fn x -> x * 2) |> Iter.to_list() |> io.inspect()
   Iter.count(v) |> io.print()
   v |> Iter.sort() |> io.inspect()
-  Iter.any_match(v, fn x -> x > 4) |> io.print()
-  Iter.each_while(v, fn x -> x < 4) |> io.print()
+  Iter.any_match?(v, fn x -> x > 4) |> io.print()
+  Iter.each_while?(v, fn x -> x < 4) |> io.print()
   Vector.push(v, 9) |> Iter.filter(fn x -> x > 3) |> Iter.to_list() |> io.inspect()
 end
 `, "[6, 2, 8, 2, 10]\n5\n[1, 1, 3, 4, 5]\nTrue\nFalse\n[4, 5, 9]\n"},
-		{"each_while over a list", `import std::io
+		{"each_while? over a list", `import std::io
 
 fn main()
   xs = [1, 2, 3]
-  Iter.each_while(xs, fn x -> x < 5) |> io.print()
-  Iter.each_while(xs |> Iter.map(fn x -> x * 2), fn x -> x < 3) |> io.print()
+  Iter.each_while?(xs, fn x -> x < 5) |> io.print()
+  Iter.each_while?(xs |> Iter.map(fn x -> x * 2), fn x -> x < 3) |> io.print()
 end
 `, "True\nFalse\n"},
 	} {

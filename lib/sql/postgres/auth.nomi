@@ -77,7 +77,7 @@ impl Scram
     /// The SASL mechanism the exchange is: SCRAM-SHA-256-PLUS when it binds
     /// to the connection, SCRAM-SHA-256 otherwise.
     pub fn mechanism(scram: Scram) -> String
-        if String.starts_with(scram.header, "p=") then
+        if String.starts_with?(scram.header, "p=") then
             "SCRAM-SHA-256-PLUS"
         else
             "SCRAM-SHA-256"
@@ -97,7 +97,7 @@ impl Scram
     //! assert proof.message == "c=biws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ="
     //!
     //! assert Scram.verify(proof, "v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=") == Ok(Unit)
-    //! assert Scram.verify(proof, "v=AAAA") |> Result.is_err()
+    //! assert Scram.verify(proof, "v=AAAA") |> Result.err?()
     //!
     //! assert Scram.verify(proof, "e=invalid-proof")
     //!     == Err("the server refused the password: invalid-proof")
@@ -152,7 +152,7 @@ impl Scram
             |> Option.flat_map(PositiveInt.try_from)
             |> Option.to_result("the server's iteration count is not a positive number")??
 
-        if not String.starts_with(nonce, scram.nonce) then
+        if not String.starts_with?(nonce, scram.nonce) then
             return Err("the server's nonce does not extend the client's")
         end
 
@@ -185,7 +185,7 @@ impl Scram
                     base64.decode(signature)
                     |> Result.map_err(fn _ -> "the server's signature is not base64")??
 
-                if hash.equal_in_constant_time(sent, proof.signature) then
+                if hash.equal_in_constant_time?(sent, proof.signature) then
                     Ok(Unit)
                 else
                     Err("the server's signature does not match: it does not know the password")

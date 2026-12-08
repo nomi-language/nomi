@@ -22,7 +22,7 @@ import (
 //
 //   - a function an impl block declares (`has(left, key)` in
 //     `impl Tree<K>`, `side(q)` in a default of `impl Sq`) is
-//     `Tree.has(left, key)`, typeQualCall with the type it is declared
+//     `Tree.has?(left, key)`, typeQualCall with the type it is declared
 //     under;
 //   - a function of an interface (`shout(v)` in `Formatted`'s default
 //     `banner`, lowered for an implementor; `side(value)` in a parameter

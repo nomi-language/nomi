@@ -237,8 +237,8 @@ end
 
 fn main()
     io.print(Debug.inspect(terminal.size()))
-    io.print("${io.is_terminal(.Stdin)} ${io.is_terminal(.Stdout)} ${io.is_terminal(.Stderr)}")
-    io.print("${io.capture("", fn -> io.is_terminal(.Stdout)).value}")
+    io.print("${io.terminal?(.Stdin)} ${io.terminal?(.Stdout)} ${io.terminal?(.Stderr)}")
+    io.print("${io.capture("", fn -> io.terminal?(.Stdout)).value}")
 end
 `)
 		s.waitFor("Some(Size{columns: 100, rows: 40})")

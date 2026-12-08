@@ -61,7 +61,7 @@ fn takes(cs: List<Circle>) -> Int
   Iter.count(cs)
 end
 
-fn wants(s: Shape) -> Bool
+fn wants?(s: Shape) -> Bool
   s == Shape.Point
 end
 
@@ -125,7 +125,7 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 			"type mismatch: expected Circle, got Shape" + downcastHint},
 		{"a generic call's result as an argument", "", "  _ = take(two(Circle{radius: 1.0}, s))\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
-		{"an if join", "", "  x = if wants(s) then Circle{radius: 1.0} else s\n  _ = take(x)\n",
+		{"an if join", "", "  x = if wants?(s) then Circle{radius: 1.0} else s\n  _ = take(x)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
 		{"a case join", "", "  x = case s\n    .Point -> Circle{radius: 1.0}\n    _ -> s\n  end\n  _ = take(x)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
@@ -135,7 +135,7 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 			"type mismatch: expected List<List<Circle>>, got List<List<Shape>>" + downcastHint},
 		{"a map key join", "", "  m = {Circle{radius: 1.0} => 1, s => 2}\n  n: Map<Circle, Int> = m\n  _ = n\n",
 			"type mismatch: expected Map<Circle, Int>, got Map<Shape, Int>" + downcastHint},
-		{"a nested if join", "", "  x = if wants(s) then (1, Circle{radius: 1.0}) else (2, s)\n  _ = take(x.second)\n",
+		{"a nested if join", "", "  x = if wants?(s) then (1, Circle{radius: 1.0}) else (2, s)\n  _ = take(x.second)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
 		{"elements no side of which takes the other", "", "  _ = [(Circle{radius: 1.0}, s), (s, Circle{radius: 1.0})]\n",
 			"list element type mismatch: expected (Circle, Shape), got (Shape, Circle)" + downcastHint},
@@ -166,7 +166,7 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 	}{
 		{"a function's tail", "fn get(s: Shape) -> Circle\n  s\nend\n",
 			"return type mismatch: expected Circle, got Shape" + downcastHint},
-		{"a return", "fn get(s: Shape) -> Circle\n  if wants(s) then\n    return s\n  end\n  Circle{radius: 1.0}\nend\n",
+		{"a return", "fn get(s: Shape) -> Circle\n  if wants?(s) then\n    return s\n  end\n  Circle{radius: 1.0}\nend\n",
 			"return type mismatch: expected Circle, got Shape" + downcastHint},
 		{"a result's payload", "fn get(s: Shape) -> Result<Circle, String>\n  Ok(s)\nend\n",
 			"return type mismatch: expected Result<Circle, String>, got Result<Shape, _>" + downcastHint},
@@ -176,7 +176,7 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 			"impl function 'edge': parameter 2 has type Circle, but interface 'Edge' declares Shape, and Shape may hold a variant other than Circle\nhelp: interface 'Edge' requires `fn edge(a: Circle, other: Shape) -> Float`"},
 		{"an impl result", "interface Make\n  fn make(a: self) -> Circle\nend\n\nimpl Make for Circle\n  fn make(c: Circle) -> Shape\n    c\n  end\nend\n",
 			"impl function 'make': return type Shape does not match interface 'Make' return type Circle, and Shape may hold a variant other than Circle\nhelp: interface 'Make' requires `fn make(a: Circle) -> Circle`"},
-		{"an impl's self", "interface Size\n  fn size(a: self) -> Float\nend\n\nimpl Size for Circle\n  fn size(c: Shape) -> Float\n    if wants(c) then 1.0 else 2.0\n  end\nend\n",
+		{"an impl's self", "interface Size\n  fn size(a: self) -> Float\nend\n\nimpl Size for Circle\n  fn size(c: Shape) -> Float\n    if wants?(c) then 1.0 else 2.0\n  end\nend\n",
 			"impl function 'size': parameter 1 has type Shape, but it stands for `self`, which this block implements for Circle\nhelp: interface 'Size' requires `fn size(a: Circle) -> Float`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -191,18 +191,18 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 // and a name matched against `.Circle{}` is a Circle in its arm.
 func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"an argument", "  _ = wants(c)\n"},
+		{"an argument", "  _ = wants?(c)\n"},
 		{"an annotated binding", "  x: Shape = c\n  _ = x\n"},
 		{"a list element", "  xs: List<Shape> = [c, Shape.Point]\n  _ = xs\n"},
 		{"a list argument", "  _ = Iter.count([c, s])\n"},
 		{"a type argument", "  m: Option<Shape> = Some(c)\n  _ = m\n"},
-		{"an if join", "  x = if wants(s) then c else s\n  _ = wants(x)\n"},
-		{"a case join", "  x = case s\n    .Point -> c\n    _ -> s\n  end\n  _ = wants(x)\n"},
+		{"an if join", "  x = if wants?(s) then c else s\n  _ = wants?(x)\n"},
+		{"a case join", "  x = case s\n    .Point -> c\n    _ -> s\n  end\n  _ = wants?(x)\n"},
 		{"a map join", "  m = {1 => c, 2 => s}\n  ss: Map<Int, Shape> = m\n  _ = ss\n"},
 		{"a nested list join", "  xs = [(1, c), (2, s)]\n  ys: List<(Int, Shape)> = xs\n  _ = ys\n"},
 		{"a nested vector join", "  xs = Vector[[c], [s]]\n  ys: Vector<List<Shape>> = xs\n  _ = ys\n"},
 		{"a nested map join", "  m = {1 => (1, s), 2 => (2, c)}\n  n: Map<Int, (Int, Shape)> = m\n  _ = n\n"},
-		{"a generic call", "  _ = wants(two(c, s))\n  _ = wants(two(s, c))\n"},
+		{"a generic call", "  _ = wants?(two(c, s))\n  _ = wants?(two(s, c))\n"},
 		{"equality", "  _ = c == s\n  _ = s == c\n"},
 		{"a narrowed arm", "  _ = case s\n    .Circle{radius: _} -> take(s)\n    .Point -> 0.0\n  end\n"},
 		{"a narrowed if", "  _ = if .Circle{radius: _} = s then\n    take(s)\n  else\n    0.0\n  end\n"},
@@ -257,7 +257,7 @@ func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testi
 // The mirror: a function over the enum fits where a function over an
 // embedded type is expected, since every Circle is a Shape.
 func TestEmbedDowncast_AFunctionOverTheEnumIsAcceptedAsACallback(t *testing.T) {
-	src := embedDowncastDecls + "fn main()\n  cs = [Circle{radius: 1.0}]\n  _ = Iter.map(cs, wants) |> Iter.to_list()\n  _ = cs |> Iter.map(wants) |> Iter.count()\n  _ = Option.map(Some(Circle{radius: 1.0}), wants)\nend\n"
+	src := embedDowncastDecls + "fn main()\n  cs = [Circle{radius: 1.0}]\n  _ = Iter.map(cs, wants?) |> Iter.to_list()\n  _ = cs |> Iter.map(wants?) |> Iter.count()\n  _ = Option.map(Some(Circle{radius: 1.0}), wants?)\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
 }

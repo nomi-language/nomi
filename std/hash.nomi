@@ -29,7 +29,7 @@
 //#   rule that names it.
 //# - To sign a message or a token so that only a holder of the key can make
 //#   or check it: `hmac_sha256` or `hmac_sha512` (RFC 2104), or `hmac` over
-//#   any `Algorithm`. Check a MAC someone sent with `equal_in_constant_time`,
+//#   any `Algorithm`. Check a MAC someone sent with `equal_in_constant_time?`,
 //#   never `==`, which returns as soon as a byte differs and so tells an
 //#   attacker how much of a forgery was right.
 //# - To stretch a password or passphrase into a key: `pbkdf2_sha256`
@@ -519,11 +519,11 @@ pub host fn shake256(data: Bytes, length: NonNegativeInt) -> Bytes
 //!
 //! key = String.to_bytes("key")
 //! sent = hash.hmac_sha256(key, String.to_bytes("order 42"))
-//! assert hash.equal_in_constant_time(sent, hash.hmac_sha256(key, String.to_bytes("order 42")))
-//! refute hash.equal_in_constant_time(sent, hash.hmac_sha256(key, String.to_bytes("order 43")))
-//! refute hash.equal_in_constant_time(sent, Bytes.slice(sent, 0, 16))
+//! assert hash.equal_in_constant_time?(sent, hash.hmac_sha256(key, String.to_bytes("order 42")))
+//! refute hash.equal_in_constant_time?(sent, hash.hmac_sha256(key, String.to_bytes("order 43")))
+//! refute hash.equal_in_constant_time?(sent, Bytes.slice(sent, 0, 16))
 //
-pub host fn equal_in_constant_time(a: Bytes, b: Bytes) -> Bool
+pub host fn equal_in_constant_time?(a: Bytes, b: Bytes) -> Bool
 
 /// PBKDF2 with HMAC-SHA256 (RFC 8018): a key `length` bytes long derived
 /// from `password` and `salt` by `iterations` rounds of HMAC-SHA256. Each
@@ -573,7 +573,7 @@ pub host fn pbkdf2_sha256(
 //!     == "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
 //!
 //! assert Bytes.length(hash.hkdf(Algorithm.Sha256, secret, salt, info, 8160)!!) == 8160
-//! assert hash.hkdf(Algorithm.Sha256, secret, salt, info, 8161) |> Result.is_err()
+//! assert hash.hkdf(Algorithm.Sha256, secret, salt, info, 8161) |> Result.err?()
 //
 //! import std::hash.{self, Algorithm}
 //! import std::hex
@@ -631,7 +631,7 @@ end
 //! assert hash.hkdf_expand(Algorithm.Sha384, key, info, 64)
 //!     == hash.hkdf(Algorithm.Sha384, secret, String.to_bytes(""), info, 64)
 //!
-//! assert hash.hkdf_expand(Algorithm.Sha384, key, info, 12_241) |> Result.is_err()
+//! assert hash.hkdf_expand(Algorithm.Sha384, key, info, 12_241) |> Result.err?()
 //
 pub fn hkdf_expand(
     algorithm: Algorithm,

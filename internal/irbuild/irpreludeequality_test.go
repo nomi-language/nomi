@@ -8,21 +8,21 @@ func TestIRPreludeEquality_CompletePrograms(t *testing.T) {
 	verifyLambdaProgram(t, `import
     std::io std::literals.Fragment
 end
-fn same(a: Option<String>, b: Option<String>) -> Bool
+fn same?(a: Option<String>, b: Option<String>) -> Bool
     a == b
 end
-fn different(a: Result<Int, String>, b: Result<Int, String>) -> Bool
+fn different?(a: Result<Int, String>, b: Result<Int, String>) -> Bool
     a != b
 end
 fn main()
-  io.print(same(Some("Ada"), Some("Ada")))
-  io.print(same(Some("Ada"), Some("Grace")))
-  io.print(same(Some("Ada"), None))
-  io.print(same(None, None))
-  io.print(different(Ok(42), Ok(42)))
-  io.print(different(Ok(42), Ok(43)))
-  io.print(different(Ok(42), Err("bad")))
-  io.print(different(Err("bad"), Err("bad")))
+  io.print(same?(Some("Ada"), Some("Ada")))
+  io.print(same?(Some("Ada"), Some("Grace")))
+  io.print(same?(Some("Ada"), None))
+  io.print(same?(None, None))
+  io.print(different?(Ok(42), Ok(42)))
+  io.print(different?(Ok(42), Ok(43)))
+  io.print(different?(Ok(42), Err("bad")))
+  io.print(different?(Err("bad"), Err("bad")))
   io.print(Fragment.Dynamic(7) == Fragment.Static<Int>("seven"))
   io.print(Some(0.0 / 0.0) == Some(0.0 / 0.0))
   io.print(Some(0.0 / 0.0) != Some(0.0 / 0.0))
@@ -55,7 +55,7 @@ enum Answer
   Value Int
 end
 impl Equatable for Answer
-  fn equal(_a: Answer, _b: Answer) -> Bool
+  fn equal?(_a: Answer, _b: Answer) -> Bool
       True
   end
 end

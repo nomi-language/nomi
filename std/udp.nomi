@@ -94,7 +94,7 @@ impl Socket
     //! assert Socket.receive(socket) |> Result.map(.first) == Ok(String.to_bytes("hi"))
     //!
     //! elsewhere = Socket.send_to(socket, String.to_bytes("hi"), Address.Unix{path: "/tmp/x.sock"})
-    //! assert Result.is_err(elsewhere)
+    //! assert Result.err?(elsewhere)
     //! Socket.close(socket)
     //
     pub fn send_to(socket: Socket, data: Bytes, to: Address) -> Result<Unit, Error>
@@ -267,7 +267,7 @@ impl Socket
     /// until this is set.
     //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_multicast_interface(socket, None) == Ok(Unit)
-    //! assert Socket.set_multicast_interface(socket, Some("no-such-interface")) |> Result.is_err()
+    //! assert Socket.set_multicast_interface(socket, Some("no-such-interface")) |> Result.err?()
     //! Socket.close(socket)
     //
     pub fn set_multicast_interface(

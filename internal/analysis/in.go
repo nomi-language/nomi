@@ -5,7 +5,7 @@ import (
 )
 
 // A membership test, `x in c`, is a Bool: whether the collection c holds x.
-// It is the call `Contains.contains(c, x)` written as an operator, so any
+// It is the call `Contains.contains?(c, x)` written as an operator, so any
 // type with a `Contains` impl, a program's own included, answers it, and a
 // type parameter bounded by `Contains<T>` does too. The value is evaluated
 // before the collection, left to right as written.
@@ -33,11 +33,11 @@ func (c *checker) checkIn(n *ast.Binary) Type {
 	c.memberships[call] = n
 	// The `in` names std's Contains, as the call's qualifier does, and its
 	// function `contains`, as the resolver records a written
-	// `Contains.contains`'s field: the call is made after resolution, and
+	// `Contains.contains?`'s field: the call is made after resolution, and
 	// the checker records the instance and the impl it reaches on that
 	// reference.
 	c.fa.References[Pos{Line: n.Line, Col: n.Col}] = contains
-	if fn := resolveRef(contains).Members["contains"]; fn != nil {
+	if fn := resolveRef(contains).Members["contains?"]; fn != nil {
 		c.fa.References[Pos{Line: n.Line, Col: n.Col + 1}] = fn
 	}
 	c.fa.recordStandIn(n.Line, n.Col)
@@ -46,7 +46,7 @@ func (c *checker) checkIn(n *ast.Binary) Type {
 	return TypeBool
 }
 
-// membershipCall is the call `x in c` stands for, `Contains.contains(c, x)`,
+// membershipCall is the call `x in c` stands for, `Contains.contains?(c, x)`,
 // over the test's own operands. `Contains` is a reserved name, so it is
 // std's interface in every file. Its callee is written at the `in`: the
 // qualifier at its first column and the function at its second, so each
@@ -55,7 +55,7 @@ func membershipCall(n *ast.Binary) *ast.Call {
 	return &ast.Call{
 		Func: &ast.FieldAccess{
 			Object: &ast.TypeIdent{Name: "Contains", Line: n.Line, Col: n.Col},
-			Field:  &ast.Ident{Name: "contains", Line: n.Line, Col: n.Col + 1},
+			Field:  &ast.Ident{Name: "contains?", Line: n.Line, Col: n.Col + 1},
 			Line:   n.Line, Col: n.Col,
 		},
 		Args: []ast.Node{n.Right, n.Left},
@@ -81,7 +81,7 @@ func (fa *FileAnalysis) recordStandIn(line, col int) {
 }
 
 // implCalleeLabel names the interface function a call's callee is in an
-// error about which impl the call selects: `Contains.contains`, or for a
+// error about which impl the call selects: `Contains.contains?`, or for a
 // membership test's call the operator, `in`.
 func (c *checker) implCalleeLabel(n *ast.Call, iface, method string) string {
 	if _, ok := c.memberships[n]; ok {

@@ -27,7 +27,7 @@ end
 fn main()
     ran = testing.run(Sandbox{}, fn -> write_all("sandbox-"))
     io.print(Iter.count(Map.keys(ran.files)))
-    io.print(Iter.all_match(write_all("page-"), fn r -> r == Ok(Unit)))
+    io.print(Iter.all_match?(write_all("page-"), fn r -> r == Ok(Unit)))
     io.print(fs.read_text("page-3.txt"))
 end
 `

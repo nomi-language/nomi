@@ -6,17 +6,17 @@ import (
 )
 
 // preludePredicates names the variant each prelude predicate tests
-// (`Option.is_some` tests Some). std's bodies are each a two-arm `case`
+// (`Option.some?` tests Some). std's bodies are each a two-arm `case`
 // answering whether the value is that variant, which is exactly one
 // variant test. stdQualRoutes routes each to preludePredicateCall.
 var preludePredicates = map[stdQualKey]string{
-	{stdOptionType, "is_some"}: "Some",
-	{stdOptionType, "is_none"}: "None",
-	{stdResultType, "is_ok"}:   "Ok",
-	{stdResultType, "is_err"}:  "Err",
+	{stdOptionType, "some?"}: "Some",
+	{stdOptionType, "none?"}: "None",
+	{stdResultType, "ok?"}:   "Ok",
+	{stdResultType, "err?"}:  "Err",
 }
 
-// preludePredicateCall lowers `Result.is_err(r)` and its three siblings,
+// preludePredicateCall lowers `Result.err?(r)` and its three siblings,
 // the predicate key names, as a variant test on the operand. The operand
 // is lowered through irQualLowerArgs, so an assertion subject records it
 // as any qualified call's operands are recorded.

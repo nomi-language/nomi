@@ -10,19 +10,19 @@ end
 test "assert can check the Bool produced by a pipeline"
     assert 1
         |> find_name()
-        |> Option.equal(Some("Ada"))
+        |> Option.equal?(Some("Ada"))
 end
 
 test "refute can check the Bool produced by a pipeline"
     refute 2
         |> find_name()
-        |> Option.equal(Some("Ada"))
+        |> Option.equal?(Some("Ada"))
 end
 
 test "check can return the pipeline Bool as a Result"
     result = testing.check(
         "Ada Lovelace"
-        |> String.contains("Ada")
+        |> String.contains?("Ada")
     )
 
     assert result == Ok(True)

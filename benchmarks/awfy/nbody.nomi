@@ -188,7 +188,7 @@ fn energy(bodies: List<Body>, e: Float) -> Float
     end
 end
 
-fn verify(result: Float, inner: Int) -> Bool
+fn verify?(result: Float, inner: Int) -> Bool
     case inner
         250000 -> result == -0.1690859889909308
         1      -> result == -0.16907495402506745
@@ -196,11 +196,11 @@ fn verify(result: Float, inner: Int) -> Bool
     end
 end
 
-fn inner_loop(inner: Int) -> Bool
+fn inner_loop?(inner: Int) -> Bool
     bodies = Iter.reduce(1..=inner, create_bodies(), fn bodies, _ -> advance(bodies, 0.01))
-    verify(energy(bodies, 0.0), inner)
+    verify?(energy(bodies, 0.0), inner)
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("NBody", App.config, inner_loop)
+    harness.run("NBody", App.config, inner_loop?)
 end

@@ -17,11 +17,11 @@ import std::io
 //     then discarded the rest is indistinguishable from one that stopped, by
 //     the return value alone. So the stop is observed as a SIDE EFFECT: the
 //     `visit` lines that do NOT appear are the assertion. A lowering that
-//     dropped the `False` return of `each_while` prints five visits where three
+//     dropped the `False` return of `each_while?` prints five visits where three
 //     are expected, and the answer is unchanged.
 //   - The REPLAY group consumes one tree twice. std/iter promises iterators are
 //     replayable; for a user source that means rt.UserSeq must hold the
-//     RECEIVER and re-enter `each_while`, not cache a cursor. A design that
+//     RECEIVER and re-enter `each_while?`, not cache a cursor. A design that
 //     memoized prints the list once and `[]` second.
 //   - The EMPTY group is the base case, `.Leaf`, which is the one arm that
 //     returns True without ever calling `yield` — so it pins that "exhausted"
@@ -32,12 +32,12 @@ import std::io
 // The stop observation is unaffected: it lives in `note`'s output, not in the
 // rendered answer.
 //
-//   - The PROTOCOL group calls `Iter.each_while` DIRECTLY, which is the only
+//   - The PROTOCOL group calls `Iter.each_while?` DIRECTLY, which is the only
 //     place the protocol's own Bool answer is observable: True when the source
 //     exhausted, False when the consumer stopped it. Those two are the whole
 //     interface, and no other line in this file distinguishes them.
 //
-// The recursive bare `each_while(left, yield)` inside the impl body is a second
+// The recursive bare `each_while?(left, yield)` inside the impl body is a second
 // mechanism this same fixture exercises: it is a call to a member of the
 // enclosing impl block, which is in neither g.funcs nor the module scope; the
 // builder resolves it to the impl block's own member.
@@ -47,14 +47,14 @@ enum Tree
 end
 
 impl Iter for Tree
-    fn each_while(t: Tree, yield: (Int) -> Bool) -> Bool
+    fn each_while?(t: Tree, yield: (Int) -> Bool) -> Bool
         case t
             .Leaf ->
                 True
 
             .Node(left, value, right) ->
-                if each_while(left, yield) then
-                    if yield(value) then each_while(right, yield) else False
+                if each_while?(left, yield) then
+                    if yield(value) then each_while?(right, yield) else False
                 else
                     False
                 end
@@ -100,7 +100,7 @@ fn main()
     io.print("${Option.with_default(Iter.first(Tree.Leaf), -1)}")
 
     // PROTOCOL. True is "the source ran out", False is "the consumer stopped it".
-    io.print("${Iter.each_while(tree, fn _x -> True)}")
-    io.print("${Iter.each_while(tree, &(&1 < 3))}")
-    io.print("${Iter.each_while(Tree.Leaf, fn _x -> False)}")
+    io.print("${Iter.each_while?(tree, fn _x -> True)}")
+    io.print("${Iter.each_while?(tree, &(&1 < 3))}")
+    io.print("${Iter.each_while?(Tree.Leaf, fn _x -> False)}")
 end

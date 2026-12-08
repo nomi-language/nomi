@@ -9,8 +9,8 @@ import
     models.Settings
 end
 
-fn has_diagnostic(diagnostics: List<Diagnostic>, text: String) -> Bool
-    Iter.any_match(diagnostics, fn diagnostic -> text in diagnostic.message)
+fn has_diagnostic?(diagnostics: List<Diagnostic>, text: String) -> Bool
+    Iter.any_match?(diagnostics, fn diagnostic -> text in diagnostic.message)
 end
 
 struct Game
@@ -69,6 +69,6 @@ test "a default whose type needs an expected type is refused"
         """
     )
 
-    assert has_diagnostic(diagnostics, "can't tell this field's type from `Set[]`")
-    assert has_diagnostic(diagnostics, "can't tell this field's type from `None`")
+    assert has_diagnostic?(diagnostics, "can't tell this field's type from `Set[]`")
+    assert has_diagnostic?(diagnostics, "can't tell this field's type from `None`")
 end

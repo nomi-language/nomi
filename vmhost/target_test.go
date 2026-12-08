@@ -234,7 +234,7 @@ func TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets(t *testing.T) {
 		{`net.inherited_listeners()`, "std::net", "`net.inherited_listeners` calls `http/host.inherited_listeners`", "this program serves network requests"},
 		{`udp.inherited_sockets()`, "std::udp", "`udp.inherited_sockets` calls `http/host.inherited_sockets`", "this program serves network requests"},
 	} {
-		src := "import\n    " + c.imports + "\n    std::io\nend\n\nfn main()\n    io.print(" + c.call + " |> Result.is_ok())\nend\n"
+		src := "import\n    " + c.imports + "\n    std::io\nend\n\nfn main()\n    io.print(" + c.call + " |> Result.ok?())\nend\n"
 		path := filepath.Join(t.TempDir(), "sockets.nomi")
 		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 			t.Fatal(err)

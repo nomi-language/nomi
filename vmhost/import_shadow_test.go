@@ -17,7 +17,7 @@ struct Checker
     print: (String) -> Int
 end
 
-fn yes(_b: Bool) -> Bool
+fn yes?(_b: Bool) -> Bool
     True
 end
 
@@ -60,7 +60,7 @@ fn by_lambda(made: Checker) -> Int
 end
 
 fn main()
-    made = Checker{check: yes, print: size}
+    made = Checker{check: yes?, print: size}
     io.print("${by_local(made)} ${by_param(made, made)} ${by_pattern(made)} ${by_case(made)} ${by_lambda(made)}")
     io.print("${testing.check(False) is Err(_)}")
 end

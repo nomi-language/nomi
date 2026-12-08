@@ -126,7 +126,7 @@ end
 /// `wanted` holds, so `receiver([])` asks whether this system has signals.
 //! case signals.receiver([])
 //!     Ok(none) -> assert Receiver.receive(none) == None
-//!     Err(e)   -> assert String.starts_with("${e}", "signals are unsupported: ")
+//!     Err(e)   -> assert String.starts_with?("${e}", "signals are unsupported: ")
 //! end
 //
 pub fn receiver(wanted: List<Signal>) -> Result<Receiver<Signal>, Error>

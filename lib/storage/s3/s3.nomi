@@ -129,7 +129,7 @@ end
 //!     credentials: Credentials{access_key: "minio", secret_key: Secret.new("minio123")},
 //! }
 //!
-//! assert Result.is_ok(store(config))
+//! assert Result.ok?(store(config))
 //! assert store({..config, bucket: "No"}) is Err(.Backend{code: "InvalidConfig"})
 pub fn store(config: Config) -> Result<Store, storage.Error>
     check_config(config)??
@@ -445,7 +445,7 @@ fn attempt(
 
     outcome =
         case Client.fetch(bucket.client, signed)
-            Ok(response) when Status.is_success(response.status) -> Ok(response)
+            Ok(response) when Status.success?(response.status) -> Ok(response)
             Ok(response) -> Err(failure(key, response))
             Err(error)   -> Err(from_http(error))
         end
@@ -603,7 +603,7 @@ fn check_config(config: Config) -> Result<Unit, storage.Error>
 
     if config.addressing == Addressing.VirtualHost
         and endpoint.scheme == "https"
-        and String.contains(config.bucket, ".") then
+        and String.contains?(config.bucket, ".") then
         return invalid(
             "the bucket ${config.bucket} has a dot, so as a virtual host over https no certificate matches it"
         )
@@ -615,7 +615,7 @@ end
 // S3's rules for a bucket name: 3 to 63 lowercase letters, digits, `.` and
 // `-`, starting and ending with a letter or a digit.
 fn check_bucket(name: String) -> Result<Unit, storage.Error>
-    if String.contains(name, Regex"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$") then
+    if String.contains?(name, Regex"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$") then
         Ok(Unit)
     else
         invalid("the bucket name \"${name}\" is not 3 to 63 lowercase letters, digits, . and -")
@@ -787,7 +787,7 @@ fn uri_encode(text: String, keep_slash: Bool = False) -> String
 
     text
     |> Iter.map(fn c ->
-        if String.length(c) == 1 and String.contains(unreserved, c) or keep_slash and c == "/" then
+        if String.length(c) == 1 and String.contains?(unreserved, c) or keep_slash and c == "/" then
             c
         else
             String.to_bytes(c)

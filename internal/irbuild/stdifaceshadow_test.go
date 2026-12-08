@@ -276,8 +276,8 @@ impl Assertable for Check
 end
 
 fn main()
-    io.print(Result.is_ok(testing.check(Check{ok: True})))
-    io.print(Result.is_ok(testing.check(Check{ok: False})))
+    io.print(Result.ok?(testing.check(Check{ok: True})))
+    io.print(Result.ok?(testing.check(Check{ok: False})))
     io.print(Assertable.failure(Check{ok: True}))
 end
 `, "True\nFalse\nSome(local failure)\n")

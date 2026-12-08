@@ -188,7 +188,7 @@ struct Checker
   print: (String) -> Int
 end
 
-fn yes(_b: Bool) -> Bool
+fn yes?(_b: Bool) -> Bool
   True
 end
 

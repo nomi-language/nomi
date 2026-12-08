@@ -152,8 +152,8 @@ end`
 // for `mk` and cannot answer all three; the assertion is that each POSITION
 // answers with its own declared return type.
 func TestNestedFunc_SignaturesAreKeyedByPositionNotName(t *testing.T) {
-	src := `fn mk() -> Bool
-  true
+	src := `fn mk() -> Float
+  1.5
 end
 
 test "first"
@@ -191,7 +191,7 @@ end`
 		}
 		returns[ft.Return.String()] = ft.Return.String()
 	}
-	for _, want := range []string{"Bool", "Int", "String"} {
+	for _, want := range []string{"Float", "Int", "String"} {
 		if _, ok := returns[want]; !ok {
 			got := make([]string, 0, len(returns))
 			for r := range returns {

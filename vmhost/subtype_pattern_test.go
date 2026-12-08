@@ -46,11 +46,11 @@ fn nested_arm(m: Option<Port>) -> String
     end
 end
 
-fn is_port(m: Option<Port>) -> Bool
+fn port?(m: Option<Port>) -> Bool
     m is Some(Port(_))
 end
 
-fn is_http(m: Option<Port>) -> Bool
+fn http?(m: Option<Port>) -> Bool
     m is Some(Port(80))
 end
 
@@ -65,10 +65,10 @@ fn main()
     io.inspect(nested_arm(Some(Port(443))))
     io.inspect(nested_arm(Some(Port(83))))
     io.inspect(nested_arm(None))
-    io.inspect(is_port(Some(Port(84))))
-    io.inspect(is_port(None))
-    io.inspect(is_http(Some(Port(80))))
-    io.inspect(is_http(Some(Port(85))))
+    io.inspect(port?(Some(Port(84))))
+    io.inspect(port?(None))
+    io.inspect(http?(Some(Port(80))))
+    io.inspect(http?(Some(Port(85))))
 end
 `)
 	want := `0
@@ -102,11 +102,11 @@ False
 func TestSubtypePattern_TestsItsRuleWhenItRuns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when is_even
+subtype Even Int when even?
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 

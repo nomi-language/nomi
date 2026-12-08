@@ -57,7 +57,7 @@ subtype Row Vector<Int> when fn v -> Vector.length(v) < 4
 
 subtype Tags Set<String> when fn s -> Set.size(s) < 3
 
-subtype Present Option<Int> when fn o -> Option.is_some(o)
+subtype Present Option<Int> when fn o -> Option.some?(o)
 
 type Ids NonEmptyList<Int>
 

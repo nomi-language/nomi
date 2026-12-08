@@ -13,7 +13,7 @@ func TestCodepointLiteralTypesAsCodepoint(t *testing.T) {
   'a'
 end
 
-fn f(cp: Codepoint) -> Bool
+fn f?(cp: Codepoint) -> Bool
   same = cp == ','
   lower = cp >= 'a' and cp <= 'z'
   n = 'a'..='z' |> Iter.count()
@@ -27,7 +27,7 @@ end
 // The literal needs no import: its type is std's declaration whatever the
 // file has in scope.
 func TestCodepointLiteralNeedsNoImport(t *testing.T) {
-	src := `fn f() -> Bool
+	src := `fn f?() -> Bool
   'a' == 'b' or 'a' < 'b'
 end
 `
@@ -36,7 +36,7 @@ end
 }
 
 func TestCodepointLiteralIsNotAString(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`fn f() -> Bool
+	_, errs := checkSourceWithStdlib(`fn f?() -> Bool
   "a" == 'a'
 end
 `)
@@ -99,7 +99,7 @@ end
 
 // The literal's recorded type is what hover shows.
 func TestCodepointLiteralRecordsItsType(t *testing.T) {
-	fa, errs := checkSourceWithStdlib(`fn f() -> Bool
+	fa, errs := checkSourceWithStdlib(`fn f?() -> Bool
   x = 'q'
   x == 'r'
 end

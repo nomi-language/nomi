@@ -108,12 +108,12 @@ type vectorFn struct {
 // the type.
 //
 // The five interface members are here under their METHOD names because that is
-// how a program spells them: `Vector.equal(a, b)`, `Vector.to_string(v)`,
+// how a program spells them: `Vector.equal?(a, b)`, `Vector.to_string(v)`,
 // `Vector.inspect(v)`, `Vector.hash(v)`, `Vector.compare(a, b)` — all five appear
 // in `06-collections/vectors_test.nomi`. Reaching them through the impl tables
 // instead would need `implsByIface[stdIfaceImplKey(stdEquatable)]` to hold an entry at the
 // Vector's kind, and std's impl is generic so nothing registers one; that is
-// the same split lists.go describes for `List.equal`.
+// the same split lists.go describes for `List.equal?`.
 var vectorFuncs = map[string]vectorFn{
 	"length":    {vecs: 1, result: "int"},
 	"get":       {vecs: 1, rest: []string{"int"}, result: "optionElem"},
@@ -123,7 +123,7 @@ var vectorFuncs = map[string]vectorFn{
 	"next_item": {vecs: 1, result: "nextItem"},
 	"slice":     {vecs: 1, rest: []string{"int", "int"}, result: "vector"},
 
-	"equal":     {vecs: 2, result: "bool"},
+	"equal?":    {vecs: 2, result: "bool"},
 	"compare":   {vecs: 2, result: "ordering"},
 	"hash":      {vecs: 1, result: "int"},
 	"to_string": {vecs: 1, result: "string"},

@@ -251,7 +251,7 @@ pub opaque struct Noun
 end
 
 impl Equatable for Noun
-    fn equal(a: Noun, b: Noun) -> Bool
+    fn equal?(a: Noun, b: Noun) -> Bool
         a.name == b.name
     end
 end
@@ -273,7 +273,7 @@ impl Localize for Noun
 end
 
 impl Equatable for Argument
-    fn equal(a: Argument, b: Argument) -> Bool
+    fn equal?(a: Argument, b: Argument) -> Bool
         case (a, b)
             (Argument.Integer(x), Argument.Integer(y)) ->
                 x == y
@@ -494,7 +494,7 @@ end
 
 // A currency as its literal writes it: `EUR`, or a custom one's `BTC:8`.
 fn currency_key(c: Currency) -> String
-    if Currency.is_iso(c) then
+    if Currency.iso?(c) then
         Currency.code(c)
     else
         "${Currency.code(c)}:${Currency.minor_digits(c)}"

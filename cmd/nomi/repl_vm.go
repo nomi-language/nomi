@@ -769,6 +769,16 @@ type replPlan struct {
 
 // spell is typ, a type a value or once has, as the plan's file writes it:
 // a type the file itself declares needs no qualifier.
+// replHostName is name, a session host function's, as the input declares
+// it: a function that answers a value of type typ, std's Bool (a type the
+// input declares is spelled with the plan's key), is named with a `?`.
+func replHostName(name, typ string) string {
+	if typ == "Bool" {
+		return name + "?"
+	}
+	return name
+}
+
 func (plan *replPlan) spell(typ string) string {
 	return strings.ReplaceAll(typ, plan.key+".", "")
 }
@@ -998,7 +1008,7 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 	plan.values = map[string]*replEntity{}
 	for _, e := range values {
 		plan.values[e.name] = e
-		get := vmhost.SessionGetName(e.vid)
+		get := replHostName(vmhost.SessionGetName(e.vid), e.typ)
 		src.gen(fmt.Sprintf("private host fn %s() -> %s", get, plan.spell(e.typ)))
 		src.gen(fmt.Sprintf("private once %s: %s = %s()", e.name, plan.spell(e.typ), get))
 	}
@@ -1016,7 +1026,7 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 			src.add(o.text, o.line, replOwner{once: i + 1})
 			continue
 		}
-		force := vmhost.SessionOnceName(o.ent.vid)
+		force := replHostName(vmhost.SessionOnceName(o.ent.vid), o.typ)
 		typ := plan.spell(o.typ)
 		src.gen(fmt.Sprintf("private host fn %s(init: () -> %s) -> %s", force, typ, typ))
 		header := fmt.Sprintf("once %s: %s = %s(fn ->", o.name, typ, force)

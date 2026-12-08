@@ -77,7 +77,7 @@ struct Bag
 end
 
 impl Contains<Int> for Bag
-    fn contains(c: Bag, x: Int) -> Bool
+    fn contains?(c: Bag, x: Int) -> Bool
         x <= c.n
     end
 end
@@ -87,7 +87,7 @@ struct Exactly
 end
 
 impl Contains<Int> for Exactly
-    fn contains(c: Exactly, x: Int) -> Bool
+    fn contains?(c: Exactly, x: Int) -> Bool
         x == c.v
     end
 end
@@ -99,7 +99,7 @@ end
 fn main()
     b: Contains<Int> = Bag{n: 3}
     io.print(Bool.to_string(2 in b))
-    io.print(Bool.to_string(Contains.contains(b, 5)))
+    io.print(Bool.to_string(Contains.contains?(b, 5)))
     io.print(Int.to_string(holders(3, [Bag{n: 5}, Exactly{v: 3}, Exactly{v: 4}])))
     t: Contains<String> = "hello"
     io.print(Bool.to_string("ell" in t))
@@ -119,8 +119,8 @@ import std::matcher.Matcher
 
 fn main()
     m: Matcher = "a"
-    io.print(Bool.to_string(Matcher.is_contained_in(m, "cat")))
-    io.print(Bool.to_string(Matcher.is_prefix_of(m, "cat")))
+    io.print(Bool.to_string(Matcher.contained_in?(m, "cat")))
+    io.print(Bool.to_string(Matcher.prefix_of?(m, "cat")))
 end
 `, "True\nFalse\n")
 }
@@ -133,7 +133,7 @@ func TestStdProgIface_AcrossFiles(t *testing.T) {
 	}
 	typeCycleRun(t, map[string]string{
 		"nomi.toml": "[package]\nname = \"held\"\nentry_points = [\"main\"]\n",
-		"main.nomi": `import shapes.{Square, Bag, total, holds}
+		"main.nomi": `import shapes.{Square, Bag, total, holds?}
 import std::io
 
 struct Local
@@ -150,7 +150,7 @@ fn main()
     h: Hashable = Square{side: 2}
     io.print(Int.to_string(Hashable.hash(h)))
     io.print(Int.to_string(total([Square{side: 1}, Local{v: 5}, 3])))
-    io.print(Bool.to_string(holds(Bag{n: 4}, 2)))
+    io.print(Bool.to_string(holds?(Bag{n: 4}, 2)))
     c: Contains<Int> = Bag{n: 1}
     io.print(Bool.to_string(2 in c))
 end
@@ -170,7 +170,7 @@ pub struct Bag
 end
 
 impl Contains<Int> for Bag
-    fn contains(c: Bag, x: Int) -> Bool
+    fn contains?(c: Bag, x: Int) -> Bool
         x <= c.n
     end
 end
@@ -179,7 +179,7 @@ pub fn total(hs: List<Hashable>) -> Int
     hs |> Iter.map(&Hashable.hash(&1)) |> Iter.sum()
 end
 
-pub fn holds(c: Contains<Int>, x: Int) -> Bool
+pub fn holds?(c: Contains<Int>, x: Int) -> Bool
     x in c
 end
 `,
@@ -203,16 +203,16 @@ struct Letter
 end
 
 impl Matcher for Letter
-    fn is_contained_in(m: Letter, text: String) -> Bool
-        String.contains(text, m.c)
+    fn contained_in?(m: Letter, text: String) -> Bool
+        String.contains?(text, m.c)
     end
 
-    fn is_prefix_of(m: Letter, text: String) -> Bool
-        String.starts_with(text, m.c)
+    fn prefix_of?(m: Letter, text: String) -> Bool
+        String.starts_with?(text, m.c)
     end
 
-    fn is_suffix_of(m: Letter, text: String) -> Bool
-        String.ends_with(text, m.c)
+    fn suffix_of?(m: Letter, text: String) -> Bool
+        String.ends_with?(text, m.c)
     end
 
     fn split_in(m: Letter, text: String) -> List<String>
@@ -228,13 +228,13 @@ impl Matcher for Letter
     end
 
     fn find_in(m: Letter, text: String) -> Option<String>
-        if String.contains(text, m.c) then Some(m.c) else None
+        if String.contains?(text, m.c) then Some(m.c) else None
     end
 end
 
 fn report(m: Matcher)
-    io.print(Bool.to_string(Matcher.is_contained_in(m, "banana")))
-    io.print(Bool.to_string(Matcher.is_suffix_of(m, "banana")))
+    io.print(Bool.to_string(Matcher.contained_in?(m, "banana")))
+    io.print(Bool.to_string(Matcher.suffix_of?(m, "banana")))
     io.print(String.join(Matcher.split_in(m, "banana"), "|"))
     io.print(Matcher.replace_in(m, "banana", "o"))
     io.print(Int.to_string(Iter.count(Matcher.find_all_in(m, "banana"))))
@@ -254,7 +254,7 @@ end
 // runtime value names none of its type arguments, and a Regex as Matcher,
 // whose std impl is a set of host functions. Each enters boxed under its
 // type's name, and the box's dispatch entries are functions the program
-// builds that make the call a direct `Contains.contains(xs, 2)` makes
+// builds that make the call a direct `Contains.contains?(xs, 2)` makes
 // (stdProgThunk). Mixed with program types in one list.
 func TestStdProgIface_StdTypesHeldAsStdInterfaces(t *testing.T) {
 	if testing.Short() {
@@ -269,7 +269,7 @@ struct Bag
 end
 
 impl Contains<Int> for Bag
-    fn contains(c: Bag, x: Int) -> Bool
+    fn contains?(c: Bag, x: Int) -> Bool
         x <= c.n
     end
 end
@@ -285,7 +285,7 @@ end
 fn main()
     c: Contains<Int> = [1, 2, 3]
     io.print(Bool.to_string(2 in c))
-    io.print(Bool.to_string(Contains.contains(c, 9)))
+    io.print(Bool.to_string(Contains.contains?(c, 9)))
     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, Set[3]])))
     keys: Contains<String> = {"a" => 1}
     io.print(Bool.to_string("a" in keys))
@@ -301,7 +301,7 @@ end
 `, "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n")
 	// The golden set holds the program, so the operator census sees an
 	// operator in a std body its box's dispatch entry instantiates
-	// (std/ranges.nomi's Range.contains at Int).
+	// (std/ranges.nomi's Range.contains? at Int).
 	if golden := goldenReference(t, path); golden.stdout != "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n" || golden.exit != 0 {
 		t.Errorf("golden record (exit %d):\n%s", golden.exit, golden.stdout)
 	}
@@ -345,21 +345,21 @@ func TestStdProgIface_BoxedStdValueAcrossFiles(t *testing.T) {
 	}
 	typeCycleRun(t, map[string]string{
 		"nomi.toml": "[package]\nname = \"held\"\nentry_points = [\"main\"]\n",
-		"main.nomi": `import shapes.{holds, first_match}
+		"main.nomi": `import shapes.{holds?, first_match}
 import std::io
 import std::matcher.Matcher
 import std::regex.Regex
 
 fn main()
-    io.print(Bool.to_string(holds([1, 2, 3], 2)))
-    io.print(Bool.to_string(holds(1..3, 7)))
+    io.print(Bool.to_string(holds?([1, 2, 3], 2)))
+    io.print(Bool.to_string(holds?(1..3, 7)))
     m: Matcher = Regex"o+"
     io.print(first_match(m, "foo"))
 end
 `,
 		"shapes.nomi": `import std::matcher.Matcher
 
-pub fn holds(c: Contains<Int>, x: Int) -> Bool
+pub fn holds?(c: Contains<Int>, x: Int) -> Bool
     x in c
 end
 
@@ -390,7 +390,7 @@ fn main()
     m: matcher.Matcher = Regex`+"`o+`"+`
     io.print(matcher.Matcher.find_in(m, "foo") |> Option.with_default("-"))
     n: matcher.Matcher = "o"
-    io.print(Bool.to_string(matcher.Matcher.is_contained_in(n, "foo")))
+    io.print(Bool.to_string(matcher.Matcher.contained_in?(n, "foo")))
     io.print(Matcher{s: "x"}.s)
 end
 `, "oo\nTrue\nx\n")
@@ -403,7 +403,7 @@ end
 // of interface type hash with vm.hash_value, which only has to agree with
 // `==`; a call written `Hashable.hash` dispatches to the held type's impl.
 // `==` over two Equatable values, Debug and Display are held to the same
-// rule. (`Equatable.equal` itself takes two `self` operands, which the
+// rule. (`Equatable.equal?` itself takes two `self` operands, which the
 // checker refuses on interface values.)
 func TestStdProgIface_InterfaceCallsAnswerAsTheDirectCall(t *testing.T) {
 	if testing.Short() {
@@ -465,10 +465,10 @@ fn main()
         Err(_) -> io.print("Date missing")
     end
     hashes("P", Hashable.hash(P{n: 7}), P{n: 7})
-    equals("List", Equatable.equal([1, 2], [1, 2]), [1, 2], [1, 2])
+    equals("List", Equatable.equal?([1, 2], [1, 2]), [1, 2], [1, 2])
     none: Option<Int> = None
-    equals("Option", Equatable.equal(Some(1), none), Some(1), none)
-    equals("P", Equatable.equal(P{n: 1}, P{n: 2}), P{n: 1}, P{n: 2})
+    equals("Option", Equatable.equal?(Some(1), none), Some(1), none)
+    equals("P", Equatable.equal?(P{n: 1}, P{n: 2}), P{n: 1}, P{n: 2})
     inspects("List", Debug.inspect([1, 2]), [1, 2])
     inspects("Map", Debug.inspect({"a" => 1}), {"a" => 1})
     inspects("P", Debug.inspect(P{n: 3}), P{n: 3})

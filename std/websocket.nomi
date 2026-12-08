@@ -347,7 +347,7 @@ end
 //! assert refused.status == Status.forbidden
 //!
 //! own = Headers[("Origin", "http://example.com")]
-//! assert testing.open_websocket(chat, "/chat", own, fn _ -> Unit) |> Result.is_ok()
+//! assert testing.open_websocket(chat, "/chat", own, fn _ -> Unit) |> Result.ok?()
 //
 pub fn accept(
     request: Request,
@@ -415,11 +415,12 @@ end
 //! import std::websocket
 //!
 //! r = testing.request(Method.Get, "/")
-//! refute websocket.is_upgrade(r)
-//! assert websocket.is_upgrade({..r, headers: Headers[("Upgrade", "WebSocket")]})
+//! refute websocket.upgrade?(r)
+//! assert websocket.upgrade?({..r, headers: Headers[("Upgrade", "WebSocket")]})
 //
-pub fn is_upgrade(request: Request) -> Bool
-    tokens(request.headers, "Upgrade") |> Iter.any_match(fn t -> String.lowercase(t) == "websocket")
+pub fn upgrade?(request: Request) -> Bool
+    tokens(request.headers, "Upgrade")
+    |> Iter.any_match?(fn t -> String.lowercase(t) == "websocket")
 end
 
 /// Connects to `url`, `ws://` or `wss://`, and runs the handshake. An
@@ -550,11 +551,11 @@ fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Option
         return Err(refused)
     end
 
-    upgrading = Iter.any_match(tokens(request.headers, "Connection"), fn t ->
+    upgrading = Iter.any_match?(tokens(request.headers, "Connection"), fn t ->
         String.lowercase(t) == "upgrade"
     end)
 
-    if not is_upgrade(request) or not upgrading then
+    if not upgrade?(request) or not upgrading then
         refused =
             Response.error(Status.upgrade_required, "this resource is a WebSocket")
             |> Response.with_headers(Headers[("Upgrade", "websocket"), ("Connection", "Upgrade")])
@@ -572,22 +573,22 @@ fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Option
 
     key = Headers.get(request.headers, "Sec-WebSocket-Key") |> Option.with_default("")
 
-    if not http_host.ws_valid_key(key) then
+    if not http_host.ws_valid_key?(key) then
         return Err(Response.error(Status.bad_request, "a bad Sec-WebSocket-Key"))
     end
 
-    if not origin_allowed(request, options.allowed_origins) then
+    if not origin_allowed?(request, options.allowed_origins) then
         return Err(Response.error(Status.forbidden, "WebSocket origin not allowed"))
     end
 
     offered = tokens(request.headers, "Sec-WebSocket-Protocol")
-    chosen = Iter.find(options.protocols, fn p -> List.contains(offered, p))
+    chosen = Iter.find(options.protocols, fn p -> List.contains?(offered, p))
     Ok((key, chosen))
 end
 
 /// Whether a browser's `Origin` is the request's own host or an allowed
 /// one; a request with none is not from a browser and passes.
-fn origin_allowed(request: Request, allowed: List<Origin>) -> Bool
+fn origin_allowed?(request: Request, allowed: List<Origin>) -> Bool
     case Headers.get(request.headers, "Origin")
         None ->
             True
@@ -597,13 +598,13 @@ fn origin_allowed(request: Request, allowed: List<Origin>) -> Bool
 
         Some(text) ->
             case Origin.parse(text)
-                Ok(origin) -> List.contains(allowed, origin) or same_host(origin, request)
+                Ok(origin) -> List.contains?(allowed, origin) or same_host?(origin, request)
                 Err(_)     -> False
             end
     end
 end
 
-fn same_host(origin: Origin, request: Request) -> Bool
+fn same_host?(origin: Origin, request: Request) -> Bool
     host = request.host |> Option.with_default("") |> String.lowercase()
 
     case Url.parse("${origin}")

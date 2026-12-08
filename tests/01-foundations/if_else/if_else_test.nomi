@@ -52,7 +52,7 @@ test "if without else whose branch is an Option is an error"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "an `if` without `else` is a statement, so its branch must be `Unit`; this branch is an `Option<Int>`. Add `else None` to make the `if` an `Option<Int>`",
     )
@@ -67,7 +67,7 @@ test "a forgotten else names the branch's type"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "an `if` without `else` is a statement, so its branch must be `Unit`; this branch is a `String`. Add an `else` to give the `if` a value",
     )
@@ -135,7 +135,7 @@ test "if pattern bindings are scoped to the then branch"
         """
     )
 
-    assert test_helpers.has_diagnostic(diagnostics, "undefined variable 'name'")
+    assert test_helpers.has_diagnostic?(diagnostics, "undefined variable 'name'")
 end
 
 test "else if chains select the first matching branch"
@@ -173,7 +173,7 @@ test "a branch that ends in assert or dbg keeps the if a statement"
     end
 
     assert in_range(4) == Ok(4)
-    assert Result.is_err(in_range(40))
+    assert Result.err?(in_range(40))
     shown(2)
 end
 
@@ -187,7 +187,7 @@ test "an if without else whose value a statement drops says to write _ ="
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "this branch is an `Int`, which this statement drops. Write `_ = n - 1` in the branch, or add an `else`",
     )

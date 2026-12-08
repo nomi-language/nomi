@@ -41,7 +41,7 @@ const (
 	IterViewOption
 	// IterViewImpl is a type's own `impl Iter`, a program's or std's
 	// (`impl Iter for Tree`, `impl Iter for StepByRange<T, S>`): its
-	// `each_while` drives the view.
+	// `each_while?` drives the view.
 	IterViewImpl
 	// IterViewBound is a type parameter bounded by `Iter`: each instance
 	// is one of the domains above, which the IR builder reads from the

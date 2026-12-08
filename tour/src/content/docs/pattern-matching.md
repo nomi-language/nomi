@@ -164,7 +164,7 @@ a string that starts with `/users/` and names the rest `id`.
   set pattern, it needs a `_` arm.
 - Map keys and set elements are values to look up, never names to bind:
   `[_, ..]` over a set is an error. A set's elements are constants, and a
-  guard tests a value in scope: `[..] when Set.contains(roles, role)`.
+  guard tests a value in scope: `[..] when Set.contains?(roles, role)`.
 - In a string prefix pattern the left side is a plain string literal and
   the right side a name. The rest may be empty, and the pattern can nest:
   `Some("/users/" + id)`.
@@ -308,11 +308,11 @@ end
 fn main()
     blocks = [Block.Item("milk"), .Text("note"), .Item("eggs")]
     dbg Iter.count_by(blocks, &(&1 is .Item(_)))
-    dbg closes(']')
+    dbg closes?(']')
     dbg not Some(3) is None
 end
 
-fn closes(c: Codepoint) -> Bool
+fn closes?(c: Codepoint) -> Bool
     c is (')' or ']' or '}')
 end
 ```

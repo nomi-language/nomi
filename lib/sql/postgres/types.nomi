@@ -541,7 +541,7 @@ end
 
 fn float_text(x: Float) -> String
     case
-        Float.is_nan(x)                -> "NaN"
+        Float.nan?(x)                  -> "NaN"
         x == Float.positive_infinity() -> "Infinity"
         x == Float.negative_infinity() -> "-Infinity"
         _                              -> "${x}"

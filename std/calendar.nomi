@@ -576,12 +576,12 @@ impl Date
     /// Whether `year` is a leap year in the Gregorian calendar, which
     /// `Date` follows for every year: one divisible by 4, except a century
     /// year not divisible by 400.
-    //! assert Date.is_leap_year(2024)
-    //! assert Date.is_leap_year(2000)
-    //! refute Date.is_leap_year(1900)
-    //! refute Date.is_leap_year(2026)
+    //! assert Date.leap_year?(2024)
+    //! assert Date.leap_year?(2000)
+    //! refute Date.leap_year?(1900)
+    //! refute Date.leap_year?(2026)
     //
-    pub fn is_leap_year(year: Int) -> Bool
+    pub fn leap_year?(year: Int) -> Bool
         Int.remainder(year, 4) == 0
             and (Int.remainder(year, 100) != 0 or Int.remainder(year, 400) == 0)
     end
@@ -598,7 +598,7 @@ impl Date
     pub fn days_in_month(year: Int, month: Int) -> Result<PositiveInt, Error>
         case
             month < 1 or month > 12 -> Err(Error.InvalidValue("month out of range: ${month}"))
-            month == 2 and Date.is_leap_year(year) -> Ok(29)
+            month == 2 and Date.leap_year?(year) -> Ok(29)
             month == 2 -> Ok(28)
             month == 4 or month == 6 or month == 9 or month == 11 -> Ok(30)
             _ -> Ok(31)
@@ -1854,7 +1854,7 @@ impl Subtract<Nanoseconds, OffsetDateTime> for OffsetDateTime
 end
 
 impl Equatable for OffsetDateTime
-    fn equal(a: OffsetDateTime, b: OffsetDateTime) -> Bool
+    fn equal?(a: OffsetDateTime, b: OffsetDateTime) -> Bool
         a.instant_nanos == b.instant_nanos
     end
 end
@@ -2408,7 +2408,7 @@ impl Subtract<Nanoseconds, DateTime> for DateTime
 end
 
 impl Equatable for DateTime
-    fn equal(a: DateTime, b: DateTime) -> Bool
+    fn equal?(a: DateTime, b: DateTime) -> Bool
         a.instant_nanos == b.instant_nanos
     end
 end

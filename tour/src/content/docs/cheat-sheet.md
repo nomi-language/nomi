@@ -426,7 +426,7 @@ test result: ok. 1 passed, 0 failed
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
 - `Iter` is a push protocol: a type is iterable through an `impl Iter` whose
-  `each_while` hands out its elements.
+  `each_while?` hands out its elements.
 
 ```nomi-run
 test "iteration and pipes"
@@ -467,8 +467,8 @@ test result: ok. 1 passed, 0 failed
   path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
   Two imports of one short name are an error; import their directories
   instead, or alias one.
-- Names are snake_case, types PascalCase. A predicate is `is_<state>`,
-  `has_<thing>` or a bare verb (`contains`, `starts_with`).
+- Names are snake_case, types PascalCase. A function returning `Bool` ends
+  in `?` (`empty?`, `has_key?`); no other name does.
 
 ```nomi-run
 // FILE: shapes.nomi

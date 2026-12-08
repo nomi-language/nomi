@@ -41,7 +41,7 @@ impl Dynamic
     //!
     //! d = Json.to_dynamic(Json.Obj{"name" => Json.String("Ada")})
     //! assert Dynamic.field(d, "name") |> Result.flat_map(Dynamic.as_string) == Ok("Ada")
-    //! assert Result.is_err(Dynamic.field(d, "age"))
+    //! assert Result.err?(Dynamic.field(d, "age"))
     //
     pub host fn field(d: Dynamic, name: String) -> Result<Dynamic, Error>
 
@@ -53,7 +53,7 @@ impl Dynamic
     //!
     //! d = Json.to_dynamic(Json.Arr([Json.Int(7), Json.Int(8)]))
     //! assert Dynamic.index(d, 1) |> Result.flat_map(Dynamic.as_int) == Ok(8)
-    //! assert Result.is_err(Dynamic.index(d, 2))
+    //! assert Result.err?(Dynamic.index(d, 2))
     //
     pub host fn index(d: Dynamic, i: Int) -> Result<Dynamic, Error>
 
@@ -66,7 +66,7 @@ impl Dynamic
     //!
     //! d = Json.to_dynamic(Json.Obj{"user" => Json.Obj{"name" => Json.String("Ada")}})
     //! assert Dynamic.path(d, "user.name") |> Result.flat_map(Dynamic.as_string) == Ok("Ada")
-    //! assert Result.is_err(Dynamic.path(d, "user..name"))
+    //! assert Result.err?(Dynamic.path(d, "user..name"))
     //
     pub host fn path(d: Dynamic, dotted: String) -> Result<Dynamic, Error>
 
@@ -78,8 +78,8 @@ impl Dynamic
     //! import std::json.Json
     //!
     //! assert Dynamic.as_int(Json.to_dynamic(Json.Float(36.0))) == Ok(36)
-    //! assert Result.is_err(Dynamic.as_int(Json.to_dynamic(Json.Float(36.5))))
-    //! assert Result.is_err(Dynamic.as_int(Json.to_dynamic(Json.String("36"))))
+    //! assert Result.err?(Dynamic.as_int(Json.to_dynamic(Json.Float(36.5))))
+    //! assert Result.err?(Dynamic.as_int(Json.to_dynamic(Json.String("36"))))
     //
     pub host fn as_int(d: Dynamic) -> Result<Int, Error>
 
@@ -102,11 +102,11 @@ impl Dynamic
     pub host fn as_dict(d: Dynamic) -> Result<Map<String, Dynamic>, Error>
 
     /// Whether `d` is the source's null (JSON `null`, a database `NULL`).
-    pub host fn is_null(d: Dynamic) -> Bool
+    pub host fn null?(d: Dynamic) -> Bool
 
     /// Whether `d` is an object with a field `name`. `False` when `d` is not
     /// an object.
-    pub host fn has(d: Dynamic, name: String) -> Bool
+    pub host fn has?(d: Dynamic, name: String) -> Bool
 
     /// `sub` applied to `d` unless `d` is null: `Ok(None)` for null, and
     /// `Ok(Some(value))` when `sub` returns `Ok(value)`. It reads a JSON
@@ -117,7 +117,7 @@ impl Dynamic
     //! assert Dynamic.as_option(Json.to_dynamic(Json.String("x")), Dynamic.as_string) == Ok(Some("x"))
     //
     pub fn as_option<T>(d: Dynamic, sub: (Dynamic) -> Result<T, Error>) -> Result<Option<T>, Error>
-        if Dynamic.is_null(d) then
+        if Dynamic.null?(d) then
             Ok(None)
         else
             case sub(d)
@@ -208,7 +208,7 @@ impl Equatable for Dynamic
     /// Two Dynamic values are equal when their contents are, as JSON
     /// values: an object's keys in any order, an Int never equal to a
     /// Float.
-    fn equal(a: Dynamic, b: Dynamic) -> Bool
+    fn equal?(a: Dynamic, b: Dynamic) -> Bool
         a == b
     end
 end

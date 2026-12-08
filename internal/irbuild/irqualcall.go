@@ -214,7 +214,7 @@ var stdContainsIface = analysis.StdType{Module: "std/contains", Name: "Contains"
 // of one (an operator's, an interpolation hole's), as the function of std's
 // `impl Iface for Owner<T>` the record names at the instance (calleeAt):
 // for std's Contains, the intrinsic the type-qualified call reaches
-// (`Set.contains`), and otherwise that function's template instantiated at
+// (`Set.contains?`), and otherwise that function's template instantiated at
 // x's kind. A call qualified with a type is the type's routes'. The
 // operands are the ones irQualLowerArgs already lowered.
 func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, method string, selfType analysis.Type) (ir.Temp, kind, bool, bool, bool) {
@@ -254,7 +254,7 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, meth
 	if c.Kind != analysis.CalleeImpl || c.Std.IsZero() || base == "" || base != c.Std.Owner {
 		return no()
 	}
-	if q.Std == stdContainsIface && c.Std.Name == "contains" {
+	if q.Std == stdContainsIface && c.Std.Name == "contains?" {
 		var plan *irQualPlan
 		switch base {
 		case "Set":
@@ -579,11 +579,11 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 	}
 	if route == routeEachWhile && args.ok && len(args.kinds) == 2 &&
 		((routeKey.Owner == stdBytesType && args.kinds[0] == irBytesKind()) || (routeKey.Owner == stdStringType && args.kinds[0] == kindString)) {
-		// `Bytes.each_while(b, f)` / `String.each_while(s, f)`: the impl's
+		// `Bytes.each_while?(b, f)` / `String.each_while?(s, f)`: the impl's
 		// host fn is the protocol the VM's byte and grapheme views already
-		// drive, so the type-qualified call is `Iter.each_while` over that
+		// drive, so the type-qualified call is `Iter.each_while?` over that
 		// view rather than a crossing no host table answers.
-		return bl.iterCall(t, args, "each_while", nil)
+		return bl.iterCall(t, args, "each_while?", nil)
 	}
 	if route == routeStringJoin && args.ok && (len(args.kinds) == 1 || len(args.kinds) == 2) {
 		// `String.join(parts, separator)` drives any Iter<String> once,

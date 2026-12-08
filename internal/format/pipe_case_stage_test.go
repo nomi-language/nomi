@@ -207,7 +207,7 @@ func TestFormat_PipedIfStaysAsWritten(t *testing.T) {
 			"end\n",
 		"broken branches": "fn main() -> String\n" +
 			"    \"Ada\"\n" +
-			"    |> if String.contains(\"A\") then\n" +
+			"    |> if String.contains?(\"A\") then\n" +
 			"        \"initialed\"\n" +
 			"    else\n" +
 			"        \"plain\"\n" +
@@ -216,7 +216,7 @@ func TestFormat_PipedIfStaysAsWritten(t *testing.T) {
 			"end\n",
 		"broken branches after a stage": "fn main() -> String\n" +
 			"    \"Ada\"\n" +
-			"    |> String.contains(\"A\")\n" +
+			"    |> String.contains?(\"A\")\n" +
 			"    |> if then\n" +
 			"        \"the name has an initial\"\n" +
 			"    else\n" +

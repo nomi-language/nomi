@@ -16,7 +16,7 @@ impl Item
         item.id
     end
 
-    pub fn is_done(item: Item) -> Bool
+    pub fn done?(item: Item) -> Bool
         item.done
     end
 

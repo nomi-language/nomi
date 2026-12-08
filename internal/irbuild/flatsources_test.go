@@ -18,7 +18,7 @@ struct Pair
 end
 
 impl Iter for Pair
-    fn each_while(p: Pair, yield: (Int) -> Bool) -> Bool
+    fn each_while?(p: Pair, yield: (Int) -> Bool) -> Bool
         if yield(p.a) then yield(p.b) else False
     end
 end

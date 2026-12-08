@@ -63,7 +63,7 @@ fn starts_at_each_take(log: List<String>) -> List<Int>
     none: (Int, List<Int>) = (0, [])
 
     (_, counts) = Iter.reduce(log, none, fn (starts, counts), entry ->
-        if String.starts_with(entry, "start") then
+        if String.starts_with?(entry, "start") then
             (starts + 1, counts)
         else
             (starts, List.concat(counts, [starts]))
@@ -165,7 +165,7 @@ group "Task.stream with ordered: False"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
 

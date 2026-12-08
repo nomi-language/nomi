@@ -9,7 +9,7 @@ description: "Send HTTP requests, write handlers, route requests by checked patt
 `http.get` fetches a URL and returns a `Response` with its whole body read,
 `http.post` sends a body, and `http.fetch` sends a `Request` you build. A
 status is not an error: a 404 is a `Response` like a 200, and
-`Status.is_success` says which it is. An `Err` means no response arrived,
+`Status.success?` says which it is. An `Err` means no response arrived,
 such as a refused connection or a timeout:
 
 ```nomi-run
@@ -31,7 +31,7 @@ end
 
 fn greeting(name: String) -> Result<String, http.Error>
     response = http.get(Url"https://api.example.com/greet/${name}")??
-    if not Status.is_success(response.status) then return Ok("no greeting: ${response.status}")
+    if not Status.success?(response.status) then return Ok("no greeting: ${response.status}")
     Response.text(response)
 end
 ```
@@ -393,7 +393,7 @@ bytes or stream. `http.basic_auth("admin", check)` returns 401, naming the
 realm `admin`, until the browser sends a user and password `check`
 accepts. The password reaches `check` as a [`Secret`](/reference/secret/);
 compare them with
-`hash.equal_in_constant_time`, never `==`, whose timing shows how much
+`hash.equal_in_constant_time?`, never `==`, whose timing shows how much
 of a guess was right.
 
 A middleware that finds a value for the handler, such as the signed-in
@@ -580,7 +580,7 @@ The sign-in above takes any name. A real one checks a password against
 a hash stored with the user. [std::passwords](/reference/passwords/)
 makes the hash, PBKDF2-SHA256 with a random salt, and checks it in
 constant time; the stored string records how it was made, so
-`passwords.needs_rehash` says when to store a new one at sign-in:
+`passwords.needs_rehash?` says when to store a new one at sign-in:
 
 ```nomi
 stored = passwords.hash(form.password)??

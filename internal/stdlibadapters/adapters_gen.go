@@ -359,14 +359,14 @@ func Names() []string {
 		"random.secure_bytes",
 		"random.unit_float_state",
 		"Regex.compile",
-		"Regex.is_contained_in",
+		"Regex.contained_in?",
 		"Regex.find_in",
 		"Regex.find_all_in",
 		"Regex.pattern",
-		"Regex.is_prefix_of",
+		"Regex.prefix_of?",
 		"Regex.replace_in",
 		"Regex.split_in",
-		"Regex.is_suffix_of",
+		"Regex.suffix_of?",
 		"toml/host.check",
 		"toml/host.build",
 		"toml/host.quote",
@@ -381,8 +381,8 @@ func Names() []string {
 		"cipher/host.open",
 		"cipher/host.aes_ctr",
 		"key_exchange/host.generate",
-		"key_exchange/host.private_is_valid",
-		"key_exchange/host.public_is_valid",
+		"key_exchange/host.private_is_valid?",
+		"key_exchange/host.public_is_valid?",
 		"key_exchange/host.public_of",
 		"key_exchange/host.shared_secret",
 		"system/host.os",
@@ -417,14 +417,14 @@ func Names() []string {
 		"String.lowercase_in",
 		"String.uppercase_in",
 		"strings.join_list_raw",
-		"strings.String.is_contained_in",
-		"strings.String.is_prefix_of",
-		"strings.String.is_suffix_of",
+		"strings.String.contained_in?",
+		"strings.String.prefix_of?",
+		"strings.String.suffix_of?",
 		"strings.String.find_all_in",
 		"strings.String.uppercase",
 		"strings.String.lowercase",
-		"strings.String.is_upper",
-		"strings.String.is_lower",
+		"strings.String.upper?",
+		"strings.String.lower?",
 		"strings.String.replace_in",
 		"strings.String.trim",
 		"strings.String.hash",
@@ -453,7 +453,7 @@ func Names() []string {
 		"hash.Hasher.finish",
 		"hash.shake128",
 		"hash.shake256",
-		"hash.equal_in_constant_time",
+		"hash.equal_in_constant_time?",
 		"hash.pbkdf2_sha256",
 		"hash.hkdf_by",
 		"hash.hkdf_extract_by",
@@ -475,7 +475,7 @@ func Names() []string {
 		"signatures/host.ed25519_public_from_bytes",
 		"signatures/host.ed25519_public_bytes",
 		"signatures/host.sign",
-		"signatures/host.is_valid",
+		"signatures/host.valid?",
 		"signatures/host.scheme_name",
 		"signatures/host.encrypt",
 		"signatures/host.decrypt",
@@ -523,7 +523,7 @@ func Names() []string {
 		"bytes.Bytes.concat",
 		"bytes.Bytes.to_string",
 		"bytes.Bytes.hash",
-		"bytes.Bytes.contains",
+		"bytes.Bytes.contains?",
 		"bytes.bytes_compare",
 		"strings.String.to_bytes",
 		"int.Int.to_string",
@@ -544,7 +544,7 @@ func Names() []string {
 		"float.Float.nan",
 		"float.Float.positive_infinity",
 		"float.Float.negative_infinity",
-		"float.Float.is_nan",
+		"float.Float.nan?",
 		"float.float_round",
 		"float.Float.floor",
 		"float.Float.ceil",
@@ -561,7 +561,7 @@ func Names() []string {
 		"float.Float.tan",
 		"float.Float.atan2",
 		"decimal.Decimal.to_string",
-		"decimal.Decimal.equal",
+		"decimal.Decimal.equal?",
 		"decimal.Decimal.hash",
 		"decimal.Decimal.compare",
 		"duration.render_nanos",
@@ -569,17 +569,17 @@ func Names() []string {
 		"instant.Monotonic.now",
 		"int.Int.to_codepoint",
 		"code_points.Codepoint.to_string",
-		"code_points.Codepoint.is_letter",
-		"code_points.Codepoint.is_whitespace",
-		"code_points.Codepoint.is_upper",
-		"code_points.Codepoint.is_lower",
-		"code_points.Codepoint.is_title",
-		"code_points.Codepoint.is_mark",
-		"code_points.Codepoint.is_number",
-		"code_points.Codepoint.is_punctuation",
-		"code_points.Codepoint.is_symbol",
-		"code_points.Codepoint.is_separator",
-		"code_points.Codepoint.is_control",
+		"code_points.Codepoint.letter?",
+		"code_points.Codepoint.whitespace?",
+		"code_points.Codepoint.upper?",
+		"code_points.Codepoint.lower?",
+		"code_points.Codepoint.title?",
+		"code_points.Codepoint.mark?",
+		"code_points.Codepoint.number?",
+		"code_points.Codepoint.punctuation?",
+		"code_points.Codepoint.symbol?",
+		"code_points.Codepoint.separator?",
+		"code_points.Codepoint.control?",
 		"strings.String.to_codepoints",
 		"context.Context.with_timeout",
 		"context.Context.root",
@@ -622,16 +622,16 @@ func Names() []string {
 		"dynamic.Dynamic.as_bool",
 		"dynamic.Dynamic.as_list",
 		"dynamic.Dynamic.as_dict",
-		"dynamic.Dynamic.is_null",
+		"dynamic.Dynamic.null?",
 		"dynamic.Dynamic.hash",
-		"dynamic.Dynamic.has",
+		"dynamic.Dynamic.has?",
 		"dynamic.Dynamic.inspect",
 		"json.Json.to_dynamic",
 		"io.read_line",
 		"io.standard_input",
 		"io.standard_output",
 		"io.standard_error",
-		"io.stream_is_terminal",
+		"io.stream_is_terminal?",
 		"io.Reader.read_line",
 		"io.read_up_to",
 		"io.Reader.read_all",
@@ -712,8 +712,8 @@ func Names() []string {
 		"http/host.close_body",
 		"http/host.content_length",
 		"http/host.transfer_encoding",
-		"http/host.closes",
-		"http/host.uncompressed",
+		"http/host.closes?",
+		"http/host.uncompressed?",
 		"http/host.final_url",
 		"http/host.canonical_key",
 		"http/host.status_text",
@@ -742,7 +742,7 @@ func Names() []string {
 		"http/host.conn_no_delay",
 		"http/host.conn_linger",
 		"http/host.conn_keep_alive",
-		"http/host.conn_multipath",
+		"http/host.conn_multipath?",
 		"http/host.socket_set",
 		"http/host.socket_get",
 		"http/host.socket_group",
@@ -792,7 +792,7 @@ func Names() []string {
 		"http/host.multipart_write",
 		"http/host.close_connections",
 		"http/host.ws_accept_key",
-		"http/host.ws_valid_key",
+		"http/host.ws_valid_key?",
 		"http/host.ws_deflate_response",
 		"http/host.ws_open",
 		"http/host.ws_connect",
@@ -824,7 +824,7 @@ func Names() []string {
 		"http/host.in_trailers",
 		"http/host.in_content_length",
 		"http/host.in_transfer_encoding",
-		"http/host.in_close",
+		"http/host.in_close?",
 		"http/host.in_body",
 		"http/host.parse_multipart",
 		"http/host.encode_multipart",
@@ -832,7 +832,7 @@ func Names() []string {
 		"http/host.respond",
 		"http/host.produce",
 		"http/host.finish",
-		"http/host.answered_already",
+		"http/host.answered_already?",
 		"http/host.detect_content_type",
 		"http/host.new_mux",
 		"http/host.check_pattern",
@@ -852,7 +852,7 @@ func Names() []string {
 		"http/host.jar_set",
 		"http/host.with_jar",
 		"terminal/host.size",
-		"terminal/host.supports_color",
+		"terminal/host.supports_color?",
 		"terminal/host.read_password",
 		"terminal/host.enter_raw",
 		"terminal/host.leave_raw",
@@ -894,7 +894,7 @@ func Names() []string {
 		"xml/host.decode",
 		"xml/host.escape_text",
 		"xml/host.escape_attribute",
-		"xml/host.is_name",
+		"xml/host.name?",
 		"wasm/host.compile",
 		"wasm/host.run",
 		"wasm/host.instantiate",
@@ -919,9 +919,9 @@ func Names() []string {
 		"bytes.Bytes.last_index_of_any",
 		"bytes.index_of_none_from",
 		"bytes.Bytes.last_index_of_none",
-		"bytes.Bytes.contains_bytes",
-		"bytes.Bytes.starts_with",
-		"bytes.Bytes.ends_with",
+		"bytes.Bytes.contains_bytes?",
+		"bytes.Bytes.starts_with?",
+		"bytes.Bytes.ends_with?",
 		"bytes.Bytes.split",
 		"bytes.Bytes.count",
 		"bytes.Bytes.uint8_at",
@@ -1281,14 +1281,14 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "random.secure_bytes", Fn: (*bound).fn200Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "random.unit_float_state", Fn: (*bound).fn201Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotFloat, rt.SlotInt}},
 	{Key: "Regex.compile", Fn: (*bound).fn202Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d20},
-	{Key: "Regex.is_contained_in", Fn: (*bound).fn205Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "Regex.contained_in?", Fn: (*bound).fn205Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "Regex.find_in", Fn: (*bound).fn207Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d18},
 	{Key: "Regex.find_all_in", Fn: (*bound).fn208Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "Regex.pattern", Fn: (*bound).fn210Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "Regex.is_prefix_of", Fn: (*bound).fn211Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "Regex.prefix_of?", Fn: (*bound).fn211Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "Regex.replace_in", Fn: (*bound).fn212Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "Regex.split_in", Fn: (*bound).fn213Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "Regex.is_suffix_of", Fn: (*bound).fn215Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "Regex.suffix_of?", Fn: (*bound).fn215Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "toml/host.check", Fn: (*bound).fn216Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt, rt.SlotString}},
 	{Key: "toml/host.build", Fn: (*bound).fn217Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "toml/host.quote", Fn: (*bound).fn218Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
@@ -1303,8 +1303,8 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "cipher/host.open", Fn: (*bound).fn228Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotBytes, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d24},
 	{Key: "cipher/host.aes_ctr", Fn: (*bound).fn229Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "key_exchange/host.generate", Fn: (*bound).fn230Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "key_exchange/host.private_is_valid", Fn: (*bound).fn231Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "key_exchange/host.public_is_valid", Fn: (*bound).fn232Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "key_exchange/host.private_is_valid?", Fn: (*bound).fn231Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "key_exchange/host.public_is_valid?", Fn: (*bound).fn232Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "key_exchange/host.public_of", Fn: (*bound).fn233Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "key_exchange/host.shared_secret", Fn: (*bound).fn234Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d24},
 	{Key: "system/host.os", Fn: (*bound).fn235Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}},
@@ -1339,14 +1339,14 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "String.lowercase_in", Fn: (*bound).fn286Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "String.uppercase_in", Fn: (*bound).fn287Regs, In: []rt.SlotType{rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "strings.join_list_raw", Fn: (*bound).fn288Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "strings.String.is_contained_in", Fn: (*bound).fn289Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "strings.String.is_prefix_of", Fn: (*bound).fn290Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "strings.String.is_suffix_of", Fn: (*bound).fn291Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "strings.String.contained_in?", Fn: (*bound).fn289Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "strings.String.prefix_of?", Fn: (*bound).fn290Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "strings.String.suffix_of?", Fn: (*bound).fn291Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "strings.String.find_all_in", Fn: (*bound).fn292Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "strings.String.uppercase", Fn: (*bound).fn294Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "strings.String.lowercase", Fn: (*bound).fn295Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "strings.String.is_upper", Fn: (*bound).fn296Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "strings.String.is_lower", Fn: (*bound).fn297Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "strings.String.upper?", Fn: (*bound).fn296Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "strings.String.lower?", Fn: (*bound).fn297Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "strings.String.replace_in", Fn: (*bound).fn298Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "strings.String.trim", Fn: (*bound).fn299Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "strings.String.hash", Fn: (*bound).fn300Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}},
@@ -1375,7 +1375,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "hash.Hasher.finish", Fn: (*bound).fn336Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "hash.shake128", Fn: (*bound).fn337Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "hash.shake256", Fn: (*bound).fn338Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "hash.equal_in_constant_time", Fn: (*bound).fn339Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "hash.equal_in_constant_time?", Fn: (*bound).fn339Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "hash.pbkdf2_sha256", Fn: (*bound).fn340Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "hash.hkdf_by", Fn: (*bound).fn341Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotBytes, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d21},
 	{Key: "hash.hkdf_extract_by", Fn: (*bound).fn343Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
@@ -1397,7 +1397,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "signatures/host.ed25519_public_from_bytes", Fn: (*bound).fn359Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d21},
 	{Key: "signatures/host.ed25519_public_bytes", Fn: (*bound).fn360Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "signatures/host.sign", Fn: (*bound).fn361Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
-	{Key: "signatures/host.is_valid", Fn: (*bound).fn362Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "signatures/host.valid?", Fn: (*bound).fn362Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "signatures/host.scheme_name", Fn: (*bound).fn363Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "signatures/host.encrypt", Fn: (*bound).fn364Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d21},
 	{Key: "signatures/host.decrypt", Fn: (*bound).fn365Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt, rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d24},
@@ -1445,7 +1445,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "bytes.Bytes.concat", Fn: (*bound).fn416Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "bytes.Bytes.to_string", Fn: (*bound).fn417Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d7},
 	{Key: "bytes.Bytes.hash", Fn: (*bound).fn418Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "bytes.Bytes.contains", Fn: (*bound).fn419Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.contains?", Fn: (*bound).fn419Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotByte}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "bytes.bytes_compare", Fn: (*bound).fn420Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "strings.String.to_bytes", Fn: (*bound).fn421Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBytes}},
 	{Key: "int.Int.to_string", Fn: (*bound).fn422Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
@@ -1466,7 +1466,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "float.Float.nan", Fn: (*bound).fn442Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "float.Float.positive_infinity", Fn: (*bound).fn443Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "float.Float.negative_infinity", Fn: (*bound).fn444Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotFloat}},
-	{Key: "float.Float.is_nan", Fn: (*bound).fn445Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "float.Float.nan?", Fn: (*bound).fn445Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "float.float_round", Fn: (*bound).fn446Regs, In: []rt.SlotType{rt.SlotFloat, rt.SlotInt, rt.SlotRef}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "float.Float.floor", Fn: (*bound).fn448Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "float.Float.ceil", Fn: (*bound).fn449Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotFloat}},
@@ -1483,7 +1483,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "float.Float.tan", Fn: (*bound).fn460Regs, In: []rt.SlotType{rt.SlotFloat}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "float.Float.atan2", Fn: (*bound).fn461Regs, In: []rt.SlotType{rt.SlotFloat, rt.SlotFloat}, Out: []rt.SlotType{rt.SlotFloat}},
 	{Key: "decimal.Decimal.to_string", Fn: (*bound).fn462Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "decimal.Decimal.equal", Fn: (*bound).fn464Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "decimal.Decimal.equal?", Fn: (*bound).fn464Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "decimal.Decimal.hash", Fn: (*bound).fn465Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "decimal.Decimal.compare", Fn: (*bound).fn466Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "duration.render_nanos", Fn: (*bound).fn469Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
@@ -1491,17 +1491,17 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "instant.Monotonic.now", Fn: (*bound).fn473Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "int.Int.to_codepoint", Fn: (*bound).fn476Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d26},
 	{Key: "code_points.Codepoint.to_string", Fn: (*bound).fn481Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "code_points.Codepoint.is_letter", Fn: (*bound).fn483Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_whitespace", Fn: (*bound).fn484Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_upper", Fn: (*bound).fn485Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_lower", Fn: (*bound).fn486Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_title", Fn: (*bound).fn487Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_mark", Fn: (*bound).fn488Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_number", Fn: (*bound).fn489Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_punctuation", Fn: (*bound).fn490Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_symbol", Fn: (*bound).fn491Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_separator", Fn: (*bound).fn492Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "code_points.Codepoint.is_control", Fn: (*bound).fn493Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.letter?", Fn: (*bound).fn483Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.whitespace?", Fn: (*bound).fn484Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.upper?", Fn: (*bound).fn485Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.lower?", Fn: (*bound).fn486Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.title?", Fn: (*bound).fn487Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.mark?", Fn: (*bound).fn488Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.number?", Fn: (*bound).fn489Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.punctuation?", Fn: (*bound).fn490Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.symbol?", Fn: (*bound).fn491Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.separator?", Fn: (*bound).fn492Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "code_points.Codepoint.control?", Fn: (*bound).fn493Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "strings.String.to_codepoints", Fn: (*bound).fn494Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "context.Context.with_timeout", Fn: (*bound).fn497Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "context.Context.root", Fn: (*bound).fn502Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
@@ -1544,16 +1544,16 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "dynamic.Dynamic.as_bool", Fn: (*bound).fn626Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}, Whole: spec_d45},
 	{Key: "dynamic.Dynamic.as_list", Fn: (*bound).fn629Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "dynamic.Dynamic.as_dict", Fn: (*bound).fn635Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
-	{Key: "dynamic.Dynamic.is_null", Fn: (*bound).fn641Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "dynamic.Dynamic.null?", Fn: (*bound).fn641Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "dynamic.Dynamic.hash", Fn: (*bound).fn642Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "dynamic.Dynamic.has", Fn: (*bound).fn643Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "dynamic.Dynamic.has?", Fn: (*bound).fn643Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "dynamic.Dynamic.inspect", Fn: (*bound).fn644Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "json.Json.to_dynamic", Fn: (*bound).fn645Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "io.read_line", Fn: (*bound).fn647Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "io.standard_input", Fn: (*bound).fn653Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "io.standard_output", Fn: (*bound).fn655Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "io.standard_error", Fn: (*bound).fn657Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "io.stream_is_terminal", Fn: (*bound).fn659Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "io.stream_is_terminal?", Fn: (*bound).fn659Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "io.Reader.read_line", Fn: (*bound).fn660Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "io.read_up_to", Fn: (*bound).fn662Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "io.Reader.read_all", Fn: (*bound).fn667Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d47},
@@ -1632,8 +1632,8 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.close_body", Fn: (*bound).fn859Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.content_length", Fn: (*bound).fn861Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "http/host.transfer_encoding", Fn: (*bound).fn862Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.closes", Fn: (*bound).fn864Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "http/host.uncompressed", Fn: (*bound).fn865Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.closes?", Fn: (*bound).fn864Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.uncompressed?", Fn: (*bound).fn865Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "http/host.final_url", Fn: (*bound).fn866Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.canonical_key", Fn: (*bound).fn867Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.status_text", Fn: (*bound).fn868Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotString}},
@@ -1658,7 +1658,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.conn_no_delay", Fn: (*bound).fn933Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.conn_linger", Fn: (*bound).fn935Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.conn_keep_alive", Fn: (*bound).fn937Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.conn_multipath", Fn: (*bound).fn939Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.conn_multipath?", Fn: (*bound).fn939Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "http/host.socket_set", Fn: (*bound).fn940Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "http/host.socket_get", Fn: (*bound).fn945Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d16},
 	{Key: "http/host.socket_group", Fn: (*bound).fn948Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
@@ -1706,7 +1706,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.multipart_write", Fn: (*bound).fn1047Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d20},
 	{Key: "http/host.close_connections", Fn: (*bound).fn1050Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.ws_accept_key", Fn: (*bound).fn1053Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "http/host.ws_valid_key", Fn: (*bound).fn1054Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.ws_valid_key?", Fn: (*bound).fn1054Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "http/host.ws_deflate_response", Fn: (*bound).fn1055Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.ws_open", Fn: (*bound).fn1056Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotBool, rt.SlotBool, rt.SlotInt, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.ws_protocol", Fn: (*bound).fn1062Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
@@ -1736,14 +1736,14 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.in_trailers", Fn: (*bound).fn1109Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.in_content_length", Fn: (*bound).fn1111Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "http/host.in_transfer_encoding", Fn: (*bound).fn1112Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.in_close", Fn: (*bound).fn1114Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.in_close?", Fn: (*bound).fn1114Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "http/host.in_body", Fn: (*bound).fn1115Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.parse_multipart", Fn: (*bound).fn1117Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d20},
 	{Key: "http/host.encode_multipart", Fn: (*bound).fn1122Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.file_content_disposition", Fn: (*bound).fn1124Regs, In: []rt.SlotType{rt.SlotString, rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.produce", Fn: (*bound).fn1126Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotInt, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.finish", Fn: (*bound).fn1128Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "http/host.answered_already", Fn: (*bound).fn1130Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "http/host.answered_already?", Fn: (*bound).fn1130Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "http/host.detect_content_type", Fn: (*bound).fn1131Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "http/host.new_mux", Fn: (*bound).fn1132Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "http/host.check_pattern", Fn: (*bound).fn1138Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
@@ -1763,7 +1763,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "http/host.jar_set", Fn: (*bound).fn1169Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "http/host.with_jar", Fn: (*bound).fn1172Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "terminal/host.size", Fn: (*bound).fn1174Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt, rt.SlotInt}},
-	{Key: "terminal/host.supports_color", Fn: (*bound).fn1175Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "terminal/host.supports_color?", Fn: (*bound).fn1175Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "terminal/host.read_password", Fn: (*bound).fn1176Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
 	{Key: "terminal/host.enter_raw", Fn: (*bound).fn1178Regs, In: []rt.SlotType{rt.SlotBool, rt.SlotBool}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d16},
 	{Key: "terminal/host.leave_raw", Fn: (*bound).fn1179Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
@@ -1804,7 +1804,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "xml/host.decode", Fn: (*bound).fn1256Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBool}, Out: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotString}},
 	{Key: "xml/host.escape_text", Fn: (*bound).fn1260Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "xml/host.escape_attribute", Fn: (*bound).fn1261Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotString}},
-	{Key: "xml/host.is_name", Fn: (*bound).fn1262Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "xml/host.name?", Fn: (*bound).fn1262Regs, In: []rt.SlotType{rt.SlotString}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "wasm/host.compile", Fn: (*bound).fn1263Regs, In: []rt.SlotType{rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d20},
 	{Key: "wasm/host.run", Fn: (*bound).fn1268Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotString, rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotBytes}, Whole: spec_d47},
 	{Key: "wasm/host.instantiate", Fn: (*bound).fn1272Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}, Whole: spec_d25},
@@ -1829,9 +1829,9 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "bytes.Bytes.last_index_of_any", Fn: (*bound).fn1314Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
 	{Key: "bytes.index_of_none_from", Fn: (*bound).fn1315Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes, rt.SlotInt, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
 	{Key: "bytes.Bytes.last_index_of_none", Fn: (*bound).fn1316Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
-	{Key: "bytes.Bytes.contains_bytes", Fn: (*bound).fn1317Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "bytes.Bytes.starts_with", Fn: (*bound).fn1318Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "bytes.Bytes.ends_with", Fn: (*bound).fn1319Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.contains_bytes?", Fn: (*bound).fn1317Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.starts_with?", Fn: (*bound).fn1318Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
+	{Key: "bytes.Bytes.ends_with?", Fn: (*bound).fn1319Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "bytes.Bytes.split", Fn: (*bound).fn1320Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "bytes.Bytes.count", Fn: (*bound).fn1322Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotBytes}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "bytes.Bytes.uint8_at", Fn: (*bound).fn1323Regs, In: []rt.SlotType{rt.SlotBytes, rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d23},
@@ -4153,12 +4153,12 @@ func (b *bound) in206(fr *rt.Frame, v rt.Value) (out *stdregex.Regex, err error)
 	return p, nil
 }
 
-// fn205Regs is Regex.is_contained_in over slots.
+// fn205Regs is Regex.contained_in? over slots.
 func (b *bound) fn205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("Regex.is_contained_in", &err)
+	defer hostadapt.Recover("Regex.contained_in?", &err)
 	a0, err := b.in206(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("Regex.is_contained_in", 0, "Regex.is_contained_in", "re", err)
+		return false, hostadapt.Param("Regex.contained_in?", 0, "Regex.contained_in?", "re", err)
 	}
 	a1 := string(s.S[1])
 	r0 := stdregex.HostMatch(a0, a1)
@@ -4212,12 +4212,12 @@ func (b *bound) fn210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn211Regs is Regex.is_prefix_of over slots.
+// fn211Regs is Regex.prefix_of? over slots.
 func (b *bound) fn211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("Regex.is_prefix_of", &err)
+	defer hostadapt.Recover("Regex.prefix_of?", &err)
 	a0, err := b.in206(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("Regex.is_prefix_of", 0, "Regex.is_prefix_of", "re", err)
+		return false, hostadapt.Param("Regex.prefix_of?", 0, "Regex.prefix_of?", "re", err)
 	}
 	a1 := string(s.S[1])
 	r0 := stdregex.HostPrefixOf(a0, a1)
@@ -4256,12 +4256,12 @@ func (b *bound) fn213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn215Regs is Regex.is_suffix_of over slots.
+// fn215Regs is Regex.suffix_of? over slots.
 func (b *bound) fn215Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("Regex.is_suffix_of", &err)
+	defer hostadapt.Recover("Regex.suffix_of?", &err)
 	a0, err := b.in206(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("Regex.is_suffix_of", 0, "Regex.is_suffix_of", "re", err)
+		return false, hostadapt.Param("Regex.suffix_of?", 0, "Regex.suffix_of?", "re", err)
 	}
 	a1 := string(s.S[1])
 	r0 := stdregex.HostSuffixOf(a0, a1)
@@ -4499,12 +4499,12 @@ func (b *bound) fn230Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn231Regs is key_exchange/host.private_is_valid over slots.
+// fn231Regs is key_exchange/host.private_is_valid? over slots.
 func (b *bound) fn231Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("key_exchange/host.private_is_valid", &err)
+	defer hostadapt.Recover("key_exchange/host.private_is_valid?", &err)
 	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
 	if err != nil {
-		return false, hostadapt.Param("key_exchange/host.private_is_valid", 0, "key_exchange/host.private_is_valid", "curve", err)
+		return false, hostadapt.Param("key_exchange/host.private_is_valid?", 0, "key_exchange/host.private_is_valid?", "curve", err)
 	}
 	a1 := []uint8(rt.Bytes(s.S[1]))
 	r0 := stdcipher.PrivateIsValid(a0, a1)
@@ -4512,12 +4512,12 @@ func (b *bound) fn231Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn232Regs is key_exchange/host.public_is_valid over slots.
+// fn232Regs is key_exchange/host.public_is_valid? over slots.
 func (b *bound) fn232Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("key_exchange/host.public_is_valid", &err)
+	defer hostadapt.Recover("key_exchange/host.public_is_valid?", &err)
 	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
 	if err != nil {
-		return false, hostadapt.Param("key_exchange/host.public_is_valid", 0, "key_exchange/host.public_is_valid", "curve", err)
+		return false, hostadapt.Param("key_exchange/host.public_is_valid?", 0, "key_exchange/host.public_is_valid?", "curve", err)
 	}
 	a1 := []uint8(rt.Bytes(s.S[1]))
 	r0 := stdcipher.PublicIsValid(a0, a1)
@@ -5231,7 +5231,7 @@ func (b *bound) fn288Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn289Regs is strings.String.is_contained_in over slots.
+// fn289Regs is strings.String.contained_in? over slots.
 func (b *bound) fn289Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
@@ -5240,7 +5240,7 @@ func (b *bound) fn289Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn290Regs is strings.String.is_prefix_of over slots.
+// fn290Regs is strings.String.prefix_of? over slots.
 func (b *bound) fn290Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
@@ -5249,7 +5249,7 @@ func (b *bound) fn290Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn291Regs is strings.String.is_suffix_of over slots.
+// fn291Regs is strings.String.suffix_of? over slots.
 func (b *bound) fn291Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	a1 := string(s.S[1])
@@ -5287,7 +5287,7 @@ func (b *bound) fn295Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn296Regs is strings.String.is_upper over slots.
+// fn296Regs is strings.String.upper? over slots.
 func (b *bound) fn296Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := rt.StringIsUpper(a0)
@@ -5295,7 +5295,7 @@ func (b *bound) fn296Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn297Regs is strings.String.is_lower over slots.
+// fn297Regs is strings.String.lower? over slots.
 func (b *bound) fn297Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := rt.StringIsLower(a0)
@@ -5653,7 +5653,7 @@ func (b *bound) fn338Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn339Regs is hash.equal_in_constant_time over slots.
+// fn339Regs is hash.equal_in_constant_time? over slots.
 func (b *bound) fn339Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
@@ -6319,7 +6319,7 @@ func (b *bound) fn418Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn419Regs is bytes.Bytes.contains over slots.
+// fn419Regs is bytes.Bytes.contains? over slots.
 func (b *bound) fn419Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Byte(rt.WordByte(s.W[1]))
@@ -6569,7 +6569,7 @@ func (b *bound) fn444Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn445Regs is float.Float.is_nan over slots.
+// fn445Regs is float.Float.nan? over slots.
 func (b *bound) fn445Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := float64(rt.WordFloat(s.W[0]))
 	r0 := rt.FloatIsNaN(a0)
@@ -6760,15 +6760,15 @@ func (b *bound) fn462Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn464Regs is decimal.Decimal.equal over slots.
+// fn464Regs is decimal.Decimal.equal? over slots.
 func (b *bound) fn464Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in463(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("decimal.Decimal.equal", 0, "decimal.Decimal.equal", "a", err)
+		return false, hostadapt.Param("decimal.Decimal.equal?", 0, "decimal.Decimal.equal?", "a", err)
 	}
 	a1, err := b.in463(fr, s.R[1])
 	if err != nil {
-		return false, hostadapt.Param("decimal.Decimal.equal", 1, "decimal.Decimal.equal", "b", err)
+		return false, hostadapt.Param("decimal.Decimal.equal?", 1, "decimal.Decimal.equal?", "b", err)
 	}
 	r0 := rt.EqDecimal(a0, a1)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -6930,121 +6930,121 @@ func (b *bound) fn481Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn483Regs is code_points.Codepoint.is_letter over slots.
+// fn483Regs is code_points.Codepoint.letter? over slots.
 func (b *bound) fn483Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_letter", 0, "code_points.Codepoint.is_letter", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.letter?", 0, "code_points.Codepoint.letter?", "cp", err)
 	}
 	r0 := rt.CodepointIsLetter(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn484Regs is code_points.Codepoint.is_whitespace over slots.
+// fn484Regs is code_points.Codepoint.whitespace? over slots.
 func (b *bound) fn484Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_whitespace", 0, "code_points.Codepoint.is_whitespace", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.whitespace?", 0, "code_points.Codepoint.whitespace?", "cp", err)
 	}
 	r0 := rt.CodepointIsWhitespace(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn485Regs is code_points.Codepoint.is_upper over slots.
+// fn485Regs is code_points.Codepoint.upper? over slots.
 func (b *bound) fn485Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_upper", 0, "code_points.Codepoint.is_upper", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.upper?", 0, "code_points.Codepoint.upper?", "cp", err)
 	}
 	r0 := rt.CodepointIsUpper(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn486Regs is code_points.Codepoint.is_lower over slots.
+// fn486Regs is code_points.Codepoint.lower? over slots.
 func (b *bound) fn486Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_lower", 0, "code_points.Codepoint.is_lower", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.lower?", 0, "code_points.Codepoint.lower?", "cp", err)
 	}
 	r0 := rt.CodepointIsLower(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn487Regs is code_points.Codepoint.is_title over slots.
+// fn487Regs is code_points.Codepoint.title? over slots.
 func (b *bound) fn487Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_title", 0, "code_points.Codepoint.is_title", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.title?", 0, "code_points.Codepoint.title?", "cp", err)
 	}
 	r0 := rt.CodepointIsTitle(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn488Regs is code_points.Codepoint.is_mark over slots.
+// fn488Regs is code_points.Codepoint.mark? over slots.
 func (b *bound) fn488Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_mark", 0, "code_points.Codepoint.is_mark", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.mark?", 0, "code_points.Codepoint.mark?", "cp", err)
 	}
 	r0 := rt.CodepointIsMark(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn489Regs is code_points.Codepoint.is_number over slots.
+// fn489Regs is code_points.Codepoint.number? over slots.
 func (b *bound) fn489Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_number", 0, "code_points.Codepoint.is_number", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.number?", 0, "code_points.Codepoint.number?", "cp", err)
 	}
 	r0 := rt.CodepointIsNumber(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn490Regs is code_points.Codepoint.is_punctuation over slots.
+// fn490Regs is code_points.Codepoint.punctuation? over slots.
 func (b *bound) fn490Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_punctuation", 0, "code_points.Codepoint.is_punctuation", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.punctuation?", 0, "code_points.Codepoint.punctuation?", "cp", err)
 	}
 	r0 := rt.CodepointIsPunctuation(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn491Regs is code_points.Codepoint.is_symbol over slots.
+// fn491Regs is code_points.Codepoint.symbol? over slots.
 func (b *bound) fn491Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_symbol", 0, "code_points.Codepoint.is_symbol", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.symbol?", 0, "code_points.Codepoint.symbol?", "cp", err)
 	}
 	r0 := rt.CodepointIsSymbol(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn492Regs is code_points.Codepoint.is_separator over slots.
+// fn492Regs is code_points.Codepoint.separator? over slots.
 func (b *bound) fn492Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_separator", 0, "code_points.Codepoint.is_separator", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.separator?", 0, "code_points.Codepoint.separator?", "cp", err)
 	}
 	r0 := rt.CodepointIsSeparator(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn493Regs is code_points.Codepoint.is_control over slots.
+// fn493Regs is code_points.Codepoint.control? over slots.
 func (b *bound) fn493Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in482(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("code_points.Codepoint.is_control", 0, "code_points.Codepoint.is_control", "cp", err)
+		return false, hostadapt.Param("code_points.Codepoint.control?", 0, "code_points.Codepoint.control?", "cp", err)
 	}
 	r0 := rt.CodepointIsControl(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -9021,11 +9021,11 @@ func (b *bound) fn635Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn641Regs is dynamic.Dynamic.is_null over slots.
+// fn641Regs is dynamic.Dynamic.null? over slots.
 func (b *bound) fn641Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in603(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("dynamic.Dynamic.is_null", 0, "dynamic.Dynamic.is_null", "d", err)
+		return false, hostadapt.Param("dynamic.Dynamic.null?", 0, "dynamic.Dynamic.null?", "d", err)
 	}
 	r0 := rt.DynamicIsNull(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -9043,11 +9043,11 @@ func (b *bound) fn642Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn643Regs is dynamic.Dynamic.has over slots.
+// fn643Regs is dynamic.Dynamic.has? over slots.
 func (b *bound) fn643Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in603(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("dynamic.Dynamic.has", 0, "dynamic.Dynamic.has", "d", err)
+		return false, hostadapt.Param("dynamic.Dynamic.has?", 0, "dynamic.Dynamic.has?", "d", err)
 	}
 	a1 := string(s.S[1])
 	r0 := rt.DynamicHas(a0, a1)
@@ -9237,11 +9237,11 @@ func (b *bound) fn657Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn659Regs is io.stream_is_terminal over slots.
+// fn659Regs is io.stream_is_terminal? over slots.
 func (b *bound) fn659Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
 	if err != nil {
-		return false, hostadapt.Param("io.stream_is_terminal", 0, "io.stream_is_terminal", "stream", err)
+		return false, hostadapt.Param("io.stream_is_terminal?", 0, "io.stream_is_terminal?", "stream", err)
 	}
 	r0 := stdterminal.IsTerminal(fr, a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -12520,11 +12520,11 @@ func (b *bound) fn1174Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1175Regs is terminal/host.supports_color over slots.
+// fn1175Regs is terminal/host.supports_color? over slots.
 func (b *bound) fn1175Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := hostadapt.SlotSigned[int64](s, 0, "int64")
 	if err != nil {
-		return false, hostadapt.Param("terminal/host.supports_color", 0, "terminal/host.supports_color", "stream", err)
+		return false, hostadapt.Param("terminal/host.supports_color?", 0, "terminal/host.supports_color?", "stream", err)
 	}
 	r0 := stdterminal.SupportsColor(fr, a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -13362,7 +13362,7 @@ func (b *bound) fn1261Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1262Regs is xml/host.is_name over slots.
+// fn1262Regs is xml/host.name? over slots.
 func (b *bound) fn1262Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdxml.IsName(a0)
@@ -13822,7 +13822,7 @@ func (b *bound) fn1316Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1317Regs is bytes.Bytes.contains_bytes over slots.
+// fn1317Regs is bytes.Bytes.contains_bytes? over slots.
 func (b *bound) fn1317Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
@@ -13831,7 +13831,7 @@ func (b *bound) fn1317Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1318Regs is bytes.Bytes.starts_with over slots.
+// fn1318Regs is bytes.Bytes.starts_with? over slots.
 func (b *bound) fn1318Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
@@ -13840,7 +13840,7 @@ func (b *bound) fn1318Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1319Regs is bytes.Bytes.ends_with over slots.
+// fn1319Regs is bytes.Bytes.ends_with? over slots.
 func (b *bound) fn1319Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1 := rt.Bytes(rt.Bytes(s.S[1]))
@@ -14879,7 +14879,7 @@ func Families() []Family {
 			"http/host.address",
 			"http/host.answer_content",
 			"http/host.answer_redirect",
-			"http/host.answered_already",
+			"http/host.answered_already?",
 			"http/host.basic_auth",
 			"http/host.body_bytes",
 			"http/host.body_reader",
@@ -14895,7 +14895,7 @@ func Families() []Family {
 			"http/host.close_body",
 			"http/host.close_connections",
 			"http/host.close_idle",
-			"http/host.closes",
+			"http/host.closes?",
 			"http/host.conn_close",
 			"http/host.conn_close_read",
 			"http/host.conn_close_write",
@@ -14903,7 +14903,7 @@ func Families() []Family {
 			"http/host.conn_keep_alive",
 			"http/host.conn_linger",
 			"http/host.conn_local",
-			"http/host.conn_multipath",
+			"http/host.conn_multipath?",
 			"http/host.conn_no_delay",
 			"http/host.conn_reader",
 			"http/host.conn_remote",
@@ -14927,7 +14927,7 @@ func Families() []Family {
 			"http/host.hello_parts",
 			"http/host.hello_supports",
 			"http/host.in_body",
-			"http/host.in_close",
+			"http/host.in_close?",
 			"http/host.in_content_length",
 			"http/host.in_headers",
 			"http/host.in_host",
@@ -15005,7 +15005,7 @@ func Families() []Family {
 			"http/host.udp_dial",
 			"http/host.udp_receive",
 			"http/host.udp_send",
-			"http/host.uncompressed",
+			"http/host.uncompressed?",
 			"http/host.upgrade",
 			"http/host.wire_body",
 			"http/host.wire_parts",
@@ -15026,7 +15026,7 @@ func Families() []Family {
 			"http/host.ws_protocol",
 			"http/host.ws_receive",
 			"http/host.ws_send",
-			"http/host.ws_valid_key",
+			"http/host.ws_valid_key?",
 			"signatures/host.decrypt",
 			"signatures/host.ed25519_from_seed",
 			"signatures/host.ed25519_public_bytes",
@@ -15036,7 +15036,6 @@ func Families() []Family {
 			"signatures/host.generate_ecdsa",
 			"signatures/host.generate_ed25519",
 			"signatures/host.generate_rsa",
-			"signatures/host.is_valid",
 			"signatures/host.private_from_der",
 			"signatures/host.private_from_pem",
 			"signatures/host.private_kind",
@@ -15049,6 +15048,7 @@ func Families() []Family {
 			"signatures/host.scheme_kind",
 			"signatures/host.scheme_name",
 			"signatures/host.sign",
+			"signatures/host.valid?",
 		}},
 		{Family: families.All[1], Linked: hasWasm, Names: []string{
 			"wasm/host.call",
@@ -15094,14 +15094,14 @@ var pure = map[string]bool{
 	"OffsetDateTime.to_string":                  true,
 	"OffsetDateTime.year":                       true,
 	"Regex.compile":                             true,
+	"Regex.contained_in?":                       true,
 	"Regex.find_all_in":                         true,
 	"Regex.find_in":                             true,
-	"Regex.is_contained_in":                     true,
-	"Regex.is_prefix_of":                        true,
-	"Regex.is_suffix_of":                        true,
 	"Regex.pattern":                             true,
+	"Regex.prefix_of?":                          true,
 	"Regex.replace_in":                          true,
 	"Regex.split_in":                            true,
+	"Regex.suffix_of?":                          true,
 	"String.camel_case":                         true,
 	"String.capitalize":                         true,
 	"String.capitalize_in":                      true,
@@ -15144,10 +15144,10 @@ var pure = map[string]bool{
 	"bytes.Bytes.code_point_at":                 true,
 	"bytes.Bytes.concat":                        true,
 	"bytes.Bytes.concat_all":                    true,
-	"bytes.Bytes.contains":                      true,
-	"bytes.Bytes.contains_bytes":                true,
+	"bytes.Bytes.contains?":                     true,
+	"bytes.Bytes.contains_bytes?":               true,
 	"bytes.Bytes.count":                         true,
-	"bytes.Bytes.ends_with":                     true,
+	"bytes.Bytes.ends_with?":                    true,
 	"bytes.Bytes.fill":                          true,
 	"bytes.Bytes.float32_be_at":                 true,
 	"bytes.Bytes.float32_le_at":                 true,
@@ -15171,7 +15171,7 @@ var pure = map[string]bool{
 	"bytes.Bytes.reverse":                       true,
 	"bytes.Bytes.slice":                         true,
 	"bytes.Bytes.split":                         true,
-	"bytes.Bytes.starts_with":                   true,
+	"bytes.Bytes.starts_with?":                  true,
 	"bytes.Bytes.to_list":                       true,
 	"bytes.Bytes.to_string":                     true,
 	"bytes.Bytes.to_string_lossy":               true,
@@ -15249,18 +15249,18 @@ var pure = map[string]bool{
 	"cipher/host.aes_ctr":                       true,
 	"cipher/host.open":                          true,
 	"cipher/host.seal":                          true,
-	"code_points.Codepoint.is_control":          true,
-	"code_points.Codepoint.is_letter":           true,
-	"code_points.Codepoint.is_lower":            true,
-	"code_points.Codepoint.is_mark":             true,
-	"code_points.Codepoint.is_number":           true,
-	"code_points.Codepoint.is_punctuation":      true,
-	"code_points.Codepoint.is_separator":        true,
-	"code_points.Codepoint.is_symbol":           true,
-	"code_points.Codepoint.is_title":            true,
-	"code_points.Codepoint.is_upper":            true,
-	"code_points.Codepoint.is_whitespace":       true,
+	"code_points.Codepoint.control?":            true,
+	"code_points.Codepoint.letter?":             true,
+	"code_points.Codepoint.lower?":              true,
+	"code_points.Codepoint.mark?":               true,
+	"code_points.Codepoint.number?":             true,
+	"code_points.Codepoint.punctuation?":        true,
+	"code_points.Codepoint.separator?":          true,
+	"code_points.Codepoint.symbol?":             true,
+	"code_points.Codepoint.title?":              true,
 	"code_points.Codepoint.to_string":           true,
+	"code_points.Codepoint.upper?":              true,
+	"code_points.Codepoint.whitespace?":         true,
 	"collation.collator_compare_raw":            true,
 	"collation.collator_inspect_raw":            true,
 	"collation.collator_new_raw":                true,
@@ -15280,7 +15280,7 @@ var pure = map[string]bool{
 	"decimal.Decimal.compare":                   true,
 	"decimal.Decimal.divide":                    true,
 	"decimal.Decimal.divide_exact":              true,
-	"decimal.Decimal.equal":                     true,
+	"decimal.Decimal.equal?":                    true,
 	"decimal.Decimal.hash":                      true,
 	"decimal.Decimal.normalize":                 true,
 	"decimal.Decimal.pow":                       true,
@@ -15305,11 +15305,11 @@ var pure = map[string]bool{
 	"dynamic.Dynamic.as_list":                   true,
 	"dynamic.Dynamic.as_string":                 true,
 	"dynamic.Dynamic.field":                     true,
-	"dynamic.Dynamic.has":                       true,
+	"dynamic.Dynamic.has?":                      true,
 	"dynamic.Dynamic.hash":                      true,
 	"dynamic.Dynamic.index":                     true,
 	"dynamic.Dynamic.inspect":                   true,
-	"dynamic.Dynamic.is_null":                   true,
+	"dynamic.Dynamic.null?":                     true,
 	"dynamic.Dynamic.path":                      true,
 	"float.Float.atan2":                         true,
 	"float.Float.ceil":                          true,
@@ -15318,11 +15318,11 @@ var pure = map[string]bool{
 	"float.Float.floor":                         true,
 	"float.Float.from_bits":                     true,
 	"float.Float.from_bits_32":                  true,
-	"float.Float.is_nan":                        true,
 	"float.Float.log":                           true,
 	"float.Float.log10":                         true,
 	"float.Float.log2":                          true,
 	"float.Float.nan":                           true,
+	"float.Float.nan?":                          true,
 	"float.Float.negative_infinity":             true,
 	"float.Float.positive_infinity":             true,
 	"float.Float.pow":                           true,
@@ -15343,7 +15343,7 @@ var pure = map[string]bool{
 	"hash.Hasher.finish":                        true,
 	"hash.Hasher.update":                        true,
 	"hash.digest_by":                            true,
-	"hash.equal_in_constant_time":               true,
+	"hash.equal_in_constant_time?":              true,
 	"hash.hasher_new":                           true,
 	"hash.hasher_new_hmac":                      true,
 	"hash.hkdf_by":                              true,
@@ -15390,7 +15390,7 @@ var pure = map[string]bool{
 	"http/host.status_text":                     true,
 	"http/host.ws_accept_key":                   true,
 	"http/host.ws_deflate_response":             true,
-	"http/host.ws_valid_key":                    true,
+	"http/host.ws_valid_key?":                   true,
 	"int.Int.bit_count":                         true,
 	"int.Int.bit_length":                        true,
 	"int.Int.gcd":                               true,
@@ -15426,8 +15426,8 @@ var pure = map[string]bool{
 	"json.Json.decode":                          true,
 	"json.Json.encode":                          true,
 	"json.Json.to_dynamic":                      true,
-	"key_exchange/host.private_is_valid":        true,
-	"key_exchange/host.public_is_valid":         true,
+	"key_exchange/host.private_is_valid?":       true,
+	"key_exchange/host.public_is_valid?":        true,
 	"key_exchange/host.public_of":               true,
 	"key_exchange/host.shared_secret":           true,
 	"locale.locale_available":                   true,
@@ -15462,7 +15462,6 @@ var pure = map[string]bool{
 	"signatures/host.ed25519_public_bytes":      true,
 	"signatures/host.ed25519_public_from_bytes": true,
 	"signatures/host.ed25519_seed":              true,
-	"signatures/host.is_valid":                  true,
 	"signatures/host.private_from_der":          true,
 	"signatures/host.private_from_pem":          true,
 	"signatures/host.private_kind":              true,
@@ -15474,24 +15473,24 @@ var pure = map[string]bool{
 	"signatures/host.public_to_pem":             true,
 	"signatures/host.scheme_kind":               true,
 	"signatures/host.scheme_name":               true,
+	"signatures/host.valid?":                    true,
+	"strings.String.contained_in?":              true,
 	"strings.String.display_width":              true,
 	"strings.String.find_all_in":                true,
 	"strings.String.hash":                       true,
-	"strings.String.is_contained_in":            true,
-	"strings.String.is_lower":                   true,
-	"strings.String.is_prefix_of":               true,
-	"strings.String.is_suffix_of":               true,
-	"strings.String.is_upper":                   true,
 	"strings.String.length":                     true,
 	"strings.String.lines":                      true,
+	"strings.String.lower?":                     true,
 	"strings.String.lowercase":                  true,
 	"strings.String.normalize":                  true,
+	"strings.String.prefix_of?":                 true,
 	"strings.String.repeat":                     true,
 	"strings.String.replace_in":                 true,
 	"strings.String.reverse":                    true,
 	"strings.String.sentences":                  true,
 	"strings.String.slice":                      true,
 	"strings.String.split_in":                   true,
+	"strings.String.suffix_of?":                 true,
 	"strings.String.to_bytes":                   true,
 	"strings.String.to_codepoints":              true,
 	"strings.String.to_decimal":                 true,
@@ -15499,6 +15498,7 @@ var pure = map[string]bool{
 	"strings.String.to_int":                     true,
 	"strings.String.to_literal":                 true,
 	"strings.String.trim":                       true,
+	"strings.String.upper?":                     true,
 	"strings.String.uppercase":                  true,
 	"strings.String.word_segments":              true,
 	"strings.String.words":                      true,
@@ -15535,7 +15535,7 @@ var pure = map[string]bool{
 	"xml/host.decode":                           true,
 	"xml/host.escape_attribute":                 true,
 	"xml/host.escape_text":                      true,
-	"xml/host.is_name":                          true,
+	"xml/host.name?":                            true,
 }
 
 // Pure reports whether the crossing name lands on an adapter whose row is
@@ -15635,7 +15635,7 @@ var held = map[string]bool{
 	"fs/host.within":                       true,
 	"fs/host.write":                        true,
 	"http/host.address":                    true,
-	"http/host.answered_already":           true,
+	"http/host.answered_already?":          true,
 	"http/host.body_bytes":                 true,
 	"http/host.body_reader":                true,
 	"http/host.chunked_reader":             true,
@@ -15643,7 +15643,7 @@ var held = map[string]bool{
 	"http/host.close_body":                 true,
 	"http/host.close_connections":          true,
 	"http/host.close_idle":                 true,
-	"http/host.closes":                     true,
+	"http/host.closes?":                    true,
 	"http/host.conn_close":                 true,
 	"http/host.conn_close_read":            true,
 	"http/host.conn_close_write":           true,
@@ -15651,7 +15651,7 @@ var held = map[string]bool{
 	"http/host.conn_keep_alive":            true,
 	"http/host.conn_linger":                true,
 	"http/host.conn_local":                 true,
-	"http/host.conn_multipath":             true,
+	"http/host.conn_multipath?":            true,
 	"http/host.conn_no_delay":              true,
 	"http/host.conn_reader":                true,
 	"http/host.conn_remote":                true,
@@ -15665,7 +15665,7 @@ var held = map[string]bool{
 	"http/host.hello_parts":                true,
 	"http/host.hello_supports":             true,
 	"http/host.in_body":                    true,
-	"http/host.in_close":                   true,
+	"http/host.in_close?":                  true,
 	"http/host.in_content_length":          true,
 	"http/host.in_headers":                 true,
 	"http/host.in_host":                    true,
@@ -15717,7 +15717,7 @@ var held = map[string]bool{
 	"http/host.udp_address":                true,
 	"http/host.udp_receive":                true,
 	"http/host.udp_send":                   true,
-	"http/host.uncompressed":               true,
+	"http/host.uncompressed?":              true,
 	"http/host.upgrade":                    true,
 	"http/host.wire_body":                  true,
 	"http/host.wire_parts":                 true,

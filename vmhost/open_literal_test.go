@@ -39,7 +39,7 @@ end
 		})
 	}
 
-	const src = decls + `type Wee<T> Short<T> when fn Short(xs) -> not Iter.is_empty(xs)
+	const src = decls + `type Wee<T> Short<T> when fn Short(xs) -> not Iter.empty?(xs)
 
 subtype Some1<T> Few<T> when fn s -> s != []
 
@@ -81,7 +81,7 @@ end
 	// A literal that breaks the rule the generic type's own rule states is
 	// still refused at its arguments.
 	ds := literalDiagnostics(t, strings.Replace(src, `Wee([1])`, `Wee([])`, 1))
-	const broken = "this Wee<Int> literal breaks its rule: `fn Short(xs) -> not Iter.is_empty(xs)` is false"
+	const broken = "this Wee<Int> literal breaks its rule: `fn Short(xs) -> not Iter.empty?(xs)` is false"
 	if len(ds) != 1 || ds[0].Message != broken {
 		t.Errorf("diagnostics = %v, want one reading %q", ds, broken)
 	}

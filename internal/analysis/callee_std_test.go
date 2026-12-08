@@ -115,7 +115,7 @@ fn bare() -> Int
     with_default(Some(1), 0)
 end
 
-fn turbofish(j: Json) -> Bool
+fn turbofish?(j: Json) -> Bool
     FromJson.from_json<Int>(j) == Ok(1)
 end
 `)

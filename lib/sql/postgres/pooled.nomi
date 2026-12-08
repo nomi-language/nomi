@@ -144,7 +144,7 @@ pub fn statement<T>(
 end
 
 /// Whether the pool has been closed.
-pub fn is_closed(db: Db) -> Bool
+pub fn closed?(db: Db) -> Bool
     Cell.read(db.state).closed
 end
 
@@ -435,7 +435,7 @@ fn conclude(
             Err(e)
 
         Ok(link) ->
-            if wire.owes(link) and command == "ROLLBACK" then return Ok(Unit)
+            if wire.owes?(link) and command == "ROLLBACK" then return Ok(Unit)
             session.simple(link, command) |> Result.map(fn _ -> Unit)
     end
 end
@@ -524,7 +524,7 @@ fn end_closed(db: Db, entry: Entry)
     defer Cell.put(entry.cell, {..state, open: False, tokens: []})
 
     if state.open then
-        if not wire.owes(link) then
+        if not wire.owes?(link) then
             _ = session.simple(link, "ROLLBACK")
         end
 

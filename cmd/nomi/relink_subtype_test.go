@@ -19,11 +19,11 @@ func TestRelinkChecksEverySubtypeLiteralAgain(t *testing.T) {
 		t.Skip("runs nomi several times per edit; -short")
 	}
 	rules := func(low, span string) string {
-		return `pub fn port_ok(p: Int) -> Bool
+		return `pub fn port_ok?(p: Int) -> Bool
     p >= ` + low + ` and p <= 65535
 end
 
-pub subtype Port Int when port_ok
+pub subtype Port Int when port_ok?
 
 pub struct Span
     low:  Int
@@ -89,11 +89,11 @@ func TestRelinkChecksAGenericSubtypesKeptLiteral(t *testing.T) {
 		t.Skip("runs nomi several times per edit; -short")
 	}
 	rules := func(least string) string {
-		return `pub fn enough(n: Int) -> Bool
+		return `pub fn enough?(n: Int) -> Bool
     n >= ` + least + `
 end
 
-pub subtype Many<T> List<T> when fn xs -> enough(List.length(xs))
+pub subtype Many<T> List<T> when fn xs -> enough?(List.length(xs))
 
 pub fn count<T>(xs: Many<T>) -> Int
     List.length(xs)

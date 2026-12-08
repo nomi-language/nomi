@@ -3,11 +3,11 @@ import
     std::compiler
 end
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when is_even
+subtype Even Int when even?
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
@@ -65,7 +65,7 @@ fn by_assert(n: Int) -> Result<Int, AssertionFailure>
     Ok(half(e) + half(n))
 end
 
-fn by_is(n: Int) -> Bool
+fn by_is?(n: Int) -> Bool
     n is Even(_)
 end
 
@@ -194,7 +194,7 @@ fn serve_if(n: Int) -> String
     end
 end
 
-fn big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
     n is Even(_) and half(n) > 2
 end
 
@@ -208,11 +208,11 @@ fn share(total: Int, n: Int) -> Int
 end
 
 fn halve_checked(n: Int) -> Int
-    if is_even(n) then half(n) else n
+    if even?(n) then half(n) else n
 end
 
 fn halve_piped(n: Int) -> Int
-    if not n |> is_even() then return n
+    if not n |> even?() then return n
     half(n)
 end
 
@@ -255,9 +255,9 @@ test "a subtype's pattern tests its rule"
     assert by_else(8) == 8
     assert by_else(3) == -1
     assert by_assert(6) == Ok(6)
-    assert Result.is_err(by_assert(5))
-    assert by_is(4)
-    refute by_is(5)
+    assert Result.err?(by_assert(5))
+    assert by_is?(4)
+    refute by_is?(5)
 end
 
 test "it nests, and takes as, or and a guard"
@@ -320,9 +320,9 @@ test "an is test narrows as its pattern does"
     assert halve_if(7) == 7
     assert serve_if(8080) == "open 8080"
     assert serve_if(7) == "closed"
-    assert big(12)
-    refute big(4)
-    refute big(13)
+    assert big?(12)
+    refute big?(4)
+    refute big?(13)
     assert first_or_zero([4, 5]) == 4
     assert first_or_zero([]) == 0
     assert share(12, 4) == 3
@@ -358,7 +358,7 @@ test "a pattern that tests needs another arm"
         """
     )
 
-    assert String.contains(error, "non-exhaustive case: add a `_` arm")
+    assert String.contains?(error, "non-exhaustive case: add a `_` arm")
 end
 
 test "a binding that tests needs an else"
@@ -373,7 +373,7 @@ test "a binding that tests needs an else"
         """
     )
 
-    assert String.contains(error, "this pattern can fail to match a value of type Int")
+    assert String.contains?(error, "this pattern can fail to match a value of type Int")
 end
 
 test "the name is a subtype of the value's base"
@@ -381,27 +381,27 @@ test "the name is a subtype of the value's base"
         """
           subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
-          fn even(text: String) -> Bool
+          fn even?(text: String) -> Bool
             text is Even(_)
           end
         """
     )
 
-    assert String.contains(error, "pattern names Even, but the value is a String")
+    assert String.contains?(error, "pattern names Even, but the value is a String")
 end
 
 test "a validated type's pattern takes apart only its own values"
     error = first_error(
         """
-          type Email String when fn s -> String.contains(s, "@")
+          type Email String when fn s -> String.contains?(s, "@")
 
-          fn email(text: String) -> Bool
+          fn email?(text: String) -> Bool
             text is Email(_)
           end
         """
     )
 
-    assert String.contains(error, "pattern names Email, but the value is a String")
+    assert String.contains?(error, "pattern names Email, but the value is a String")
 end
 
 test "a test that failed proves nothing of a rule that is no range"
@@ -422,31 +422,31 @@ test "a test that failed proves nothing of a rule that is no range"
         """
     )
 
-    assert String.contains(error, "expected Even, got Int")
+    assert String.contains?(error, "expected Even, got Int")
 end
 
 test "a function that calls the rule narrows nothing"
     error = first_error(
         """
-          fn is_even(n: Int) -> Bool
+          fn even?(n: Int) -> Bool
             Int.remainder(n, 2) == 0
           end
 
-          fn evenish(n: Int) -> Bool
-            is_even(n)
+          fn evenish?(n: Int) -> Bool
+            even?(n)
           end
 
-          subtype Even Int when is_even
+          subtype Even Int when even?
 
           fn half(n: Even) -> Int
             n / 2
           end
 
           fn halve(n: Int) -> Int
-            if evenish(n) then half(n) else n
+            if evenish?(n) then half(n) else n
           end
         """
     )
 
-    assert String.contains(error, "expected Even, got Int")
+    assert String.contains?(error, "expected Even, got Int")
 end

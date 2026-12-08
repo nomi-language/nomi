@@ -105,7 +105,7 @@ end
 fn wait_live(endpoint: Url, tries: Int) -> Result<Unit, String>
     live =
         case http.get(Url.join_path(endpoint, ["minio", "health", "live"]))
-            Ok(response) -> Status.is_success(response.status)
+            Ok(response) -> Status.success?(response.status)
             Err(_)       -> False
         end
 
@@ -125,7 +125,7 @@ fn signed(config: Config, request: Request) -> Result<Response, String>
     signed = s3.sign(request, config.credentials, config.region, Instant.now())
     response = http.fetch(signed) |> Result.map_err(fn e -> "${e}")??
 
-    if Status.is_success(response.status) then
+    if Status.success?(response.status) then
         Ok(response)
     else
         Err(
@@ -213,7 +213,7 @@ fn presigned_get(config: Config) -> Result<Unit, String>
     response = http.get(url) |> Result.map_err(fn e -> "${e}")??
 
     expect(
-        Status.is_success(response.status),
+        Status.success?(response.status),
         "GET ${url} answered ${Status.code(response.status)}",
     )??
 
@@ -237,7 +237,7 @@ fn presigned_put(config: Config) -> Result<Unit, String>
         |> Result.map_err(fn e -> "${e}")??
 
     expect(
-        Status.is_success(response.status),
+        Status.success?(response.status),
         "PUT ${url} answered ${Status.code(response.status)}",
     )??
 

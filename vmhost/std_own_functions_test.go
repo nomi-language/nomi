@@ -100,8 +100,8 @@ func TestStdModuleVectorAndSetLiterals(t *testing.T) {
 	cells := []string{
 		"test \"matrix\"\n    subtests [Vector[1, 2]], got\n        assert got == Vector[1, 2]\n    end\nend\n",
 		"test \"matrix\"\n    subtests [Set[1, 2]], got\n        assert got == Set[1, 2]\n    end\nend\n",
-		"fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains(c, x)\nend\n\n" +
-			"test \"matrix\"\n    assert has(Vector[1, 2], 2) == True\nend\n",
+		"fn has?<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains?(c, x)\nend\n\n" +
+			"test \"matrix\"\n    assert has?(Vector[1, 2], 2) == True\nend\n",
 	}
 	for _, module := range []string{"presence", "hex"} {
 		for _, cell := range cells {

@@ -81,7 +81,7 @@ func TestNot_Precedence(t *testing.T) {
 func TestNot_PipeStage(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"x |> not f()", "(x |> (not f()))"},
-		{"x |> not Set.contains(seen)", "(x |> (not Set.contains(seen)))"},
+		{"x |> not Set.contains?(seen)", "(x |> (not Set.contains?(seen)))"},
 		{"x |> not f() |> g()", "((x |> (not f())) |> g())"},
 		{"x |> not f()!!", "(x |> (not f()!!))"},
 		{"x |> not not f()", "(x |> (not (not f())))"},

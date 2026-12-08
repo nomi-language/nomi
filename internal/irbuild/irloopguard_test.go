@@ -20,7 +20,7 @@ fn fill(xs: List<Int>) -> Receiver<Int>
     ch.receiver
 end
 
-fn small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     n < 3
 end
 
@@ -53,7 +53,7 @@ fn main()
     io.inspect(b)
     // a call in the condition, beside and
     c = Iter.loop(10, fn i ->
-        if small(i) and i != 2 then break i
+        if small?(i) and i != 2 then break i
         i - 1
     end)
     io.inspect(c)
@@ -65,20 +65,20 @@ fn main()
             io.print("skip ${i} ${even}")
             return i + 1
         end
-        if i > 6 and small(0) then break i * 10
-        if not small(i) and i == 5 then return i + 1
+        if i > 6 and small?(0) then break i * 10
+        if not small?(i) and i == 5 then return i + 1
         i + 1
     end)
     io.inspect(d)
     // a Bool state whose break value branches
     e = Iter.loop(False, fn done ->
         if not done then return True
-        break done and small(1)
+        break done and small?(1)
     end)
     io.inspect(e)
     // in a lambda
     f = fn limit: Int -> Iter.loop(0, fn i ->
-        if (i >= limit) or (small(i) and i == limit) then break i
+        if (i >= limit) or (small?(i) and i == limit) then break i
         i + 1
     end)
     io.inspect(f(4))
@@ -88,7 +88,7 @@ fn main()
         Some(n) = Receiver.receive(inbox) else
             break
         end
-        if n == 1 or (n == 3 and not small(n)) then continue
+        if n == 1 or (n == 3 and not small?(n)) then continue
         io.print("kept ${n}")
     end)
 end

@@ -132,7 +132,7 @@ enum Status
     Pending Int
 end
 
-pub fn is_active(s: Status) -> Bool
+pub fn active?(s: Status) -> Bool
     case s
         .Active -> True
         _       -> False

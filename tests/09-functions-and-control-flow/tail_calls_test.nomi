@@ -10,12 +10,12 @@ fn fact(n: Int, acc: Int) -> Int
     end
 end
 
-fn is_even(n: Int) -> Bool
-    if n == 0 then True else is_odd(n - 1)
+fn even?(n: Int) -> Bool
+    if n == 0 then True else odd?(n - 1)
 end
 
-fn is_odd(n: Int) -> Bool
-    if n == 0 then False else is_even(n - 1)
+fn odd?(n: Int) -> Bool
+    if n == 0 then False else even?(n - 1)
 end
 
 fn sum_up_to(n: Int) -> Int
@@ -45,7 +45,7 @@ test "tail calls run in constant stack for accumulator recursion"
 end
 
 test "tail calls run in constant stack for mutual recursion"
-    assert is_even(1000000)
+    assert even?(1000000)
 end
 
 test "ordinary non-tail recursion still computes normally"

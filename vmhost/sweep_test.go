@@ -56,7 +56,8 @@ var sweepTypes = []sweepType{
 func sweepHand(t sweepType) bool { return t.name == "Hand" }
 
 // sweepConstruct is one construct: a case body over $A, $B and $T (the
-// type's spelling), and the effect it needs.
+// type's spelling), and the effect it needs. $Q is the `?` that ends the
+// name of a function returning $T when $T is Bool.
 type sweepConstruct struct {
 	name  string
 	needs func(sweepType) bool
@@ -78,7 +79,7 @@ var sweepConstructs = []sweepConstruct{
 	{"generic struct field", sweepAll, "box = Box{inner: $A}\n  assert box.inner == $A"},
 	{"generic fn", sweepAll, "assert same($A) == $A"},
 	{"generic list fn", sweepAll, "assert first_or([$B, $A], $A) == $B"},
-	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T\n    if n == 0 then $A else pick(n - 1)\n  end\n  assert pick(3) == $A"},
+	{"nested fn recursion", sweepAll, "fn pick$Q(n: Int) -> $T\n    if n == 0 then $A else pick$Q(n - 1)\n  end\n  assert pick$Q(3) == $A"},
 	{"lambda capture", sweepAll, "f = fn -> $A\n  assert f() == $A"},
 	{"reduce", sweepAll, "n = Iter.reduce([$A, $B], 0, fn acc, _x -> acc + 1)\n  assert n == 2"},
 	{"debug", sweepAll, "s = Debug.inspect($A)\n  assert String.length(s) > 0"},
@@ -90,7 +91,7 @@ var sweepConstructs = []sweepConstruct{
 	{"struct holding", sweepAll, "h = Holder{item: $A}\n  assert h.item == $A"},
 	{"field default none", sweepAll, "o = Opt{}\n  assert o.v == None\n  assert Opt{v: Some($A)}.v == Some($A)"},
 	{"enum payload", sweepAll, "w = Wrap.One($A)\n  case w\n    .One(x) -> assert x == $A\n    .Zero -> assert False\n  end"},
-	{"fn roundtrip", sweepAll, "assert echo($A) == $A"},
+	{"fn roundtrip", sweepAll, "assert echo$Q($A) == $A"},
 	{"fn case to option", sweepAll, "assert pick_first([$A, $B]) == Some($A)\n  assert pick_first([]) == None"},
 	{"fn result", sweepAll, "assert wrap_ok($A) == Ok($A)"},
 	{"fn reduce with equality", sweepAll, "assert count_eq([$A, $B, $A], $A) == 2"},
@@ -105,7 +106,7 @@ var sweepConstructs = []sweepConstruct{
 	{"list compare", func(t sweepType) bool { return t.ordered }, "assert List.compare([$A], [$B]) == Ordering.Less"},
 	// Two values the hand-written `equal` calls equal are one element and
 	// one key, at the top and nested.
-	{"hand set", sweepHand, "s = Iter.to_set([H{k: 1, note: \"x\"}, H{k: 1, note: \"y\"}, $B])\n  assert Set.size(s) == 2\n  assert Set.contains(s, H{k: 2, note: \"z\"})"},
+	{"hand set", sweepHand, "s = Iter.to_set([H{k: 1, note: \"x\"}, H{k: 1, note: \"y\"}, $B])\n  assert Set.size(s) == 2\n  assert Set.contains?(s, H{k: 2, note: \"z\"})"},
 	{"hand map key", sweepHand, "m = {H{k: 1, note: \"x\"} => 1}\n  assert Map.get(m, H{k: 1, note: \"y\"}) == Some(1)\n  assert Map.size(Map.put(m, H{k: 1, note: \"z\"}, 2)) == 1"},
 	{"hand nested", sweepHand, "s = Iter.to_set([[H{k: 1, note: \"x\"}], [H{k: 1, note: \"y\"}]])\n  assert Set.size(s) == 1\n  assert Set[$A] == Iter.to_set([H{k: 1, note: \"q\"}])"},
 	{"hand derived holder", sweepHand, "assert Set.size(Iter.to_set([Keep{h: H{k: 1, note: \"x\"}}, Keep{h: H{k: 1, note: \"y\"}}])) == 1"},
@@ -142,7 +143,7 @@ struct H
 end
 
 impl Equatable for H
-  fn equal(a: H, b: H) -> Bool
+  fn equal?(a: H, b: H) -> Bool
     a.k == b.k
   end
 end
@@ -191,7 +192,7 @@ end
 
 once shared: $T = $A
 
-fn echo(x: $T) -> $T
+fn echo$Q(x: $T) -> $T
   x
 end
 
@@ -220,7 +221,11 @@ end
 
 // sweepProgram is one element type's test file.
 func sweepProgram(ty sweepType) string {
-	sub := strings.NewReplacer("$A", ty.a, "$B", ty.b, "$T", ty.spelling)
+	q := ""
+	if ty.spelling == "Bool" {
+		q = "?"
+	}
+	sub := strings.NewReplacer("$A", ty.a, "$B", ty.b, "$T", ty.spelling, "$Q", q)
 	var sb strings.Builder
 	sb.WriteString(sub.Replace(sweepPrelude))
 	for _, c := range sweepConstructs {

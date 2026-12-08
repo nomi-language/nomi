@@ -114,8 +114,8 @@ func TestAssert_ONEJudgmentTHREEDeliveries(t *testing.T) {
 // consumer's local; a boundary, which irbuild reads from the checker; or an
 // `rt.AssertionSite` field name.
 func TestAssert_NoFieldCarriesAConsumerDecision(t *testing.T) {
-	a := NewAssert(assertPos(), NoTemp, 4, KeywordRefute, "is_ok(x)")
-	if got := a.String(); got != `refute t4 "is_ok(x)"` {
+	a := NewAssert(assertPos(), NoTemp, 4, KeywordRefute, "ok?(x)")
+	if got := a.String(); got != `refute t4 "ok?(x)"` {
 		t.Errorf("String is %q", got)
 	}
 	if uses := a.AppendUses(nil); len(uses) != 1 || uses[0] != 4 {

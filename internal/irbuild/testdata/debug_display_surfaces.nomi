@@ -107,27 +107,27 @@ struct Plain
     alpha: Int
 end
 
-fn no_rev(_v: Rev) -> Bool
+fn no_rev?(_v: Rev) -> Bool
     False
 end
 
-fn no_custom(_v: Custom) -> Bool
+fn no_custom?(_v: Custom) -> Bool
     False
 end
 
-fn no_plain(_v: Plain) -> Bool
+fn no_plain?(_v: Plain) -> Bool
     False
 end
 
-fn no_meters(_v: Meters) -> Bool
+fn no_meters?(_v: Meters) -> Bool
     False
 end
 
-fn no_bool(_v: Bool) -> Bool
+fn no_bool?(_v: Bool) -> Bool
     False
 end
 
-fn no_bools(_v: List<Bool>) -> Bool
+fn no_bools?(_v: List<Bool>) -> Bool
     False
 end
 
@@ -168,38 +168,38 @@ test "the four renderings of one value"
 
     // The twelve lines above are this block's observation; a `test` must contain
     // an assertion, and this one PASSES so it adds no `values:` row to the
-    // transcript. `no_rev` returns False for every input.
-    refute no_rev(r)
+    // transcript. `no_rev?` returns False for every input.
+    refute no_rev?(r)
 end
 
 // One failing assertion per type, because a `values:` row only exists on a
 // FAILING assertion — a passing one renders nothing and would pin nothing.
 test "values row for a struct with an impl Display"
     r = Rev{zeta: 1, alpha: 2}
-    assert no_rev(r)
+    assert no_rev?(r)
 end
 
 test "values row honors a hand-written impl Debug"
     c = Custom{zeta: 1, alpha: 2}
-    assert no_custom(c)
+    assert no_custom?(c)
 end
 
 test "values row for a struct with no impls at all"
     p = Plain{zeta: 1, alpha: 2}
-    assert no_plain(p)
+    assert no_plain?(p)
 end
 
 test "values row for a Bool"
     b: Bool = True
-    assert no_bool(b)
+    assert no_bool?(b)
 end
 
 test "values row for a list of Bool"
     bs = [True, False]
-    assert no_bools(bs)
+    assert no_bools?(bs)
 end
 
 test "values row shows an opaque payload Debug hides"
     m = Meters(7)
-    assert no_meters(m)
+    assert no_meters?(m)
 end

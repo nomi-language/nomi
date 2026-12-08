@@ -54,7 +54,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -87,19 +87,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -280,17 +280,17 @@ Restore
 
 ### Hit or not
 
-`is_hit` is the rule about one rock. It is the test `has_caught` makes
+`hit?` is the rule about one rock. It is the test `has_caught?` makes
 for the star, from [chapter 16](/book/a-small-game/#a-star-to-catch),
-with the same numbers. `has_caught` takes the whole game, because the
-game has one star. There are five rocks, so `is_hit` takes one rock and
+with the same numbers. `has_caught?` takes the whole game, because the
+game has one star. There are five rocks, so `hit?` takes one rock and
 the ship. It answers `True` when that rock is close to the ship: less
 than 50 away to the left or right, and less than 30 away up or down.
 
 Add it to `main.nomi`, below `all_moved`:
 
 ```nomi
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -307,7 +307,7 @@ tick came from `all_moved`. Give its pipeline a new first stage, the
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
@@ -354,18 +354,18 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -395,19 +395,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -517,13 +517,13 @@ the function answers `True`, filter hands that rock on. When it answers
 
 The function answers `True` for what to keep. The game should keep the
 rocks that have not hit the ship, so the lambda answers
-`not is_hit(rock, ship)`. `not` turns `True` into `False` and `False`
+`not hit?(rock, ship)`. `not` turns `True` into `False` and `False`
 into `True`, as in [chapter 11](/book/and-or-not/#the-other-way-around).
 A rock far from the ship gets `True` and stays. A rock that hits the
 ship gets `False` and is dropped.
 
-`is_hit` needs the ship as well as the rock, and `Iter.filter` hands its
-function only a rock. So the stage is a lambda that hands `is_hit` both,
+`hit?` needs the ship as well as the rock, and `Iter.filter` hands its
+function only a rock. So the stage is a lambda that hands `hit?` both,
 as the drifting stage does for `drifted`.
 
 ### A new name
@@ -536,7 +536,7 @@ reads:
 ```nomi
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
@@ -550,7 +550,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 ```
 
@@ -594,18 +594,18 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -635,19 +635,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -769,7 +769,7 @@ dropped before it moves, so no work is spent moving it.
 
 Make these changes to your program, and press **Play** after each.
 
-1. In `is_hit`, change both `50`s to `100`. A rock now breaks when it
+1. In `hit?`, change both `50`s to `100`. A rock now breaks when it
    comes within 100 to the left or right, before it touches the ship.
    Put back `50`.
 2. Take `not` out of the lambda. Now filter keeps only the rocks that
@@ -820,18 +820,18 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -861,19 +861,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -973,7 +973,7 @@ end
 ## Away from the game
 
 `Iter.filter` works on any list. The program below starts from four
-places for trees. `is_left` answers `True` for a place left of the
+places for trees. `left?` answers `True` for a place left of the
 middle, and filter keeps those places. `Iter.map` then makes a tree at
 each place that is left.
 
@@ -985,14 +985,14 @@ end
 
 fn main()
     [-120, -40, 40, 120]
-    |> Iter.filter(is_left)
+    |> Iter.filter(left?)
     |> Iter.map(tree)
     |> Iter.to_list()
     |> picture.group()
     |> canvas.show()
 end
 
-fn is_left(x: Float) -> Bool
+fn left?(x: Float) -> Bool
     x < 0
 end
 
@@ -1032,7 +1032,7 @@ Restore
 Restore
 -->
 
-Two places are kept, so two trees are drawn. Change `x < 0` in `is_left`
+Two places are kept, so two trees are drawn. Change `x < 0` in `left?`
 to `x < 100`, and press **Run**: three trees. Change it to `x < -500`: no
 place is kept, and the picture is empty.
 
@@ -1074,7 +1074,7 @@ given alone, as map does.
 ### Small ones
 
 `small_ones` should hand back the numbers of its list that are less than
-10, in their order. `is_small` is the rule for one number and is already
+10, in their order. `small?` is the rule for one number and is already
 written. `small_ones` hands the list back as it was. Fix it until all
 three tests pass.
 
@@ -1083,7 +1083,7 @@ fn small_ones(numbers: List<Int>) -> List<Int>
     numbers
 end
 
-fn is_small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     n < 10
 end
 
@@ -1102,21 +1102,21 @@ end
 ```
 
 ```nomi-hint
-Iter.filter(is_small) keeps the numbers is_small answers True for.
+Iter.filter(small?) keeps the numbers is_small answers True for.
 ```
 
 ```nomi-hint
-Pipe numbers into Iter.filter(is_small), and then into Iter.to_list().
+Pipe numbers into Iter.filter(small?), and then into Iter.to_list().
 ```
 
 ```nomi-solution
 fn small_ones(numbers: List<Int>) -> List<Int>
     numbers
-    |> Iter.filter(is_small)
+    |> Iter.filter(small?)
     |> Iter.to_list()
 end
 
-fn is_small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     n < 10
 end
 
@@ -1145,11 +1145,11 @@ import space.{Rock, Ship}
 
 fn rocks_left(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> is_hit(rock, ship))
+    |> Iter.filter(fn rock -> hit?(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -1196,7 +1196,7 @@ Filter keeps the rocks its lambda answers True for. Which rocks does this lambda
 ```
 
 ```nomi-hint
-The lambda should answer True for a rock that has not hit the ship: not is_hit(rock, ship).
+The lambda should answer True for a rock that has not hit the ship: not hit?(rock, ship).
 ```
 
 ```nomi-solution
@@ -1205,11 +1205,11 @@ import space.{Rock, Ship}
 
 fn rocks_left(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -1251,7 +1251,7 @@ struct Rock
 end
 ```
 
-`is_hit` stays a question about hitting, and the lambda turns it around.
+`hit?` stays a question about hitting, and the lambda turns it around.
 The function's name says what it tests, and the `not` says what to keep.
 
 ### Rocks that land
@@ -1259,7 +1259,7 @@ The function's name says what it tests, and the `not` says what to keep.
 In the game, a rock that falls past the bottom of the sky comes back at
 the top. A sixth rock starts low on the right. In the goal, a rock that
 reaches the ground breaks, so the sixth rock is gone while the others
-still fall. Write a function `is_landed` that answers `True` for a rock
+still fall. Write a function `landed?` that answers `True` for a rock
 whose `y` is less than -140, and add a stage to `next_rocks` that keeps
 the rocks that have not landed.
 
@@ -1302,18 +1302,18 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
@@ -1343,19 +1343,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -1545,7 +1545,7 @@ is_landed takes one rock and answers rock.y < -140.
 ```
 
 ```nomi-hint
-Add a stage after the filter stage that is there: Iter.filter with a lambda that answers not is_landed(rock).
+Add a stage after the filter stage that is there: Iter.filter with a lambda that answers not landed?(rock).
 ```
 
 ```nomi-solution
@@ -1587,26 +1587,26 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not is_hit(rock, ship))
-    |> Iter.filter(fn rock -> not is_landed(rock))
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
+    |> Iter.filter(fn rock -> not landed?(rock))
     |> Iter.map(fallen)
     |> Iter.map(fn rock -> drifted(rock, ship))
     |> Iter.to_list()
 end
 
-fn is_hit(rock: Rock, ship: Ship) -> Bool
+fn hit?(rock: Rock, ship: Ship) -> Bool
     is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
     is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
     is_near_x and is_near_y
 end
 
-fn is_landed(rock: Rock) -> Bool
+fn landed?(rock: Rock) -> Bool
     rock.y < -140
 end
 
@@ -1633,19 +1633,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -1835,9 +1835,9 @@ it must not have hit the ship, and it must not have landed.
   on the items the function answers `True` for, in their order, and drops
   the rest.
 - A function that answers `True` or `False` about one item is the rule
-  filter keeps by: `is_hit`, `is_left`, `is_small`.
+  filter keeps by: `hit?`, `left?`, `small?`.
 - To keep the items a rule answers `False` for, put `not` in front of
-  it: `Iter.filter(fn rock -> not is_hit(rock, ship))`.
+  it: `Iter.filter(fn rock -> not hit?(rock, ship))`.
 - `Iter.map` makes a list as long as the one it was given. `Iter.filter`
   can make a shorter one, or an empty one.
 - An empty list of rocks draws no rocks, and the game goes on.

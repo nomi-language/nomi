@@ -15,7 +15,7 @@ const genericSelfDecls = `interface Scale<N>
     fn scale(value: self, by: N) -> self
     fn grown(value: self, by: N) -> Option<self>
     fn paired(value: self, by: N) -> (self, N)
-    fn same(value: self, other: self) -> Bool
+    fn same?(value: self, other: self) -> Bool
     fn many(value: self) -> List<self>
     fn maker(value: self) -> (N) -> self
     fn amount(value: self) -> N
@@ -42,7 +42,7 @@ impl Scale<Int> for Money
         (value, by)
     end
 
-    fn same(value: Money, other: Money) -> Bool
+    fn same?(value: Money, other: Money) -> Bool
         value.cents == other.cents
     end
 
@@ -76,7 +76,7 @@ impl Scale<Int> for Tag
         (value, by)
     end
 
-    fn same(value: Tag, other: Tag) -> Bool
+    fn same?(value: Tag, other: Tag) -> Bool
         value.text == other.text
     end
 
@@ -106,7 +106,7 @@ impl Scale<String> for Tag
         (value, by)
     end
 
-    fn same(value: Tag, other: Tag) -> Bool
+    fn same?(value: Tag, other: Tag) -> Bool
         value.text == other.text
     end
 
@@ -147,8 +147,8 @@ fn in_tuple(m: Money) -> (Money, Int)
     Scale.paired(m, 1)
 end
 
-fn second_self(m: Money) -> Bool
-    Scale.same(m, m)
+fn second_self?(m: Money) -> Bool
+    Scale.same?(m, m)
 end
 
 fn in_list(m: Money) -> List<Money>
@@ -212,7 +212,7 @@ func TestGenericInterfaceSelf_IsTheImplementor(t *testing.T) {
 		"piped":                    {"Money", "Money"},
 		"in_option":                {"Option<Money>", "Money"},
 		"in_tuple":                 {"(Money, Int)", "Money"},
-		"second_self":              {"Bool", "Money"},
+		"second_self?":             {"Bool", "Money"},
 		"in_list":                  {"List<Money>", "Money"},
 		"in_function":              {"(Int) -> Money", "Money"},
 		"from_the_impl":            {"Int", "Money"},
@@ -303,8 +303,8 @@ fn parsed_by_result() -> Result<Int, String>
     Parse.parse("42")
 end
 
-fn contained(xs: List<Int>) -> Bool
-    Contains.contains(xs, 2)
+fn contained?(xs: List<Int>) -> Bool
+    Contains.contains?(xs, 2)
 end
 
 fn counted(xs: List<Int>) -> Option<Int>
@@ -315,8 +315,8 @@ fn pipeline(xs: List<Int>) -> List<Int>
     xs |> Iter.map(fn x -> x + 1) |> Iter.to_list()
 end
 
-fn walked(xs: List<Int>) -> Bool
-    Iter.each_while(xs, fn x -> x < 2)
+fn walked?(xs: List<Int>) -> Bool
+    Iter.each_while?(xs, fn x -> x < 2)
 end
 `
 	fa, nodes := checkWithStd(t, src)
@@ -325,17 +325,17 @@ end
 		"stepped_piped":      "Option<Meters>",
 		"parsed_by_argument": "Result<Int, String>",
 		"parsed_by_result":   "Result<Int, String>",
-		"contained":          "Bool",
+		"contained?":         "Bool",
 		"counted":            "Option<Int>",
 		"pipeline":           "List<Int>",
-		"walked":             "Bool",
+		"walked?":            "Bool",
 	} {
 		fn := genericSelfFunc(nodes, name)
 		if got := typeText(analysis.ResolveTypeVar(fa.ExprTypes[tailExpr(fn.Body)])); got != want {
 			t.Errorf("%s: the call is typed %s, want %s", name, got, want)
 		}
 	}
-	walked := genericSelfFunc(nodes, "walked")
+	walked := genericSelfFunc(nodes, "walked?")
 	ast.Inspect(walked, func(n ast.Node) bool {
 		if l, ok := n.(*ast.Lambda); ok {
 			if got := typeText(analysis.ResolveTypeVar(fa.ExprTypes[l])); got != "(Int) -> Bool" {
@@ -438,7 +438,7 @@ func genericSelfFunc(nodes []ast.Node, name string) *ast.FuncDef {
 // genericSelfScaleCall is the first call in fn of a function Scale declares.
 func genericSelfScaleCall(fn *ast.FuncDef) *ast.Call {
 	var found *ast.Call
-	names := map[string]bool{"scale": true, "grown": true, "paired": true, "same": true, "many": true, "maker": true, "amount": true, "twice": true}
+	names := map[string]bool{"scale": true, "grown": true, "paired": true, "same?": true, "many": true, "maker": true, "amount": true, "twice": true}
 	ast.Inspect(fn, func(n ast.Node) bool {
 		if c, ok := n.(*ast.Call); ok && found == nil {
 			if fa, ok := c.Func.(*ast.FieldAccess); ok && fa.Field != nil && names[fa.Field.Name] {

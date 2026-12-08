@@ -146,7 +146,7 @@ var keywordDocs = []keywordDoc{
 		text: "Brings a file, or items it publishes, into scope. A path-only import binds the file's short name, the last segment of its path.",
 		link: "/modules-and-imports/#import-syntax"},
 	{word: "in", form: "x in collection",
-		text: "Whether the collection holds `x`: `Contains.contains(collection, x)` written as an operator.",
+		text: "Whether the collection holds `x`: `Contains.contains?(collection, x)` written as an operator.",
 		link: "/spec/expressions/#membership-contains", existing: typedKeyword},
 	{word: "interface", form: "interface Name\n    fn f(value: self) -> Result\nend",
 		text: "Declares a contract of functions. `self` in a signature stands for the implementing type, and a function with a body is a default.",

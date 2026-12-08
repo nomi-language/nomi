@@ -135,7 +135,7 @@ func (bl *irScalarBuilder) implEquality(t *ast.Binary, op ir.CompareOp, use *ana
 	call, done := bl.operatorCall(t)
 	defer done()
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
-	if p := bl.recordedCallPlan(call, args, "Equatable.equal"); p != nil && p.result == kindBool {
+	if p := bl.recordedCallPlan(call, args, "Equatable.equal?"); p != nil && p.result == kindBool {
 		if v, _, _, ok := bl.qualEmit(call, args, p); ok {
 			return bl.equalityNegate(t, op, v), true
 		}
@@ -257,7 +257,7 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 
 // partEqualBody is the Equatable body a part of kind k and checker type
 // st, compared inside the comparison t, is compared by: the program's
-// impl the checker's record of `Equatable.equal` at st names
+// impl the checker's record of `Equatable.equal?` at st names
 // (recordedIfaceFnOf, the resolution a comparator and a nested Debug body
 // read), which the builder calls, as `==` on the part does. written is
 // false where the record answers by shape (a derived impl among them,
@@ -270,13 +270,13 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 func (bl *irScalarBuilder) partEqualBody(t *ast.Binary, k kind, st analysis.Type) (sym *ir.Symbol, written, ok bool) {
 	var c analysis.Callee
 	if st != nil {
-		c = bl.g.stdIfaceCallRecord(stdEquatable, "equal", 2, st).Callee
+		c = bl.g.stdIfaceCallRecord(stdEquatable, "equal?", 2, st).Callee
 	}
 	bl.noteElemImpl(t, "a part's equality", st, c.Form)
 	if c.Form != analysis.OperatorByImpl || bl.g.machineRouteOf(operatorUseOfCall(stdEquatable, c, st)) != routeUnset {
 		return nil, false, true
 	}
-	r := bl.recordedIfaceFnOf(c, stdEquatable, "equal", k, st, []kind{k, k}, kindBool)
+	r := bl.recordedIfaceFnOf(c, stdEquatable, "equal?", k, st, []kind{k, k}, kindBool)
 	switch {
 	case r.structural || r.std != nil || r.template != nil:
 		return nil, false, true
@@ -305,7 +305,7 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 	if og == nil || d == nil || !d.lowerable {
 		return ir.NoTemp, false
 	}
-	it := d.items["equal"]
+	it := d.items["equal?"]
 	if it == nil || !it.lowerable || len(it.params) != 2 || it.result != kindBool {
 		return ir.NoTemp, false
 	}
@@ -357,7 +357,7 @@ func irGenUnit(g, og *gen) int {
 }
 
 // bareVariantOwnKind is the kind of a payload-free prelude variant written
-// with no expected type, `None == None` or `Option.equal(None, None)`: the
+// with no expected type, `None == None` or `Option.equal?(None, None)`: the
 // type the checker records for it (valueKind), whose type arguments
 // inference solved (`if c { None } else { Some(2.5) }` makes this None an
 // Option<Float>) or closed (analysis's closed_vars.go). ok is false where n

@@ -56,7 +56,7 @@ fn total(shapes: List<Shape>) -> Int
     shapes |> Iter.map(fn s -> Shape.area(s)) |> Iter.sum()
 end
 
-fn same(a: Hashable, b: Hashable) -> Bool
+fn same?(a: Hashable, b: Hashable) -> Bool
     Hashable.hash(a) == Hashable.hash(b)
 end
 
@@ -90,11 +90,11 @@ fn field<T>(v: T) -> Labeled where T: Display
 end
 
 fn several<T>(v: T) -> String where T: Hashable and Display
-    "${same(v, v)} ${take(v)}"
+    "${same?(v, v)} ${take(v)}"
 end
 
 fn aliased<T>(v: T) -> String where T: Both
-    "${same(v, v)} ${take(v)}"
+    "${same?(v, v)} ${take(v)}"
 end
 
 fn encoded<T>(v: T) -> String where T: ToJson

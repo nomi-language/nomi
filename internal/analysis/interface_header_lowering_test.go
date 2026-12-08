@@ -166,7 +166,7 @@ end
 derive Equatable for Point
 
 impl Equatable for Point
-  fn equal(_a: self, _b: self) -> Bool
+  fn equal?(_a: self, _b: self) -> Bool
     True
   end
 end

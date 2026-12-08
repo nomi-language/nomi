@@ -143,11 +143,11 @@ impl Fake
     //!     end
     //!
     //! assert answer == Ok(0)
-    //! assert Fake.is_closed(fake)
+    //! assert Fake.closed?(fake)
     //! assert Conn.ping(fake) == Err(sql.Error.Closed)
     //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
     //
-    pub fn is_closed(fake: Fake) -> Bool
+    pub fn closed?(fake: Fake) -> Bool
         peek(fake).closed
     end
 end
@@ -159,7 +159,7 @@ impl Conn for Fake
 
     fn each_row(conn: Fake, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
         rows = run(conn, statement)??
-        _ = Iter.all_match(rows, f)
+        _ = Iter.all_match?(rows, f)
         Ok(Unit)
     end
 
@@ -347,7 +347,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
         return Err(sql.Error.Closed)
     end
 
-    if Option.is_none(depth(state, fake.id)) then
+    if Option.none?(depth(state, fake.id)) then
         put(fake, state)
         return Err(sql.Error.Finished)
     end
@@ -451,7 +451,7 @@ end
 
 /// The names of the conformance rules, in the order `conformance` runs
 /// them.
-//! assert Iter.contains(rules(), "rollback after commit is a no-op")
+//! assert Iter.contains?(rules(), "rollback after commit is a no-op")
 //
 pub fn rules() -> List<String>
     checks() |> Iter.map(fn (rule, _) -> rule) |> Iter.to_list()
@@ -467,12 +467,12 @@ pub fn conformance_answer(
     statement: Statement,
     visible:   List<Statement>,
 ) -> Result<List<Row>, sql.Error>
-    if is_shaped(statement, insert_parent(0, 0, 0)) then
+    if shaped?(statement, insert_parent(0, 0, 0)) then
         parent_violation(statement, visible)??
         return Ok([])
     end
 
-    if is_shaped(statement, insert_child(None, 0)) then
+    if shaped?(statement, insert_child(None, 0)) then
         child_violation(statement, visible)??
         return Ok([])
     end
@@ -493,14 +493,14 @@ pub fn conformance_answer(
 
     by_n = fn (n, _): (Int, Instant) -> n
 
-    if is_shaped(statement, times_after(Instant.from_seconds(0))) then
+    if shaped?(statement, times_after(Instant.from_seconds(0))) then
         bound = instant_param(statement, 0)
-        return time_rows(fn at -> Instant.is_before(bound, at), by_n)
+        return time_rows(fn at -> Instant.before?(bound, at), by_n)
     end
 
-    if is_shaped(statement, times_before(Instant.from_seconds(0))) then
+    if shaped?(statement, times_before(Instant.from_seconds(0))) then
         bound = instant_param(statement, 0)
-        return time_rows(fn at -> Instant.is_before(at, bound), by_n)
+        return time_rows(fn at -> Instant.before?(at, bound), by_n)
     end
 
     if statement == times_in_order() then
@@ -526,7 +526,7 @@ pub fn conformance_answer(
 end
 
 // Whether statement is template's SQL, whatever its parameters.
-fn is_shaped(statement: Statement, template: Statement) -> Bool
+fn shaped?(statement: Statement, template: Statement) -> Bool
     statement.parts == template.parts
 end
 
@@ -553,9 +553,9 @@ fn times(visible: List<Statement>) -> List<(Int, Instant)>
     |> Iter.flat_map(fn s ->
         n = int_param(s, 0) |> Option.with_default(0)
 
-        if is_shaped(s, insert_at(0, now)) then
+        if shaped?(s, insert_at(0, now)) then
             [(n, instant_param(s, 1))]
-        else if is_shaped(s, insert_now(0)) then
+        else if shaped?(s, insert_now(0)) then
             [(n, now)]
         else
             []
@@ -575,13 +575,13 @@ fn parent_violation(statement: Statement, visible: List<Statement>) -> Result<Un
     id = int_param(statement, 0)
     k = int_param(statement, 1)
     c = int_param(statement, 2) |> Option.with_default(0)
-    parents = visible |> Iter.filter(fn s -> is_shaped(s, insert_parent(0, 0, 0))) |> Iter.to_list()
+    parents = visible |> Iter.filter(fn s -> shaped?(s, insert_parent(0, 0, 0))) |> Iter.to_list()
 
     if c >= 10 then
         Err(violation(ConstraintKind.Check, "nomi_conformance_c_small", table, Some("c")))
-    else if Iter.any_match(parents, fn p -> int_param(p, 0) == id) then
+    else if Iter.any_match?(parents, fn p -> int_param(p, 0) == id) then
         Err(violation(ConstraintKind.Unique, "${table}_pkey", table, Some("id")))
-    else if Iter.any_match(parents, fn p -> int_param(p, 1) == k) then
+    else if Iter.any_match?(parents, fn p -> int_param(p, 1) == k) then
         Err(violation(ConstraintKind.Unique, "${table}_k_key", table, Some("k")))
     else
         Ok(Unit)
@@ -594,8 +594,8 @@ fn child_violation(statement: Statement, visible: List<Statement>) -> Result<Uni
     table = "nomi_conformance_children"
     parent_id = int_param(statement, 1)
 
-    has_parent = Iter.any_match(visible, fn s ->
-        is_shaped(s, insert_parent(0, 0, 0)) and int_param(s, 0) == parent_id
+    has_parent = Iter.any_match?(visible, fn s ->
+        shaped?(s, insert_parent(0, 0, 0)) and int_param(s, 0) == parent_id
     end)
 
     if int_param(statement, 0) == None then

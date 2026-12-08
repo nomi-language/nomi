@@ -156,19 +156,19 @@ end
 // The same forms in a test body: each passing one binds the subject, and
 // each failing one fails its case with the assertion's report.
 func TestTest_AnAssertionAsAValueInATestBody(t *testing.T) {
-	p, err := vmhost.Load(writeProgram(t, `fn flag(b: Bool) -> Bool
+	p, err := vmhost.Load(writeProgram(t, `fn flag?(b: Bool) -> Bool
   b
 end
 
-once ready = flag(True)
+once ready = flag?(True)
 
 test "discarded"
-  _ = assert flag(True)
-  _ = assert flag(False)
+  _ = assert flag?(True)
+  _ = assert flag?(False)
 end
 
 test "annotated"
-  o: Bool = refute flag(False)
+  o: Bool = refute flag?(False)
   r: Result<Int, String> = assert Ok(2)
   assert o == False
   assert r == Ok(2)
@@ -187,14 +187,14 @@ end
 
 test "block tail"
   v = begin
-    assert flag(True)
+    assert flag?(True)
   end
   assert v
 end
 
 test "if arm"
-  w = if flag(True) then
-    assert flag(False)
+  w = if flag?(True) then
+    assert flag?(False)
   else
     False
   end
@@ -202,16 +202,16 @@ test "if arm"
 end
 
 test "case arm"
-  w = case flag(True)
-    True -> refute flag(True)
+  w = case flag?(True)
+    True -> refute flag?(True)
     False -> False
   end
   refute w
 end
 
 test "leading in an arm"
-  w = if flag(True) then
-    assert flag(True)
+  w = if flag?(True) then
+    assert flag?(True)
     7
   else
     0

@@ -250,10 +250,10 @@ end
 			src: `import std::io
 
 interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 
-    fn holds_both(b: self, x: T, y: T) -> Bool
-        Holds.holds(b, x) and Holds.holds(b, y)
+    fn holds_both?(b: self, x: T, y: T) -> Bool
+        Holds.holds?(b, x) and Holds.holds?(b, y)
     end
 end
 
@@ -263,28 +263,28 @@ struct Box2
 end
 
 impl Holds<Int> for Box2
-    fn holds(b: Box2, x: Int) -> Bool
+    fn holds?(b: Box2, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box2
-    fn holds(b: Box2, x: String) -> Bool
+    fn holds?(b: Box2, x: String) -> Bool
         b.s == x
     end
 end
 
-fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn held_by?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 
 fn main()
     b = Box2{n: 1, s: "a"}
-    io.print(Box2.holds(b, 1))
-    io.print(Holds.holds(b, "b"))
-    io.print(held_by(b, "a"))
-    io.print(Box2.holds_both(b, 1, 1))
-    io.print(Holds.holds_both(b, "a", "b"))
+    io.print(Box2.holds?(b, 1))
+    io.print(Holds.holds?(b, "b"))
+    io.print(held_by?(b, "a"))
+    io.print(Box2.holds_both?(b, 1, 1))
+    io.print(Holds.holds_both?(b, "a", "b"))
 end
 `,
 			want: "True\nFalse\nTrue\nTrue\nFalse\n",
@@ -332,7 +332,7 @@ struct Bag<T>
 end
 
 impl Contains<List<T>> for Bag<T>
-    fn contains(b: Bag<T>, x: List<T>) -> Bool
+    fn contains?(b: Bag<T>, x: List<T>) -> Bool
         b.items == x
     end
 end
@@ -342,15 +342,15 @@ struct Pairs<T>
 end
 
 impl Iter<List<T>> for Pairs<T>
-    fn each_while(p: Pairs<T>, yield: (List<T>) -> Bool) -> Bool
-        Iter.each_while(p.items, fn x -> yield([x, x]))
+    fn each_while?(p: Pairs<T>, yield: (List<T>) -> Bool) -> Bool
+        Iter.each_while?(p.items, fn x -> yield([x, x]))
     end
 end
 
 fn main()
     b = Bag{items: [1, 2]}
-    io.print(Contains.contains(b, [1, 2]))
-    io.print(Bag.contains(b, [2]))
+    io.print(Contains.contains?(b, [1, 2]))
+    io.print(Bag.contains?(b, [2]))
     io.print(Iter.to_list(Pairs{items: [1, 2]}))
 end
 `,

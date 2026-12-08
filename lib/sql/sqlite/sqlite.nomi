@@ -281,7 +281,7 @@ impl Conn for SqliteConn
                     Ok(_) ->
                         (ended, Ok(Unit))
 
-                    Err(.Reported{message:}) when String.contains(
+                    Err(.Reported{message:}) when String.contains?(
                         message,
                         "no transaction is active",
                     ) ->

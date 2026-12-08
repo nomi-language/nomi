@@ -27,7 +27,7 @@ import (
 // # The two encodings
 //
 // `pub host fn loop<S>(f: (S) -> S) -> S` never mentions `Iter`. It has no
-// source, no `Seq` and no `each_while`: it is a state-threading loop whose
+// source, no `Seq` and no `each_while?`: it is a state-threading loop whose
 // `break` is its terminator. The call is lowered inline, as blocks of the
 // enclosing function, and each signal is a write and a jump (irloop.go).
 //
@@ -107,7 +107,7 @@ func irSignalingCallback(key stdQualKey) bool {
 	switch key.Owner {
 	case stdIterType:
 		switch key.Method {
-		case "reduce", "scan", "map_reduce", "map", "filter", "take_while", "drop_while", "flat_map", "each", "iterate", "find", "any_match", "all_match":
+		case "reduce", "scan", "map_reduce", "map", "filter", "take_while", "drop_while", "flat_map", "each", "iterate", "find", "any_match?", "all_match?":
 			return true
 		}
 	case stdMapType:

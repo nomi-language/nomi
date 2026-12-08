@@ -64,7 +64,7 @@ func TestRegexLiteral_CapturesAnswerTheCaptureType(t *testing.T) {
 		"  b: List<{key: String, value: String}> = String.captures_all(\"a=1\", Regex`(?P<key>\\w)=(?P<value>\\d)`)\n" +
 		"  c: Option<String> = first(Regex`(\\d)`, \"1\")\n" +
 		"  d: Option<List<Option<String>>> = String.captures(\"x\", Regex.compile(\"(x)\")!!)\n" +
-		"  e: Bool = String.contains(\"x\", Regex\"(x)\") and String.contains(\"x\", Regex.compile(\"x\")!!)\n" +
+		"  e: Bool = String.contains?(\"x\", Regex\"(x)\") and String.contains?(\"x\", Regex.compile(\"x\")!!)\n" +
 		"  g: String = Regex.pattern(Regex\"(?P<n>x)\")\n" +
 		"  _ = (a, b, c, d, e, g)\n" +
 		"end\n"

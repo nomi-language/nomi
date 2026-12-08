@@ -24,7 +24,7 @@ fn normalize(text: String) -> String
     text
     |> String.lowercase()
     |> String.to_codepoints()
-    |> Iter.filter(fn cp -> Codepoint.is_letter(cp) or Codepoint.is_digit(cp))
+    |> Iter.filter(fn cp -> Codepoint.letter?(cp) or Codepoint.digit?(cp))
     |> Iter.to_list()
     |> String.from_codepoints()
 end

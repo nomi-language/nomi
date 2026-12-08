@@ -36,6 +36,10 @@ Every parameter must be read in the body. If a parameter is unused on
 purpose, name it `_` or start its name with `_`, as in
 `fn constant(_input: Int) -> Int`.
 
+A function that returns `Bool` ends its name in `?`, as in
+`fn even?(x: Int) -> Bool`, and is called as `even?(4)`. The checker
+requires the `?` there and refuses it on any other name.
+
 ## Lambdas
 
 ```nomi-run

@@ -41,7 +41,7 @@ fn search(
         |> Iter.reject(&(&1 in seen))
         |> Iter.to_set()
 
-    if Iter.is_empty(next) then
+    if Iter.empty?(next) then
         None
     else
         search(next, Set.union(seen, next), distance + 1, relatives, to)

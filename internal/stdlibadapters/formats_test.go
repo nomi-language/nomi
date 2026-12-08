@@ -103,8 +103,8 @@ func TestRtFuncs_CsvAndXmlReaders(t *testing.T) {
 
 	want("escaped text", text(call("xml/host.escape_text", "a<&>\r\"\x01")), `String("a&lt;&amp;&gt;&#13;\"�")`)
 	want("an escaped attribute", text(call("xml/host.escape_attribute", "a<&>\"\t\n")), `String("a&lt;&amp;>&quot;&#9;&#10;")`)
-	want("a name", text(call("xml/host.is_name", "é-1")), `Bool(true)`)
-	want("a name with a colon", text(call("xml/host.is_name", "a:b")), `Bool(false)`)
+	want("a name", text(call("xml/host.name?", "é-1")), `Bool(true)`)
+	want("a name with a colon", text(call("xml/host.name?", "a:b")), `Bool(false)`)
 }
 
 func rtStrings(items ...string) *rt.List[any] {

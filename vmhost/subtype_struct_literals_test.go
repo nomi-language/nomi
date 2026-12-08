@@ -85,7 +85,7 @@ end
 
 subtype Filled<T> Wrap<T> when fn w -> w is .Held(_)
 
-subtype Present<T> Option<T> when fn o -> Option.is_some(o)
+subtype Present<T> Option<T> when fn o -> Option.some?(o)
 
 fn take(r: Right) -> Int
     r.x
@@ -301,7 +301,7 @@ func TestSubtype_AStructOrEnumSubtypesLiteralsAreCheckedWhenTheProgramIsCompiled
 		{"a variant with no payload", "    b: Boxy = .Dot\n    dbg b\n", ".Dot is not a Boxy: `fn s -> s is .Square{}` is false"},
 		{"a qualified variant with no payload in the call form", "    dbg Boxy(Shape.Dot)\n", "Shape.Dot is not a Boxy: `fn s -> s is .Square{}` is false"},
 		{"a generic enum's variant", "    f: Filled<Int> = .Empty\n    dbg f\n", ".Empty is not a Filled<Int>: `fn w -> w is .Held(_)` is false"},
-		{"a prelude variant", "    p: Present<Int> = None\n    dbg p\n", "None is not a Present<Int>: `fn o -> Option.is_some(o)` is false"},
+		{"a prelude variant", "    p: Present<Int> = None\n    dbg p\n", "None is not a Present<Int>: `fn o -> Option.some?(o)` is false"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, structSubtypes+"fn main()\n"+tc.body+"end\n")

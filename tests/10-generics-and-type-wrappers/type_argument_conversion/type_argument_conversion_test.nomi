@@ -169,6 +169,6 @@ test "Map and Set"
     assert Iter.map(Map.values(wide), Named.name) |> Iter.to_list() == ["pt1"]
     assert Map.get(wide_keys, Pt{x: 2}) == Some(1)
     assert Map.size(wide_keys) == 1
-    assert Set.contains(wide_set, 2)
-    assert not Set.contains(wide_set, 3)
+    assert Set.contains?(wide_set, 2)
+    assert not Set.contains?(wide_set, 3)
 end

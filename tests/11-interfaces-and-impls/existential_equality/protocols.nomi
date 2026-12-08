@@ -60,7 +60,7 @@ impl Show for Name
 end
 
 impl Equatable for Name
-    fn equal(a: Name, b: Name) -> Bool
+    fn equal?(a: Name, b: Name) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
     end
 end
@@ -78,7 +78,7 @@ impl Show for Tag
 end
 
 impl Equatable for Tag
-    fn equal(a: Tag, b: Tag) -> Bool
+    fn equal?(a: Tag, b: Tag) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
     end
 end
@@ -132,7 +132,7 @@ impl Show for Glyph
 end
 
 impl Equatable for Glyph
-    fn equal(a: Glyph, b: Glyph) -> Bool
+    fn equal?(a: Glyph, b: Glyph) -> Bool
         case a
             .Circle{r: _} ->
                 case b

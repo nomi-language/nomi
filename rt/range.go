@@ -16,7 +16,7 @@ import "math"
 //
 // and a range literal desugars to exactly that:
 // `ranges.Range{start, end: Some(e) | None, inclusive}` and nothing else. Every
-// operation over it — `contains`, `is_bounded`, `known_count`, `each_while` — is
+// operation over it — `contains`, `bounded?`, `known_count`, `each_while?` — is
 // an ordinary Nomi body over those three fields plus one interface method on the
 // element type. So there is no interval tree here, no normalization, and no
 // representation decision beyond field-for-field transcription.
@@ -34,19 +34,19 @@ import "math"
 //
 // The methods each function needs, and no function takes one it does not use:
 //
-//	cmp   Comparable.compare        contains?, known_count, each_while, step_by
-//	next  Discrete.next             each_while
+//	cmp   Comparable.compare        contains?, known_count, each_while?, step_by
+//	next  Discrete.next             each_while?
 //	steps Discrete.steps_between    known_count
 //	step  Steppable.step_by         step_by
 //
-// `is_bounded` takes none: it is `case r.end` and nothing more.
+// `bounded?` takes none: it is `case r.end` and nothing more.
 //
 // # Every function here is std's own body with the recursion flattened
 //
 // The rule set.go states applies unchanged, and for a Range the thing that must
 // be preserved exactly is the boundary behavior, since all of it is observable:
 //
-//   - `each_while` stops when `start > end` (inclusive) or `start >= end`
+//   - `each_while?` stops when `start > end` (inclusive) or `start >= end`
 //     (exclusive), so `5..1` and `5..=1` are both empty rather than descending.
 //   - `Discrete.next` answering None means the element type saturated, and std
 //     yields `r.start` one last time rather than dropping it. So a range ending
@@ -60,7 +60,7 @@ import "math"
 //
 // std recurses per element in tail position and says so ("Range walks itself by
 // recursing per element, so a long drive is only stack-safe because the
-// recursive `each_while` call is in tail position"). These are loops. That is
+// recursive `each_while?` call is in tail position"). These are loops. That is
 // strictly stronger than the source and observably identical: the corpus drives
 // `1..=200_000` through one.
 //
@@ -88,7 +88,7 @@ type Range[T any] struct {
 
 // --- queries, which need no Discrete ----------------------------------------
 
-// RangeContains is `Range.contains` — `n >= start and n <= end` for an
+// RangeContains is `Range.contains?` — `n >= start and n <= end` for an
 // inclusive range, `n >= start and n < end` for an exclusive one, and `n >=
 // start` alone when there is no upper bound.
 //
@@ -109,7 +109,7 @@ func RangeContains[T any](fr *Frame, r Range[T], n T, cmp func(fr *Frame, a, b T
 	return rank < 0
 }
 
-// RangeBounded is `Range.is_bounded` — `case r.end { Some(_) -> True; None ->
+// RangeBounded is `Range.bounded?` — `case r.end { Some(_) -> True; None ->
 // False }`.
 //
 // The one function here that takes no element method at all. See the header.
@@ -181,7 +181,7 @@ func RangeCount64(n Option[Value]) Option[int64] {
 	return None[int64]()
 }
 
-// RangeEachWhile is `impl Iter for Range<T> where T: Discrete`'s `each_while`.
+// RangeEachWhile is `impl Iter for Range<T> where T: Discrete`'s `each_while?`.
 //
 // std's body recursing in tail position, flattened to a loop. The two exits are
 // the ones the header names: the bound (inclusive `start > end`, exclusive
@@ -230,7 +230,7 @@ func RangeSeq[T any](r Range[T], cmp func(fr *Frame, a, b T) Ordering, next func
 }
 
 // StepByRangeSeq is `Range.step_by(r, by)`: `impl Iter for StepByRange<T, S>`'s
-// `each_while` behind the one-line `Seq` wrapper std's own `step_by` returns.
+// `each_while?` behind the one-line `Seq` wrapper std's own `step_by` returns.
 //
 // `StepByRange<T, S>` itself has no Go type here, and that is not an omission.
 // std declares it `opaque struct` — file-private, with no `pub` — so no Nomi

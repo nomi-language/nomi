@@ -104,7 +104,7 @@ type Callee struct {
 	Impl ast.Node
 	// Form is how a call of an interface's function is answered, by the
 	// rule an operator through the interface is (interfaceUse, so `a ==
-	// b` and `Equatable.equal(a, b)` agree): OperatorByImpl where the call
+	// b` and `Equatable.equal?(a, b)` agree): OperatorByImpl where the call
 	// reaches a block (Impl), and for a function an impl block declares;
 	// OperatorStructural where the receiver's type has no block and meets
 	// the interface by its shape (a tuple, an anonymous struct, a
@@ -496,7 +496,7 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	}
 	// The impl function the checker chose for this call, which the name's
 	// own symbol does not say where a type implements a generic interface
-	// at several type arguments (`String.contains(s, Regex...)`: the
+	// at several type arguments (`String.contains?(s, Regex...)`: the
 	// name is the first impl's, the call another's), or where the type's
 	// own function and an impl's share the name (`Decimal.divide(a, b)`:
 	// the name is Decimal's four-parameter `host fn`, the call Divide's).
@@ -516,7 +516,7 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 		return out
 	case *ast.InterfaceMethod:
 		// An impl chosen at a receiver that holds the enclosing
-		// declaration's type parameters (`Equatable.equal(xs, ys)` with
+		// declaration's type parameters (`Equatable.equal?(xs, ys)` with
 		// `xs: List<T>`) is each instance's: the call is the interface's
 		// function, answered per instance (interfaceUse, CalleeAt), as an
 		// operator over the same receiver is.

@@ -120,7 +120,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/int", "Int", "BitwiseNot<Int>", "bitwise_not"):                 routeNative,
 		stdRow("std/int", "Int", "ShiftLeft<NonNegativeInt, Int>", "shift_left"):   routeNative,
 		stdRow("std/int", "Int", "ShiftRight<NonNegativeInt, Int>", "shift_right"): routeNative,
-		stdRow("std/int", "Int", "Equatable", "equal"):                             routeNative,
+		stdRow("std/int", "Int", "Equatable", "equal?"):                            routeNative,
 		stdRow("std/int", "Int", "Comparable", "compare"):                          routeNative,
 
 		stdRow("std/float", "Float", "Add<Float, Float>", "add"):             routeNative,
@@ -128,7 +128,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/float", "Float", "Multiply<Float, Float>", "multiply"):   routeNative,
 		stdRow("std/float", "Float", "Divide<Float, Float>", "divide"):       routeNative,
 		stdRow("std/float", "Float", "Remainder<Float, Float>", "remainder"): routeNative,
-		stdRow("std/float", "Float", "Equatable", "equal"):                   routeNative,
+		stdRow("std/float", "Float", "Equatable", "equal?"):                  routeNative,
 		stdRow("std/float", "Float", "Comparable", "compare"):                routeNative,
 
 		stdRow("std/decimal", "Decimal", "Add<Decimal, Decimal>", "add"):                    routeNative,
@@ -136,23 +136,23 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/decimal", "Decimal", "Multiply<Decimal, Decimal>", "multiply"):          routeNative,
 		stdRow("std/decimal", "Decimal", "Divide<NonZeroDecimal, Decimal>", "divide"):       routeNative,
 		stdRow("std/decimal", "Decimal", "Remainder<NonZeroDecimal, Decimal>", "remainder"): routeNative,
-		stdRow("std/decimal", "Decimal", "Equatable", "equal"):                              routeNative,
+		stdRow("std/decimal", "Decimal", "Equatable", "equal?"):                             routeNative,
 
 		stdRow("std/strings", "String", "Add<String, String>", "add"): routeNative,
-		stdRow("std/strings", "String", "Equatable", "equal"):         routeNative,
+		stdRow("std/strings", "String", "Equatable", "equal?"):        routeNative,
 
 		stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"): routeNative,
 
 		stdRow("std/bool", "Bool", "Comparable", "compare"): routeNative,
 
-		stdRow("std/unit", "Unit", "Equatable", "equal"):       routeStructural,
-		stdRow("std/bytes", "Byte", "Equatable", "equal"):      routeStructural,
-		stdRow("std/bytes", "Bytes", "Equatable", "equal"):     routeStructural,
-		stdRow("std/dynamic", "Dynamic", "Equatable", "equal"): routeStructural,
-		stdRow("std/lists", "List", "Equatable", "equal"):      routeStructural,
-		stdRow("std/maps", "Map", "Equatable", "equal"):        routeStructural,
-		stdRow("std/sets", "Set", "Equatable", "equal"):        routeStructural,
-		stdRow("std/vectors", "Vector", "Equatable", "equal"):  routeStructural,
+		stdRow("std/unit", "Unit", "Equatable", "equal?"):       routeStructural,
+		stdRow("std/bytes", "Byte", "Equatable", "equal?"):      routeStructural,
+		stdRow("std/bytes", "Bytes", "Equatable", "equal?"):     routeStructural,
+		stdRow("std/dynamic", "Dynamic", "Equatable", "equal?"): routeStructural,
+		stdRow("std/lists", "List", "Equatable", "equal?"):      routeStructural,
+		stdRow("std/maps", "Map", "Equatable", "equal?"):        routeStructural,
+		stdRow("std/sets", "Set", "Equatable", "equal?"):        routeStructural,
+		stdRow("std/vectors", "Vector", "Equatable", "equal?"):  routeStructural,
 
 		stdRow("std/lists", "List", "Hashable", "hash"):     routeStructural,
 		stdRow("std/maps", "Map", "Hashable", "hash"):       routeStructural,

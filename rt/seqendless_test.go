@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The `is_infinite` answer, per source and per adapter, and the trap a
+// The `infinite?` answer, per source and per adapter, and the trap a
 // terminal raises on it. The corpus pins the same through programs
 // (tests/13-iterators-and-pipes/infinite_test.nomi and the failure fixture
 // internal/irbuild/testdata/infinite_iter_traps.nomi); this pins the

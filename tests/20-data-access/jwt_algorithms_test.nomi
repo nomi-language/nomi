@@ -120,7 +120,7 @@ test "each algorithm signs a token it then verifies"
             token = jwt.sign({"sub" => Json.String("ada")}, key)
 
             jwt.verify(token, SigningKey.verifying_key(key), jwt.Validation{require_expiry: False})
-            |> Result.is_ok()
+            |> Result.ok?()
         end)
         |> Iter.to_list()
 

@@ -620,7 +620,7 @@ func TestFindProjectRoot_TestProgramAppMarkerBeatsCategoryRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	helper := filepath.Join(program, "helper.nomi")
-	if err := os.WriteFile(helper, []byte("pub fn ok() -> Bool\n    True\nend\n"), 0644); err != nil {
+	if err := os.WriteFile(helper, []byte("pub fn ok?() -> Bool\n    True\nend\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -39,7 +39,7 @@ test "the plan marks the left-joined table"
 
     assert Some(s) = List.first(d.statements)
     plan = String.join(s.plan, "\n")
-    assert String.contains(plan, "o ") and String.contains(plan, "LEFT-JOIN")
+    assert String.contains?(plan, "o ") and String.contains?(plan, "LEFT-JOIN")
 end
 
 // A view's column names the table column under it, and the plan names the
@@ -62,7 +62,7 @@ test "a view is planned into the query"
 
     assert s.plan
     |> Iter.find(fn line ->
-        String.starts_with(line, "SEARCH o ") and String.contains(line, "LEFT-JOIN")
+        String.starts_with?(line, "SEARCH o ") and String.contains?(line, "LEFT-JOIN")
     end) is Some(_)
 end
 

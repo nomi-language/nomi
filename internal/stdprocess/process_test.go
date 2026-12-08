@@ -95,7 +95,7 @@ fn body(helper: String)
     io.print("echo: ${Bytes.to_string(echoed.stdout)!!} ${echoed.status}")
 
     failed = process.output(Command{program: helper, args: ["nomi-process-helper", "fail", "3"]})??
-    io.print("fail: ${Bytes.to_string(failed.stderr)!!} ${failed.status} ${Status.is_success(failed.status)}")
+    io.print("fail: ${Bytes.to_string(failed.stderr)!!} ${failed.status} ${Status.success?(failed.status)}")
 
     ran = process.run(Command{program: helper, args: ["nomi-process-helper", "echo", "inherited"]})??
     io.print("run: ${ran}")

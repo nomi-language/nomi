@@ -193,12 +193,12 @@ impl Currency
     end
 
     /// Whether the currency is an ISO 4217 one, not a custom one.
-    //! assert Currency.is_iso(Currency"EUR")
-    //! refute Currency.is_iso(Currency"BTC:8")
+    //! assert Currency.iso?(Currency"EUR")
+    //! refute Currency.iso?(Currency"BTC:8")
     //
-    pub fn is_iso(currency: Currency) -> Bool
+    pub fn iso?(currency: Currency) -> Bool
         Currency(text) = currency
-        not String.contains(text, ":")
+        not String.contains?(text, ":")
     end
 end
 

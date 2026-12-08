@@ -37,7 +37,7 @@ struct Measure<P>
 end
 
 impl Equatable for Measure<P> where P: Unit2
-    fn equal(a: Measure<P>, b: Measure<P>) -> Bool
+    fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
         a.amount == b.amount
     end
 end
@@ -70,13 +70,13 @@ func TestWrittenImplEquality_RunsThroughTheWrittenBody(t *testing.T) {
     io.inspect(a in [c, b])
     io.inspect(Some(a) == Some(b))
     io.inspect(Box{value: a} == Box{value: b})
-    io.inspect(Equatable.equal(a, b))
+    io.inspect(Equatable.equal?(a, b))
     m = {a => "three", c => "four"}
     io.inspect(Map.get(m, b))
     io.inspect(Map.size(Map.put(m, b, "again")))
     s = Set[a, b, c]
     io.inspect(Set.size(s))
-    io.inspect(Set.contains(s, b))
+    io.inspect(Set.contains?(s, b))
     io.inspect(Hashable.hash(a) == Hashable.hash(b))`
 	want := "True\nFalse\nTrue\nFalse\nTrue\nTrue\nTrue\nTrue\nSome(\"three\")\n2\n2\nTrue\nTrue\n"
 	got := runSourceOutput(t, writtenEqualityMeasure+"\nfn main()\n    "+body+"\nend\n")
@@ -87,16 +87,16 @@ func TestWrittenImplEquality_RunsThroughTheWrittenBody(t *testing.T) {
 
 // A written impl's where clause is still asked, and a value with no
 // equality outside a written impl stays refused: a function in a List,
-// compared by `List.equal`, `==` or `in`, in an Option, in a type with no
+// compared by `List.equal?`, `==` or `in`, in an Option, in a type with no
 // impl, and as the field a derive compares.
 func TestWrittenImplEquality_StillRefuses(t *testing.T) {
 	for _, tc := range []struct {
 		name, decls, body, want string
 	}{
 		{"the where clause unmet", "", `a = Measure{amount: 1, unit: Bare{n: 0}}
-    io.inspect(Equatable.equal(a, a))`, "no impl of `Unit2` for `Bare` (required by the call `Equatable.equal`)"},
-		{"List.equal over functions", "", `f: (Int) -> Int = fn x -> x
-    io.inspect(List.equal([f], [f]))`, "List<(Int) -> Int> does not implement Equatable (required by `List.equal`)"},
+    io.inspect(Equatable.equal?(a, a))`, "no impl of `Unit2` for `Bare` (required by the call `Equatable.equal?`)"},
+		{"List.equal? over functions", "", `f: (Int) -> Int = fn x -> x
+    io.inspect(List.equal?([f], [f]))`, "List<(Int) -> Int> does not implement Equatable (required by `List.equal?`)"},
 		{"== over a List of functions", "", `f: (Int) -> Int = fn x -> x
     io.inspect([f] == [f])`, "`==` cannot compare `List<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality"},
 		{"in over functions", "", `f: (Int) -> Int = fn x -> x

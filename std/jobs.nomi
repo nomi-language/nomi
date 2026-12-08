@@ -429,7 +429,7 @@ impl Schedule
     /// written in the program.
     //! job = Job.new("report", fn _: Int -> Ok(Unit))
     //! nightly = Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")!!
-    //! assert Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "Mars/Olympus") |> Result.is_err()
+    //! assert Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "Mars/Olympus") |> Result.err?()
     //!
     //! // On 8 March 2026 New York's clocks jump from 02:00 to 03:00, so
     //! // that day's 02:30 runs at 03:00.
@@ -542,7 +542,7 @@ end
 impl Cron
     /// Reads a cron expression, or returns what is wrong with it and
     /// where.
-    //! assert Result.is_ok(Cron.parse("@hourly"))
+    //! assert Result.ok?(Cron.parse("@hourly"))
     //!
     //! assert Cron.parse("0 3 * *") == Err(CronError{
     //!         offset:  0,
@@ -570,7 +570,7 @@ impl Cron
                 _           -> text
             end
 
-        if String.starts_with(expanded, "@") then
+        if String.starts_with?(expanded, "@") then
             return Err(
                 CronError{offset: 0, message: "${String.trim(text)} is not a cron shorthand"}
             )
@@ -593,7 +593,7 @@ impl Cron
                 any_day = day.text == "*"
                 any_weekday = weekday.text == "*"
 
-                if any_weekday and not any_day and not falls_in(days, months) then
+                if any_weekday and not any_day and not falls_in?(days, months) then
                     return Err(CronError{
                         offset:  day.offset,
                         message: "no month chosen has the days of the month chosen",
@@ -628,7 +628,7 @@ impl Cron
     //! at = Anchored.to_instant(DateTime"2026-11-01T00:30:00-04:00[America/New_York]")
     //! first = Anchored.to_instant(DateTime"2026-11-01T01:30:00-04:00[America/New_York]")
     //! assert Cron.next_after(Cron"30 1 * * *", at, zone:) == Ok(first)
-    //! assert Result.is_err(Cron.next_after(Cron"30 1 * * *", at, zone: "Mars/Base"))
+    //! assert Result.err?(Cron.next_after(Cron"30 1 * * *", at, zone: "Mars/Base"))
     //
     pub fn next_after(
         cron: Cron,
@@ -794,7 +794,7 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
                 [one] ->
                     n = value(one, item.offset, f)??
 
-                    if Option.is_some(step) then
+                    if Option.some?(step) then
                         (n, f.star_high)
                     else
                         (n, n)
@@ -855,7 +855,7 @@ end
 fn digits(text: String) -> Option<Int>
     points = String.to_codepoints(text)
 
-    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) then
+    if points != [] and Iter.all_match?(points, &Codepoint.digit?(&1)) then
         String.to_int(text)
     else
         None
@@ -864,8 +864,10 @@ end
 
 // Whether some day of `days` falls in some month of `months`, in a leap
 // year.
-fn falls_in(days: Set<Int>, months: Set<Int>) -> Bool
-    Iter.any_match(months, fn month -> Iter.any_match(days, fn day -> day <= days_in(2000, month)))
+fn falls_in?(days: Set<Int>, months: Set<Int>) -> Bool
+    Iter.any_match?(months, fn month ->
+        Iter.any_match?(days, fn day -> day <= days_in(2000, month))
+    end)
 end
 
 // A wall-clock reading to the minute, as plain numbers, for the cron
@@ -892,7 +894,7 @@ fn cron_search(cron: Cron, clock: DateTime, at: Instant, from: Wall, limit: Int)
     wall = next_wall(cron, from, limit)
     tick = resolve(wall, clock)
 
-    if Instant.is_before(at, tick) then
+    if Instant.before?(at, tick) then
         tick
     else
         cron_search(cron, clock, at, next_minute(wall), limit)
@@ -904,17 +906,17 @@ end
 fn next_wall(cron: Cron, w: Wall, limit: Int) -> Wall
     case
         w.year > limit -> unreachable "Cron.parse refuses an expression no time matches"
-        not Set.contains(cron.months, w.month) -> next_wall(cron, next_month(w), limit)
-        not day_matches(cron, w) -> next_wall(cron, next_day(w), limit)
-        not Set.contains(cron.hours, w.hour) -> next_wall(cron, next_hour(w), limit)
-        not Set.contains(cron.minutes, w.minute) -> next_wall(cron, next_minute(w), limit)
+        not Set.contains?(cron.months, w.month) -> next_wall(cron, next_month(w), limit)
+        not day_matches?(cron, w) -> next_wall(cron, next_day(w), limit)
+        not Set.contains?(cron.hours, w.hour) -> next_wall(cron, next_hour(w), limit)
+        not Set.contains?(cron.minutes, w.minute) -> next_wall(cron, next_minute(w), limit)
         _ -> w
     end
 end
 
-fn day_matches(cron: Cron, w: Wall) -> Bool
-    by_day = Set.contains(cron.days, w.day)
-    by_weekday = Set.contains(cron.weekdays, weekday_of(w.year, w.month, w.day))
+fn day_matches?(cron: Cron, w: Wall) -> Bool
+    by_day = Set.contains?(cron.days, w.day)
+    by_weekday = Set.contains?(cron.weekdays, weekday_of(w.year, w.month, w.day))
 
     if cron.any_day or cron.any_weekday then
         by_day and by_weekday
@@ -957,7 +959,7 @@ end
 
 fn days_in(year: Int, month: Int) -> Int
     case month
-        2  -> if calendar.Date.is_leap_year(year) then 29 else 28
+        2  -> if calendar.Date.leap_year?(year) then 29 else 28
         4  -> 30
         6  -> 30
         9  -> 30
@@ -1163,7 +1165,7 @@ impl Worker
             claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
         end)
 
-        if not Iter.is_empty(schedules) then
+        if not Iter.empty?(schedules) then
             stop: Channel<Unit> = Channel.buffered(1)
             Sender.close_on_drain(stop.sender)
 
@@ -1428,7 +1430,7 @@ pub fn handlers_by_kind(handlers: List<Handler>) -> Result<Map<String, Handler>,
         by_kind = acc??
         kind = Handler.kind(handler)
 
-        if Map.contains(by_kind, kind) then
+        if Map.contains?(by_kind, kind) then
             Err("two handlers for job kind ${kind}")
         else
             Ok(Map.put(by_kind, kind, handler))
@@ -1517,7 +1519,7 @@ fn latest_tick(schedule: Schedule, after: Instant, now: Instant) -> Option<Insta
         .Every{interval:} ->
             n = Duration.as_nanos(interval)
             tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)
-            if Instant.is_before(after, tick) then Some(tick) else None
+            if Instant.before?(after, tick) then Some(tick) else None
 
         .Cron{} ->
             latest_within(schedule, after, now, Duration.minutes(1))
@@ -1534,21 +1536,21 @@ fn latest_within(
 ) -> Option<Instant>
     from = now - window
 
-    start = if Instant.is_before(from, after) then after else from
+    start = if Instant.before?(from, after) then after else from
 
     first = Schedule.next_after(schedule, start)
 
     case
-        not Instant.is_before(now, first) -> Some(walk_to(schedule, first, now))
-        start == after                    -> None
-        _                                 -> latest_within(schedule, after, now, window * 2)
+        not Instant.before?(now, first) -> Some(walk_to(schedule, first, now))
+        start == after                  -> None
+        _                               -> latest_within(schedule, after, now, window * 2)
     end
 end
 
 fn walk_to(schedule: Schedule, tick: Instant, now: Instant) -> Instant
     next = Schedule.next_after(schedule, tick)
 
-    if Instant.is_before(now, next) then
+    if Instant.before?(now, next) then
         tick
     else
         walk_to(schedule, next, now)
@@ -1560,7 +1562,7 @@ fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
     Iter.reduce(schedules, Ok([]), fn acc, schedule ->
         names = acc??
 
-        if Set.contains(names, schedule.name) then
+        if Set.contains?(names, schedule.name) then
             Err("two schedules named ${schedule.name}")
         else
             Ok(Set.insert(names, schedule.name))
@@ -1615,10 +1617,10 @@ end
 fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String>, tat: Instant)
     next = Channel.select([
         Arm.receive(worker.slots.receiver, fn got ->
-            if Option.is_some(got) then Next.Claim else Next.Stop
+            if Option.some?(got) then Next.Claim else Next.Stop
         end),
         Arm.receive(worker.wake.receiver, fn got ->
-            if Option.is_some(got) then Next.Wait else Next.Stop
+            if Option.some?(got) then Next.Wait else Next.Stop
         end),
     ])
 
@@ -1630,7 +1632,7 @@ fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String
             claim_loop(worker, handlers, kinds, tat)
 
         .Claim ->
-            if not hold_for_rate(worker, tat) then
+            if not hold_for_rate?(worker, tat) then
                 free_slot(worker)
                 return shut_down(worker)
             end
@@ -1645,7 +1647,7 @@ fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String
                     free_slot(worker)
                     tidy(worker)
 
-                    if idle(worker) then
+                    if idle?(worker) then
                         claim_loop(worker, handlers, kinds, tat)
                     else
                         shut_down(worker)
@@ -1655,7 +1657,7 @@ fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String
                     free_slot(worker)
                     log.warn(worker.logger, "jobs: claim failed", [log.string("error", "${error}")])
 
-                    if idle(worker) then
+                    if idle?(worker) then
                         claim_loop(worker, handlers, kinds, tat)
                     else
                         shut_down(worker)
@@ -1666,16 +1668,16 @@ end
 
 // Wait for a wake or the poll interval. False when the drain closed the
 // wake channel.
-fn idle(worker: Worker) -> Bool
+fn idle?(worker: Worker) -> Bool
     Channel.select([
-        Arm.receive(worker.wake.receiver, fn got -> Option.is_some(got)),
+        Arm.receive(worker.wake.receiver, fn got -> Option.some?(got)),
         Arm.after(worker.poll, fn -> True),
     ])
 end
 
 // Hold the next claim until the rate allows it. False when the drain
 // closed the wake channel meanwhile.
-fn hold_for_rate(worker: Worker, tat: Instant) -> Bool
+fn hold_for_rate?(worker: Worker, tat: Instant) -> Bool
     case worker.rate
         None ->
             True
@@ -1684,18 +1686,18 @@ fn hold_for_rate(worker: Worker, tat: Instant) -> Bool
             allowed = tat - interval(rate) * (rate.burst - 1)
             now = Instant.now()
 
-            if not Instant.is_before(now, allowed) then return True
+            if not Instant.before?(now, allowed) then return True
 
             keep_waiting = Channel.select([
                 Arm.receive(worker.wake.receiver, fn got ->
-                    if Option.is_some(got) then Next.Wait else Next.Stop
+                    if Option.some?(got) then Next.Wait else Next.Stop
                 end),
                 Arm.after(Instant.between(now, allowed), fn -> Next.Claim),
             ])
 
             case keep_waiting
                 .Claim -> True
-                .Wait  -> hold_for_rate(worker, tat)
+                .Wait  -> hold_for_rate?(worker, tat)
                 .Stop  -> False
             end
     end
@@ -1710,7 +1712,7 @@ fn charge(rate: Option<Rate>, tat: Instant) -> Instant
         Some(r) ->
             now = Instant.now()
 
-            from = if Instant.is_before(tat, now) then now else tat
+            from = if Instant.before?(tat, now) then now else tat
 
             from + interval(r)
     end

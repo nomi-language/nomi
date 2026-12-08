@@ -12,7 +12,7 @@ struct Tag
 end
 
 impl Equatable for Tag
-    fn equal(a: Tag, b: Tag) -> Bool
+    fn equal?(a: Tag, b: Tag) -> Bool
         String.lowercase(a.name) == String.lowercase(b.name)
     end
 end
@@ -40,30 +40,30 @@ end
 derive Equatable for Wrap
 derive Hashable for Wrap
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
-fn equal<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn equal?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn digest<T>(value: T) -> Int where T: Hashable
     Hashable.hash(value)
 end
 
-fn boxed<T>(a: T, b: T) -> Bool where T: Equatable
-    same(Box{value: a}, Box{value: b})
+fn boxed?<T>(a: T, b: T) -> Bool where T: Equatable
+    same?(Box{value: a}, Box{value: b})
 end
 
 test "a struct with no impl meets an Equatable bound"
     p = Point{x: 1, y: 2}
-    assert same(p, Point{x: 1, y: 2})
-    refute same(p, Point{x: 2, y: 2})
-    assert equal(p, Point{x: 1, y: 2})
-    refute equal(p, Point{x: 1, y: 3})
-    assert boxed(p, p)
-    assert equal(Some(p), Some(p))
+    assert same?(p, Point{x: 1, y: 2})
+    refute same?(p, Point{x: 2, y: 2})
+    assert equal?(p, Point{x: 1, y: 2})
+    refute equal?(p, Point{x: 1, y: 3})
+    assert boxed?(p, p)
+    assert equal?(Some(p), Some(p))
 end
 
 test "std functions bounded by Equatable take it"
@@ -72,29 +72,29 @@ test "std functions bounded by Equatable take it"
     assert p in [Point{x: 1, y: 2}]
     refute q in [p]
     assert p in Vector[p, q]
-    assert List.contains([q, p], p)
-    assert Iter.contains(Iter.map([p], fn v -> v), p)
-    assert List.starts_with([p, q], [p])
-    assert List.ends_with([p, q], [q])
+    assert List.contains?([q, p], p)
+    assert Iter.contains?(Iter.map([p], fn v -> v), p)
+    assert List.starts_with?([p, q], [p])
+    assert List.ends_with?([p, q], [q])
     assert List.remove([q, p, q], p) == [q, q]
     chunks = [p, p, q] |> Iter.chunk_by(fn v -> v) |> Iter.to_list()
     assert chunks == [[p, p], [q]]
 end
 
 test "an enum and a distinct type meet it too"
-    assert equal(Shape.Circle(1), Shape.Circle(1))
-    refute equal(Shape.Circle(1), Shape.Square(1))
+    assert equal?(Shape.Circle(1), Shape.Circle(1))
+    refute equal?(Shape.Circle(1), Shape.Square(1))
     assert Shape.Square(2) in [Shape.Circle(1), Shape.Square(2)]
-    assert equal(Meters(3), Meters(3))
+    assert equal?(Meters(3), Meters(3))
     assert digest(Meters(3)) == digest(Meters(3))
 end
 
 test "a custom Equatable decides through the bound, at any depth"
-    assert same(Tag{name: "A"}, Tag{name: "a"})
-    assert equal(Tag{name: "A"}, Tag{name: "a"})
+    assert same?(Tag{name: "A"}, Tag{name: "a"})
+    assert equal?(Tag{name: "A"}, Tag{name: "a"})
     assert Tag{name: "a"} in [Tag{name: "A"}]
-    assert equal(Labeled{tag: Tag{name: "A"}, n: 1}, Labeled{tag: Tag{name: "a"}, n: 1})
-    refute equal(Labeled{tag: Tag{name: "A"}, n: 1}, Labeled{tag: Tag{name: "a"}, n: 2})
+    assert equal?(Labeled{tag: Tag{name: "A"}, n: 1}, Labeled{tag: Tag{name: "a"}, n: 1})
+    refute equal?(Labeled{tag: Tag{name: "A"}, n: 1}, Labeled{tag: Tag{name: "a"}, n: 2})
 end
 
 test "a Hashable bound hashes equal values alike"
@@ -112,6 +112,6 @@ end
 test "a derive over a field with equality and no impl"
     p = Point{x: 1, y: 2}
     assert Wrap{p:} == Wrap{p:}
-    refute Equatable.equal(Wrap{p:}, Wrap{p: Point{x: 0, y: 0}})
+    refute Equatable.equal?(Wrap{p:}, Wrap{p: Point{x: 0, y: 0}})
     assert Hashable.hash(Wrap{p:}) == Hashable.hash(Wrap{p: Point{x: 1, y: 2}})
 end

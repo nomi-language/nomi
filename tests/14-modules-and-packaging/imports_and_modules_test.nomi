@@ -1,6 +1,6 @@
 import
     std::option.Option.{None as Nothing, Some as Just}
-    std::strings.String.{length as len, starts_with as has}
+    std::strings.String.{length as len, starts_with? as has?}
 end
 
 once default_greeting: String = "Hello"
@@ -68,7 +68,7 @@ test "import aliases rename modules functions and variant constructors"
     assert Just(7) == Some(7)
     assert Nothing == None
     assert len("nomi") == 4
-    assert has("nomi", "no")
+    assert has?("nomi", "no")
 end
 
 test "inline visibility keeps private helpers usable within the file"

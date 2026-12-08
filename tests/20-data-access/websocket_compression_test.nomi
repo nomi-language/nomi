@@ -56,7 +56,7 @@ test "a server that compresses takes a browser's offer, and messages cross compr
 
     said = testing.with_server(echo(True), fn server ->
         conn = net.dial(server.url.host)!!
-        agreed = List.contains(handshake(conn, server.url.host), agreed_line)
+        agreed = List.contains?(handshake(conn, server.url.host), agreed_line)
         ws = WebSocket.over(conn, client: True, compressed: agreed)
         _ = WebSocket.send_text(ws, message)
         reply = WebSocket.receive(ws)
@@ -75,6 +75,6 @@ test "a server that does not compress takes no offer"
         lines
     end)
 
-    assert List.contains(head, "upgrade: websocket")
-    refute head |> Iter.any_match(fn line -> String.starts_with(line, "sec-websocket-extensions"))
+    assert List.contains?(head, "upgrade: websocket")
+    refute head |> Iter.any_match?(fn line -> String.starts_with?(line, "sec-websocket-extensions"))
 end

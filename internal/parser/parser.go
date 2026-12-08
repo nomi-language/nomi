@@ -2511,7 +2511,7 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 }
 
 // parsePipeNotStage parses `|> not stage`, the negation of the stage's
-// result: `x |> not String.is_empty()` is `not String.is_empty(x)`. The
+// result: `x |> not String.empty?()` is `not String.empty?(x)`. The
 // stage is an ordinary stage, a call possibly unwrapped with `!!`, or another
 // `not` stage; the pipe's Right is the ast.Unary over it.
 func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
@@ -8133,7 +8133,7 @@ func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
 	when := p.peek()
 	p.advance() // consume WHEN
 	if p.atEnd() || p.peek().Line != when.Line || p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON || p.peek().Type == token.EOF {
-		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when is_valid`")
+		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when valid?`")
 	}
 	rule, err := p.parseExpr(1)
 	if err != nil {

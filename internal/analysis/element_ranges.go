@@ -62,7 +62,7 @@ type callbackElem struct {
 // their source's elements, and the callback's parameters that receive one.
 var iterElemCallbacks = map[string][]int{
 	"map": {0}, "filter": {0}, "reject": {0}, "each": {0}, "find": {0},
-	"find_map": {0}, "find_index": {0}, "any_match": {0}, "all_match": {0},
+	"find_map": {0}, "find_index": {0}, "any_match?": {0}, "all_match?": {0},
 	"flat_map": {0}, "take_while": {0}, "drop_while": {0}, "partition": {0},
 	"group_by": {0}, "count_by": {0}, "min_by": {0}, "max_by": {0},
 	"sum_by": {0}, "mean_by": {0}, "product_by": {0}, "chunk_by": {0},

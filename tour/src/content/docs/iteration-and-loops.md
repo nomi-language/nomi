@@ -169,12 +169,12 @@ it.
 
 - Only these functions' callbacks take `break` and `continue`: `Iter.map`,
   `scan`, `filter`, `take_while`, `drop_while`, `flat_map`, `iterate`,
-  `reduce`, `map_reduce`, `each`, `find`, `any_match`, `all_match`,
+  `reduce`, `map_reduce`, `each`, `find`, `any_match?`, `all_match?`,
   `Iter.loop`, `Map.map_values` and `Map.map_keys`. In any other lambda
   they are an error.
 - `continue` takes no value. To carry a new value forward, make it the
   callback's result.
-- A bare `break` in `find`, `any_match` and `all_match` returns `None`,
+- A bare `break` in `find`, `any_match?` and `all_match?` returns `None`,
   `False` and `True`.
 - A `defer` in a callback runs at the end of each round, before the next
   one starts.
@@ -394,12 +394,12 @@ Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimizat
 Iteration is built from three pieces:
 
 - **The [`Iter` interface](/reference/iter/#interface-iter).** A type
-  implements one function, `each_while`, which hands each element to a
+  implements one function, `each_while?`, which hands each element to a
   callback until the callback returns `False`. Then every `Iter` function
   (`map`, `filter`, `reduce`, `take_while`, `find`, `count` and the rest)
   works on that type. Two more functions are optional. A type that knows how
   many elements it has can say so with `known_count`. A type that never ends
-  can say so with `is_infinite`, and then `Iter.to_list`, `Iter.count` and the
+  can say so with `infinite?`, and then `Iter.to_list`, `Iter.count` and the
   other functions that need every element stop with an error instead of
   running forever.
 - **[`Iter.loop`](/reference/iter/#iterloop)**, for any loop with its own

@@ -89,7 +89,7 @@ fn start() -> Result<(Int, String), String>
         process.output(shell)
         |> Result.map_err(fn e -> "postgres.scratch needs a POSIX shell to run its server: ${e}")??
 
-    if not Status.is_success(ran.status) then
+    if not Status.success?(ran.status) then
         return Err(
             Bytes.to_string_lossy(ran.stderr)
             |> String.trim()
@@ -117,7 +117,7 @@ fn accepting(port: Int, deadline: Instant) -> Result<Int, String>
             wire.close(link)
             Ok(port)
 
-        Err(e) when Instant.is_before(Instant.now(), deadline) ->
+        Err(e) when Instant.before?(Instant.now(), deadline) ->
             _ = e
             Channel.select([Arm.after(Duration.milliseconds(50), fn -> Unit)])
             accepting(port, deadline)

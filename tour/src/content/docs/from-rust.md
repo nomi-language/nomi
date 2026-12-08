@@ -48,6 +48,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `format!("{x}")` | `"${x}"` |
 | `dec!(1.50)` from the `rust_decimal` crate | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `todo!("parse")` | `todo "parse"` |
+| `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, and no other name may. |
 | `tokio::spawn` | `Task.spawn` inside a `concurrent` ... `end` block |
 | `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `Task.within(d, f)`, `Task.race([..])`: both cancel what did not finish |
 | `#[test] fn t()` | `test "name"` ... `end` |

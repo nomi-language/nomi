@@ -24,7 +24,7 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 /// Whether c stays within radius 2 for `left` more iterations.
-fn bounded(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
+fn bounded?(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
     tr = zr * zr
     ti = zi * zi
 
@@ -33,7 +33,7 @@ fn bounded(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
     else if left == 0 then
         True
     else
-        bounded(tr - ti + cr, 2.0 * zr * zi + ci, cr, ci, left - 1)
+        bounded?(tr - ti + cr, 2.0 * zr * zi + ci, cr, ci, left - 1)
     end
 end
 
@@ -45,7 +45,7 @@ fn row(y: Int, n: Int) -> List<Byte>
         bits = Iter.reduce(0..8, 0, fn bits, k ->
             x = b * 8 + k
             cr = 2.0 * Int.to_float(x) / Int.to_float(n) - 1.5
-            bit = if x < n and bounded(0.0, 0.0, cr, ci, 50) then 1 else 0
+            bit = if x < n and bounded?(0.0, 0.0, cr, ci, 50) then 1 else 0
             (bits <<< 1) ||| bit
         end)
 

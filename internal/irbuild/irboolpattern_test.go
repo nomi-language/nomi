@@ -19,12 +19,12 @@ end
 
 func TestIRBoolPattern_QualifiedFallbackAndClosure(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-fn source(b: Bool) -> Bool
+fn source?(b: Bool) -> Bool
     io.print("subject")
     b
 end
 fn label(b: Bool) -> String
-  case source(b)
+  case source?(b)
     Bool.False -> "false"
     _ -> "otherwise"
   end

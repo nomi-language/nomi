@@ -27,7 +27,7 @@ func TestRelinkAfterABodyEditInAnInterfaceDefaultsFile(t *testing.T) {
     end
 
     fn pick<T>(s: self, a: T, b: T) -> T
-        if big(area(s)) then a else b
+        if big?(area(s)) then a else b
     end
 end
 
@@ -35,7 +35,7 @@ fn label(n: Int) -> String
     "area ${n}"
 end
 
-fn big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
     n > 10
 end
 `

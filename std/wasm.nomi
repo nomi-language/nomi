@@ -821,7 +821,7 @@ end
 /// `x`, or `Float.nan()` when `x` is a NaN of any bits: the bits of a NaN
 /// an operation makes differ by architecture.
 fn one_nan(x: Float) -> Float
-    if Float.is_nan(x) then Float.nan() else x
+    if Float.nan?(x) then Float.nan() else x
 end
 
 /// The Nomi function the host calls for `given`: it reads the arguments

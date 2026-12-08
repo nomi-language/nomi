@@ -15,7 +15,7 @@ import (
 //
 // The receiver is not erased: `Iter.to_list(tree)` has a receiver whose static
 // kind is `Tree`, and `g.implAt(stdIfaceImplKey(stdIter), Tree)` names exactly one impl
-// block. So the `each_while` to call is chosen at build time, and the view
+// block. So the `each_while?` to call is chosen at build time, and the view
 // (an `ir.Iter` over `ir.IterOverUserImpl`, userView in iriterbody.go) holds
 // an `ir.RefFunc` to it as an operand. The VM walks the view through
 // rt.UserSeq, calling that function with the source and a yield callback.
@@ -25,16 +25,16 @@ import (
 // iterUserEachWhile confirms the block supplies the protocol shape, which is
 // what the VM's call assumes:
 //
-//	each_while(collection: self, yield: (T) -> Bool): Bool
+//	each_while?(collection: self, yield: (T) -> Bool): Bool
 //
 // The receiver parameter must be the source's own kind, the second parameter a
 // one-argument function answering Bool, and the result Bool. The view's
 // element kind is the yield parameter's one parameter, and the VM passes
-// `each_while` exactly a source and a yield callback, so an impl of another
+// `each_while?` exactly a source and a yield callback, so an impl of another
 // shape would give the sequence a wrong element kind or be called with the
 // wrong arguments. A mismatch declines, and the source is refused at its own
 // position, keeping one gap under one key. The checker holds an impl's
-// `each_while` to the interface's signature, so on a checked program the
+// `each_while?` to the interface's signature, so on a checked program the
 // shape tests pass; the reachable decline is u.fn's, an impl that did not
 // lower or whose kinds do not cross into the calling file.
 //
@@ -99,7 +99,7 @@ func (g *gen) userIterImplOf(recv kind) (userIterImpl, bool) {
 		if src == nil {
 			src = recv.def
 		}
-		owner, d := g.instanceImplAnywhere(src, stdIfaceImplKey(stdIter), "each_while")
+		owner, d := g.instanceImplAnywhere(src, stdIfaceImplKey(stdIter), "each_while?")
 		if d == nil || owner == nil || owner == g {
 			return userIterImpl{}, false
 		}
@@ -109,7 +109,7 @@ func (g *gen) userIterImplOf(recv kind) (userIterImpl, bool) {
 		return userIterImpl{}, false
 	}
 	var chosen *implMemberSite
-	for _, s := range writtenImplMembers(g.files.implMembers[implMemberKey{recv: recv.def.decl, method: "each_while"}]) {
+	for _, s := range writtenImplMembers(g.files.implMembers[implMemberKey{recv: recv.def.decl, method: "each_while?"}]) {
 		if s.iface != stdIfaceImplKey(stdIter) || s.unit == g.fileUnit {
 			continue
 		}
@@ -171,7 +171,7 @@ func (u userIterImpl) fn(g *gen, name string) (userIterFn, bool) {
 		k: funcKindIn(g, params, result), params: params, result: result}, true
 }
 
-// iterUserEachWhile is the `each_while` u, the `impl Iter` of receiver
+// iterUserEachWhile is the `each_while?` u, the `impl Iter` of receiver
 // kind recv, lowers, and the element type it pushes.
 //
 // Split from the lowering so that recognizing a user source and lowering one
@@ -185,7 +185,7 @@ func (u userIterImpl) fn(g *gen, name string) (userIterFn, bool) {
 // funcParams(y) and yp[0] would panic on a yield that is not a one-parameter
 // function. The file comment says which declines a checked program reaches.
 func (g *gen) iterUserEachWhile(u userIterImpl, recv kind) (userIterFn, kind, bool) {
-	f, ok := u.fn(g, "each_while")
+	f, ok := u.fn(g, "each_while?")
 	if !ok || len(f.params) != 2 {
 		return userIterFn{}, kindInvalid, false
 	}
@@ -222,7 +222,7 @@ func (g *gen) userIterImplByBlock(recv kind, block *ast.ImplBlock) (userIterImpl
 		if src == nil {
 			src = recv.def
 		}
-		owner, d := g.instanceImplAnywhere(src, stdIfaceImplKey(stdIter), "each_while")
+		owner, d := g.instanceImplAnywhere(src, stdIfaceImplKey(stdIter), "each_while?")
 		if d == nil || owner == nil || owner == g || d.decl != block {
 			return userIterImpl{}, false
 		}

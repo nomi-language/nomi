@@ -45,7 +45,7 @@ fn main()
     sequence =
         io.lines()
         |> Iter.map(fn line -> line!!)
-        |> Iter.drop_while(fn line -> not String.starts_with(line, ">THREE"))
+        |> Iter.drop_while(fn line -> not String.starts_with?(line, ">THREE"))
         |> Iter.drop(1)
         |> Iter.map(String.uppercase)
         |> String.join()

@@ -29,42 +29,42 @@ end
 		{
 			name: "SelfCallRedeclaredWhere",
 			impl: `impl Tree<K>
-    fn has<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> has(left, key)
-                    .Greater -> has(right, key)
+                    .Less -> has?(left, key)
+                    .Greater -> has?(right, key)
                     .Equal -> True
                 end
         end
     end
 end
 `,
-			main: `    io.print(Tree.has(Tree.Node(.Leaf, 2, .Leaf), 2))
-    io.print(Tree.has(Tree.Node(Tree.Node(.Leaf, "a", .Leaf), "b", .Leaf), "a"))
-    io.print(Tree.has(Tree.Node(.Leaf, 2, .Leaf), 3))
+			main: `    io.print(Tree.has?(Tree.Node(.Leaf, 2, .Leaf), 2))
+    io.print(Tree.has?(Tree.Node(Tree.Node(.Leaf, "a", .Leaf), "b", .Leaf), "a"))
+    io.print(Tree.has?(Tree.Node(.Leaf, 2, .Leaf), 3))
 `,
 			want: "True\nTrue\nFalse\n",
 		},
 		{
 			name: "SelfCallBlockParamWhere",
 			impl: `impl Tree<K>
-    fn has(tree: Tree<K>, key: K) -> Bool where K: Comparable
+    fn has?(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> has(left, key)
-                    .Greater -> has(right, key)
+                    .Less -> has?(left, key)
+                    .Greater -> has?(right, key)
                     .Equal -> True
                 end
         end
     end
 end
 `,
-			main: `    io.print(Tree.has(Tree.Node(.Leaf, 2, .Leaf), 2))
+			main: `    io.print(Tree.has?(Tree.Node(.Leaf, 2, .Leaf), 2))
 `,
 			want: "True\n",
 		},
@@ -125,26 +125,26 @@ end
 			// A per-instance function calls a sibling that redeclares K.
 			name: "SiblingCallIntoRedeclaredWhere",
 			impl: `impl Tree<K>
-    fn has<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> has(left, key)
-                    .Greater -> has(right, key)
+                    .Less -> has?(left, key)
+                    .Greater -> has?(right, key)
                     .Equal -> True
                 end
         end
     end
 
-    fn has_both(tree: Tree<K>, a: K, b: K) -> Bool where K: Comparable
-        has(tree, a) and has(tree, b)
+    fn has_both?(tree: Tree<K>, a: K, b: K) -> Bool where K: Comparable
+        has?(tree, a) and has?(tree, b)
     end
 end
 `,
 			main: `    t = Tree.Node(Tree.Node(.Leaf, 1, .Leaf), 2, .Leaf)
-    io.print(Tree.has_both(t, 1, 2))
-    io.print(Tree.has_both(t, 1, 3))
+    io.print(Tree.has_both?(t, 1, 2))
+    io.print(Tree.has_both?(t, 1, 3))
 `,
 			want: "True\nFalse\n",
 		},

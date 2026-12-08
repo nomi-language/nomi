@@ -478,7 +478,7 @@ io.print(n)`),
 		// `if` stage's condition takes it as an argument.
 		"pipe stage if": fnMain(`n =
     [1]
-    |> ‸if Iter.is_empty() then 0 else 1
+    |> ‸if Iter.empty?() then 0 else 1
 
 io.print(n)`),
 	}

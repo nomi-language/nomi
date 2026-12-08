@@ -22,7 +22,7 @@ struct P
 end
 
 impl Eq for P
-    fn equal(a: P, b: P) -> Bool
+    fn equal?(a: P, b: P) -> Bool
         Int.remainder(a.x, 10) == Int.remainder(b.x, 10)
     end
 end

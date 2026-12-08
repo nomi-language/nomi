@@ -22,7 +22,7 @@ group "a counter agent"
                 |> Task.await_all()
             end
 
-        assert Result.collect(results) |> Result.is_ok()
+        assert Result.collect(results) |> Result.ok?()
         assert count() == Ok(100)
     end
 

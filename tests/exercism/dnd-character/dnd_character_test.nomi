@@ -14,11 +14,11 @@ fn draws<T>(generator: Generator<T>) -> List<T>
     |> Iter.to_list()
 end
 
-fn is_in_range(score: Int) -> Bool
+fn in_range?(score: Int) -> Bool
     score in 3..=18
 end
 
-fn is_valid(character: Character) -> Bool
+fn valid?(character: Character) -> Bool
     abilities = [
         character.strength,
         character.dexterity,
@@ -28,7 +28,7 @@ fn is_valid(character: Character) -> Bool
         character.charisma,
     ]
 
-    Iter.all_match(abilities, is_in_range)
+    Iter.all_match?(abilities, in_range?)
         and character.hitpoints == 10 + dnd_character.modifier(character.constitution)
 end
 
@@ -59,13 +59,13 @@ end
 test "random ability is within range"
     assert dnd_character.ability()
         |> draws()
-        |> Iter.all_match(is_in_range)
+        |> Iter.all_match?(in_range?)
 end
 
 test "random character is valid"
     assert dnd_character.character()
         |> draws()
-        |> Iter.all_match(is_valid)
+        |> Iter.all_match?(valid?)
 end
 
 test "each ability is only calculated once"

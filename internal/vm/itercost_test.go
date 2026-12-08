@@ -118,7 +118,7 @@ end
 
 fn main()
   xs = Iter.to_vector(Iter.map(0..%d, fn _ -> 1))
-  Iter.zip(xs, xs) |> Iter.map(fn (a, b) -> a == b) |> Iter.all_match(fn b -> b) |> io.print()
+  Iter.zip(xs, xs) |> Iter.map(fn (a, b) -> a == b) |> Iter.all_match?(fn b -> b) |> io.print()
 end
 `,
 	}

@@ -9,7 +9,7 @@ import (
 // std/hash's constant-time comparison and PBKDF2. Its digests, MACs, HKDF
 // and Hasher are internal/stdhash's, beside BLAKE2, which rt does not import.
 
-// EqualInConstantTime is std/hash's `equal_in_constant_time`: whether a and
+// EqualInConstantTime is std/hash's `equal_in_constant_time?`: whether a and
 // b hold the same bytes, taking a time that depends on their lengths and
 // not on where they first differ.
 func EqualInConstantTime(a, b Bytes) bool {

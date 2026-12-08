@@ -49,14 +49,14 @@ struct Bag
 end
 
 impl Contains<Int> for Bag
-    fn contains(b: Bag, x: Int) -> Bool
-        List.contains(b.items, x)
+    fn contains?(b: Bag, x: Int) -> Bool
+        List.contains?(b.items, x)
     end
 end
 
 fn main()
     b = Bag{items: [1, 2]}
-    io.print(Contains.contains(b, 2))
+    io.print(Contains.contains?(b, 2))
     io.print(3 in b)
 end
 `, "True\nFalse\n")
@@ -189,7 +189,7 @@ end
 // A std value held as a std interface is boxed with dispatch entries the
 // program builds (stdProgThunk), each a call for the boxed value's type
 // (the coercion's analysis.Coercion.Value), so the std instances the
-// entries reach (Range.contains, List.hash) are entered with it.
+// entries reach (Range.contains?, List.hash) are entered with it.
 func TestSubstTyped_StdValuesHeldAsStdInterfaces(t *testing.T) {
 	verifyTypedInstances(t, `import std::io
 

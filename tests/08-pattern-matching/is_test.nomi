@@ -157,7 +157,7 @@ test "a pattern that always matches is an error"
 
     assert Err(message) = result
 
-    assert String.contains(
+    assert String.contains?(
         message,
         "`_` matches every value of type Int, so this test is always True",
     )

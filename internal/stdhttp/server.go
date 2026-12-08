@@ -615,7 +615,7 @@ func Finish(i rt.HTTPIncoming, trailers *rt.List[string]) rt.Unit {
 	return rt.Unit{}
 }
 
-// Answered is `std::http::host.answered_already`: whether Finish has run, so a
+// Answered is `std::http::host.answered_already?`: whether Finish has run, so a
 // handler task a supervisor restarts does not answer twice.
 func Answered(i rt.HTTPIncoming) bool {
 	in := incomingOf(i)

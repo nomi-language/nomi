@@ -90,7 +90,7 @@ when an endless iterator is passed in as a parameter. Then the program stops
 with a similar message at the `Iter.to_list` line, before it squares
 anything, instead of running until it runs out of memory. An iterator says
 that it never ends through
-[`Iter.is_infinite`](/reference/iter/#iteris_infinite).
+[`Iter.infinite?`](/reference/iter/#iterinfinite).
 
 ## Lists
 
@@ -258,7 +258,7 @@ each one first appeared.
 
 `x in c` tests whether a collection holds a value, for a list, vector, set,
 range, string and map alike (a map holds its keys): it is
-`Contains.contains(c, x)` written as an operator.
+`Contains.contains?(c, x)` written as an operator.
 
 If you write the same value twice in a set literal, as in `Set[1, 2, 1]`, the
 compiler reports an error. It does the same for a key written twice in a map
@@ -412,8 +412,8 @@ You can still ask whether a value is inside it:
 
 ```nomi-run
 fn main()
-    dbg Range.contains("a".."m", "h")
-    dbg Range.contains(0.0..=1.0, 1.0)
+    dbg Range.contains?("a".."m", "h")
+    dbg Range.contains?(0.0..=1.0, 1.0)
 end
 ```
 <!-- expect

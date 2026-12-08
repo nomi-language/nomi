@@ -11,7 +11,7 @@
 //# ([Capture types](#capture-types)).
 //#
 //# A `Regex` is a `Matcher`, so String's search functions take one in place of
-//# a plain string. Test for a match with ``String.contains(text, Regex`\d+`)``,
+//# a plain string. Test for a match with ``String.contains?(text, Regex`\d+`)``,
 //# collect every match with `String.find_all(text, re)`, and split around
 //# matches with ``String.split(text, Regex`,\s*`)``. Find the first match with
 //# `String.find(text, re)`, and read its capture groups with
@@ -82,7 +82,7 @@
 //#
 //# `C` is phantom: every `Regex` holds a compiled pattern and nothing of
 //# `C`, so the functions that do not read groups (`Regex.pattern`,
-//# `String.contains`, the `Matcher` search functions, `Display` and `Debug`)
+//# `String.contains?`, the `Matcher` search functions, `Display` and `Debug`)
 //# take a `Regex<C>` for any `C`, and ordinary code never writes it. A
 //# function of your own that takes any regex is generic in it:
 //# `fn first<C>(re: Regex<C>, text: String) -> Option<C>`.
@@ -117,8 +117,8 @@ end
 /// groups take a `Regex` of any `C`.
 //! import std::unit.Unit
 //!
-//! assert String.contains("order 66", Regex`\d+`)
-//! assert String.contains("room", Regex`\d+`) == False
+//! assert String.contains?("order 66", Regex`\d+`)
+//! assert String.contains?("room", Regex`\d+`) == False
 //! assert String.find_all("order 66, aisle 7", Regex`\d+`) == ["66", "7"]
 //! assert String.find("order 66, aisle 7", Regex`\d+`) == Option.Some("66")
 //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
@@ -135,7 +135,7 @@ end
 //! assert String.captures("aa", Regex"(a*)") == Option.Some("aa")
 //! assert String.captures("x", Regex"x") == Option.Some(Unit)
 //! digits: Regex<Unit> = Regex`\d+`
-//! assert String.contains("a1", digits)
+//! assert String.contains?("a1", digits)
 //
 pub host type Regex<C>
 
@@ -159,13 +159,13 @@ end
 
 impl Matcher for Regex<C>
     /// True if the regex matches anywhere in `text`.
-    host fn is_contained_in(re: Regex<C>, text: String) -> Bool
+    host fn contained_in?(re: Regex<C>, text: String) -> Bool
 
     /// True if a match starts at the beginning of `text`.
-    host fn is_prefix_of(re: Regex<C>, text: String) -> Bool
+    host fn prefix_of?(re: Regex<C>, text: String) -> Bool
 
     /// True if a match ends at the end of `text`.
-    host fn is_suffix_of(re: Regex<C>, text: String) -> Bool
+    host fn suffix_of?(re: Regex<C>, text: String) -> Bool
 
     /// Splits around every non-overlapping match.
     host fn split_in(re: Regex<C>, text: String) -> List<String>

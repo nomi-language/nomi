@@ -14,7 +14,7 @@ end
 
 /// Wrapping arithmetic at the boundary: the low 64 bits, as std/int
 /// documents for `Int.wrapping_add` and `Int.wrapping_sub`.
-fn wrap_round_trip(top: Int, bottom: Int) -> Bool
+fn wrap_round_trip?(top: Int, bottom: Int) -> Bool
     Int.wrapping_add(top, 1) == bottom and Int.wrapping_sub(bottom, 1) == top
 end
 
@@ -40,7 +40,7 @@ fn main()
     bottom = -9_223_372_036_854_775_808
     io.print("${top}")
     io.print("${bottom}")
-    io.print("${wrap_round_trip(top, bottom)}")
+    io.print("${wrap_round_trip?(top, bottom)}")
     io.print("${top - bottom}")
 
     io.print(next_of(top))

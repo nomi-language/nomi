@@ -103,13 +103,13 @@ end`), "a stateless `Iter.loop` returns Unit, so `break` cannot give it Int", 9,
 // A stateless loop's callback result is its next state, Unit, so a body
 // ending in a value of another type is an error at that value.
 func TestLoopState_StatelessTailValueRejected(t *testing.T) {
-	expectOneLoopError(t, checkLoopSource(t, `fn pick() -> Bool
+	expectOneLoopError(t, checkLoopSource(t, `fn pick?() -> Bool
     True
 end
 
 fn main()
   Iter.loop(fn ->
-    if pick() then break
+    if pick?() then break
     1 + 2
   end)
 end`), "a stateless `Iter.loop` has state Unit, so its callback cannot end in Int", 8, 5)
@@ -120,15 +120,15 @@ end`), "a stateless `Iter.loop` has state Unit, so its callback cannot end in In
 func TestLoopState_StatelessLoopIsUnit(t *testing.T) {
 	expectClean(t, checkLoopSource(t, `import std::io
 
-fn pick() -> Bool
+fn pick?() -> Bool
     True
 end
 
 fn main()
   u: Unit = Iter.loop(fn ->
-    if pick() then break Unit
-    if pick() then continue
-    if pick() then break
+    if pick?() then break Unit
+    if pick?() then continue
+    if pick?() then break
     io.print("again")
   end)
   _ = u
@@ -160,12 +160,12 @@ fn main() -> Unit end`
 
 // Two breaks with incompatible types in one loop are rejected.
 func TestLoopState_ConflictingBreakTypesRejected(t *testing.T) {
-	src := `fn pick() -> Bool
+	src := `fn pick?() -> Bool
   True
 end
 fn use_loop() -> Int
   Iter.loop(0, fn n ->
-    if pick() then break n
+    if pick?() then break n
     break "two"
   end)
 end`
@@ -291,7 +291,7 @@ end
 
 fn open(inputs: List<Int>) -> Account
   Iter.loop(Account{}, fn account ->
-    if Iter.is_empty(inputs) then break
+    if Iter.empty?(inputs) then break
     if account.balance > 3 then break {..account, balance: 0}
     {..account, balance: account.balance + 1}
   end)

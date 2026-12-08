@@ -428,7 +428,7 @@ type FileBodies struct {
 	// first record.
 	TargetStructs map[*ast.StructLit]*StructType
 	// Memberships maps each membership test `x in c` the checker checked to
-	// the call it stands for, `Contains.contains(c, x)` (membershipCall),
+	// the call it stands for, `Contains.contains?(c, x)` (membershipCall),
 	// whose arguments are the test's own operands. The checker checks that
 	// call, so it records what a written call records, and the IR builder
 	// lowers it with x evaluated first. Nil until the first record.

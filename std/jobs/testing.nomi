@@ -93,7 +93,7 @@ derive Equatable for StoredJob
 /// than a `Worker`.
 //! queue = Inline.new()
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
-//! assert Result.is_ok(jobs.enqueue(queue, Fake.new(), job, 3))
+//! assert Result.ok?(jobs.enqueue(queue, Fake.new(), job, 3))
 //! assert Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list() == ["count"]
 //
 pub opaque struct Inline
@@ -143,9 +143,9 @@ impl Queue for Inline
             state.jobs
             |> Iter.filter(fn job ->
                 job.state == .Available
-                    and not Instant.is_before(now, job.run_at)
-                    and Iter.contains(queues, job.queue)
-                    and Iter.contains(kinds, job.kind)
+                    and not Instant.before?(now, job.run_at)
+                    and Iter.contains?(queues, job.queue)
+                    and Iter.contains?(kinds, job.kind)
             end)
             |> Iter.sort_by(&claim_order(&1))
             |> Iter.take(Int.max(limit, 0))
@@ -154,7 +154,7 @@ impl Queue for Inline
 
         updated =
             Iter.map(state.jobs, fn job ->
-                if Set.contains(picked, job.id) then
+                if Set.contains?(picked, job.id) then
                     {
                         ..job,
                         state:        .Running,
@@ -172,7 +172,7 @@ impl Queue for Inline
 
         claimed =
             updated
-            |> Iter.filter(fn job -> Set.contains(picked, job.id))
+            |> Iter.filter(fn job -> Set.contains?(picked, job.id))
             |> Iter.sort_by(&claim_order(&1))
             |> Iter.map(fn job -> Claimed{
                 id:           job.id,
@@ -264,7 +264,7 @@ impl Queue for Inline
         expired =
             fn job: StoredJob ->
                 case job.locked_until
-                    Some(until) -> job.state == .Running and Instant.is_before(until, now)
+                    Some(until) -> job.state == .Running and Instant.before?(until, now)
                     None        -> False
                 end
             end
@@ -296,7 +296,7 @@ impl Queue for Inline
         old =
             fn job: StoredJob ->
                 case job.finished_at
-                    Some(at) -> Instant.is_before(at, cutoff)
+                    Some(at) -> Instant.before?(at, cutoff)
                     None     -> False
                 end
             end
@@ -326,7 +326,7 @@ impl Queue for Inline
 
         later =
             case Map.get(state.ticks, schedule)
-                Some(recorded) -> Instant.is_before(recorded, tick)
+                Some(recorded) -> Instant.before?(recorded, tick)
                 None           -> True
             end
 
@@ -348,7 +348,7 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
 
     holder =
         case job.unique_key
-            Some(key) -> Iter.find(state.jobs, fn stored -> holds(stored, key))
+            Some(key) -> Iter.find(state.jobs, fn stored -> holds?(stored, key))
             None      -> None
         end
 
@@ -383,7 +383,7 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
 end
 
 // Whether `stored` holds the unique key `key`.
-fn holds(stored: StoredJob, key: String) -> Bool
+fn holds?(stored: StoredJob, key: String) -> Bool
     live = stored.state == .Available or stored.state == .Running
     stored.unique_key == Some(key) and (live or stored.unique_across == .Kept)
 end
@@ -476,7 +476,7 @@ end
 /// out of a queue, decoding against the current type.
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
 //! assert decodes(job, "3") == Ok(3)
-//! assert Result.is_err(decodes(job, "\"three\""))
+//! assert Result.err?(decodes(job, "\"three\""))
 //
 pub fn decodes<A>(job: Job<A>, text: String) -> Result<A, String> where A: FromJson
     _ = job.kind
@@ -531,7 +531,7 @@ pub fn conformance(
     open:          () -> Result<Opened, sql.Error>,
 ) -> List<Broken>
     checks()
-    |> Iter.filter(fn (rule, _) -> transactional or not Iter.contains(rolled_back_rules(), rule))
+    |> Iter.filter(fn (rule, _) -> transactional or not Iter.contains?(rolled_back_rules(), rule))
     |> Iter.flat_map(fn (rule, check) ->
         outcome =
             case open()
@@ -549,7 +549,7 @@ end
 
 /// The names of the conformance rules, in the order `conformance` runs
 /// them.
-//! assert Iter.contains(rules(), "two claims never take one job")
+//! assert Iter.contains?(rules(), "two claims never take one job")
 //
 pub fn rules() -> List<String>
     checks() |> Iter.map(fn (rule, _) -> rule) |> Iter.to_list()
@@ -1171,7 +1171,7 @@ fn held(
     Ok(change_where(inline, holds, change) == 1)
 end
 
-// Change every job `matches` picks, and return how many.
+// Change every job `matches?` picks, and return how many.
 fn change_where(
     inline:  Inline,
     matches: (StoredJob) -> Bool,

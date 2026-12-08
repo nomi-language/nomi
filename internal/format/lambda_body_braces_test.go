@@ -99,12 +99,12 @@ func TestFormat_LambdaBodyBelowParametersIsBraced(t *testing.T) {
 				"end\n",
 		},
 		"struct field": {
-			"fn f() -> Seq\n    Seq{run: fn yield: (Int) -> Bool -> if Iter.each_while(first_source, yield) then Iter.each_while(b, yield) else False}\nend\n",
+			"fn f() -> Seq\n    Seq{run: fn yield: (Int) -> Bool -> if Iter.each_while?(first_source, yield) then Iter.each_while?(b, yield) else False}\nend\n",
 			"fn f() -> Seq\n" +
 				"    Seq{\n" +
 				"        run:\n" +
 				"            fn yield: (Int) -> Bool ->\n" +
-				"                if Iter.each_while(first_source, yield) then Iter.each_while(b, yield) else False\n" +
+				"                if Iter.each_while?(first_source, yield) then Iter.each_while?(b, yield) else False\n" +
 				"            end,\n" +
 				"    }\n" +
 				"end\n",

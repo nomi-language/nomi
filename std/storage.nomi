@@ -244,7 +244,7 @@ pub interface Store
 
     /// Whether an object has the key.
     fn exists(store: self, key: String) -> Result<Bool, Error>
-        info(store, key) |> Result.map(Option.is_some)
+        info(store, key) |> Result.map(Option.some?)
     end
 end
 
@@ -273,22 +273,22 @@ pub fn check_key(key: String) -> Result<Unit, Error>
     size = byte_length(key)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
 
-    if Some(c) = Iter.find(String.to_codepoints(key), is_control) then
+    if Some(c) = Iter.find(String.to_codepoints(key), control?) then
         return bad("it holds the control character ${String.to_literal("${c}")}")
     end
 
-    if String.contains(key, "\\") then
+    if String.contains?(key, "\\") then
         return bad("it holds \\, which a file system may read as a separator")
     end
 
     segments = String.split(key, "/")
-    if Iter.any_match(segments, fn s -> s == "") then return bad("it has an empty segment")
+    if Iter.any_match?(segments, fn s -> s == "") then return bad("it has an empty segment")
 
     if Some(long) = Iter.find(segments, fn s -> byte_length(s) > 255) then
         return bad("a segment is ${byte_length(long)} bytes, over 255")
     end
 
-    if Some(dotted) = Iter.find(segments, fn s -> String.starts_with(s, ".")) then
+    if Some(dotted) = Iter.find(segments, fn s -> String.starts_with?(s, ".")) then
         return bad("segment ${dotted} starts with a dot")
     end
 
@@ -307,11 +307,11 @@ pub fn check_prefix(prefix: String) -> Result<Unit, Error>
     size = byte_length(prefix)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
 
-    if Some(c) = Iter.find(String.to_codepoints(prefix), is_control) then
+    if Some(c) = Iter.find(String.to_codepoints(prefix), control?) then
         return bad("it holds the control character ${String.to_literal("${c}")}")
     end
 
-    if String.contains(prefix, "\\") then return bad("it holds \\, which no key holds")
+    if String.contains?(prefix, "\\") then return bad("it holds \\, which no key holds")
     Ok(Unit)
 end
 
@@ -345,7 +345,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
 
     items =
         entries
-        |> Iter.filter(fn e -> String.starts_with(e.key, options.prefix))
+        |> Iter.filter(fn e -> String.starts_with?(e.key, options.prefix))
         |> Iter.sort_by(fn e -> e.key)
         |> Iter.map(fn e ->
             case folded(e.key, options)
@@ -440,7 +440,7 @@ fn byte_length(text: String) -> Int
 end
 
 // C0 controls, DEL and C1 controls.
-fn is_control(c: Codepoint) -> Bool
+fn control?(c: Codepoint) -> Bool
     n = Codepoint.to_int(c)
     n < 0x20 or n >= 0x7f and n <= 0x9f
 end
@@ -472,7 +472,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error>
 
     if length == 0
         or length > 255
-        or Iter.any_match(content_type, fn c -> not String.contains(printable, c)) then
+        or Iter.any_match?(content_type, fn c -> not String.contains?(printable, c)) then
         Err(Error.InvalidContentType{content_type:})
     else
         Ok(Unit)
@@ -764,7 +764,7 @@ impl Store for Local
         check_prefix(options.prefix)??
 
         base =
-            if String.ends_with(local.root, "/") then
+            if String.ends_with?(local.root, "/") then
                 local.root
             else
                 "${local.root}/"
@@ -803,9 +803,9 @@ fn local_entry(
     prefix: String,
 ) -> Result<Option<Entry>, Error>
     segments = String.split(String.drop(file, String.length(base)), "/")
-    if Iter.any_match(segments, fn s -> String.starts_with(s, ".")) then return Ok(None)
+    if Iter.any_match?(segments, fn s -> String.starts_with?(s, ".")) then return Ok(None)
     key = segments |> Iter.map(key_segment) |> String.join("/")
-    if not String.starts_with(key, prefix) then return Ok(None)
+    if not String.starts_with?(key, prefix) then return Ok(None)
     meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))??
     Ok(Some(Entry{key:, size: meta.size, modified: meta.modified}))
 end
@@ -843,14 +843,14 @@ end
 fn file_name(segment: String) -> String
     codepoints = String.to_codepoints(segment)
     last = Iter.count(codepoints) - 1
-    device = is_device_name(segment)
+    device = device_name?(segment)
 
     codepoints
     |> Iter.with_index()
     |> Iter.map(fn (i, c) ->
         text = "${c}"
 
-        escaped = String.contains("%<>:\"|?*", c)
+        escaped = String.contains?("%<>:\"|?*", c)
             or i == last and (c == '.' or c == ' ')
             or i == 0 and device
 
@@ -861,13 +861,13 @@ end
 
 // Whether Windows keeps `segment` for a device: its part before the first
 // `.`, in any case, is CON, PRN, AUX, NUL, or COM or LPT and a digit.
-fn is_device_name(segment: String) -> Bool
+fn device_name?(segment: String) -> Bool
     stem = String.split(segment, ".") |> NonEmptyList.first() |> String.uppercase()
 
-    Iter.contains(["CON", "PRN", "AUX", "NUL"], stem)
+    Iter.contains?(["CON", "PRN", "AUX", "NUL"], stem)
         or String.length(stem) == 4
-            and (String.starts_with(stem, "COM") or String.starts_with(stem, "LPT"))
-            and String.contains("0123456789", String.drop(stem, 3))
+            and (String.starts_with?(stem, "COM") or String.starts_with?(stem, "LPT"))
+            and String.contains?("0123456789", String.drop(stem, 3))
 end
 
 // Create the directories above the file at `file`, which holds `key`.
@@ -964,7 +964,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
 
                 typed = response.status == Status.ok
                     or response.status == Status.partial_content
-                        and not String.starts_with(
+                        and not String.starts_with?(
                             Headers.get(response.headers, "Content-Type")
                             |> Option.with_default(""),
 

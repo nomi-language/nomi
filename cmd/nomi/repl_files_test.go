@@ -107,9 +107,9 @@ func TestReplVM_ALaterDeriveReplacesTheTypesImpl(t *testing.T) {
 		"derive Debug for R\nshow(R{x: 8})\n"+
 		"impl Display for R\n  fn to_string(r: R) -> String\n    \"hand ${r.x}\"\n  end\nend\n\"${R{x: 1}}\"\n"+
 		"derive Display for R\n\"${R{x: 2}}\"\n"+
-		"impl Equatable for R\n  fn equal(_: R, _: R) -> Bool\n    True\n  end\nend\n"+
-		"fn same(a: R, b: R) -> Bool\n  a == b\nend\nsame(R{x: 1}, R{x: 2})\n"+
-		"derive Equatable for R\nsame(R{x: 1}, R{x: 2})\n"+
+		"impl Equatable for R\n  fn equal?(_: R, _: R) -> Bool\n    True\n  end\nend\n"+
+		"fn same?(a: R, b: R) -> Bool\n  a == b\nend\nsame?(R{x: 1}, R{x: 2})\n"+
+		"derive Equatable for R\nsame?(R{x: 1}, R{x: 2})\n"+
 		"derive Comparable for R\nR{x: 1} < R{x: 2}\nderive Comparable for R\nR{x: 3} < R{x: 2}\n"+
 		"derive Hashable for R\nMap.get({R{x: 1} => 1}, R{x: 1})\nderive Hashable for R\nMap.get({R{x: 2} => 2}, R{x: 2})\n"+
 		"derive ToJson for R\nJson.encode_as(R{x: 1})\nderive ToJson for R\nJson.encode_as(R{x: 2})\n"+
@@ -187,18 +187,18 @@ func TestReplVM_ADeriveAfterAWrittenDisplayReachesEarlierRenderings(t *testing.T
 // A derive that replaces a written Equatable writes no function, and the
 // comparisons an earlier input compiled while the written impl was in
 // force compare the type by its shape from then on: `==`, a List, a
-// struct field, an Option, `Equatable.equal` and a Set's elements. A
+// struct field, an Option, `Equatable.equal?` and a Set's elements. A
 // written impl after the derive is the type's equality again for both.
 func TestReplVM_ADeriveAfterAWrittenEquatableReachesEarlierComparisons(t *testing.T) {
-	parts := "\"${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal(a, b)} ${Set.size(Set[a, b])}\""
+	parts := "\"${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal?(a, b)} ${Set.size(Set[a, b])}\""
 	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
-		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    Int.remainder(a.x, 10) == Int.remainder(b.x, 10)\n  end\nend\n"+
+		"impl Equatable for R\n  fn equal?(a: R, b: R) -> Bool\n    Int.remainder(a.x, 10) == Int.remainder(b.x, 10)\n  end\nend\n"+
 		"fn early(a: R, b: R) -> String\n  "+parts+"\nend\n"+
 		"early(R{x: 1}, R{x: 11})\n"+
 		"derive Equatable for R\n"+
 		"fn later(a: R, b: R) -> String\n  "+parts+"\nend\n"+
 		"early(R{x: 1}, R{x: 11})\nlater(R{x: 1}, R{x: 11})\n"+
-		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    a.x > 0 and b.x > 0\n  end\nend\n"+
+		"impl Equatable for R\n  fn equal?(a: R, b: R) -> Bool\n    a.x > 0 and b.x > 0\n  end\nend\n"+
 		"early(R{x: 1}, R{x: 11})\nlater(R{x: 1}, R{x: 11})\n",
 		"\"True True True True True 1\"\n"+
 			"\"False False False False False 2\"\n\"False False False False False 2\"\n"+

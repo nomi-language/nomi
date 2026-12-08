@@ -63,7 +63,7 @@ fn run(
             Ok(stack)
 
         [":", name, ..rest] ->
-            if String.to_int(name) |> Option.is_some() then return Err(.IllegalOperation)
+            if String.to_int(name) |> Option.some?() then return Err(.IllegalOperation)
 
             body = rest |> Iter.take_while(&(&1 != ";")) |> Iter.to_list()
             after = rest |> Iter.drop(Iter.count(body) + 1) |> Iter.to_list()

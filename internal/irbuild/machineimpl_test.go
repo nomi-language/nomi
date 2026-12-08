@@ -23,7 +23,7 @@ import (
 // Int, and no operator spells any of them.
 func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
-		{"Equatable", "equal"}:    "==",
+		{"Equatable", "equal?"}:   "==",
 		{"Comparable", "compare"}: "",
 		{"Debug", "inspect"}:      "",
 		{"Display", "to_string"}:  "",
@@ -273,17 +273,17 @@ func (c machineCase) lines() int {
 // rest.
 var machineCases = []machineCase{
 	{stdRow("std/int", "Int", "Comparable", "compare"), "Int", "Int.compare", []string{"-3", "0", "7"}},
-	{stdRow("std/int", "Int", "Equatable", "equal"), "Int", "Int.equal", []string{"1", "2"}},
+	{stdRow("std/int", "Int", "Equatable", "equal?"), "Int", "Int.equal?", []string{"1", "2"}},
 	{stdRow("std/float", "Float", "Comparable", "compare"), "Float", "Float.compare", []string{"-0.5", "0.0", "2.5", "Float.positive_infinity()"}},
-	{stdRow("std/float", "Float", "Equatable", "equal"), "Float", "Float.equal", []string{"0.5", "Float.nan()"}},
-	{stdRow("std/strings", "String", "Equatable", "equal"), "String", "String.equal", []string{`"a"`, `"b"`}},
+	{stdRow("std/float", "Float", "Equatable", "equal?"), "Float", "Float.equal?", []string{"0.5", "Float.nan()"}},
+	{stdRow("std/strings", "String", "Equatable", "equal?"), "String", "String.equal?", []string{`"a"`, `"b"`}},
 	{stdRow("std/bool", "Bool", "Comparable", "compare"), "Bool", "Bool.compare", []string{"False", "True"}},
-	{stdRow("std/unit", "Unit", "Equatable", "equal"), "Unit", "Unit.equal", []string{"Unit"}},
-	{stdRow("std/lists", "List", "Equatable", "equal"), "List<Int>", "List.equal", []string{"[]", "[1]", "[1, 2]"}},
+	{stdRow("std/unit", "Unit", "Equatable", "equal?"), "Unit", "Unit.equal?", []string{"Unit"}},
+	{stdRow("std/lists", "List", "Equatable", "equal?"), "List<Int>", "List.equal?", []string{"[]", "[1]", "[1, 2]"}},
 	{stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"), "List<Int>", "List.add", []string{"[]", "[1]", "[2, 3]"}},
-	{stdRow("std/maps", "Map", "Equatable", "equal"), "Map<String, Int>", "Map.equal", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
-	{stdRow("std/bytes", "Bytes", "Equatable", "equal"), "Bytes", "Bytes.equal", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
-	{stdRow("std/decimal", "Decimal", "Equatable", "equal"), "Decimal", "Decimal.equal", []string{"1.5d", "1.50d", "-1.5d", "0d", "0.000d", "2d"}},
+	{stdRow("std/maps", "Map", "Equatable", "equal?"), "Map<String, Int>", "Map.equal?", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
+	{stdRow("std/bytes", "Bytes", "Equatable", "equal?"), "Bytes", "Bytes.equal?", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
+	{stdRow("std/decimal", "Decimal", "Equatable", "equal?"), "Decimal", "Decimal.equal?", []string{"1.5d", "1.50d", "-1.5d", "0d", "0.000d", "2d"}},
 
 	{debugRow("std/int", "Int"), "Int", "Int.inspect",
 		[]string{"0", "-7", "9223372036854775807", "92233720368547758070", "-92233720368547758070"}},

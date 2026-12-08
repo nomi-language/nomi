@@ -97,7 +97,7 @@ fn main()
     io.print("then ${text(Socket.receive(client, max: 4))}")
 
     Socket.set_read_deadline(client, Some(Instant.now()))
-    io.print("deadline ${Socket.receive(client) |> Result.map(fn _ -> "got") |> Result.map_err(Error.is_timeout)}")
+    io.print("deadline ${Socket.receive(client) |> Result.map(fn _ -> "got") |> Result.map_err(Error.timeout?)}")
     Socket.set_read_deadline(client, Some(soon))
 
     io.print("broadcast ${done(Socket.set_broadcast(client, False))} ${Socket.broadcast(client)} ${done(Socket.set_broadcast(client, True))} ${Socket.broadcast(client)}")
@@ -129,7 +129,7 @@ fn main()
     Connection.close(conn)
     net.Listener.close(listener)
     io.print("unix file ${fs.exists(path)}")
-    io.print("unix refused ${net.dial_unix(path) |> Result.map(fn _ -> "connected") |> Result.is_err()}")
+    io.print("unix refused ${net.dial_unix(path) |> Result.map(fn _ -> "connected") |> Result.err?()}")
 end
 `
 
@@ -192,7 +192,7 @@ fn main()
     Socket.send(notify, String.to_bytes("READY=1"))!!
     (sent, anonymous) = Socket.receive(b)!!
     io.print("notify ${Bytes.to_string_lossy(sent)} ${anonymous == Address.Unix{path: ""}}")
-    io.print("wrong family ${Socket.send_to(a, String.to_bytes("x"), Address.Ip{host: "127.0.0.1", port: 9}) |> Result.is_err()}")
+    io.print("wrong family ${Socket.send_to(a, String.to_bytes("x"), Address.Ip{host: "127.0.0.1", port: 9}) |> Result.err?()}")
     Socket.close(b)
     Socket.close(a)
 end
@@ -261,7 +261,7 @@ fn main()
 
     io.print("not a group ${done(Socket.join_group(receiver, "10.0.0.1"))}")
     io.print("interface ${done(Socket.set_multicast_interface(receiver, Some("IFACE")))} ${done(Socket.set_multicast_interface(receiver, None))}")
-    io.print("no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.is_err()}")
+    io.print("no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.err?()}")
 end
 `
 

@@ -377,14 +377,14 @@ struct Lines
 end
 
 impl Iter<Result<String, Error>> for Lines
-    fn each_while(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool
+    fn each_while?(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool
         case Dir.open(lines.reach(), lines.path)
             Err(e) ->
                 yield(Err(e))
 
             Ok(r) ->
                 defer Reader.close_quietly(r)
-                Iter.each_while(Reader.lines(r), yield)
+                Iter.each_while?(Reader.lines(r), yield)
         end
     end
 end
@@ -396,14 +396,14 @@ struct Chunks
 end
 
 impl Iter<Result<Bytes, Error>> for Chunks
-    fn each_while(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool
+    fn each_while?(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool
         case Dir.open(chunks.reach(), chunks.path)
             Err(e) ->
                 yield(Err(e))
 
             Ok(r) ->
                 defer Reader.close_quietly(r)
-                Iter.each_while(Reader.chunks(r, size: chunks.size), yield)
+                Iter.each_while?(Reader.chunks(r, size: chunks.size), yield)
         end
     end
 end
@@ -885,7 +885,7 @@ end
 fn decoded(dir: String, coded: String) -> Result<Entry, Error>
     joined =
         fn name: String ->
-            if String.ends_with(dir, "/") then
+            if String.ends_with?(dir, "/") then
                 "${dir}${name}"
             else
                 "${dir}/${name}"
@@ -954,21 +954,21 @@ struct Walk
 end
 
 impl Iter<Result<Entry, Error>> for Walk
-    fn each_while(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
-        walk_dir(w.reach(), w.root, w.depth, yield)
+    fn each_while?(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
+        walk_dir?(w.reach(), w.root, w.depth, yield)
     end
 end
 
 /// Hands each entry under dir to yield, as `walk` orders them, until it
 /// stops.
-fn walk_dir(at: Dir, dir: String, depth: Int, yield: (Result<Entry, Error>) -> Bool) -> Bool
+fn walk_dir?(at: Dir, dir: String, depth: Int, yield: (Result<Entry, Error>) -> Bool) -> Bool
     case listed(at, dir)
         Err(e)      -> yield(Err(e))
-        Ok(entries) -> walk_entries(at, entries, depth, yield)
+        Ok(entries) -> walk_entries?(at, entries, depth, yield)
     end
 end
 
-fn walk_entries(
+fn walk_entries?(
     at:      Dir,
     entries: List<Result<Entry, Error>>,
     depth:   Int,
@@ -982,17 +982,17 @@ fn walk_entries(
             if not yield(Ok(entry)) then
                 False
             else if entry.kind == Kind.Directory and depth != 0 then
-                if walk_dir(at, entry.path, depth - 1, yield) then
-                    walk_entries(at, rest, depth, yield)
+                if walk_dir?(at, entry.path, depth - 1, yield) then
+                    walk_entries?(at, rest, depth, yield)
                 else
                     False
                 end
             else
-                walk_entries(at, rest, depth, yield)
+                walk_entries?(at, rest, depth, yield)
             end
 
         [Err(e), ..rest] ->
-            if yield(Err(e)) then walk_entries(at, rest, depth, yield) else False
+            if yield(Err(e)) then walk_entries?(at, rest, depth, yield) else False
     end
 end
 
@@ -1000,7 +1000,7 @@ end
 /// of characters, `?` any one and `[abc]` one of a set; a `**` name
 /// matches any number of directories, none included. A name that starts
 /// with `.` matches only a pattern name that starts with `.`. This is
-/// `path.matches`'s rule, applied to the paths `fs.walk` finds under the
+/// `path.matches?`'s rule, applied to the paths `fs.walk` finds under the
 /// longest part of the pattern with no wildcard, so a symlink matches as
 /// itself and is not followed. A pattern with no `**` is matched no deeper
 /// than it reaches. A pattern with no wildcard returns the path when
@@ -1039,7 +1039,7 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
     (fixed, rest) = glob_split(names, [])
 
     base =
-        case (fixed, String.starts_with(pattern, "/"))
+        case (fixed, String.starts_with?(pattern, "/"))
             ([], _)      -> ""
             ([""], True) -> "/"
             _            -> String.join(fixed, "/")
@@ -1055,7 +1055,7 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
 
         _ ->
             depth =
-                if Iter.contains(rest, "**") then
+                if Iter.contains?(rest, "**") then
                     -1
                 else
                     Iter.count(rest) - 1
@@ -1087,7 +1087,7 @@ fn glob_split(names: List<String>, fixed: List<String>) -> (List<String>, List<S
             (fixed, [])
 
         [name, ..rest] ->
-            if is_wild(name) then
+            if wild?(name) then
                 (fixed, names)
             else
                 glob_split(rest, fixed + [name])
@@ -1095,8 +1095,8 @@ fn glob_split(names: List<String>, fixed: List<String>) -> (List<String>, List<S
     end
 end
 
-fn is_wild(name: String) -> Bool
-    String.contains(name, "*") or String.contains(name, "?") or String.contains(name, "[")
+fn wild?(name: String) -> Bool
+    String.contains?(name, "*") or String.contains?(name, "?") or String.contains?(name, "[")
 end
 
 /// The paths of the walk that match pattern, written as the pattern writes
@@ -1114,7 +1114,7 @@ fn walk_matches(w: Walk, base: String, pattern: String) -> Result<List<String>, 
     end)
     |> Iter.filter(fn item ->
         case item
-            Ok(p)  -> path.matches(pattern, p)
+            Ok(p)  -> path.matches?(pattern, p)
             Err(_) -> True
         end
     end)
@@ -2440,7 +2440,7 @@ impl Dir
         _ = Supervisor.spawn(supervisor, fn ->
             defer Sender.close(events.sender)
             defer Sender.close(stop.sender)
-            watch_loop(first, stop.receiver, fn found -> offer(found, events))
+            watch_loop(first, stop.receiver, fn found -> offer?(found, events))
         end)
 
         Ok(Watcher{events: events.receiver, stop: stop.sender})
@@ -2897,7 +2897,7 @@ end
 //!         _ = poll(first, Instant.from_seconds(1))!!
 //!     end)
 //!
-//!     count = fn op: String -> Iter.count_by(ran.log, fn line -> String.starts_with(line, "${op} "))
+//!     count = fn op: String -> Iter.count_by(ran.log, fn line -> String.starts_with?(line, "${op} "))
 //!     (count("metadata"), count("link_metadata"), count("list"))
 //! end
 //!
@@ -2949,7 +2949,7 @@ fn settled(w: Watching, found: Map<String, Stamp>, now: Instant) -> (Watching, L
     end)
 
     (due, waiting) = Iter.partition(settling, fn (_, at) ->
-        not Instant.is_before(now, at + w.options.settle)
+        not Instant.before?(now, at + w.options.settle)
     end)
 
     events =
@@ -2959,7 +2959,7 @@ fn settled(w: Watching, found: Map<String, Stamp>, now: Instant) -> (Watching, L
         |> Iter.sort_by(event_order)
 
     reported =
-        if Iter.is_empty(waiting) then
+        if Iter.empty?(waiting) then
             found
         else
             Iter.reduce(due, w.reported, fn reported, (p, _) ->
@@ -3009,15 +3009,15 @@ end
 //! ch = Channel.buffered<Event>(2)
 //! many = ["a", "b", "c", "d"] |> Iter.map(fn p -> Event.Created{path: p}) |> Iter.to_list()
 //!
-//! assert offer(many, ch)
+//! assert offer?(many, ch)
 //! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) == Ok(Some(Event.Rescan))
 //! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) is Err(_)
 //!
-//! assert offer([Event.Created{path: "a"}], ch)
+//! assert offer?([Event.Created{path: "a"}], ch)
 //! Sender.close(ch.sender)
-//! refute offer([Event.Created{path: "b"}], ch)
+//! refute offer?([Event.Created{path: "b"}], ch)
 //
-fn offer(found: List<Event>, events: Channel<Event>) -> Bool
+fn offer?(found: List<Event>, events: Channel<Event>) -> Bool
     case found
         [] ->
             True
@@ -3030,7 +3030,7 @@ fn offer(found: List<Event>, events: Channel<Event>) -> Bool
 
             case sent
                 Some(True) ->
-                    offer(rest, events)
+                    offer?(rest, events)
 
                 Some(False) ->
                     False

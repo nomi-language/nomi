@@ -28,5 +28,5 @@ test "a missing field names its type as todos.nomi writes it"
             Err(e) -> "${e}"
         end
 
-    assert String.contains(message, "expected Uuid")
+    assert String.contains?(message, "expected Uuid")
 end

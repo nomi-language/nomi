@@ -38,32 +38,32 @@ struct S
     n: Int
 end
 
-fn bigger<T>(a: T, b: T) -> Bool where T: Comparable
+fn bigger?<T>(a: T, b: T) -> Bool where T: Comparable
     a > b
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
-fn at_p(p: P) -> Bool
-    bigger(p, p)
+fn at_p?(p: P) -> Bool
+    bigger?(p, p)
 end
 
-fn at_int() -> Bool
-    bigger(1, 2)
+fn at_int?() -> Bool
+    bigger?(1, 2)
 end
 
-fn at_w(w: W) -> Bool
-    same(w, w)
+fn at_w?(w: W) -> Bool
+    same?(w, w)
 end
 
-fn at_s(s: S) -> Bool
-    same(s, s)
+fn at_s?(s: S) -> Bool
+    same?(s, s)
 end
 
-fn at_named(n: Named) -> Bool
-    same(n, n)
+fn at_named?(n: Named) -> Bool
+    same?(n, n)
 end
 `)
 	if len(errs) > 0 {
@@ -134,12 +134,12 @@ end
 // the interface's name is an interface value, which dispatches.
 func TestOperatorUseAt_ADefaultsSelfIsAnsweredAtTheImplementor(t *testing.T) {
 	fa, errs := checkEntry(t, `interface Scale
-    fn bigger(a: self, b: self) -> Bool where self: Comparable and Equatable
+    fn bigger?(a: self, b: self) -> Bool where self: Comparable and Equatable
         a > b and a != b
     end
 end
 
-fn same(a: Scale, b: Scale) -> Bool
+fn same?(a: Scale, b: Scale) -> Bool
     a == b
 end
 `)

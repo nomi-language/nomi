@@ -109,7 +109,7 @@
 // for (stdinst.go). An instance's gen instantiates the module's generic
 // types as a program file's gen does, and builds their impl blocks at those
 // arguments after the body, so a `Streamed<Int, Int>` an instance converts
-// to an `Iter<Int>` has its `each_while`. `StdAbstractBodies` asks for one more of each generic
+// to an `Iter<Int>` has its `each_while?`. `StdAbstractBodies` asks for one more of each generic
 // function a shared module declares, its abstract body (abstract.go): the
 // instance at its own type parameters, left open and held as their
 // bounds, through the same instance table a program's calls use, from the
@@ -295,7 +295,7 @@
 // a nested fn (lambdaFunction), and a named function, an owner's function,
 // a std function or a field accessor read as a value. A function value the
 // builder makes to call the program's impl functions on a caller's behalf
-// (an Iter view's `each_while` and `known_count`, a comparator, a Range's
+// (an Iter view's `each_while?` and `known_count`, a comparator, a Range's
 // `compare` and `next`, a source view, an adapter) keeps none, since those
 // calls are the caller's.
 //
@@ -632,7 +632,7 @@
 // call). The kind chooses only the IR shape of a comparison by shape. A
 // part the builder compares itself there, a tuple's slot or a distinct's
 // inner value (`structuralEqual`), is compared by the checker's record of
-// `Equatable.equal` at the part's checker type (`partEqualBody`, through
+// `Equatable.equal?` at the part's checker type (`partEqualBody`, through
 // `recordedIfaceFnOf`, the resolution a comparator and a nested Debug
 // body read) by the same rule: an impl the operator would call is
 // called, and a part the record answers by shape (a derived impl among
@@ -640,7 +640,7 @@
 // own impl is compared by its shape, as rt.Equal compares a part inside a
 // container, through the written bodies the key table names
 // (`irRecordKeyImpls`, vm/keys.go). An `==` the builder writes
-// for a call (`Option.equal(a, b)`, `Equatable.equal(a, b)`) carries the
+// for a call (`Option.equal?(a, b)`, `Equatable.equal?(a, b)`) carries the
 // call's record (`carryUse`).
 //
 // `<`, `<=`, `>` and `>=` are one switch on the record too (`ordering`,
@@ -666,8 +666,8 @@
 // answered by shape or by dispatch. The Int arithmetic the builder writes
 // for a tuple's hash carries Int's records (`carryOperatorUse`).
 //
-// A qualified call of an operator interface's function (`Equatable.equal(a,
-// b)`, `Int.add(a, b)`, `Point.equal(p, q)`, `Hashable.hash(x)`,
+// A qualified call of an operator interface's function (`Equatable.equal?(a,
+// b)`, `Int.add(a, b)`, `Point.equal?(p, q)`, `Hashable.hash(x)`,
 // `Comparable.compare(a, b)`) is one switch on the call's record too
 // (`interfaceCall`, ifacecall.go, which `typeQualCall` asks first), by the
 // interface the function is declared for (analysis.FileAnalysis.
@@ -675,9 +675,9 @@
 // (analysis.Callee.Form, at the instance's types: `calleeAt`): by an impl
 // the machine computes, as the operator it is, with the call's record
 // carried onto the operator (`operatorUseOfCall`, `carryUse`), so `a == b`
-// and `Equatable.equal(a, b)` end in one arm of `equality` (the call is
+// and `Equatable.equal?(a, b)` end in one arm of `equality` (the call is
 // lowered as the written `==` is, operands and all, by `compare`, so
-// `Option.equal(Some(circle), Some(shape))` widens its Circle into Shape
+// `Option.equal?(Some(circle), Some(shape))` widens its Circle into Shape
 // as `==` does), and `Int.add(a, b)` in `arithmetic`'s. Remainder's
 // function has no operator: `Int.remainder(a, b)`, `Float.remainder` and
 // `Decimal.remainder` reach `arithmetic` the same way, with the machine's
@@ -862,7 +862,7 @@
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
 // `Iter.reduce`, `ToJson.to_json` over a record, `Display.to_string` over a
-// scalar, `Option.is_some`) are a second table in stdroutes.go,
+// scalar, `Option.some?`) are a second table in stdroutes.go,
 // `stdQualRoutes`, keyed by what the call is qualified with: the record's
 // std type or interface (RouteOwner().Std) and the method, which
 // `recordedQualRoute` reads once per call. An exact key names one function; a key
@@ -879,12 +879,12 @@
 // route tests that the name is not shadowed. A qualifier that is a type
 // parameter the instance binds to a scalar routes as that scalar. A copy
 // the builder respells with a concrete owner (`stdKindQualCall`'s
-// `Map.contains` for `C.contains`, `Display.to_string` for `T.to_string`
+// `Map.contains?` for `C.contains?`, `Display.to_string` for `T.to_string`
 // at a tuple) carries the written call's record qualified
 // with that owner (`respelledCallOf`): for a kind, the std type it is an
 // instance of (`kindQualifier`, by the checker's index of std
 // declarations, whatever this file's scope binds), so a std module that
-// imports no Map still routes `Map.contains`. Only code the checker never
+// imports no Map still routes `Map.contains?`. Only code the checker never
 // checked is keyed by the owner the builder wrote, resolved in this
 // file's scope. A route that depends on more than the owner keeps that
 // condition inside it: a program's impl over Range (the record's
@@ -1998,10 +1998,10 @@
 // the recorded function (`recordedImplItem`). An operator over a type
 // parameter is read at its instance's types (`operatorUseAt`).
 //
-// A call of `Equatable.equal` or `Hashable.hash` over such a type, or over
+// A call of `Equatable.equal?` or `Hashable.hash` over such a type, or over
 // a type whose Equatable or Hashable is derived, is answered by shape
 // (analysis.Callee.Form), and `interfaceCall` (ifacecall.go) lowers it
-// from that record: `Equatable.equal` as `==` by shape, `Hashable.hash` as
+// from that record: `Equatable.equal?` as `==` by shape, `Hashable.hash` as
 // the VM's `hash_value`, the hash a Map key of the type takes.
 //
 // # Interface defaults
@@ -2135,11 +2135,11 @@
 // defines too.
 //
 // Range's own functions are intrinsics (irrange.go): `contains`,
-// `is_bounded` and its parts `start`, `stop` and `is_inclusive`, which the
+// `bounded?` and its parts `start`, `stop` and `inclusive?`, which the
 // VM reads off the range's record with no element method, so a subtype
 // rule generic over a Comparable element (`ClosedRange`, `BoundedRange`)
 // lowers and runs as any body does, at compile time too. Range's and
-// Iter's own protocols (`known_count`, `is_infinite`, `steps_between` as a
+// Iter's own protocols (`known_count`, `infinite?`, `steps_between` as a
 // Range's step count) keep their lowering in iter.go and irrange.go: the VM drives them with the impl's functions as values
 // and answers an inherited default statically, and `Iter` is generic, which
 // the template does not cover.

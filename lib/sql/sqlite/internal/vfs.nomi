@@ -112,15 +112,15 @@ end
 fn close_all(files: Files)
     table = take(files)
     defer put(files, {..table, opened: {}})
-    Iter.each(table.opened, fn (_, entry) -> closed(entry))
+    Iter.each(table.opened, fn (_, entry) -> closed?(entry))
 
     if files.place.owned then
         Iter.each(Option.values([files.place.dir, files.place.temp]), Dir.close)
     end
 end
 
-fn closed(entry: Opened) -> Bool
-    shut = File.close(entry.file) |> Result.is_ok()
+fn closed?(entry: Opened) -> Bool
+    shut = File.close(entry.file) |> Result.ok?()
 
     if entry.temporary then
         _ = Dir.remove(entry.dir, entry.path)
@@ -144,7 +144,7 @@ fn imports(files: Files) -> List<Import>
         answering("close", [.I32], [.I32], fn _, args ->
             case args
                 [.I32(fd)] ->
-                    done = remove(files, fd) |> Option.map(closed) |> Option.with_default(False)
+                    done = remove(files, fd) |> Option.map(closed?) |> Option.with_default(False)
                     [.I32(if done then 0 else -1)]
 
                 _ ->

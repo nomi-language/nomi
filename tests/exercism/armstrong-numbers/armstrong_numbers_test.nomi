@@ -15,6 +15,6 @@ test "recognizes Armstrong numbers"
         ("The largest and last Armstrong number", 115132219018763992565095597973971522401, True),
     ]
     |> subtests (description, number, expected), description
-        assert armstrong_numbers.is_armstrong(number) == expected
+        assert armstrong_numbers.armstrong?(number) == expected
     end
 end

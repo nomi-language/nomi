@@ -30,7 +30,7 @@ test "context values are keyed by their Nomi type"
     assert Context.value(root, TraceId) == None
 end
 
-fn accepts_marker(marker: Marker) -> Bool
+fn accepts_marker?(marker: Marker) -> Bool
     marker == Marker
 end
 
@@ -39,7 +39,7 @@ fn lookup_marker(c: Context, marker_type: Type<Marker>) -> Option<Marker>
 end
 
 test "type witnesses do not replace zero-sized values"
-    assert accepts_marker(Marker)
+    assert accepts_marker?(Marker)
 
     context = Context.with_value(Context.root(), Marker)
     assert lookup_marker(context, Marker) == Some(Marker)

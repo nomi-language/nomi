@@ -103,7 +103,7 @@ derive Debug for Point
 // std's (derive_identity.go).
 func TestDeriveArgScope_EnumBodySupportNamesCompilerKnown(t *testing.T) {
 	for _, c := range []struct{ iface, origin, decl string }{
-		{"Equatable", "std/equatable", "fn equal(a: self, b: self) -> Bool"},
+		{"Equatable", "std/equatable", "fn equal?(a: self, b: self) -> Bool"},
 		{"Hashable", "std/hashable", "fn hash(value: self) -> Int"},
 	} {
 		src := "pub interface " + c.iface + "\n  " + c.decl + "\nend\n\n" + `enum Color

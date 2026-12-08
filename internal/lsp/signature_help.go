@@ -4,6 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/textpos"
 	"strings"
 
@@ -210,10 +211,22 @@ func extractFuncName(content string, parenPos int) string {
 		return ""
 	}
 
-	// Collect identifier chars (including '.' for qualified names).
+	// Collect identifier chars (including '.' for qualified names), and the
+	// `?` that ends a name when the lexer gives it one (lexer.NameEnd).
 	nameEnd := i + 1
+	wordEnd := nameEnd
+	if content[i] == '?' {
+		wordEnd = i
+		i--
+	}
 	for i >= 0 && (isIdentByte(content[i]) || content[i] == '.') {
 		i--
+	}
+	if wordEnd < nameEnd {
+		wordStart := i + 1 + strings.LastIndexByte(content[i+1:wordEnd], '.') + 1
+		if lexer.NameEnd(content, wordStart, wordEnd) != nameEnd {
+			return ""
+		}
 	}
 	return content[i+1 : nameEnd]
 }

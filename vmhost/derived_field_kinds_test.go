@@ -2,7 +2,7 @@ package vmhost_test
 
 import "testing"
 
-// A derived Equatable compares a Range field through `Equatable.equal`, and
+// A derived Equatable compares a Range field through `Equatable.equal?`, and
 // a derived Hashable hashes it through `Hashable.hash`, neither of which
 // std's Range declares an impl of: they are Range's structural equality,
 // as `==` on two Ranges is, and the hash that agrees with it.
@@ -20,7 +20,7 @@ fn main()
     d = Drv{v: 1..4}
     io.print(Debug.inspect(d == d))
     io.print(Debug.inspect(d == Drv{v: 1..5}))
-    io.print(Debug.inspect(Equatable.equal(1..4, 2..4)))
+    io.print(Debug.inspect(Equatable.equal?(1..4, 2..4)))
     io.print(Debug.inspect(Hashable.hash(d) == Hashable.hash(Drv{v: 1..4})))
 end
 `)
@@ -88,7 +88,7 @@ fn main()
     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
     e = Event.Counted({"c" => 3})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(e)) == Ok(e)))
-    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj({})))))
+    io.print(Debug.inspect(Result.err?(FromJson.from_json<Tally>(Json.Obj({})))))
 end
 `)
 	if want := "{\"counts\":{\"a\":1,\"b\":2}}\nTrue\nTrue\nTrue\n"; out != want {
@@ -140,7 +140,7 @@ fn main()
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(p)) == Ok(p)))
     w = Event.Whole({"d" => 4})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(w)) == Ok(w)))
-    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj({"picked" => Json.Obj({})})))))
+    io.print(Debug.inspect(Result.err?(FromJson.from_json<Tally>(Json.Obj({"picked" => Json.Obj({})})))))
 end
 `,
 	})

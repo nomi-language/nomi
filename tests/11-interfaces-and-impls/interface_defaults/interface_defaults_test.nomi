@@ -99,7 +99,7 @@ end
 interface Ranked<T>
     fn item(r: self) -> T
 
-    fn prefer<K>(_r: self, lhs: K, rhs: K) -> Bool where K: Comparable
+    fn prefer?<K>(_r: self, lhs: K, rhs: K) -> Bool where K: Comparable
         case Comparable.compare(lhs, rhs)
             .Less -> False
             _     -> True
@@ -172,8 +172,8 @@ end
 test "function-level where clauses on defaults are enforced and load imported impls"
     h = Holder{item: "ignored"}
 
-    assert Ranked.prefer(h, priority.make(5), priority.make(1))
-    refute Ranked.prefer(h, priority.make(1), priority.make(5))
+    assert Ranked.prefer?(h, priority.make(5), priority.make(1))
+    refute Ranked.prefer?(h, priority.make(1), priority.make(5))
 end
 
 test "function-level where clauses on required interface functions are enforced"
@@ -199,7 +199,7 @@ test "required interface functions cannot have parameter defaults"
 
     assert Iter.count(diagnostics) == 1
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "a default parameter value is only allowed on a default function with a Nomi body",
     )
@@ -230,7 +230,7 @@ test "interface default parameter values must match parameter types"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "default value for parameter '_count'")
+    assert test_helpers.has_diagnostic?(diagnostics, "default value for parameter '_count'")
 end
 
 test "function-level where clauses on defaults reject unsatisfied arguments"
@@ -254,7 +254,7 @@ test "function-level where clauses on defaults reject unsatisfied arguments"
         interface Ranked<T>
           fn item(r: self) -> T
 
-          fn prefer<K>(_r: self, lhs: K, rhs: K) -> Bool where K: Comparable
+          fn prefer?<K>(_r: self, lhs: K, rhs: K) -> Bool where K: Comparable
             case Comparable.compare(lhs, rhs)
               .Less -> False
               _ -> True
@@ -264,13 +264,13 @@ test "function-level where clauses on defaults reject unsatisfied arguments"
 
         fn main()
           h = Holder{item: 0}
-          _result = Ranked.prefer(h, Plain{tag: "a"}, Plain{tag: "b"})
+          _result = Ranked.prefer?(h, Plain{tag: "a"}, Plain{tag: "b"})
         end
         """
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "does not implement Comparable")
+    assert test_helpers.has_diagnostic?(diagnostics, "does not implement Comparable")
 end
 
 test "function-level where clauses on required signatures reject unsatisfied arguments"
@@ -311,7 +311,7 @@ test "function-level where clauses on required signatures reject unsatisfied arg
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "does not implement Comparable")
+    assert test_helpers.has_diagnostic?(diagnostics, "does not implement Comparable")
 end
 
 test "interface method-local generics must be declared explicitly"
@@ -328,7 +328,7 @@ test "interface method-local generics must be declared explicitly"
     )
 
     assert Iter.count(diagnostics) > 0
-    assert test_helpers.has_diagnostic(diagnostics, "where` names unknown type variable `K`")
+    assert test_helpers.has_diagnostic?(diagnostics, "where` names unknown type variable `K`")
 end
 
 test "derive where clauses reject unsatisfied receiver arguments"
@@ -351,5 +351,5 @@ test "derive where clauses reject unsatisfied receiver arguments"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "no impl of `Display` for `Plain`")
+    assert test_helpers.has_diagnostic?(diagnostics, "no impl of `Display` for `Plain`")
 end

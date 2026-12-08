@@ -19,7 +19,7 @@ func mapHostWith(key string, owned bool) hostFn {
 		defer recoverKey(&err)
 		arity := 1
 		switch key {
-		case "Map.get", "Map.remove", "Map.contains", "Map.merge", "Map.map_values", "Map.map_keys":
+		case "Map.get", "Map.remove", "Map.contains?", "Map.merge", "Map.map_values", "Map.map_keys":
 			arity = 2
 		case "Map.put":
 			arity = 3
@@ -60,7 +60,7 @@ func mapHostWith(key string, owned bool) hostFn {
 				return rt.MapRemoveOwned(m, k.HashFunc(), k.EqualFunc(), args[1]), nil
 			}
 			return mapRemove(k, m, args[1]), nil
-		case "Map.contains":
+		case "Map.contains?":
 			_, found := mapLookup(k, m, args[1])
 			return found, nil
 		case "Map.merge":

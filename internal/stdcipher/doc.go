@@ -26,7 +26,7 @@
 // encodings: a private key as its scalar (32 bytes for X25519, the curve's
 // order's length for a NIST curve), a public key as 32 bytes for X25519 and
 // an uncompressed SEC 1 point for a NIST curve. std/key_exchange.nomi checks
-// a key with `private_is_valid` or `public_is_valid` when it makes one, so the
+// a key with `private_is_valid?` or `public_is_valid?` when it makes one, so the
 // other functions are given keys that parse.
 //
 // Every row is Pure except `key_exchange/host.generate`, which reads the

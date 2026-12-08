@@ -142,7 +142,7 @@ test "symlinks, modes, a File and within on the disk"
     File.close(f)??
 
     inside = fs.within(path.join(dir, "site"), fn ->
-        Ok((fs.read_text("current/a.txt"), Result.is_ok(fs.read_text("../secret.txt"))))
+        Ok((fs.read_text("current/a.txt"), Result.ok?(fs.read_text("../secret.txt"))))
     end)
 
     assert walked

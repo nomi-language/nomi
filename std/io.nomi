@@ -40,7 +40,7 @@
 //#   waiting on a channel does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#
-//# `io.is_terminal(stream)` says whether one of the three, named by a
+//# `io.terminal?(stream)` says whether one of the three, named by a
 //# `Stream`, is a terminal rather than a pipe or a file. std::terminal reads
 //# its size, reads keys and passwords from it and puts it in raw mode.
 //#
@@ -456,7 +456,7 @@ host fn standard_output() -> Writer
 host fn standard_error() -> Writer
 
 /// One of the program's three standard streams, for a question about what
-/// it is connected to: `io.is_terminal`, and std::terminal's size and
+/// it is connected to: `io.terminal?`, and std::terminal's size and
 /// color.
 pub enum Stream
     /// Standard input, which `io.stdin` reads.
@@ -487,23 +487,23 @@ end
 /// Whether `stream` is connected to a terminal, as when a person runs the
 /// program in a shell, rather than to a pipe or a file. A program decides
 /// by it whether to draw progress or ask a question; std::terminal's
-/// `supports_color` decides color. It is `False` inside `io.capture` and
+/// `supports_color?` decides color. It is `False` inside `io.capture` and
 /// in a test, whose streams are the capture's, in a browser and in a WASI
 /// module.
 ///
 /// ```nomi
-/// if io.is_terminal(.Stdin) then io.write("name: ")
+/// if io.terminal?(.Stdin) then io.write("name: ")
 /// ```
-//! assert is_terminal(.Stdout) == False
-//! assert is_terminal(.Stdin) == False
+//! assert terminal?(.Stdout) == False
+//! assert terminal?(.Stdin) == False
 //
-pub fn is_terminal(stream: Stream) -> Bool
-    stream_is_terminal(Stream.descriptor(stream))
+pub fn terminal?(stream: Stream) -> Bool
+    stream_is_terminal?(Stream.descriptor(stream))
 end
 
 /// Whether the standard stream numbered `stream` is a terminal
 /// (internal/stdterminal).
-host fn stream_is_terminal(stream: Int64) -> Bool
+host fn stream_is_terminal?(stream: Int64) -> Bool
 
 impl Reader
     /// The next line without its `\n` (and a `\r` before it), or `Ok(None)`

@@ -16,7 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// Reports whether `number` is the sum of its own digits, each raised to
 /// the power of the number of digits: `153 == 1^3 + 5^3 + 3^3`.
-pub fn is_armstrong(number: Int) -> Bool
+pub fn armstrong?(number: Int) -> Bool
     if number < 0 then return False
     digits = Int.to_digits(number)
     width = Iter.count(digits)
@@ -47,7 +47,7 @@ test "recognizes Armstrong numbers"
         ("The largest and last Armstrong number", 115132219018763992565095597973971522401, True),
     ]
     |> subtests (description, number, expected), description
-        assert armstrong_numbers.is_armstrong(number) == expected
+        assert armstrong_numbers.armstrong?(number) == expected
     end
 end
 ```
@@ -61,4 +61,4 @@ test result: ok. 11 passed, 0 failed
 - The digits come from `Int.to_digits`, rather than from `"${number}"` and `String.to_int` per grapheme. The arithmetic stays in `Int` and needs no `Option` to unwrap, and `Int.to_digits(0)` is `[0]`, so zero needs no early return.
 - Each digit is raised with `Int.pow` in a capture, `&Int.pow(&1, width)`.
 - The sum is bound as `total` and compared on its own line, rather than piped into a `then &(&1 == number)` stage.
-- The eleven canonical cases are one `subtests` table, the 33-digit and 39-digit Armstrong numbers included: an `Int` is exact at any size, so `is_armstrong` takes them as it takes 153.
+- The eleven canonical cases are one `subtests` table, the 33-digit and 39-digit Armstrong numbers included: an `Int` is exact at any size, so `armstrong?` takes them as it takes 153.

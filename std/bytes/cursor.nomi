@@ -73,10 +73,10 @@ impl Cursor
     end
 
     /// Whether no byte is left to read.
-    //! assert Cursor.new(Bytes.from_list([])) |> Cursor.is_at_end()
-    //! refute Cursor.new(Bytes.from_list([1])) |> Cursor.is_at_end()
+    //! assert Cursor.new(Bytes.from_list([])) |> Cursor.at_end?()
+    //! refute Cursor.new(Bytes.from_list([1])) |> Cursor.at_end?()
     //
-    pub fn is_at_end(c: Cursor) -> Bool
+    pub fn at_end?(c: Cursor) -> Bool
         c.position >= Bytes.length(c.data)
     end
 
@@ -100,7 +100,7 @@ impl Cursor
     /// The Cursor `n` bytes further on, or None when fewer than `n` are
     /// left.
     //! c = Cursor.new(Bytes.from_list([1, 2]))
-    //! assert Cursor.skip(c, 2) |> Option.map(Cursor.is_at_end) == Some(True)
+    //! assert Cursor.skip(c, 2) |> Option.map(Cursor.at_end?) == Some(True)
     //! assert Cursor.skip(c, 3) == None
     //
     pub fn skip(c: Cursor, n: NonNegativeInt) -> Option<Cursor>
@@ -137,7 +137,7 @@ impl Cursor
     //! assert Some((line, c)) = Cursor.read_until(c, crlf)
     //! assert line == String.to_bytes("Host: a")
     //! assert Some((line, c)) = Cursor.read_until(c, crlf)
-    //! assert line == String.to_bytes("Accept: b") and Cursor.is_at_end(c)
+    //! assert line == String.to_bytes("Accept: b") and Cursor.at_end?(c)
     //
     pub fn read_until(c: Cursor, delimiter: Bytes) -> Option<(Bytes, Cursor)>
         at = Bytes.index_of(c.data, delimiter, from: c.position)??
@@ -309,7 +309,7 @@ impl Cursor
 
     /// The next unsigned LEB128 varint, as `Bytes.uvarint_at` reads it.
     //! assert Some((n, c)) = Cursor.read_uvarint(Cursor.new(Bytes.from_list([0xAC, 0x02])))
-    //! assert n == 300 and Cursor.is_at_end(c)
+    //! assert n == 300 and Cursor.at_end?(c)
     //
     pub fn read_uvarint(c: Cursor) -> Option<(NonNegativeInt, Cursor)>
         (value, next) = Bytes.uvarint_at(c.data, c.position)??

@@ -167,12 +167,12 @@ func TestReceiverGenericityIsPerSignatureNotPerBlock(t *testing.T) {
 			"`hash(m: Map<K, V>) -> Int` names both of `impl Hashable for Map<K, V>`'s " +
 				"receiver-contributed parameters, so the rule must fire. The corpus reaches " +
 				"it from 12-derives-and-standard-interfaces/collections_test.nomi."},
-		{"lists.List.equal", "stdlib generic function",
+		{"lists.List.equal?", "stdlib generic function",
 			"`equal(a: List<T>, b: List<T>) -> Bool` — a CONTAINER over the parameter " +
 				"rather than the bare parameter, which is what the population is dominated " +
 				"by and what a head-only mention test would miss."},
-		{"iter.Seq.each_while", "stdlib generic function",
-			"`each_while(s: Seq<T>, yield: (T) -> Bool) -> Bool` — the parameter reached " +
+		{"iter.Seq.each_while?", "stdlib generic function",
+			"`each_while?(s: Seq<T>, yield: (T) -> Bool) -> Bool` — the parameter reached " +
 				"through a FUNCTION type, the third shape typeNamesAny has to walk."},
 	} {
 		f := idx.byKey[c.key]

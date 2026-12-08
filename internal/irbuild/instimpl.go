@@ -494,7 +494,7 @@ func implMethodName(impl ast.ImplMethodDecl) string {
 // pickInstImpl selects, among one receiver's impls of a generic interface at
 // several type arguments, the one the call t takes, and its item for method.
 // The front end's choice decides when the call records one; otherwise (a
-// bounded call in a generic instance, `C.contains(c, x)` with C and T
+// bounded call in a generic instance, `C.contains?(c, x)` with C and T
 // bound) the block implementing the interface at the instance the call
 // goes through does (callInterfaceArgs).
 func (bl *irScalarBuilder) pickInstImpl(t *ast.Call, defs []*implDef, method string) (*implDef, *implItem) {

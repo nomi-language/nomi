@@ -25,12 +25,12 @@ import (
 // type PARAMETER, which no anchor family can ever anchor. The declarations in
 // question include:
 //
-//	lists.List.{Add.add, compare, each_while, equal?, hash, inspect, known_count, to_string}
-//	maps.Map.{each_while, equal?, hash, inspect, known_count, to_string}
-//	sets.Set.{each_while, equal?, hash, inspect, known_count, to_string}
-//	vectors.Vector.{Add.add, compare, each_while, equal?, hash, inspect, known_count, to_string}
+//	lists.List.{Add.add, compare, each_while?, equal?, hash, inspect, known_count, to_string}
+//	maps.Map.{each_while?, equal?, hash, inspect, known_count, to_string}
+//	sets.Set.{each_while?, equal?, hash, inspect, known_count, to_string}
+//	vectors.Vector.{Add.add, compare, each_while?, equal?, hash, inspect, known_count, to_string}
 //	ranges.Range.{inspect, to_string}
-//	iter.Seq.each_while
+//	iter.Seq.each_while?
 //
 // # Per SIGNATURE, not per BLOCK
 //

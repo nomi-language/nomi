@@ -317,13 +317,13 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
 		for _, f := range n.Fields {
-			// Spec §2 *Naming Conventions* again, and the TYPE half of the same gap the literal
-			// path had: a parameter or binding annotated
-			// `{is_ok: Int, ok_PRED: Int}` reaches the IR builder without ever
-			// involving an anon struct LITERAL, so checking only the literal
-			// would leave the same collision reachable by a second route.
-			// Shares isSnakeCase with checker.requireSnakeCase rather than
-			// restating the predicate.
+			// Spec §2 *Naming Conventions* again, for the type: a parameter
+			// or binding annotated `{userName: Int}` involves no anon struct
+			// literal, so checkStructLit's check of the literal does not
+			// reach it. The two rules are checker.requireSnakeCase's.
+			if strings.HasSuffix(f.Name, "?") {
+				return nil, strayQuestionMark(f.Name, f.Line, f.Col, namedThing("anon struct field name"))
+			}
 			if !isSnakeCase(f.Name) {
 				return nil, TypeError{Line: f.Line, Col: f.Col, Message: fmt.Sprintf("anon struct field name %q must be snake_case", f.Name)}
 			}

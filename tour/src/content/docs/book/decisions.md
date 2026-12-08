@@ -341,15 +341,15 @@ fn main()
     dbg 3 < 5
     dbg 4 == 5
     dbg hour(50)
-    dbg is_morning(50)
-    dbg is_morning(150)
+    dbg morning?(50)
+    dbg morning?(150)
 end
 
 fn hour(tick: Int) -> Int
     Int.remainder(tick / 10, 24)
 end
 
-fn is_morning(tick: Int) -> Bool
+fn morning?(tick: Int) -> Bool
     hour(tick) < 12
 end
 ```
@@ -364,13 +364,15 @@ dbg line 6: is_morning(150) = False
 The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
 which is less than 12. Tick 150 is hour 15, which is not.
 
-`is_morning` is a function that hands back a `Bool`. A question with a
+`morning?` is a function that hands back a `Bool`. A question with a
 name is easier to read than the comparison itself, and
 [chapter 11](/book/and-or-not/) uses that.
 
 A function that answers yes or no gets a name that reads as a question.
-In Nomi such a name starts with `is_` or `has_`, as in `is_morning`, so
-that `if is_morning(tick)` reads the way you would say it.
+In Nomi such a name ends in `?`, as in `morning?`, so that
+`if morning?(tick)` reads the way you would say it. Nomi requires it: a
+function that hands back a `Bool` without the `?` is an error, and so is
+a `?` on any other name.
 
 ## Your turn
 
@@ -380,7 +382,7 @@ compare them at any tick. Change the program until yours does the same.
 
 ### A lamp the right way around
 
-This lamp should blink, starting lit: yellow when `is_blinking` says `True`,
+This lamp should blink, starting lit: yellow when `blinking?` says `True`,
 and gray when it says `False`. It starts gray. Fix the `lamp` function.
 
 ```nomi-run lesson
@@ -404,10 +406,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if is_blinking(tick) then .Gray else .Yellow)
+    |> picture.fill(if blinking?(tick) then .Gray else .Yellow)
 end
 
-fn is_blinking(tick: Int) -> Bool
+fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 ```
@@ -447,10 +449,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if is_blinking(tick) then .Yellow else .Gray)
+    |> picture.fill(if blinking?(tick) then .Yellow else .Gray)
 end
 
-fn is_blinking(tick: Int) -> Bool
+fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 ```

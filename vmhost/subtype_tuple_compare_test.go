@@ -19,7 +19,7 @@ subtype Named (String, PositiveInt) when fn p -> p.first != ""
 
 type Ends Asc
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
@@ -29,7 +29,7 @@ fn main()
     t = (1, 2)
     io.inspect([a == a, a == b, a != b, a == t, t == a])
     io.inspect([a < b, b <= a, a > b, b >= a])
-    io.inspect([same(a, b), same(a, a)])
+    io.inspect([same?(a, b), same?(a, a)])
     n: Named = ("x", 1)
     io.inspect([n == n, n == Named("y", 1)])
     io.inspect([Ends(1, 2) == Ends(1, 2), Ends(1, 2) != Ends(1, 3)])

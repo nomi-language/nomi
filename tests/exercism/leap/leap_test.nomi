@@ -1,4 +1,4 @@
-import leap.is_leap_year
+import leap.leap_year?
 
 test "leap years"
     [
@@ -13,6 +13,6 @@ test "leap years"
         ("year divisible by 200, not divisible by 400 in common year",  1800, False),
     ]
     |> subtests (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end

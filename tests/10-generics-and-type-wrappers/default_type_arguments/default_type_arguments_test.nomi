@@ -9,8 +9,8 @@ import
     shapes.{Labeled, Outcome, Tagged}
 end
 
-fn has_diagnostic(diagnostics: List<Diagnostic>, text: String) -> Bool
-    Iter.any_match(diagnostics, fn diagnostic -> text in diagnostic.message)
+fn has_diagnostic?(diagnostics: List<Diagnostic>, text: String) -> Bool
+    Iter.any_match?(diagnostics, fn diagnostic -> text in diagnostic.message)
 end
 
 fn label(t: Tagged<Int>) -> String
@@ -65,13 +65,13 @@ test "a bare name means the default, not a type to infer"
         """
     )
 
-    assert has_diagnostic(diagnostics, "expected Tagged<Int>, got Tagged<Int, Int>")
+    assert has_diagnostic?(diagnostics, "expected Tagged<Int>, got Tagged<Int, Int>")
 end
 
 test "a default must follow the parameters without one"
     diagnostics = compiler.check("struct Pair<A = Int, B>\n    a: A\n    b: B\nend\n")
 
-    assert has_diagnostic(
+    assert has_diagnostic?(
         diagnostics,
         "type parameter `B` has no default, so it can't follow `A`, which has one",
     )

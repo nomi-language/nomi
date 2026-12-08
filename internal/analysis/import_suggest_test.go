@@ -108,7 +108,7 @@ func TestFindMissingImports_SuggestsStdlibModule(t *testing.T) {
 
 // An unresolved type in an annotation position is detected too.
 func TestFindMissingImports_TypeInAnnotation(t *testing.T) {
-	got := buildMissing(t, "fn f(_d: Duration) -> Bool\n  True\nend\n")
+	got := buildMissing(t, "fn f?(_d: Duration) -> Bool\n  True\nend\n")
 	if len(got) != 1 || got[0].ModulePath != "std/duration" || got[0].Member != "Duration" {
 		t.Fatalf("want std/duration.Duration for the annotation, got %+v", got)
 	}

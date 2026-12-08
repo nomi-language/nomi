@@ -450,7 +450,7 @@ func (p *Program) modulePath(path string) *irbuild.Module {
 }
 
 // declarationIn locates the declaration name blames, as declarationOf does,
-// except that a function of impl block impl (`Equatable.equal for Rec`) is
+// except that a function of impl block impl (`Equatable.equal? for Rec`) is
 // found in the impl block for its receiver, in the file prefer names first.
 // derived reports a block Nomi synthesized: its function is placed at the
 // `derive` declaration that asked for it, or at the type for the universal

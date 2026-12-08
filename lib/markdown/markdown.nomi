@@ -331,7 +331,7 @@ fn render_inline(out: Builder, ist: Ist, n: inline.INode, escapes: List<Int>) ->
             out = Builder.push_string(out, "<a href=\"")
 
             out =
-                if email and not text.has_prefix_folded(url, 0, "mailto:") then
+                if email and not text.has_prefix_folded?(url, 0, "mailto:") then
                     Builder.push_string(out, "mailto:")
                 else
                     out
@@ -363,7 +363,7 @@ end
 
 /// `out` with a link's URL, left out when it is dangerous.
 fn href(out: Builder, url: Bytes) -> Builder
-    if text.is_dangerous_url(url) then
+    if text.dangerous_url?(url) then
         out
     else
         text.write_raw_all(out, url)

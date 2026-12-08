@@ -11,7 +11,7 @@ import (
 // Iter<T>` to an operation the builder lowers itself to the qualified call's
 // lowering (stdGenericSiblingCall). `chunk_equal`'s body is `chunk_by(source,
 // fn item -> item)`; instantiating `chunk_by`'s std body instead reaches the
-// module host fn `chunk_by_each`, which only iterCall lowers, and the program
+// module host fn `chunk_by_each?`, which only iterCall lowers, and the program
 // declined at `Iter.chunk_equal`. The test first checks the body still spells
 // the call bare, so it keeps exercising that route.
 func TestStdIterBareOwnCallIsTheQualifiedCall(t *testing.T) {

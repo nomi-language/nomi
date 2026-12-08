@@ -36,7 +36,7 @@ fn shown(x: Display and Comparable) -> String
     Debug.inspect(x)
 end
 
-fn same(a: Equatable, b: Equatable) -> Bool
+fn same?(a: Equatable, b: Equatable) -> Bool
     a == b
 end
 
@@ -65,12 +65,12 @@ fn main()
     dbg shown(3)
     dbg shown(2.5d)
     dbg shown("a")
-    dbg same(1, 1)
-    dbg same(1.5, 2.5)
-    dbg same(2.5d, 2.50d)
-    dbg same("a", "a")
-    dbg same(True, False)
-    dbg same(b, b)
+    dbg same?(1, 1)
+    dbg same?(1.5, 2.5)
+    dbg same?(2.5d, 2.50d)
+    dbg same?("a", "a")
+    dbg same?(True, False)
+    dbg same?(b, b)
     dbg keys([1, 1, 2])
     dbg keys([1.5, 2.5])
     dbg keys([1.5d, 1.50d])
@@ -110,12 +110,12 @@ dbg line 43: ordered(False) = "False"
 dbg line 44: shown(3) = "3"
 dbg line 45: shown(2.5d) = "2.5d"
 dbg line 46: shown("a") = "\"a\""
-dbg line 47: same(1, 1) = True
-dbg line 48: same(1.5, 2.5) = False
-dbg line 49: same(2.5d, 2.50d) = True
-dbg line 50: same("a", "a") = True
-dbg line 51: same(True, False) = False
-dbg line 52: same(b, b) = True
+dbg line 47: same?(1, 1) = True
+dbg line 48: same?(1.5, 2.5) = False
+dbg line 49: same?(2.5d, 2.50d) = True
+dbg line 50: same?("a", "a") = True
+dbg line 51: same?(True, False) = False
+dbg line 52: same?(b, b) = True
 dbg line 53: keys([1, 1, 2]) = 2
 dbg line 54: keys([1.5, 2.5]) = 2
 dbg line 55: keys([1.5d, 1.50d]) = 1

@@ -8,25 +8,25 @@
 //
 // # Why the pairs matter more than the individual answers
 //
-// std/lists.nomi defines `List.equal` AS `a == b`, and the builder shares one
+// std/lists.nomi defines `List.equal?` AS `a == b`, and the builder shares one
 // lowering for both spellings for that reason. The
 // prelude enums are the same situation: `derive Equatable for Option<T>` is the
 // method, and the `==` operator on a prelude instance already lowers through
-// g.valueEqual. So every `equal` case below is written twice, once each way,
+// g.valueEqual. So every `equal?` case below is written twice, once each way,
 // and a lowering that gave the method its own comparator would have to agree
 // with the operator by luck rather than by construction.
 //
 // # The cases that are a WRONG ANSWER rather than a missing one
 //
 //   - NaN. Nomi's Float equality is REFLEXIVE on NaN and IEEE's is not, so
-//     `Option.equal(Some(nan), Some(nan))` is True in Nomi and false under an
+//     `Option.equal?(Some(nan), Some(nan))` is True in Nomi and false under an
 //     IEEE `==` on the payload. A lowering that compared with IEEE equality
 //     would type-check and answer wrongly, silently.
 //   - A NON-SCALAR payload. `Option<List<Int>>` compares its payload
 //     structurally; comparing cons-cell POINTERS would answer False for two
 //     equal lists built separately.
 //   - Variant order. `Some` is tag 1 and `None` is tag 2, `Ok` 1 and `Err` 2.
-//     `is_ok` reading the wrong tag is a total inversion that no arity or type
+//     `ok?` reading the wrong tag is a total inversion that no arity or type
 //     check can see.
 //
 // # Deliberately absent, each covered elsewhere
@@ -56,9 +56,9 @@ test "Option.equal and == agree on two Some values"
     b: Option<String> = Some("Ada")
     c: Option<String> = Some("Grace")
 
-    assert Option.equal(a, b)
+    assert Option.equal?(a, b)
     assert a == b
-    refute Option.equal(a, c)
+    refute Option.equal?(a, c)
     refute a == c
 end
 
@@ -66,9 +66,9 @@ test "Option.equal and == agree when a variant differs"
     some: Option<String> = Some("Ada")
     nothing = none_string()
 
-    refute Option.equal(some, nothing)
+    refute Option.equal?(some, nothing)
     refute some == nothing
-    assert Option.equal(nothing, none_string())
+    assert Option.equal?(nothing, none_string())
     assert nothing == none_string()
 end
 
@@ -76,16 +76,16 @@ test "Option.equal is symmetric across the variant boundary"
     some: Option<Int> = Some(1)
     nothing = none_int()
 
-    refute Option.equal(some, nothing)
-    refute Option.equal(nothing, some)
+    refute Option.equal?(some, nothing)
+    refute Option.equal?(nothing, some)
 end
 
 test "Option.equal at a Bool payload"
     yes: Option<Bool> = Some(True)
     no: Option<Bool> = Some(False)
 
-    assert Option.equal(yes, Some(True))
-    refute Option.equal(yes, no)
+    assert Option.equal?(yes, Some(True))
+    refute Option.equal?(yes, no)
     assert yes == Some(True)
 end
 
@@ -94,10 +94,10 @@ test "Option.equal is reflexive on NaN, where Go equality is not"
     left: Option<Float> = Some(nan)
     right: Option<Float> = Some(nan)
 
-    assert Option.equal(left, right)
+    assert Option.equal?(left, right)
     assert left == right
-    refute Option.equal(left, Some(1.0))
-    refute Option.equal(left, none_float())
+    refute Option.equal?(left, Some(1.0))
+    refute Option.equal?(left, none_float())
 end
 
 test "Option.equal compares a List payload structurally"
@@ -105,36 +105,36 @@ test "Option.equal compares a List payload structurally"
     right: Option<List<Int>> = Some([1, 2, 3])
     other: Option<List<Int>> = Some([1, 2])
 
-    assert Option.equal(left, right)
+    assert Option.equal?(left, right)
     assert left == right
-    refute Option.equal(left, other)
-    refute Option.equal(left, none_list())
+    refute Option.equal?(left, other)
+    refute Option.equal?(left, none_list())
 end
 
 test "Option.equal reached as a pipe stage"
     a: Option<String> = Some("Ada")
 
-    assert a |> Option.equal(Some("Ada"))
+    assert a |> Option.equal?(Some("Ada"))
 
-    refute a |> Option.equal(Some("Grace"))
+    refute a |> Option.equal?(Some("Grace"))
 end
 
 // A bare `None` has no type argument of its own, and these two shapes are the
 // two the corpus writes. Both are answerable and neither needs a `T`:
-// `equal(None, None)` compares two tags with no payload behind either, and
+// `equal?(None, None)` compares two tags with no payload behind either, and
 // `with_default`'s `T` is bound by BOTH its parameters so the default supplies
 // it. Written last so the count above stays stable if they are ever split out.
 //
-// `Result.equal(Err("bad"), Err("bad"))` is NOT here and the omission is a
+// `Result.equal?(Err("bad"), Err("bad"))` is NOT here and the omission is a
 // measurement: it refuses as `non-scalar type argument (Result<?, String>)`,
 // because a bare `Err` leaves `T` unsolved and nothing in the call can bind it.
 // That is the prelude CONSTRUCTOR's gap at a different key, not this one — the
 // same refusal `option_result_equatable_test.nomi` carries four times — and
 // writing it here would have made this fixture fail for somebody else's reason.
 test "a bare None is answerable on both sides of equal"
-    assert Option.equal(None, None)
-    refute Option.equal(Some(4), None)
-    refute Option.equal(None, Some(4))
+    assert Option.equal?(None, None)
+    refute Option.equal?(Some(4), None)
+    refute Option.equal?(None, Some(4))
 end
 
 test "a bare None receiver takes its type from the default"
@@ -150,18 +150,18 @@ test "Option.is_some and Option.is_none read the variant"
     some: Option<String> = Some("Ada")
     nothing = none_string()
 
-    assert Option.is_some(some)
-    refute Option.is_none(some)
-    refute Option.is_some(nothing)
-    assert Option.is_none(nothing)
+    assert Option.some?(some)
+    refute Option.none?(some)
+    refute Option.some?(nothing)
+    assert Option.none?(nothing)
 end
 
 test "Option.is_some at a non-scalar payload"
     held: Option<List<Int>> = Some([1])
 
-    assert Option.is_some(held)
-    refute Option.is_none(held)
-    refute Option.is_some(none_list())
+    assert Option.some?(held)
+    refute Option.none?(held)
+    refute Option.some?(none_list())
 end
 
 test "Option.with_default takes the payload or the default"
@@ -187,14 +187,14 @@ test "Result.equal and == agree"
     f: Result<Int, String> = Err("bad")
     g: Result<Int, String> = Err("worse")
 
-    assert Result.equal(a, b)
+    assert Result.equal?(a, b)
     assert a == b
-    refute Result.equal(a, c)
+    refute Result.equal?(a, c)
     refute a == c
-    assert Result.equal(e, f)
+    assert Result.equal?(e, f)
     assert e == f
-    refute Result.equal(e, g)
-    refute Result.equal(a, e)
+    refute Result.equal?(e, g)
+    refute Result.equal?(a, e)
     refute a == e
 end
 
@@ -202,10 +202,10 @@ test "Result.is_ok and Result.is_err read the variant"
     good: Result<Int, String> = Ok(1)
     bad: Result<Int, String> = Err("no")
 
-    assert Result.is_ok(good)
-    refute Result.is_err(good)
-    refute Result.is_ok(bad)
-    assert Result.is_err(bad)
+    assert Result.ok?(good)
+    refute Result.err?(good)
+    refute Result.ok?(bad)
+    assert Result.err?(bad)
 end
 
 test "Result.with_default takes the Ok payload or the default"
@@ -221,8 +221,8 @@ test "Option.to_result converts both variants"
 
     assert Option.to_result(some, "missing") == Ok(3)
     assert Option.to_result(none_int(), "missing") == Err("missing")
-    assert Result.is_ok(Option.to_result(some, "missing"))
-    assert Result.is_err(Option.to_result(none_int(), "missing"))
+    assert Result.ok?(Option.to_result(some, "missing"))
+    assert Result.err?(Option.to_result(none_int(), "missing"))
 end
 
 test "Result.to_option discards the error value"
@@ -230,14 +230,14 @@ test "Result.to_option discards the error value"
     bad: Result<Int, String> = Err("no")
 
     assert Result.to_option(good) == Some(3)
-    assert Option.is_some(Result.to_option(good))
-    assert Option.is_none(Result.to_option(bad))
-    assert Option.equal(Result.to_option(bad), none_int())
+    assert Option.some?(Result.to_option(good))
+    assert Option.none?(Result.to_option(bad))
+    assert Option.equal?(Result.to_option(bad), none_int())
 end
 
 test "the two conversions round-trip"
     some: Option<Int> = Some(5)
 
-    assert Option.equal(Result.to_option(Option.to_result(some, "e")), some)
-    assert Option.equal(Result.to_option(Option.to_result(none_int(), "e")), none_int())
+    assert Option.equal?(Result.to_option(Option.to_result(some, "e")), some)
+    assert Option.equal?(Result.to_option(Option.to_result(none_int(), "e")), none_int())
 end

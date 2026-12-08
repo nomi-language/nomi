@@ -96,7 +96,7 @@ fn main()
     // comparison: a one-day deadline must be further out than a one-hour one.
     hour = Context.with_timeout(root, Duration.seconds(3600))
     day = Context.with_timeout(root, Duration.seconds(86400))
-    io.print("day is further out than hour = ${further(day, hour)}")
+    io.print("day is further out than hour = ${further?(day, hour)}")
 
     // A Context on a STRUCT FIELD and across a signature boundary in both
     // directions, which is the shape every corpus file that unblocked has.
@@ -147,7 +147,7 @@ end
 // further compares two remaining spans measured on ONE path, so no wall clock
 // crosses the comparison and the answer is a fact about the chain rather than
 // about scheduling.
-fn further(a: Context, b: Context) -> Bool
+fn further?(a: Context, b: Context) -> Bool
     case Context.deadline_remaining(a)
         Some(da) ->
             case Context.deadline_remaining(b)

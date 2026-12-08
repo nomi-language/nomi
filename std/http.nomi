@@ -3,12 +3,12 @@
 //# `http.stream` returns a `StreamedResponse`, its body still arriving,
 //# for `defer StreamedResponse.close(response)` to close. A status is never
 //# an error: a 404 is a `Response` whose `status` a program checks with
-//# `Status.is_success`.
+//# `Status.success?`.
 //#
 //# ```nomi
 //# response = http.get(Url"https://api.example.com/users")??
 //#
-//# if Status.is_success(response.status) then dbg Response.text(response)??
+//# if Status.success?(response.status) then dbg Response.text(response)??
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
@@ -222,7 +222,7 @@ impl Status
     //! import std::http.Status
     //!
     //! assert Status.from_code(404) == Ok(Status.not_found)
-    //! assert Status.from_code(42) |> Result.is_err()
+    //! assert Status.from_code(42) |> Result.err?()
     //
     pub fn from_code(code: Int) -> Result<Status, Error>
         if code < 100 or code > 999 then
@@ -262,32 +262,32 @@ impl Status
     end
 
     /// 1xx.
-    pub fn is_informational(status: Status) -> Bool
+    pub fn informational?(status: Status) -> Bool
         Status.code(status) / 100 == 1
     end
 
     /// 2xx.
     //! import std::http.Status
     //!
-    //! assert Status.is_success(Status.no_content)
-    //! assert not Status.is_success(Status.found)
+    //! assert Status.success?(Status.no_content)
+    //! assert not Status.success?(Status.found)
     //
-    pub fn is_success(status: Status) -> Bool
+    pub fn success?(status: Status) -> Bool
         Status.code(status) / 100 == 2
     end
 
     /// 3xx.
-    pub fn is_redirect(status: Status) -> Bool
+    pub fn redirect?(status: Status) -> Bool
         Status.code(status) / 100 == 3
     end
 
     /// 4xx.
-    pub fn is_client_error(status: Status) -> Bool
+    pub fn client_error?(status: Status) -> Bool
         Status.code(status) / 100 == 4
     end
 
     /// 5xx.
-    pub fn is_server_error(status: Status) -> Bool
+    pub fn server_error?(status: Status) -> Bool
         Status.code(status) / 100 == 5
     end
 end
@@ -340,7 +340,7 @@ impl Headers
     end
 
     /// Whether `name` has a value.
-    pub fn has(headers: Headers, name: String) -> Bool
+    pub fn has?(headers: Headers, name: String) -> Bool
         Headers.values(headers, name) != []
     end
 
@@ -352,7 +352,7 @@ impl Headers
     //! assert Headers.set(h, "a", "9") == Headers[("A", "9"), ("B", "2")]
     //
     pub fn set(headers: Headers, name: String, value: String) -> Headers
-        if not Headers.has(headers, name) then return Headers.add(headers, name, value)
+        if not Headers.has?(headers, name) then return Headers.add(headers, name, value)
         Headers(fields) = headers
         key = Headers.canonical_key(name)
 
@@ -498,7 +498,7 @@ impl FormPart
     //! import std::http.FormPart
     //!
     //! encoded = FormPart.encode([FormPart.Field{name: "a", value: "1"}])
-    //! assert String.starts_with(encoded.content_type, "multipart/form-data; boundary=")
+    //! assert String.starts_with?(encoded.content_type, "multipart/form-data; boundary=")
     //
     pub fn encode(parts: List<FormPart>) -> {content_type: String, body: Bytes}
         flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
@@ -663,10 +663,10 @@ impl Protocol
     /// Whether the version is `major.minor` or later.
     //! import std::http.Protocol
     //!
-    //! assert Protocol.is_at_least(Protocol{major: 2, minor: 0}, 1, 1)
-    //! assert not Protocol.is_at_least(Protocol{major: 1, minor: 0}, 1, 1)
+    //! assert Protocol.at_least?(Protocol{major: 2, minor: 0}, 1, 1)
+    //! assert not Protocol.at_least?(Protocol{major: 1, minor: 0}, 1, 1)
     //
-    pub fn is_at_least(protocol: Protocol, major: Int, minor: Int) -> Bool
+    pub fn at_least?(protocol: Protocol, major: Int, minor: Int) -> Bool
         protocol.major > major or protocol.major == major and protocol.minor >= minor
     end
 
@@ -771,7 +771,7 @@ impl Request
     //!         }
     //!     end
     //!
-    //! assert Request.post_form(Request.limit_body(posted(8), 8)) |> Result.is_ok()
+    //! assert Request.post_form(Request.limit_body(posted(8), 8)) |> Result.ok?()
     //!
     //! assert Request.post_form(Request.limit_body(posted(9), 8)) == Err(Error.BodyTooLarge{limit: 8})
     //!
@@ -842,8 +842,8 @@ impl Request
     //!         }
     //!     end
     //!
-    //! assert Request.multipart_form(upload(1000)) |> Result.is_ok()
-    //! assert Request.multipart_form(Request.limit_body(upload(1000), 1000)) |> Result.is_ok()
+    //! assert Request.multipart_form(upload(1000)) |> Result.ok?()
+    //! assert Request.multipart_form(Request.limit_body(upload(1000), 1000)) |> Result.ok?()
     //!
     //! assert Request.multipart_form(Request.limit_body(upload(1000), 999))
     //!     == Err(Error.BodyTooLarge{limit: 999})
@@ -930,7 +930,7 @@ impl Request
     //! read: Result<Map<String, String>, Error> = Request.json_as(posted(`{"title": "milk"}`))
     //! assert read == Ok({"title" => "milk"})
     //!
-    //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.is_err()
+    //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.err?()
     //!
     //! todo = Request.json_as<{title: String, order: Option<Int>}>(posted(`{"title": "milk"}`))
     //! assert todo == Ok({title: "milk", order: None})
@@ -1148,7 +1148,7 @@ impl Request
     //! import std::url.Url
     //!
     //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!!})!!
-    //! assert String.starts_with(dumped, "GET /a HTTP/1.1")
+    //! assert String.starts_with?(dumped, "GET /a HTTP/1.1")
     //
     pub fn dump(request: Request, body = True) -> Result<String, Error>
         wire_request(if body then 2 else 3, request, io.stderr)
@@ -1170,11 +1170,11 @@ impl Request
         boundary =
             String.split(content_type, ";")
             |> Iter.map(String.trim)
-            |> Iter.find(fn p -> String.starts_with(p, "boundary="))
+            |> Iter.find(fn p -> String.starts_with?(p, "boundary="))
             |> Option.map(fn p -> String.drop(p, 9) |> String.replace("\"", ""))
 
         case boundary
-            Some(b) when String.starts_with(content_type, "multipart/") ->
+            Some(b) when String.starts_with?(content_type, "multipart/") ->
                 Ok(multipart_parts(Body.reader(request.body), b))
 
             _ ->
@@ -1266,7 +1266,7 @@ impl Response
     //! import std::io.Writer
     //!
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
-    //! assert String.starts_with(Bytes.to_string(wire)!!, "HTTP/1.1 200 OK")
+    //! assert String.starts_with?(Bytes.to_string(wire)!!, "HTTP/1.1 200 OK")
     //
     pub fn write_to(response: Response, w: Writer) -> Result<Unit, Error>
         _ = wire_response(0, response, w)??
@@ -1325,9 +1325,9 @@ impl Response
     //! page = Html.text("a < b")
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
     //! sent = Bytes.to_string(wire)!!
-    //! assert String.contains(sent, "Content-Type: text/html; charset=utf-8")
-    //! assert String.contains(sent, "Content-Length: 8")
-    //! assert String.ends_with(sent, "a &lt; b")
+    //! assert String.contains?(sent, "Content-Type: text/html; charset=utf-8")
+    //! assert String.contains?(sent, "Content-Length: 8")
+    //! assert String.ends_with?(sent, "a &lt; b")
     //
     pub fn html(page: Html) -> Response
         Response{body: Body.Html(page)}
@@ -1498,7 +1498,7 @@ impl Response
         Headers(pairs) = headers
 
         added = Iter.reduce(pairs, response.headers, fn acc, (name, text) ->
-            if Headers.has(response.headers, name) then
+            if Headers.has?(response.headers, name) then
                 acc
             else
                 Headers.add(acc, name, text)
@@ -1530,7 +1530,7 @@ impl Response
     //! r = Response{body: Body.Text(`{"id": 7}`)}
     //! assert Response.json_as<Map<String, Int>>(r) == Ok({"id" => 7})
     //! assert Response.json_as<Json>(r) == Ok(Json.Obj{"id" => Json.Int(7)})
-    //! assert Response.json_as<List<Int>>(r) |> Result.is_err()
+    //! assert Response.json_as<List<Int>>(r) |> Result.err?()
     //
     pub fn json_as<T>(response: Response) -> Result<T, Error> where T: FromJson
         text = Response.text(response)??
@@ -1723,7 +1723,7 @@ derive Equatable for Error
 
 impl Error
     /// Whether the error is a timeout: `Error.Timeout`.
-    pub fn is_timeout(error: Error) -> Bool
+    pub fn timeout?(error: Error) -> Bool
         case error
             .Timeout{during: _} -> True
             _                   -> False
@@ -2072,7 +2072,7 @@ impl Client
             Option.with_default(t.read_buffer_size, 0),
             t.force_http2,
             protocol_flags(t.protocols),
-            Option.is_some(t.protocols),
+            Option.some?(t.protocols),
             http2_numbers(t.http2),
             http2_flags(t.http2),
             flat(t.proxy_connect_headers),
@@ -2092,9 +2092,9 @@ impl Client
                 None ->
                     fn _, _, _ -> ""
             end,
-            Option.is_some(t.on_proxy_connect),
+            Option.some?(t.on_proxy_connect),
             Option.with_default(t.http2.on_error_count, ignore_text),
-            Option.is_some(t.http2.on_error_count),
+            Option.some?(t.http2.on_error_count),
         )
 
         handle =
@@ -2113,8 +2113,8 @@ impl Client
     /// key that does not parse.
     //! import std::tls.{ClientConfig, Roots}
     //!
-    //! assert Client.new() |> Client.with_tls(ClientConfig{roots: Roots.Pem("none")}) |> Result.is_err()
-    //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.is_ok()
+    //! assert Client.new() |> Client.with_tls(ClientConfig{roots: Roots.Pem("none")}) |> Result.err?()
+    //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.ok?()
     //
     pub fn with_tls(client: Client, config: tls.ClientConfig) -> Result<Client, tls.Error>
         host = tls.ClientConfig.host(config)??
@@ -2134,8 +2134,8 @@ impl Client
     //!     (Client.get(small, server.url), Client.get(server.client, server.url))
     //! end)
     //!
-    //! assert Result.is_err(limited)
-    //! assert Result.is_ok(whole)
+    //! assert Result.err?(limited)
+    //! assert Result.ok?(whole)
     //
     pub fn with_max_body(client: Client, max_body: Option<NonNegativeInt>) -> Client
         {..client, options: {.., max_body:}}
@@ -2338,7 +2338,7 @@ fn typed(headers: Headers, body: Body) -> Headers
 
     case content_type
         Some(t) ->
-            if Headers.has(headers, "Content-Type") then
+            if Headers.has?(headers, "Content-Type") then
                 headers
             else
                 Headers.add(headers, "Content-Type", t)
@@ -2477,8 +2477,8 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response
         url: Url.parse(http_host.final_url(exchange)) |> Result.to_option(),
         content_length: if length < 0 then None else Some(length),
         transfer_encoding: http_host.transfer_encoding(exchange),
-        close: http_host.closes(exchange),
-        uncompressed: http_host.uncompressed(exchange),
+        close: http_host.closes?(exchange),
+        uncompressed: http_host.uncompressed?(exchange),
         tls: http_host.exchange_tls(exchange) |> Option.map(tls.ConnectionState.of_parts),
     }
 end
@@ -2616,17 +2616,17 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     limits,
                     flags,
                     protocol_flags(server.protocols),
-                    Option.is_some(server.protocols),
+                    Option.some?(server.protocols),
                     http2_numbers(server.http2),
                     http2_flags(server.http2),
                     on_state,
-                    Option.is_some(server.on_connection_state),
+                    Option.some?(server.on_connection_state),
                     on_error,
-                    Option.is_some(server.on_error),
+                    Option.some?(server.on_error),
                     on_shutdown,
-                    Option.is_some(server.on_shutdown),
+                    Option.some?(server.on_shutdown),
                     on_count,
-                    Option.is_some(server.http2.on_error_count),
+                    Option.some?(server.http2.on_error_count),
                 )
 
             Some(config) ->
@@ -2641,17 +2641,17 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     limits,
                     flags,
                     protocol_flags(server.protocols),
-                    Option.is_some(server.protocols),
+                    Option.some?(server.protocols),
                     http2_numbers(server.http2),
                     http2_flags(server.http2),
                     on_state,
-                    Option.is_some(server.on_connection_state),
+                    Option.some?(server.on_connection_state),
                     on_error,
-                    Option.is_some(server.on_error),
+                    Option.some?(server.on_error),
                     on_shutdown,
-                    Option.is_some(server.on_shutdown),
+                    Option.some?(server.on_shutdown),
                     on_count,
-                    Option.is_some(server.http2.on_error_count),
+                    Option.some?(server.http2.on_error_count),
                     host,
                 )
         end
@@ -2701,7 +2701,7 @@ private struct ServerHold
 end
 
 fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) -> Unit
-    if http_host.answered_already(incoming) then return Unit
+    if http_host.answered_already?(incoming) then return Unit
     defer http_host.finish(incoming, [])
 
     timeout = listener.server.request_timeout |> Option.map(wait_nanos) |> Option.with_default(-1)
@@ -2745,7 +2745,7 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Result<Request,
         host: Some(host),
         content_length: if length < 0 then None else Some(length),
         transfer_encoding: http_host.in_transfer_encoding(incoming),
-        close: http_host.in_close(incoming),
+        close: http_host.in_close?(incoming),
         protocol: Protocol{major:, minor:},
         remote_address: http_host.in_remote(incoming),
         request_uri: target,
@@ -2761,7 +2761,7 @@ end
 // could not read, so this reads every target that reaches a handler; and a
 // target is never read as a URL with a fragment or, for `//a/b`, a host.
 fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
-    if method == "CONNECT" and not String.starts_with(target, "/") then
+    if method == "CONNECT" and not String.starts_with?(target, "/") then
         Url.parse_request_uri("http://${target}") |> Result.map(&{..&1, scheme: ""})
     else
         Url.parse_request_uri(target)
@@ -2773,7 +2773,7 @@ end
 /// reached when it sent none. A target that is already absolute (a proxy's
 /// request) and `OPTIONS *` stay as they came.
 fn served_url(target: Url, host: String, local_address: String, secure: Bool) -> Url
-    if target.host != "" or not String.starts_with(target.path, "/") then return target
+    if target.host != "" or not String.starts_with?(target.path, "/") then return target
 
     {
         ..target,
@@ -2896,10 +2896,10 @@ end
 /// error at the literal. A pattern built at run time goes through
 /// `Route.parse`.
 //! assert "${Route"GET /users/{id}"}" == "GET /users/{id}"
-//! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.is_err()
-//! assert Route.parse<{rest: String}>("/files/{rest...}/more") |> Result.is_err()
-//! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
-//! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.is_ok()
+//! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.err?()
+//! assert Route.parse<{rest: String}>("/files/{rest...}/more") |> Result.err?()
+//! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.err?()
+//! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.ok?()
 //
 pub opaque type Route<P = Unit> String
 
@@ -2914,7 +2914,7 @@ impl Route<P>
     /// to.
     //! assert Route.parse("POST /orders") == Ok(Route"POST /orders")
     //! assert Err(Error.Pattern{reason:}) = Route.parse<Unit>("GET users")
-    //! assert String.contains(reason, "/")
+    //! assert String.contains?(reason, "/")
     //!
     //! assert Route.parse<Unit>("GETX /complete-profile") == Err(Error.Pattern{
     //!         pattern: "GETX /complete-profile",
@@ -2933,7 +2933,7 @@ impl Route<P>
     //! assert Err(Error.Pattern{reason: opening}) = Route.parse<Unit>("/files/v{n}")
     //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Route.parse<{id: Int}>("GET /items/{id}") |> Result.is_ok()
+    //! assert Route.parse<{id: Int}>("GET /items/{id}") |> Result.ok?()
     //! assert Err(Error.Pattern{reason: fields}) = Route.parse<{id: Int}>("GET /items/{key}")
     //! assert fields == "the pattern's wildcards are {key}, and the parameters' fields are id"
     //
@@ -2962,9 +2962,9 @@ impl Route<P>
     //! assert Response.text(answer) == Ok("a.txt")
     //!
     //! assert Route.with_method<Unit>(Method.Get, "/a") == Ok(Route"GET /a")
-    //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.is_err()
-    //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.is_err()
-    //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
+    //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.err?()
+    //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.err?()
+    //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.err?()
     //
     pub fn with_method<P>(
         method: Method,
@@ -2975,7 +2975,7 @@ impl Route<P>
 
         if name == "" then
             Err(Error.Pattern{pattern: text, reason: "the method is empty"})
-        else if String.contains(name, " ") or String.contains(name, "\t") then
+        else if String.contains?(name, " ") or String.contains?(name, "\t") then
             Err(Error.Pattern{pattern: text, reason: "the method `${name}` has a space"})
         else
             case brace_or_mux_reason(text)
@@ -3101,18 +3101,18 @@ fn method_rule(text: String) -> Option<String>
     spaced = String.replace(text, "\t", " ")
     word = String.split(spaced, " ") |> NonEmptyList.first()
 
-    if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") then
+    if not String.contains?(spaced, " ") or word == "" or String.contains?(word, "/") then
         None
-    else if Iter.any_match(route_methods(), &(&1 == word)) then
+    else if Iter.any_match?(route_methods(), &(&1 == word)) then
         None
     else
         upper = String.uppercase(word)
 
         guess =
-            if Iter.any_match(route_methods(), &(&1 == upper)) then
+            if Iter.any_match?(route_methods(), &(&1 == upper)) then
                 Some(upper)
             else
-                Iter.find(route_methods(), &one_edit_apart(upper, &1))
+                Iter.find(route_methods(), &one_edit_apart?(upper, &1))
             end
 
         case guess
@@ -3128,7 +3128,7 @@ fn method_rule(text: String) -> Option<String>
 end
 
 /// Whether one insertion, deletion or substitution turns `a` into `b`.
-fn one_edit_apart(a: String, b: String) -> Bool
+fn one_edit_apart?(a: String, b: String) -> Bool
     la = String.length(a)
     lb = String.length(b)
 
@@ -3138,9 +3138,9 @@ fn one_edit_apart(a: String, b: String) -> Bool
 
         Iter.count(differ) == 1
     else if la == lb + 1 then
-        Iter.any_match(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
+        Iter.any_match?(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
     else if lb == la + 1 then
-        one_edit_apart(b, a)
+        one_edit_apart?(b, a)
     else
         False
     end
@@ -3166,11 +3166,11 @@ end
 fn brace_in_segment(segment: String, in_path: Bool) -> Option<String>
     opening = String.find_all(segment, "{") |> Iter.count()
     closing = String.find_all(segment, "}") |> Iter.count()
-    wildcard = in_path and String.starts_with(segment, "{") and String.ends_with(segment, "}")
+    wildcard = in_path and String.starts_with?(segment, "{") and String.ends_with?(segment, "}")
 
     if opening == 0 and closing == 0 or wildcard and opening == 1 and closing == 1 then
         None
-    else if opening > 1 or opening == 1 and not (in_path and String.starts_with(segment, "{")) then
+    else if opening > 1 or opening == 1 and not (in_path and String.starts_with?(segment, "{")) then
         Some(stray_brace("{"))
     else if closing > 0 then
         Some(stray_brace("}"))
@@ -3240,7 +3240,7 @@ fn route_path(text: String) -> String
 
     after_method =
         case String.split(spaced, " ")
-            [word, ..rest] when rest != [] and not String.contains(word, "/") ->
+            [word, ..rest] when rest != [] and not String.contains?(word, "/") ->
                 String.join(rest, " ") |> String.trim()
 
             _ ->
@@ -3256,8 +3256,8 @@ end
 /// A path segment's wildcard name, and whether it is a `{name...}` one,
 /// when the segment is a wildcard; `{$}` is none.
 fn wildcard_of(segment: String) -> Option<(String, Bool)>
-    if not String.starts_with(segment, "{")
-        or not String.ends_with(segment, "}")
+    if not String.starts_with?(segment, "{")
+        or not String.ends_with?(segment, "}")
         or segment == "{$}" then
         None
     else
@@ -3298,7 +3298,9 @@ end
 fn param_fields(spelling: String) -> Option<List<(String, String)>>
     if spelling == "Unit" then return Some([])
 
-    if not String.starts_with(spelling, "{") or not String.ends_with(spelling, "}") then return None
+    if not String.starts_with?(spelling, "{") or not String.ends_with?(spelling, "}") then
+        return None
+    end
 
     body = String.slice(spelling, 1, String.length(spelling) - 1)
 
@@ -3379,7 +3381,7 @@ fn params_error(text: String, params: String) -> Option<LiteralError>
 
                 None ->
                     Iter.find_map(fields, fn (f, _) ->
-                        if Iter.any_match(wildcards, fn (name, _, _) -> name == f) then
+                        if Iter.any_match?(wildcards, fn (name, _, _) -> name == f) then
                             None
                         else
                             Some(
@@ -3507,7 +3509,7 @@ impl Router
     //!     [Route.to_with("/a/{x}", fn _, _ -> Response{}), Route.to_with("/a/{y}", fn _, _ -> Response{})]
     //! )
     //!
-    //! assert Result.is_err(conflict)
+    //! assert Result.err?(conflict)
     //
     pub fn new(routes: List<Entry>) -> Result<Router, Error>
         patterns = routes |> Iter.map(fn e -> e.pattern) |> Iter.to_list()
@@ -3663,7 +3665,7 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response
     fn request ->
         rewritten =
             case request.url.query
-                Some(q) when String.contains(q, ";") ->
+                Some(q) when String.contains?(q, ";") ->
                     {..request, url: {.., query: Some(String.replace(q, ";", "&"))}}
 
                 _ ->
@@ -3730,8 +3732,8 @@ end
 //! import std::http.Origin
 //!
 //! assert "${Origin"HTTPS://App.Example.com:8443"}" == "https://app.example.com:8443"
-//! assert Origin.parse("https://app.example.com/") |> Result.is_err()
-//! assert Origin.parse("app.example.com") |> Result.is_err()
+//! assert Origin.parse("https://app.example.com/") |> Result.err?()
+//! assert Origin.parse("app.example.com") |> Result.err?()
 //
 pub opaque type Origin String
 
@@ -3745,7 +3747,7 @@ impl Origin
     //!
     //! assert Origin.parse("http://localhost:5173") == Ok(Origin"http://localhost:5173")
     //! assert Err(Error.InvalidUrl{url: _, reason:}) = Origin.parse("https://a.example?x=1")
-    //! assert String.contains(reason, "scheme://host")
+    //! assert String.contains?(reason, "scheme://host")
     //
     pub fn parse(text: String) -> Result<Origin, Error>
         refused = Err(Error.InvalidUrl{url: text, reason: "an origin is scheme://host[:port]"})
@@ -3821,7 +3823,7 @@ impl CrossOrigin
     //! }
     //!
     //! assert CrossOrigin.check(CrossOrigin{}, from("same-origin")) == Ok(Unit)
-    //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.is_err()
+    //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.err?()
     //!
     //! trusting = CrossOrigin{trusted_origins: [Origin"https://evil.example"]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
@@ -3868,9 +3870,9 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
         |> Iter.to_list()
 
     fn request ->
-        bypassed = Iter.any_match(bypass, fn built ->
+        bypassed = Iter.any_match?(bypass, fn built ->
             case built
-                Ok(router) -> Router.find(router, request) |> Option.is_some()
+                Ok(router) -> Router.find(router, request) |> Option.some?()
                 Err(_)     -> False
             end
         end)
@@ -4038,7 +4040,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response
         allowed =
             case origin
                 Some(o) ->
-                    options.any_origin or Iter.any_match(options.origins, fn a -> "${a}" == o)
+                    options.any_origin or Iter.any_match?(options.origins, fn a -> "${a}" == o)
 
                 None ->
                     False
@@ -4046,7 +4048,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response
 
         preflight = request.method == Method.Options
             and origin != None
-            and Headers.has(request.headers, "Access-Control-Request-Method")
+            and Headers.has?(request.headers, "Access-Control-Request-Method")
 
         if preflight then
             vary = Headers[
@@ -4108,7 +4110,7 @@ fn cors_origin(headers: Headers, options: Cors, origin: String) -> Headers
 end
 
 fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers
-    if Iter.is_empty(values) then
+    if Iter.empty?(values) then
         headers
     else
         Headers.set(headers, name, String.join(values, ", "))
@@ -4137,11 +4139,11 @@ end
 //!
 //! record = List.first(got.records)!!
 //! assert record.message == "request"
-//! assert List.contains(record.fields, log.string("method", "POST"))
-//! assert List.contains(record.fields, log.string("path", "/items"))
-//! assert List.contains(record.fields, log.int("status", 201))
-//! assert List.contains(record.fields, log.int("bytes", 5))
-//! assert List.contains(record.fields, log.string("request_id", "req-7"))
+//! assert List.contains?(record.fields, log.string("method", "POST"))
+//! assert List.contains?(record.fields, log.string("path", "/items"))
+//! assert List.contains?(record.fields, log.int("status", 201))
+//! assert List.contains?(record.fields, log.int("bytes", 5))
+//! assert List.contains?(record.fields, log.string("request_id", "req-7"))
 //
 pub fn log_requests(handler: Handler, logger: Logger) -> (Request) -> Response
     fn request ->
@@ -4308,7 +4310,7 @@ pub fn request_id(
         incoming =
             if trust_incoming then
                 Headers.get(request.headers, header)
-                |> Option.filter(is_request_id)
+                |> Option.filter(request_id?)
             else
                 None
             end
@@ -4330,17 +4332,17 @@ pub fn request_id(
     end
 end
 
-fn is_request_id(text: String) -> Bool
+fn request_id?(text: String) -> Bool
     codes = String.to_codepoints(text) |> Iter.map(Codepoint.to_int) |> Iter.to_list()
     count = Iter.count(codes)
 
     count >= 1
         and count <= 128
-        and Iter.all_match(codes, fn c ->
+        and Iter.all_match?(codes, fn c ->
             (c >= 48 and c <= 57)
                 or (c >= 65 and c <= 90)
                 or (c >= 97 and c <= 122)
-                or List.contains([45, 95, 46, 58, 43, 47, 61], c)
+                or List.contains?([45, 95, 46, 58, 43, 47, 61], c)
         end)
 end
 
@@ -4414,16 +4416,16 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
-        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "no-transform"))
+        |> Iter.any_match?(fn v -> String.contains?(String.lowercase(v), "no-transform"))
 
     skip = code == 204
         or code == 206
         or code == 304
         or request.method == Method.Head
-        or Headers.has(response.headers, "Content-Encoding")
-        or Headers.has(response.headers, "Content-Range")
+        or Headers.has?(response.headers, "Content-Encoding")
+        or Headers.has?(response.headers, "Content-Range")
         or no_transform
-        or not Iter.contains(accepted_codings(request), "gzip")
+        or not Iter.contains?(accepted_codings(request), "gzip")
 
     if skip then return varied
 
@@ -4444,7 +4446,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             varied
 
         .Stream(r) ->
-            if Headers.has(headers, "Content-Type") and compressible(headers) then
+            if Headers.has?(headers, "Content-Type") and compressible?(headers) then
                 gzip_response(
                     varied,
                     headers,
@@ -4455,7 +4457,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             end
 
         .Produce(produce) ->
-            if Headers.has(headers, "Content-Type") and compressible(headers) then
+            if Headers.has?(headers, "Content-Type") and compressible?(headers) then
                 body = Body.Produce(fn w ->
                     gz = compression.writer(.Gzip, w, gzip_level(options.level))
                     produced = produce(gz)
@@ -4472,13 +4474,13 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             data = Body.bytes_of(other)
 
             sniffed =
-                if Headers.has(headers, "Content-Type") then
+                if Headers.has?(headers, "Content-Type") then
                     headers
                 else
                     Headers.set(headers, "Content-Type", detect_content_type(data))
                 end
 
-            if Bytes.length(data) < options.min_size or not compressible(sniffed) then
+            if Bytes.length(data) < options.min_size or not compressible?(sniffed) then
                 varied
             else
                 gzip_response(
@@ -4504,7 +4506,7 @@ fn gzip_response(response: Response, headers: Headers, body: Body) -> Response
     weak =
         Headers.values(headers, "ETag")
         |> Iter.map(fn tag ->
-            if String.starts_with(tag, "\"") then "W/${tag}" else tag
+            if String.starts_with?(tag, "\"") then "W/${tag}" else tag
         end)
         |> Iter.to_list()
 
@@ -4522,7 +4524,7 @@ end
 
 /// Whether the `Content-Type` in `headers` names a type gzip shrinks: not
 /// one compressed already.
-fn compressible(headers: Headers) -> Bool
+fn compressible?(headers: Headers) -> Bool
     media =
         Headers.get(headers, "Content-Type")
         |> Option.with_default("")
@@ -4547,11 +4549,11 @@ fn compressible(headers: Headers) -> Bool
         "font/woff2",
     ]
 
-    media_class = Iter.any_match(["image/", "audio/", "video/"], fn p ->
-        String.starts_with(media, p)
+    media_class = Iter.any_match?(["image/", "audio/", "video/"], fn p ->
+        String.starts_with?(media, p)
     end)
 
-    not (media_class and media != "image/svg+xml") and not List.contains(packed, media)
+    not (media_class and media != "image/svg+xml") and not List.contains?(packed, media)
 end
 
 /// `headers` with `name` in `Vary`, unless it is there or `Vary` is `*`.
@@ -4562,7 +4564,7 @@ fn vary_on(headers: Headers, name: String) -> Headers
         |> Iter.map(fn t -> String.lowercase(String.trim(t)))
         |> Iter.to_list()
 
-    if Iter.any_match(listed, fn t -> t == "*" or t == String.lowercase(name)) then
+    if Iter.any_match?(listed, fn t -> t == "*" or t == String.lowercase(name)) then
         headers
     else
         Headers.add(headers, "Vary", name)
@@ -4577,7 +4579,7 @@ end
 /// `Request.basic_auth`. Send it only over HTTPS: the password crosses in
 /// every request, encoded but not encrypted.
 ///
-/// Write `check` with `hash.equal_in_constant_time`, never `==`, which
+/// Write `check` with `hash.equal_in_constant_time?`, never `==`, which
 /// returns at the first byte that differs and so tells an attacker by its
 /// timing how much of a guess was right. Comparing SHA-256 digests keeps
 /// the lengths equal, so the time depends on neither, and checking both
@@ -4591,7 +4593,7 @@ end
 //!
 //! same =
 //!     fn given: String, expected: String ->
-//!         hash.equal_in_constant_time(
+//!         hash.equal_in_constant_time?(
 //!             hash.sha256(String.to_bytes(given)),
 //!             hash.sha256(String.to_bytes(expected)),
 //!         )
@@ -4756,7 +4758,7 @@ end
 pub fn serve_file(request: Request, file: String) -> Response
     asked = request.url.path
 
-    if String.ends_with(asked, "/index.html") then
+    if String.ends_with?(asked, "/index.html") then
         return Response.redirect(request, "./", Status.moved_permanently)
     end
 
@@ -4764,7 +4766,7 @@ pub fn serve_file(request: Request, file: String) -> Response
         Ok(meta) ->
             case meta.kind
                 fs.Kind.Directory ->
-                    if not String.ends_with(asked, "/") then
+                    if not String.ends_with?(asked, "/") then
                         Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
                     else
                         directory(request, file)
@@ -4793,7 +4795,7 @@ end
 /// The page a request for `asked` tries when nothing is at `file`:
 /// `file.html`, when `asked` ends in no `/` and `file` not in `.html`.
 fn html_page(asked: String, file: String) -> Option<String>
-    if String.ends_with(asked, "/") or String.ends_with(file, ".html") then
+    if String.ends_with?(asked, "/") or String.ends_with?(file, ".html") then
         None
     else
         Some("${file}.html")
@@ -4843,7 +4845,7 @@ end
 /// With `single_page`, a request for a page route that names no file,
 /// directory or `.html` page gets `root`'s `index.html`,
 /// status 200, so a single-page app whose client-side router owns
-/// `/settings` loads at that URL (`is_page_route`). A file that exists is
+/// `/settings` loads at that URL (`page_route?`). A file that exists is
 /// served whatever its name, and a request for a missing asset is still a
 /// 404.
 //! import std::fs::testing as fs_testing
@@ -4868,7 +4870,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response
         file = path.join(root, path.clean(rooted(request.url.path)))
 
         if single_page
-            and is_page_route(request)
+            and page_route?(request)
             and fs.metadata(file) is Err(io.Error.NotFound{})
             and disk_page(request.url.path, file) is None then
             serve_file(request, path.join(root, "index.html"))
@@ -4892,7 +4894,7 @@ end
 /// The file's SHA-256, which the compiler took when it read the file, is
 /// its strong `ETag`, so a request whose `If-None-Match` names it is a 304
 /// with no body. A file whose path in `files` matches one of the
-/// `immutable` patterns (std::path's `matches`: `assets/**` for every
+/// `immutable` patterns (std::path's `matches?`: `assets/**` for every
 /// file under Vite's `assets`, `*-*.js` for hashed scripts at the root) is
 /// sent with `Cache-Control: public, max-age=31536000, immutable`. Match
 /// only files that have their contents' hash in their names, as a bundler
@@ -4966,7 +4968,7 @@ pub fn serve_embedded(
 ) -> Response
     asked = request.url.path
 
-    if String.ends_with(asked, "/index.html") then
+    if String.ends_with?(asked, "/index.html") then
         return Response.redirect(request, "./", Status.moved_permanently)
     end
 
@@ -4974,12 +4976,12 @@ pub fn serve_embedded(
         Ok(meta) ->
             case meta.kind
                 fs.Kind.Directory ->
-                    if not String.ends_with(asked, "/") then
+                    if not String.ends_with?(asked, "/") then
                         Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
                     else
                         index = path.join(file, "index.html")
 
-                        if Files.exists(files, index) then
+                        if Files.exists?(files, index) then
                             embedded_file(request, files, index, immutable)
                         else
                             Response.not_found()
@@ -5075,8 +5077,8 @@ pub fn file_server_embedded(
         file = String.drop(path.clean(rooted(request.url.path)), 1)
 
         if single_page
-            and is_page_route(request)
-            and not Files.exists(files, file)
+            and page_route?(request)
+            and not Files.exists?(files, file)
             and embedded_page(request.url.path, files, file) is None then
             embedded_file(request, files, "index.html", immutable)
         else
@@ -5102,36 +5104,36 @@ end
 //!     end
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
-//! assert is_page_route(asked(Method.Get, "/settings/profile", html))
-//! assert is_page_route(asked(Method.Get, "/users/jane.doe", html))
-//! refute is_page_route(asked(Method.Get, "/assets/app.js", "*/*"))
-//! refute is_page_route(asked(Method.Post, "/settings", html))
-//! refute is_page_route(asked(Method.Get, "/api/users", "application/json"))
-//! refute is_page_route(asked(Method.Get, "/api/users", "*/*"))
+//! assert page_route?(asked(Method.Get, "/settings/profile", html))
+//! assert page_route?(asked(Method.Get, "/users/jane.doe", html))
+//! refute page_route?(asked(Method.Get, "/assets/app.js", "*/*"))
+//! refute page_route?(asked(Method.Post, "/settings", html))
+//! refute page_route?(asked(Method.Get, "/api/users", "application/json"))
+//! refute page_route?(asked(Method.Get, "/api/users", "*/*"))
 //
-pub fn is_page_route(request: Request) -> Bool
+pub fn page_route?(request: Request) -> Bool
     takes_html =
         Headers.values(request.headers, "Accept")
-        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "text/html"))
+        |> Iter.any_match?(fn v -> String.contains?(String.lowercase(v), "text/html"))
 
     (request.method == Method.Get or request.method == Method.Head) and takes_html
 end
 
 /// Whether `file` is one an `immutable` entry `pattern` covers: a glob
-/// (`path.matches`), or with no wildcard the file itself or every file
+/// (`path.matches?`), or with no wildcard the file itself or every file
 /// under the directory it names.
-fn immutable_match(pattern: String, file: String) -> Bool
-    if Iter.any_match(["*", "?", "["], fn w -> String.contains(pattern, w)) then
-        path.matches(pattern, file)
+fn immutable_match?(pattern: String, file: String) -> Bool
+    if Iter.any_match?(["*", "?", "["], fn w -> String.contains?(pattern, w)) then
+        path.matches?(pattern, file)
     else
         named = path.clean(pattern)
-        file == named or String.starts_with(file, "${named}/")
+        file == named or String.starts_with?(file, "${named}/")
     end
 end
 
 /// `asked` with a leading `/`.
 fn rooted(asked: String) -> String
-    if String.starts_with(asked, "/") then
+    if String.starts_with?(asked, "/") then
         asked
     else
         "/${asked}"
@@ -5144,19 +5146,19 @@ end
 fn embedded_file(request: Request, files: Files, file: String, immutable: List<String>) -> Response
     siblings =
         [("br", "${file}.br"), ("gzip", "${file}.gz")]
-        |> Iter.filter(fn (_, sibling) -> Files.exists(files, sibling))
+        |> Iter.filter(fn (_, sibling) -> Files.exists?(files, sibling))
         |> Iter.to_list()
 
     codings = accepted_codings(request)
 
     (sent, coding) =
         siblings
-        |> Iter.find(fn (c, _) -> Iter.contains(codings, c))
+        |> Iter.find(fn (c, _) -> Iter.contains?(codings, c))
         |> Option.map(fn (coding, sibling) -> (sibling, Some(coding)))
         |> Option.with_default((file, None))
 
     cache =
-        if Iter.any_match(immutable, fn pattern -> immutable_match(pattern, file)) then
+        if Iter.any_match?(immutable, fn pattern -> immutable_match?(pattern, file)) then
             "public, max-age=31536000, immutable"
         else
             "no-cache"
@@ -5167,7 +5169,7 @@ fn embedded_file(request: Request, files: Files, file: String, immutable: List<S
             sum = Files.sum(files, sent) |> Result.with_default("")
 
             vary =
-                if Iter.is_empty(siblings) then
+                if Iter.empty?(siblings) then
                     []
                 else
                     [("Vary", "Accept-Encoding")]
@@ -5199,7 +5201,7 @@ fn accepted_codings(request: Request) -> List<String>
     |> Iter.flat_map(fn v -> String.split(v, ","))
     |> Iter.reject(fn item ->
         Iter.drop(String.split(item, ";"), 1)
-        |> Iter.any_match(fn p ->
+        |> Iter.any_match?(fn p ->
             case String.strip_prefix(String.trim(p), "q=")
                 Some(q) -> String.replace(q, "0", "") == "" or String.replace(q, "0", "") == "."
                 None    -> False
@@ -5641,7 +5643,7 @@ impl ProxyRequest
 end
 
 fn join_paths(a: String, b: String) -> String
-    case (String.ends_with(a, "/"), String.starts_with(b, "/"))
+    case (String.ends_with?(a, "/"), String.starts_with?(b, "/"))
         (True, True)   -> a + String.drop(b, 1)
         (False, False) -> "${a}/${b}"
         _              -> a + b
@@ -5709,7 +5711,7 @@ end
 fn forwarded_headers(headers: Headers) -> Headers
     kept = without_hop_headers(headers)
 
-    if Headers.has(kept, "User-Agent") then
+    if Headers.has?(kept, "User-Agent") then
         kept
     else
         Headers.set(kept, "User-Agent", "")
@@ -5779,8 +5781,8 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
 
     content_type = Headers.get(head.headers, "Content-Type") |> Option.with_default("")
 
-    streaming = Option.is_none(head.content_length)
-        or String.starts_with(content_type, "text/event-stream")
+    streaming = Option.none?(head.content_length)
+        or String.starts_with?(content_type, "text/event-stream")
 
     every =
         case options.flush_interval

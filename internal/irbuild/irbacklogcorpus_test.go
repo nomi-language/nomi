@@ -48,7 +48,7 @@ fn pick(a: Bool, b: Bool) -> String
   end
 end
 
-fn noisy(label: String, v: Bool) -> Bool
+fn noisy?(label: String, v: Bool) -> Bool
   io.print(label)
   v
 end
@@ -66,7 +66,7 @@ fn main()
   io.inspect(pick(False, True))
   io.inspect(pick(False, False))
   io.inspect(case
-      noisy("a", False) and noisy("b", True) -> 1
+      noisy?("a", False) and noisy?("b", True) -> 1
       _ -> 0
   end)
   io.inspect(Iter.sort([2.0, 1.0, 3.0, -0.0, 0.0]))

@@ -12,7 +12,7 @@ import (
 // mandelbrot's escape test, as benchmarks/game/mandelbrot.nomi writes it.
 const escapeLoop = `import std::io
 
-fn bounded(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
+fn bounded?(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
     tr = zr * zr
     ti = zi * zi
 
@@ -21,12 +21,12 @@ fn bounded(zr: Float, zi: Float, cr: Float, ci: Float, left: Int) -> Bool
     else if left == 0 then
         True
     else
-        bounded(tr - ti + cr, 2.0 * zr * zi + ci, cr, ci, left - 1)
+        bounded?(tr - ti + cr, 2.0 * zr * zi + ci, cr, ci, left - 1)
     end
 end
 
 fn main()
-    io.print("${bounded(0.0, 0.0, -0.5, 0.25, 50)} ${bounded(0.0, 0.0, 1.0, 1.0, 50)}")
+    io.print("${bounded?(0.0, 0.0, -0.5, 0.25, 50)} ${bounded?(0.0, 0.0, 1.0, 1.0, 50)}")
 end
 `
 
@@ -41,7 +41,7 @@ func TestDispatch_ATailRecursiveLoopIsItsWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	listing, err := p.Disassemble("bounded")
+	listing, err := p.Disassemble("bounded?")
 	if err != nil {
 		t.Fatal(err)
 	}

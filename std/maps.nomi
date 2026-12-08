@@ -170,21 +170,21 @@ end
 
 impl Contains for Map<K, V>
     /// True if `x` is a key of the map: a hash lookup. A value is not a key.
-    //! assert Map.contains({"a" => 1}, "a")
-    //! refute Map.contains({"a" => 1}, "z")
-    //! refute Map.contains({"a" => "b"}, "b")
+    //! assert Map.contains?({"a" => 1}, "a")
+    //! refute Map.contains?({"a" => 1}, "z")
+    //! refute Map.contains?({"a" => "b"}, "b")
     //! empty: Map<String, Int> = {}
-    //! refute Map.contains(empty, "a")
+    //! refute Map.contains?(empty, "a")
     //
-    fn contains(c: Map<K, V>, x: K) -> Bool
-        Map.get(c, x) |> Option.is_some()
+    fn contains?(c: Map<K, V>, x: K) -> Bool
+        Map.get(c, x) |> Option.some?()
     end
 end
 
 impl Iter for Map<K, V>
     // Host-side: the push loop reads the insertion-ordered entries once, so a
     // full walk costs one sort instead of one O(log n) delete per element.
-    host fn each_while(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool
+    host fn each_while?(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool
 
     // A Map stores its entry count, so report it directly (O(1)).
     fn known_count(m: Map<K, V>) -> Option<Int>
@@ -230,7 +230,7 @@ impl Equatable for Map<K, V>
     /// Whether the two maps hold the same keys, each with an equal value,
     /// whatever order their entries were put in. The machine compares the
     /// entries, so the keys and values need equality of their own.
-    host fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool
+    host fn equal?(a: Map<K, V>, b: Map<K, V>) -> Bool
 end
 
 impl Hashable for Map<K, V> where K: Hashable, V: Hashable

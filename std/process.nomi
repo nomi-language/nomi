@@ -24,7 +24,7 @@
 //#
 //# fn main() -> Result<Unit, Error>
 //#     listed = process.output(Command{program: "git", args: ["status", "--short"]})??
-//#     dbg Status.is_success(listed.status)
+//#     dbg Status.success?(listed.status)
 //#     Ok(Unit)
 //# end
 //# ```
@@ -159,11 +159,11 @@ derive Equatable for Status
 
 impl Status
     /// Whether the program exited with code 0.
-    //! assert Status.is_success(Status.Exited{code: 0})
-    //! assert not Status.is_success(Status.Exited{code: 1})
-    //! assert not Status.is_success(Status.Signaled{signal: 9})
+    //! assert Status.success?(Status.Exited{code: 0})
+    //! assert not Status.success?(Status.Exited{code: 1})
+    //! assert not Status.success?(Status.Signaled{signal: 9})
     //
-    pub fn is_success(status: Status) -> Bool
+    pub fn success?(status: Status) -> Bool
         status == Status.Exited{code: 0}
     end
 

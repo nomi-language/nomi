@@ -10,7 +10,7 @@ import (
 
 // A type declared inside a body has no impl: an impl is a module-level
 // declaration and cannot name it. Its `==` and `!=` compare by its shape,
-// as `Equatable.equal` on it does, however a std module names a type of
+// as `Equatable.equal?` on it does, however a std module names a type of
 // its own, and whether or not the program imports that module: std/xml's
 // enum Token derives Equatable, std/calendar's DateTime and
 // OffsetDateTime write theirs by hand, and std/log's Level derives it.
@@ -33,10 +33,10 @@ func TestOperatorUses_ABlockLocalTypeHasNoStdTypesImpl(t *testing.T) {
     d = DateTime{a: 1, b: 2}
     n = OffsetDateTime{a: 1}
     l = Level.Debug
-    _ = (t == Token("b"), t != Token("b"), Equatable.equal(t, t))
-    _ = (d == d, d != d, Equatable.equal(d, d))
-    _ = (n == n, n != n, Equatable.equal(n, n))
-    _ = (l == Level.Info, l != Level.Info, Equatable.equal(l, l))
+    _ = (t == Token("b"), t != Token("b"), Equatable.equal?(t, t))
+    _ = (d == d, d != d, Equatable.equal?(d, d))
+    _ = (n == n, n != n, Equatable.equal?(n, n))
+    _ = (l == Level.Info, l != Level.Info, Equatable.equal?(l, l))
     <USES>
 end
 `
@@ -78,16 +78,16 @@ end
 			calls := 0
 			for n, rc := range fa.Calls {
 				call, ok := n.(*ast.Call)
-				if !ok || rc.Callee.Method != "equal" {
+				if !ok || rc.Callee.Method != "equal?" {
 					continue
 				}
 				calls++
 				if rc.Callee.Form != analysis.OperatorStructural || rc.Callee.Impl != nil {
-					t.Errorf("line %d Equatable.equal: Form %d, Impl %v, want structural and no block", call.Line-lines, rc.Callee.Form, rc.Callee.Impl != nil)
+					t.Errorf("line %d Equatable.equal?: Form %d, Impl %v, want structural and no block", call.Line-lines, rc.Callee.Form, rc.Callee.Impl != nil)
 				}
 			}
 			if calls != 4 {
-				t.Errorf("%d Equatable.equal records, want 4", calls)
+				t.Errorf("%d Equatable.equal? records, want 4", calls)
 			}
 		})
 	}
@@ -169,7 +169,7 @@ impl Comparable for Duration
     end
 end
 
-fn local() -> Bool
+fn local?() -> Bool
     struct Duration
         n: Int
     end
@@ -177,7 +177,7 @@ fn local() -> Bool
 end
 
 fn main()
-    _ = (local(), Duration{n: 1} < Duration{n: 2})
+    _ = (local?(), Duration{n: 1} < Duration{n: 2})
 end
 `
 		fa, errs := checkEntry(t, src)

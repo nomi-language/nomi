@@ -22,12 +22,12 @@ struct Reading
   label: String
   value: Float
 end
-fn same(a: Reading, b: Reading) -> Bool
+fn same?(a: Reading, b: Reading) -> Bool
     a == b
 end
 fn main()
   nan = 0.0 / 0.0
-  io.print(same(Reading{label: "a", value: nan}, Reading{label: "a", value: nan}))
+  io.print(same?(Reading{label: "a", value: nan}, Reading{label: "a", value: nan}))
   io.print(Reading{label: "a", value: 0.0} != Reading{label: "a", value: -0.0})
   io.print(Reading{label: "a", value: 1.0} != Reading{label: "b", value: 1.0})
   m = {Reading{label: "a", value: 1.0} => 1, Reading{label: "b", value: 2.0} => 2, Reading{label: "a", value: 1.0} => 3}
@@ -45,15 +45,15 @@ struct Loose
   note: String
 end
 impl Equatable for Loose
-  fn equal(a: Loose, b: Loose) -> Bool
+  fn equal?(a: Loose, b: Loose) -> Bool
       a.id == b.id
   end
 end
-fn same(a: Loose, b: Loose) -> Bool
+fn same?(a: Loose, b: Loose) -> Bool
     a == b
 end
 fn main()
-  io.print(same(Loose{id: 1, note: "x"}, Loose{id: 1, note: "y"}))
+  io.print(same?(Loose{id: 1, note: "x"}, Loose{id: 1, note: "y"}))
   io.print(Loose{id: 1, note: "x"} != Loose{id: 2, note: "x"})
 end
 `, "True\nTrue\n")
@@ -69,7 +69,7 @@ enum Tree
   Node(Tree, Int)
 end
 impl Equatable for Tree
-  fn equal(a: Tree, b: Tree) -> Bool
+  fn equal?(a: Tree, b: Tree) -> Bool
     case (a, b)
       (.Leaf, .Leaf) -> True
       (.Node(l, x), .Node(r, y)) -> x == y and l == r

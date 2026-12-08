@@ -22,7 +22,7 @@ func TestBoolImport_TheTypeNamesAreTheVariants(t *testing.T) {
 	const name = "bool_import_test.nomi"
 	p, err := vmhost.LoadSource(name, `import std::bool.{False, True}
 
-fn pick(n: Int) -> Bool
+fn pick?(n: Int) -> Bool
     if n > 0 then True else False
 end
 
@@ -36,8 +36,8 @@ end
 test "the imported names are Bool's variants"
     flag = True
     assert flag
-    assert pick(1)
-    refute pick(0)
+    assert pick?(1)
+    refute pick?(0)
 
     pair: (List<Int>, Bool) = ([], False)
     assert pair == ([], 1 == 2)

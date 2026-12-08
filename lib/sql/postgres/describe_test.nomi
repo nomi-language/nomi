@@ -170,7 +170,7 @@ test "an error, and the byte it is at"
     text = "SELECT émail, nope FROM users"
     d = shop([text])??
     assert [s] = d.statements
-    assert String.contains(s.error, "émail")
+    assert String.contains?(s.error, "émail")
     assert s.offset == 7
 
     bad = [Migration{path: "m.sql", text: "CREATE TABLE t (id int);\nCREATE TABLE u (x nonsense);"}]

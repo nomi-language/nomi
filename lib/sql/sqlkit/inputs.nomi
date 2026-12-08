@@ -32,7 +32,7 @@ pub fn read(dir: String) -> Result<List<Input>, String>
     paths
     |> Iter.filter(fn path ->
         name = String.split(path, "/") |> NonEmptyList.last()
-        migrate.is_migration_file(name)
+        migrate.migration_file?(name)
     end)
     |> Iter.sort()
     |> Iter.map(fn path ->

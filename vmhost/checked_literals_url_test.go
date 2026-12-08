@@ -60,7 +60,7 @@ func TestCheckedLiteral_ResultHabitsGetAHint(t *testing.T) {
 		{"fn f(v: String) -> Result<Url, String>\n    Ok(Url\"https://example.com/${v}\"??)\nend\n",
 			"`??` requires a Result or Option, got Url",
 			"a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `??`"},
-		{"fn f(v: String) -> Bool\n    case Url\"https://example.com/${v}\"\n        Ok(_) -> True\n        Err(_) -> False\n    end\nend\n",
+		{"fn f?(v: String) -> Bool\n    case Url\"https://example.com/${v}\"\n        Ok(_) -> True\n        Err(_) -> False\n    end\nend\n",
 			"enum pattern requires an enum type, got Url",
 			"a `Url` literal is a Url, not a Result: it is checked when the program is checked"},
 	} {

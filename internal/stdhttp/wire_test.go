@@ -16,14 +16,14 @@ fn main()
     back = Request.read(Reader.from_bytes(wire))!!
     io.print("request ${back.method} ${back.url.path} ${back.host} ${Body.read_all(back.body) |> Result.map(fn b -> Bytes.to_string(b)!!)}")
     (_, proxied) = Writer.collect(fn w -> Request.write_to(request, w, proxy: True))
-    io.print("proxy ${String.starts_with(Bytes.to_string(proxied)!!, "POST http://example.com/a?b=1 HTTP/1.1")}")
-    io.print("dump ${Request.dump_outgoing(request, body: False) |> Result.map(fn d -> String.starts_with(d, "POST /a?b=1 HTTP/1.1"))}")
+    io.print("proxy ${String.starts_with?(Bytes.to_string(proxied)!!, "POST http://example.com/a?b=1 HTTP/1.1")}")
+    io.print("dump ${Request.dump_outgoing(request, body: False) |> Result.map(fn d -> String.starts_with?(d, "POST /a?b=1 HTTP/1.1"))}")
 
     response = Response{status: Status.created, headers: Headers[("X-A", "1")], body: Body.Text("made")}
     (_, rwire) = Writer.collect(fn w -> Response.write_to(response, w))
     rback = Response.read(Reader.from_bytes(rwire), request)!!
     io.print("response ${Status.code(rback.status)} ${Headers.get(rback.headers, "X-A")} ${Response.text(rback)}")
-    io.print("response dump ${Response.dump(response) |> Result.map(fn d -> String.contains(d, "made"))}")
+    io.print("response dump ${Response.dump(response) |> Result.map(fn d -> String.contains?(d, "made"))}")
 
     (_, chunked) = Writer.collect(fn w ->
         cw = http.chunked_writer(w)

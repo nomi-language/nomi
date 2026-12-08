@@ -26,7 +26,7 @@
 // for those, and rt's own calendar_offset_test.go pins them at the
 // representation level.
 //
-// The nine Nomi-bodied `Add` rungs, all ten `Subtract` rungs, `equal`, `hash`,
+// The nine Nomi-bodied `Add` rungs, all ten `Subtract` rungs, `equal?`, `hash`,
 // `compare`, `between`, `inspect` and `from_fragments` are lowered Nomi
 // bodies, so `- Months(1)` reaching the wrong `+ Months(-1)` prints a wrong
 // value here.

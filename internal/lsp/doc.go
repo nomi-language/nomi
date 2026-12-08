@@ -56,7 +56,10 @@
 // a fix the checker can write whole needs no code here: calling a bare
 // pipe stage, `then` before a piped lambda, a `Display.to_string()` stage,
 // `Iter.take` before a terminal that drains an infinite iterator, and the
-// rewrites of what another language writes. The fixes written here are the
+// rewrites of what another language writes. A fix that renames a
+// declaration (parser.Fix's Rename: a `?` a function's name needs or may
+// not have) is offered as the rename request's edit of every use, the
+// declaration's own edit giving the new name. The fixes written here are the
 // ones that need the document: the fill fixes, which read the impl block,
 // the literal or the `case` and format the result
 // (code_action_fill.go), "Generate function" (code_action_generate.go),

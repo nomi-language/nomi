@@ -142,13 +142,13 @@ var infiniteIterCases = []infiniteIterCase{
 	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(&(&1 > 3))"), false},
 	{"first", []string{"Iter.first"}, pipe("Iter.repeat(1)", " |> Iter.first()"), false},
 	{"get", []string{"Iter.get"}, pipe("Iter.from(0)", " |> Iter.get(4)"), false},
-	{"any_match", []string{"Iter.any_match"}, pipe("Iter.from(0)", " |> Iter.any_match(&(&1 == 7))"), false},
-	{"all_match", []string{"Iter.all_match"}, pipe("Iter.from(0)", " |> Iter.all_match(&(&1 < 7))"), false},
-	{"contains", []string{"Iter.contains"}, pipe("Iter.from(0)", " |> Iter.contains(1_000)"), false},
-	{"is_empty", []string{"Iter.is_empty"}, pipe("Iter.from(0)", " |> Iter.is_empty()"), false},
-	{"each_while", []string{"Iter.each_while"}, pipe("Iter.from(0)", " |> Iter.each_while(&(&1 < 3))"), false},
+	{"any_match?", []string{"Iter.any_match?"}, pipe("Iter.from(0)", " |> Iter.any_match?(&(&1 == 7))"), false},
+	{"all_match?", []string{"Iter.all_match?"}, pipe("Iter.from(0)", " |> Iter.all_match?(&(&1 < 7))"), false},
+	{"contains", []string{"Iter.contains?"}, pipe("Iter.from(0)", " |> Iter.contains?(1_000)"), false},
+	{"empty?", []string{"Iter.empty?"}, pipe("Iter.from(0)", " |> Iter.empty?()"), false},
+	{"each_while?", []string{"Iter.each_while?"}, pipe("Iter.from(0)", " |> Iter.each_while?(&(&1 < 3))"), false},
 	{"known_count", []string{"Iter.known_count"}, pipe("Iter.from(0)", " |> Iter.known_count()"), false},
-	{"is_infinite", []string{"Iter.is_infinite"}, pipe("Iter.from(0)", " |> Iter.is_infinite()"), false},
+	{"infinite?", []string{"Iter.infinite?"}, pipe("Iter.from(0)", " |> Iter.infinite?()"), false},
 	{"Option.collect", []string{"Option.collect"}, pipe("Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None)", " |> Option.collect()"), false},
 	{"Result.collect", []string{"Result.collect"}, pipe("Iter.from(0) |> Iter.map(fn n -> if n < 3 then Result.Ok(n) else Result.Err(\"x\"))", " |> Result.collect()"), false},
 }
@@ -281,7 +281,7 @@ func stdIterFunctions(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	decl := regexp.MustCompile(`(?m)^    (?:pub (?:host )?|open )fn ([a-z_?]+)`)
-	out := []string{"Iter.each_while"}
+	out := []string{"Iter.each_while?"}
 	for _, m := range decl.FindAllStringSubmatch(string(text), -1) {
 		out = append(out, "Iter."+m[1])
 	}

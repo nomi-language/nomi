@@ -49,7 +49,7 @@ enum Status
     Pending Int
 end
 
-fn is_active(s: Status) -> Bool
+fn active?(s: Status) -> Bool
     s is .Active
 end
 
@@ -118,8 +118,8 @@ end
 test "impl blocks and file functions work on enums"
     assert Display.to_string(Status.Active) == "active"
     assert Display.to_string(Status.Pending(3)) == "pending (3 ahead)"
-    assert is_active(Status.Active)
-    refute is_active(Status.Pending(1))
+    assert active?(Status.Active)
+    refute active?(Status.Pending(1))
 end
 
 test "impl blocks on generic types carry enclosing type parameters"
@@ -136,8 +136,8 @@ test "derive declarations coexist with impl blocks and file functions"
     rex_again = Dog{name: "Rex", breed: "lab"}
     fido = Dog{name: "Fido", breed: "lab"}
 
-    assert Equatable.equal(rex, rex_again)
-    refute Equatable.equal(rex, fido)
+    assert Equatable.equal?(rex, rex_again)
+    refute Equatable.equal?(rex, fido)
     assert Speech.speak(rex) == "Rex says woof"
     assert loud_name(fido) == "FIDO"
 end
@@ -176,7 +176,7 @@ test "functions in type bodies are rejected"
         },
     })
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "functions are declarations outside type bodies",
     )
@@ -213,5 +213,5 @@ test "old inherent impl block syntax is rejected"
         },
     })
 
-    assert test_helpers.has_diagnostic(diagnostics, "orphan impl: inherent `impl Thing")
+    assert test_helpers.has_diagnostic?(diagnostics, "orphan impl: inherent `impl Thing")
 end

@@ -94,7 +94,7 @@ test "nested functions do not leak outside their enclosing function"
         """
     )
 
-    assert test_helpers.has_diagnostic(diagnostics, "undefined variable 'helper'")
+    assert test_helpers.has_diagnostic?(diagnostics, "undefined variable 'helper'")
 end
 
 test "imports can be declared inside function bodies"

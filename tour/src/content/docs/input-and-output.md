@@ -190,7 +190,7 @@ not expanded. `process.output` runs the command to its end and returns an
 `Output`: its `status`, and the bytes it wrote to `stdout` and `stderr`.
 
 A program that runs and fails is not an error. Its exit code is in the
-status, and `Status.is_success` says whether it was 0. An `Err` means the
+status, and `Status.success?` says whether it was 0. An `Err` means the
 program could not be started at all, such as `NotFound` when nothing on the
 `PATH` has its name:
 
@@ -219,7 +219,7 @@ fn current_branch() -> Result<Option<String>, io.Error>
     command = Command{program: "git", args: ["branch", "--show-current"]}
     out = process.output(command)??
 
-    if Status.is_success(out.status) then
+    if Status.success?(out.status) then
         Ok(Some(String.trim(Bytes.to_string(out.stdout)!!)))
     else
         Ok(None)
@@ -246,7 +246,7 @@ running when the function ends.
 
 ## The terminal
 
-`io.is_terminal(.Stdout)` says whether a person is watching the output
+`io.terminal?(.Stdout)` says whether a person is watching the output
 rather than a pipe or a file, which decides whether to draw a progress bar.
 [`std::terminal`](/reference/terminal/) has the rest for interactive
 programs: the window's size, a password read without echo, and raw mode, in

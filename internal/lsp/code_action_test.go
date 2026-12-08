@@ -339,8 +339,8 @@ func TestCodeAction_AddImport_JoinsBlock(t *testing.T) {
 // of the same file nor a `pub import { ... }` block takes it, since either
 // would re-export the added name.
 func TestCodeAction_AddImport_NeverJoinsAReExport(t *testing.T) {
-	got := runAddFix(t, "pub import std::calendar.Date\n\npub fn f(_t: Time) -> Bool\n  True\nend\n")
-	want := "pub import std::calendar.Date\nimport std::calendar.Time\n\npub fn f(_t: Time) -> Bool\n  True\nend\n"
+	got := runAddFix(t, "pub import std::calendar.Date\n\npub fn f?(_t: Time) -> Bool\n  True\nend\n")
+	want := "pub import std::calendar.Date\nimport std::calendar.Time\n\npub fn f?(_t: Time) -> Bool\n  True\nend\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

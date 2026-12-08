@@ -141,7 +141,7 @@ end
 impl Iter for Vector<T>
     // Host-side: a Vector is a window over a persistent trie, so the push loop
     // walks it a leaf at a time with no per-element view to rebuild.
-    host fn each_while(vector: Vector<T>, yield: (T) -> Bool) -> Bool
+    host fn each_while?(vector: Vector<T>, yield: (T) -> Bool) -> Bool
 
     fn known_count(vector: Vector<T>) -> Option<Int>
         Some(length(vector))
@@ -152,12 +152,12 @@ impl Contains for Vector<T> where T: Equatable
     /// True if an element of the vector is `==` to `x`. A linear scan that
     /// the runtime runs, comparing each element as `==` does; convert to a
     /// `Set` for repeated lookups.
-    //! assert Vector.contains(Vector[1, 2, 3], 2)
-    //! refute Vector.contains(Vector[1, 2, 3], 9)
+    //! assert Vector.contains?(Vector[1, 2, 3], 2)
+    //! refute Vector.contains?(Vector[1, 2, 3], 9)
     //! empty: Vector<Int> = []
-    //! refute Vector.contains(empty, 1)
+    //! refute Vector.contains?(empty, 1)
     //
-    host fn contains(c: Vector<T>, x: T) -> Bool
+    host fn contains?(c: Vector<T>, x: T) -> Bool
 end
 
 impl Add<Vector<T>, Vector<T>> for Vector<T>
@@ -209,7 +209,7 @@ impl Equatable for Vector<T>
     /// Whether the two vectors hold equal elements in the same order. The
     /// machine compares them element by element, so the elements need
     /// equality of their own.
-    host fn equal(a: Vector<T>, b: Vector<T>) -> Bool
+    host fn equal?(a: Vector<T>, b: Vector<T>) -> Bool
 end
 
 impl Hashable for Vector<T> where T: Hashable

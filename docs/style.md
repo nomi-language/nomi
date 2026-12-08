@@ -204,11 +204,13 @@ want the same verb, put the distinction in the owner or the name.
 differ; within one owner, pick a name that describes the path, such as
 `String.to_codepoints(text)`.
 
-Name a function, binding or field that returns a `Bool` for what it asks. A
-state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
-`is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
-`String.starts_with`, `Iter.any_match`, `path.matches`. A `??` after an expression
-propagates a failure (§29), so it is no part of a name.
+The checker gives a function that returns `Bool` its `?`; name it for what
+it asks. A state or an adjective is the bare word: `empty?`, `valid?`,
+`leap_year?`, not `is_empty?`. A possession keeps `has_`: `has_children?`. A
+verb stays a verb: `Set.contains?`, `String.starts_with?`,
+`Iter.any_match?`, `path.matches?`. A `Bool` binding or field has no `?`, so
+a name that reads as a question there takes `is_` or `has_`:
+`is_ready = Iter.empty?(queue)`.
 
 ### 5. Leave a binding's type off when inference settles it
 
@@ -368,7 +370,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.is_empty(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match(&(&1 == run))`.
+  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match?(&(&1 == run))`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the result, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -584,7 +586,7 @@ struct Span<T> where T: Comparable
 end
 
 impl Span<T>
-    fn is_longer(a: Span<T>, b: Span<T>) -> Bool
+    fn longer?(a: Span<T>, b: Span<T>) -> Bool
         a.stop > b.stop
     end
 end
@@ -596,7 +598,7 @@ header and constrains it with `where`:
 ```nomi
 interface Ranked<T>
     fn item(value: self) -> T
-    fn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+    fn prefer?<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
 end
 ```
 
@@ -848,7 +850,7 @@ in a `case`. Write `'a'` rather than `Int.to_codepoint(97)!!`: the literal
 is infallible and says which character it is.
 
 ```nomi
-fn is_delimiter(cp: Codepoint) -> Bool
+fn delimiter?(cp: Codepoint) -> Bool
     case cp
         ',' or ';' or '\t' -> True
         _                  -> False
@@ -856,7 +858,7 @@ fn is_delimiter(cp: Codepoint) -> Bool
 end
 ```
 
-Keep text in strings, a one-character one included: `String.starts_with(s,
+Keep text in strings, a one-character one included: `String.starts_with?(s,
 "#")`, not a comparison against `'#'`, and `"é"`, which has no codepoint
 literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
 sign the value wanted to be a string.
@@ -954,7 +956,7 @@ When only whether a value matches matters, write `value is Pattern` (spec §8
 not a `case` with a `True` arm and a `_ -> False` arm:
 
 ```nomi
-fn is_isosceles(sides: (Float, Float, Float)) -> Bool
+fn isosceles?(sides: (Float, Float, Float)) -> Bool
     kind(sides) is Some(.Equilateral or .Isosceles)
 end
 ```
@@ -1112,7 +1114,7 @@ fresh = Iter.reject(candidates, &(&1 in seen))
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
-through a pipeline (`name |> String.trim() |> not Iter.is_empty()`), and as
+through a pipeline (`name |> String.trim() |> not Iter.empty?()`), and as
 a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
 write `&(not f(&1))`.
 
@@ -1337,7 +1339,7 @@ that can happen deserves a real result or an `Err`.
 Every collection reports membership, and `x in c` asks it (spec §8
 *Membership*; tour: [Collections](/collections/#sets)): a set, a map (a
 key), a range, a list, a vector, bytes and a string. Write `name in
-reserved`, not `List.contains(reserved, name)` or `Contains.contains(reserved,
+reserved`, not `List.contains?(reserved, name)` or `Contains.contains?(reserved,
 name)`, for a Bool test:
 
 ```nomi
@@ -1348,11 +1350,11 @@ else
 end
 ```
 
-not `Iter.any_match(reserved, fn r -> r == name)`, which spells out the comparison
-`in` makes. Keep `Iter.any_match` for a predicate other than `==`, and
-`Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
+not `Iter.any_match?(reserved, fn r -> r == name)`, which spells out the comparison
+`in` makes. Keep `Iter.any_match?` for a predicate other than `==`, and
+`Iter.contains?` for a lazy pipeline, which has no `Contains` impl. A
 predicate that only tests membership needs no lambda:
-`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
+`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains?`) only where
 a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
 a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
 once with `Iter.to_set` and test that.
@@ -1704,8 +1706,8 @@ assert found == Some(6)
 
 For one-shot checks where a binding would only name the plumbing, let the
 pipeline compute the assertion subject and put `assert` or `refute` at the
-head. Prefer an existing predicate or equality function (`String.contains`,
-`String.equal`, `Result.is_ok`) over a throwaway lambda. When a predicate has
+head. Prefer an existing predicate or equality function (`String.contains?`,
+`String.equal?`, `Result.ok?`) over a throwaway lambda. When a predicate has
 semantic weight or several conditions, give it a predicate's name (§4) and
 assert that instead; keep `then` stages for tiny local transformations. Indent
 the stages under the asserted operand, which distinguishes it from a
@@ -1715,11 +1717,11 @@ statement-level pipeline:
 assert "  ADA LOVELACE  "
     |> String.trim()
     |> String.lowercase()
-    |> String.equal("ada lovelace")
+    |> String.equal?("ada lovelace")
 
 assert values
     |> Iter.map(normalize)
-    |> Iter.all_match(is_valid)
+    |> Iter.all_match?(valid?)
 ```
 
 ### 41. Check a table of inputs with `subtests`
@@ -1755,7 +1757,7 @@ test "leap years"
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
     |> subtests (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 ```
@@ -2023,7 +2025,7 @@ pub fn listen(port: Port) -> String
 end
 ```
 
-Std's `equal_within` takes a `NonNegativeFloat` tolerance, `Int.pow` a
+Std's `equal_within?` takes a `NonNegativeFloat` tolerance, `Int.pow` a
 `NonNegativeInt` exponent and `Money.split` a `PositiveInt` count this
 way. Reach for the prelude's subtypes (`NonNegativeInt`,
 `PositiveFloat`, `NonEmptyString` and the rest) before declaring one, and
@@ -2032,7 +2034,7 @@ rules; a parameter that needs two of them takes `NonNegativeInt and
 NonZeroInt` rather than a new subtype for one function. When the value is
 a thing of its own that callers must not mix with other values of its
 base (an email address, a user id), declare a validated type, `type Email
-String when is_email` or `type UserId PositiveInt`, which converts to
+String when email?` or `type UserId PositiveInt`, which converts to
 nothing. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
@@ -2131,7 +2133,7 @@ When a compact example needs setup, write the setup as ordinary prompted lines:
 
 Keep a fenced ` ```nomi ` block inside `///` for code that is not an assertion,
 such as how to implement an interface (`Iter`'s doc comment shows a custom
-`each_while`). Nothing checks those blocks, so prefer `//!` whenever an
+`each_while?`). Nothing checks those blocks, so prefer `//!` whenever an
 assertion can show the point.
 
 Describe a whole file with `//#` lines at its top, in every file, not only in

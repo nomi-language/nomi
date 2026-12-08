@@ -66,7 +66,7 @@ fn rounds(
     now = shape(hands)
 
     case
-        Iter.is_empty(hand(hands, other(collector))) -> {status: .Finished, cards:, tricks:}
+        Iter.empty?(hand(hands, other(collector))) -> {status: .Finished, cards:, tricks:}
         now in seen -> {status: .Loop, cards:, tricks:}
         _           -> rounds(hands, collector, Set.insert(seen, now), cards, tricks)
     end

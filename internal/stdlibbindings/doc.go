@@ -172,7 +172,7 @@
 //   - `io.read_line` reads standard input: Outside. Output is the VM's
 //     intrinsics (`io.print` and its kin, `dbg`): Outside. Asking whether a
 //     standard stream is a terminal, its size or its color, and changing
-//     its mode (`io.stream_is_terminal`, `terminal/host`) are Outside with
+//     its mode (`io.stream_is_terminal?`, `terminal/host`) are Outside with
 //     no class: a target with no terminal answers that there is none.
 //   - Drawing a frame and waiting for a screen's next tick
 //     (`canvas/host.present`, `next_input`) are Outside, with the class

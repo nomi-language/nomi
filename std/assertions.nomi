@@ -121,7 +121,7 @@ impl AssertionFailure
     //!     details:    [],
     //! }
     //!
-    //! assert String.contains(AssertionFailure.format(failure), "assert False")
+    //! assert String.contains?(AssertionFailure.format(failure), "assert False")
     //
     pub host fn format(failure: AssertionFailure) -> String
 end

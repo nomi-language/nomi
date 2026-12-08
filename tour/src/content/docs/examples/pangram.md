@@ -15,18 +15,18 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// Whether `sentence` uses every letter of the English alphabet at least
 /// once, ignoring case.
-pub fn is_pangram(sentence: String) -> Bool
+pub fn pangram?(sentence: String) -> Bool
     letters =
         sentence
         |> String.fold_case()
         |> String.to_codepoints()
         |> Iter.to_set()
 
-    Iter.all_match('a'..='z', &(&1 in letters))
+    Iter.all_match?('a'..='z', &(&1 in letters))
 end
 
 // FILE: pangram_test.nomi
-import pangram.is_pangram
+import pangram.pangram?
 
 test "pangrams"
     [
@@ -54,7 +54,7 @@ test "pangrams"
         ),
     ]
     |> subtests (description, sentence, expected), description
-        assert is_pangram(sentence) == expected
+        assert pangram?(sentence) == expected
     end
 end
 ```
@@ -66,10 +66,10 @@ test result: ok. 10 passed, 0 failed
 ## How it's written
 
 - The sentence becomes a `Set<Codepoint>` and the check is
-  `Iter.all_match('a'..='z', ...)` over a codepoint range. Codepoint literals and
+  `Iter.all_match?('a'..='z', ...)` over a codepoint range. Codepoint literals and
   ranges are what style §20 recommends for ASCII enumeration.
-  `Set.is_subset_of(Iter.to_set('a'..='z'), letters)` works as well; I picked
-  `Iter.all_match` because it reads as the problem statement. The predicate is
+  `Set.subset_of?(Iter.to_set('a'..='z'), letters)` works as well; I picked
+  `Iter.all_match?` because it reads as the problem statement. The predicate is
   `&(&1 in letters)`, a capture.
 - Case is ignored with `String.fold_case`, the function for comparing
   without case, rather than `String.lowercase`.

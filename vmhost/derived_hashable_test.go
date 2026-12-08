@@ -14,9 +14,9 @@ import (
 func TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused(t *testing.T) {
 	for _, c := range []struct{ call, want string }{
 		{"Option.hash(Some(inc))", "Option<(Int) -> Int> does not implement Hashable (required by `Option.hash`)"},
-		{"Option.equal(Some(inc), None)", "Option<(Int) -> Int> does not implement Equatable (required by `Option.equal`)"},
+		{"Option.equal?(Some(inc), None)", "Option<(Int) -> Int> does not implement Equatable (required by `Option.equal?`)"},
 		{"Box.hash(Box{v: inc})", "Box<(Int) -> Int> does not implement Hashable (required by `Box.hash`)"},
-		{"Box.equal(Box{v: inc}, Box{v: inc})", "Box<(Int) -> Int> does not implement Equatable (required by `Box.equal`)"},
+		{"Box.equal?(Box{v: inc}, Box{v: inc})", "Box<(Int) -> Int> does not implement Equatable (required by `Box.equal?`)"},
 	} {
 		src := "struct Box<T>\n    v: T\nend\n\nderive Equatable for Box\nderive Hashable for Box\n\n" +
 			"fn inc(n: Int) -> Int\n    n + 1\nend\n\nfn main()\n    _ = " + c.call + "\nend\n"
@@ -50,7 +50,7 @@ struct Name
 end
 
 impl Equatable for Name
-    fn equal(a: Name, b: Name) -> Bool
+    fn equal?(a: Name, b: Name) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
     end
 end
@@ -97,7 +97,7 @@ struct Loose
 end
 
 impl Equatable for Loose
-    fn equal(a: Loose, b: Loose) -> Bool
+    fn equal?(a: Loose, b: Loose) -> Bool
         Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
     end
 end

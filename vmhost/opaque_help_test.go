@@ -18,7 +18,7 @@ import (
 func TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite(t *testing.T) {
 	const lib = `pub opaque type Secret Int
 
-pub opaque type Email String when fn s -> String.contains(s, "@")
+pub opaque type Email String when fn s -> String.contains?(s, "@")
 
 pub type Open Int
 

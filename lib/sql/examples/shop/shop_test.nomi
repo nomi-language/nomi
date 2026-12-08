@@ -73,7 +73,7 @@ group "the shop"
     test "a failed sign-up leaves nothing behind", db
         _ = shop.sign_up_with_order(db, "ada@example.com", 5d)??
         failed = shop.sign_up_with_order(db, "ada@example.com", 7d)
-        assert Result.is_err(failed)
+        assert Result.err?(failed)
         assert shop.total_of_all_orders(db)?? == 5d
         counts = queries.order_counts(db)??
 
@@ -90,7 +90,7 @@ group "the shop"
         assert rows |> Iter.map(fn r -> r.id) |> Iter.to_list() == [second, first]
 
         assert rows
-            |> Iter.all_match(fn r ->
+            |> Iter.all_match?(fn r ->
                 r.email == "ada@example.com" and r.status == OrderStatus.Pending
             end)
     end

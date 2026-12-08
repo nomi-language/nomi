@@ -105,12 +105,12 @@ end
 //!     end
 //!
 //! (plain, tested) = agree(False)
-//! assert String.starts_with(plain, "http://127.0.0.1:")
-//! assert String.contains(plain, "/a?b=1 Some(127.0.0.1:")
+//! assert String.starts_with?(plain, "http://127.0.0.1:")
+//! assert String.contains?(plain, "/a?b=1 Some(127.0.0.1:")
 //! assert plain == tested
 //!
 //! (secure, tested_secure) = agree(True)
-//! assert String.starts_with(secure, "https://127.0.0.1:")
+//! assert String.starts_with?(secure, "https://127.0.0.1:")
 //! assert secure == tested_secure
 //
 pub fn request(method: Method, target: String) -> Request

@@ -2,12 +2,12 @@ package irbuild
 
 import "testing"
 
-// `break` and `continue` in the callbacks of `Iter.find`, `any_match`, `all_match`,
+// `break` and `continue` in the callbacks of `Iter.find`, `any_match?`, `all_match?`,
 // `drop_while`, `flat_map`, `Map.map_values` and `Map.map_keys`. The rule is
 // the spec's for every iteration callback: `continue` skips this element,
 // `break` stops with what has accumulated, and `break v` answers v for this
 // element and then stops. What v means is the operation's own: a predicate's
-// answer for find, any_match and all_match, the drop decision for drop_while, the
+// answer for find, any_match? and all_match?, the drop decision for drop_while, the
 // element's expansion for flat_map, and the new value or key for the map
 // transforms.
 
@@ -17,14 +17,14 @@ import "testing"
 func TestIRSignal_FindCallbacks(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-fn odd_but_one(x: Int) -> Bool
+fn odd_but_one?(x: Int) -> Bool
   if x == 1 then
     continue
   end
   Int.remainder(x, 2) == 1
 end
 
-fn upto_three(x: Int) -> Bool
+fn upto_three?(x: Int) -> Bool
   if x > 3 then
     break
   end
@@ -58,9 +58,9 @@ fn main()
     Int.remainder(v, 2) == 1
   end)
   io.print("find over a map: ${entry}")
-  io.print("find named: ${Iter.find(xs, odd_but_one)}")
-  io.print("find named piped: ${xs |> Iter.find(odd_but_one)}")
-  io.print("find bounds an unbounded source: ${Iter.from(1) |> Iter.find(upto_three)}")
+  io.print("find named: ${Iter.find(xs, odd_but_one?)}")
+  io.print("find named piped: ${xs |> Iter.find(odd_but_one?)}")
+  io.print("find bounds an unbounded source: ${Iter.from(1) |> Iter.find(upto_three?)}")
 end
 `, "find continue: Some(3)\nfind break: None\nfind break True: Some(2)\nfind break False: None\n"+
 		"find over a map: Some((c, 3))\nfind named: Some(3)\nfind named piped: Some(3)\n"+
@@ -73,7 +73,7 @@ end
 func TestIRSignal_AnyAllCallbacks(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-fn passes_but_three(x: Int) -> Bool
+fn passes_but_three?(x: Int) -> Bool
   if x == 3 then
     continue
   end
@@ -82,43 +82,43 @@ end
 
 fn main()
   xs = [1, 2, 3, 4, 5]
-  io.print("any continue: ${Iter.any_match(xs, fn x ->
+  io.print("any continue: ${Iter.any_match?(xs, fn x ->
     if x == 3 then continue
     x == 3
   end)}")
-  io.print("any break: ${Iter.any_match(xs, fn x ->
+  io.print("any break: ${Iter.any_match?(xs, fn x ->
     io.print("any visits ${x}")
     if x == 2 then break
     x == 4
   end)}")
-  io.print("any break True: ${Iter.any_match(xs, fn x ->
+  io.print("any break True: ${Iter.any_match?(xs, fn x ->
     if x == 2 then break True
     False
   end)}")
-  io.print("any break False: ${Iter.any_match(xs, fn x ->
+  io.print("any break False: ${Iter.any_match?(xs, fn x ->
     if x == 2 then break False
     x == 4
   end)}")
-  io.print("any over a map: ${Iter.any_match({"a" => 1, "b" => 2}, fn (k, v) ->
+  io.print("any over a map: ${Iter.any_match?({"a" => 1, "b" => 2}, fn (k, v) ->
     if k == "b" then continue
     v == 2
   end)}")
-  io.print("any named: ${Iter.any_match([3, 3], passes_but_three)}")
-  io.print("all named: ${Iter.all_match(xs, passes_but_three)}")
-  io.print("all break: ${Iter.all_match(xs, fn x ->
+  io.print("any named: ${Iter.any_match?([3, 3], passes_but_three?)}")
+  io.print("all named: ${Iter.all_match?(xs, passes_but_three?)}")
+  io.print("all break: ${Iter.all_match?(xs, fn x ->
     io.print("all visits ${x}")
     if x == 3 then break
     x < 3
   end)}")
-  io.print("all break True: ${Iter.all_match(xs, fn x ->
+  io.print("all break True: ${Iter.all_match?(xs, fn x ->
     if x == 2 then break True
     x < 2
   end)}")
-  io.print("all break False: ${Iter.all_match(xs, fn x ->
+  io.print("all break False: ${Iter.all_match?(xs, fn x ->
     if x == 1 then break False
     True
   end)}")
-  io.print("all over a map: ${{"a" => 1, "b" => 20} |> Iter.all_match(fn (k, v) ->
+  io.print("all over a map: ${{"a" => 1, "b" => 20} |> Iter.all_match?(fn (k, v) ->
     if k == "b" then continue
     v < 10
   end)}")
@@ -136,7 +136,7 @@ end
 func TestIRSignal_DropWhileAndFlatMapCallbacks(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-fn drop_small(x: Int) -> Bool
+fn drop_small?(x: Int) -> Bool
   if x == 5 then
     continue
   end
@@ -171,7 +171,7 @@ fn main()
     x < 3
   end) |> Iter.to_list()
   io.print("drop_while break True: ${dropped}")
-  io.print("drop_while named: ${Iter.drop_while([5, 1, 2, 6, 1], drop_small) |> Iter.to_list()}")
+  io.print("drop_while named: ${Iter.drop_while([5, 1, 2, 6, 1], drop_small?) |> Iter.to_list()}")
   io.print("drop_while over a map: ${Iter.drop_while({"a" => 1, "b" => 2, "c" => 3}, fn (k, v) ->
     if k == "b" then break False
     v < 5
@@ -280,15 +280,15 @@ fn main()
   io.print("flat_map break reaches any: ${[1, 2, 3] |> Iter.flat_map(fn x ->
     if x == 2 then break [x]
     [x]
-  end) |> Iter.any_match(fn x -> x == 3)}")
+  end) |> Iter.any_match?(fn x -> x == 3)}")
   io.print("drop_while break reaches any: ${[1, 2, 3, 4] |> Iter.drop_while(fn x ->
     if x == 1 then break False
     True
-  end) |> Iter.any_match(fn x -> x == 4)}")
+  end) |> Iter.any_match?(fn x -> x == 4)}")
   io.print("map continue then all: ${[1, 2, 3] |> Iter.map(fn x ->
     if x == 2 then continue
     x
-  end) |> Iter.all_match(fn x ->
+  end) |> Iter.all_match?(fn x ->
     if x == 3 then break
     x == 1
   end)}")

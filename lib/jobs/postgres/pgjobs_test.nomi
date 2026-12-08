@@ -48,7 +48,7 @@ test "a queue keeps its jobs in the table it names"
     (db, queue, _) = fresh(table: "other_jobs")??
     _ = jobs.enqueue(queue, db, noop, 1)??
     assert count(db, Sql"SELECT count(*) AS n FROM other_jobs") == Ok(1)
-    assert Result.is_err(Conn.query(db, Sql"SELECT count(*) AS n FROM nomi_jobs"))
+    assert Result.err?(Conn.query(db, Sql"SELECT count(*) AS n FROM nomi_jobs"))
 end
 
 test "an enqueue notifies the table's channel at commit, not before"
@@ -214,7 +214,7 @@ test "a queue over a bad table name is an error"
     url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    assert Result.is_err(pgjobs.queue(db, url, table: "Jobs; DROP"))
+    assert Result.err?(pgjobs.queue(db, url, table: "Jobs; DROP"))
 end
 
 test "install brings a table made from an earlier schema.sql up to date"
@@ -284,7 +284,7 @@ test "two schedulers on their own connections enqueue each tick once"
             Task.await(first) + Task.await(second)
         end
 
-    assert Iter.all_match(answers, &Result.is_ok(&1))
+    assert Iter.all_match?(answers, &Result.ok?(&1))
     assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
     assert count(db, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
 end

@@ -43,7 +43,7 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 		panic("rangeMake: a Range over " + elem.nomi() + ", which the checker does not make Comparable")
 	}
 	// The Range holds its ends only. Each reader that orders the element
-	// (Range.contains, step_by, a walk, known_count) asks for its
+	// (Range.contains?, step_by, a walk, known_count) asks for its
 	// comparator (elemComparator) and declines there when it has none.
 	n := ir.NewMakeRange(bl.g.irNodePos(t), bl.f.NewTemp(), start, end, t.Inclusive)
 	bl.b.Append(n)
@@ -61,11 +61,11 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 	}
 	name := "Range." + method
 	switch method {
-	case "is_bounded":
+	case "bounded?":
 		if len(args.kinds) != 1 {
 			return no()
 		}
-	case "start", "stop", "is_inclusive":
+	case "start", "stop", "inclusive?":
 		// A Range's parts, read off its record with no element method, so
 		// a subtype rule generic over a Comparable element reads them as
 		// any body does (ClosedRange, BoundedRange).
@@ -93,7 +93,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		return bl.qualEmit(t, args, &irQualPlan{token: name, name: name, result: result, host: true})
 	case "step_by":
 		return bl.rangeStepBy(t, args)
-	case "known_count", "is_infinite", "each_while":
+	case "known_count", "infinite?", "each_while?":
 		// `impl Iter for Range<T>`'s members, named by the type: the Iter
 		// protocol over the Range's view.
 		return bl.iterCall(t, args, method, nil)
@@ -108,7 +108,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 			return no()
 		}
 		return v, kindString, false, true
-	case "contains":
+	case "contains?":
 		elem, _ := rangeElem(args.kinds[0])
 		if len(args.kinds) != 2 || args.kinds[1] != elem {
 			return no()

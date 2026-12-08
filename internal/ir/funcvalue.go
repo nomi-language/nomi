@@ -18,7 +18,7 @@ import "fmt"
 // A function value the program writes keeps the app fields in force where
 // it is made, and its body runs under them wherever it is called
 // (KeepsFields). One the builder makes to run the program's own impl
-// functions on a caller's behalf, such as a user source's `each_while` in
+// functions on a caller's behalf, such as a user source's `each_while?` in
 // an Iter view or a comparator, keeps none: its calls run under the fields
 // of the code that makes them, as a dispatched call does.
 type FuncValue struct {

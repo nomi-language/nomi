@@ -44,13 +44,13 @@ fn main()
   end)
 end`, "8\n9\n"},
 		{"guard then short-circuit returning arms", `import std::io
-fn check() -> Bool
+fn check?() -> Bool
     io.print("check")
     True
 end
 fn choose(early: Bool, left: Bool) -> Int
   if early then return 0
-  if left and check() then return 1 else return 2
+  if left and check?() then return 1 else return 2
 end
 fn main()
   choose(True, True) |> io.print()

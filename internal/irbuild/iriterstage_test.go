@@ -26,7 +26,7 @@ fn main()
   io.inspect([[1], [2, 3]] |> Iter.flatten() |> Iter.to_list())
   io.inspect([1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list())
   io.inspect([1, 1, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list())
-  io.inspect(Iter.is_empty([]))
+  io.inspect(Iter.empty?([]))
 end
 `
 
@@ -45,11 +45,11 @@ struct Countdown
 end
 
 impl Iter for Countdown
-  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+  fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
     if c.from <= 0 then
         True
     else
-        if yield(c.from) then each_while(Countdown{from: c.from - 1}, yield) else False
+        if yield(c.from) then each_while?(Countdown{from: c.from - 1}, yield) else False
     end
   end
 end
@@ -92,11 +92,11 @@ struct Countdown
 end
 
 impl Iter for Countdown
-  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+  fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
     if c.from <= 0 then
         True
     else
-        if yield(c.from) then each_while(Countdown{from: c.from - 1}, yield) else False
+        if yield(c.from) then each_while?(Countdown{from: c.from - 1}, yield) else False
     end
   end
 end
@@ -138,8 +138,8 @@ fn main()
   io.inspect(Set.union(a, b))
   io.inspect(Set.intersection(a, b))
   io.inspect(Set.difference(a, b))
-  io.inspect(Set.is_subset_of(Set[1, 2], a))
-  io.inspect(Set.is_subset_of(Set[1, 9], a))
+  io.inspect(Set.subset_of?(Set[1, 2], a))
+  io.inspect(Set.subset_of?(Set[1, 9], a))
   io.inspect(Iter.to_set([5, 4, 5]))
   io.inspect(List.compare([1, 2, 3], [1, 2, 4]))
   io.inspect(List.compare([1, 2], [1, 2]))

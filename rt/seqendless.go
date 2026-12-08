@@ -1,6 +1,6 @@
 package rt
 
-// The `is_infinite` protocol: a sequence that knows it never ends.
+// The `infinite?` protocol: a sequence that knows it never ends.
 //
 // `Iter.repeat(x)`, `Iter.from(n)`, `Iter.iterate(seed, step)` and an
 // unbounded `Range.from(n)` never end on their own, and nothing in
@@ -46,7 +46,7 @@ func SeqEndless[T any](fr *Frame, src Seq[T]) string {
 	return src.Endless(fr)
 }
 
-// SeqInfinite is `Iter.is_infinite(source)`.
+// SeqInfinite is `Iter.infinite?(source)`.
 func SeqInfinite[T any](fr *Frame, src Seq[T]) bool { return SeqEndless(fr, src) != "" }
 
 // InfiniteIterationText is the trap a terminal that must reach the end of its
@@ -69,7 +69,7 @@ func SeqMustEnd[T any](fr *Frame, src Seq[T], terminal string) {
 
 // WithEndless is src answering endless as its Endless: a view of a source
 // whose own type says it never ends (a user `impl Iter` that writes
-// `is_infinite`).
+// `infinite?`).
 func WithEndless[T any](src Seq[T], endless func(fr *Frame) string) Seq[T] {
 	src.Endless = endless
 	return src

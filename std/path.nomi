@@ -17,11 +17,11 @@
 //#
 //# path.clean("a/./b/../c") // "a/c"
 //#
-//# path.is_absolute("/etc") // True
+//# path.absolute?("/etc") // True
 //#
 //# path.relative("/a/b", "/a/c/d") // Some("../c/d")
 //#
-//# path.matches("src/**/*.nomi", "src/x/y.nomi") // True
+//# path.matches?("src/**/*.nomi", "src/x/y.nomi") // True
 //# ```
 
 import
@@ -99,21 +99,21 @@ end
 /// Whether `p` starts at the root: `/` first, or a drive such as `C:/`.
 ///
 /// ```nomi
-/// path.is_absolute("/etc") // True
+/// path.absolute?("/etc") // True
 /// ```
-//! assert is_absolute("/etc")
-//! assert is_absolute("C:/Users")
-//! refute is_absolute("etc/hosts")
-//! refute is_absolute("")
+//! assert absolute?("/etc")
+//! assert absolute?("C:/Users")
+//! refute absolute?("etc/hosts")
+//! refute absolute?("")
 //
-pub fn is_absolute(p: String) -> Bool
-    String.starts_with(p, "/") or has_drive(p)
+pub fn absolute?(p: String) -> Bool
+    String.starts_with?(p, "/") or has_drive?(p)
 end
 
 /// Whether `p` starts with a drive letter, a colon and `/`.
-fn has_drive(p: String) -> Bool
+fn has_drive?(p: String) -> Bool
     case String.to_codepoints(String.slice(p, 0, 3))
-        [letter, ':', '/'] -> Codepoint.is_letter(letter)
+        [letter, ':', '/'] -> Codepoint.letter?(letter)
         _                  -> False
     end
 end
@@ -223,7 +223,7 @@ pub fn relative(from: String, to: String) -> Option<String>
     start = clean(from)
     stop = clean(to)
 
-    if String.starts_with(start, "/") != String.starts_with(stop, "/") then
+    if String.starts_with?(start, "/") != String.starts_with?(stop, "/") then
         None
     else
         climb(
@@ -242,7 +242,7 @@ fn climb(from: List<String>, to: List<String>) -> Option<String>
         ([a, ..from_rest], [b, ..to_rest]) when a == b ->
             climb(from_rest, to_rest)
 
-        _ when Iter.contains(from, "..") ->
+        _ when Iter.contains?(from, "..") ->
             None
 
         _ ->
@@ -263,42 +263,42 @@ end
 /// not reach hidden files. Neither side is cleaned.
 ///
 /// ```nomi
-/// path.matches("src/**/*.nomi", "src/x/y.nomi") // True
+/// path.matches?("src/**/*.nomi", "src/x/y.nomi") // True
 /// ```
-//! assert matches("src/**/*.nomi", "src/x/y.nomi")
-//! assert matches("src/**/*.nomi", "src/y.nomi")
-//! assert matches("*.txt", "notes.txt")
-//! refute matches("*.txt", "data/notes.txt")
-//! assert matches("log-?.txt", "log-1.txt")
-//! assert matches("[a-c]*", "beta")
-//! refute matches("[!a-c]*", "beta")
-//! refute matches("*", ".hidden")
-//! assert matches(".*", ".hidden")
-//! assert matches("**", "a/b/c")
+//! assert matches?("src/**/*.nomi", "src/x/y.nomi")
+//! assert matches?("src/**/*.nomi", "src/y.nomi")
+//! assert matches?("*.txt", "notes.txt")
+//! refute matches?("*.txt", "data/notes.txt")
+//! assert matches?("log-?.txt", "log-1.txt")
+//! assert matches?("[a-c]*", "beta")
+//! refute matches?("[!a-c]*", "beta")
+//! refute matches?("*", ".hidden")
+//! assert matches?(".*", ".hidden")
+//! assert matches?("**", "a/b/c")
 //
-pub fn matches(pattern: String, p: String) -> Bool
-    match_names(String.split(pattern, "/"), String.split(p, "/"))
+pub fn matches?(pattern: String, p: String) -> Bool
+    match_names?(String.split(pattern, "/"), String.split(p, "/"))
 end
 
-fn match_names(patterns: List<String>, names: List<String>) -> Bool
+fn match_names?(patterns: List<String>, names: List<String>) -> Bool
     case (patterns, names)
         ([], []) ->
             True
 
         (["**", ..rest], []) ->
-            match_names(rest, [])
+            match_names?(rest, [])
 
         (["**", ..rest], [name, ..more]) ->
-            if match_names(rest, names) then
+            if match_names?(rest, names) then
                 True
             else
-                not String.starts_with(name, ".") and match_names(patterns, more)
+                not String.starts_with?(name, ".") and match_names?(patterns, more)
             end
 
         ([pattern, ..rest], [name, ..more]) ->
-            if matches_hidden(pattern, name)
-                and match_name(String.to_codepoints(pattern), String.to_codepoints(name)) then
-                match_names(rest, more)
+            if matches_hidden?(pattern, name)
+                and match_name?(String.to_codepoints(pattern), String.to_codepoints(name)) then
+                match_names?(rest, more)
             else
                 False
             end
@@ -309,38 +309,38 @@ fn match_names(patterns: List<String>, names: List<String>) -> Bool
 end
 
 /// A name that starts with `.` needs a pattern that starts with `.`.
-fn matches_hidden(pattern: String, name: String) -> Bool
-    not String.starts_with(name, ".") or String.starts_with(pattern, ".")
+fn matches_hidden?(pattern: String, name: String) -> Bool
+    not String.starts_with?(name, ".") or String.starts_with?(pattern, ".")
 end
 
 /// Whether one name matches one pattern name, codepoint by codepoint.
-fn match_name(pattern: List<Codepoint>, name: List<Codepoint>) -> Bool
+fn match_name?(pattern: List<Codepoint>, name: List<Codepoint>) -> Bool
     case (pattern, name)
         ([], []) ->
             True
 
         (['*', ..rest], []) ->
-            match_name(rest, [])
+            match_name?(rest, [])
 
         (['*', ..rest], [_, ..more]) ->
-            if match_name(rest, name) then
+            if match_name?(rest, name) then
                 True
             else
-                match_name(pattern, more)
+                match_name?(pattern, more)
             end
 
         (['?', ..rest], [_, ..more]) ->
-            match_name(rest, more)
+            match_name?(rest, more)
 
         (['[', ..set], [c, ..more]) ->
             case in_set(set, c)
-                Some((True, rest)) -> match_name(rest, more)
+                Some((True, rest)) -> match_name?(rest, more)
                 Some((False, _))   -> False
-                None               -> c == '[' and match_name(set, more)
+                None               -> c == '[' and match_name?(set, more)
             end
 
         ([want, ..rest], [c, ..more]) when want == c ->
-            match_name(rest, more)
+            match_name?(rest, more)
 
         _ ->
             False

@@ -52,7 +52,7 @@ test "a header that declares too many pixels is refused before decoding"
     assert image.decode(fixture("gradient.png"), max_pixels: 9599)
         == Err(.TooLarge{width: 120, height: 80})
 
-    assert image.decode(fixture("gradient.png"), max_pixels: 9600) |> Result.is_ok()
+    assert image.decode(fixture("gradient.png"), max_pixels: 9600) |> Result.ok?()
 end
 
 test "fit scales down into the box keeping the shape"
@@ -213,7 +213,7 @@ test "a trap in the decoder is Trapped, not a corrupt file"
 end
 
 // Whether `answer` is the decoder's trap.
-fn trapped<T>(answer: Result<T, image.Error>) -> Bool
+fn trapped?<T>(answer: Result<T, image.Error>) -> Bool
     answer is Err(.Trapped{message: _})
 end
 
@@ -230,7 +230,7 @@ test "a file cut short anywhere is an Error"
             |> Iter.to_list()
 
         assert Iter.count_by(answers, &(&1 is Ok(_))) == 0
-        assert Iter.count_by(answers, trapped) == 0
+        assert Iter.count_by(answers, trapped?) == 0
     end
 end
 
@@ -265,7 +265,7 @@ fn damage(name: String) -> Damage
         copies:  List.length(damaged),
         decoded: Iter.count_by(answers, &(&1.second is Ok(_))),
         unread:  Iter.count_by(answers, fn (read, decoded) -> decoded is Ok(_) and read is Err(_)),
-        trapped: Iter.count_by(answers, fn (read, decoded) -> trapped(read) or trapped(decoded)),
+        trapped: Iter.count_by(answers, fn (read, decoded) -> trapped?(read) or trapped?(decoded)),
     }
 end
 

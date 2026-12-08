@@ -166,7 +166,7 @@ end
 /// Orders, filtered by only what the caller asked for.
 fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) -> Statement
     by_status =
-        if Iter.is_empty(statuses) then
+        if Iter.empty?(statuses) then
             None
         else
             Some(Sql"status IN " + Statement.values(statuses))

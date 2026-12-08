@@ -403,9 +403,9 @@ func inPlaceHost(name string) hostFn {
 // and keep none of them: a lookup's answer is an element, never the
 // collection, so a read by one does not end the collection's ownership.
 var borrowingHosts = map[string]bool{
-	"Vector.length": true, "Vector.get": true, "Vector.contains": true,
-	"Map.get": true, "Map.size": true, "Map.contains": true,
-	"Set.size": true, "Set.contains": true,
+	"Vector.length": true, "Vector.get": true, "Vector.contains?": true,
+	"Map.get": true, "Map.size": true, "Map.contains?": true,
+	"Set.size": true, "Set.contains?": true,
 }
 
 // writesInPlace answers, for a crossing, the operand it may write in place

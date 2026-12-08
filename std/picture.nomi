@@ -115,7 +115,7 @@ end
 derive Debug for Picture
 
 impl Equatable for Picture
-    fn equal(a: Picture, b: Picture) -> Bool
+    fn equal?(a: Picture, b: Picture) -> Bool
         steps(a) == steps(b)
     end
 end
@@ -382,14 +382,14 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             []
 
         .Circle(radius) ->
-            if drawn(radius) then
+            if drawn?(radius) then
                 [.Circle{radius:, fill: style.fill, outline: style.outline}]
             else
                 []
             end
 
         .Rectangle{width: w, height: h} ->
-            if drawn(w) and drawn(h) then
+            if drawn?(w) and drawn?(h) then
                 [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
             else
                 []
@@ -427,7 +427,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                 styled_steps(inner, style)
             else
                 edge =
-                    if drawn(thickness) then
+                    if drawn?(thickness) then
                         Some(Outline{color: paint(color), thickness:})
                     else
                         None
@@ -437,7 +437,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             end
 
         .Move{picture: inner, x:, y:} ->
-            if Float.is_finite(x) and Float.is_finite(y) then
+            if Float.finite?(x) and Float.finite?(y) then
                 wrap(Step.Move{x:, y:}, styled_steps(inner, style))
             else
                 []
@@ -449,7 +449,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                     styled_steps(.Move{picture: .Turn{picture: rest, degrees:}, x:, y:}, style)
 
                 None ->
-                    if Float.is_finite(degrees) then
+                    if Float.finite?(degrees) then
                         wrap(Step.Turn{degrees:}, styled_steps(inner, style))
                     else
                         []
@@ -462,7 +462,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                     styled_steps(.Move{picture: .Scale{picture: rest, factor:}, x:, y:}, style)
 
                 None ->
-                    if drawn(factor) then
+                    if drawn?(factor) then
                         wrap(Step.Scale{factor:}, styled_steps(inner, style))
                     else
                         []
@@ -526,8 +526,8 @@ fn placed(picture: Picture) -> Option<(Float, Float, Picture)>
 end
 
 // Whether a size, a thickness or a factor draws: above zero and finite.
-fn drawn(size: Float) -> Bool
-    size > 0 and Float.is_finite(size)
+fn drawn?(size: Float) -> Bool
+    size > 0 and Float.finite?(size)
 end
 
 // `inner` between a Save with `change` and a Restore, or nothing when

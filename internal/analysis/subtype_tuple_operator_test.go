@@ -19,27 +19,27 @@ subtype Named (String, PositiveInt) when fn p -> p.first != ""
 
 subtype Tight Asc when fn p -> p.second - p.first < 10
 
-fn eq(a: Asc, b: Asc) -> Bool
+fn eq?(a: Asc, b: Asc) -> Bool
     a == b
 end
 
-fn ne(a: Asc, b: Asc) -> Bool
+fn ne?(a: Asc, b: Asc) -> Bool
     a != b
 end
 
-fn lt(a: Asc, b: Asc) -> Bool
+fn lt?(a: Asc, b: Asc) -> Bool
     a < b
 end
 
-fn mixed(a: Asc, b: (Int, Int)) -> Bool
+fn mixed?(a: Asc, b: (Int, Int)) -> Bool
     a == b
 end
 
-fn named(a: Named, b: Named) -> Bool
+fn named?(a: Named, b: Named) -> Bool
     a == b
 end
 
-fn chain(a: Tight, b: Tight) -> Bool
+fn chain?(a: Tight, b: Tight) -> Bool
     a >= b
 end
 `)

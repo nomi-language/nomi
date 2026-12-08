@@ -46,7 +46,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // host (irHostForward, irstdmethodref.go).
 //
 // The function is the one the checker resolved the reference to, among
-// several declarations of one spelling too (`String.contains`). One shape
+// several declarations of one spelling too (`String.contains?`). One shape
 // stays refused and is named: a std function with defaulted parameters,
 // whose plain function value would not carry the defaults.
 

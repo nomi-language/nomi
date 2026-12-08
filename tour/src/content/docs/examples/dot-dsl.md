@@ -65,7 +65,7 @@ pub fn parse(text: String) -> Result<Graph, Error>
         text
         |> String.lines()
         |> Iter.map(String.trim)
-        |> Iter.filter(fn line -> line != "" and not is_comment(line))
+        |> Iter.filter(fn line -> line != "" and not comment?(line))
         |> Iter.to_list()
 
     ["graph {", ..body, "}"] = lines else return Err(.InvalidGraph)
@@ -77,8 +77,8 @@ pub fn parse(text: String) -> Result<Graph, Error>
     Ok(Iter.reduce(statements, empty, add))
 end
 
-fn is_comment(line: String) -> Bool
-    String.starts_with(line, "//") or String.starts_with(line, "#")
+fn comment?(line: String) -> Bool
+    String.starts_with?(line, "//") or String.starts_with?(line, "#")
 end
 
 /// Reads one statement, `subject [name=value, ...];`, where the subject is
@@ -108,7 +108,7 @@ fn statement(line: String) -> Result<Statement, Error>
             Ok(.GraphAttributes(attributes))
 
         [name] ->
-            if not is_alphanumeric(name) then return Err(.NodeNameNotAlphanumeric)
+            if not alphanumeric?(name) then return Err(.NodeNameNotAlphanumeric)
 
             Ok(.Node{name:, attributes:})
 
@@ -157,16 +157,16 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error>
     names = names |> Iter.map(.second) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all_match(links, &(&1.second == "--"))
-        and Iter.all_match(names, is_alphanumeric)
+        and Iter.all_match?(links, &(&1.second == "--"))
+        and Iter.all_match?(names, alphanumeric?)
 
     if valid then Ok(names) else Err(.InvalidEdge)
 end
 
-fn is_alphanumeric(name: String) -> Bool
+fn alphanumeric?(name: String) -> Bool
     name
     |> String.to_codepoints()
-    |> Iter.all_match(fn c -> Codepoint.is_letter(c) or Codepoint.is_digit(c))
+    |> Iter.all_match?(fn c -> Codepoint.letter?(c) or Codepoint.digit?(c))
 end
 
 /// `graph` with `statement`'s nodes, edges or attributes added. Attributes

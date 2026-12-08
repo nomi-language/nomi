@@ -6212,11 +6212,11 @@ end
 func TestParseAttachedTestAllowsAnnotatedBindingInBlock(t *testing.T) {
 	nodes := parse(t, `//! value: Option<Int> = None
 //! assert value == None
-fn ready() -> Bool
+fn ready?() -> Bool
     True
 end
 `)
-	fn := findFuncDef(t, nodes, "ready")
+	fn := findFuncDef(t, nodes, "ready?")
 	if len(fn.AttachedTests) != 1 {
 		t.Fatalf("expected 1 attached test, got %d", len(fn.AttachedTests))
 	}
@@ -7173,7 +7173,7 @@ end`
 func TestParseImplHeader_DeriveConformanceBodyRejected(t *testing.T) {
 	src := `pub struct Foo
   derive Equatable
-    fn equals(a: Foo, b: Foo) -> Bool { True }
+    fn equals?(a: Foo, b: Foo) -> Bool { True }
   end
 end`
 	_, err := Parse(lexer.Lex(src))

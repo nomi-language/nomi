@@ -28,7 +28,7 @@ type Meter Int
 fn main()
   s = Set[Meter(1), Meter(2), Meter(1)]
   io.print(Set.size(s))
-  io.print(Set.contains(s, Meter(2)))
+  io.print(Set.contains?(s, Meter(2)))
 end
 `, "2\nTrue\n")
 }
@@ -43,15 +43,15 @@ fn main()
   two = 2
   s = Set[one, two, 3, two, one]
   io.print(Set.size(s))
-  io.print(Set.contains(s, 2))
-  io.print(Set.contains(s, 9))
+  io.print(Set.contains?(s, 2))
+  io.print(Set.contains?(s, 9))
   more = add(s, 4)
   fewer = Set.remove(more, 2)
   io.inspect(s)
   io.inspect(more)
   io.inspect(fewer)
   io.inspect(Set.insert(fewer, 2))
-  has = fn n: Int -> Set.contains(fewer, n)
+  has = fn n: Int -> Set.contains?(fewer, n)
   io.print(has(2))
   io.print(has(4))
 end
@@ -67,14 +67,14 @@ fn main()
   s: Set<Int> = Set[]
   io.inspect(s)
   io.print(Set.size(empty()))
-  io.print(Set.contains(s, 1))
+  io.print(Set.contains?(s, 1))
   io.inspect(Set.insert(s, 1))
   nan = 0.0 / 0.0
   zero = 0.0
   fs = Set[nan, nan, -0.0, zero]
   io.print(Set.size(fs))
-  io.print(Set.contains(fs, nan))
-  io.print(Set.contains(fs, 0.0))
+  io.print(Set.contains?(fs, nan))
+  io.print(Set.contains?(fs, 0.0))
   a = "a"
   io.inspect(Set[a, "b", a])
   yes = True
@@ -96,7 +96,7 @@ end
 fn main()
   s = Set[mark(1), mark(2), mark(1)]
   more = Set.insert(set(s), mark(3))
-  io.print(Set.contains(set(more), mark(2)))
+  io.print(Set.contains?(set(more), mark(2)))
   io.inspect(s)
 end
 `, "1\n2\n1\nset\n3\nset\n2\nTrue\nSet[1, 2]\n")

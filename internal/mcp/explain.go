@@ -5,7 +5,7 @@ package mcp
 // declares.
 var explanations = map[string]string{
 	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`subtype Port Int when fn p -> p >= 1`, " +
-		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
+		"`type Email String when email?`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
 	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
@@ -17,7 +17,7 @@ var explanations = map[string]string{
 		"`Short<T>` in the body of `fn empty<T>`, in the rule of a generic type, or as the default of a generic struct's field. The parameter " +
 		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `try_from`, " +
 		"which checks the rule when the program runs and answers an `Option`: `Short.try_from([])`. In a rule, take the value apart or compare " +
-		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.is_empty(xs)`, or for a subtype `fn s -> s != []`. " +
+		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.empty?(xs)`, or for a subtype `fn s -> s != []`. " +
 		"A literal whose type arguments are fixed, `Short<Int>` in a generic function, is checked as anywhere.",
 	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
 		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
@@ -254,4 +254,13 @@ var explanations = map[string]string{
 		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
+	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +
+		"that returns Bool ends in `?`, and the `?` is part of the name, written wherever the function is named: `fn empty?(xs: List<Int>) " +
+		"-> Bool` is called as `empty?(xs)` and `List.empty?(xs)`. Rename it, `is_empty` to `empty?` and `has_key` to `has_key?`; the fix " +
+		"renames every use too. An import alias of such a function keeps the `?`. An impl's function has its interface's name, so the " +
+		"error is at the interface.",
+	"stray-question-mark": "A name ends in `?` and is not the name of a function that returns `Bool`: a function with another result " +
+		"type, a parameter, a binding, a field, a `once`, a module, or an import alias of a name without one. Only a function that returns " +
+		"Bool is named with a `?`. Remove it; the fix renames every use too. A `?` after a value is not an operator: to propagate a " +
+		"failure, write `value??`.",
 }

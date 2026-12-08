@@ -112,7 +112,7 @@ fn main() -> Result<Unit, http.Error>
     f = http.post_form(Url.join_path(base, ["echo"]), Query[("a", "1 2")])??
     io.print(Response.text(f)??)
     m = http.get(Url.join_path(base, ["missing"]))??
-    io.print("${m.status} ${Status.is_client_error(m.status)}")
+    io.print("${m.status} ${Status.client_error?(m.status)}")
     Ok(Unit)
 end
 `, "BASE", s.URL))
@@ -142,7 +142,7 @@ import std::url.Url
 fn kind(e: Error) -> String
     case e
         .TooManyRedirects{count:} -> "too many ${count}"
-        .Timeout{during: _} -> "timeout ${Error.is_timeout(e)}"
+        .Timeout{during: _} -> "timeout ${Error.timeout?(e)}"
         .BodyTooLarge{limit:} -> "too large ${limit}"
         .Connect{address: _, reason: _} -> "connect"
         other -> "other ${other}"

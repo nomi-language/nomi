@@ -52,7 +52,8 @@ func undefinedVariableConfusion(e TypeError, n *ast.Ident) (TypeError, bool) {
 }
 
 // methodAliases are the names other languages give a function Nomi names
-// otherwise, tried after the name as written and its snake_case form.
+// otherwise, tried after the name as written and its other spellings
+// (methodNames).
 var methodAliases = map[string][]string{
 	"len":           {"length", "count"},
 	"size":          {"length", "count"},
@@ -64,8 +65,8 @@ var methodAliases = map[string][]string{
 	"tostring":      {"to_string"},
 	"to_s":          {"to_string"},
 	"string":        {"to_string"},
-	"includes":      {"contains"},
-	"has":           {"contains", "has_key"},
+	"includes":      {"contains?"},
+	"has":           {"contains?"},
 	"for_each":      {"each"},
 	"foreach":       {"each"},
 	"upper":         {"uppercase"},
@@ -75,8 +76,6 @@ var methodAliases = map[string][]string{
 	"to_upper_case": {"uppercase"},
 	"to_lower_case": {"lowercase"},
 	"strip":         {"trim"},
-	"is_empty":      {"is_empty"},
-	"empty":         {"is_empty"},
 	"head":          {"first"},
 	"keys":          {"keys"},
 	"values":        {"values"},
@@ -89,6 +88,22 @@ var methodAliases = map[string][]string{
 	"to_list":       {"to_list"},
 	"collect":       {"to_list"},
 	"iter":          {"to_list"},
+}
+
+// methodNames are the names a function another language calls name may
+// have in Nomi: name, its snake_case form, that with the `?` of a function
+// that returns Bool (`isEmpty` and `is_empty` are `empty?`, `contains` is
+// `contains?`), and the names methodAliases gives it.
+func methodNames(name string) []string {
+	snake := snakeCase(name)
+	names := []string{name}
+	if snake != name {
+		names = append(names, snake)
+	}
+	if !strings.HasSuffix(snake, "?") {
+		names = append(names, strings.TrimPrefix(snake, "is_")+"?")
+	}
+	return append(names, methodAliases[strings.ToLower(snake)]...)
 }
 
 // snakeCase is name in snake_case: `toUpperCase` is `to_upper_case`.
@@ -146,19 +161,15 @@ func typeHeadName(t Type) string {
 
 // methodCallOwner is the qualified function a method-style call `x.name(...)`
 // on a value of type t means: the owner and the function's name, as
-// `List`, `length`. It looks for name, its snake_case form and the names
-// methodAliases gives it, on t's owner, then on the interfaces t's owner
-// implements, then on Iter for a collection. ok is false when none is found.
+// `List`, `length`. It looks for each of methodNames, on t's owner, then
+// on the interfaces t's owner implements, then on Iter for a collection.
+// ok is false when none is found.
 func (c *checker) methodCallOwner(t Type, name string) (owner, fn string, ok bool) {
 	head := ownerOfValueType(t)
 	if head == "" {
 		return "", "", false
 	}
-	cands := []string{name}
-	if s := snakeCase(name); s != name {
-		cands = append(cands, s)
-	}
-	cands = append(cands, methodAliases[strings.ToLower(snakeCase(name))]...)
+	cands := methodNames(name)
 	owners := []string{head}
 	switch head {
 	case "List", "Vector", "Set", "Map", "Range":
@@ -207,11 +218,11 @@ func (c *checker) setAddHint(callee ast.Node, want, have Type) string {
 }
 
 // aliasMemberHint is the hint for `Owner.name`, a member owner lacks under
-// the name another language gives it (methodAliases): `List.size` is
-// `List.length`, and alias is that name. Both are "" when owner has none
-// of the aliases.
+// the name another language gives it (methodNames): `List.size` is
+// `List.length`, `String.contains` is `String.contains?`, and alias is
+// that name. Both are "" when owner has none of the names.
 func (c *checker) aliasMemberHint(owner, name string) (hint, alias string) {
-	for _, cand := range methodAliases[strings.ToLower(snakeCase(name))] {
+	for _, cand := range methodNames(name)[1:] {
 		if sym, _ := c.resolveTypeMethodSymbol(owner, cand, ""); cand != name && sym != nil {
 			return fmt.Sprintf("did you mean `%s.%s`?", owner, cand), cand
 		}
@@ -229,7 +240,7 @@ func (c *checker) functionNotFieldHint(t Type, fa *ast.FieldAccess) string {
 		return ""
 	}
 	text := calleeText(unparen(fa.Object))
-	if text == "?" || strings.Contains(text, "?") {
+	if spellsUnknown(text) {
 		text = "value"
 	}
 	return fmt.Sprintf("a %s has no fields: write `%s.%s(%s)`", ownerOfValueType(t), owner, fn, text)
@@ -258,7 +269,7 @@ func (c *checker) methodCallConfusion(e TypeError, call *ast.Call, fa *ast.Field
 		return e, false
 	}
 	text := calleeText(recv)
-	if text == "?" || strings.Contains(text, "?") {
+	if spellsUnknown(text) {
 		text = "value"
 	}
 	hint := fmt.Sprintf("Nomi has no method calls: write `%s.%s(%s, ...)`, with the value first", owner, fn, text)

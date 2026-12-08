@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// The compile-time half of the `is_infinite` protocol (rt/seqendless.go).
+// The compile-time half of the `infinite?` protocol (rt/seqendless.go).
 //
 // The runtime traps when a terminal that has to reach the end of its source
 // (`Iter.to_list`, `Iter.count`, `String.join`, ...) receives a sequence

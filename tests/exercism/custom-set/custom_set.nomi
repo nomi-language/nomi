@@ -13,23 +13,23 @@ impl CustomSet<T>
     end
 
     /// Whether `set` holds no values.
-    pub fn is_empty(set: CustomSet<T>) -> Bool
-        Iter.is_empty(set.items)
+    pub fn empty?(set: CustomSet<T>) -> Bool
+        Iter.empty?(set.items)
     end
 
     /// Whether `set` holds `element`.
-    pub fn contains(set: CustomSet<T>, element: T) -> Bool where T: Equatable
+    pub fn contains?(set: CustomSet<T>, element: T) -> Bool where T: Equatable
         element in set.items
     end
 
     /// Whether every value of `set` is in `other`.
-    pub fn is_subset(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
-        Iter.all_match(set.items, &CustomSet.contains(other, &1))
+    pub fn subset?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
+        Iter.all_match?(set.items, &CustomSet.contains?(other, &1))
     end
 
     /// Whether `set` and `other` share no value.
-    pub fn is_disjoint(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
-        not Iter.any_match(set.items, &CustomSet.contains(other, &1))
+    pub fn disjoint?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
+        not Iter.any_match?(set.items, &CustomSet.contains?(other, &1))
     end
 
     /// `set` with `element` in it.
@@ -40,14 +40,14 @@ impl CustomSet<T>
     /// The values in both `set` and `other`.
     pub fn intersection(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable
         {
-            items: set.items |> Iter.filter(&CustomSet.contains(other, &1)) |> Iter.to_list(),
+            items: set.items |> Iter.filter(&CustomSet.contains?(other, &1)) |> Iter.to_list(),
         }
     end
 
     /// The values in `set` that are not in `other`.
     pub fn difference(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable
         {
-            items: set.items |> Iter.reject(&CustomSet.contains(other, &1)) |> Iter.to_list(),
+            items: set.items |> Iter.reject(&CustomSet.contains?(other, &1)) |> Iter.to_list(),
         }
     end
 

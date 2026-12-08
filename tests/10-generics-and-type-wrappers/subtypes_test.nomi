@@ -1,10 +1,10 @@
 import std::compiler
 
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 
-type Email String when is_email
+type Email String when email?
 
 type UserId PositiveInt
 

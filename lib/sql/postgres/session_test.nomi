@@ -97,7 +97,7 @@ test "a type with no Value of its own reads as its text, and infinity as its wor
     ]
 
     assert [Value.Float(x)] = first_row(Conn.query(db, Sql"SELECT 'NaN'::numeric")??)??
-    assert Float.is_nan(x)
+    assert Float.nan?(x)
 
     assert first_row(Conn.query(db, Sql"SELECT '-Infinity'::numeric")??)
         == Ok([Value.Float(Float.negative_infinity())])

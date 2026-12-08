@@ -61,7 +61,7 @@ pub fn territories(board: List<String>) -> Territories
     points
     |> Iter.filter(fn (_point, stone) -> stone == " ")
     |> Iter.reduce(empty, fn found, (point, _stone) ->
-        if is_claimed(found, point) then
+        if claimed?(found, point) then
             found
         else
             add(found, fill(points, point))
@@ -129,8 +129,8 @@ fn spread(
     end
 end
 
-fn is_claimed(found: Territories, point: Point) -> Bool
-    [found.black, found.white, found.neither] |> Iter.any_match(&(point in &1))
+fn claimed?(found: Territories, point: Point) -> Bool
+    [found.black, found.white, found.neither] |> Iter.any_match?(&(point in &1))
 end
 
 fn add(found: Territories, territory: Territory) -> Territories

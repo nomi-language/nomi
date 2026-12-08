@@ -31,7 +31,7 @@ end
 type Slug String
 
 impl Equatable for Slug
-    fn equal(Slug(a), Slug(b)) -> Bool
+    fn equal?(Slug(a), Slug(b)) -> Bool
         a == b
     end
 end

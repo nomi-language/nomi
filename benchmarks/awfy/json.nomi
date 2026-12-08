@@ -84,44 +84,44 @@ enum JsonValue
 end
 
 impl JsonValue
-    fn is_object(value: JsonValue) -> Bool
+    fn object?(value: JsonValue) -> Bool
         value is .Object(_)
     end
 
-    fn is_array(value: JsonValue) -> Bool
+    fn array?(value: JsonValue) -> Bool
         value is .Array(_)
     end
 
-    fn is_number(value: JsonValue) -> Bool
+    fn number?(value: JsonValue) -> Bool
         value is .Number(_)
     end
 
-    fn is_string(value: JsonValue) -> Bool
+    fn string?(value: JsonValue) -> Bool
         value is .Text(_)
     end
 
-    fn is_boolean(value: JsonValue) -> Bool
+    fn boolean?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true or literal.is_false
             _                 -> False
         end
     end
 
-    fn is_true(value: JsonValue) -> Bool
+    fn true?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true
             _                 -> False
         end
     end
 
-    fn is_false(value: JsonValue) -> Bool
+    fn false?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_false
             _                 -> False
         end
     end
 
-    fn is_null(value: JsonValue) -> Bool
+    fn null?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_null
             _                 -> False
@@ -220,7 +220,7 @@ impl JsonObject
         Vector.length(object.names)
     end
 
-    fn is_empty(object: JsonObject) -> Bool
+    fn empty?(object: JsonObject) -> Bool
         Vector.length(object.names) == 0
     end
 
@@ -259,7 +259,7 @@ impl Parser
         (result, p) = read_value(p)??
         p = skip_white_space(p)
 
-        if not is_end_of_text(p) then
+        if not end_of_text?(p) then
             Err(error(p, "Unexpected character"))
         else
             Ok(result)
@@ -505,7 +505,7 @@ impl Parser
     end
 
     fn read_digit(p: Parser) -> (Bool, Parser)
-        if not is_digit(p) then
+        if not digit?(p) then
             (False, p)
         else
             (True, read(p))
@@ -513,7 +513,7 @@ impl Parser
     end
 
     fn skip_white_space(p: Parser) -> Parser
-        if is_white_space(p) then skip_white_space(read(p)) else p
+        if white_space?(p) then skip_white_space(read(p)) else p
     end
 
     fn read(p: Parser) -> Parser
@@ -558,7 +558,7 @@ impl Parser
     end
 
     fn expected(p: Parser, expected: String) -> ParseException
-        if is_end_of_text(p) then
+        if end_of_text?(p) then
             error(p, "Unexpected end of input")
         else
             error(p, "Expected ${expected}")
@@ -574,15 +574,15 @@ impl Parser
         }
     end
 
-    fn is_white_space(p: Parser) -> Bool
+    fn white_space?(p: Parser) -> Bool
         p.current is Some(" " or "\t" or "\n" or "\r")
     end
 
-    fn is_digit(p: Parser) -> Bool
+    fn digit?(p: Parser) -> Bool
         p.current is Some("0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9")
     end
 
-    fn is_end_of_text(p: Parser) -> Bool
+    fn end_of_text?(p: Parser) -> Bool
         p.current == None
     end
 end
@@ -593,18 +593,18 @@ fn benchmark() -> JsonValue
     )!!
 end
 
-fn verify_result(result: JsonValue) -> Bool
-    if not JsonValue.is_object(result) then return False
+fn verify_result?(result: JsonValue) -> Bool
+    if not JsonValue.object?(result) then return False
 
     object = JsonValue.as_object(result)!!
-    if not JsonValue.is_object(JsonObject.get(object, "head")!!) then return False
+    if not JsonValue.object?(JsonObject.get(object, "head")!!) then return False
 
     operations = JsonObject.get(object, "operations")!!
-    if not JsonValue.is_array(operations) then return False
+    if not JsonValue.array?(operations) then return False
 
     JsonArray.size(JsonValue.as_array(operations)!!) == 156
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Json", App.config, fn inner -> harness.repeat(inner, benchmark, verify_result))
+    harness.run("Json", App.config, fn inner -> harness.repeat?(inner, benchmark, verify_result?))
 end

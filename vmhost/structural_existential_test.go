@@ -21,7 +21,7 @@ fn hh(h: Hashable) -> Int
     Hashable.hash(h)
 end
 
-fn eq(a: Equatable, b: Equatable) -> Bool
+fn eq?(a: Equatable, b: Equatable) -> Bool
     a == b
 end
 
@@ -35,10 +35,10 @@ fn main()
     io.print(hh((P{a: 1}, "x")) == Hashable.hash((P{a: 1}, "x")))
     io.print(hh((1, (2, 3))) == Hashable.hash((1, (2, 3))))
     io.print(hh({a: 1, b: 2}) == Hashable.hash({a: 1, b: 2}))
-    io.print(eq((1, 2), (1, 2)))
-    io.print(eq((1, 2), (1, 3)))
-    io.print(eq((1, 2), 3))
-    io.print(eq({a: 1}, {a: 1}))
+    io.print(eq?((1, 2), (1, 2)))
+    io.print(eq?((1, 2), (1, 3)))
+    io.print(eq?((1, 2), 3))
+    io.print(eq?({a: 1}, {a: 1}))
     io.print(show((1, "a")))
     io.print(show({a: 1, b: (2.5, "z")}))
     xs: List<Hashable> = [(1, 2), 3]

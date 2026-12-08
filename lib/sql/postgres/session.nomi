@@ -33,12 +33,12 @@ pub fn run<A>(
     step:   (A, Row) -> (A, Bool),
 ) -> Result<(A, Int), sql.Error>
     case run_once(link, sql, label, params, start, step)
-        Err(sql.Error.Database{code:, message: _}) when stale(code)
+        Err(sql.Error.Database{code:, message: _}) when stale?(code)
             and wire.status(link) == .Idle ->
             wire.forget(link, sql)
             run_once(link, sql, label, params, start, step)
 
-        Err(sql.Error.Database{code:, message:}) when stale(code) ->
+        Err(sql.Error.Database{code:, message:}) when stale?(code) ->
             wire.forget(link, sql)
             Err(sql.Error.Database{code:, message:})
 
@@ -49,7 +49,7 @@ end
 
 // Whether an error says the server no longer runs the prepared statement
 // as it was described: the schema under it changed, or it is gone.
-fn stale(code: String) -> Bool
+fn stale?(code: String) -> Bool
     code == "0A000" or code == "26000"
 end
 
@@ -129,7 +129,7 @@ fn fold<A>(
             end
         end)
 
-    if not ends(batch) then return fold(link, prepared, names, label, next, step)
+    if not ends?(batch) then return fold(link, prepared, names, label, next, step)
 
     case next.failure
         Some(e) -> Err(e)
@@ -262,7 +262,7 @@ end
 pub fn simple(link: Link, sql: String) -> Result<Int, sql.Error>
     answers = exchange(link, messages.query(sql))??
 
-    if Iter.contains(answers, Message.CopyInResponse) then
+    if Iter.contains?(answers, Message.CopyInResponse) then
         return Err(
             sql.Error.Database{
                 code:    "0A000",
@@ -294,20 +294,20 @@ fn until_ready(link: Link, done: List<Message>) -> Result<List<Message>, sql.Err
 
     // A `COPY ... FROM STDIN` waits for its data, which no statement here
     // has: it is refused, and the server answers with an error.
-    if Iter.any_match(batch, fn m -> m == Message.CopyInResponse) then
+    if Iter.any_match?(batch, fn m -> m == Message.CopyInResponse) then
         wire.send(link, messages.copy_fail("the Nomi driver does not send COPY data"), 0)??
     end
 
     all = done + batch
 
-    if ends(batch) then
+    if ends?(batch) then
         Ok(all)
     else
         until_ready(link, all)
     end
 end
 
-fn ends(batch: List<Message>) -> Bool
+fn ends?(batch: List<Message>) -> Bool
     case Iter.last(batch)
         Some(.ReadyForQuery{status: _}) -> True
         _                               -> False

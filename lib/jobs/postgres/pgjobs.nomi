@@ -511,14 +511,14 @@ end
 fn listen(t: Table, wake: Sender<Unit>, stop: Receiver<Unit>)
     stopped =
         case postgres.listen(t.url, t.table)
-            Ok(listener) -> relay(listener, wake, stop)
+            Ok(listener) -> relay?(listener, wake, stop)
             Err(_)       -> False
         end
 
     if stopped then return
 
     pause = Channel.select([
-        Arm.receive(stop, fn got -> Option.is_none(got)),
+        Arm.receive(stop, fn got -> Option.none?(got)),
         Arm.after(Duration.seconds(5), fn -> False),
     ])
 
@@ -528,19 +528,19 @@ end
 // Wake the worker for each notification `listener` hears. True when `stop`
 // closed; False when the connection failed. Either way the listener is
 // closed, which ends its forwarding task.
-fn relay(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
+fn relay?(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
     concurrent
         forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
-        stopped = relay_until(heard.receiver, wake, stop)
+        stopped = relay_until?(heard.receiver, wake, stop)
         _ = Listener.close(listener)
         _ = Task.outcome(forwarding)
         stopped
     end
 end
 
-fn relay_until(
+fn relay_until?(
     heard: Receiver<Result<Notification, sql.Error>>,
     wake:  Sender<Unit>,
     stop:  Receiver<Unit>,
@@ -553,17 +553,17 @@ fn relay_until(
             end
         end),
         Arm.receive(stop, fn got ->
-            if Option.is_none(got) then Relay.Stopped else Relay.Again
+            if Option.none?(got) then Relay.Stopped else Relay.Again
         end),
     ])
 
     case next
         .Heard ->
             jobs.wake(wake)
-            relay_until(heard, wake, stop)
+            relay_until?(heard, wake, stop)
 
         .Again ->
-            relay_until(heard, wake, stop)
+            relay_until?(heard, wake, stop)
 
         .Failed ->
             False
@@ -614,7 +614,7 @@ fn in_table(table: String, statement: Statement) -> Statement
 end
 
 fn valid_table(table: String) -> Result<String, String>
-    if Matcher.is_contained_in(Regex"^[a-z_][a-z0-9_]*$", table) then
+    if Matcher.contained_in?(Regex"^[a-z_][a-z0-9_]*$", table) then
         Ok(table)
     else
         Err("table name ${table} is not lowercase letters, digits and _")

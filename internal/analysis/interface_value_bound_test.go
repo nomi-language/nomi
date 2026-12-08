@@ -16,8 +16,8 @@ import (
 // at the instantiation. Each case fails if the source starts being
 // admitted.
 func TestInterfaceValueBound_ComparableIsNotMet(t *testing.T) {
-	const lt = "fn lt<T>(a: T, b: T) -> Bool where T: Comparable\n    a < b\nend\n\n"
-	const tie = "interface Tie\n    fn tie(a: self, b: self) -> Bool\nend\n\nfn tied<T>(a: T, b: T) -> Bool where T: Tie\n    Tie.tie(a, b)\nend\n\n"
+	const lt = "fn lt?<T>(a: T, b: T) -> Bool where T: Comparable\n    a < b\nend\n\n"
+	const tie = "interface Tie\n    fn tie?(a: self, b: self) -> Bool\nend\n\nfn tied?<T>(a: T, b: T) -> Bool where T: Tie\n    Tie.tie?(a, b)\nend\n\n"
 	why := func(held, iface, fn string) string {
 		return "`" + held + "` does not meet the bound `" + iface + "`, since `" + iface + "." + fn + "` cannot be called on " +
 			analysis.ArticleFor(held) + " `" + held + "` value: its 2 `self` arguments must be one implementing type, and `" + held + "` values may hold different ones"
@@ -26,18 +26,18 @@ func TestInterfaceValueBound_ComparableIsNotMet(t *testing.T) {
 		name, src, want string
 		line, col       int
 	}{
-		{"a generic call", lt + "fn f(x: Comparable, y: Comparable) -> Bool\n    lt(x, y)\nend\n",
-			why("Comparable", "Comparable", "compare"), 6, 7},
-		{"a conjunction", lt + "fn f(x: Display and Comparable, y: Display and Comparable) -> Bool\n    lt(x, y)\nend\n",
-			why("Comparable and Display", "Comparable", "compare"), 6, 7},
-		{"an explicit type argument", lt + "fn f() -> Bool\n    lt<Comparable>(1, 2)\nend\n",
-			why("Comparable", "Comparable", "compare"), 6, 19},
-		{"a List ordering", "fn f(x: Comparable, y: Comparable) -> Bool\n    [x] < [y]\nend\n",
+		{"a generic call", lt + "fn f?(x: Comparable, y: Comparable) -> Bool\n    lt?(x, y)\nend\n",
+			why("Comparable", "Comparable", "compare"), 6, 8},
+		{"a conjunction", lt + "fn f?(x: Display and Comparable, y: Display and Comparable) -> Bool\n    lt?(x, y)\nend\n",
+			why("Comparable and Display", "Comparable", "compare"), 6, 8},
+		{"an explicit type argument", lt + "fn f?() -> Bool\n    lt?<Comparable>(1, 2)\nend\n",
+			why("Comparable", "Comparable", "compare"), 6, 20},
+		{"a List ordering", "fn f?(x: Comparable, y: Comparable) -> Bool\n    [x] < [y]\nend\n",
 			why("Comparable", "Comparable", "compare"), 2, 9},
 		{"Iter.sort", "fn f(xs: List<Comparable>) -> List<Comparable>\n    Iter.sort(xs) |> Iter.to_list()\nend\n",
 			why("Comparable", "Comparable", "compare"), 2, 14},
-		{"a program's interface", tie + "fn f(x: Tie, y: Tie) -> Bool\n    tied(x, y)\nend\n",
-			why("Tie", "Tie", "tie"), 10, 9},
+		{"a program's interface", tie + "fn f?(x: Tie, y: Tie) -> Bool\n    tied?(x, y)\nend\n",
+			why("Tie", "Tie", "tie?"), 10, 10},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestInterfaceValueBound_OtherBoundsAreMet(t *testing.T) {
     fn name(x: self) -> String
 end
 
-fn eq<T>(a: T, b: T) -> Bool where T: Equatable
+fn eq?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
@@ -85,9 +85,9 @@ fn named<T>(a: T) -> String where T: Named
     Named.name(a)
 end
 
-fn uses(x: Equatable, y: Equatable, d: Display, n: Named, h: Hashable) -> Bool
+fn uses?(x: Equatable, y: Equatable, d: Display, n: Named, h: Hashable) -> Bool
     m: Map<Hashable, Int> = {h => 1}
-    eq(x, y) and [x] == [y] and show(d) != named(n) and Map.size(m) == 1
+    eq?(x, y) and [x] == [y] and show(d) != named(n) and Map.size(m) == 1
 end
 `
 	if errs := checkInterfaceValueOrdering(t, src); len(errs) > 0 {

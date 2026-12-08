@@ -6,8 +6,8 @@ end
 derive Equatable for Tagged
 derive Hashable for Tagged
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn digest<T>(value: T) -> Int where T: Hashable
@@ -15,11 +15,11 @@ fn digest<T>(value: T) -> Int where T: Hashable
 end
 
 test "unit is equatable and always hashes the same"
-    assert Equatable.equal(Unit, Unit)
-    assert Unit.equal(Unit, Unit)
+    assert Equatable.equal?(Unit, Unit)
+    assert Unit.equal?(Unit, Unit)
     assert Hashable.hash(Unit) == Hashable.hash(Unit)
     assert Unit.hash(Unit) == Hashable.hash(Unit)
-    assert same(Unit, Unit)
+    assert same?(Unit, Unit)
     assert digest(Unit) == Hashable.hash(Unit)
 end
 
@@ -35,7 +35,7 @@ test "a derived hash over a struct with a unit field"
     a = Tagged{name: "a", marker: Unit}
     b = Tagged{name: "a", marker: Unit}
     assert Hashable.hash(a) == Hashable.hash(b)
-    assert Equatable.equal(a, b)
+    assert Equatable.equal?(a, b)
     refute Hashable.hash(a) == Hashable.hash(Tagged{name: "b", marker: Unit})
 end
 

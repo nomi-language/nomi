@@ -117,9 +117,9 @@ fn main()
     _ = websocket.connect(socket, ConnectOptions{headers: Headers[("User-Agent", "")]})
 
     outgoing = Request.dump_outgoing(Request{url: ua})!!
-    io.print("dump_outgoing ${String.contains(outgoing, "User-Agent: nomi\r\n")}")
+    io.print("dump_outgoing ${String.contains?(outgoing, "User-Agent: nomi\r\n")}")
     received = Request.dump(Request{url: ua})!!
-    io.print("dump ${String.contains(received, "User-Agent")}")
+    io.print("dump ${String.contains?(received, "User-Agent")}")
 
     forward = http.reverse_proxy(ReverseProxy.to(base))
     testing.with_server(forward, fn server ->

@@ -420,7 +420,7 @@ func (ft *fileTyping) finish() (declErrs, bodyErrs []TypeError) {
 // `impl Iface for T` block in nodes, and appends its errors to
 // fa.TypeErrors. The unifier consults these templates to bind any generic
 // interface's type parameters from a concrete receiver: `Iter<T>` against
-// std/iter's `Seq` or a user iterator binds `T` from `each_while`'s
+// std/iter's `Seq` or a user iterator binds `T` from `each_while?`'s
 // `yield: (T) -> Bool` parameter, and a user `Chooser<T>` binds `T` from
 // whichever method carries it. See recordImplTypeArgsFromBlock.
 //
@@ -1774,6 +1774,7 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 			retForCheck = TypeUnit
 		}
 		errs = append(errs, functionTypeParamErrors(m.Name, m.TypeParams, mExplicit, params, retForCheck, whereBounds)...)
+		errs = append(errs, predicateNameErrors(m.Name, m.Line, m.Col, retForCheck)...)
 		methods = append(methods, MethodSig{
 			Name:           m.Name,
 			ParamNames:     paramNames,
@@ -2009,6 +2010,7 @@ func buildFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef, 
 	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("function '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 	errs = append(errs, functionTypeParamErrors(n.Name, n.TypeParams, explicit, params, retType, whereBounds)...)
+	errs = append(errs, predicateNameErrors(n.Name, n.Line, n.Col, retType)...)
 
 	ft := &FuncType{Params: params, Return: retType, DefaultCount: defaultCount, WhereBounds: whereBounds}
 	sym.Type = ft
@@ -2425,6 +2427,10 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, fn.WhereClauses, fmt.Sprintf("function '%s'", fn.Name))
 		errs = append(errs, whereErrs...)
 		errs = append(errs, functionTypeParamErrors(fn.Name, fn.TypeParams, fnExplicit, params, retType, whereBounds)...)
+		if n.Interface == nil {
+			// An interface's function is named by the interface.
+			errs = append(errs, predicateNameErrors(fn.Name, fn.Line, fn.Col, retType)...)
+		}
 		sym.Type = &FuncType{Params: params, Return: retType, DefaultCount: defaultCount, WhereBounds: whereBounds}
 	}
 
@@ -2481,6 +2487,9 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 		whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, ef.WhereClauses, fmt.Sprintf("host function '%s'", ef.Name))
 		errs = append(errs, whereErrs...)
 		errs = append(errs, functionTypeParamErrors(ef.Name, ef.TypeParams, efExplicit, params, retType, whereBounds)...)
+		if n.Interface == nil {
+			errs = append(errs, predicateNameErrors(ef.Name, ef.Line, ef.Col, retType)...)
+		}
 		// Defaults count here as they do for a module-level extern (see
 		// buildExternFuncTypeWithBase). This is the path a member of
 		// `host type T { ... }` takes: the body is lowered into an
@@ -2588,6 +2597,7 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 	whereBounds, whereErrs := resolveWhereBounds(fa, reg, tp, n.WhereClauses, fmt.Sprintf("host function '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 	errs = append(errs, functionTypeParamErrors(n.Name, n.TypeParams, explicit, params, retType, whereBounds)...)
+	errs = append(errs, predicateNameErrors(n.Name, n.Line, n.Col, retType)...)
 
 	// An extern param may carry a default, exactly as an ordinary `fn`
 	// param may. What differs is who supplies the value: the declaration

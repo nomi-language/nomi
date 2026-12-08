@@ -73,10 +73,10 @@ fn main()
     io.print("echoed twice ${first} ${second}")
     _ = WebSocket.close(ws)
     io.print("after close ${WebSocket.receive(ws) == Ok(None)}")
-    io.print("send after close ${WebSocket.send_text(ws, "late") |> Result.is_err()}")
+    io.print("send after close ${WebSocket.send_text(ws, "late") |> Result.err?()}")
 
     plain = websocket.connect(Url.parse("ws://${Listener.address(listener)}/chat")!!)
-    io.print("plain to a TLS server ${plain |> Result.is_err()}")
+    io.print("plain to a TLS server ${plain |> Result.err?()}")
     Listener.shutdown(listener)
 end
 `

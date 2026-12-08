@@ -438,7 +438,7 @@ impl Debug for Loud
 end
 
 impl Equatable for Loud
-    fn equal(a: Loud, b: Loud) -> Bool
+    fn equal?(a: Loud, b: Loud) -> Bool
         io.print("keys")
         a.n == b.n
     end

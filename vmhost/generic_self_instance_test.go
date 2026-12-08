@@ -252,7 +252,7 @@ fn nest<T>(t: Tree<T>) -> Tree<T>
     Tree.Node([t])
 end
 
-fn same<T>(a: Tree<T>, b: Tree<T>) -> Bool where T: Equatable
+fn same?<T>(a: Tree<T>, b: Tree<T>) -> Bool where T: Equatable
     a == b
 end
 
@@ -308,7 +308,7 @@ fn main()
     io.print("deep set ${Set.size(Set[deep, build(1000, Tree.Leaf("s")), s])}")
 
     io.print(
-        "generic ${same(p, Tree.Node([Tree.Leaf(Point{x: 1, y: 2})]))} ${same(a, b)} ${same(
+        "generic ${same?(p, Tree.Node([Tree.Leaf(Point{x: 1, y: 2})]))} ${same?(a, b)} ${same?(
             s,
             Tree.Leaf("x"),
         )}"

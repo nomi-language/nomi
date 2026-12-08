@@ -26,8 +26,8 @@ end
 fn main()
     io.print(weight((10.0, "x")))
     io.print(total([(1, "a"), (2.5, "b")]))
-    io.print(Generator.weighted([(0.0, "never")]) |> Result.is_err())
-    io.print(Generator.weighted([(10, "always")]) |> Result.is_ok())
+    io.print(Generator.weighted([(0.0, "never")]) |> Result.err?())
+    io.print(Generator.weighted([(10, "always")]) |> Result.ok?())
 end
 `)
 	if want := "10.0\n3.5\nTrue\nTrue\n"; got != want {
@@ -39,7 +39,7 @@ end
 			"argument 1: expected List<(Float, T)>, got List<(Int, String)>"},
 		{"fn slot<T>(pairs: NonEmptyList<(Float, T)>) -> Int\n    List.length(pairs)\nend\n",
 			"argument 1: expected NonEmptyList<(Float, T)>, got NonEmptyList<(Int, String)>"},
-		{"import std::random.Generator\n\nfn slot<T>(pairs: NonEmptyList<(NonNegativeFloat, T)>) -> Bool\n    Generator.weighted(pairs) |> Result.is_ok()\nend\n",
+		{"import std::random.Generator\n\nfn slot<T>(pairs: NonEmptyList<(NonNegativeFloat, T)>) -> Bool\n    Generator.weighted(pairs) |> Result.ok?()\nend\n",
 			"argument 1: expected NonEmptyList<(NonNegativeFloat, T)>, got NonEmptyList<(Int, String)>"},
 	} {
 		_, err := vmhost.LoadSource("main.nomi", tc.decl+"\nfn count() -> Int\n    10\nend\n\nfn main()\n    n = count()\n    _ = slot([(n, \"bad\")])\nend\n")

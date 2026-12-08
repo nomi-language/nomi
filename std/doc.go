@@ -228,11 +228,11 @@
 // passed through; `verify` picks the first `PasswordHasher` whose
 // `recognizes` accepts the string's algorithm id, so a module adds an
 // algorithm by implementing the interface. Every PHC hasher compares with
-// `hash.equal_in_constant_time`.
+// `hash.equal_in_constant_time?`.
 //
 // std/signatures crosses into internal/stdhttp (its package doc,
 // "Signatures"). jwt uses `hash.hmac_sha256` for HS256 and
-// `signatures.sign_with` and `is_valid_with` for the rest; a key holds the one
+// `signatures.sign_with` and `valid_with?` for the rest; a key holds the one
 // algorithm it was made for, which a token's `alg` must name.
 //
 // # Encryption and key exchange

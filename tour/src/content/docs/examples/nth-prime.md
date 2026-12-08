@@ -19,15 +19,15 @@ pub fn prime(n: Int) -> Option<Int>
     if n < 1 then return None
 
     Iter.from(2)
-    |> Iter.filter(is_prime)
+    |> Iter.filter(prime?)
     |> Iter.get(n - 1)
 end
 
 /// Whether `number` has no divisor between 2 and its square root.
-fn is_prime(number: Int) -> Bool
+fn prime?(number: Int) -> Bool
     Iter.from(2)
     |> Iter.take_while(fn d -> d * d <= number)
-    |> Iter.all_match(fn d -> Int.remainder(number, d) != 0)
+    |> Iter.all_match?(fn d -> Int.remainder(number, d) != 0)
 end
 
 // FILE: nth_prime_test.nomi
@@ -54,6 +54,6 @@ test result: ok. 5 passed, 0 failed
 ## How it's written
 
 - `prime` returns `Option<Int>`: there is no zeroth prime, and `None` says so without an error type for the one way to fail.
-- The primes are a lazy pipe, `Iter.from(2) |> Iter.filter(is_prime) |> Iter.get(n - 1)`, rather than a sieve: the sieve needs a limit chosen in advance, and the 10,001st prime takes well under a second by trial division.
-- `is_prime` tries divisors up to the square root with `Iter.take_while` and `Iter.all_match`, which stops at the first divisor. The candidates come from `Iter.from(2)`, so each is 2 or more, and `Int.remainder` takes it as a divisor.
+- The primes are a lazy pipe, `Iter.from(2) |> Iter.filter(prime?) |> Iter.get(n - 1)`, rather than a sieve: the sieve needs a limit chosen in advance, and the 10,001st prime takes well under a second by trial division.
+- `prime?` tries divisors up to the square root with `Iter.take_while` and `Iter.all_match?`, which stops at the first divisor. The candidates come from `Iter.from(2)`, so each is 2 or more, and `Int.remainder` takes it as a divisor.
 - The five canonical cases are one `subtests` table.

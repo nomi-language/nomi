@@ -21,9 +21,9 @@ func TestBinaryOperatorStartingALine(t *testing.T) {
 		line, col    int
 	}{
 		{"assert", "fn f()\n    assert 1 + 1\n        %s 2\nend", 3, 9},
-		{"binding", "fn f() -> Bool\n    x = g(1)\n    %s 2\nend", 3, 5},
-		{"after a comment", "fn f() -> Bool\n    x = Vector[1, 2] // pair\n        %s 2\nend", 3, 9},
-		{"parentheses", "fn f() -> Bool\n    (1 + 1\n        %s 2)\nend", 3, 9},
+		{"binding", "fn f?() -> Bool\n    x = g(1)\n    %s 2\nend", 3, 5},
+		{"after a comment", "fn f?() -> Bool\n    x = Vector[1, 2] // pair\n        %s 2\nend", 3, 9},
+		{"parentheses", "fn f?() -> Bool\n    (1 + 1\n        %s 2)\nend", 3, 9},
 	}
 	for _, shape := range shapes {
 		for _, op := range ops {
@@ -56,9 +56,9 @@ func TestComparisonOrBooleanOperatorContinuesALine(t *testing.T) {
 	ops := []string{"==", "!=", "<", ">", "<=", ">=", "and", "or"}
 	for _, format := range []string{
 		"fn f()\n    assert 1 + 1\n        %s 2\nend",
-		"fn f() -> Bool\n    x = g(1)\n        %s 2\n    x\nend",
-		"fn f() -> Bool\n    x = g(1) // first\n        %s 2\n    x\nend",
-		"fn f() -> Bool\n    (1 + 1\n        %s 2)\nend",
+		"fn f?() -> Bool\n    x = g(1)\n        %s 2\n    x\nend",
+		"fn f?() -> Bool\n    x = g(1) // first\n        %s 2\n    x\nend",
+		"fn f?() -> Bool\n    (1 + 1\n        %s 2)\nend",
 	} {
 		for _, op := range ops {
 			src := fmt.Sprintf(format, op)
@@ -74,7 +74,7 @@ func TestComparisonOrBooleanOperatorContinuesALine(t *testing.T) {
 func TestNameStartingWithAndOrOrStartsAStatement(t *testing.T) {
 	for _, src := range []string{
 		"fn f(order: Int) -> Int\n    x = 1\n    order\nend",
-		"fn f() -> Bool\n    x = g(1)\n    or_else(x)\nend",
+		"fn f?() -> Bool\n    x = g(1)\n    or_else(x)\nend",
 		"fn f(android: Int) -> Int\n    x = 1\n    android\nend",
 	} {
 		nodes, err := Parse(lexer.Lex(src))
@@ -106,7 +106,7 @@ func TestOperatorEndingALineAndPipeStartingOneParse(t *testing.T) {
 // as written, never by the lexer's name for it.
 func TestUnexpectedTokensAreShownAsWritten(t *testing.T) {
 	cases := []struct{ src, want string }{
-		{"fn f() -> Bool\n    x = == 2\nend", "`==` needs an operand before it"},
+		{"fn f?() -> Bool\n    x = == 2\nend", "`==` needs an operand before it"},
 		{"fn f()\n\n    == 2\nend", "`==` cannot start a line: the line break ended the expression before it"},
 		{"fn f() -> Int\n    x = )\nend", "unexpected `)`"},
 		{"fn f(n: Int) -> Int\n    case n\n        => 1\n    end\nend", "unexpected `=>` in case pattern"},

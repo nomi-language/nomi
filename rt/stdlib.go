@@ -20,7 +20,7 @@ import (
 // TestRuntimeArtifactLinksNoFrontEnd and
 // TestRuntimeImportsOnlyItsAllowlist), so anything that runs a program
 // can reach these. One implementation per function: a fixture covers the
-// inputs it names, and `String.contains` has as many as there are pairs of
+// inputs it names, and `String.contains?` has as many as there are pairs of
 // strings.
 //
 // # The trap texts are fixed, not invented
@@ -42,14 +42,14 @@ import (
 // and the other search functions call them through a `where M: Matcher`
 // bound.
 
-// StringContainedIn is String's `Matcher.is_contained_in`: byte substring
+// StringContainedIn is String's `Matcher.contained_in?`: byte substring
 // containment.
 func StringContainedIn(needle, s string) bool { return strings.Contains(s, needle) }
 
-// StringPrefixOf is String's `Matcher.is_prefix_of`.
+// StringPrefixOf is String's `Matcher.prefix_of?`.
 func StringPrefixOf(prefix, s string) bool { return strings.HasPrefix(s, prefix) }
 
-// StringSuffixOf is String's `Matcher.is_suffix_of`.
+// StringSuffixOf is String's `Matcher.suffix_of?`.
 func StringSuffixOf(suffix, s string) bool { return strings.HasSuffix(s, suffix) }
 
 // StringFindAllIn is String's `Matcher.find_all_in`: one copy of needle per
@@ -70,13 +70,13 @@ func StringUppercase(s string) string { return strings.ToUpper(s) }
 // StringLowercase is `String.lowercase`.
 func StringLowercase(s string) string { return strings.ToLower(s) }
 
-// StringIsUpper is `String.is_upper`, Python's str.isupper: s has a cased
+// StringIsUpper is `String.upper?`, Python's str.isupper: s has a cased
 // character, and every cased character is upper case. A cased character is
 // one unicode.IsUpper, IsLower or IsTitle accepts, so a title-case letter
 // such as `ǅ` makes s neither upper nor lower case.
 func StringIsUpper(s string) bool { return stringInCase(s, unicode.IsUpper) }
 
-// StringIsLower is `String.is_lower`, the mirror of StringIsUpper.
+// StringIsLower is `String.lower?`, the mirror of StringIsUpper.
 func StringIsLower(s string) bool { return stringInCase(s, unicode.IsLower) }
 
 func stringInCase(s string, in func(rune) bool) bool {
@@ -424,7 +424,7 @@ func FloatPositiveInfinity() float64 { return math.Inf(1) }
 // FloatNegativeInfinity is `Float.negative_infinity`.
 func FloatNegativeInfinity() float64 { return math.Inf(-1) }
 
-// FloatIsNaN is `Float.is_nan`.
+// FloatIsNaN is `Float.nan?`.
 func FloatIsNaN(x float64) bool { return math.IsNaN(x) }
 
 // FloatRound is `Float.round`, and it is round-half-to-even, not Go's

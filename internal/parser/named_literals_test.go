@@ -25,7 +25,7 @@ func TestNamedLiterals_ParseWithoutTheSymbol(t *testing.T) {
 		"is head, bare":     "fn main()\n    if p is Point{x:} then\n        dbg x\n    end\nend\n",
 		"case head, parens": "fn main()\n    case (Point{x: 1})\n        _ -> 1\n    end\nend\n",
 		"if head, parens":   "fn main()\n    if p == (Point{x: 1}) then\n        dbg 1\n    end\nend\n",
-		"inside a call":     "fn main()\n    if Iter.any_match(ps, fn q -> q == Point{x: 1}) then\n        dbg 1\n    end\nend\n",
+		"inside a call":     "fn main()\n    if Iter.any_match?(ps, fn q -> q == Point{x: 1}) then\n        dbg 1\n    end\nend\n",
 		"head variant":      "fn main()\n    if s == .Paid then\n        dbg 1\n    end\nend\n",
 		"head is variant":   "fn main()\n    if s is .Paid then\n        dbg 1\n    end\nend\n",
 		"head type name":    "fn main()\n    case s\n        Paid -> 1\n    end\nend\n",

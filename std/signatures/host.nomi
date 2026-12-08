@@ -67,7 +67,7 @@ host fn ed25519_public_bytes(der: Bytes) -> Bytes
 host fn sign(der: Bytes, scheme: Int64, message: Bytes) -> Bytes
 
 /// Whether `signature` is `message`'s under a public key with a scheme.
-host fn is_valid(der: Bytes, scheme: Int64, message: Bytes, signature: Bytes) -> Bool
+host fn valid?(der: Bytes, scheme: Int64, message: Bytes, signature: Bytes) -> Bool
 
 /// The kind of key a scheme signs with.
 host fn scheme_kind(scheme: Int64) -> Int

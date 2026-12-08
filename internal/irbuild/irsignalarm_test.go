@@ -139,7 +139,7 @@ fn tens(n: Int) -> Int
     end
 end
 
-fn evens_until_five(n: Int) -> Bool
+fn evens_until_five?(n: Int) -> Bool
     keep = case n
         5 -> break
         _ -> Int.remainder(n, 2) == 0
@@ -147,7 +147,7 @@ fn evens_until_five(n: Int) -> Bool
     keep
 end
 
-fn small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     if n == 2 then continue else n < 4
 end
 
@@ -176,8 +176,8 @@ end
 fn main()
     xs = [1, 2, 3, 4, 5, 6]
     io.inspect(Iter.map(xs, tens) |> Iter.to_list())
-    io.inspect(Iter.filter(xs, evens_until_five) |> Iter.to_list())
-    io.inspect(Iter.take_while(xs, small) |> Iter.to_list())
+    io.inspect(Iter.filter(xs, evens_until_five?) |> Iter.to_list())
+    io.inspect(Iter.take_while(xs, small?) |> Iter.to_list())
     Iter.each(xs, show)
     io.inspect(Iter.iterate(1, triple) |> Iter.to_list())
     io.inspect(Iter.reduce(xs, 0, add_odd))

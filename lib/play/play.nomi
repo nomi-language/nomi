@@ -118,10 +118,10 @@ pub once idle: Input = Input{
 /// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
 /// Two circles touch when their centers are near within their two radiuses
 /// added together.
-//! assert near(0, 0, 3, 4, 5)
-//! refute near(0, 0, 3, 4, 4)
+//! assert near?(0, 0, 3, 4, 5)
+//! refute near?(0, 0, 3, 4, 4)
 //
-pub fn near(x1: Float, y1: Float, x2: Float, y2: Float, within: Float) -> Bool
+pub fn near?(x1: Float, y1: Float, x2: Float, y2: Float, within: Float) -> Bool
     dx = x2 - x1
     dy = y2 - y1
     within >= 0 and dx * dx + dy * dy <= within * within
@@ -153,7 +153,7 @@ once stage = Stage{width:, height:}
 // A game's input from the screen's: the arrows and WASD hold the four
 // directions, and the pointer is the mouse.
 fn input_of(held: canvas.Input, random: Int) -> Input
-    holds = fn key: Key -> Set.contains(held.keys, key)
+    holds = fn key: Key -> Set.contains?(held.keys, key)
 
     Input{
         left:    holds(.ArrowLeft) or holds(.A),
@@ -192,11 +192,11 @@ test "a game's input holds a direction for its arrow or its letter"
 end
 
 test "near counts the edge as near"
-    assert near(1, 1, 4, 5, 5)
-    assert near(1, 1, 2, 2, 5)
-    assert near(7, 7, 7, 7, 0)
-    assert near(0.5, 0, 0, 0, 0.5)
-    refute near(0.5, 0, 0, 0, 0.25)
-    refute near(1, 1, 4, 5, 4)
-    refute near(0, 0, 0, 0, -1)
+    assert near?(1, 1, 4, 5, 5)
+    assert near?(1, 1, 2, 2, 5)
+    assert near?(7, 7, 7, 7, 0)
+    assert near?(0.5, 0, 0, 0, 0.5)
+    refute near?(0.5, 0, 0, 0, 0.25)
+    refute near?(1, 1, 4, 5, 4)
+    refute near?(0, 0, 0, 0, -1)
 end

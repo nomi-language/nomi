@@ -55,7 +55,7 @@ func TestEffectLead_MarksTheProjectsCalls(t *testing.T) {
 	if len(fixes) != 2 {
 		t.Fatalf("fixes %+v; want one on each mark", fixes)
 	}
-	actions := buildParseFixActions(main, fileuri.FromPath(path), diskContent, fixes, diags[1:])
+	actions := buildParseFixActions(main, fileuri.FromPath(path), diskContent, nil, fixes, diags[1:])
 	manifestPath := filepath.Join(dir, "app", "nomi.toml")
 	if len(actions) != 1 || actions[0].Edit == nil || len(actions[0].Edit.Changes[fileuri.FromPath(manifestPath)]) != 1 {
 		t.Fatalf("code actions on the second mark %+v; want one edit of nomi.toml", actions)

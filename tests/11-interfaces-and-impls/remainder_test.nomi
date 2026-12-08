@@ -34,8 +34,8 @@ test "Float remainder is IEEE fmod"
     assert Float.remainder(7.5, 2.0) == 1.5
     assert Float.remainder(-7.5, 2.0) == -1.5
     assert Float.remainder(7.5, -2.0) == 1.5
-    assert Float.is_nan(Float.remainder(1.0, 0.0))
-    assert Float.is_nan(Float.remainder(Float.positive_infinity(), 3.0))
+    assert Float.nan?(Float.remainder(1.0, 0.0))
+    assert Float.nan?(Float.remainder(Float.positive_infinity(), 3.0))
     assert Float.remainder(3.0, Float.negative_infinity()) == 3.0
 end
 

@@ -107,7 +107,7 @@ fn main()
     response = Client.get(client, Url.parse("${base}/hi")!!)!!
     io.print("https ${Status.code(response.status)} ${Response.text(response)!!} HTTP/${response.protocol.major}")
     untrusted = http.get(Url.parse("${base}/hi")!!)
-    io.print("default roots ${Result.is_err(untrusted)}")
+    io.print("default roots ${Result.err?(untrusted)}")
     Listener.shutdown(listener)
 
     plain = net.listen("127.0.0.1:0")!!
@@ -128,19 +128,19 @@ fn main()
     io.print("upgraded ${Reader.read_line(Connection.reader(upgraded))!! |> Option.with_default("-")} ${Iter.count(tls.state(upgraded)!!.verified_chains)}")
     Connection.close(upgraded)
     net.Listener.close(starttls)
-    io.print("bad pem ${Certificate.from_pem("x", "y") |> Result.is_err()}")
+    io.print("bad pem ${Certificate.from_pem("x", "y") |> Result.err?()}")
 
     tuned = net.listen("127.0.0.1:0", net.ListenOptions{keep_alive: net.KeepAlive{enabled: False}})!!
     tuned_address = net.Listener.address(tuned)
     net.Listener.set_deadline(tuned, Some(Instant.now()))
-    io.print("accept deadline ${net.Listener.accept(tuned) |> Result.map(fn _ -> "accepted") |> Result.map_err(net.Error.is_timeout)}")
+    io.print("accept deadline ${net.Listener.accept(tuned) |> Result.map(fn _ -> "accepted") |> Result.map_err(net.Error.timeout?)}")
     net.Listener.set_deadline(tuned, None)
     client_conn = net.dial(tuned_address, net.DialOptions{keep_alive: net.KeepAlive{interval: Some(Duration.seconds(5))}})!!
     Connection.set_no_delay(client_conn, False)
     Connection.set_linger(client_conn, Some(Duration.seconds(0)))
     Connection.set_keep_alive(client_conn, net.KeepAlive{idle: Some(Duration.seconds(30))})
     Connection.close_read(client_conn)
-    io.print("tuned ${Connection.is_multipath(client_conn)}")
+    io.print("tuned ${Connection.multipath?(client_conn)}")
     Connection.close(client_conn)
     net.Listener.close(tuned)
     io.print("refused ${net.dial(tuned_address) |> Result.map(fn _ -> "connected")}")
@@ -152,12 +152,12 @@ fn main()
     io.print("tls ${Reader.read_line(Connection.reader(sconn))!! |> Option.with_default("-")}")
     state = tls.state(sconn)!!
     io.print("state ${state.version} ${state.protocol} ${state.handshake_complete} ${Iter.count(state.peer_certificates)}")
-    io.print("hostname ${tls.verify_hostname(sconn, "localhost") |> Result.is_ok()} ${tls.verify_hostname(sconn, "example.com") |> Result.is_ok()}")
+    io.print("hostname ${tls.verify_hostname(sconn, "localhost") |> Result.ok?()} ${tls.verify_hostname(sconn, "example.com") |> Result.ok?()}")
     Connection.close(sconn)
     refused = tls.dial(net.Listener.address(secure))
-    io.print("refused ${refused |> Result.is_err()}")
+    io.print("refused ${refused |> Result.err?()}")
     net.Listener.close(secure)
-    io.print("plain state ${tls.state(conn) |> Option.is_some()} ${Version.Tls12}")
+    io.print("plain state ${tls.state(conn) |> Option.some?()} ${Version.Tls12}")
 end
 `
 

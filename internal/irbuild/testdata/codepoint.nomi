@@ -52,7 +52,7 @@ end
 
 /// Two Codepoints from SEPARATE `to_codepoint` calls, so nothing shares a value.
 fn equal_of(a: Int, b: Int) -> Option<Bool>
-    Some(Codepoint.equal(Int.to_codepoint(a)??, Int.to_codepoint(b)??))
+    Some(Codepoint.equal?(Int.to_codepoint(a)??, Int.to_codepoint(b)??))
 end
 
 /// `String.to_codepoints("abc")`'s result, built SEPARATELY by the program out
@@ -76,8 +76,8 @@ end
 /// The rt-built chain for `s` against the VM-built one, compared ELEMENT BY
 /// ELEMENT and in order through `join_points`.
 ///
-/// Written as a comparison of renderings rather than `List.equal`, and the
-/// reason is a measurement rather than convenience: `List.equal` on a
+/// Written as a comparison of renderings rather than `List.equal?`, and the
+/// reason is a measurement rather than convenience: `List.equal?` on a
 /// `List<Codepoint>` is REFUSED — `equality on a List of an incomparable
 /// element` — because g.comparator answers no for a NAMED element type, which is
 /// the same decision `==` on a named type takes. So this position refuses

@@ -78,7 +78,7 @@ subtype Round Shape when fn s -> not (s is .Square{})
 
 subtype Shapes List<Shape> when fn ss -> List.length(ss) < 4
 
-subtype Present<T> Option<T> when fn o -> Option.is_some(o)
+subtype Present<T> Option<T> when fn o -> Option.some?(o)
 
 struct Other
     x: Int

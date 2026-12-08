@@ -123,15 +123,15 @@ enum Other
     Blank
 end
 
-fn no_node(_v: Node) -> Bool
+fn no_node?(_v: Node) -> Bool
     False
 end
 
-fn no_worker(_v: Worker) -> Bool
+fn no_worker?(_v: Worker) -> Bool
     False
 end
 
-fn no_meters(_v: Meters) -> Bool
+fn no_meters?(_v: Meters) -> Bool
     False
 end
 
@@ -185,7 +185,7 @@ test "an embeds variant's Debug delegates to the embedded value, unwrapped"
     assert Display.to_string(w) == "WORKER-DISPLAY"
     assert "${w}" == "WORKER-DISPLAY"
 
-    refute no_worker(w)
+    refute no_worker?(w)
 end
 
 // A `values:` row exists only on a FAILING assertion, so each of these fails on
@@ -193,7 +193,7 @@ end
 // it must not agree with the Debug rows above.
 test "values row sorts and ignores the hand-written impl"
     w = Worker{zeta: 1, alpha: 2}
-    assert no_worker(w)
+    assert no_worker?(w)
 end
 
 // The QUALIFIED spelling. It rows as the Worker alone, as the coerced spelling
@@ -201,22 +201,22 @@ end
 // with each other.
 test "values row for a qualified embeds variant"
     n = Node.Worker{zeta: 1, alpha: 2}
-    assert no_node(n)
+    assert no_node?(n)
 end
 
 test "values row for a zero-sized embed"
     n = Node.Expired
-    assert no_node(n)
+    assert no_node?(n)
 end
 
 // `Node.UserId("ada")` builds a `UserId`: the row, like Debug, renders the
 // distinct, `UserId("ada")`.
 test "values row for a wrapping-distinct embed"
     n = Node.UserId("ada")
-    assert no_node(n)
+    assert no_node?(n)
 end
 
 test "values row shows an opaque payload Debug hides"
     m = Meters(7)
-    assert no_meters(m)
+    assert no_meters?(m)
 end

@@ -33,7 +33,7 @@ fn main()
     io.inspect(Iter.repeat(Unit) |> Iter.take(2) |> Iter.to_list())
     io.inspect(Iter.iterate(Unit, fn u -> u) |> Iter.take(3) |> Iter.to_list())
     io.inspect(Iter.intersperse([Unit, Unit], Unit) |> Iter.to_list())
-    io.inspect(Iter.contains([Unit], Unit))
+    io.inspect(Iter.contains?([Unit], Unit))
 end
 `)
 	const want = `Ok(Unit)

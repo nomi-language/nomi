@@ -64,7 +64,7 @@ fn main()
     io.print(kinds(Iter.concat(cs, ss)))
     cset = Iter.to_set(cs)
     io.print(Set.union(cset, Iter.to_set(ss)) |> Set.size())
-    io.print(Set.insert(cset, shape) |> Set.contains(shape))
+    io.print(Set.insert(cset, shape) |> Set.contains?(shape))
     m = {"a" => circle}
     io.print(Map.put(m, "b", shape) |> Map.values() |> kinds())
     ms: Map<String, Shape> = {"b" => shape}

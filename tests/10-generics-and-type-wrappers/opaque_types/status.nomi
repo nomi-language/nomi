@@ -10,7 +10,7 @@
 /// typically exports:
 ///
 /// - one *smart constructor* per variant (`active`, `inactive`, `suspend`)
-/// - one *predicate* per variant of interest (`is_active`, `is_suspended`)
+/// - one *predicate* per variant of interest (`active?`, `suspended?`)
 /// - an `Option<T>`-returning *accessor* for each payload of interest
 /// (`inactive_reason`, `suspended_reason`, `suspended_until`)
 ///
@@ -46,12 +46,12 @@ impl Status
     end
 
     /// True iff `s` is the `Active` variant.
-    pub fn is_active(s: Status) -> Bool
+    pub fn active?(s: Status) -> Bool
         s is .Active
     end
 
     /// True iff `s` is the `Suspended` variant.
-    pub fn is_suspended(s: Status) -> Bool
+    pub fn suspended?(s: Status) -> Bool
         s is .Suspended{}
     end
 

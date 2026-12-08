@@ -22,11 +22,11 @@ fn record_sum(p: {x: Int, y: Int}) -> Int
     p.x + p.y
 end
 
-fn no_nominal(_p: Point) -> Bool
+fn no_nominal?(_p: Point) -> Bool
     False
 end
 
-fn no_record(_p: {x: Int, y: Int}) -> Bool
+fn no_record?(_p: {x: Int, y: Int}) -> Bool
     False
 end
 
@@ -35,10 +35,10 @@ test "a record and a same-shaped nominal struct stay apart"
     rec = {x: 1, y: 2}
     io.print(Int.to_string(nominal_sum(nom)))
     io.print(Int.to_string(record_sum(rec)))
-    assert no_nominal(nom)
+    assert no_nominal?(nom)
 end
 
 test "and they render apart"
     rec = {x: 1, y: 2}
-    assert no_record(rec)
+    assert no_record?(rec)
 end

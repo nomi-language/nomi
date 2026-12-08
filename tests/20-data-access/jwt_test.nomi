@@ -101,7 +101,7 @@ end
 test "RFC 7515 A.3: an ES256 token verifies"
     token = "eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q"
     key = VerifyingKey.es256(ec_public())!!
-    assert jwt.verify(token, key, before_expiry()) |> Result.is_ok()
+    assert jwt.verify(token, key, before_expiry()) |> Result.ok?()
 end
 
 test "RFC 8037 A.4: an EdDSA token signs as the RFC's"
@@ -163,7 +163,7 @@ test "each constructor takes only its algorithm's kind of key, so every key sign
         SigningKey.eddsa(ed25519)!!,
     ]
 
-    assert Iter.all_match(keys, fn key ->
+    assert Iter.all_match?(keys, fn key ->
         jwt.verify(jwt.sign(claims, key), SigningKey.verifying_key(key)) == Ok(claims)
     end)
 
@@ -178,7 +178,7 @@ test "each constructor takes only its algorithm's kind of key, so every key sign
         SigningKey.eddsa(ecdsa),
     ]
 
-    assert Iter.all_match(refused, fn key -> key is Err(_))
+    assert Iter.all_match?(refused, fn key -> key is Err(_))
     assert SigningKey.es256(rsa) == Err("ES256 signs with an ECDSA P-256 key, not RSA")
 end
 
@@ -264,7 +264,7 @@ test "issuer, audience and a missing expiry"
     assert jwt.verify(token, verifier) == Err(JwtError.MissingClaim("exp"))
 
     assert jwt.verify(token, verifier, {..open, audience: Some("web"), issuer: Some("auth")})
-        |> Result.is_ok()
+        |> Result.ok?()
 
     assert jwt.verify(token, verifier, {..open, audience: Some("admin")})
         == Err(JwtError.WrongAudience)
@@ -286,13 +286,13 @@ group "expiry"
 
         assert jwt.verify(token, verifier) == Err(JwtError.NotYetValid)
         timer.sleep(Duration.minutes(9))
-        assert jwt.verify(token, verifier) |> Result.is_ok()
+        assert jwt.verify(token, verifier) |> Result.ok?()
         timer.sleep(Duration.minutes(51))
-        assert jwt.verify(token, verifier) |> Result.is_ok()
+        assert jwt.verify(token, verifier) |> Result.ok?()
         timer.sleep(Duration.minutes(1))
         assert jwt.verify(token, verifier) == Err(JwtError.Expired)
 
         assert jwt.verify(token, verifier, Validation{leeway: Duration.minutes(5)})
-            |> Result.is_ok()
+            |> Result.ok?()
     end
 end

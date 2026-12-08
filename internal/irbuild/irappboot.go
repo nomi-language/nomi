@@ -671,7 +671,7 @@ func (g *gen) irRecordRowDebugImpls() {
 // so the module's entries do not follow map order.
 func (g *gen) irRecordKeyImpls() {
 	for _, iface := range []analysis.StdType{stdEquatable, stdHashable} {
-		method := "equal"
+		method := "equal?"
 		if iface == stdHashable {
 			method = "hash"
 		}

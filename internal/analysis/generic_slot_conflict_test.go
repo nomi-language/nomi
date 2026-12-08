@@ -66,8 +66,8 @@ fn option<T>(m: Option<Float>, tag: T) -> T
     tag
 end
 
-fn result<T>(r: Result<Float, T>) -> Bool
-    Result.is_ok(r)
+fn result?<T>(r: Result<Float, T>) -> Bool
+    Result.ok?(r)
 end
 
 fn record<T>(r: {w: Float, t: T}) -> Float
@@ -113,7 +113,7 @@ func TestGenericSlotConflict_MismatchIsRejectedAtTheArgument(t *testing.T) {
 		{`x = weight_vector([(1.0, "x"), (2.0, 1)])`, `(2.0`, "vector element type mismatch: expected (NonNegativeFloat, String), got (NonNegativeFloat, Int)"},
 		{`x = weight_set(Set[(1.0, "x"), (2.0, 1)])`, `(2.0`, "set element type mismatch: expected (NonNegativeFloat, String), got (NonNegativeFloat, Int)"},
 		{`x = weight_map({1.0 => "x", 2.0 => 1})`, `1}`, "map value type mismatch: expected String, got Int"},
-		{`x = result(Ok(True))`, `True`, "argument 1: expected Float, got Bool"},
+		{`x = result?(Ok(True))`, `True`, "argument 1: expected Float, got Bool"},
 		{`x = Generator.weighted([(True, "bad")])`, `True,`, "type mismatch: expected NonNegativeFloat, got Bool"},
 		{`x = first((Size{w: 1}, "x"))`, `(Size`, "argument 1: expected (Point, T), got (Size, String)"},
 		{`x = label((Point{x: 1}, 2))`, `(Point`, "argument 1: expected (String, T), got (Point, Int)"},
@@ -161,7 +161,7 @@ func TestGenericSlotConflict_MatchingArgumentsAreAccepted(t *testing.T) {
 		`x = weight_map({1.0 => "x", 2.5 => "y"})`,
 		`x = floats([10.0], 1)`,
 		`x = option(Some(10.0), 1)`,
-		`x = result(Ok(10.0))`,
+		`x = result?(Ok(10.0))`,
 		`x = record({w: 10.0, t: 1})`,
 		`x = first((Point{x: 1}, "x"))`,
 		`x = label(("a", Size{w: 1}))`,

@@ -110,7 +110,7 @@ test "a shift count that may be negative is refused before the program runs"
 
     assert Err(message) = result
 
-    assert String.contains(
+    assert String.contains?(
         message,
         "line 3, col 13: `<<<` shifts by a NonNegativeInt; `n` is -1 here",
     )
@@ -139,7 +139,7 @@ test "a negative right shift count is refused before the program runs"
 
     assert Err(message) = result
 
-    assert String.contains(
+    assert String.contains?(
         message,
         "`Int.shift_right` shifts by a NonNegativeInt, and -2 is not one",
     )
@@ -156,7 +156,7 @@ test "a type with no impl names the interface"
 
     assert Err(message) = result
 
-    assert String.contains(
+    assert String.contains?(
         message,
         "no impl of `BitwiseAnd` for `Float` (required via bitwise and operator `&&&`)",
     )
@@ -173,7 +173,7 @@ test "a Byte has no shift"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "no impl of `ShiftLeft` for `Byte`")
+    assert String.contains?(message, "no impl of `ShiftLeft` for `Byte`")
 end
 
 test "each operator on Byte"

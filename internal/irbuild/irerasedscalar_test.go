@@ -57,7 +57,7 @@ fn both(d: Display, n: Int) -> String
     "${Display.to_string(d)}/${Int.to_string(n)}"
 end
 
-fn flag() -> Bool
+fn flag?() -> Bool
     True
 end
 
@@ -71,7 +71,7 @@ fn main()
     io.print(Display.to_string(arm(1)))
     io.print(Display.to_string(early(8)))
     io.print(Display.to_string(early(-1)))
-    d: Display = if flag() then 5 else 6
+    d: Display = if flag?() then 5 else 6
     io.print(Display.to_string(d))
     e: Display = case 2
         1 -> "one"

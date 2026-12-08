@@ -75,7 +75,7 @@ fn translate(text: String, step: (Int) -> Int) -> List<String>
 end
 
 fn shift(cp: Codepoint, step: (Int) -> Int) -> Option<Codepoint>
-    if Codepoint.is_digit(cp) then return Some(cp)
+    if Codepoint.digit?(cp) then return Some(cp)
 
     Map.get(letter_numbers, cp)
     |> Option.map(fn i -> Vector.get(alphabet, Int.modulo(step(i), letter_count))!!)

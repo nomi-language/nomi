@@ -55,7 +55,7 @@ group "a blog's notifications on a Postgres queue"
             Err(sql.Error.Database{code: "test", message: "the post did not save"})
         end)
 
-        assert Result.is_err(result)
+        assert Result.err?(result)
         assert job_count() == Ok(0)
         publish(post)??
         assert job_count() == Ok(1)

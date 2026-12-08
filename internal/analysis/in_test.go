@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// `x in c` is the call `Contains.contains(c, x)`: it checks wherever that
+// `x in c` is the call `Contains.contains?(c, x)`: it checks wherever that
 // call does, and a mismatch names the operand of the test.
 
 // inErrors checks src and answers its errors as "message | hint | hint".
@@ -27,43 +27,43 @@ func inErrors(t *testing.T, src string) []string {
 // Contains. The test is a Bool.
 func TestIn_Accepted(t *testing.T) {
 	for name, src := range map[string]string{
-		"a list": `fn f(x: Int) -> Bool
+		"a list": `fn f?(x: Int) -> Bool
     x in [1, 2]
 end`,
-		"a vector": `fn f(x: Int) -> Bool
+		"a vector": `fn f?(x: Int) -> Bool
     x in Vector[1, 2]
 end`,
-		"a set": `fn f(x: Int) -> Bool
+		"a set": `fn f?(x: Int) -> Bool
     x in Set[1, 2]
 end`,
-		"a map's key": `fn f(k: String) -> Bool
+		"a map's key": `fn f?(k: String) -> Bool
     k in {"a" => 1}
 end`,
-		"a range": `fn f(x: Int) -> Bool
+		"a range": `fn f?(x: Int) -> Bool
     x in 1..10
 end`,
-		"an inclusive range": `fn f(x: Int) -> Bool
+		"an inclusive range": `fn f?(x: Int) -> Bool
     x in 1..=10
 end`,
-		"bytes": `fn f(b: Byte, bs: Bytes) -> Bool
+		"bytes": `fn f?(b: Byte, bs: Bytes) -> Bool
     b in bs
 end`,
-		"a substring": `fn f(s: String) -> Bool
+		"a substring": `fn f?(s: String) -> Bool
     "ab" in s
 end`,
-		"a codepoint": `fn f(s: String) -> Bool
+		"a codepoint": `fn f?(s: String) -> Bool
     'a' in s
 end`,
-		"under not": `fn f(x: Int) -> Bool
+		"under not": `fn f?(x: Int) -> Bool
     not x in [1] and x > 0
 end`,
-		"a pipe's result": `fn f(xs: List<Int>) -> Bool
+		"a pipe's result": `fn f?(xs: List<Int>) -> Bool
     3 in xs |> Iter.to_set()
 end`,
 		"in a capture": `fn f(xs: List<Int>, seen: Set<Int>) -> Int
     xs |> Iter.reject(&(&1 in seen)) |> Iter.count()
 end`,
-		"a bound": `fn f<C, T>(c: C, x: T) -> Bool where C: Contains<T>
+		"a bound": `fn f?<C, T>(c: C, x: T) -> Bool where C: Contains<T>
     x in c
 end`,
 		"a program's impl": `struct Shelf
@@ -71,12 +71,12 @@ end`,
 end
 
 impl Contains<String> for Shelf
-    fn contains(c: Shelf, x: String) -> Bool
+    fn contains?(c: Shelf, x: String) -> Bool
         x in c.names
     end
 end
 
-fn f(s: Shelf) -> Bool
+fn f?(s: Shelf) -> Bool
     "a" in s
 end`,
 		"a Bool where one is expected": `fn f(x: Int) -> Int
@@ -97,19 +97,19 @@ func TestIn_Errors(t *testing.T) {
     items: List<Int>
 end
 
-fn f(b: Bag) -> Bool
+fn f?(b: Bag) -> Bool
     1 in b
 end`, "the collection `in` looks in: Bag does not implement Contains"},
-		"an Int": {`fn f(x: Int) -> Bool
+		"an Int": {`fn f?(x: Int) -> Bool
     x in 5
 end`, "the collection `in` looks in: Int does not implement Contains"},
-		"the wrong element": {`fn f(s: String) -> Bool
+		"the wrong element": {`fn f?(s: String) -> Bool
     s in [1, 2]
 end`, "the value `in` looks for: expected Int, got String"},
-		"a map's value": {`fn f() -> Bool
+		"a map's value": {`fn f?() -> Bool
     1 in {"a" => 1}
 end`, "the value `in` looks for: expected String, got Int"},
-		"a String's impls": {`fn f(s: String) -> Bool
+		"a String's impls": {`fn f?(s: String) -> Bool
     1 in s
 end`, "`in` for `String` has impls at `String`, `Regex<C>` and `Codepoint`, and none takes `Int`"},
 		"a bool's use": {`fn f(x: Int) -> Int
@@ -130,10 +130,10 @@ end`, "return type mismatch: expected Int, got Bool"},
 }
 
 // Map's Contains tests keys, and the test's call is
-// `Contains.contains(c, x)` over the test's own operands, which the checker
+// `Contains.contains?(c, x)` over the test's own operands, which the checker
 // typed.
 func TestIn_TheCallItStandsFor(t *testing.T) {
-	fa, errs := checkSourceWithStdlib("fn f(k: String) -> Bool\n    k in {\"a\" => 1}\nend\n")
+	fa, errs := checkSourceWithStdlib("fn f?(k: String) -> Bool\n    k in {\"a\" => 1}\nend\n")
 	if len(errs) != 0 {
 		t.Fatalf("the front end rejects this: %v", errs)
 	}
@@ -145,8 +145,8 @@ func TestIn_TheCallItStandsFor(t *testing.T) {
 			t.Fatalf("the call's arguments are not the test's collection and value: %#v", call.Args)
 		}
 		fn, ok := call.Func.(*ast.FieldAccess)
-		if !ok || fn.Field.Name != "contains" {
-			t.Fatalf("the callee is %#v, want Contains.contains", call.Func)
+		if !ok || fn.Field.Name != "contains?" {
+			t.Fatalf("the callee is %#v, want Contains.contains?", call.Func)
 		}
 		if got := analysis.ResolveTypeVar(fa.ExprTypes[test]); got != analysis.TypeBool {
 			t.Errorf("the test's type is %v, want Bool", got)
@@ -179,22 +179,22 @@ func TestIn_AnElementMissingTheImplsBoundIsOneError(t *testing.T) {
 		line int
 		col  int
 	}{
-		"a list":          {op + "fn f(p: P) -> Bool\n    p in [p]\nend", equatable("List<T>"), 6, 10},
-		"a vector":        {op + "fn f(p: P) -> Bool\n    p in Vector[p]\nend", equatable("Vector<T>"), 6, 10},
-		"a tuple element": {op + "fn f(p: P) -> Bool\n    (1, p) in [(1, p)]\nend", equatable("List<T>"), 6, 15},
-		"the call it stands for": {op + "fn f(p: P) -> Bool\n    Contains.contains([p], p)\nend",
-			"no impl of `Equatable` for `P` (required by the call `Contains.contains`) | `List<T>`'s `Contains` impl requires `T: Equatable` | " + help, 6, 22},
+		"a list":          {op + "fn f?(p: P) -> Bool\n    p in [p]\nend", equatable("List<T>"), 6, 10},
+		"a vector":        {op + "fn f?(p: P) -> Bool\n    p in Vector[p]\nend", equatable("Vector<T>"), 6, 10},
+		"a tuple element": {op + "fn f?(p: P) -> Bool\n    (1, p) in [(1, p)]\nend", equatable("List<T>"), 6, 15},
+		"the call it stands for": {op + "fn f?(p: P) -> Bool\n    Contains.contains?([p], p)\nend",
+			"no impl of `Equatable` for `P` (required by the call `Contains.contains?`) | `List<T>`'s `Contains` impl requires `T: Equatable` | " + help, 6, 23},
 		"a program's impl with a bound": {p + `struct Bag<T>
     items: List<T>
 end
 
 impl Contains for Bag<T> where T: Comparable
-    fn contains(c: Bag<T>, x: T) -> Bool
-        Iter.any_match(c.items, &(Comparable.compare(&1, x) == .Equal))
+    fn contains?(c: Bag<T>, x: T) -> Bool
+        Iter.any_match?(c.items, &(Comparable.compare(&1, x) == .Equal))
     end
 end
 
-fn f(b: Bag<P>, p: P) -> Bool
+fn f?(b: Bag<P>, p: P) -> Bool
     p in b
 end`, "no impl of `Comparable` for `P` (required via membership test `in`) | `Bag<T>`'s `Contains` impl requires `T: Comparable` | add `derive Comparable` to `P` or write an `impl Comparable for P` block", 16, 10},
 	} {
@@ -224,8 +224,8 @@ end`, "no impl of `Comparable` for `P` (required via membership test `in`) | `Ba
 func TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted(t *testing.T) {
 	const p = "struct P\n    x: Int\nend\n\n"
 	for name, src := range map[string]string{
-		"a set":       p + "fn f(p: P) -> Bool\n    p in Set[p]\nend",
-		"a map's key": p + "fn f(p: P) -> Bool\n    p in {p => 1}\nend",
+		"a set":       p + "fn f?(p: P) -> Bool\n    p in Set[p]\nend",
+		"a map's key": p + "fn f?(p: P) -> Bool\n    p in {p => 1}\nend",
 	} {
 		if got := inErrors(t, src); len(got) != 0 {
 			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))
@@ -239,11 +239,11 @@ func TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted(t *testing.T) {
 func TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted(t *testing.T) {
 	const p = "struct P\n    x: Int\nend\n\n"
 	for name, src := range map[string]string{
-		"a list":          p + "fn f(p: P) -> Bool\n    p in [p]\nend",
-		"a vector":        p + "fn f(p: P) -> Bool\n    p in Vector[p]\nend",
-		"a tuple element": p + "fn f(p: P) -> Bool\n    (1, p) in [(1, p)]\nend",
-		"the call":        p + "fn f(p: P) -> Bool\n    Contains.contains([p], p)\nend",
-		"List.contains":   p + "fn f(p: P) -> Bool\n    List.contains([p], p)\nend",
+		"a list":          p + "fn f?(p: P) -> Bool\n    p in [p]\nend",
+		"a vector":        p + "fn f?(p: P) -> Bool\n    p in Vector[p]\nend",
+		"a tuple element": p + "fn f?(p: P) -> Bool\n    (1, p) in [(1, p)]\nend",
+		"the call":        p + "fn f?(p: P) -> Bool\n    Contains.contains?([p], p)\nend",
+		"List.contains?":  p + "fn f?(p: P) -> Bool\n    List.contains?([p], p)\nend",
 	} {
 		if got := inErrors(t, src); len(got) != 0 {
 			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))
@@ -267,19 +267,19 @@ func TestIn_AnElementWithNoEqualityIsOneError(t *testing.T) {
 		src, want string
 		line, col int
 	}{
-		"a function in a list": {inc + "fn f() -> Bool\n    inc in [inc]\nend",
+		"a function in a list": {inc + "fn f?() -> Bool\n    inc in [inc]\nend",
 			"no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`) | " + fnHelp, 6, 12},
-		"a function in a vector": {inc + "fn f() -> Bool\n    inc in Vector[inc]\nend",
+		"a function in a vector": {inc + "fn f?() -> Bool\n    inc in Vector[inc]\nend",
 			"no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`) | " + fnHelp, 6, 12},
-		"a list of functions": {inc + "fn f() -> Bool\n    [inc] in [[inc]]\nend",
+		"a list of functions": {inc + "fn f?() -> Bool\n    [inc] in [[inc]]\nend",
 			"no impl of `Equatable` for `List<(Int) -> Int>` (required via membership test `in`) | " + holds("List<(Int) -> Int>"), 6, 14},
-		"an option of a function": {inc + "fn f() -> Bool\n    Some(inc) in [Some(inc)]\nend",
+		"an option of a function": {inc + "fn f?() -> Bool\n    Some(inc) in [Some(inc)]\nend",
 			"no impl of `Equatable` for `Option<(Int) -> Int>` (required via membership test `in`) | " + holds("Option<(Int) -> Int>"), 6, 18},
-		"a tuple holding a function": {inc + "fn f() -> Bool\n    (1, inc) in [(1, inc)]\nend",
+		"a tuple holding a function": {inc + "fn f?() -> Bool\n    (1, inc) in [(1, inc)]\nend",
 			"no impl of `Equatable` for `(Int, (Int) -> Int)` (required via membership test `in`) | " + holds("(Int, (Int) -> Int)"), 6, 17},
-		"an Iter": {"fn f(xs: List<Iter<Int>>, x: Iter<Int>) -> Bool\n    x in xs\nend",
+		"an Iter": {"fn f?(xs: List<Iter<Int>>, x: Iter<Int>) -> Bool\n    x in xs\nend",
 			"no impl of `Equatable` for `Iter<Int>` (required via membership test `in`) | an Iter has no equality", 2, 10},
-		"a handle": {"fn f(c: Context) -> Bool\n    c in [c]\nend",
+		"a handle": {"fn f?(c: Context) -> Bool\n    c in [c]\nend",
 			"no impl of `Equatable` for `Context` (required via membership test `in`) | a handle to running state has no equality", 2, 10},
 	} {
 		fa, errs := checkSourceWithStdlib(tc.src + "\n")
@@ -316,9 +316,9 @@ end
 
 `
 	for name, src := range map[string]string{
-		"a list":        decls + "fn f(v: Named and Tagged) -> Bool\n    v in [v]\nend",
-		"a vector":      decls + "fn f(v: Named and Tagged) -> Bool\n    v in Vector[v]\nend",
-		"List.contains": decls + "fn f(v: Named and Tagged) -> Bool\n    List.contains([v], v)\nend",
+		"a list":         decls + "fn f?(v: Named and Tagged) -> Bool\n    v in [v]\nend",
+		"a vector":       decls + "fn f?(v: Named and Tagged) -> Bool\n    v in Vector[v]\nend",
+		"List.contains?": decls + "fn f?(v: Named and Tagged) -> Bool\n    List.contains?([v], v)\nend",
 	} {
 		if got := inErrors(t, src); len(got) != 0 {
 			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))

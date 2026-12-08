@@ -127,7 +127,7 @@ test "the PUT object example signs a key with a dollar and a body"
         "\n",
     )
 
-    assert String.ends_with(
+    assert String.ends_with?(
         s3.string_to_sign("20130524T000000Z", "us-east-1", canonical),
         "9e0e90d9c76de8fa5b200d8c849cd5b8dc7a3be3951ddb7f6a76b4158342019d",
     )
@@ -201,10 +201,10 @@ test "a put sends a signed PUT to the path-style URL with its headers"
         == Some(hash.sha256_hex(String.to_bytes("jpeg")))
 
     assert Some(authorization) = Headers.get(request.headers, "Authorization")
-    assert String.contains(authorization, "Credential=minio/")
-    assert String.contains(authorization, "/us-east-1/s3/aws4_request")
+    assert String.contains?(authorization, "Credential=minio/")
+    assert String.contains?(authorization, "/us-east-1/s3/aws4_request")
 
-    assert String.contains(
+    assert String.contains?(
         authorization,
         "SignedHeaders=cache-control;content-type;host;x-amz-acl;x-amz-content-sha256;x-amz-date,",
     )
@@ -220,7 +220,7 @@ test "the signed host keeps the endpoint's port"
         empty_hash(),
     )
 
-    assert String.contains(canonical, "\nhost:localhost:9000\n")
+    assert String.contains?(canonical, "\nhost:localhost:9000\n")
 end
 
 test "virtual-host addressing puts the bucket in the host"
@@ -292,7 +292,7 @@ test "an invalid key is refused before anything is sent"
     end)
 
     assert ran.value is Err(.InvalidKey{})
-    assert Iter.is_empty(ran.requests)
+    assert Iter.empty?(ran.requests)
 end
 
 // An S3 error document.
@@ -469,27 +469,31 @@ end
 
 test "a config's secret key never shows"
     c = config()
-    assert String.contains(Debug.inspect(c), "secret_key: Secret(<hidden>)")
-    refute String.contains(Debug.inspect(c), "minio123")
+    assert String.contains?(Debug.inspect(c), "secret_key: Secret(<hidden>)")
+    refute String.contains?(Debug.inspect(c), "minio123")
 
     assert Err(failure) = testing.check([c] == [])
     report = AssertionFailure.format(failure)
-    assert String.contains(report, "secret_key: Secret(<hidden>)")
-    refute String.contains(report, "minio123")
+    assert String.contains?(report, "secret_key: Secret(<hidden>)")
+    refute String.contains?(report, "minio123")
 end
 
 test "presigned URLs are on the endpoint and bounded to 7 days"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
     assert Ok(get) = s3.presign_get(c, "a/b.jpg", Duration.minutes(5))
 
-    assert String.starts_with(
+    assert String.starts_with?(
         "${get}",
         "http://localhost:9000/photos/a/b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&",
     )
 
-    assert String.contains("${get}", "&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=")
+    assert String.contains?(
+        "${get}",
+        "&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=",
+    )
+
     assert Ok(put) = s3.presign_put(c, "a/b.jpg", "image/jpeg", Duration.hours(1))
-    assert String.contains("${put}", "&X-Amz-SignedHeaders=content-type%3Bhost&")
+    assert String.contains?("${put}", "&X-Amz-SignedHeaders=content-type%3Bhost&")
 
     assert s3.presign_get(c, "a/b.jpg", Duration.hours(24 * 8)) is Err(.Backend{
         code: "InvalidConfig",
@@ -759,7 +763,7 @@ test "a key is sent and signed with each byte outside A-Z a-z 0-9 - _ . ~ escape
         hash.sha256_hex(data),
     )
 
-    assert String.starts_with(canonical, "PUT\n${escaped}\n\n")
+    assert String.starts_with?(canonical, "PUT\n${escaped}\n\n")
 end
 
 test "a public URL escapes each segment of the key"

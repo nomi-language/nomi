@@ -370,7 +370,7 @@ func (r *selfRecursion) renderErrors() []TypeError {
 // Comparable `compare` or Hashable `hash` implementation: comparing its own
 // arguments with the operator that dispatches to it (`a == b` and `a != b`
 // in `equal`, `a < b` and the other orderings in `compare`), or calling it
-// through its interface or its type (`Equatable.equal(a, b)`,
+// through its interface or its type (`Equatable.equal?(a, b)`,
 // `P.hash(p)`) with its own arguments, calls the function being defined
 // with values it was given, which takes the same path again. Like the render
 // rule it applies wherever the comparison appears in the body. Comparing a
@@ -392,7 +392,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 	var ops map[string]bool
 	var verb, example string
 	switch {
-	case r.iface.Name == "Equatable" && r.fn.Name == "equal" && len(r.fn.Params) == 2:
+	case r.iface.Name == "Equatable" && r.fn.Name == "equal?" && len(r.fn.Params) == 2:
 		ops = map[string]bool{"==": true, "!=": true}
 		verb, example = "compare", "%s.field == %s.field"
 	case r.iface.Name == "Comparable" && r.fn.Name == "compare" && len(r.fn.Params) == 2:

@@ -314,7 +314,7 @@ const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"
 const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
 
 // terminalHostPath is std/terminal/host's implementation and std/io's
-// `stream_is_terminal`: the terminal a standard stream is, its size and
+// `stream_is_terminal?`: the terminal a standard stream is, its size and
 // modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
 // Bool, Int, Int64, String and io.Error.
 const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
@@ -760,7 +760,7 @@ type stdlibIndex struct {
 	// declaration can answer for another's, as one spelling in byType
 	// does for two modules' `Error.inspect`.
 	byID map[analysis.StdFunc]*stdFunc
-	// byType keys "String.contains" — the type-qualified spelling a call site
+	// byType keys "String.contains?" — the type-qualified spelling a call site
 	// writes.
 	//
 	// The value is an OVERLOAD SET rather than one function, because the
@@ -2410,7 +2410,7 @@ func stdParamHeadName(p ast.Param) string {
 // Deliberately narrow, and the narrowness is the contract. Its callers ask
 // "is this annotation literally `Bool`/`Int`/`Duration`/the type parameter
 // `S`?" — shape probes over a `host fn`'s declared signature (iter.go's
-// each_while and known_count checks, ctrlflow.go's Iter.loop check) and the
+// each_while? and known_count checks, ctrlflow.go's Iter.loop check) and the
 // receiver test's head names (stdParamHeadName). For those a GENERIC
 // spelling must NOT match: `S<X>` is not the type parameter `S`.
 //
@@ -2953,7 +2953,7 @@ func (g *gen) irRecordStdWritten(f *stdFunc) {
 	}
 	k := f.params[0]
 	switch {
-	case f.iface == stdEquatable && f.name == "equal" && len(f.params) == 2 && irKeyImplRecv(k):
+	case f.iface == stdEquatable && f.name == "equal?" && len(f.params) == 2 && irKeyImplRecv(k):
 		g.irMod.ImplementEquatable(g.irTypeSym(k.def), f.irBody.Sym())
 	case f.iface == stdHashable && f.name == "hash" && len(f.params) == 1 && irKeyImplRecv(k):
 		g.irMod.ImplementHashable(g.irTypeSym(k.def), f.irBody.Sym())

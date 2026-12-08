@@ -3,7 +3,7 @@
 /// Reports whether `isbn` is a valid ISBN-10: nine digits and a check
 /// character, a digit or `X` for 10, with dashes allowed anywhere, whose
 /// digits weighted 10 down to 1 sum to a multiple of 11.
-pub fn is_valid(isbn: String) -> Bool
+pub fn valid?(isbn: String) -> Bool
     values =
         isbn
         |> String.replace("-", "")

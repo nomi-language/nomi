@@ -126,7 +126,7 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 			return st
 		}
 	case *ast.Unary:
-		// `|> not Set.contains(seen)`: the stage's result, negated.
+		// `|> not Set.contains?(seen)`: the stage's result, negated.
 		if r.Op == "not" {
 			inner := *b
 			inner.Right = r.Right

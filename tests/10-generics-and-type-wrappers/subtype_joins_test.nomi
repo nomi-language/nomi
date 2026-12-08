@@ -12,7 +12,7 @@ fn pick<T>(c: Bool, a: T, b: T) -> T
     if c then a else b
 end
 
-fn long(s: String) -> Bool
+fn long?(s: String) -> Bool
     String.length(s) > 3
 end
 
@@ -27,7 +27,7 @@ end
 
 test "branches join in either order"
     xs = words("a")
-    c = long("ab")
+    c = long?("ab")
     assert (if c then [] else xs) == ["a"]
     assert (if c then xs else []) == []
 
@@ -39,7 +39,7 @@ end
 
 test "arguments of one type parameter join in either order"
     xs = words("a")
-    c = long("ab")
+    c = long?("ab")
     assert pick(c, [], xs) == ["a"]
     assert pick(c, xs, []) == []
     none: Option<NonEmptyList<String>> = None

@@ -28,6 +28,6 @@ test "checks bracket pairing"
         ),
     ]
     |> subtests (description, text, expected), description
-        assert matching_brackets.is_paired(text) == expected
+        assert matching_brackets.paired?(text) == expected
     end
 end

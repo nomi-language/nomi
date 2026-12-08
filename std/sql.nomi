@@ -1045,11 +1045,11 @@ end
 //!
 //! begin
 //!     defer close_quietly(fake)
-//!     refute Fake.is_closed(fake)
+//!     refute Fake.closed?(fake)
 //!     _ = Conn.exec(fake, Sql"DELETE FROM t")
 //! end
 //!
-//! assert Fake.is_closed(fake)
+//! assert Fake.closed?(fake)
 //! close_quietly(fake)
 //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
 //!

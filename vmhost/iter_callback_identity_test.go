@@ -11,13 +11,13 @@ import (
 // std's Iter imported under another name is std's Iter: `break` in
 // `Seq.map`'s and `Seq.reduce`'s lambdas stops the iteration, a stateless
 // `Seq.loop` takes its callback alone, `Seq.filter` over a range gives its
-// callback the range's elements, and `Seq.is_empty` narrows its source.
+// callback the range's elements, and `Seq.empty?` narrows its source.
 func TestIterCallback_IterUnderAnotherNameRuns(t *testing.T) {
 	out, err := runVM(t, `import std::io
 import std::iter.{Iter as Seq}
 
 fn first_or_zero(xs: List<Int>) -> Int
-    if not Seq.is_empty(xs) then NonEmptyList.first(xs) else 0
+    if not Seq.empty?(xs) then NonEmptyList.first(xs) else 0
 end
 
 fn main()
@@ -42,7 +42,7 @@ end
 
 // A type imported under the name `Iter`, std's Generator or a program's
 // own, is not std's Iter: a lambda its `map` takes catches no `break`, its
-// `map` gives the lambda no element range, and its `is_empty` narrows
+// `map` gives the lambda no element range, and its `empty?` narrows
 // nothing. Each is reported where it is written, where reading the name
 // made the first reach the builder and the other two fail at run time.
 func TestIterCallback_AnotherTypeNamedIterIsNotStds(t *testing.T) {
@@ -55,7 +55,7 @@ impl Bag
         [f(0), ..xs]
     end
 
-    pub fn is_empty(_xs: List<Int>) -> Bool
+    pub fn empty?(_xs: List<Int>) -> Bool
         False
     end
 end
@@ -104,13 +104,13 @@ end
 			want: "`Int.remainder` divides by a NonZeroInt; `d` is an Int",
 		},
 		{
-			name: "a narrowing from a program's is_empty",
+			name: "a narrowing from a program's empty?",
 			bag:  bag,
 			main: `import std::io
 import bag.{Bag as Iter}
 
 fn first_or_zero(xs: List<Int>) -> Int
-    if not Iter.is_empty(xs) then NonEmptyList.first(xs) else 0
+    if not Iter.empty?(xs) then NonEmptyList.first(xs) else 0
 end
 
 fn main()

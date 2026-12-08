@@ -22,11 +22,11 @@ end
 
 // std's Bool embeds its True and False, so either is a Bool.
 func TestBoolVariantsCanReturnAsBool(t *testing.T) {
-	errs := checkWithStdlib(`fn implicit() -> Bool
+	errs := checkWithStdlib(`fn implicit?() -> Bool
     True
 end
 
-fn explicit() -> Bool
+fn explicit?() -> Bool
     return False
 end
 `)

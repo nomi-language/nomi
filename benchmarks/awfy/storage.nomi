@@ -54,5 +54,5 @@ fn benchmark() -> Int
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Storage", App.config, fn inner -> harness.repeat(inner, benchmark, &(&1 == 5461)))
+    harness.run("Storage", App.config, fn inner -> harness.repeat?(inner, benchmark, &(&1 == 5461)))
 end

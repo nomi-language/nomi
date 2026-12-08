@@ -16,11 +16,11 @@ struct Countdown
 end
 
 impl Iter for Countdown
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
         if c.from == 0 then
             True
         else if yield(c.from) then
-            each_while(Countdown{from: c.from - 1}, yield)
+            each_while?(Countdown{from: c.from - 1}, yield)
         else
             False
         end
@@ -240,8 +240,8 @@ struct Countdown
 end
 
 impl Iter<Int> for Countdown
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
-        Iter.each_while(1..c.from, yield)
+    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+        Iter.each_while?(1..c.from, yield)
     end
 end
 

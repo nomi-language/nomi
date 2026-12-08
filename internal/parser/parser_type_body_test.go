@@ -352,7 +352,7 @@ func TestParseTypeBody_NestedImplBlock(t *testing.T) {
 // A type-body `derive Iface { ... }` entry is rejected — derives are sibling
 // declarations.
 func TestParseConformanceLine_DeriveBodyRejected(t *testing.T) {
-	err := parseError(t, "struct Dog\n  derive Equatable\n    fn eq(a: Dog, b: Dog) -> Bool { True }\n  end\nend\n")
+	err := parseError(t, "struct Dog\n  derive Equatable\n    fn eq?(a: Dog, b: Dog) -> Bool { True }\n  end\nend\n")
 	if !strings.Contains(err.Error(), "outside the type body") {
 		t.Errorf("expected derive-body rejection, got %q", err.Error())
 	}

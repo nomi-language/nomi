@@ -20,7 +20,7 @@ pub fn response(remark: String) -> String
     remark = String.trim(remark)
     if remark == "" then return "Fine. Be that way!"
 
-    case (String.ends_with(remark, "?"), String.is_upper(remark))
+    case (String.ends_with?(remark, "?"), String.upper?(remark))
         (True, True)   -> "Calm down, I know what I'm doing!"
         (True, False)  -> "Sure."
         (False, True)  -> "Whoa, chill out!"
@@ -93,7 +93,7 @@ test result: ok. 26 passed, 0 failed
   Bool pairs written out. The checker proves the four arms exhaustive, and the
   table reads as the problem's rules. A chain of `else if`s was the
   alternative.
-- A shout is `String.is_upper(remark)`: the remark has a letter, and every
+- A shout is `String.upper?(remark)`: the remark has a letter, and every
   letter is upper case. That is the problem's rule in one call. Comparing the
   remark with `String.uppercase` of it was the alternative, but `"1, 2, 3"`
   equals its own upper case, so that needs a second check for a letter.

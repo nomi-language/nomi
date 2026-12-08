@@ -17,13 +17,13 @@ fn handlers() -> List<Handler>
     [greet_job, slow_job]
 end
 
-// Whether `holds` comes true within 500 checks 10 ms of virtual time
+// Whether `holds?` comes true within 500 checks 10 ms of virtual time
 // apart.
-fn eventually(checks: Int = 500, holds: () -> Bool) -> Bool
+fn eventually?(checks: Int = 500, holds: () -> Bool) -> Bool
     if holds() then return True
     if checks == 0 then return False
     timer.sleep(Duration.milliseconds(10))
-    eventually(checks: checks - 1, holds)
+    eventually?(checks: checks - 1, holds)
 end
 
 fn states() -> List<(JobState, Int)>
@@ -51,7 +51,7 @@ group "a worker over an in-memory queue"
         Worker.start(App.worker, handlers())!!
         _ = jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})??
         _ = next_report()
-        assert eventually(fn -> states() == [(JobState.Completed, 1)])
+        assert eventually?(fn -> states() == [(JobState.Completed, 1)])
     end
 
     test "a retry waits its backoff with the attempt counted"
@@ -65,10 +65,10 @@ group "a worker over an in-memory queue"
         )??
 
         assert next_report() == "refused Oscar"
-        assert eventually(fn -> states() == [(JobState.Available, 1)])
+        assert eventually?(fn -> states() == [(JobState.Available, 1)])
         job = Iter.first(Inline.jobs(App.queue))!!
         assert Iter.map(job.errors, &(&1.error)) |> Iter.to_list() == ["not today"]
-        assert Instant.is_before(Instant.now() + jobs.backoff(1) - Duration.seconds(1), job.run_at)
+        assert Instant.before?(Instant.now() + jobs.backoff(1) - Duration.seconds(1), job.run_at)
     end
 
     test "a discard is final"
@@ -82,7 +82,7 @@ group "a worker over an in-memory queue"
         )??
 
         assert next_report() == "gave up on Eeyore"
-        assert eventually(fn -> states() == [(JobState.Discarded, 1)])
+        assert eventually?(fn -> states() == [(JobState.Discarded, 1)])
     end
 
     test "a trap is a retry that names the trap"
@@ -96,10 +96,10 @@ group "a worker over an in-memory queue"
         )??
 
         assert next_report() == "trapping Zero"
-        assert eventually(fn -> states() == [(JobState.Available, 1)])
+        assert eventually?(fn -> states() == [(JobState.Available, 1)])
         job = Iter.first(Inline.jobs(App.queue))!!
 
-        assert Iter.map(job.errors, &String.starts_with(&1.error, "trapped: "))
+        assert Iter.map(job.errors, &String.starts_with?(&1.error, "trapped: "))
         |> Iter.to_list() == [True]
     end
 
@@ -107,14 +107,14 @@ group "a worker over an in-memory queue"
         Worker.start(App.worker, handlers())!!
         _ = jobs.enqueue(App.queue, Fake.new(), slow_job, Greeting{name: "Sloth"})??
         assert next_report() == "started Sloth"
-        assert eventually(fn -> states() == [(JobState.Available, 1)])
+        assert eventually?(fn -> states() == [(JobState.Available, 1)])
         job = Iter.first(Inline.jobs(App.queue))!!
         assert Iter.map(job.errors, &(&1.error)) |> Iter.to_list() == ["timed out"]
     end
 
     test "two handlers of one kind are an error, and nothing starts"
         assert Err(message) = Worker.start(App.worker, [greet_job, slow_job, greet_job])
-        assert String.starts_with(message, "two handlers for job kind ")
+        assert String.starts_with?(message, "two handlers for job kind ")
         _ = jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})??
         timer.sleep(Duration.seconds(1))
         assert states() == [(JobState.Available, 0)]
@@ -139,6 +139,6 @@ group "a worker with a start rate"
         end)
 
         // Two a second, one at once: the fourth starts 1.5 s after the first.
-        assert not Instant.is_before(Instant.now(), started + Duration.milliseconds(1500))
+        assert not Instant.before?(Instant.now(), started + Duration.milliseconds(1500))
     end
 end

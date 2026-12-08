@@ -246,7 +246,7 @@ type Symbol struct {
 	// CallInterface is, at a call of an interface function the checker
 	// selected no impl for (no DispatchImpl: a receiver of a type
 	// parameter or an interface value, or none), the interface instance
-	// the call goes through: `Holds<T>` for `C.holds(c, x)` under `C:
+	// the call goes through: `Holds<T>` for `C.holds?(c, x)` under `C:
 	// Holds<T>`. Set on the per-site copy (call_interfaces.go).
 	CallInterface   *InterfaceType
 	CallReceiver    string   // left-hand type owner for a type-qualified call site, e.g. `String` in `String.to_string`.

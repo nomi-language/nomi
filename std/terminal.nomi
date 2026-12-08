@@ -1,7 +1,7 @@
 //# The terminal a program runs in: its size, whether color suits it, a
 //# password read without echo, raw mode, and the keys read in raw mode.
 //# Whether a standard stream is a terminal at all is std::io's
-//# `io.is_terminal`.
+//# `io.terminal?`.
 //#
 //# ```nomi
 //# raw = terminal.raw_mode()??
@@ -27,7 +27,7 @@
 //# Where standard input is no terminal (a pipe, a file, `io.capture`, a
 //# test, a browser, a WASI module), raw mode, keys and passwords are
 //# `Err(Error.NotATerminal)`, `terminal.size` is `None` and
-//# `terminal.supports_color` is `False`, so one program builds for every
+//# `terminal.supports_color?` is `False`, so one program builds for every
 //# target and answers there at run time. A password is never read from a
 //# pipe.
 //#
@@ -141,7 +141,7 @@ end
 ///
 /// ```nomi
 /// label =
-///     if terminal.supports_color(.Stderr) then
+///     if terminal.supports_color?(.Stderr) then
 ///         "\u{1b}[31merror\u{1b}[0m"
 ///     else
 ///         "error"
@@ -149,10 +149,10 @@ end
 /// ```
 //! import std::terminal
 //!
-//! assert terminal.supports_color(.Stdout) == False
+//! assert terminal.supports_color?(.Stdout) == False
 //
-pub fn supports_color(stream: Stream) -> Bool
-    host.supports_color(Stream.descriptor(stream))
+pub fn supports_color?(stream: Stream) -> Bool
+    host.supports_color?(Stream.descriptor(stream))
 end
 
 /// Writes `prompt` to standard error and reads a line from the terminal
@@ -170,7 +170,7 @@ end
 //! assert terminal.read_password(prompt: "password: ") == Err(Error.NotATerminal)
 //
 pub fn read_password(prompt: String = "") -> Result<Secret, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
     case host.read_password(prompt)
         Ok(Some(text)) -> Ok(Secret.new(text))
@@ -225,7 +225,7 @@ pub fn raw_mode(
     keep_signals:           Bool = False,
     keep_output_processing: Bool = False,
 ) -> Result<RawMode, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
     case host.enter_raw(keep_signals, keep_output_processing)
         Ok(token)    -> Ok(RawMode(token))
@@ -319,7 +319,7 @@ once sequence_wait: Int = Duration.as_nanos(Duration.milliseconds(50))
 /// The next key, its first byte waiting at most `wait` nanoseconds (as
 /// long as it takes when negative), or `None` when none came in time.
 fn next_key(wait: Int) -> Result<Option<Key>, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
     case next_byte(wait)??
         Some(b) -> Ok(Some(rest_of_key([b])??))

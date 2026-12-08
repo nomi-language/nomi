@@ -769,7 +769,7 @@ func callCol(n *ast.Call) int {
 // demand. When the bound error is reported, the call's own demands for the
 // same type and interface are dropped from the file's manifest: they would
 // otherwise reach DetectMissingImpls and report the one missing impl a
-// second time. `List.contains(points, p)` with no `Equatable` for Point
+// second time. `List.contains?(points, p)` with no `Equatable` for Point
 // records (Equatable, Point) through `impl Contains for List<T> where T:
 // Equatable` before the bound check reports it.
 func (c *checker) callBoundError(demand Pos, line, col int, concrete Type, bound *InterfaceType, param string, over ...ast.Node) {

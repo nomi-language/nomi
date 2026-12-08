@@ -23,7 +23,7 @@ host fn size(stream: Int64) -> (Int, Int)
 /// Whether color suits `stream`: never for a stream that is no file, else
 /// as the environment chooses (`NOMI_COLOR`, `NO_COLOR`, `TERM=dumb`,
 /// `CLICOLOR_FORCE`), else whether it is a terminal.
-host fn supports_color(stream: Int64) -> Bool
+host fn supports_color?(stream: Int64) -> Bool
 
 /// Writes `prompt` to standard error, reads a line of standard input with
 /// echo off, turns echo back on and ends the line. `Ok(None)` at the end

@@ -99,8 +99,8 @@ test "each scheme checks a signature OpenSSL made, and only for its message"
             bytes = hex.decode(signature)!!
 
             (
-                signatures.is_valid_with(key, scheme, message, bytes),
-                signatures.is_valid_with(key, scheme, String.to_bytes("Nomi signs that."), bytes),
+                signatures.valid_with?(key, scheme, message, bytes),
+                signatures.valid_with?(key, scheme, String.to_bytes("Nomi signs that."), bytes),
             )
         end)
         |> Iter.to_list()
@@ -117,8 +117,8 @@ test "an ECDSA key's usual scheme is its curve's, and a signature of another has
         "853b3b3d9ecb4906c17a8d87adaa41e560696a88fe465621fb87abd2b29b614a96cf665b492dc2b602d6e4fcbb4a2b1d6b9bedc70e912c7bcd1475743d67539c2b770b1f1a71bec057e4c8add5aba762d9ab56a11e3ea7152b0f3fdac45d6347"
     )!!
 
-    assert signatures.is_valid(key, message, fixed)
-    refute signatures.is_valid_with(key, Scheme.EcdsaSha512, message, fixed)
+    assert signatures.valid?(key, message, fixed)
+    refute signatures.valid_with?(key, Scheme.EcdsaSha512, message, fixed)
 end
 
 test "each new scheme signs what it then checks"
@@ -141,7 +141,7 @@ test "each new scheme signs what it then checks"
         pairs
         |> Iter.map(fn (key, scheme) ->
             signature = signatures.sign_with(key, scheme, message)!!
-            signatures.is_valid_with(PrivateKey.public_key(key), scheme, message, signature)
+            signatures.valid_with?(PrivateKey.public_key(key), scheme, message, signature)
         end)
         |> Iter.to_list()
 

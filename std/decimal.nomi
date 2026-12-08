@@ -229,10 +229,10 @@ impl Decimal
     end
 
     /// True if `d` is exactly zero (at any scale: `0d`, `0.00d` are both zero).
-    //! assert Decimal.is_zero(0.00d)
-    //! refute Decimal.is_zero(1.50d)
+    //! assert Decimal.zero?(0.00d)
+    //! refute Decimal.zero?(1.50d)
     //
-    pub fn is_zero(d: Decimal) -> Bool
+    pub fn zero?(d: Decimal) -> Bool
         d == 0d
     end
 
@@ -583,7 +583,7 @@ impl Equatable for Decimal
     // rt.EqDecimal, the runtime's equality of two Decimals, which `==` and
     // map keys compare with too, so all three converge on one
     // function.
-    host fn equal(a: Decimal, b: Decimal) -> Bool
+    host fn equal?(a: Decimal, b: Decimal) -> Bool
 end
 
 impl Hashable for Decimal
@@ -650,7 +650,7 @@ pub subtype PositiveDecimal NonNegativeDecimal and NonZeroDecimal when fn d -> d
 //! assert Ratios.try_from([0, 2]) == Some([0, 2])
 //
 pub subtype Ratios List<Int> when fn ratios ->
-    Iter.all_match(ratios, fn r -> r >= 0) and Iter.any_match(ratios, fn r -> r > 0)
+    Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)
 end
 
 /// How a Decimal operation rounds. `Decimal.divide`, `Decimal.round` and

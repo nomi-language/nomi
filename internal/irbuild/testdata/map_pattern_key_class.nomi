@@ -53,7 +53,7 @@ fn note_color(tag: String, c: Color) -> Color
     c
 end
 
-fn note_bool(tag: String, b: Bool) -> Bool
+fn note_bool?(tag: String, b: Bool) -> Bool
     io.print("  eval ${tag}")
     b
 end
@@ -124,7 +124,7 @@ fn main()
 
     e =
         case both
-            {note_bool("k0", True) => v, note_color("k1", Color.Blue) => w} -> "matched ${v}${w}"
+            {note_bool?("k0", True) => v, note_color("k1", Color.Blue) => w} -> "matched ${v}${w}"
             _ -> "fell through"
         end
 
@@ -137,7 +137,7 @@ fn main()
 
     f =
         case only_true
-            {note_bool("k0", False) => v, note_color("k1", Color.Blue) => w} -> "matched ${v}${w}"
+            {note_bool?("k0", False) => v, note_color("k1", Color.Blue) => w} -> "matched ${v}${w}"
             _ -> "fell through"
         end
 

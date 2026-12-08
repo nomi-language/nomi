@@ -341,7 +341,7 @@ func ConnKeepAlive(c rt.NetConn, enabled bool, idleArg, intervalArg, countArg rt
 	return rt.Unit{}
 }
 
-// ConnMultipath is `std::http::host.conn_multipath`: whether the connection runs
+// ConnMultipath is `std::http::host.conn_multipath?`: whether the connection runs
 // Multipath TCP.
 func ConnMultipath(c rt.NetConn) bool {
 	if t := tcpOf(c); t != nil {

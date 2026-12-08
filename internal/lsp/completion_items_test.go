@@ -93,7 +93,7 @@ func TestCompletion_TriggerCharacters(t *testing.T) {
 	}{
 		{"pipe", ">", "fn f(xs: List<Int>) -> Int\n    xs |>" + cursorMark + "\nend\n", true},
 		{"arrow", ">", "fn f(c: Bool) -> Int\n    case c\n        True ->" + cursorMark + "\n    end\nend\n", false},
-		{"comparison", ">", "fn f(n: Int) -> Bool\n    n >" + cursorMark + "\nend\n", false},
+		{"comparison", ">", "fn f?(n: Int) -> Bool\n    n >" + cursorMark + "\nend\n", false},
 		{"struct literal", "{", "struct P\n    x: Int\nend\n\nfn f() -> P\n    P{" + cursorMark + "\nend\n", true},
 		{"struct literal, brace auto-paired", "}", "struct P\n    x: Int\nend\n\nfn f() -> P\n    P{" + cursorMark + "}\nend\n", true},
 		{"struct pattern, brace auto-paired", "}", "struct P\n    x: Int\nend\n\nfn f(p: P) -> Int\n    case p\n        P{" + cursorMark + "} -> 0\n    end\nend\n", true},

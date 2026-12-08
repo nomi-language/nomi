@@ -69,7 +69,7 @@ import
     debug.Debug
     display.Display
     equatable.Equatable
-    hash.equal_in_constant_time
+    hash.equal_in_constant_time?
     int.{Int, Int64, PositiveInt}
     iter.Iter
     lists.List
@@ -235,15 +235,15 @@ end
 
 impl Equatable for Key
     /// Two keys are equal when they are for one algorithm and hold the same
-    /// bytes, compared by `hash.equal_in_constant_time`.
+    /// bytes, compared by `hash.equal_in_constant_time?`.
     //! import std::cipher.{Algorithm, Key}
     //!
     //! data = String.to_bytes(String.repeat("k", 32))
     //! assert Key.from_bytes(Algorithm.Aes256Gcm, data) == Key.from_bytes(Algorithm.Aes256Gcm, data)
     //! assert Key.from_bytes(Algorithm.Aes256Gcm, data) != Key.from_bytes(Algorithm.ChaCha20Poly1305, data)
     //
-    fn equal(a: Key, b: Key) -> Bool
-        a.algorithm == b.algorithm and equal_in_constant_time(a.data, b.data)
+    fn equal?(a: Key, b: Key) -> Bool
+        a.algorithm == b.algorithm and equal_in_constant_time?(a.data, b.data)
     end
 end
 

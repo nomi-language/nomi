@@ -24,7 +24,7 @@ test "a program's Name is not Display because std/xml's Name is"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "type mismatch: expected Display, got Name")
+    assert test_helpers.has_diagnostic?(diagnostics, "type mismatch: expected Display, got Name")
 end
 
 test "a program's Error is not Display because std/calendar's Error is"
@@ -45,7 +45,7 @@ test "a program's Error is not Display because std/calendar's Error is"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "type mismatch: expected Display, got Error")
+    assert test_helpers.has_diagnostic?(diagnostics, "type mismatch: expected Display, got Error")
 end
 
 test "a program's Uuid is not ToJson because std/uuid's Uuid is"
@@ -67,7 +67,7 @@ test "a program's Uuid is not ToJson because std/uuid's Uuid is"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "type mismatch: expected ToJson, got Uuid")
+    assert test_helpers.has_diagnostic?(diagnostics, "type mismatch: expected ToJson, got Uuid")
 end
 
 test "std/xml's own Name still conforms to Display"

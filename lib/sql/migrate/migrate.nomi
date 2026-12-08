@@ -102,16 +102,16 @@ derive Equatable for Status
 /// `.down.sql` one, which golang-migrate and others pair with each `.up.sql`
 /// and which this runner never applies. sqlkit reads a migrations
 /// directory by the same rule.
-//! assert migrate.is_migration_file("000001_init.up.sql")
-//! assert migrate.is_migration_file("20261019120000_users.sql")
-//! assert not migrate.is_migration_file("000001_init.down.sql")
-//! assert not migrate.is_migration_file("notes.md")
+//! assert migrate.migration_file?("000001_init.up.sql")
+//! assert migrate.migration_file?("20261019120000_users.sql")
+//! assert not migrate.migration_file?("000001_init.down.sql")
+//! assert not migrate.migration_file?("notes.md")
 //
-pub fn is_migration_file(name: String) -> Bool
-    String.ends_with(name, ".sql") and not String.ends_with(name, ".down.sql")
+pub fn migration_file?(name: String) -> Bool
+    String.ends_with?(name, ".sql") and not String.ends_with?(name, ".down.sql")
 end
 
-/// The migrations in `dir`: its files `is_migration_file` accepts, in name
+/// The migrations in `dir`: its files `migration_file?` accepts, in name
 /// order, with their text. Subdirectories are not read. A directory that
 /// does not exist is `Err(.Read)`, not an empty list, so a program started
 /// in the wrong directory fails rather than migrating nothing.
@@ -119,7 +119,7 @@ pub fn read(dir: String) -> Result<List<Migration>, Error>
     entries = fs.list(dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})??
 
     entries
-    |> Iter.filter(fn e -> e.kind == Kind.File and is_migration_file(e.name))
+    |> Iter.filter(fn e -> e.kind == Kind.File and migration_file?(e.name))
     |> Iter.map(fn e -> e.path)
     |> Iter.sort()
     |> Iter.map(fn path ->
@@ -147,7 +147,7 @@ pub fn read_from(files: Files, dir: String) -> Result<List<Migration>, Error>
         Files.list(files, dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})??
 
     entries
-    |> Iter.filter(fn e -> e.kind == Kind.File and is_migration_file(e.name))
+    |> Iter.filter(fn e -> e.kind == Kind.File and migration_file?(e.name))
     |> Iter.map(fn e -> e.path)
     |> Iter.sort()
     |> Iter.map(fn path ->
@@ -220,7 +220,7 @@ pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
     Ok(
         Status{
             applied: paths(fn m -> Map.get(recorded, version_of(m)) == Some(checksum.of(m.sql))),
-            pending: paths(fn m -> Option.is_none(Map.get(recorded, version_of(m)))),
+            pending: paths(fn m -> Option.none?(Map.get(recorded, version_of(m)))),
             changed: paths(fn m ->
                 case Map.get(recorded, version_of(m))
                     Some(sum) -> sum != checksum.of(m.sql)
@@ -301,7 +301,7 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
         |> Iter.map(fn m -> number_of(m) |> Result.map(fn n -> (n, m)))
         |> Result.collect()??
 
-    if not (numbered |> Iter.any_match(fn (n, _) -> n == version)) then
+    if not (numbered |> Iter.any_match?(fn (n, _) -> n == version)) then
         return Err(
             Error.Adopt{
                 message: "golang-migrate is at version ${version}, and no migration has that number",
@@ -314,7 +314,7 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
     adopt =
         numbered
         |> Iter.filter(fn (n, m) ->
-            n <= version and Option.is_none(Map.get(recorded, version_of(m)))
+            n <= version and Option.none?(Map.get(recorded, version_of(m)))
         end)
         |> Iter.map(fn (_, m) -> m)
         |> Iter.to_list()
@@ -367,7 +367,7 @@ fn prepare(tx: Conn, migrations: List<Migration>) -> Result<List<Migration>, Err
 
     Ok(
         migrations
-        |> Iter.filter(fn m -> Option.is_none(Map.get(recorded, version_of(m))))
+        |> Iter.filter(fn m -> Option.none?(Map.get(recorded, version_of(m))))
         |> Iter.to_list()
     )
 end

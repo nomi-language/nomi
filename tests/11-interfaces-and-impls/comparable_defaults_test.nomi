@@ -53,7 +53,7 @@ test "clamp through a generic bound"
 end
 
 test "a NaN value stays NaN, and a range with a NaN end is no ClosedRange"
-    assert Float.is_nan(Float.clamp(Float.nan(), 0.0..=1.0))
+    assert Float.nan?(Float.clamp(Float.nan(), 0.0..=1.0))
     assert ClosedRange.try_from(Float.nan()..=1.0) == None
     assert ClosedRange.try_from(0.0..=Float.nan()) == None
     assert Float.to_string(Float.clamp(-0.0, 0.0..=1.0)) == "-0.0"

@@ -93,7 +93,7 @@ fn mk(s: String) -> Result<Int, %[1]s>
 end
 
 fn main()
-  io.print("equal: ${Equatable.equal(mk("a"), mk("b"))}")
+  io.print("equal: ${Equatable.equal?(mk("a"), mk("b"))}")
 end
 `
 	for _, name := range []string{"Error", "Zonk"} {
@@ -120,13 +120,13 @@ pub enum Error
 end
 
 impl Equatable for Error
-  fn equal(_a: Error, _b: Error) -> Bool
+  fn equal?(_a: Error, _b: Error) -> Bool
       True
   end
 end
 
 fn main()
-  io.print("equal: ${Equatable.equal(Error.Bad("a"), Error.Bad("b"))}")
+  io.print("equal?: ${Equatable.equal?(Error.Bad("a"), Error.Bad("b"))}")
 end
 `
 	for _, m := range implIdentityErrs(t, src) {
@@ -163,7 +163,7 @@ end
 fn main()
   d = DateTime"2026-01-01T12:00:00[America/New_York]"
   io.print("x: ${d}")
-  io.print("equal: ${Equatable.equal(mk("a"), mk("b"))}")
+  io.print("equal: ${Equatable.equal?(mk("a"), mk("b"))}")
 end
 `
 	msgs := implIdentityErrs(t, src)

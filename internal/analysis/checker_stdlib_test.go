@@ -950,8 +950,8 @@ end
 fn floats() -> Range<Float>
     0.0..=1.0
 end
-fn contains_string() -> Bool
-    Range.contains("a".."m", "h")
+fn contains_string?() -> Bool
+    Range.contains?("a".."m", "h")
 end
 fn from_bindings(a: Int, b: Int) -> Range<Int>
     a..b
@@ -1101,12 +1101,12 @@ struct Counter
 end
 
 impl Iter for Counter
-    fn each_while(c: Counter, yield: (Int) -> Bool) -> Bool
+    fn each_while?(c: Counter, yield: (Int) -> Bool) -> Bool
         if c.n <= 0 then
             True
         else
             if yield(c.n) then
-                each_while(Counter{n: c.n - 1}, yield)
+                each_while?(Counter{n: c.n - 1}, yield)
             else
                 False
             end
@@ -1132,12 +1132,12 @@ struct Boxed<T>
 end
 
 impl Iter for Boxed<T>
-    fn each_while(b: Boxed<T>, yield: (T) -> Bool) -> Bool
+    fn each_while?(b: Boxed<T>, yield: (T) -> Bool) -> Bool
         if b.rest <= 0 then
             True
         else
             if yield(b.val) then
-                each_while(Boxed{val: b.val, rest: b.rest - 1}, yield)
+                each_while?(Boxed{val: b.val, rest: b.rest - 1}, yield)
             else
                 False
             end
@@ -1163,12 +1163,12 @@ struct Counter
 end
 
 impl Iter for Counter
-    fn each_while(c: Counter, yield: (Int) -> Bool) -> Bool
+    fn each_while?(c: Counter, yield: (Int) -> Bool) -> Bool
         if c.n <= 0 then
             True
         else
             if yield(c.n) then
-                each_while(Counter{n: c.n - 1}, yield)
+                each_while?(Counter{n: c.n - 1}, yield)
             else
                 False
             end

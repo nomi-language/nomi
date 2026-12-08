@@ -47,7 +47,7 @@ func wsHandle(c *websocket.Conn, protocol string) rt.HTTPHandle {
 // WsAcceptKey is `std::http::host.ws_accept_key`: Sec-WebSocket-Accept for a key.
 func WsAcceptKey(key string) string { return websocket.AcceptKey(key) }
 
-// WsValidKey is `std::http::host.ws_valid_key`.
+// WsValidKey is `std::http::host.ws_valid_key?`.
 func WsValidKey(key string) bool { return websocket.ValidKey(key) }
 
 // WsDeflateResponse is `std::http::host.ws_deflate_response`: the

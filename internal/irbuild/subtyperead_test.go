@@ -30,7 +30,7 @@ end
 
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)
+subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)
 
 struct Server
     ports: Map<String, Port>

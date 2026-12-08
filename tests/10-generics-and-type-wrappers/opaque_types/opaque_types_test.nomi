@@ -53,9 +53,9 @@ test "opaque enums expose predicates and option-returning accessors"
             None        -> -1
         end
 
-    assert Status.is_active(s_active)
-    refute Status.is_active(s_off)
-    assert Status.is_suspended(s_susp)
+    assert Status.active?(s_active)
+    refute Status.active?(s_off)
+    assert Status.suspended?(s_susp)
     assert off_reason == "off: on holiday"
     assert suspended_reason == "suspended: maintenance"
     assert suspended_until == 100

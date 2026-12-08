@@ -119,8 +119,8 @@ test "Map, Set and Vector"
     assert Map.size(md) == 2
     assert Map.get(md, Some(1)) |> Option.map(shown) == Some("<[1]>")
     assert Set.size(sd) == 3
-    assert Set.contains(sd, none)
-    assert not Set.contains(sd, Some(3))
+    assert Set.contains?(sd, none)
+    assert not Set.contains?(sd, Some(3))
     assert Iter.map(vd, shown) |> Iter.to_list() == ["<Some(1)>"]
 end
 

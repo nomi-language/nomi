@@ -79,11 +79,11 @@ fn ada() -> Person
 end
 
 // whether a diagnostic at line:col reads exactly message, before any help
-fn at(diagnostics: List<Diagnostic>, line: Int, col: Int, message: String) -> Bool
-    Iter.any_match(diagnostics, fn d ->
+fn at?(diagnostics: List<Diagnostic>, line: Int, col: Int, message: String) -> Bool
+    Iter.any_match?(diagnostics, fn d ->
         d.line == line
             and d.col == col
-            and (d.message == message or String.starts_with(d.message, message + "\nhelp: "))
+            and (d.message == message or String.starts_with?(d.message, message + "\nhelp: "))
     end)
 end
 
@@ -267,8 +267,8 @@ test "a brace without `..` at an update must be whole"
         """
     )
 
-    assert at(diagnostics, 12, 22, "missing field 'street' of Address")
-    assert at(diagnostics, 13, 34, "missing field 'street' of Address")
+    assert at?(diagnostics, 12, 22, "missing field 'street' of Address")
+    assert at?(diagnostics, 13, 34, "missing field 'street' of Address")
     assert Iter.count(diagnostics) == 2
 end
 
@@ -294,13 +294,13 @@ test "a bare `..` outside a field or key of an update has no value"
 
     no_value = "a bare `..` has no value to update here"
 
-    assert at(diagnostics, 7, 9, no_value)
-    assert at(diagnostics, 8, 10, no_value)
-    assert at(diagnostics, 9, 13, no_value)
-    assert at(diagnostics, 10, 22, no_value)
-    assert at(diagnostics, 11, 14, no_value)
-    assert at(diagnostics, 12, 12, no_value)
-    assert at(diagnostics, 13, 15, no_value)
+    assert at?(diagnostics, 7, 9, no_value)
+    assert at?(diagnostics, 8, 10, no_value)
+    assert at?(diagnostics, 9, 13, no_value)
+    assert at?(diagnostics, 10, 22, no_value)
+    assert at?(diagnostics, 11, 14, no_value)
+    assert at?(diagnostics, 12, 12, no_value)
+    assert at?(diagnostics, 13, 15, no_value)
 end
 
 test "a missing key needs a default for every field not written"
@@ -319,7 +319,7 @@ test "a missing key needs a default for every field not written"
         """
     )
 
-    assert at(
+    assert at?(
         diagnostics,
         9,
         22,
@@ -345,7 +345,7 @@ test "a bare `..` cannot reach inside an Option"
         """
     )
 
-    assert at(diagnostics, 11, 24, "struct spread `..` requires a struct, got Option<Address>")
+    assert at?(diagnostics, 11, 24, "struct spread `..` requires a struct, got Option<Address>")
 end
 
 test "a `..` at a position of another kind is refused"
@@ -366,11 +366,11 @@ test "a `..` at a position of another kind is refused"
         """
     )
 
-    assert at(diagnostics, 8, 24, "set spread `..` requires a set, got List<String>")
-    assert at(diagnostics, 9, 21, "list spread `..` requires a list, got Int")
-    assert at(diagnostics, 10, 21, "struct spread `..` requires a struct, got List<String>")
+    assert at?(diagnostics, 8, 24, "set spread `..` requires a set, got List<String>")
+    assert at?(diagnostics, 9, 21, "list spread `..` requires a list, got Int")
+    assert at?(diagnostics, 10, 21, "struct spread `..` requires a struct, got List<String>")
 
-    assert at(
+    assert at?(
         diagnostics,
         11,
         21,
@@ -411,8 +411,8 @@ test "an opaque struct's fields stay closed through a nested `..`"
 
     closed = "cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function"
 
-    assert at(diagnostics, 10, 26, closed)
-    assert at(diagnostics, 11, 38, closed)
+    assert at?(diagnostics, 10, 26, closed)
+    assert at?(diagnostics, 11, 38, closed)
     assert Iter.count(diagnostics) == 2
 end
 

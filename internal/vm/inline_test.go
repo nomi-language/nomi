@@ -100,7 +100,7 @@ end
 fn main() -> Result<Unit, String>
     held = outer("a")??
     defer io.print("done")
-    io.print("${Option.is_some(held.dir)} ${Result.is_ok(outer(""))}")
+    io.print("${Option.some?(held.dir)} ${Result.ok?(outer(""))}")
     Ok(Unit)
 end
 `, []string{"outer"})

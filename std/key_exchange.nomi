@@ -40,7 +40,7 @@ import
     debug.Debug
     display.Display
     equatable.Equatable
-    hash.equal_in_constant_time
+    hash.equal_in_constant_time?
     hex
     int.Int64
     key_exchange::host
@@ -145,13 +145,13 @@ impl PrivateKey
     //! import std::key_exchange.{Curve, Error, PrivateKey}
     //!
     //! assert PrivateKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("k", 32)))
-    //!     |> Result.is_ok()
+    //!     |> Result.ok?()
     //!
     //! assert PrivateKey.from_bytes(Curve.P256, String.to_bytes(String.repeat("\u{0}", 32)))
     //!     == Err(Error.InvalidPrivateKey{curve: Curve.P256})
     //
     pub fn from_bytes(curve: Curve, data: Bytes) -> Result<PrivateKey, Error>
-        if host.private_is_valid(curve_number(curve), data) then
+        if host.private_is_valid?(curve_number(curve), data) then
             Ok(PrivateKey{curve:, data:})
         else
             Err(.InvalidPrivateKey{curve:})
@@ -204,9 +204,9 @@ end
 
 impl Equatable for PrivateKey
     /// Two private keys are equal when they are on one curve and hold the
-    /// same bytes, compared by `hash.equal_in_constant_time`.
-    fn equal(a: PrivateKey, b: PrivateKey) -> Bool
-        a.curve == b.curve and equal_in_constant_time(a.data, b.data)
+    /// same bytes, compared by `hash.equal_in_constant_time?`.
+    fn equal?(a: PrivateKey, b: PrivateKey) -> Bool
+        a.curve == b.curve and equal_in_constant_time?(a.data, b.data)
     end
 end
 
@@ -226,7 +226,7 @@ impl PublicKey
     //!     == Err(Error.InvalidPublicKey{curve: Curve.P256})
     //
     pub fn from_bytes(curve: Curve, data: Bytes) -> Result<PublicKey, Error>
-        if host.public_is_valid(curve_number(curve), data) then
+        if host.public_is_valid?(curve_number(curve), data) then
             Ok(PublicKey{curve:, data:})
         else
             Err(.InvalidPublicKey{curve:})

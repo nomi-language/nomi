@@ -32,7 +32,7 @@ func rangeBacking(v any) (rt.Range[any], error) {
 
 // rangePartHost reads one part of a Range: `Range.start` its start,
 // `Range.stop` its end as an Option (None when unbounded), and
-// `Range.is_inclusive` whether a bounded range includes its end (False for an
+// `Range.inclusive?` whether a bounded range includes its end (False for an
 // unbounded one, the canonical form rangeBacking reads). Each takes no element
 // method, so a subtype rule over a Range of any Comparable reads them.
 func rangePartHost(name string) hostFn {
@@ -73,7 +73,7 @@ func rangeHost(contains bool) hostFn {
 		}
 		cmp, ok := args[2].(*functionValue)
 		if !ok || cmp == nil || cmp.body == nil || cmp.arity != 2 {
-			return nil, fmt.Errorf("vm: Range.contains requires a binary comparator")
+			return nil, fmt.Errorf("vm: Range.contains? requires a binary comparator")
 		}
 		var compareErr error
 		held := rt.RangeContains(nil, r, args[1], func(_ *rt.Frame, a, b any) rt.Ordering {

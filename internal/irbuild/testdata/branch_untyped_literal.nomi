@@ -104,9 +104,9 @@ end
 // An `else if` chain, so the untyped arm is reconciled through ifInto's
 // recursive else route rather than through its block route.
 fn if_chain(n: Int) -> List<Int>
-    if Int.equal(n, 0) then
+    if Int.equal?(n, 0) then
         []
-    else if Int.equal(n, 1) then
+    else if Int.equal?(n, 1) then
         [1]
     else
         [n, n]

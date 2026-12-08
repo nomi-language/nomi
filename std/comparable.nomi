@@ -66,7 +66,7 @@ derive Display for Direction
 /// Comparable is the total-ordering protocol. `compare(a, b)` must
 /// return `Less` when `a < b`, `Greater` when `a > b`, and `Equal` when
 /// they are equal under the type's notion of equality (which should
-/// agree with `Equatable.equal`).
+/// agree with `Equatable.equal?`).
 ///
 /// `<`, `<=`, `>` and `>=` call `Comparable.compare(a, b)` and match on
 /// the `Ordering`. They need a declared impl: on a type with no

@@ -154,7 +154,7 @@ func TestBareStdCall_NamedIterationCallback(t *testing.T) {
     std::iter.Iter.{find, map, reduce}
 end
 
-fn big(x: Int) -> Bool
+fn big?(x: Int) -> Bool
     if x < 0 then continue
     x > 1
 end
@@ -170,7 +170,7 @@ fn keep(acc: Int, x: Int) -> Int
 end
 
 fn main()
-    io.print(find([-5, 1, 5, 9], f: big))
+    io.print(find([-5, 1, 5, 9], f: big?))
     io.print(map([1, 2, 3, 4], f: double) |> Iter.to_list())
     io.print(reduce([1, -2, 3], from: 10, f: keep))
 end

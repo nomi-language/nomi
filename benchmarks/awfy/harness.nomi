@@ -49,8 +49,8 @@ end
 
 /// The suite's default inner loop (`Benchmark.innerBenchmarkLoop`): runs
 /// `benchmark` `inner` times and checks each result.
-pub fn repeat<T>(inner: Int, benchmark: () -> T, verify: (T) -> Bool) -> Bool
-    1..=inner |> Iter.all_match(fn _ -> verify(benchmark()))
+pub fn repeat?<T>(inner: Int, benchmark: () -> T, verify: (T) -> Bool) -> Bool
+    1..=inner |> Iter.all_match?(fn _ -> verify(benchmark()))
 end
 
 /// The suite's pseudo-random generator (`som.Random`), as a value: `next`

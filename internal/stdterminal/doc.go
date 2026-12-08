@@ -1,4 +1,4 @@
-// Package stdterminal is std/terminal/host and std/io's `stream_is_terminal`:
+// Package stdterminal is std/terminal/host and std/io's `stream_is_terminal?`:
 // the device facts about the terminal a program's standard streams are
 // connected to, and the modes std::terminal changes on it.
 //
@@ -15,7 +15,7 @@
 // a console is a handle with a console mode and its size is its window's
 // (mode_windows.go). A js/wasm or wasip1 build has no terminal: x/term
 // answers no there, so std::terminal answers NotATerminal at run time, and
-// one program builds for every target. `supports_color` asks the
+// one program builds for every target. `supports_color?` asks the
 // environment first, by the rule the runtime's own color follows
 // (rt.ColorChosen).
 //

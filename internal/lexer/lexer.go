@@ -1305,6 +1305,20 @@ func ContextualWords() []string {
 	return append([]string(nil), contextualWords...)
 }
 
+// NameEnd is where the name whose word is src[start:end] ends. A name that
+// does not start with an uppercase letter takes one `?` after its word,
+// the name of a function that returns Bool (`empty?`), when the character
+// after the `?` is not another `?`: `found??` is `found` and then the try
+// operator. The lexer reads names by it, and so does anything else that
+// finds a name's extent in text.
+func NameEnd(src string, start, end int) int {
+	if start < end && end < len(src) && src[end] == '?' && !unicode.IsUpper(rune(src[start])) &&
+		(end+1 >= len(src) || src[end+1] != '?') {
+		return end + 1
+	}
+	return end
+}
+
 func (l *lexer) scanIdentifier() {
 	startLine, startCol := l.line, l.col
 	start := l.pos
@@ -1318,6 +1332,11 @@ func (l *lexer) scanIdentifier() {
 		tt := reservedWords[i].tok
 		l.tokens = append(l.tokens, token.Token{Type: tt, Lexeme: lexeme, Line: startLine, Col: startCol})
 		return
+	}
+
+	if NameEnd(l.source, start, l.pos) > l.pos {
+		l.advance()
+		lexeme = l.source[start:l.pos]
 	}
 
 	// Bare "_" is UNDERSCORE, but "_foo" etc. remain IDENT

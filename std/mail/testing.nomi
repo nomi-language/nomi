@@ -297,12 +297,12 @@ end
 fn serve(conn: Connection, rules: Rules)
     peer = Peer{conn:, tls: False, username: None, from: None, recipients: []}
 
-    if reply(peer, "220 127.0.0.1 nomi test SMTP") then converse(peer, rules)
+    if reply?(peer, "220 127.0.0.1 nomi test SMTP") then converse(peer, rules)
 end
 
 // Writes `line` and a CRLF, and returns whether the write went through.
-fn reply(peer: Peer, line: String) -> Bool
-    Result.is_ok(Writer.write_text(Connection.writer(peer.conn), "${line}\r\n"))
+fn reply?(peer: Peer, line: String) -> Bool
+    Result.ok?(Writer.write_text(Connection.writer(peer.conn), "${line}\r\n"))
 end
 
 fn read(peer: Peer) -> Option<String>
@@ -338,14 +338,14 @@ fn converse(peer: Peer, rules: Rules)
                     ]
                     |> Iter.flatten()
 
-                _ = reply(peer, "250-127.0.0.1")
+                _ = reply?(peer, "250-127.0.0.1")
                 lines = Iter.count(offers)
 
                 ok =
                     offers
                     |> Iter.with_index()
-                    |> Iter.all_match(fn (i, offer) ->
-                        reply(
+                    |> Iter.all_match?(fn (i, offer) ->
+                        reply?(
                             peer,
                             if i == lines - 1 then
                                 "250 ${offer}"
@@ -363,7 +363,7 @@ fn converse(peer: Peer, rules: Rules)
             "STARTTLS" ->
                 case rules.tls
                     Some(config) when not peer.tls ->
-                        _ = reply(peer, "220 ready to start TLS")
+                        _ = reply?(peer, "220 ready to start TLS")
 
                         case tls.server(peer.conn, config)
                             Ok(conn) ->
@@ -401,7 +401,7 @@ fn converse(peer: Peer, rules: Rules)
 
                 if peer.from is None then
                     answer(peer, "503 MAIL FROM first")
-                else if String.starts_with(to, "reject") then
+                else if String.starts_with?(to, "reject") then
                     answer(peer, "550 no such user ${to}")
                 else
                     answer({..peer, recipients: List.concat(.., [to])}, "250 recipient ok")
@@ -409,8 +409,8 @@ fn converse(peer: Peer, rules: Rules)
 
             "DATA" ->
                 case peer.from
-                    Some(from) when not Iter.is_empty(peer.recipients) ->
-                        _ = reply(peer, "354 end with a line holding a dot")
+                    Some(from) when not Iter.empty?(peer.recipients) ->
+                        _ = reply?(peer, "354 end with a line holding a dot")
 
                         case read_data(peer, [])
                             Some(data) ->
@@ -441,7 +441,7 @@ fn converse(peer: Peer, rules: Rules)
                 answer(peer, "250 ok")
 
             "QUIT" ->
-                _ = reply(peer, "221 bye")
+                _ = reply?(peer, "221 bye")
                 None
 
             _ ->
@@ -455,7 +455,7 @@ fn converse(peer: Peer, rules: Rules)
 end
 
 fn answer(peer: Peer, line: String) -> Option<Peer>
-    if reply(peer, line) then Some(peer) else None
+    if reply?(peer, line) then Some(peer) else None
 end
 
 // The address in `FROM:<a@b>` or `TO:<a@b>`, without parameters after it.
@@ -474,7 +474,7 @@ fn read_data(peer: Peer, lines: List<String>) -> Option<String>
             Some(String.join(Iter.map(lines, fn l -> "${l}\r\n")))
 
         Some(line) ->
-            unstuffed = if String.starts_with(line, ".") then String.drop(line, 1) else line
+            unstuffed = if String.starts_with?(line, ".") then String.drop(line, 1) else line
 
             read_data(peer, List.concat(lines, [unstuffed]))
     end
@@ -497,7 +497,7 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Option<Peer>
                             Some(t)
 
                         None ->
-                            _ = reply(peer, "334 ")
+                            _ = reply?(peer, "334 ")
                             read(peer)
                     end
 
@@ -511,9 +511,9 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Option<Peer>
                 end)
 
             "LOGIN" ->
-                _ = reply(peer, "334 VXNlcm5hbWU6")
+                _ = reply?(peer, "334 VXNlcm5hbWU6")
                 user = read(peer) |> Option.flat_map(decode)
-                _ = reply(peer, "334 UGFzc3dvcmQ6")
+                _ = reply?(peer, "334 UGFzc3dvcmQ6")
                 password = read(peer) |> Option.flat_map(decode)
 
                 case (user, password)
@@ -615,7 +615,7 @@ end
 
 /// The names of the conformance rules, in the order `conformance` runs
 /// them.
-//! assert Iter.contains(rules(), "bcc is in no header")
+//! assert Iter.contains?(rules(), "bcc is in no header")
 //
 pub fn rules() -> List<String>
     checks() |> Iter.map(fn (rule, _) -> rule) |> Iter.to_list()
@@ -655,7 +655,7 @@ fn refused(o: Opened, message: Message, why: String) -> Result<Unit, String>
     case Mailer.send(o.mailer, message)
         Err(Error.InvalidMessage{reason: _}) ->
             expect(
-                Iter.is_empty(o.received()),
+                Iter.empty?(o.received()),
                 "${why} was refused, and a message was delivered anyway",
             )
 
@@ -700,7 +700,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 r = one(o)??
 
                 expect(
-                    not String.contains(r.data, "hidden@example.com"),
+                    not String.contains?(r.data, "hidden@example.com"),
                     "the message text names the Bcc recipient",
                 )
             end,
@@ -744,8 +744,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 r = one(o)??
 
                 expect(
-                    not Iter.any_match(head_of(r.data), fn line ->
-                        String.starts_with(String.lowercase(line), "bcc:")
+                    not Iter.any_match?(head_of(r.data), fn line ->
+                        String.starts_with?(String.lowercase(line), "bcc:")
                     end),
                     "a Bcc line reached the headers",
                 )
@@ -759,25 +759,25 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 bytes = String.to_bytes(r.data) |> Bytes.to_list()
 
                 expect(
-                    Iter.all_match(bytes, fn b -> Byte.to_int(b) < 128),
+                    Iter.all_match?(bytes, fn b -> Byte.to_int(b) < 128),
                     "the message text is not 7-bit",
                 )??
 
                 expect(
-                    not String.contains(String.replace(r.data, "\r\n", ""), "\n")
-                        and not String.contains(String.replace(r.data, "\r\n", ""), "\r"),
+                    not String.contains?(String.replace(r.data, "\r\n", ""), "\n")
+                        and not String.contains?(String.replace(r.data, "\r\n", ""), "\r"),
 
                     "a line ends in something other than CRLF",
                 )??
 
                 expect(
-                    Iter.all_match(String.split(r.data, "\r\n"), fn line ->
+                    Iter.all_match?(String.split(r.data, "\r\n"), fn line ->
                         Bytes.length(String.to_bytes(line)) <= 998
                     end),
                     "a line is longer than 998 bytes",
                 )??
 
-                expect(String.contains(r.data, "=?utf-8?b?"), "the subject is not encoded")
+                expect(String.contains?(r.data, "=?utf-8?b?"), "the subject is not encoded")
             end,
         ),
         (
@@ -788,9 +788,9 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 lines = String.split(r.data, "\r\n")
 
                 expect(
-                    Iter.contains(lines, ".hidden")
-                        and Iter.contains(lines, "..two")
-                        and Iter.contains(lines, "."),
+                    Iter.contains?(lines, ".hidden")
+                        and Iter.contains?(lines, "..two")
+                        and Iter.contains?(lines, "."),
 
                     "the lines starting with a dot changed: ${lines}",
                 )
@@ -803,9 +803,9 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 r = one(o)??
 
                 expect(
-                    String.contains(r.data, "multipart/alternative")
-                        and String.contains(r.data, "text/plain")
-                        and String.contains(r.data, "text/html"),
+                    String.contains?(r.data, "multipart/alternative")
+                        and String.contains?(r.data, "text/plain")
+                        and String.contains?(r.data, "text/html"),
 
                     "the message is not multipart/alternative with both parts",
                 )
@@ -840,9 +840,9 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 r = one(o)??
 
                 expect(
-                    String.contains(r.data, "multipart/mixed")
-                        and String.contains(r.data, "filename=\"rows.csv\"")
-                        and String.contains(r.data, base64.encode(data)),
+                    String.contains?(r.data, "multipart/mixed")
+                        and String.contains?(r.data, "filename=\"rows.csv\"")
+                        and String.contains?(r.data, base64.encode(data)),
 
                     "the attachment is missing or not base64",
                 )

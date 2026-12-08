@@ -41,14 +41,14 @@ end`
 
 func TestIRLambdaReturn_ActivationAndShortCircuit(t *testing.T) {
 	const src = `import std::io
-fn check(n: Int) -> Bool
+fn check?(n: Int) -> Bool
     io.print("check")
     n > 0
 end
 fn main()
  outer = fn n: Int ->
   inner = fn x: Int ->
-   if x > 0 and check(x) then return x + n
+   if x > 0 and check?(x) then return x + n
    0
   end
   answer = inner(n)

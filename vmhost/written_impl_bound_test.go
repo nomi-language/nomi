@@ -75,7 +75,7 @@ end
 end
 
 impl Equatable for Measure<P> where P: Unit2
-    fn equal(a: Measure<P>, b: Measure<P>) -> Bool
+    fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
         a.amount == b.amount
     end
 end

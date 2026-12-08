@@ -33,7 +33,7 @@ struct Point
     alpha: Int
 end
 
-fn is_same_alpha(left: Point, right: Point) -> Bool
+fn same_alpha?(left: Point, right: Point) -> Bool
     left.alpha == right.alpha
 end
 
@@ -78,7 +78,7 @@ end
 test "a struct-valued operand renders with its fields sorted, not declared"
     left = Point{zed: 2, alpha: 1}
     right = Point{zed: 2, alpha: 9}
-    assert Err(failure) = testing.check(is_same_alpha(left, right))
+    assert Err(failure) = testing.check(same_alpha?(left, right))
 
     assert AssertionFailure.format(failure) == """
         line 81: check failed
@@ -92,7 +92,7 @@ test "a struct-valued operand renders with its fields sorted, not declared"
 end
 
 test "a bound-name subject renders the expression it was defined as"
-    alpha_matches = is_same_alpha(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
+    alpha_matches = same_alpha?(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
     assert Err(failure) = testing.check(alpha_matches)
 
     assert AssertionFailure.format(failure) == """

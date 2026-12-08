@@ -334,13 +334,13 @@ func TestFormat_PatternParenCommentGoesAboveItsConstruct(t *testing.T) {
 		},
 		{
 			"an is test, above its statement",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    a = 1 // t\n" +
 				"    b = o is (Some(_) // c\n" +
 				"    ) // u\n" +
 				"    b\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    a = 1 // t\n" +
 				"    // c\n" +
 				"    b = o is Some(_) // u\n" +
@@ -426,11 +426,11 @@ func TestFormat_PatternParenCommentGoesAboveItsConstruct(t *testing.T) {
 		},
 		{
 			"an is test in a branch on the if's line, above its statement",
-			"fn f(o: Option<Int>, b: Bool) -> Bool\n" +
+			"fn f?(o: Option<Int>, b: Bool) -> Bool\n" +
 				"    if b then o is (Some(_) // c\n" +
 				"    ) else False\n" +
 				"end\n",
-			"fn f(o: Option<Int>, b: Bool) -> Bool\n" +
+			"fn f?(o: Option<Int>, b: Bool) -> Bool\n" +
 				"    if b then\n" +
 				"        // c\n" +
 				"        o is Some(_)\n" +
@@ -623,11 +623,11 @@ func TestFormat_PatternParenCommentGoesAboveItsConstruct(t *testing.T) {
 		},
 		{
 			"a lambda whose body is one expression, above that expression",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    [o] |> Iter.all(fn x -> x is (Some(_) // c\n" +
 				"    ))\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    [o]\n" +
 				"    |> Iter.all(fn x ->\n" +
 				"        // c\n" +
@@ -1043,12 +1043,12 @@ func TestFormat_PatternParenthesesTheGrammarNeedsLoseTheirComment(t *testing.T) 
 	cases := []struct{ name, src, want string }{
 		{
 			"an or pattern after is",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    o is (\n" +
 				"        // c\n" +
 				"        Some(_) or None)\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Bool\n" +
+			"fn f?(o: Option<Int>) -> Bool\n" +
 				"    // c\n" +
 				"    o is (Some(_) or None)\n" +
 				"end\n",

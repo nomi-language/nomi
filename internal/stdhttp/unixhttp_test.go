@@ -35,7 +35,7 @@ fn main()
     io.print("unix ${Response.text(response)!!}")
 
     elsewhere = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some("DIR/none.sock")}})
-    io.print("no socket ${Client.get(elsewhere, Url.parse("http://docker/")!!) |> Result.is_err()}")
+    io.print("no socket ${Client.get(elsewhere, Url.parse("http://docker/")!!) |> Result.err?()}")
 
     Listener.shutdown(listener)
     io.print("file ${fs.exists(path)}")

@@ -667,7 +667,7 @@
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
 // an inherited default reached through a type) records, on its reference, the interface instance it goes through
-// (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds(c,
+// (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds?(c,
 // x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
 // the interface at the type arguments its signature is instantiated at,
 // recorded once the file's bodies are checked. Where a type implements a
@@ -723,7 +723,7 @@
 // std::random.{Generator as Iter}`) does not: which callbacks may `break`
 // and `continue` (iterCallbackSlots, read from the record), and, while the
 // call is still being checked, a stateless `Iter.loop`, an `Iter.loop` that
-// never returns, `Iter.is_empty`'s narrowing and the element ranges a
+// never returns, `Iter.empty?`'s narrowing and the element ranges a
 // callback takes (stdFuncNamed, the declaration behind the reference at the
 // callee's name, which needs the program's std files:
 // Program.reachedFiles). A loop that never returns is recorded on the
@@ -771,7 +771,7 @@
 // written (operatorUseOf), an operator at an instance (OperatorUseAt),
 // and a call at the types it is checked with or at an instance's
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
-// all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// all ask interfaceUse, so `a == b` and `Equatable.equal?(a, b)` agree.
 // The arithmetic and bitwise interfaces are one table (operatorInterfaces,
 // checker.go), a row each with its operator, its function and the verb its
 // errors use. Remainder's row has no operator: its function is reached
@@ -883,7 +883,7 @@
 // interface's function called by name (`Add.add(a, b)`, which its
 // operands type, finishOperatorInterfaceCall) its left operand's type,
 // recorded as its `self` (recordCallSelf); for an impl's function named
-// by its type (`Int.to_string(n)`, `List.equal(xs, ys)`) or a block the
+// by its type (`Int.to_string(n)`, `List.equal?(xs, ys)`) or a block the
 // checker selected, the block's receiver at the call's type arguments
 // (implReceiverAt); for a call no argument is the receiver of
 // (`Int.from_missing()`) the type that qualifies it (qualifierType). An
@@ -918,7 +918,7 @@
 // a generic type in its own block. An interface's function, a generic
 // interface's as any other, is generic in its `self` (interfaceMethodFuncType):
 // a call solves `self` from its arguments, or from where its result goes,
-// to the type the call is for (`List<T>` in `Contains.contains(xs, x)`),
+// to the type the call is for (`List<T>` in `Contains.contains?(xs, x)`),
 // which every `self` in the signature then is, and solves a generic
 // interface's own parameters from that type's impl, bound or interface
 // value, as a bound projects them, as soon as `self` is solved
@@ -927,7 +927,7 @@
 // one of its defaults (`compare(b, a)` in Comparable's `min`) is for the
 // default's `self`, which an instance of the default binds, recorded as
 // the reference's `self` type argument (recordCallSelf). A membership test
-// `x in c` is the call `Contains.contains(c, x)` (in.go,
+// `x in c` is the call `Contains.contains?(c, x)` (in.go,
 // FileAnalysis.Memberships), recorded as that written call is, except
 // that the test checks its collection as an operand: one with no impl of
 // Contains is the test's error at the collection, and the demand of one
@@ -1029,7 +1029,7 @@
 // whose block the record names (implCandidates, or the type's one impl
 // of Iter where a where clause bounds it inside a generic body), or a
 // type parameter bounded by Iter, which each instance resolves. A
-// receiver of `Iter.each_while` or `Iter.known_count` has one too. A value
+// receiver of `Iter.each_while?` or `Iter.known_count` has one too. A value
 // of type `Iter<T>` is a sequence already and has none. The IR builder
 // builds each view from its record (internal/irbuild, iterview.go).
 //
@@ -1430,7 +1430,12 @@
 // message names that a reader of the code needs, in the order the code's
 // constant documents (the field's name). Fix is the edit that repairs it
 // (parser.Fix), built where the error is built, by the code that knows
-// what the source should say.
+// what the source should say. A Fix marked Rename replaces a
+// declaration's name, and the language server applies it to every use:
+// the two errors of a function's name and its `?`
+// (MissingQuestionMarkCode, StrayQuestionMarkCode, predicate_names.go),
+// which the type builder reports beside a function type's other checks,
+// carry one.
 //
 // Nothing recognizes a diagnostic by its message. The language server's
 // quick fixes read Code and Args, or offer the Fix as it is; a later pass
@@ -1925,7 +1930,7 @@
 // A condition narrows a parameter or local binding in the code it guards
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
-// `Iter.is_empty`, comparisons with a literal that says whether the
+// `Iter.empty?`, comparisons with a literal that says whether the
 // binding is empty, `x is P`, which is what P proves of x
 // (patternFacts), and a call of a function that is a subtype's rule,
 // which proves each subtype with that rule whose parents the binding's

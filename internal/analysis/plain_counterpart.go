@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -77,7 +76,7 @@ func (c *checker) notePlainCounterpart(call *ast.Call, value ast.Node, valueTy, 
 		Payload: resolveTypeVar(payload).String(),
 		Callee:  calleeSpan,
 	}
-	if text := calleeText(unparen(value)); !strings.Contains(text, "?") {
+	if text := calleeText(unparen(value)); !spellsUnknown(text) {
 		pc.Value = text
 	}
 	if visible := subtypeOf(c.reg.Lookup(dt.Name)); visible != nil && visible.Name == dt.Name && visible.Origin == dt.Origin {

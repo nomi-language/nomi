@@ -70,7 +70,7 @@ func TestStdlibSource_RecheckedDurationIsTheSharedDuration(t *testing.T) {
 		"  later = Time.new(10, 1)??\n" +
 		"  assert Duration.as_seconds(Time.between(earlier, later)) == 60\n" +
 		"  day = Date.new(2024, 1, 2)??\n" +
-		"  assert Result.is_ok(OffsetDateTime.with_offset(NaiveDateTime.at_midnight(day), Duration.hours(1)))\n" +
+		"  assert Result.ok?(OffsetDateTime.with_offset(NaiveDateTime.at_midnight(day), Duration.hours(1)))\n" +
 		"end\n"
 	p, err := vmhost.LoadStdlibSource("duration", text)
 	if err != nil {

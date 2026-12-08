@@ -16,7 +16,7 @@ import (
 //
 // Two refusal keys meet here and are distinct: `unlowered Iter function` names
 // an `Iter.X` with no lowering, and `Iter over an unlowered source` names a
-// source whose `each_while` has no walk the VM can run.
+// source whose `each_while?` has no walk the VM can run.
 // `13-iterators-and-pipes/string_iterators_test.nomi` exercises both, and
 // neither implies the other.
 //
@@ -68,7 +68,7 @@ func isStdHostPrim(k kind, prim *analysis.PrimitiveType) bool {
 
 // --- the three with a `where` bound --------------------------------------------
 //
-// `sort`, `sort_by` and `chunk_by` are `sort_with`/`chunk_by_each` plus a
+// `sort`, `sort_by` and `chunk_by` are `sort_with`/`chunk_by_each?` plus a
 // comparator or an equality built from the ELEMENT's (or the projected KEY's)
 // type. Their declarations carry `where T: Comparable` / `where K: Equatable`,
 // and that bound is discharged at the call site by the concrete type argument

@@ -8,7 +8,7 @@ import "testing"
 // `Option.flatten(None)` checks None, an `Option<?a>`, against
 // `Option<Option<T>>`, and unification binds ?a to `Option<T>` and T to
 // nothing. The checker opens T to a variable it records the call at, as it
-// records `Option.is_none(None)` at its unsolved T, and the builder fills it
+// records `Option.none?(None)` at its unsolved T, and the builder fills it
 // as any other hole.
 func TestIRNestedFreeParam_PassedThroughParameterRuns(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
@@ -16,7 +16,7 @@ func TestIRNestedFreeParam_PassedThroughParameterRuns(t *testing.T) {
 
 fn main()
   io.print("${Option.flatten(Option.None)}")
-  io.print("${Option.is_none(Option.flatten(Option.None))}")
+  io.print("${Option.none?(Option.flatten(Option.None))}")
   io.print("${Option.flatten(Option.flatten(Option.None))}")
   io.print("${Option.None |> Option.flatten()}")
 end
@@ -36,7 +36,7 @@ end
 
 fn main()
   io.print("${flat(Option.None)}")
-  io.print("${Option.is_none(pair(Option.None))}")
+  io.print("${Option.none?(pair(Option.None))}")
 end
 `, "None\nTrue\n"},
 		{"list nesting", `import std::io
@@ -72,13 +72,13 @@ end
 `, "Err(x)\n"},
 		{"generic caller", `import std::io
 
-fn outer<T>(x: T) -> Bool
+fn outer?<T>(x: T) -> Bool
   _ = x
-  Option.is_none(Option.flatten(Option.None))
+  Option.none?(Option.flatten(Option.None))
 end
 
 fn main()
-  io.print("${outer(1)}")
+  io.print("${outer?(1)}")
 end
 `, "True\n"},
 	} {

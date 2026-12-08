@@ -29,7 +29,7 @@ fn count(n: Int) -> Int
     n
 end
 
-fn small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     n < 10
 end
 `
@@ -81,7 +81,7 @@ func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 		col             int
 	}{
 		{"    _ = count(1)!!", "`!!` unwraps a Result or an Option, and `count(1)` is Int", "remove the `!!`", 17},
-		{"    _ = small(1)!!", "`!!` unwraps a Result or an Option, and `small(1)` is Bool", "write `assert small(1)`", 17},
+		{"    _ = small?(1)!!", "`!!` unwraps a Result or an Option, and `small?(1)` is Bool", "write `assert small?(1)`", 18},
 		{"    _ = [1] |> Iter.sum()!!", "`!!` unwraps a Result or an Option, and `[1] |> Iter.sum()` is Int", "remove the `!!`", 26},
 	}
 	for _, tc := range cases {

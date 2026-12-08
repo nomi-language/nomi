@@ -5,7 +5,7 @@ import "testing"
 // A type argument nothing determines (spec, "Determined type arguments")
 // runs at the type the checker closed it as
 // (internal/analysis/closed_vars.go):
-// `is_some(None)`, a bounded one (`shown(None, ...)` with `T: Display`),
+// `some?(None)`, a bounded one (`shown(None, ...)` with `T: Display`),
 // and a default in another file that calls a generic with a bare `None`.
 // Instances at Unit run too: an argument that is Unit and a generic
 // function value at Unit (`f: (Unit) -> Unit = ident`,
@@ -16,7 +16,7 @@ func TestUnsolvedTypeArg_AnInstanceAtUnitRuns(t *testing.T) {
     lib
 end
 
-fn is_some<T>(m: Option<T>) -> Bool
+fn some?<T>(m: Option<T>) -> Bool
     case m
         Some(_) -> True
         None -> False
@@ -41,8 +41,8 @@ end
 fn u() end
 
 fn main()
-    io.print(is_some(None))
-    io.print(is_some(Some(u())))
+    io.print(some?(None))
+    io.print(some?(Some(u())))
     ident(u())
     io.inspect(twice(u()))
     io.inspect(ident(Ok(1)))
@@ -52,14 +52,14 @@ fn main()
     f(u())
     [u(), u()] |> Iter.each(io.inspect)
 end
-`, "False\nTrue\n[Unit, Unit]\nOk(1)\nnone\n1 False\nUnit\nUnit\n", map[string]string{"lib.nomi": `fn is_some<T>(m: Option<T>) -> Bool
+`, "False\nTrue\n[Unit, Unit]\nOk(1)\nnone\n1 False\nUnit\nUnit\n", map[string]string{"lib.nomi": `fn some?<T>(m: Option<T>) -> Bool
     case m
         Some(_) -> True
         None -> False
     end
 end
 
-pub fn show(x: Int, flag: Bool = is_some(None)) -> String
+pub fn show(x: Int, flag: Bool = some?(None)) -> String
     "${x} ${flag}"
 end
 `})
@@ -98,7 +98,7 @@ struct Tag<T>
     n: Int
 end
 
-fn left<A, B>(e: Either2<A, B>) -> Bool
+fn left?<A, B>(e: Either2<A, B>) -> Bool
     case e
         .L{a: _} -> True
         .R{b: _} -> False
@@ -116,8 +116,8 @@ end
 fn main()
     l = Either2.L{a: 1}
     io.inspect(l)
-    io.print(left(l))
-    io.print(left(Either2.R{b: "s"}))
+    io.print(left?(l))
+    io.print(left?(Either2.R{b: "s"}))
     io.inspect([Either2.L{a: 1}, Either2.R{b: "s"}])
     io.print(tag(E.Y("y")))
     io.print(tag(E.Z))
@@ -136,7 +136,7 @@ end
 
 // Another file's generic function called with a type argument nothing
 // determines is filled as a local one's is, and solved in its own file:
-// `cnt([])` imported bare, `lib.is_some(None)`, and `lib.shown(None)` with
+// `cnt([])` imported bare, `lib.some?(None)`, and `lib.shown(None)` with
 // a bounded parameter.
 func TestUnsolvedTypeArg_ASiblingGenericCallRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import
@@ -148,7 +148,7 @@ end
 fn main()
     io.print(cnt([]))
     io.print(cnt([1, 2]))
-    io.print(lib.is_some(None))
+    io.print(lib.some?(None))
     io.print(lib.shown(None, "none"))
     io.print(lib.shown(Some(4), "none"))
 end
@@ -156,7 +156,7 @@ end
     Iter.count(xs)
 end
 
-pub fn is_some<T>(m: Option<T>) -> Bool
+pub fn some?<T>(m: Option<T>) -> Bool
     case m
         Some(_) -> True
         None -> False

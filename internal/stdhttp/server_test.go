@@ -43,7 +43,7 @@ fn handle(request: Request) -> Response
             }
 
         "/deadline" ->
-            Response{body: Body.Text("${Context.deadline(App.context) |> Option.is_some()} ${Context.deadline(request.context) |> Option.is_some()}")}
+            Response{body: Body.Text("${Context.deadline(App.context) |> Option.some?()} ${Context.deadline(request.context) |> Option.some?()}")}
 
         "/trap" ->
             todo
@@ -178,9 +178,9 @@ fn form(size: Int) -> Request
 end
 
 fn main()
-    io.print("at ${Request.post_form(form(10_485_760)) |> Result.is_ok()}")
+    io.print("at ${Request.post_form(form(10_485_760)) |> Result.ok?()}")
     io.print("over ${Request.post_form(form(10_485_761))}")
-    io.print("raised ${Request.post_form(Request.limit_body(form(10_485_761), 20_000_000)) |> Result.is_ok()}")
+    io.print("raised ${Request.post_form(Request.limit_body(form(10_485_761), 20_000_000)) |> Result.ok?()}")
 
     huge = Reader.from_text("a=${String.repeat("x", 19_999_998)}")
     io.print("huge ${Request.post_form(posted(huge))}")

@@ -288,11 +288,11 @@ impl Money
     end
 
     /// Whether the amount is zero, at any scale and in any currency.
-    //! assert Money.is_zero(Money"0.00 EUR")
-    //! refute Money.is_zero(Money"0.01 EUR")
+    //! assert Money.zero?(Money"0.00 EUR")
+    //! refute Money.zero?(Money"0.01 EUR")
     //
-    pub fn is_zero(money: Money) -> Bool
-        Decimal.is_zero(money.amount)
+    pub fn zero?(money: Money) -> Bool
+        Decimal.zero?(money.amount)
     end
 
     /// The lesser of two amounts in one currency (ties return `a`): what a
@@ -337,7 +337,7 @@ impl Money
     /// `a` less `b`, exact, or `Err(CurrencyMismatch)` for amounts in two
     /// currencies, as for `Money.add`.
     //! assert Money.subtract(Money"12.50 EUR", Money"20 EUR") == Ok(Money"-7.50 EUR")
-    //! assert Money.subtract(Money"1 EUR", Money"1 USD") |> Result.is_err()
+    //! assert Money.subtract(Money"1 EUR", Money"1 USD") |> Result.err?()
     //
     pub fn subtract(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
         Money.same(a, b)??
@@ -548,7 +548,7 @@ impl Literal for Money
     //! assert Decimal.scale(Money"12.5 EUR".amount) == 1
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error>
-        interpolated = Iter.any_match(fragments, fn frag ->
+        interpolated = Iter.any_match?(fragments, fn frag ->
             case frag
                 .Static(_)  -> False
                 .Dynamic(_) -> True
@@ -578,7 +578,7 @@ impl Display for Money
     fn to_string(money: Money) -> String
         currency = money.currency
 
-        if Currency.is_iso(currency) then
+        if Currency.iso?(currency) then
             "${money.amount} ${currency}"
         else
             "${money.amount} ${currency}:${Currency.minor_digits(currency)}"

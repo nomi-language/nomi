@@ -499,7 +499,7 @@ fn parts(
     if digits == at then return Err(unexpected(text, at))
 
     unit_end = digits + (String.slice(text, digits, String.length(text))
-    |> Iter.take_while(fn m -> not is_ascii_digit(m))
+    |> Iter.take_while(fn m -> not ascii_digit?(m))
     |> Iter.count())
 
     name = String.slice(text, digits, unit_end)
@@ -546,12 +546,12 @@ end
 // The index after the run of ASCII digits in `text` that starts at `at`.
 fn digits_end(text: String, at: Int) -> Int
     at + (String.slice(text, at, String.length(text))
-    |> Iter.take_while(is_ascii_digit)
+    |> Iter.take_while(ascii_digit?)
     |> Iter.count())
 end
 
-fn is_ascii_digit(mark: String) -> Bool
-    String.length(mark) == 1 and String.contains("0123456789", mark)
+fn ascii_digit?(mark: String) -> Bool
+    String.length(mark) == 1 and String.contains?("0123456789", mark)
 end
 
 // The number the `count` digits at `at` write, or None when it does not fit

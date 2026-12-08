@@ -28,19 +28,19 @@ struct Checker
     check: (Bool) -> Bool
 end
 
-fn yes(_b: Bool) -> Bool
+fn yes?(_b: Bool) -> Bool
     True
 end
 
 test "a local named testing calls its field"
-    testing = Checker{check: yes}
+    testing = Checker{check: yes?}
     b: Bool = testing.check(False)
     assert b
 end
 
 test "a parameter named testing calls its field"
     use = fn testing: Checker -> testing.check(False)
-    assert use(Checker{check: yes})
+    assert use(Checker{check: yes?})
 end
 
 test "std's check fails as an assertion"
@@ -48,7 +48,7 @@ test "std's check fails as an assertion"
 end
 
 test "an aliased check over a pipe-bound name"
-    done = [1, 2] |> Iter.any_match(fn n -> n > 5)
+    done = [1, 2] |> Iter.any_match?(fn n -> n > 5)
     assert verify(done)
 end
 `
@@ -111,19 +111,19 @@ func TestTestingCheck_AProjectModuleNamedTestingKeepsItsCheck(t *testing.T) {
 	}
 	dir := t.TempDir()
 	files := map[string]string{
-		"testing.nomi": `pub fn check(b: Bool) -> Bool
-    not b
+		"testing.nomi": `pub fn check(b: Bool) -> Int
+    if b then 0 else 1
 end
 `,
 		"own_test.nomi": `import testing
 
 test "the project's check"
-    b: Bool = testing.check(False)
-    assert b
+    n: Int = testing.check(False)
+    assert n == 1
 end
 
 test "the project's check is false"
-    assert testing.check(True)
+    assert testing.check(True) == 1
 end
 `,
 		"alias_test.nomi": `import std::testing as t
@@ -152,12 +152,12 @@ end
 end
 
 test "both checks in one file"
-    b: Bool = mine.check(False)
-    assert testing.check(b) == Ok(True)
+    n: Int = mine.check(False)
+    assert testing.check(n == 1) == Ok(True)
 end
 
 test "std's check beside the project's fails as an assertion"
-    assert testing.check(mine.check(True))
+    assert testing.check(mine.check(True) == 1)
 end
 `,
 	}

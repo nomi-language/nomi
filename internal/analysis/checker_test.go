@@ -627,14 +627,14 @@ end`)
 }
 
 func TestCheckUnaryNotBool(t *testing.T) {
-	_, errs := checkSource(`fn f(b: Bool) -> Bool
+	_, errs := checkSource(`fn f?(b: Bool) -> Bool
     not b
 end`)
 	expectNoErrors(t, errs)
 }
 
 func TestCheckUnaryNotNonBool(t *testing.T) {
-	_, errs := checkSource(`fn f() -> Bool
+	_, errs := checkSource(`fn f?() -> Bool
     not 42
 end`)
 	expectError(t, errs, "`not` takes a Bool, got Int")
@@ -642,7 +642,7 @@ end`)
 
 // Comparison operators
 func TestCheckComparisonValid(t *testing.T) {
-	_, errs := checkSource(`fn f(x: Int, y: Int) -> Bool
+	_, errs := checkSource(`fn f?(x: Int, y: Int) -> Bool
     x < y
 end`)
 	expectNoErrors(t, errs)
@@ -664,22 +664,22 @@ end`)
 // type with no Comparable, which the body could not run for
 // (type_param_bound.go).
 func TestCheckComparisonOnUnboundedTypeParam(t *testing.T) {
-	_, errs := checkSource(`fn smaller<T>(a: T, b: T) -> Bool
+	_, errs := checkSource(`fn smaller?<T>(a: T, b: T) -> Bool
     a < b
 end`)
-	expectError(t, errs, "`a` is a `T`, and `smaller` does not require Comparable of `T`")
+	expectError(t, errs, "`a` is a `T`, and `smaller?` does not require Comparable of `T`")
 }
 
 // Boolean operators
 func TestCheckAndOrValid(t *testing.T) {
-	_, errs := checkSource(`fn f(a: Bool, b: Bool) -> Bool
+	_, errs := checkSource(`fn f?(a: Bool, b: Bool) -> Bool
     a and b
 end`)
 	expectNoErrors(t, errs)
 }
 
 func TestCheckAndOrInvalid(t *testing.T) {
-	_, errs := checkSource(`fn f() -> Bool
+	_, errs := checkSource(`fn f?() -> Bool
     1 and 2
 end`)
 	expectError(t, errs, "must be Bool")
@@ -763,7 +763,7 @@ func TestCheckPipeBindsTighterThanEquality(t *testing.T) {
 	src := `fn double(n: Int) -> Int
     n + n
 end
-fn f() -> Bool
+fn f?() -> Bool
   5 |> double() == 10
 end`
 	_, errs := checkSource(src)
@@ -847,7 +847,7 @@ end`)
 
 // Equality operators accept any types
 func TestCheckEqualityAnyTypes(t *testing.T) {
-	_, errs := checkSource(`fn f() -> Bool
+	_, errs := checkSource(`fn f?() -> Bool
     1 == 1
 end`)
 	expectNoErrors(t, errs)
@@ -4303,12 +4303,8 @@ end`
 //
 // The two positions are checked in two different places and a fix to one does
 // NOT cover the other: the LITERAL is checked in checker.checkStructLit, the
-// TYPE in ResolveTypeExpr. A parameter annotated `{is_ok: Int, ok_PRED: Int}`
-// reaches the IR builder with no literal anywhere, which is why both are pinned.
-//
-// `ok_PRED` is the spelling that motivated this: `internal/irbuild` spells a
-// trailing `?` as a `_PRED` suffix, so an unchecked `ok_PRED` beside `is_ok` is
-// two Nomi names arriving at one spelling there.
+// TYPE in ResolveTypeExpr. A parameter annotated `{userName: Int}` reaches
+// the IR builder with no literal anywhere, which is why both are pinned.
 
 func TestNaming_AnonStructLiteralField_Rejected(t *testing.T) {
 	src := `fn f() -> Int
@@ -4327,24 +4323,18 @@ end`
 	expectError(t, errs, `anon struct field name "userName" must be snake_case`)
 }
 
-func TestNaming_AnonStructPredicateSuffix_OK(t *testing.T) {
-	// A trailing `?` IS snake_case (spec §2 *Naming Conventions*, the predicate convention), so the
-	// rule must not reject it — only the `_PRED` spelling that collides with it.
-	src := `fn f() -> Int
-  a = {is_ok: 1, count: 2}
+func TestNaming_AnonStructQuestionMarkField_Rejected(t *testing.T) {
+	// Only a function that returns Bool is named with a `?` (spec §2
+	// *Naming Conventions*), in a literal's fields and a type's alike.
+	for _, src := range []string{`fn f() -> Int
+  a = {ok?: 1, count: 2}
   a.count
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestNaming_AnonStructPredCollisionField_Rejected(t *testing.T) {
-	src := `fn f() -> Int
-  a = {is_ok: 1, ok_PRED: 2}
-  a.ok_PRED
-end`
-	_, errs := checkSource(src)
-	expectError(t, errs, `anon struct field name "ok_PRED" must be snake_case`)
+end`, `fn width(box: {ok?: Int, count: Int}) -> Int
+  box.count
+end`} {
+		_, errs := checkSource(src)
+		expectError(t, errs, "only a function that returns Bool is named with a `?`, and `ok?` is an anon struct field")
+	}
 }
 
 func TestNaming_StructFieldSnakeCase_OK(t *testing.T) {
@@ -4359,37 +4349,6 @@ end`
 func TestNaming_FunctionParamSnakeCase_OK(t *testing.T) {
 	src := `fn f(user_id: Int, max_retries: Int) -> Int
     user_id + max_retries
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestNaming_PredicateFunctionName_OK(t *testing.T) {
-	// A single trailing `?` (predicate convention) is a valid snake_case
-	// identifier — `fn is_empty()` must NOT trip the snake_case check.
-	src := `fn is_empty() -> Int
-    0
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestNaming_PredicateBinding_OK(t *testing.T) {
-	// A `?`-suffixed binding name is accepted too (the suffix attaches to any
-	// identifier, not just fn names).
-	src := `fn f() -> Int
-    is_ready = 0
-    is_ready
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestNaming_PredicateParam_OK(t *testing.T) {
-	// A `?`-suffixed parameter name is accepted too — the suffix attaches to
-	// any identifier, including function parameters.
-	src := `fn check(is_ready: Bool) -> Bool
-    is_ready
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

@@ -46,10 +46,10 @@ end
 		},
 		{
 			name: "ordering",
-			bad:  "fn f(a: Scale, b: Scale) -> Bool\n    a < b\nend\n",
-			good: "fn f<T>(a: T, b: T) -> Bool where T: Scale and Comparable\n    a < b\nend\n",
+			bad:  "fn f?(a: Scale, b: Scale) -> Bool\n    a < b\nend\n",
+			good: "fn f?<T>(a: T, b: T) -> Bool where T: Scale and Comparable\n    a < b\nend\n",
 			want: "main.nomi:8:5: `a` is a `Scale`, and Scale does not require Comparable of its implementors: values of different types have no order",
-			help: "`fn f<T>(a: T, b: T) -> Bool where T: Scale and Comparable`",
+			help: "`fn f?<T>(a: T, b: T) -> Bool where T: Scale and Comparable`",
 		},
 		{
 			name: "generic call",
@@ -198,7 +198,7 @@ impl Scale for List<T>
 end
 
 impl Equatable for Word
-    fn equal(a: Word, b: Word) -> Bool
+    fn equal?(a: Word, b: Word) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
     end
 end
@@ -217,19 +217,19 @@ end
 derive Equatable for Keyed
 derive Hashable for Keyed
 
-fn has<T>(xs: List<T>, x: T) -> Bool where T: Equatable
-    List.contains(xs, x)
+fn has?<T>(xs: List<T>, x: T) -> Bool where T: Equatable
+    List.contains?(xs, x)
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn kinds<T>(xs: List<T>) -> Int where T: Hashable
     xs |> Iter.to_set() |> Set.size()
 end
 
-fn hashes_alike<T>(a: T, b: T) -> Bool where T: Hashable
+fn hashes_alike?<T>(a: T, b: T) -> Bool where T: Hashable
     Hashable.hash(a) == Hashable.hash(b)
 end
 
@@ -238,10 +238,10 @@ fn main()
     pair: Scale = Pair{n: 1}
     word: Scale = Word{text: "ANN"}
     two: Scale = Two{n: 1}
-    io.print("${List.contains(scales, pair)} ${List.contains(scales, word)} ${Iter.contains(scales, word)}")
-    io.print("${has(scales, word)} ${same(pair, two)} ${Equatable.equal(word, word)}")
+    io.print("${List.contains?(scales, pair)} ${List.contains?(scales, word)} ${Iter.contains?(scales, word)}")
+    io.print("${has?(scales, word)} ${same?(pair, two)} ${Equatable.equal?(word, word)}")
     lower: Scale = Word{text: "ann"}
-    io.print("${kinds([pair, two, word, lower])} ${hashes_alike(word, lower)}")
+    io.print("${kinds([pair, two, word, lower])} ${hashes_alike?(word, lower)}")
     io.print("${scales |> Iter.chunk_by(fn s -> s) |> Iter.count()}")
     m = {Keyed{scale: word, n: 1} => "found"}
     io.print(Map.get(m, Keyed{scale: lower, n: 1}))

@@ -45,7 +45,7 @@ fn main()
         |> Iter.reduce([], fn lines, line ->
             line = line!!
 
-            if String.starts_with(line, ">") then
+            if String.starts_with?(line, ">") then
                 flush(lines)
                 io.print(line)
                 []

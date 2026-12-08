@@ -36,7 +36,7 @@ fn main()
     comma: Matcher = ","
     io.print(String.split("p,q", comma))
     io.print(words.parts("1;2", ";"))
-    io.print(String.starts_with("hello", "he"))
+    io.print(String.starts_with?("hello", "he"))
     io.print(String.replace("a-b", "-", "+"))
     io.print(Json.encode_as({"k" => [1]}))
     io.print(words.encoded([4, 5]))

@@ -103,7 +103,7 @@ end
   std::tasks.Task
 end
 
-fn is_active(id: Int) -> Bool
+fn active?(id: Int) -> Bool
   id != 2
 end
 
@@ -114,7 +114,7 @@ end
 fn main()
   results = concurrent
     [3, 2, 1]
-    |> Iter.filter(is_active)
+    |> Iter.filter(active?)
     |> Task.spawn_all(fetch_user, max_running: 8)
     |> Task.await_all()
   end

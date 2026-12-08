@@ -60,6 +60,10 @@ type Fix struct {
 	// it is not the error's own file: the nomi.toml whose list an
 	// effect-not-allowed error's fix adds a name to.
 	Path string
+	// Rename marks a fix whose one edit replaces a declaration's name. An
+	// editor applies it as a rename: of the declaration and of every use of
+	// it.
+	Rename bool
 }
 
 // Edit replaces the text from Start up to End (1-based lines, byte

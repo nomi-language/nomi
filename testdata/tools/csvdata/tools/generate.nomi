@@ -60,7 +60,7 @@ fn main() -> Result<Unit, String>
     changed = stale(files)
     names = changed |> Iter.map(fn (path, _) -> path) |> String.join(", ")
 
-    if Iter.is_empty(changed) then
+    if Iter.empty?(changed) then
         io.print("up to date")
     else if check then
         return Err("${names} would change: run `nomi tool csvdata generate`")

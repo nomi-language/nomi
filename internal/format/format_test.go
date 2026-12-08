@@ -595,24 +595,24 @@ func TestFormat_Assertion_PipeOperandIndentsContinuations(t *testing.T) {
     assert []
     |> Iter.chunks(2)
     |> Iter.to_list()
-    |> List.equal([])
+    |> List.equal?([])
 
     assert []
     |> Iter.chunks(2)
     |> Iter.to_list()
-    |> Iter.is_empty()
+    |> Iter.empty?()
 end
 `
 	want := `test "chunking"
     assert []
         |> Iter.chunks(2)
         |> Iter.to_list()
-        |> List.equal([])
+        |> List.equal?([])
 
     assert []
         |> Iter.chunks(2)
         |> Iter.to_list()
-        |> Iter.is_empty()
+        |> Iter.empty?()
 end
 `
 	got, _ := Format(src)
@@ -668,7 +668,7 @@ func TestFormat_Pipe_CallArgPipeStacks(t *testing.T) {
 	src := `test "render"
     assert Token.Bag([("a", 1)] |> Iter.to_map())
         |> Debug.inspect()
-        |> String.equal("Bag")
+        |> String.equal?("Bag")
 end
 `
 	want := `test "render"
@@ -677,7 +677,7 @@ end
         |> Iter.to_map()
     )
         |> Debug.inspect()
-        |> String.equal("Bag")
+        |> String.equal?("Bag")
 end
 `
 	got, _ := Format(src)
@@ -3099,8 +3099,8 @@ func TestFormat_KeywordPipeStagesKeepTheirSyntaxTree(t *testing.T) {
 		{"x |> assert f()??\n", "x |> f()?? |> assert\n"},
 		{"x |> dbg f()??\n", "x |> f()?? |> dbg\n"},
 		{
-			"test \"t\"\n    \"Ada\"\n    |> String.contains(\"Ada\")\n    |> assert\nend\n",
-			"test \"t\"\n    \"Ada\"\n    |> String.contains(\"Ada\")\n    |> assert\nend\n",
+			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
+			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
 		},
 	}
 	for _, c := range cases {

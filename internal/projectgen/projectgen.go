@@ -508,7 +508,7 @@ impl Money
     end
 
     /// Whether the amount is zero.
-    pub fn is_zero(m: Money) -> Bool
+    pub fn zero?(m: Money) -> Bool
         m.cents == 0
     end
 end

@@ -10,7 +10,7 @@ import (
 // # Why the pipeline has its own arm
 //
 // `Iter` is the dominant call cluster in the corpus (`Iter.to_list` 85 sites,
-// `Iter.count` 68, `Iter.any_match` 42, `Iter.map` 36, `Iter.reduce` 26,
+// `Iter.count` 68, `Iter.any_match?` 42, `Iter.map` 36, `Iter.reduce` 26,
 // `Iter.filter` 17). Three things stand between those calls and the stdlib
 // index, and only one of them is a representation:
 //
@@ -32,8 +32,8 @@ import (
 //     index is a third that ordering closes. If that order changes, `Iter.map`
 //     in a USER file resolves through `byType["Iter.map"]` and the identity
 //     check below no longer applies.
-//  3. The `host fn`s the adapter bodies are written over (`map_each`,
-//     `filter_each`, `take_each`, `from_each`, `to_list`) need Go
+//  3. The `host fn`s the adapter bodies are written over (`map_each?`,
+//     `filter_each?`, `take_each?`, `from_each?`, `to_list`) need Go
 //     implementations the VM can reach, which means rt.
 //
 // So this file is maps.go's shape one file over: the extern half lives in rt
@@ -45,7 +45,7 @@ import (
 // exactly one `Iter` implementor, `opaque struct Seq<T> { run: ((T) -> Bool) ->
 // Bool }`, and `rt.Seq` is that declaration field for field. A pipeline is
 // built as `ir.Iter` nodes (iriterbody.go), which the VM runs over it. Under
-// the PUSH protocol `each_while` is the whole interface, so a closure is a
+// the PUSH protocol `each_while?` is the whole interface, so a closure is a
 // total representation of an `Iter<T>` and nothing is erased, which is why
 // tagSeq is not tagIface and no box is recorded for a pipeline.
 //
@@ -57,12 +57,12 @@ import (
 //
 // # The short-circuiting terminals need no seed
 //
-// `any_match`, `all_match`, `find`, `count`-over-a-lazy-source and the other terminals std
+// `any_match?`, `all_match?`, `find`, `count`-over-a-lazy-source and the other terminals std
 // writes over `reduce` do not need the lambda-parameter DEFAULT that is
 // `reduce`'s seed. In every one of them the seed is exactly the answer for a
 // source that ran to EXHAUSTION, and `break v` is exactly "stop, with this
-// answer"; `each_while` already returns the first, and `false` from a yield
-// already means the second. `any_match` is `!each_while(src, fn x -> !f(x))`: a source
+// answer"; `each_while?` already returns the first, and `false` from a yield
+// already means the second. `any_match?` is `!each_while?(src, fn x -> !f(x))`: a source
 // that completed is a source in which nothing matched. rt/seqterm.go carries
 // the whole derivation, one line per function.
 //
@@ -113,7 +113,7 @@ const iterElemParam = "T"
 //     only safe answer, because the shadowing is per-NAME and the builder would
 //     otherwise have to decide which names the user block claimed.
 //  3. The declaration's SHAPE is the push protocol rt implements. A std edit
-//     that changed `each_while`'s signature must produce NO anchor and refuse
+//     that changed `each_while?`'s signature must produce NO anchor and refuse
 //     every mention loudly, rather than lower against a protocol nobody wrote.
 //     Same two steps prelude.go and opaque.go take.
 //
@@ -198,7 +198,7 @@ func (g *gen) loadIter() {
 // is enough is that it replaces only the provenance rules: the
 // caller says which embedded module this is, and loadIter's rule 3 then reads
 // the SHAPE off that module's own declaration. A std edit that changed
-// `each_while` still produces no anchor.
+// `each_while?` still produces no anchor.
 //
 // Deliberately NOT a path check. The module name is already in hand from
 // the one constructor that can produce a stdlib gen, and re-deriving it from
@@ -237,7 +237,7 @@ func (g *gen) declaresIterImpl() bool {
 // is written against.
 //
 // Everything checked here decides what `rt.Seq[T]` MEANS. One type parameter
-// fixes the element type; `each_while(collection: self, yield: (T) -> Bool):
+// fixes the element type; `each_while?(collection: self, yield: (T) -> Bool):
 // Bool` fixes the closure field's Go signature; and `known_count` has to be
 // present because `Iter.count` over a List is lowered to the List's cached
 // length, which is only the right answer while std keeps declaring an O(1)
@@ -249,7 +249,7 @@ func iterProtocolMatches(decl *ast.InterfaceDef) bool {
 	var each, known *ast.InterfaceMethod
 	for i := range decl.Methods {
 		switch decl.Methods[i].Name {
-		case "each_while":
+		case "each_while?":
 			each = &decl.Methods[i]
 		case "known_count":
 			known = &decl.Methods[i]
@@ -258,7 +258,7 @@ func iterProtocolMatches(decl *ast.InterfaceDef) bool {
 	if each == nil || known == nil {
 		return false
 	}
-	// `each_while(collection: self, yield: (T) -> Bool) -> Bool`, and nothing
+	// `each_while?(collection: self, yield: (T) -> Bool) -> Bool`, and nothing
 	// else: a third parameter or a different result is a different protocol.
 	if len(each.Params) != 2 || !isSelfType(each.Params[0].TypeAnnotation) ||
 		simpleTypeName(each.ReturnTypeExpr) != "Bool" {
@@ -308,12 +308,12 @@ func seqElem(k kind) kind { return k.comp.parts[0] }
 // std's owner function:
 //
 //	struct Box { v: Int }
-//	impl Iter for Box { fn each_while(b: Box, yield: (Int) -> Bool) -> Bool { yield(b.v) } }
+//	impl Iter for Box { fn each_while?(b: Box, yield: (Int) -> Bool) -> Bool { yield(b.v) } }
 //	countdown = Iter.loop(5, fn n -> if n == 0 { break n } else { n - 1 })
 //
 // `Iter`'s OWNER FUNCTIONS are std's, not a dispatch on a user
 // implementor: `loop`, `map`, `to_list` are declared in `impl Iter<T>` and
-// belong to iterCall and iterLoop. `each_while` is the interface's one genuine
+// belong to iterCall and iterLoop. `each_while?` is the interface's one genuine
 // requirement, and iterCall drives a user implementor itself (iteruser.go), so
 // claiming the call gives nothing up.
 //

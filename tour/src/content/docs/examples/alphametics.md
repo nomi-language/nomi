@@ -60,7 +60,7 @@ fn letter(name: String, uses: List<(String, Int, Bool)>) -> Letter
     {
         name:,
         weight:  uses |> Iter.map(fn (_name, value, _leading) -> value) |> Iter.sum(),
-        leading: Iter.any_match(uses, fn (_name, _value, leading) -> leading),
+        leading: Iter.any_match?(uses, fn (_name, _value, leading) -> leading),
     }
 end
 
@@ -84,7 +84,7 @@ fn assign(
         not digit in used and not (letter.leading and digit == 0)
     end)
     |> Iter.map(fn digit -> (digit, total + letter.weight * digit))
-    |> Iter.filter(fn (_digit, after) -> is_reachable(after, rest))
+    |> Iter.filter(fn (_digit, after) -> reachable?(after, rest))
     |> Iter.find_map(fn (digit, after) ->
         assign(rest, Set.insert(used, digit), after, Map.put(digits, letter.name, digit))
     end)
@@ -93,7 +93,7 @@ end
 /// Whether the letters `rest` could still bring `total` to zero: each adds
 /// at most nine times its weight when the weight is positive, and takes
 /// away at most nine times its size when it is negative.
-fn is_reachable(total: Int, rest: List<Letter>) -> Bool
+fn reachable?(total: Int, rest: List<Letter>) -> Bool
     weights = Iter.map(rest, .weight)
     gains = weights |> Iter.filter(&(&1 > 0)) |> Iter.sum()
     losses = weights |> Iter.filter(&(&1 < 0)) |> Iter.sum()
@@ -184,7 +184,7 @@ test result: ok. 10 passed, 0 failed
 
 - `solve` returns `Option<Map<String, Int>>`, each letter's digit or `None`, as the canonical data maps letters to digits or gives `null`.
 - The puzzle becomes one equation. Each letter's `weight` is the sum of its place values, positive in the addends and negative in the result (`S` in `SEND + MORE == MONEY` weighs 1000, `M` 1000 - 10000), so a solution is digits whose weighted sum is zero. The 199 addends of the largest case fold into ten weights before the search starts, and the search never reads the words again.
-- The search is a depth-first backtrack over the letters, heaviest first. After each digit, `is_reachable` checks that the letters left could still bring the total back to zero, at most nine times each positive weight up and nine times each negative weight down, and the search backs out when they cannot. Taking the heavy letters first makes that bound cut early: the 199-addend case visits about 2,800 assignments and runs in about 30 ms on the VM. An earlier version took the letters by their lowest column and checked the total modulo that column's place value, as a column-by-column solver does; in the 199-addend puzzle all ten letters end some word, so every letter sits in the units column, it could not prune until the last letter, and it took 4.7 seconds.
+- The search is a depth-first backtrack over the letters, heaviest first. After each digit, `reachable?` checks that the letters left could still bring the total back to zero, at most nine times each positive weight up and nine times each negative weight down, and the search backs out when they cannot. Taking the heavy letters first makes that bound cut early: the 199-addend case visits about 2,800 assignments and runs in about 30 ms on the VM. An earlier version took the letters by their lowest column and checked the total modulo that column's place value, as a column-by-column solver does; in the 199-addend puzzle all ten letters end some word, so every letter sits in the units column, it could not prune until the last letter, and it took 4.7 seconds.
 - A letter that leads a word of more than one letter is marked `leading` and never gets 0.
 - `places` lists each letter of a word with its place value, from `Iter.reverse` and `Iter.with_index`, and `Iter.group_by` gathers a letter's uses into one `Letter`.
 - The ten canonical cases are one `subtests` table named by the description column.

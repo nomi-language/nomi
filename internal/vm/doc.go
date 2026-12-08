@@ -415,7 +415,7 @@
 // run-time type. Values of two types (two box names) are unequal. Values of
 // one type compare through its hand-written `Equatable` and `Hashable` when
 // the module records them, and structurally otherwise (keys.go), so
-// `Equatable.equal` and `Hashable.hash` on interface values agree with `==`
+// `Equatable.equal?` and `Hashable.hash` on interface values agree with `==`
 // and hashing.
 //
 // # App fields and function values
@@ -438,7 +438,7 @@
 // registers then (valuecall.go), and callValue makes every other call. A
 // function value the builder makes to
 // call the program's impl functions on a caller's behalf (an Iter view's
-// `each_while`, a comparator) keeps nothing, and its calls run under the
+// `each_while?`, a comparator) keeps nothing, and its calls run under the
 // caller's fields as a dispatched call's do. A supervised task starts from
 // its body's kept fields with their deadline dropped, and runs the body
 // under them as they are (supervisedOn).
@@ -457,7 +457,7 @@
 // surrogate block (rt.CodepointRangeSeq): each element costs its Codepoint
 // record and no call. A Range of any other element calls its linked impls
 // per element. A Range's parts (`Range.start`, `Range.stop`,
-// `Range.is_inclusive`) are pure hosts over its record (rangehosts.go),
+// `Range.inclusive?`) are pure hosts over its record (rangehosts.go),
 // so a subtype rule that reads them runs when a literal is checked.
 //
 // `Iter.zip` pulls its right side one element per left element. When the

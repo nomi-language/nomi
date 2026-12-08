@@ -40,7 +40,7 @@ test "a certificate valid until 9999 says so"
 
     assert info.not_before == utc("1600-01-01T00:00:00Z")
     assert info.not_after == utc("9999-12-31T23:59:59Z")
-    assert Instant.is_before(Instant.now(), info.not_after)
+    assert Instant.before?(Instant.now(), info.not_after)
     assert info.dns_names == ["forever.test"]
 end
 

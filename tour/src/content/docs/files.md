@@ -121,7 +121,7 @@ end
 fn count_errors(path: String) -> Result<Int, io.Error>
     fs.lines(path)
     |> Iter.try_reduce(0, fn count, line ->
-        if String.starts_with(line??, "ERROR") then
+        if String.starts_with?(line??, "ERROR") then
             Ok(count + 1)
         else
             Ok(count)

@@ -45,7 +45,7 @@ fn name(op: Op) -> String
     end
 end
 
-fn qualified(op: Op) -> Bool
+fn qualified?(op: Op) -> Bool
     case op
         Op.ToJson -> True
         _ -> False

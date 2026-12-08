@@ -26,23 +26,23 @@ impl CustomSet<T>
     end
 
     /// Whether `set` holds no values.
-    pub fn is_empty(set: CustomSet<T>) -> Bool
-        Iter.is_empty(set.items)
+    pub fn empty?(set: CustomSet<T>) -> Bool
+        Iter.empty?(set.items)
     end
 
     /// Whether `set` holds `element`.
-    pub fn contains(set: CustomSet<T>, element: T) -> Bool where T: Equatable
+    pub fn contains?(set: CustomSet<T>, element: T) -> Bool where T: Equatable
         element in set.items
     end
 
     /// Whether every value of `set` is in `other`.
-    pub fn is_subset(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
-        Iter.all_match(set.items, &CustomSet.contains(other, &1))
+    pub fn subset?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
+        Iter.all_match?(set.items, &CustomSet.contains?(other, &1))
     end
 
     /// Whether `set` and `other` share no value.
-    pub fn is_disjoint(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
-        not Iter.any_match(set.items, &CustomSet.contains(other, &1))
+    pub fn disjoint?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable
+        not Iter.any_match?(set.items, &CustomSet.contains?(other, &1))
     end
 
     /// `set` with `element` in it.
@@ -53,14 +53,14 @@ impl CustomSet<T>
     /// The values in both `set` and `other`.
     pub fn intersection(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable
         {
-            items: set.items |> Iter.filter(&CustomSet.contains(other, &1)) |> Iter.to_list(),
+            items: set.items |> Iter.filter(&CustomSet.contains?(other, &1)) |> Iter.to_list(),
         }
     end
 
     /// The values in `set` that are not in `other`.
     pub fn difference(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable
         {
-            items: set.items |> Iter.reject(&CustomSet.contains(other, &1)) |> Iter.to_list(),
+            items: set.items |> Iter.reject(&CustomSet.contains?(other, &1)) |> Iter.to_list(),
         }
     end
 
@@ -95,7 +95,7 @@ test "Returns true if the set contains no elements"
         ("sets with elements are not empty", [1], False),
     ]
     |> subtests (description, set, expected), description
-        assert CustomSet.from(set) |> CustomSet.is_empty() == expected
+        assert CustomSet.from(set) |> CustomSet.empty?() == expected
     end
 end
 
@@ -106,7 +106,7 @@ test "Sets can report if they contain an element"
         ("when the element is not in the set",   [1, 2, 3], 4, False),
     ]
     |> subtests (description, set, element, expected), description
-        assert CustomSet.from(set) |> CustomSet.contains(element) == expected
+        assert CustomSet.from(set) |> CustomSet.contains?(element) == expected
     end
 end
 
@@ -125,7 +125,7 @@ test "A set is a subset if all of its elements are contained in the other set"
         ),
     ]
     |> subtests (description, set1, set2, expected), description
-        assert CustomSet.is_subset(CustomSet.from(set1), CustomSet.from(set2)) == expected
+        assert CustomSet.subset?(CustomSet.from(set1), CustomSet.from(set2)) == expected
     end
 end
 
@@ -138,7 +138,7 @@ test "Sets are disjoint if they share no elements"
         ("sets are disjoint if they share no elements",    [1, 2], [3, 4], True),
     ]
     |> subtests (description, set1, set2, expected), description
-        assert CustomSet.is_disjoint(CustomSet.from(set1), CustomSet.from(set2)) == expected
+        assert CustomSet.disjoint?(CustomSet.from(set1), CustomSet.from(set2)) == expected
     end
 end
 
@@ -248,5 +248,5 @@ test result: ok. 40 passed, 0 failed
 - Order and uniqueness are kept in one place, the private `insert`: a `case` on the list, then `Comparable.compare` with the head, whose three arms put the value before it, keep the list as it is, or carry on down the tail. `from` and `union` are `Iter.reduce` over `add`, so they keep the order too.
 - `intersection` and `difference` filter the first set's list, which is already in order, so they build the struct directly with the pipe inside its field (style §7).
 - The functions are in `impl CustomSet<T>`, generic over the block's `T`. The ones that only test membership ask for `T: Equatable`; the ones that build a set ask for `T: Comparable`.
-- A lookup is a linear scan of the list, so `is_subset` and `intersection` are quadratic. A balanced tree would fix that; the canonical sets have at most four values, and the sorted list keeps equality structural.
+- A lookup is a linear scan of the list, so `subset?` and `intersection` are quadratic. A balanced tree would fix that; the canonical sets have at most four values, and the sorted list keeps equality structural.
 - The tests use `Int` values. Each canonical group is a test named by its description, holding one `subtests` table. The tables need no annotation: most open with a row of empty lists, and the numbers in a later row give them their element type.

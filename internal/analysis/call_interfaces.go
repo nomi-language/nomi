@@ -15,9 +15,9 @@ import (
 // through, so the checker records that instance on the call's reference
 // (Symbol.CallInterface):
 //
-//   - `C.holds(c, x)` under `C: Holds<T>` goes through the bound, which
+//   - `C.holds?(c, x)` under `C: Holds<T>` goes through the bound, which
 //     checkTypeParamQualifiedCall records as it types the call;
-//   - `Holds.holds(b, x)` goes through the interface at the type arguments
+//   - `Holds.holds?(b, x)` goes through the interface at the type arguments
 //     the call is instantiated at: the interface's own parameters as the
 //     call solved them from its `self` (solveInterfaceArgs), read from the
 //     call's record (callInterfaceInstance) once every body is checked.

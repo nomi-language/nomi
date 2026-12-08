@@ -39,7 +39,7 @@ test "`??` may not launder the error type"
     assert Iter.count(diagnostics) == 1
 
     // Both types are named, and the message points at the `??`.
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`??` error type mismatch: expected String, got Int",
     )
@@ -108,7 +108,7 @@ test "`??` on an Option may not propagate out of a Result boundary"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`??` on an Option cannot propagate out of a function returning Result<Int, String>",
     )
@@ -133,7 +133,7 @@ test "`??` needs a Result or Option boundary to propagate into"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`??` cannot propagate a Result out of a function returning Int",
     )
@@ -168,7 +168,7 @@ test "a `??` with no From impl names the impl and Result.map_err"
 
     assert Iter.count(diagnostics) == 1
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "write `impl From<Low> for High` and the `??` converts the error, or convert it before the `??` with Result.map_err",
     )
@@ -217,7 +217,7 @@ test "a `??` applies one From impl, never a chain"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`??` error type mismatch: expected High, got Low",
     )

@@ -246,33 +246,33 @@ end
 // Waits, in steps of 10 milliseconds and for at most 1,000 of them, until
 // a task is blocked in the listener's `wait`, so a test closes or cancels
 // it there and not before it starts.
-fn until_waiting(listener: Listener, steps: Int = 1000) -> Bool
-    if postgres.listener_waiting(listener) then
+fn until_waiting?(listener: Listener, steps: Int = 1000) -> Bool
+    if postgres.listener_waiting?(listener) then
         True
     else if steps == 0 then
         False
     else
         Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
-        until_waiting(listener, steps - 1)
+        until_waiting?(listener, steps - 1)
     end
 end
 
 // Waits the same way until the listener has returned `count`
 // notifications.
-fn until_received(listener: Listener, count: Int, steps: Int = 1000) -> Bool
+fn until_received?(listener: Listener, count: Int, steps: Int = 1000) -> Bool
     if postgres.listener_received(listener) >= count then
         True
     else if steps == 0 then
         False
     else
         Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
-        until_received(listener, count, steps - 1)
+        until_received?(listener, count, steps - 1)
     end
 end
 
 // A task that was canceled while it waited in Go either unwinds
 // (`Canceled`) or returns the `Timeout` its Go call returned.
-fn saw_cancel<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
+fn saw_cancel?<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
     case outcome
         .Canceled                          -> True
         .Completed(Err(sql.Error.Timeout)) -> True
@@ -297,7 +297,7 @@ test "a forwarded listener is one arm of a select"
                 Arm.after(Duration.seconds(30), fn -> None),
             ])
 
-            waited = until_waiting(listener)
+            waited = until_waiting?(listener)
             close_quietly(listener)
             Task.await(forwarder)
             Ok((first, waited))
@@ -314,7 +314,7 @@ test "closing a listener ends forward and closes its channel"
     after =
         concurrent
             forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-            waited = until_waiting(listener)
+            waited = until_waiting?(listener)
             close_quietly(listener)
             // Returns only once forward has: nothing is left running.
             Task.await(forwarder)
@@ -337,7 +337,7 @@ test "closing a listener ends forward while its channel is full"
             _ = Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")??
             // The first fills the channel, so once the listener has returned
             // the second, the task holds it and nothing reads the channel.
-            held = until_received(listener, 2)
+            held = until_received?(listener, 2)
             close_quietly(listener)
             Task.await(forwarder)
             Ok((held, Receiver.receive(notes.receiver), Receiver.receive(notes.receiver)))
@@ -354,13 +354,13 @@ test "canceling a task ends its wait on a listener, which still works"
     (outcome, waited) =
         concurrent
             waiter = Task.spawn(fn -> Listener.wait(listener))
-            waited = until_waiting(listener)
+            waited = until_waiting?(listener)
             Task.cancel(waiter)
             (Task.outcome(waiter), waited)
         end
 
     assert waited
-    assert saw_cancel(outcome)
+    assert saw_cancel?(outcome)
 
     db = postgres.connect(url)??
     defer sql.close_quietly(db)
@@ -411,7 +411,7 @@ test "canceling a task stops its query on the server, and the connection still w
         end
 
     assert started == Ok(True)
-    assert saw_cancel(outcome)
+    assert saw_cancel?(outcome)
     assert until_sleeping(watcher, 0) == Ok(True)
 
     rows = Conn.query(db, Sql"SELECT 1 AS n")??

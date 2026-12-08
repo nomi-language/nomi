@@ -290,7 +290,7 @@ end
 `,
 			line: 2, col: 14,
 		},
-		{name: "Equatable.equal of a struct with a field of no type", src: useOf("_ = Equatable.equal(c, c)"), line: 2, col: 12},
+		{name: "Equatable.equal? of a struct with a field of no type", src: useOf("_ = Equatable.equal?(c, c)"), line: 2, col: 12},
 		{name: "== of a struct with a field of no type", src: useOf("_ = c == c"), line: 2, col: 12},
 		{name: "< of a struct with a field of no type", src: useOf("_ = c < c"), line: 2, col: 12},
 		{name: "Comparable.compare of a struct with a field of no type", src: useOf("_ = Comparable.compare(c, c)"), line: 2, col: 12},

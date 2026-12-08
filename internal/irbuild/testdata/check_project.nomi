@@ -38,8 +38,8 @@ fn main()
     io.print("private import count is 1: ${Iter.count(private_import) == 1}")
 
     io.print(
-        "private import says private: ${Iter.any_match(private_import, fn d ->
-            String.contains(d.message, "`ping` is private to `api.nomi`")
+        "private import says private: ${Iter.any_match?(private_import, fn d ->
+            String.contains?(d.message, "`ping` is private to `api.nomi`")
         end)}"
     )
 
@@ -93,14 +93,14 @@ fn main()
     io.print("a manifest naming the wrong entry gives 2: ${Iter.count(entry_points_wrong) == 2}")
 
     io.print(
-        "it names main: ${Iter.any_match(entry_points_wrong, fn d ->
-            String.contains(d.message, "main has a `fn main` but is not declared")
+        "it names main: ${Iter.any_match?(entry_points_wrong, fn d ->
+            String.contains?(d.message, "main has a `fn main` but is not declared")
         end)}"
     )
 
     io.print(
-        "it names other: ${Iter.any_match(entry_points_wrong, fn d ->
-            String.contains(d.message, "other is declared in nomi.toml entry_points")
+        "it names other: ${Iter.any_match?(entry_points_wrong, fn d ->
+            String.contains?(d.message, "other is declared in nomi.toml entry_points")
         end)}"
     )
 

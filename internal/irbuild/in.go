@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// membership lowers `x in c` as the call it stands for, `Contains.contains(c,
+// membership lowers `x in c` as the call it stands for, `Contains.contains?(c,
 // x)`, which the checker checked (FileAnalysis.Memberships): the same call a
 // program writing it out lowers, through the same routes, with no IR node of
 // its own. x is evaluated first, as written: it is lowered and held, and

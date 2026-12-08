@@ -79,7 +79,7 @@ fn l(nx: Named) -> Int
     .Int -> n(nx)
   end
 end
-fn j(bj: Bool) -> Bool
+fn j?(bj: Bool) -> Bool
   case bj
     True -> bj
     False -> bj

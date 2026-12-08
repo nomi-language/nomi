@@ -98,7 +98,7 @@ pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
 end
 
 test "a missing file is an error"
-    assert Result.is_err(read_tagged(1, "/nonexistent"))
+    assert Result.err?(read_tagged(1, "/nonexistent"))
 end
 `
 	got, _ := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", src))

@@ -80,7 +80,7 @@ end
 func TestOwnerTypeParam_IterShapes_Accepted(t *testing.T) {
 	errs := checkWithStdlib(`
 pub interface Seq<T>
-  fn each_while(collection: self, yield: (T) -> Bool) -> Bool
+  fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
 end
 
 impl Seq<T>

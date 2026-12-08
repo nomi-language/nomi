@@ -20,10 +20,10 @@ import (
 // it declined with no reason, and the case was BLOCKED with "the builder
 // declined without naming a reason".
 //
-// The probe's `each_while` declines because it passes a `Walked<T>` to
+// The probe's `each_while?` declines because it passes a `Walked<T>` to
 // `walk`, and the instance gens of `probe_walk` and `walk` each build their
 // own `Walked<Int>`. That is a gap of its own; this test holds only that
-// `walk<Int>` lowers whatever `each_while` does.
+// `walk<Int>` lowers whatever `each_while?` does.
 func TestStdInstCensus_ADeclinedImplLeavesTheClosuresOtherMembersLowering(t *testing.T) {
 	src, ok := std.ReadFile("tasks")
 	if !ok {
@@ -44,14 +44,14 @@ opaque struct Walked<T>
 end
 
 impl Iter for Walked<T>
-    fn each_while(w: Walked<T>, yield: (T) -> Bool) -> Bool
-        walk(w, yield)
+    fn each_while?(w: Walked<T>, yield: (T) -> Bool) -> Bool
+        walk?(w, yield)
     end
 end
 
-fn walk<T>(w: Walked<T>, yield: (T) -> Bool) -> Bool
+fn walk?<T>(w: Walked<T>, yield: (T) -> Bool) -> Bool
     xs = w.xs
-    Iter.all_match(xs, yield)
+    Iter.all_match?(xs, yield)
 end
 `
 	nodes, fa, err := frontend.New(frontend.Config{}).CheckStdlibSource("tasks", probe, frontend.Mode{Tests: true})
@@ -73,12 +73,12 @@ end
 	built := false
 	for _, m := range res.IRModules() {
 		for _, f := range m.Funcs() {
-			if strings.HasPrefix(f.Sym().Name(), "tasks.walk<Int") {
+			if strings.HasPrefix(f.Sym().Name(), "tasks.walk?<Int") {
 				built = true
 			}
 		}
 	}
 	if !built {
-		t.Error("tasks.walk<Int> was not built: a member of the closure after the declined impl declined too")
+		t.Error("tasks.walk?<Int> was not built: a member of the closure after the declined impl declined too")
 	}
 }

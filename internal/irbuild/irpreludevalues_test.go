@@ -75,7 +75,7 @@ func TestIRPreludeValues_CompletePrograms(t *testing.T) {
 		{"cached stdlib subtype", `import
     std::io
 end
-fn present(v: Option<PositiveInt>) -> Bool
+fn present?(v: Option<PositiveInt>) -> Bool
     case v
         Some(_) -> True
         None -> False
@@ -83,8 +83,8 @@ fn present(v: Option<PositiveInt>) -> Bool
 end
 fn main()
   positive = PositiveInt.try_from
-  io.inspect(present(positive(5)))
-  io.inspect(present(positive(0)))
+  io.inspect(present?(positive(5)))
+  io.inspect(present?(positive(0)))
 end`, "True\nFalse\n"},
 		{"anchored Fragment constructors", `import
     std::io std::literals.Fragment

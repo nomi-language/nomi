@@ -266,9 +266,19 @@ func (h *sentinelHit) insideErrorNode() bool {
 }
 
 // wordBounds returns the identifier around byte offset off: start..off is
-// what was typed before the cursor and off..end the rest of the word.
+// what was typed before the cursor and off..end the rest of the word. A
+// name's trailing `?` (`empty?`) is the lexer's to give (lexer.NameEnd).
 func wordBounds(content string, off int) (start, end int) {
 	start = off
+	if start > 0 && content[start-1] == '?' {
+		ws := start - 1
+		for ws > 0 && IsWordByte(content[ws-1]) {
+			ws--
+		}
+		if lexer.NameEnd(content, ws, start-1) == start {
+			return ws, start
+		}
+	}
 	for start > 0 && IsWordByte(content[start-1]) {
 		start--
 	}
@@ -276,7 +286,7 @@ func wordBounds(content string, off int) (start, end int) {
 	for end < len(content) && IsWordByte(content[end]) {
 		end++
 	}
-	return start, end
+	return start, lexer.NameEnd(content, start, end)
 }
 
 func IsWordByte(c byte) bool {
@@ -311,8 +321,12 @@ func classifyCompletionWalking(content string, off int, atCursor, fields bool) c
 		return ctx
 	}
 
-	// The sentinel goes where the cursor is.
+	// The sentinel goes where the cursor is, or before the `?` that ends
+	// the name typed (`empty?‸`), so the name stays one word.
 	at := off
+	if off == end && strings.HasSuffix(ctx.prefix, "?") {
+		at = off - 1
+	}
 	sentinels := []string{completionSentinel}
 	if ctx.prefix == "" {
 		sentinels = append(sentinels, completionSentinelUpper)

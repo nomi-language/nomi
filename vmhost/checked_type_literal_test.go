@@ -34,7 +34,7 @@ type Filled Map<String, Int> when fn m -> Map.size(m) > 0
 
 type Scores NonEmptyMap<String, Int>
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 `
 
@@ -114,7 +114,7 @@ end
 // the rule of a subtype further up.
 func TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule(t *testing.T) {
 	const few = "this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"
-	const ids = "this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false"
+	const ids = "this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false"
 	const two = "this Two literal breaks the rule of Pair: Two wraps Pair, and its rule `fn xs -> List.length(xs) == 2` is false"
 	const kvs = "this Kvs literal breaks its rule: `fn m -> Map.size(m) < 2` is false"
 	const filled = "this Filled literal breaks its rule: `fn m -> Map.size(m) > 0` is false"
@@ -127,7 +127,7 @@ func TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule(t *testing.T) {
 		{"a named list of a type over a subtype", "    dbg Two[1, 2, 3]\n", two},
 		{"an unnamed list of a type over a subtype", "    a: Two = [1]\n    dbg a\n", two},
 		{"the rule of a subtype above the one a type wraps", "    dbg Both[]\n",
-			"this Both literal breaks the rule of NonEmptyList<Int>: Both wraps Duo, which is a subtype of NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false"},
+			"this Both literal breaks the rule of NonEmptyList<Int>: Both wraps Duo, which is a subtype of NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false"},
 		{"a named vector", "    dbg Path[1, 2, 3]\n", "this Path literal breaks its rule: `fn v -> Vector.length(v) < 3` is false"},
 		{"an unnamed vector", "    a: Path = [1, 2, 3]\n    dbg a\n", "this Path literal breaks its rule: `fn v -> Vector.length(v) < 3` is false"},
 		{"a named set", "    dbg Tags[\"a\", \"b\"]\n", "this Tags literal breaks its rule: `fn s -> Set.size(s) < 2` is false"},
@@ -138,7 +138,7 @@ func TestCheckedTypeLiteral_NoLiteralBuildsOneThatBreaksARule(t *testing.T) {
 		{"an unnamed empty map", "    a: Filled = {}\n    dbg a\n", filled},
 		{"a named empty map of a type over a std non-empty map", "    dbg Scores{}\n",
 			"this Scores literal breaks the rule of NonEmptyMap<String, Int>: Scores wraps NonEmptyMap<String, Int>, and its rule `fn m -> Map.size(m) > 0` is false"},
-		{"a generic validated type", "    a: Loud<Int> = []\n    dbg a\n", "this Loud<Int> literal breaks its rule: `fn xs -> not Iter.is_empty(xs)` is false"},
+		{"a generic validated type", "    a: Loud<Int> = []\n    dbg a\n", "this Loud<Int> literal breaks its rule: `fn xs -> not Iter.empty?(xs)` is false"},
 		{"an element of a list", "    a: List<Few> = [[1], [1, 2, 3]]\n    dbg a\n", few},
 		{"an argument of a generic call", "    a: Option<Few> = Some([1, 2, 3])\n    dbg a\n", few},
 	} {

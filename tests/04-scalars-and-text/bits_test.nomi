@@ -2,17 +2,17 @@ import std::bits.{self, Bits, FieldBits}
 
 test "a pattern matches the Ints whose fixed bits it names"
     lead = Bits"110x_xxxx"
-    assert Bits.matches(lead, 0b1100_0000)
-    assert Bits.matches(lead, 0b1101_1111)
-    refute Bits.matches(lead, 0b1110_0000)
-    refute Bits.matches(lead, 0b0100_0000)
+    assert Bits.matches?(lead, 0b1100_0000)
+    assert Bits.matches?(lead, 0b1101_1111)
+    refute Bits.matches?(lead, 0b1110_0000)
+    refute Bits.matches?(lead, 0b0100_0000)
 end
 
 test "bits above the pattern's width must be zero"
-    assert Bits.matches(Bits"1xxx_xxxx", 128)
-    refute Bits.matches(Bits"1xxx_xxxx", 384)
-    refute Bits.matches(Bits"xxxx", 16)
-    refute Bits.matches(Bits"xxxx", -1)
+    assert Bits.matches?(Bits"1xxx_xxxx", 128)
+    refute Bits.matches?(Bits"1xxx_xxxx", 384)
+    refute Bits.matches?(Bits"xxxx", 16)
+    refute Bits.matches?(Bits"xxxx", -1)
 end
 
 test "the field reads the bits under its letter"
@@ -34,8 +34,8 @@ end
 test "a pattern wider than 64 bits"
     p = Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx"
     assert Bits.width(p) == 68
-    assert Bits.matches(p, 1 <<< 67)
-    refute Bits.matches(p, 1 <<< 68)
+    assert Bits.matches?(p, 1 <<< 67)
+    refute Bits.matches?(p, 1 <<< 68)
 end
 
 test "Debug writes the literal as written"

@@ -304,7 +304,7 @@ var toTypes = []toType{
 		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
 	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int> when fn s -> Set.size(s) > 0", typ: "Few", expr: "Few([1, 2])",
 		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
-	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
+	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
 		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
@@ -339,10 +339,10 @@ var toTypes = []toType{
 	{name: "context", inspect: "<context>", typ: "Context", expr: "Context.root()", obs: "Debug.inspect(Context.deadline($v))", want: "None", noEq: true},
 	{name: "list context", inspect: "[<context>]", typ: "List<Context>", expr: "[Context.root()]", obs: "Debug.inspect(Iter.count($v))", want: "1", noEq: true},
 	{name: "derived struct", decls: "struct Dp\n    x: Int\nend\n\nderive Equatable for Dp\n\nderive Hashable for Dp", typ: "Dp", expr: "Dp{x: 1}", want: "Dp{x: 1}"},
-	{name: "hand-written equality", decls: "struct Loose\n    id: Int\n    note: String\nend\n\nimpl Equatable for Loose\n    fn equal(a: Loose, b: Loose) -> Bool\n        a.id == b.id\n    end\nend",
+	{name: "hand-written equality", decls: "struct Loose\n    id: Int\n    note: String\nend\n\nimpl Equatable for Loose\n    fn equal?(a: Loose, b: Loose) -> Bool\n        a.id == b.id\n    end\nend",
 		typ: "Loose", expr: `Loose{id: 1, note: "a"}`, want: `Loose{id: 1, note: "a"}`},
 	{name: "written equality over a fn", inspect: "Ms{n: 1, u: Op{f: <function>}}",
-		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
+		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal?(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
 		typ:   "Ms<Op>", expr: "Ms{n: 1, u: Op{f: inc}}", obs: "Debug.inspect($v.u.f($v.n))", want: "2"},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
 	{name: "result marker pair", decls: "type Mk", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
@@ -417,7 +417,7 @@ var toOps = []toOp{
 		body: "assert Err(_) = Json.decode_as<List<$T>>(`[$J]`)\nout = $E", needs: needJSON | needBreach},
 	{name: "generic identity", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = ident($E)", core: true},
 	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.first(xs)!!\nend", body: "out = first_of([$E])"},
-	{name: "generic equatable", decls: "fn same<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same($E, $E)\nout = $E", needs: needEq},
+	{name: "generic equatable", decls: "fn same?<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same?($E, $E)\nout = $E", needs: needEq},
 	{name: "generic display", decls: "fn show<A>(a: A) -> String where A: Display\n    \"${a}\"\nend", body: "assert show($E) == \"$S\"\nout = $E", needs: needDisplay},
 	// A generic call expected to be an interface takes its type argument
 	// from its arguments, and its result converts (spec §5 *Type arguments
@@ -531,7 +531,7 @@ var toOps = []toOp{
 	{name: "map key iterated", body: "out = {$E => 1} |> Iter.map(fn p -> p.first) |> Iter.to_list() |> List.first()!!", needs: needEq},
 	{name: "set iterated", body: "out = Set[$E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.first()!!", needs: needEq},
 	{name: "Iter.zip with a map", body: "ys = Iter.zip([1], {$E => 1}) |> Iter.to_list()\n(_, (out, _)) = List.first(ys)!!", needs: needEq},
-	{name: "Iter.contains", body: "assert Iter.contains([$E], $E)\nout = $E", needs: needEq},
+	{name: "Iter.contains?", body: "assert Iter.contains?([$E], $E)\nout = $E", needs: needEq},
 	// The value names the collection literal's element type: `v in [Ok(3)]`
 	// with v a Result<Int, String> solves the literal's open error type.
 	{name: "in", body: "v: $T = $E\nassert v in [$E]\nassert v in Vector[$E]\nassert not v in []\nout = v", needs: needEq, core: true},
@@ -668,7 +668,7 @@ var toRules = []toRule{
 	{
 		match: func(c toCell) bool {
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
-			return partial && (c.op.name == "generic equatable" || c.op.name == "generic display" || c.op.name == "Iter.contains")
+			return partial && (c.op.name == "generic equatable" || c.op.name == "generic display" || c.op.name == "Iter.contains?")
 		},
 		reject: "nothing names the type its `_` stands for",
 		why:    "a bound on a type argument needs the whole type, and `Ok(3)` leaves its error type open",

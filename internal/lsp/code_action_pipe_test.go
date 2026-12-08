@@ -118,13 +118,13 @@ func TestFromPipe_Stages(t *testing.T) {
 		},
 		{
 			"if stage",
-			"fn f() -> Int\n    [1]\n    |> if Iter.is_em‸pty() then 0 else 1\nend\n",
-			"fn f() -> Int\n    if Iter.is_empty([1]) then 0 else 1\nend\n",
+			"fn f() -> Int\n    [1]\n    |> if Iter.emp‸ty?() then 0 else 1\nend\n",
+			"fn f() -> Int\n    if Iter.empty?([1]) then 0 else 1\nend\n",
 		},
 		{
 			"comparison",
-			"fn f() -> Bool\n    [1] |> Iter.to_‸list() == [1]\nend\n",
-			"fn f() -> Bool\n    Iter.to_list([1]) == [1]\nend\n",
+			"fn f?() -> Bool\n    [1] |> Iter.to_‸list() == [1]\nend\n",
+			"fn f?() -> Bool\n    Iter.to_list([1]) == [1]\nend\n",
 		},
 	}
 	for _, c := range cases {

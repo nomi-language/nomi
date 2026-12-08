@@ -17,7 +17,7 @@ end
 test "keeps strings"
     words = ["apple", "zebra", "banana", "zombies", "cherimoya", "zealot"]
 
-    assert strain.keep(words, &String.starts_with(&1, "z")) == ["zebra", "zombies", "zealot"]
+    assert strain.keep(words, &String.starts_with?(&1, "z")) == ["zebra", "zombies", "zealot"]
 end
 
 test "keeps lists"
@@ -48,7 +48,7 @@ end
 test "discards strings"
     words = ["apple", "zebra", "banana", "zombies", "cherimoya", "zealot"]
 
-    assert strain.discard(words, &String.starts_with(&1, "z")) == ["apple", "banana", "cherimoya"]
+    assert strain.discard(words, &String.starts_with?(&1, "z")) == ["apple", "banana", "cherimoya"]
 end
 
 test "discards lists"

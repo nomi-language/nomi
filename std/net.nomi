@@ -156,8 +156,8 @@ impl Connection
     end
 
     /// Whether the connection runs Multipath TCP.
-    pub fn is_multipath(conn: Connection) -> Bool
-        http_host.conn_multipath(conn.handle)
+    pub fn multipath?(conn: Connection) -> Bool
+        http_host.conn_multipath?(conn.handle)
     end
 
     /// For std::tls: the connection a handle holds.
@@ -314,7 +314,7 @@ impl Error
     end
 
     /// Whether the error is a timeout: `Error.Timeout`.
-    pub fn is_timeout(error: Error) -> Bool
+    pub fn timeout?(error: Error) -> Bool
         case error
             .Timeout{address: _} -> True
             _                    -> False
@@ -449,7 +449,7 @@ end
 
 /// The addresses of `host`, as the system resolver returns.
 //! assert net.lookup_host("localhost")
-//! |> Result.map(fn xs -> Iter.any_match(xs, fn a -> a == "127.0.0.1" or a == "::1")) == Ok(True)
+//! |> Result.map(fn xs -> Iter.any_match?(xs, fn a -> a == "127.0.0.1" or a == "::1")) == Ok(True)
 //
 pub fn lookup_host(host: String) -> Result<List<String>, Error>
     lookup("host", host)

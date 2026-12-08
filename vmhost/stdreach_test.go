@@ -109,7 +109,7 @@ struct Tag
 end
 
 impl Equatable for Tag
-  fn equal(a: Tag, b: Tag) -> Bool
+  fn equal?(a: Tag, b: Tag) -> Bool
     a.name == b.name
   end
 end
@@ -128,7 +128,7 @@ struct Loose
 end
 
 impl Equatable for Loose
-  fn equal(a: Loose, b: Loose) -> Bool
+  fn equal?(a: Loose, b: Loose) -> Bool
     a.name == b.name
   end
 end

@@ -47,5 +47,5 @@ end
 
 test "a range of two empty lists takes the annotation's element"
     c: Range<List<Int>> = []..=[]
-    assert Range.contains(c, [])
+    assert Range.contains?(c, [])
 end

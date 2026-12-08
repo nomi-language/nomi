@@ -188,7 +188,7 @@ fn add_parents(
 ) -> Map<String, Map<String, Bool>>
     parent = path.parent(p) |> Option.with_default(".")
     names = Map.get(dirs, parent) |> Option.with_default({})
-    known = Map.get(names, path.base(p)) |> Option.is_some()
+    known = Map.get(names, path.base(p)) |> Option.some?()
     added = Map.put(dirs, parent, Map.put(names, path.base(p), is_dir))
 
     if known or parent == "." then
@@ -203,14 +203,14 @@ end
 fn key(p: String) -> Result<String, Error>
     cleaned = path.clean(p)
 
-    if String.starts_with(cleaned, "/") then
+    if String.starts_with?(cleaned, "/") then
         Err(
             Error.InvalidPath{
                 path:   p,
                 reason: "an embedded path is relative to the root of the embedded tree",
             }
         )
-    else if cleaned == ".." or String.starts_with(cleaned, "../") then
+    else if cleaned == ".." or String.starts_with?(cleaned, "../") then
         Err(Error.InvalidPath{path: p, reason: "the path leaves the embedded tree"})
     else
         Ok(cleaned)
@@ -281,7 +281,7 @@ impl Files
                     names
                     |> Iter.map(fn (name, is_dir) ->
                         joined =
-                            if String.ends_with(dir, "/") then
+                            if String.ends_with?(dir, "/") then
                                 "${dir}${name}"
                             else
                                 "${dir}/${name}"
@@ -387,18 +387,15 @@ impl Files
     /// or leaves the tree is `False`.
     //! files = from_held([("a/b.txt", String.to_bytes("hi"))])
     //!
-    //! assert Files.exists(files, "a/b.txt")
-    //! assert Files.exists(files, "a")
-    //! refute Files.exists(files, "b")
-    //! refute Files.exists(files, "/a")
+    //! assert Files.exists?(files, "a/b.txt")
+    //! assert Files.exists?(files, "a")
+    //! refute Files.exists?(files, "b")
+    //! refute Files.exists?(files, "/a")
     //
-    pub fn exists(files: Files, p: String) -> Bool
+    pub fn exists?(files: Files, p: String) -> Bool
         case key(p)
-            Ok(k) ->
-                Option.is_some(Map.get(files.files, k)) or Option.is_some(Map.get(files.dirs, k))
-
-            Err(_) ->
-                False
+            Ok(k)  -> Option.some?(Map.get(files.files, k)) or Option.some?(Map.get(files.dirs, k))
+            Err(_) -> False
         end
     end
 
@@ -441,13 +438,13 @@ impl Files
 
         empty =
             files.dirs
-            |> Iter.filter(fn (d, names) -> String.starts_with(d, prefix) and names == [])
+            |> Iter.filter(fn (d, names) -> String.starts_with?(d, prefix) and names == [])
             |> Iter.map(fn (d, _) -> String.drop(d, String.length(prefix)))
             |> Iter.to_list()
 
         Ok(
             files.files
-            |> Iter.filter(fn (p, _) -> String.starts_with(p, prefix))
+            |> Iter.filter(fn (p, _) -> String.starts_with?(p, prefix))
             |> Iter.reduce({}, fn acc, (p, c) ->
                 Map.put(acc, String.drop(p, String.length(prefix)), c)
             end)
@@ -463,20 +460,20 @@ struct Walk
 end
 
 impl Iter<Result<Entry, Error>> for Walk
-    fn each_while(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
-        walk_dir(w.files, w.root, yield)
+    fn each_while?(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
+        walk_dir?(w.files, w.root, yield)
     end
 end
 
 /// Hands each entry under dir to yield, in walk order, until it stops.
-fn walk_dir(files: Files, dir: String, yield: (Result<Entry, Error>) -> Bool) -> Bool
+fn walk_dir?(files: Files, dir: String, yield: (Result<Entry, Error>) -> Bool) -> Bool
     case Files.list(files, dir)
         Err(e)      -> yield(Err(e))
-        Ok(entries) -> walk_entries(files, entries, yield)
+        Ok(entries) -> walk_entries?(files, entries, yield)
     end
 end
 
-fn walk_entries(files: Files, entries: List<Entry>, yield: (Result<Entry, Error>) -> Bool) -> Bool
+fn walk_entries?(files: Files, entries: List<Entry>, yield: (Result<Entry, Error>) -> Bool) -> Bool
     case entries
         [] ->
             True
@@ -484,10 +481,10 @@ fn walk_entries(files: Files, entries: List<Entry>, yield: (Result<Entry, Error>
         [entry, ..rest] ->
             if not yield(Ok(entry)) then
                 False
-            else if entry.kind == Kind.Directory and not walk_dir(files, entry.path, yield) then
+            else if entry.kind == Kind.Directory and not walk_dir?(files, entry.path, yield) then
                 False
             else
-                walk_entries(files, rest, yield)
+                walk_entries?(files, rest, yield)
             end
     end
 end

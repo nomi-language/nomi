@@ -47,7 +47,7 @@ func TestEmbedPaths_ALiteralNamingWhatIsEmbeddedChecks(t *testing.T) {
 		// A path built at run time, and exists and paths, are not checked.
 		`_ = Files.read_text(site, "static/${name}.html")`,
 		`_ = Files.read_text(site, name)`,
-		`_ = Files.exists(site, "nope")`,
+		`_ = Files.exists?(site, "nope")`,
 		`_ = Files.paths(site)`,
 	} {
 		if ds := checkShop(t, embedPathFiles(body)); len(ds) > 0 {

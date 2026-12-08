@@ -27,8 +27,8 @@ end
 //# ## List and Iter
 //#
 //# This module holds the functions that depend on how a List is built:
-//# `length`, `first`, `tail`, `concat`, `remove_at`, `remove`, `starts_with`,
-//# `ends_with`, `split_while` and `contains`. Transforming, filtering,
+//# `length`, `first`, `tail`, `concat`, `remove_at`, `remove`, `starts_with?`,
+//# `ends_with?`, `split_while` and `contains?`. Transforming, filtering,
 //# sorting, folding and reading by index are functions of
 //# [`Iter`](/reference/iter/), which work on a List as on every other
 //# collection. `Iter.map`, `Iter.filter` and the other adapters are lazy:
@@ -44,7 +44,7 @@ end
 //#
 //# Iter.sort(names) // ["ann", "bo", "cy"]
 //#
-//# Iter.contains(names, "bo") // True
+//# Iter.contains?(names, "bo") // True
 //#
 //# names
 //# |> Iter.map(String.uppercase)
@@ -54,11 +54,11 @@ end
 //# The `Iter` functions used most with a List:
 //#
 //# - Reading: `Iter.first`, `Iter.last`, `Iter.get`, `Iter.count`,
-//#   `Iter.is_empty`, `Iter.find`, `Iter.contains`.
+//#   `Iter.empty?`, `Iter.find`, `Iter.contains?`.
 //# - Transforming (lazy): `Iter.map`, `Iter.filter`, `Iter.flat_map`,
 //#   `Iter.take`, `Iter.drop`, `Iter.zip`, `Iter.with_index`, `Iter.chunks`.
 //# - Folding: `Iter.reduce`, `Iter.sum`, `Iter.min`, `Iter.max`,
-//#   `Iter.any_match`, `Iter.all_match`.
+//#   `Iter.any_match?`, `Iter.all_match?`.
 //# - Rebuilding: `Iter.sort`, `Iter.sort_by`, `Iter.reverse`,
 //#   `Iter.partition`, `Iter.group_by`, `Iter.frequencies`.
 
@@ -202,20 +202,20 @@ impl List<T>
 
     /// True if `list` begins with the elements of `prefix`, in order, each
     /// `==` to its counterpart. Every list starts with `[]`. The list form of
-    /// `String.starts_with`.
-    //! assert List.starts_with([1, 2, 3], [1, 2])
-    //! refute List.starts_with([1, 2, 3], [2, 3])
-    //! assert List.starts_with([1, 2], [])
-    //! refute List.starts_with([1], [1, 2])
+    /// `String.starts_with?`.
+    //! assert List.starts_with?([1, 2, 3], [1, 2])
+    //! refute List.starts_with?([1, 2, 3], [2, 3])
+    //! assert List.starts_with?([1, 2], [])
+    //! refute List.starts_with?([1], [1, 2])
     //
-    pub fn starts_with<T>(list: List<T>, prefix: List<T>) -> Bool where T: Equatable
+    pub fn starts_with?<T>(list: List<T>, prefix: List<T>) -> Bool where T: Equatable
         case prefix
             [] ->
                 True
 
             [p, ..ps] ->
                 case list
-                    [x, ..xs] -> if x == p then starts_with(xs, ps) else False
+                    [x, ..xs] -> if x == p then starts_with?(xs, ps) else False
                     []        -> False
                 end
         end
@@ -223,19 +223,19 @@ impl List<T>
 
     /// True if `list` ends with the elements of `suffix`, in order, each `==`
     /// to its counterpart. Every list ends with `[]`. The list form of
-    /// `String.ends_with`.
-    //! assert List.ends_with([1, 2, 3], [2, 3])
-    //! refute List.ends_with([1, 2, 3], [1, 2])
-    //! assert List.ends_with([1, 2], [])
-    //! refute List.ends_with([3], [2, 3])
+    /// `String.ends_with?`.
+    //! assert List.ends_with?([1, 2, 3], [2, 3])
+    //! refute List.ends_with?([1, 2, 3], [1, 2])
+    //! assert List.ends_with?([1, 2], [])
+    //! refute List.ends_with?([3], [2, 3])
     //
-    pub fn ends_with<T>(list: List<T>, suffix: List<T>) -> Bool where T: Equatable
+    pub fn ends_with?<T>(list: List<T>, suffix: List<T>) -> Bool where T: Equatable
         extra = Iter.count(list) - Iter.count(suffix)
 
         if extra < 0 then
             False
         else
-            starts_with(drop_front(list, extra), suffix)
+            starts_with?(drop_front(list, extra), suffix)
         end
     end
 
@@ -307,7 +307,7 @@ end
 impl Iter for List<T>
     // Host-side because walking the cons chain in Go beats one Nomi frame per
     // element, and a List is the single most-iterated source in the language.
-    host fn each_while(list: List<T>, yield: (T) -> Bool) -> Bool
+    host fn each_while?(list: List<T>, yield: (T) -> Bool) -> Bool
 
     // A List tracks its element count, so report it directly (O(1)) instead of
     // folding through the generic default.
@@ -318,11 +318,11 @@ impl Contains for List<T> where T: Equatable
     /// True if an element of the list is `==` to `x`. A linear scan that the
     /// runtime runs, comparing each element as `==` does; convert to a `Set`
     /// for repeated lookups.
-    //! assert List.contains([1, 2, 3], 2)
-    //! refute List.contains([1, 2, 3], 9)
-    //! refute List.contains([], 1)
+    //! assert List.contains?([1, 2, 3], 2)
+    //! refute List.contains?([1, 2, 3], 9)
+    //! refute List.contains?([], 1)
     //
-    host fn contains(c: List<T>, x: T) -> Bool
+    host fn contains?(c: List<T>, x: T) -> Bool
 end
 
 impl Add<List<T>, List<T>> for List<T>
@@ -370,7 +370,7 @@ impl Equatable for List<T>
     /// Whether the two lists hold equal elements in the same order. The
     /// machine compares them element by element, so the elements need
     /// equality of their own.
-    host fn equal(a: List<T>, b: List<T>) -> Bool
+    host fn equal?(a: List<T>, b: List<T>) -> Bool
 end
 
 impl Hashable for List<T> where T: Hashable
@@ -423,7 +423,7 @@ end
 //! assert NonEmptyList.try_from(none) == None
 //! assert NonEmptyList.try_from([1]) == Some([1])
 //
-pub subtype NonEmptyList<T> List<T> when fn list -> not Iter.is_empty(list)
+pub subtype NonEmptyList<T> List<T> when fn list -> not Iter.empty?(list)
 
 impl NonEmptyList<T>
     /// A NonEmptyList of `first` followed by the elements of `rest`, which

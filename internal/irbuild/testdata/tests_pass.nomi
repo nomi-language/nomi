@@ -6,7 +6,7 @@ fn double(n: Int) -> Int
     n * 2
 end
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
@@ -16,8 +16,8 @@ test "arithmetic"
 end
 
 test "predicates"
-    assert is_even(4)
-    refute is_even(5)
+    assert even?(4)
+    refute even?(5)
 end
 
 test "bindings and text"

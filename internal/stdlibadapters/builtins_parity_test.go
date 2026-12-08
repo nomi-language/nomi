@@ -53,7 +53,7 @@ var builtinCheckedRows = map[string]bool{
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,
 	"dynamic.Dynamic.as_string": true, "dynamic.Dynamic.as_int": true, "dynamic.Dynamic.as_float": true,
 	"dynamic.Dynamic.as_bool": true, "dynamic.Dynamic.as_list": true, "dynamic.Dynamic.as_dict": true,
-	"dynamic.Dynamic.is_null": true, "dynamic.Dynamic.has": true, "dynamic.Dynamic.inspect": true,
+	"dynamic.Dynamic.null?": true, "dynamic.Dynamic.has?": true, "dynamic.Dynamic.inspect": true,
 	"dynamic.Dynamic.hash": true,
 	"json.Json.to_dynamic": true,
 	"int.Int.pow":          true, "int.Int.sqrt": true, "int.Int.gcd": true, "int.Int.lcm": true,
@@ -101,7 +101,7 @@ var contextCheckedRows = map[string]bool{
 	// The terminal a standard stream is, off a terminal:
 	// TestRtFuncs_TerminalRowsOffATerminal. On one: cmd/nomi's
 	// TestTerminal_OnAPseudoTerminal.
-	"io.stream_is_terminal": true, "terminal/host.size": true, "terminal/host.supports_color": true,
+	"io.stream_is_terminal?": true, "terminal/host.size": true, "terminal/host.supports_color?": true,
 	"terminal/host.read_password": true, "terminal/host.enter_raw": true, "terminal/host.leave_raw": true,
 	"terminal/host.read_byte": true,
 	// The display the frame's context carries:
@@ -328,12 +328,12 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	dyns := []any{obj, dyn("s"), dyn(int64(-4)), dyn(2.0), dyn(2.5), dyn(false), dyn(nil),
 		dyn([]any{"a", int64(1), nil}), dyn(map[string]any{})}
 	for _, d := range dyns {
-		for _, k := range []string{"as_string", "as_int", "as_float", "as_bool", "as_list", "as_dict", "is_null", "inspect", "hash"} {
+		for _, k := range []string{"as_string", "as_int", "as_float", "as_bool", "as_list", "as_dict", "null?", "inspect", "hash"} {
 			cases["dynamic.Dynamic."+k] = append(cases["dynamic.Dynamic."+k], []any{d})
 		}
 		for _, name := range []string{"name", "missing", "none"} {
 			cases["dynamic.Dynamic.field"] = append(cases["dynamic.Dynamic.field"], []any{d, sv(name)})
-			cases["dynamic.Dynamic.has"] = append(cases["dynamic.Dynamic.has"], []any{d, sv(name)})
+			cases["dynamic.Dynamic.has?"] = append(cases["dynamic.Dynamic.has?"], []any{d, sv(name)})
 		}
 		for _, i := range []int64{0, 2, 5, -1} {
 			cases["dynamic.Dynamic.index"] = append(cases["dynamic.Dynamic.index"], []any{d, iv(i)})

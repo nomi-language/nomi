@@ -97,7 +97,7 @@ fn greeting() -> String
     "hello, ${App.name}"
 end
 
-fn unused() -> Bool
+fn unused?() -> Bool
     _ = input
     True
 end

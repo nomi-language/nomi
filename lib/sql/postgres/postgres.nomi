@@ -190,7 +190,7 @@ impl Listener
     pub fn forward(listener: Listener, sender: Sender<Result<Notification, sql.Error>>)
         case Listener.wait(listener)
             Ok(notification) ->
-                if deliver(listener, sender, Ok(notification)) then
+                if deliver?(listener, sender, Ok(notification)) then
                     Listener.forward(listener, sender)
                 else
                     Sender.close(sender)
@@ -203,7 +203,7 @@ impl Listener
                 Sender.close(sender)
 
             Err(e) ->
-                _ = deliver(listener, sender, Err(e))
+                _ = deliver?(listener, sender, Err(e))
                 Sender.close(sender)
         end
     end
@@ -231,12 +231,12 @@ fn mark_waiting(h: ListenHandle, waiting: Bool)
 end
 
 // Whether `close` has been called on the listener.
-fn listener_closed_raw(h: ListenHandle) -> Bool
+fn listener_closed_raw?(h: ListenHandle) -> Bool
     Cell.read(h.state).closing
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
-fn listener_waiting(listener: Listener) -> Bool
+fn listener_waiting?(listener: Listener) -> Bool
     Cell.read(listener.handle.state).waiting
 end
 
@@ -252,7 +252,7 @@ once forward_recheck = Duration.milliseconds(200)
 
 // Sends `value`, looking again every `forward_recheck` at whether the
 // listener was closed while the channel stays full. False when it was.
-fn deliver(
+fn deliver?(
     listener: Listener,
     sender:   Sender<Result<Notification, sql.Error>>,
     value:    Result<Notification, sql.Error>,
@@ -267,10 +267,10 @@ fn deliver(
             True
 
         None ->
-            if listener_closed_raw(listener.handle) then
+            if listener_closed_raw?(listener.handle) then
                 False
             else
-                deliver(listener, sender, value)
+                deliver?(listener, sender, value)
             end
     end
 end
@@ -352,7 +352,7 @@ impl Conn for PgConn
 end
 
 fn not_a_transaction(conn: PgConn, what: String) -> Result<Unit, sql.Error>
-    if pooled.is_closed(conn.db) then return Err(sql.Error.Closed)
+    if pooled.closed?(conn.db) then return Err(sql.Error.Closed)
 
     Err(
         sql.Error.Database{

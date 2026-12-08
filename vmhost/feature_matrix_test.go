@@ -19,6 +19,7 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/rotation"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/std"
@@ -198,7 +199,7 @@ const (
 	mxVDir  = "struct VDir\n    name: String\n    kids: Vector<VDir>\nend"
 	// A function whose Result a `!!` call unwraps.
 	mxHalf  = "fn half(n: Int) -> Result<Int, String>\n    if Int.remainder(n, 2) == 0 then\n        Ok(n / 2)\n    else\n        Err(\"odd\")\n    end\nend"
-	mxHolds = "fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains(c, x)\nend"
+	mxHolds = "fn has?<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains?(c, x)\nend"
 	// An interface with a default, implemented for a generic struct.
 	mxLabeled = "interface Labeled\n    fn label(value: self) -> String\n    fn loud(value: self) -> String\n        Labeled.label(value) + \"!\"\n    end\nend\n\nstruct Bx<T>\n    v: T\nend\n\nimpl Labeled for Bx<T>\n    fn label(b: Bx<T>) -> String\n        \"bx${Debug.inspect(b.v)}\"\n    end\nend"
 	mxGets    = "interface Gets<T>\n    fn got(value: self) -> T\nend\n\nstruct Bag\n    s: String\nend\n\nimpl Gets<String> for Bag\n    fn got(b: Bag) -> String\n        b.s\n    end\nend"
@@ -231,7 +232,7 @@ const (
 	// operator on Int and a Contains on String.
 	mxPct = "type Pct Int\n\nstruct Sep\n    s: String\nend\n\n" +
 		"impl Multiply<Pct, Int> for Int\n    fn multiply(lhs: Int, rhs: Pct) -> Int\n        Pct(p) = rhs\n        lhs * p / 100\n    end\nend\n\n" +
-		"impl Contains<Sep> for String\n    fn contains(c: String, x: Sep) -> Bool\n        String.contains(c, x.s)\n    end\nend\n\n" +
+		"impl Contains<Sep> for String\n    fn contains?(c: String, x: Sep) -> Bool\n        String.contains?(c, x.s)\n    end\nend\n\n" +
 		"fn scaled<T>(x: T, p: Pct) -> T where T: Multiply<Pct, T>\n    x * p\nend"
 	// An interface implemented for an enum with an `embeds` variant and for
 	// the struct it embeds.
@@ -268,8 +269,8 @@ var mxFeatures = []mxFeature{
 	{name: "tuple", typ: "(Int, String)", expr: `(1, "a")`, want: `(1, "a")`},
 	{name: "record", typ: "{a: Int, b: String}", expr: `{a: 1, b: "x"}`, want: `{a: 1, b: "x"}`},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
-	{name: "not", typ: "Bool", expr: `not 1 == 2 and not ([1] |> Iter.is_empty())`, want: "True"},
-	{name: "not stage", typ: "Bool", expr: `"" |> not String.contains("x")`, want: "True"},
+	{name: "not", typ: "Bool", expr: `not 1 == 2 and not ([1] |> Iter.empty?())`, want: "True"},
+	{name: "not stage", typ: "Bool", expr: `"" |> not String.contains?("x")`, want: "True"},
 	{name: "is test", typ: "Bool", expr: `Some(2) is Some(1 or 2) and not [1] is []`, want: "True"},
 	{name: "in test", typ: "Bool", expr: `2 in [1, 2] and 3 in 1..5 and not "z" in {"a" => 1}`, want: "True"},
 	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
@@ -293,7 +294,7 @@ var mxFeatures = []mxFeature{
 	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "PositiveInt.try_from(3)!!", want: "3"},
 	{name: "collection subtype", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two([3, 4])",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
-	{name: "generic subtype", decls: "subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
+	{name: "generic subtype", decls: "subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	// A subtype of a collection takes the named literal, its empty map
 	// form through the builder's `Name{}` (spec §3 *Literal forms*).
@@ -387,7 +388,7 @@ var mxFeatures = []mxFeature{
 		expr: "300 * Pct(50) + Int.multiply(10, Pct(30)) + Multiply.multiply(100, Pct(1)) + scaled(40, Pct(50)) + 2 * 3",
 		want: "180"},
 	{name: "local type argument contains", decls: mxPct, typ: "Bool",
-		expr: `String.contains("a-b", Sep{s: "-"}) and Contains.contains("ab", Sep{s: "b"}) and String.contains("ab", "a")`,
+		expr: `String.contains?("a-b", Sep{s: "-"}) and Contains.contains?("ab", Sep{s: "b"}) and String.contains?("ab", "a")`,
 		want: "True"},
 	{name: "container impl call", decls: mxShow, typ: "String",
 		expr: `Show.loud([[1], [2]]) + List.show([3]) + Show.show({"a" => 1})`, want: `"[[i1] [i2]]![i3]map1"`, tags: tagCall},
@@ -430,7 +431,7 @@ var mxFeatures = []mxFeature{
 	// Interface values through an Equatable and a Hashable bound: each
 	// instance compares and hashes them as `==` and a Set do.
 	{name: "existential equality bounds", decls: mxShow + "\n\nfn kinds<T>(xs: List<T>) -> String where T: Equatable and Hashable\n" +
-		"    \"${Set.size(Iter.to_set(xs))} ${xs |> Iter.filter(&List.contains(xs, &1)) |> Iter.count()}\"\nend",
+		"    \"${Set.size(Iter.to_set(xs))} ${xs |> Iter.filter(&List.contains?(xs, &1)) |> Iter.count()}\"\nend",
 		typ: "List<Show>", expr: "[[1], 1, [1]]", obs: "kinds($v)", want: "2 3", tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
@@ -446,8 +447,8 @@ var mxFeatures = []mxFeature{
 		want: "Some(Vector[Vector[3]])"},
 	{name: "vector get!", typ: "String", expr: `Vector.get(Vector["a", "b"], 1)!!`, want: `"b"`, tags: tagCall},
 	{name: "result bang", decls: mxHalf, typ: "Int", expr: `8 |> half()!! |> half()!!`, want: "2", tags: tagCall},
-	{name: "list contains", typ: "Bool", expr: `List.contains(["a", "b"], "b")`, want: "True", tags: tagCall},
-	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has({"k" => 1}, "k") and not has(Vector[1, 2], 3)`,
+	{name: "list contains", typ: "Bool", expr: `List.contains?(["a", "b"], "b")`, want: "True", tags: tagCall},
+	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has?({"k" => 1}, "k") and not has?(Vector[1, 2], 3)`,
 		want: "True", tags: tagCall},
 
 	// Iter chains.
@@ -687,32 +688,38 @@ var mxWraps = append([]*mxContext{
 		b.expr = mxBlock(k+" = 1", "_ = "+k, b.expr)
 	}),
 	wrapCtx("function argument", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("fn take%d(a: %s) -> %s\n    a\nend", n, b.typ, b.typ))
-		b.expr = fmt.Sprintf("take%d(%s)", n, b.expr)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("fn take%d%s(a: %s) -> %s\n    a\nend", n, q, b.typ, b.typ))
+		b.expr = fmt.Sprintf("take%d%s(%s)", n, q, b.expr)
 	}),
 	wrapCtx("named argument", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("fn named%d(k: Int, a: %s) -> %s\n    _ = k\n    a\nend", n, b.typ, b.typ))
-		b.expr = fmt.Sprintf("named%d(a: %s, k: 0)", n, b.expr)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("fn named%d%s(k: Int, a: %s) -> %s\n    _ = k\n    a\nend", n, q, b.typ, b.typ))
+		b.expr = fmt.Sprintf("named%d%s(a: %s, k: 0)", n, q, b.expr)
 	}),
 	// A qualified call's named arguments are evaluated first and passed by
 	// stand-ins, which read the checker's records of each written operand
 	// (an interface value it becomes, a conversion). The function is
 	// internal, which a call a placement moves to lib.nomi reaches.
 	wrapCtx("qualified named argument", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    fn named(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, b.typ, b.typ))
-		b.expr = fmt.Sprintf("Qual%d.named(a: %s, k: 0)", n, b.expr)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    fn named%s(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, q, b.typ, b.typ))
+		b.expr = fmt.Sprintf("Qual%d.named%s(a: %s, k: 0)", n, q, b.expr)
 	}),
 	wrapCtx("function result", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("fn make%d() -> %s\n%s\nend", n, b.typ, mxIndent(b.expr)))
-		b.expr = fmt.Sprintf("make%d()", n)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("fn make%d%s() -> %s\n%s\nend", n, q, b.typ, mxIndent(b.expr)))
+		b.expr = fmt.Sprintf("make%d%s()", n, q)
 	}),
 	wrapCtx("parameter default", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("fn dflt%d(a: %s = %s) -> %s\n    a\nend", n, b.typ, b.expr, b.typ))
-		b.expr = fmt.Sprintf("dflt%d()", n)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("fn dflt%d%s(a: %s = %s) -> %s\n    a\nend", n, q, b.typ, b.expr, b.typ))
+		b.expr = fmt.Sprintf("dflt%d%s()", n, q)
 	}),
 	wrapCtx("pipe stage", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("fn pass%d(a: %s) -> %s\n    a\nend", n, b.typ, b.typ))
-		b.expr = fmt.Sprintf("(%s |> pass%d())", mxParen(b.expr), n)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("fn pass%d%s(a: %s) -> %s\n    a\nend", n, q, b.typ, b.typ))
+		b.expr = fmt.Sprintf("(%s |> pass%d%s())", mxParen(b.expr), n, q)
 	}),
 	wrapCtx("then stage", false, mxFlows, func(b *mxBuild, n int) {
 		b.expr = fmt.Sprintf("(%s |> then fn t%d -> t%d)", mxParen(b.expr), n, n)
@@ -732,7 +739,8 @@ var mxWraps = append([]*mxContext{
 		b.expr = mxBlock(f+" = fn -> "+body, f+"()")
 	}),
 	wrapCtx("nested function", false, mxGives, func(b *mxBuild, n int) {
-		b.expr = mxBlock(fmt.Sprintf("fn inner%d() -> %s\n%s\nend", n, b.typ, mxIndent(b.expr)), fmt.Sprintf("inner%d()", n))
+		q := mxQ(b.typ)
+		b.expr = mxBlock(fmt.Sprintf("fn inner%d%s() -> %s\n%s\nend", n, q, b.typ, mxIndent(b.expr)), fmt.Sprintf("inner%d%s()", n, q))
 	}),
 	wrapCtx("generic type argument", true, mxFlows, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("fn ident%d<A>(a: A) -> A\n    a\nend", n))
@@ -743,10 +751,11 @@ var mxWraps = append([]*mxContext{
 		b.expr = fmt.Sprintf("gen%d(0).second", n)
 	}),
 	wrapCtx("interface default", false, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d(_x: self) -> %s\n%s\n    end\nend", n, n, n, b.typ, mxIndent(mxIndent(b.expr))),
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d%s(_x: self) -> %s\n%s\n    end\nend", n, n, n, q, b.typ, mxIndent(mxIndent(b.expr))),
 			fmt.Sprintf("type Maker%d Int", n),
 			fmt.Sprintf("impl Make%d for Maker%d\n    fn tag%d(_x: Maker%d) -> Int\n        0\n    end\nend", n, n, n, n))
-		b.expr = fmt.Sprintf("Make%d.make%d(Maker%d(0))", n, n, n)
+		b.expr = fmt.Sprintf("Make%d.make%d%s(Maker%d(0))", n, n, q, n)
 	}),
 	wrapCtx("once", true, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("once once%d: %s = %s", n, b.typ, b.expr))
@@ -772,8 +781,8 @@ var mxWraps = append([]*mxContext{
 	}),
 	wrapCtx("variant parameter pattern", false, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("enum Only%d\n    One %s\nend", n, mxPayload(b.typ)),
-			fmt.Sprintf("fn open%d(Only%d.One(p)) -> %s\n    p\nend", n, n, b.typ))
-		b.expr = fmt.Sprintf("open%d(Only%d.One(%s))", n, n, b.expr)
+			fmt.Sprintf("fn open%d%s(Only%d.One(p)) -> %s\n    p\nend", n, mxQ(b.typ), n, b.typ))
+		b.expr = fmt.Sprintf("open%d%s(Only%d.One(%s))", n, mxQ(b.typ), n, b.expr)
 	}),
 	wrapCtx("variant binding pattern", false, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("enum Lone%d\n    One %s\nend", n, mxPayload(b.typ)))
@@ -850,9 +859,10 @@ var mxWraps = append([]*mxContext{
 		b.expr = fmt.Sprintf("Own%d.get(Own%d{v: %s})", n, n, mxIndentTail(b.expr))
 	}),
 	wrapCtx("owner generic function body", true, mxGives, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("struct Mk%d<A>\n    v: A\nend\n\nimpl Mk%d<A>\n    fn make<A>(_o: Mk%d<A>) -> %s\n%s\n    end\nend",
-			n, n, n, b.typ, mxIndent(mxIndent(b.expr))))
-		b.expr = fmt.Sprintf("Mk%d.make(Mk%d{v: 0})", n, n)
+		q := mxQ(b.typ)
+		b.decls = append(b.decls, fmt.Sprintf("struct Mk%d<A>\n    v: A\nend\n\nimpl Mk%d<A>\n    fn make%s<A>(_o: Mk%d<A>) -> %s\n%s\n    end\nend",
+			n, n, q, n, b.typ, mxIndent(mxIndent(b.expr))))
+		b.expr = fmt.Sprintf("Mk%d.make%s(Mk%d{v: 0})", n, q, n)
 	}),
 	// A generic function of a std module lowered with each program
 	// (std/presence), instantiated at the feature's type.
@@ -863,17 +873,19 @@ var mxWraps = append([]*mxContext{
 	// inherits it: the impl's function forwards to the declaring file's
 	// instance (ifacedefault.go).
 	wrapCtx("interface default of another file", true, mxGives, func(b *mxBuild, n int) {
-		b.lib = append(b.lib, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d(_x: self) -> %s\n%s\n    end\nend", n, n, n, b.typ, mxIndent(mxIndent(b.expr))))
+		q := mxQ(b.typ)
+		b.lib = append(b.lib, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d%s(_x: self) -> %s\n%s\n    end\nend", n, n, n, q, b.typ, mxIndent(mxIndent(b.expr))))
 		b.decls = append(b.decls, fmt.Sprintf("type Maker%d Int", n),
 			fmt.Sprintf("impl Make%d for Maker%d\n    fn tag%d(_x: Maker%d) -> Int\n        0\n    end\nend", n, n, n, n))
-		b.expr = fmt.Sprintf("Make%d.make%d(Maker%d(0))", n, n, n)
+		b.expr = fmt.Sprintf("Make%d.make%d%s(Maker%d(0))", n, n, q, n)
 	}),
 	// A parameter default of another file's function, left out at the
 	// call: filled at the call or through the declaring file's accessor
 	// (irbuild package doc, "Defaulted parameters across files").
 	wrapCtx("parameter default of another file", true, mxGives, func(b *mxBuild, n int) {
-		b.lib = append(b.lib, fmt.Sprintf("fn far%d(k: Int, a: %s = %s) -> %s\n    _ = k\n    a\nend", n, b.typ, mxIndentTail(b.expr), b.typ))
-		b.expr = fmt.Sprintf("far%d(0)", n)
+		q := mxQ(b.typ)
+		b.lib = append(b.lib, fmt.Sprintf("fn far%d%s(k: Int, a: %s = %s) -> %s\n    _ = k\n    a\nend", n, q, b.typ, mxIndentTail(b.expr), b.typ))
+		b.expr = fmt.Sprintf("far%d%s(0)", n, q)
 	}),
 }, mxImplCallWraps()...)
 
@@ -923,29 +935,39 @@ func mxImplCallWraps() []*mxContext {
 					owner = fmt.Sprintf("Bx%d", n)
 					self, res, decl = owner+"<A>", "A", fmt.Sprintf("struct %s<A>\n    v: A\nend", owner)
 				}
+				q := mxQ(res)
 				call := func(fn string) string {
 					if bare {
-						return fn
+						return fn + q
 					}
-					return owner + "." + fn
+					return owner + "." + fn + q
 				}
 				ownParam, ownArg, entryArg := "", "", ""
 				if sh.own != "" {
 					ownParam, ownArg, entryArg = ", u: "+sh.own, ", u", ", 0"
 				}
 				fns := []string{
-					fmt.Sprintf("fn open(b: %s) -> %s\n    %s(b%s, 1)\nend", self, res, call("walk"), entryArg),
-					fmt.Sprintf("fn walk%s(b: %s%s, k: Int) -> %s\n    if k == 0 then\n        %s(b%s, 1)\n    else\n        %s(b%s, k - 1)\n    end\nend",
-						sh.params, self, ownParam, res, call("peel"), ownArg, call("walk"), ownArg),
-					fmt.Sprintf("fn peel%s(b: %s%s, k: Int) -> %s%s\n    if k == 0 then\n        b.v\n    else\n        %s(b%s, k - 1)\n    end\nend",
-						sh.params, self, ownParam, res, sh.bound, call("peel"), ownArg),
+					fmt.Sprintf("fn open%s(b: %s) -> %s\n    %s(b%s, 1)\nend", q, self, res, call("walk"), entryArg),
+					fmt.Sprintf("fn walk%s%s(b: %s%s, k: Int) -> %s\n    if k == 0 then\n        %s(b%s, 1)\n    else\n        %s(b%s, k - 1)\n    end\nend",
+						q, sh.params, self, ownParam, res, call("peel"), ownArg, call("walk"), ownArg),
+					fmt.Sprintf("fn peel%s%s(b: %s%s, k: Int) -> %s%s\n    if k == 0 then\n        b.v\n    else\n        %s(b%s, k - 1)\n    end\nend",
+						q, sh.params, self, ownParam, res, sh.bound, call("peel"), ownArg),
 				}
 				b.decls = append(b.decls, decl, "impl "+self+"\n"+mxIndent(strings.Join(fns, "\n\n"))+"\nend")
-				b.expr = fmt.Sprintf("%s.open(%s{v: %s})", owner, owner, mxIndentTail(b.expr))
+				b.expr = fmt.Sprintf("%s.open%s(%s{v: %s})", owner, q, owner, mxIndentTail(b.expr))
 			}))
 		}
 	}
 	return out
+}
+
+// mxQ is the `?` that ends the name of a function returning typ: a
+// function that returns Bool is named with one (spec §2).
+func mxQ(typ string) string {
+	if typ == "Bool" {
+		return "?"
+	}
+	return ""
 }
 
 // mxPayload is typ as a variant's payload type: an anonymous struct type is
@@ -1065,9 +1087,10 @@ var mxPlacements = []*mxContext{
 	}},
 	{name: "value from another file", fragile: true, place: func(b *mxBuild, featureDecls []string) {
 		b.lib = append(b.lib, b.decls...)
-		b.lib = append(b.lib, "fn produce() -> "+b.typ+"\n"+mxIndent(b.expr)+"\nend")
+		q := mxQ(b.typ)
+		b.lib = append(b.lib, "fn produce"+q+"() -> "+b.typ+"\n"+mxIndent(b.expr)+"\nend")
 		b.decls = nil
-		b.expr = "produce()"
+		b.expr = "produce" + q + "()"
 	}},
 	mxPlaceImpls,
 	mxStdPlacements[0],
@@ -1145,13 +1168,13 @@ var mxStdImports = []struct{ name, module, item string }{
 }
 
 var (
-	mxIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
+	mxIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\??`)
 	// mxSubtypeDecl is a subtype a feature declares, its name and parent;
 	// mxStdSubtypes are the prelude's subtypes, which JSON reads as their
 	// bases.
 	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (.+?) when`)
 	mxStdSubtypes   = regexp.MustCompile(`\b(NonNegativeInt|NonZeroInt|PositiveInt|NonNegativeFloat|NonZeroFloat|PositiveFloat|NonEmptyString|NonEmptyList|NonEmptyVector|NonEmptySet|NonEmptyMap)\b`)
-	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*)`)
+	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*\??)`)
 	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]* when `)
 	mxPubDecl       = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
 	mxStrLit        = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
@@ -1159,7 +1182,8 @@ var (
 
 // mxUses reports the names text uses as a plain identifier, one not after a
 // `.` (a field, a variant or an owner's member) and not inside a string
-// literal.
+// literal. A name's `?` is its own unless another `?` follows, as the
+// lexer reads it (lexer.NameEnd).
 func mxUses(text string) map[string]bool {
 	text = mxStrLit.ReplaceAllString(text, `""`)
 	used := map[string]bool{}
@@ -1167,7 +1191,11 @@ func mxUses(text string) map[string]bool {
 		if loc[0] > 0 && text[loc[0]-1] == '.' && (loc[0] < 2 || text[loc[0]-2] != '.') {
 			continue
 		}
-		used[text[loc[0]:loc[1]]] = true
+		start, end := loc[0], loc[1]
+		if text[end-1] == '?' {
+			end = lexer.NameEnd(text, start, end-1)
+		}
+		used[text[start:end]] = true
 	}
 	return used
 }
@@ -1381,7 +1409,7 @@ func mxStdImportItems(line string) []mxStdImportItem {
 }
 
 var (
-	mxHostDecl      = regexp.MustCompile(`(?m)^(?:pub )?(?:opaque )?(?:struct|enum|type|interface|fn|once) ([A-Za-z_][A-Za-z0-9_]*)`)
+	mxHostDecl      = regexp.MustCompile(`(?m)^(?:pub )?(?:opaque )?(?:struct|enum|type|interface|fn|once) ([A-Za-z_][A-Za-z0-9_]*\??)`)
 	mxInterpolation = regexp.MustCompile(`\$\{([^}]*)\}`)
 	mxInOperator    = regexp.MustCompile(`[\w)\]] in [\w(\[%#"]`)
 )

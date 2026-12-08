@@ -7,7 +7,7 @@ pub fn response(remark: String) -> String
     remark = String.trim(remark)
     if remark == "" then return "Fine. Be that way!"
 
-    case (String.ends_with(remark, "?"), String.is_upper(remark))
+    case (String.ends_with?(remark, "?"), String.upper?(remark))
         (True, True)   -> "Calm down, I know what I'm doing!"
         (True, False)  -> "Sure."
         (False, True)  -> "Whoa, chill out!"

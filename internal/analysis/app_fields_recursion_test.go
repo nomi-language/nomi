@@ -94,8 +94,8 @@ func TestAppFields_ReadThroughAStdlibFunction(t *testing.T) {
     items: List<Int>
 end
 impl Iter<Int> for Bag
-  fn each_while(collection: Bag, yield: (Int) -> Bool) -> Bool
-      Iter.each_while(collection.items, yield)
+  fn each_while?(collection: Bag, yield: (Int) -> Bool) -> Bool
+      Iter.each_while?(collection.items, yield)
   end
   fn known_count(_collection: Bag) -> Option<Int>
       Some(App.n)

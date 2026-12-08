@@ -122,8 +122,8 @@ func TestFillFunctions_AllMissing(t *testing.T) {
 
 func TestFillFunctions_GenericImpl(t *testing.T) {
 	decls := "struct Box<T>\n    value: T\nend\n\n"
-	got := checkFill(t, NewServer(), fillURI, decls+"impl Iter for Box<T> end\n", "Implement missing function 'each_while'")
-	want := decls + "impl Iter for Box<T>\n    fn each_while(box: Box<T>, yield: (T) -> Bool) -> Bool\n        todo\n    end\nend\n"
+	got := checkFill(t, NewServer(), fillURI, decls+"impl Iter for Box<T> end\n", "Implement missing function 'each_while?'")
+	want := decls + "impl Iter for Box<T>\n    fn each_while?(box: Box<T>, yield: (T) -> Bool) -> Bool\n        todo\n    end\nend\n"
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}

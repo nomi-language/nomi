@@ -35,7 +35,7 @@ subtype Asc (Int, Int) when fn p -> p.first <= p.second
 
 fn main()
     io.inspect(Json.decode_as<Percent>("50"))
-    io.inspect(Result.is_ok(Json.decode_as<Percent>("150")))
+    io.inspect(Result.ok?(Json.decode_as<Percent>("150")))
     io.inspect(Iter.map([80, 0], &Port.try_from(&1)) |> Iter.to_list())
     pair: (Int, Int) -> Option<Asc> = &Asc.try_from((&1, &2))
     io.inspect((pair(1, 2), pair(2, 1)))

@@ -319,9 +319,9 @@ fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
             column = TableColumn{
                 name:        text_at(row, 1),
                 type_name:   text_at(row, 2),
-                not_null:    bool_at(row, 3),
-                primary_key: bool_at(row, 4),
-                has_default: bool_at(row, 5),
+                not_null:    bool_at?(row, 3),
+                primary_key: bool_at?(row, 4),
+                has_default: bool_at?(row, 5),
                 values:      allowed(text_at(row, 1), texts_at(row, 6), texts_at(row, 7)),
                 migration:   "",
             }
@@ -512,7 +512,7 @@ fn column_of(
     end
 
     read = {..expression, table: text_at(row, 0), column: text_at(row, 1)}
-    not_null = bool_at(row, 2)
+    not_null = bool_at?(row, 2)
 
     // A view's column is its defining query's column of the same position:
     // the table column that one reads (none for an expression), NOT NULL
@@ -520,7 +520,7 @@ fn column_of(
     // this statement, so an outer join here that may leave the view out
     // marks them.
     (after, through, through_not_null) =
-        if bool_at(row, 3) and depth < max_view_depth then
+        if bool_at?(row, 3) and depth < max_view_depth then
             (seen, v) = view(link, named, f.table, depth)
 
             case (v.error, Iter.get(v.columns, f.attribute - 1))
@@ -531,7 +531,7 @@ fn column_of(
             (named, read, not_null)
         end
 
-    if bool_at(row, 3) and through.table == "" then return Ok((after, through))
+    if bool_at?(row, 3) and through.table == "" then return Ok((after, through))
 
     // Without a plan nothing says which tables an outer join may leave
     // out, so every table column may be NULL.
@@ -724,7 +724,7 @@ fn text_at(row: List<Value>, i: Int) -> String
     end
 end
 
-fn bool_at(row: List<Value>, i: Int) -> Bool
+fn bool_at?(row: List<Value>, i: Int) -> Bool
     Iter.get(row, i) == Some(Value.Bool(True))
 end
 

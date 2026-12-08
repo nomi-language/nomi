@@ -17,7 +17,7 @@ fn greet(p: {name: String, age: Int}) -> String
     "Hi " + p.name + ", you are " + Int.to_string(p.age)
 end
 
-fn no(_v: {a: Int, a0: Int}) -> Bool
+fn no?(_v: {a: Int, a0: Int}) -> Bool
     False
 end
 
@@ -64,5 +64,5 @@ test "records are structural, ordered by nothing the programmer wrote"
     io.print(Int.to_string(renamed))
 
     // The failing assertion prints the `values:` row, which is the OTHER sort.
-    assert no({a: 1, a0: 2})
+    assert no?({a: 1, a0: 2})
 end

@@ -15,12 +15,12 @@ struct Checker
     check: (Bool) -> Bool
 end
 
-fn yes(_b: Bool) -> Bool
+fn yes?(_b: Bool) -> Bool
     True
 end
 
 test "a local named testing"
-    testing = Checker{check: yes}
+    testing = Checker{check: yes?}
     assert testing.check(False)
 end
 

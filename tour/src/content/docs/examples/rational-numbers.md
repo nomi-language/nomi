@@ -238,7 +238,7 @@ test "a real number to a rational power"
         ("Raise a real number to a zero rational number",     2.0, (0, 1),  1.0),
     ]
     |> subtests (description, x, r, expected), description
-        assert x |> Rational.raise(rational(r)) |> Float.equal_within(expected, 1e-12)
+        assert x |> Rational.raise(rational(r)) |> Float.equal_within?(expected, 1e-12)
     end
 end
 
@@ -281,5 +281,5 @@ test result: ok. 43 passed, 0 failed
 - The four operations are `Add`, `Subtract`, `Multiply` and `Divide` impls, so the tests write `a + b` and `a / b`. `Divide` takes a `NonZeroRational`, a subtype of `Rational` whose numerator is not zero, as `Int`'s `/` takes a `NonZeroInt`, so the tests check each divisor with `NonZeroRational.try_from(...)!!`. Each builds its result with `Rational.new`, which reduces it. The impl functions name their parameters `lhs` and `rhs`, as the interfaces do; the checker requires the interface's names.
 - `Rational.pow` raises the reciprocal for a negative exponent, with `Int.pow` on each part. `Rational.raise` raises a `Float` to a rational power through `Float.pow` and the exponent as a `Float`.
 - `Rational.numerator` and `Rational.denominator` read the parts, since the struct is opaque. The reduction cases check the parts, which is what "reduced" means; the other cases compare rationals.
-- The real-power cases compare with `Float.equal_within(actual, expected, 1e-12)`: eight to the power 4/3 is `15.999999999999998`, not the canonical `16.0`, and rounding to a fixed number of places does not fit the canonical `0.3333333333333333`.
+- The real-power cases compare with `Float.equal_within?(actual, expected, 1e-12)`: eight to the power 4/3 is `15.999999999999998`, not the canonical `16.0`, and rounding to a fixed number of places does not fit the canonical `0.3333333333333333`.
 - The tests write each rational as the canonical `(numerator, denominator)` pair and build it with a `rational` helper, so every row reads like the canonical data. Each canonical group is one `subtests` table.

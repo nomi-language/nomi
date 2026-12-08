@@ -165,9 +165,9 @@ impl Toml
     //!
     //! assert Ok(nan) = Toml.decode("x = nan")
     //! assert [Toml.Value.Float(x)] = Map.values(nan)
-    //! assert Float.is_nan(x)
+    //! assert Float.nan?(x)
     //!
-    //! assert Result.is_err(Toml.decode("title = "))
+    //! assert Result.err?(Toml.decode("title = "))
     //
     pub fn decode(text: String) -> Result<Map<String, Toml.Value>, Toml.DecodeError>
         (nodes, offset, line, col, message) = host.decode(text)

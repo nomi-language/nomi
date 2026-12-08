@@ -2351,22 +2351,23 @@ func (c *checker) writtenTypeDecl(te ast.TypeExpr) (decl *Symbol, name string, l
 
 // checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
 // PascalCase; modules, functions, struct fields, parameters, bindings, and
-// constants are snake_case; type parameters are PascalCase. Walks top-level
-// decls. Binding-level names that only exist inside function bodies
+// constants are snake_case; type parameters are PascalCase. A function's
+// name may end in `?`, which its signature decides (predicateNameErrors);
+// no other name may. Walks top-level decls. Binding-level names that only exist inside function bodies
 // (let-bindings, destructure bindings, nested constants) are validated by
 // the body walker via validateBindingLikeName, not here.
 func (c *checker) checkNamingConventions(nodes []ast.Node) {
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef:
-			c.requireSnakeCase(n.Name, n.Line, n.Col, "function name")
+			c.requireFunctionName(n.Name, n.Line, n.Col, "function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
 			// A function's own type parameters are checked with its
 			// signature, wherever it is declared (functionTypeParamErrors).
 		case *ast.ExternFunc:
-			c.requireSnakeCase(n.Name, n.Line, n.Col, "host function name")
+			c.requireFunctionName(n.Name, n.Line, n.Col, "host function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
@@ -2398,7 +2399,7 @@ func (c *checker) checkNamingConventions(nodes []ast.Node) {
 		case *ast.InterfaceDef:
 			c.requirePascalCase(n.Name, n.Line, n.Col, "interface name")
 			for _, m := range n.Methods {
-				c.requireSnakeCase(m.Name, m.Line, m.Col, "interface function name")
+				c.requireFunctionName(m.Name, m.Line, m.Col, "interface function name")
 				for _, p := range m.Params {
 					c.requireSnakeCase(p.Name, p.Line, p.Col, "interface function parameter name")
 				}
@@ -2437,35 +2438,57 @@ func (c *checker) checkImportNaming(n *ast.ImportStmt) {
 		if alias == nil {
 			continue
 		}
-		c.validateImportAliasNode(alias, c.importAliasTargetKind(n, i, alias), "import alias")
+		var original string
+		if i < len(n.Names) {
+			original = ast.ImportNodeName(n.Names[i])
+		}
+		c.validateImportAliasNode(alias, c.importAliasTargetKind(n, i, alias), original, "import alias")
 	}
 	if n.ModuleAlias != nil {
 		line, col := nodeLineCol(n.ModuleAlias)
-		c.requireStrictSnakeCase(ast.ImportNodeName(n.ModuleAlias), line, col, "import alias")
+		c.requireSnakeCase(ast.ImportNodeName(n.ModuleAlias), line, col, "import alias")
 	}
 }
 
 // validateImportNode applies the case rule appropriate to the lexer's
 // classification of the import-position node: *ast.Ident must be
 // snake_case, *ast.TypeIdent must be PascalCase. Other node kinds (or
-// nil) are silently ignored — the parser shouldn't produce them here.
+// nil) are silently ignored — the parser shouldn't produce them here. An
+// imported name is a declaration's own, so it may be a function's with its
+// `?`; a path segment names a module, which has none.
 func (c *checker) validateImportNode(n ast.Node, kind string) {
 	switch v := n.(type) {
 	case *ast.Ident:
+		if kind == "imported name" {
+			c.requireFunctionName(v.Name, v.Line, v.Col, kind)
+			return
+		}
 		c.requireSnakeCase(v.Name, v.Line, v.Col, kind)
 	case *ast.TypeIdent:
 		c.requirePascalCase(v.Name, v.Line, v.Col, kind)
 	}
 }
 
-func (c *checker) validateImportAliasNode(n ast.Node, target SymbolKind, kind string) {
+// validateImportAliasNode checks an alias against what it names: a type's
+// alias is PascalCase, and a value's is snake_case and ends in `?` exactly
+// when the name it renames, original, does, since only a function that
+// returns Bool has one.
+func (c *checker) validateImportAliasNode(n ast.Node, target SymbolKind, original, kind string) {
 	name := ast.ImportNodeName(n)
 	line, col := nodeLineCol(n)
 	if importAliasTargetWantsPascal(target) {
 		c.requirePascalCase(name, line, col, kind)
 		return
 	}
-	c.requireStrictSnakeCase(name, line, col, kind)
+	if IsSynthesizedLine(line) || !strings.HasSuffix(original, "?") {
+		c.requireSnakeCase(name, line, col, kind)
+		return
+	}
+	if !strings.HasSuffix(name, "?") {
+		c.report(missingQuestionMark(name, line, col))
+		return
+	}
+	c.requireFunctionName(name, line, col, kind)
 }
 
 func (c *checker) importAliasTargetKind(stmt *ast.ImportStmt, index int, alias ast.Node) SymbolKind {
@@ -2541,19 +2564,35 @@ func (c *checker) requireTypeParamName(name string, line, col int) {
 	c.addError(line, col, fmt.Sprintf("type parameter %q must be PascalCase", name))
 }
 
+// requireSnakeCase holds the name of anything but a function to
+// snake_case with no `?`, which only a function that returns Bool has. kind
+// says what the name names ("parameter name").
 func (c *checker) requireSnakeCase(name string, line, col int, kind string) {
 	// A name the compiler wrote (a message expansion's hidden import) is
 	// no source's to follow the conventions.
-	if name == "" || IsSynthesizedLine(line) || isSnakeCase(name) {
+	if name == "" || IsSynthesizedLine(line) || c.refuseQuestionMark(name, line, col, kind) {
 		return
 	}
-	c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
+	if !isSnakeCase(name) {
+		c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
+	}
 }
 
-func (c *checker) requireStrictSnakeCase(name string, line, col int, kind string) {
-	// A name the compiler wrote (a message expansion's hidden import) is
-	// no source's to follow the conventions.
-	if name == "" || IsSynthesizedLine(line) || isStrictSnakeCase(name) {
+// refuseQuestionMark reports name, which is not a function's, when it ends
+// in `?`, and says whether it did. kind is as requireSnakeCase's. A
+// lambda's parameters are held to it alone (checkLambdaBody).
+func (c *checker) refuseQuestionMark(name string, line, col int, kind string) bool {
+	if name == "" || IsSynthesizedLine(line) || !strings.HasSuffix(name, "?") {
+		return false
+	}
+	c.report(strayQuestionMark(name, line, col, namedThing(kind)))
+	return true
+}
+
+// requireFunctionName holds a function's name to snake_case. Whether it
+// ends in `?` is its signature's to decide (predicateNameErrors).
+func (c *checker) requireFunctionName(name string, line, col int, kind string) {
+	if name == "" || IsSynthesizedLine(line) || isSnakeCase(name) {
 		return
 	}
 	c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
@@ -2594,9 +2633,10 @@ func isSnakeCase(s string) bool {
 	if s == "_" {
 		return true
 	}
-	// A single trailing `?` (predicate convention, e.g. `is_empty?`) is allowed
-	// on any identifier; the lexer guarantees the `?` only ever appears at the
-	// end, so stripping one before the body check is sufficient.
+	// A function that returns Bool is named with a trailing `?` (`empty?`).
+	// The lexer takes a `?` into a name only at its end, so one stripped
+	// here is the name's only one. Whether the name may have it is
+	// requireSnakeCase's and predicateNameErrors' to say.
 	s = strings.TrimSuffix(s, "?")
 	if s == "" {
 		return false // a bare `?` is not a valid name
@@ -2615,10 +2655,6 @@ func isSnakeCase(s string) bool {
 		}
 	}
 	return hasAlpha
-}
-
-func isStrictSnakeCase(s string) bool {
-	return !strings.Contains(s, "?") && isSnakeCase(s)
 }
 
 // writtenType is the declaration of the type a signature in this file
@@ -3853,6 +3889,9 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 // resolves against expected or reports that nothing names its enum, never
 // against the callback type around it.
 func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
+	for _, p := range n.Params {
+		c.refuseQuestionMark(p.Name, p.Line, p.Col, "parameter name")
+	}
 	prevAt, prevEnum, prevCaptures := c.expectedAt, c.expectedEnum, c.captures
 	// A capture in the body is no capture's inside: the lambda is the
 	// function around it (captures.go).
@@ -4578,6 +4617,12 @@ func calleeText(n ast.Node) string {
 		return calleeText(v.Object) + "." + v.Field.Name
 	}
 	return "?"
+}
+
+// spellsUnknown reports whether text, as calleeText spells a node, has a
+// part calleeText could not spell. A part is never only a name's `?`.
+func spellsUnknown(text string) bool {
+	return slices.Contains(strings.Split(text, "."), "?")
 }
 
 func (c *checker) registerTestDeclHover(n *ast.TestDecl, inputTy, outputTy Type) {
@@ -7706,7 +7751,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		_, compared := comparedOperand(n, left, right)
 		c.recordConformanceRecording(compared, "Equatable",
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindEqualityOperator, Op: n.Op})
-		c.recordComparisonImpl(n, compared, "Equatable", "equal")
+		c.recordComparisonImpl(n, compared, "Equatable", "equal?")
 		return TypeBool
 
 	case "<", ">", "<=", ">=":
@@ -7823,7 +7868,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right, expected); handled {
 				return c.callFormBuilt(c.calleeType(pipeCall.Func), mark, ty)
 			}
-			// `s |> String.contains(Regex`x`)`: the stage's impl, chosen
+			// `s |> String.contains?(Regex`x`)`: the stage's impl, chosen
 			// from the piped value and the stage's own arguments.
 			if sel, handled := c.selectCallImpl(pipeCall, expected, n.Left, left); handled {
 				if sel == nil {
@@ -9039,7 +9084,7 @@ func (c *checker) reportTypeParamQualifiedMember(fa *ast.FieldAccess, tp *TypePa
 // that is not a plain name or field path is spelled `value`.
 func qualifiedCallSpellings(owners []string, fn string, receiver ast.Node) string {
 	arg := calleeText(unparen(receiver))
-	if strings.Contains(arg, "?") {
+	if spellsUnknown(arg) {
 		arg = "value"
 	}
 	calls := make([]string, len(owners))
@@ -9230,7 +9275,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// When the callee is an interface method (`Interface.method(...)`), pre-
 	// specialize the interface's own type parameters from the first argument's
 	// type args so the method's return type is pinned to the actual element
-	// type. Without this, `Iter.each_while(x: Iter<T>, …)` returns a FuncType
+	// type. Without this, `Iter.each_while?(x: Iter<T>, …)` returns a FuncType
 	// with an unsolved interface-T, which checkGenericCall later tries to
 	// solve from the enclosing function's return type — mis-binding it to the
 	// outer return's element and producing nonsense scrutinee types.
@@ -14546,7 +14591,7 @@ const mapBindingHint = "a map pattern does not match a map that lacks one of its
 // setBindingHint is the help on a set pattern bound with no `else`: a set
 // pattern tests whether the set holds its elements, which is data.
 const setBindingHint = "a set pattern does not match a set that lacks one of its elements. " +
-	"Handle that with `else`, or test one element with `Set.contains`"
+	"Handle that with `else`, or test one element with `Set.contains?`"
 
 // tryUnwrapHint is the help on a refutable binding `Ok(x) = r` or
 // `Some(x) = m`, whose author usually wants `??`: it unwraps the value and
@@ -15345,7 +15390,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// When the object is an interface type, prefer the interface's declared
 	// method signature over any single impl's concrete type. Picking one
 	// impl's signature mis-binds the call's scrutinee/return types (e.g.
-	// `Iter.each_while(x, y)` must take `y: (T) -> Bool`, not whichever impl
+	// `Iter.each_while?(x, y)` must take `y: (T) -> Bool`, not whichever impl
 	// the builder happened to register), and blowing up to a proper dispatch
 	// mechanism isn't needed here — the interface's own MethodSig is enough
 	// to type the call.
@@ -19286,7 +19331,7 @@ func (c *checker) openCalleeParams(t Type, opened map[*TypeParam_]Type) Type {
 // Each such parameter becomes a variable (the one the result was opened to,
 // when it was), entered in subs and written in place of the parameter
 // inside the arguments' variables. The call is then recorded at that
-// variable, as `Option.is_none(None)` is at its unsolved T, and
+// variable, as `Option.none?(None)` is at its unsolved T, and
 // checkUndeterminedTypeArgs judges it as any unsolved type argument.
 func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type, instArgs [][2]Type, opened map[*TypeParam_]Type) {
 	leaked := map[*TypeParam_]Type{}
@@ -20106,14 +20151,10 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 		seen := make(map[string]bool, len(n.Fields))
 		unknown := false
 		for _, f := range n.Fields {
-			// Spec §2 *Naming Conventions*: struct fields are ALWAYS snake_case, with no
+			// Spec §2 *Naming Conventions*: struct fields are snake_case, with no
 			// nominal/anonymous distinction. checkNamingConventions walks
 			// top-level decls only, and an anon struct's fields live in an
-			// EXPRESSION, so they were never visited — `{userName: 1}` and
-			// `{ok_PRED: 2}` type-checked and ran. The second spelling is the
-			// one that bites: internal/irbuild spells a trailing `??` as a
-			// `_PRED` suffix, so an unchecked `ok_PRED` beside `is_ok` is two
-			// Nomi names arriving at one spelling there.
+			// expression, so they are checked here.
 			c.requireSnakeCase(f.Name, f.Line, f.Col, "anon struct field name")
 			var ty Type
 			if want, ok := anonFieldType(expected, f.Name); ok {
@@ -21496,7 +21537,7 @@ func (c *checker) universalDebugFor(typeName, method string) (ifaceIdentity, boo
 // implements: read in id's declaring file, or, where no impl recorded which
 // declaration id is, the one this file names, else the one the impl's own
 // file names (FileAnalysis.unimportedInterface), else std's, which
-// `String.contains` reaches in a std file that binds no `Contains` and
+// `String.contains?` reaches in a std file that binds no `Contains` and
 // whose impl writes only `host fn`s.
 func (c *checker) implementedInterface(typeName string, id ifaceIdentity) *InterfaceType {
 	if id.Origin != OriginUnresolved {

@@ -313,7 +313,7 @@ end
 derive FromJson for Ticket
 
 fn main()
-  io.print(Debug.inspect(Result.is_err(FromJson.from_json<Ticket>(Json.Obj({})))))
+  io.print(Debug.inspect(Result.err?(FromJson.from_json<Ticket>(Json.Obj({})))))
 end
 `, "True\n")
 }

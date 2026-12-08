@@ -456,7 +456,7 @@ end`
 
 func TestHover_InterfaceMethodGenericWhereSignature(t *testing.T) {
 	src := `interface Ranked<T>
-	fn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+	fn prefer?<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
@@ -464,17 +464,17 @@ end`
 
 	var methodSym *analysis.Symbol
 	for _, sym := range file.Definitions {
-		if sym.Name == "prefer" && sym.Kind == analysis.SymbolInterfaceMethod {
+		if sym.Name == "prefer?" && sym.Kind == analysis.SymbolInterfaceMethod {
 			methodSym = sym
 			break
 		}
 	}
 	if methodSym == nil {
-		t.Fatal("expected definition for interface method 'prefer'")
+		t.Fatal("expected definition for interface method 'prefer?'")
 	}
 
 	result := renderHover(methodSym)
-	expected := "```nomi\nfn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable\n```\n\n*interface* `Ranked`"
+	expected := "```nomi\nfn prefer?<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable\n```\n\n*interface* `Ranked`"
 	if result != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", result, expected)
 	}
@@ -1279,7 +1279,7 @@ func TestHover_DerivedTypeQualifiedImplMethods(t *testing.T) {
 		{
 			name: "option equal",
 			input: `test "hover"
-  assert Option.▮equal(Some(4), Some(4))
+  assert Option.▮equal?(Some(4), Some(4))
 end
 `,
 			wantParts: []string{"fn equal", "Option<Int>", "Bool"},
@@ -1287,7 +1287,7 @@ end
 		{
 			name: "result equal",
 			input: `test "hover"
-  assert Result.▮equal(Ok(4), Ok(4))
+  assert Result.▮equal?(Ok(4), Ok(4))
 end
 `,
 			wantParts: []string{"fn equal", "Result<Int, _>", "Bool"},
@@ -1333,7 +1333,7 @@ end
 
 func TestHover_ImplMethodParamUsageRendersConcreteType(t *testing.T) {
 	inputWithMarker := `interface Equal
-  fn equal(a: self, b: self) -> Bool
+  fn equal?(a: self, b: self) -> Bool
 end
 
 enum Option<T>
@@ -1342,7 +1342,7 @@ enum Option<T>
 end
 
 impl Equal for Option<T>
-  fn equal(a: Option<T>, b: Option<T>) -> Bool
+  fn equal?(a: Option<T>, b: Option<T>) -> Bool
     a == ▮b
   end
 end
@@ -2622,7 +2622,7 @@ func TestHover_Assertion_PipelineBool(t *testing.T) {
   3.7
   |> Float.round()
   |> Float.to_int()
-  |> Option.equal(Some(4))
+  |> Option.equal?(Some(4))
   |> ▮assert
 end
 `

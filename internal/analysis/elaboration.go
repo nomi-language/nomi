@@ -1079,7 +1079,7 @@ func (v *elabVerifier) checkMembership(n *ast.Binary) {
 		switch rc.Callee.Kind {
 		case CalleeImpl, CalleeInterface:
 		default:
-			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains")
+			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains?")
 		}
 	}
 }

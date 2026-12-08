@@ -4,7 +4,7 @@ package rt
 // terminals `Iter.each`, `find`, `any` and `all`.
 //
 // seqctl.go's header explains why `Iter.reduce` needs a value encoding at all —
-// the callback is driven by the source's own `each_while`, so there is no Go
+// the callback is driven by the source's own `each_while?`, so there is no Go
 // loop for a Go `break` to target — and every word of it applies here. What is
 // different is that a reduce callback has an accumulator to answer with, so two
 // register returns `(acc, keepGoing)` say everything: `continue` and a bare
@@ -311,7 +311,7 @@ func SeqFindCtl[T any](fr *Frame, src Seq[T], f func(fr *Frame, item T) (bool, C
 	return out
 }
 
-// SeqAnyCtl is `Iter.any_match(src, pred)` whose predicate can `break` or
+// SeqAnyCtl is `Iter.any_match?(src, pred)` whose predicate can `break` or
 // `continue`.
 //
 // What has accumulated before any element matched is False, so a bare
@@ -340,7 +340,7 @@ func SeqAnyCtl[T any](fr *Frame, src Seq[T], f func(fr *Frame, item T) (bool, Ct
 	return out
 }
 
-// SeqAllCtl is `Iter.all_match(src, pred)` whose predicate can `break` or
+// SeqAllCtl is `Iter.all_match?(src, pred)` whose predicate can `break` or
 // `continue`.
 //
 // What has accumulated before any element failed is True, so a bare `break`

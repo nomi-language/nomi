@@ -50,7 +50,7 @@ end
 fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
@@ -78,19 +78,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -325,7 +325,7 @@ end
 fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
@@ -357,19 +357,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -503,7 +503,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 ```
 
@@ -551,7 +551,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -584,19 +584,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -779,7 +779,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -812,19 +812,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -1187,7 +1187,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -1220,19 +1220,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
@@ -1467,7 +1467,7 @@ fn step(game: Game, input: Input) -> Game
     flown = kept_in(steered(game.ship, input))
     moved = {..game, ship: flown, rocks: all_moved(game.rocks, flown)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
@@ -1500,19 +1500,19 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
+fn has_caught?(game: Game) -> Bool
     is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 

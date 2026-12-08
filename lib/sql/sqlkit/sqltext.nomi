@@ -82,8 +82,8 @@ end
 fn token_at(chars: Vector<String>, i: Int, c: String) -> (Kind, Int)
     next = at(chars, i + 1)
 
-    if is_space(c) then
-        (Kind.Space, skip(chars, i + 1, is_space))
+    if space?(c) then
+        (Kind.Space, skip(chars, i + 1, space?))
     else if c == "-" and next == "-" then
         (Kind.Space, skip(chars, i + 2, fn ch -> ch != "\n" and ch != "\r\n"))
     else if c == "/" and next == "*" then
@@ -92,30 +92,30 @@ fn token_at(chars: Vector<String>, i: Int, c: String) -> (Kind, Int)
         (Kind.Text, quote_end(chars, i + 1, "'"))
     else if c == "\"" then
         (Kind.Quoted, quote_end(chars, i + 1, "\""))
-    else if c == "@" and is_name_start(next) then
-        (Kind.Param, skip(chars, i + 2, is_word))
+    else if c == "@" and name_start?(next) then
+        (Kind.Param, skip(chars, i + 2, word?))
     else if c == "@" and next == "@" then
         // Postgres's `@@` is an operator, so `@@name` is not a parameter.
         (Kind.Punct, i + 2)
     else if c == "$" and next == "{" then
         close = skip(chars, i + 2, fn ch -> ch != "}")
         (Kind.Interpolation, Int.min(close + 1, Vector.length(chars)))
-    else if is_word(c) then
-        (Kind.Word, skip(chars, i + 1, is_word))
+    else if word?(c) then
+        (Kind.Word, skip(chars, i + 1, word?))
     else
         (Kind.Punct, i + 1)
     end
 end
 
-fn is_space(c: String) -> Bool
+fn space?(c: String) -> Bool
     c == " " or c == "\n" or c == "\t" or c == "\r\n" or c == "\r"
 end
 
-fn is_word(c: String) -> Bool
+fn word?(c: String) -> Bool
     c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" and c != ""
 end
 
-fn is_name_start(c: String) -> Bool
+fn name_start?(c: String) -> Bool
     c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" and c != ""
 end
 
@@ -183,9 +183,9 @@ pub fn override(token: Token) -> Option<Override>
         end
 
     (column, nullable) =
-        if String.ends_with(head, "!") then
+        if String.ends_with?(head, "!") then
             (cut_suffix(head, "!"), Some(False))
-        else if String.ends_with(head, "?") then
+        else if String.ends_with?(head, "?") then
             (cut_suffix(head, "?"), Some(True))
         else
             (head, None)
@@ -352,11 +352,11 @@ pub fn select_items(tokens: List<Token>) -> List<List<Token>>
                 end
 
             1 ->
-                if depth == 0 and ends_list(upper) then
+                if depth == 0 and ends_list?(upper) then
                     break ([current, ..items], [], depth, 2)
                 else if depth == 0 and token.text == "," and token.kind == Kind.Punct then
                     ([current, ..items], [], depth, 1)
-                else if upper == "DISTINCT" and Iter.is_empty(solid(current)) then
+                else if upper == "DISTINCT" and Iter.empty?(solid(current)) then
                     (items, current, depth, 1)
                 else
                     (items, [token, ..current], depth + nesting(token), 1)
@@ -372,7 +372,7 @@ pub fn select_items(tokens: List<Token>) -> List<List<Token>>
     all
     |> Iter.reverse()
     |> Iter.map(fn item -> item |> Iter.reverse() |> trim())
-    |> Iter.reject(&Iter.is_empty(&1))
+    |> Iter.reject(&Iter.empty?(&1))
     |> Iter.to_list()
 end
 
@@ -388,8 +388,8 @@ fn nesting(token: Token) -> Int
     end
 end
 
-fn ends_list(upper: String) -> Bool
-    Iter.contains(
+fn ends_list?(upper: String) -> Bool
+    Iter.contains?(
         [
             "FROM",
             "WHERE",
@@ -518,13 +518,13 @@ pub fn table_names(tokens: List<Token>) -> List<(String, String)>
             alias =
                 if String.uppercase(next) == "AS" then
                     word_at(words, i + 3)
-                else if is_name(next) and not is_keyword(next) then
+                else if name?(next) and not keyword?(next) then
                     next
                 else
                     table
                 end
 
-            if is_name(table) then [(table, alias)] else []
+            if name?(table) then [(table, alias)] else []
         else
             []
         end
@@ -540,8 +540,8 @@ fn word_at(words: Vector<Token>, i: Int) -> String
     end
 end
 
-fn is_keyword(word: String) -> Bool
-    Iter.contains(
+fn keyword?(word: String) -> Bool
+    Iter.contains?(
         [
             "ON",
             "USING",
@@ -569,8 +569,8 @@ end
 
 /// Whether the SQL joins with `RIGHT` or `FULL`, whose left side may be
 /// NULL, which sqlkit does not track table by table.
-pub fn is_right_or_full_join(tokens: List<Token>) -> Bool
-    Iter.any_match(tokens, fn t ->
+pub fn right_or_full_join?(tokens: List<Token>) -> Bool
+    Iter.any_match?(tokens, fn t ->
         t.kind == Kind.Word
             and (String.uppercase(t.text) == "RIGHT" or String.uppercase(t.text) == "FULL")
     end)
@@ -616,14 +616,14 @@ pub fn outer_joined(
         end)
         |> Iter.to_list()
 
-    known = Iter.all_match(left, fn a -> Iter.any_match(named, fn (_, alias) -> alias == a))
+    known = Iter.all_match?(left, fn a -> Iter.any_match?(named, fn (_, alias) -> alias == a))
 
-    if is_right_or_full_join(tokens) or not known then
+    if right_or_full_join?(tokens) or not known then
         None
     else
         Some(
             named
-            |> Iter.filter(fn (_, alias) -> Iter.contains(left, alias))
+            |> Iter.filter(fn (_, alias) -> Iter.contains?(left, alias))
             |> Iter.map(fn (t, _) -> t)
             |> Iter.to_list()
         )
@@ -640,16 +640,16 @@ end
 
 /// Whether `word` can be a Nomi field name: lower case letters, digits
 /// and `_`, not starting with a digit.
-//! assert sqltext.is_name("order_count")
-//! refute sqltext.is_name("count(*)")
-//! refute sqltext.is_name("2x")
+//! assert sqltext.name?("order_count")
+//! refute sqltext.name?("count(*)")
+//! refute sqltext.name?("2x")
 //
-pub fn is_name(word: String) -> Bool
+pub fn name?(word: String) -> Bool
     first = String.slice(word, 0, 1)
 
     word != ""
         and not first in "0123456789"
-        and Iter.all_match(word, fn c ->
+        and Iter.all_match?(word, fn c ->
             c in "abcdefghijklmnopqrstuvwxyz0123456789_"
         end)
 end

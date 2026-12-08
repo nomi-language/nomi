@@ -118,7 +118,7 @@ the same in the background. Details:
   [files](internal/stdio/doc.go),
   [processes](internal/stdprocess/doc.go),
   [terminals](internal/stdterminal/doc.go) (`std/terminal` and
-  `io.is_terminal`),
+  `io.terminal?`),
   [HTTP, TLS and sockets](internal/stdhttp/doc.go) (`std/http`,
   `std/tls`, `std/net` and `std/udp` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
@@ -268,7 +268,7 @@ corpus by default and every input under the variable
   (`internal/irbuild/operatorform_ratchet_test.go`).
 - Every comparator a sort, a Range or a tuple orders by is chosen from
   the checker's record of `Comparable.compare`, and every tuple slot's
-  and distinct's inner equality from the record of `Equatable.equal` at
+  and distinct's inner equality from the record of `Equatable.equal?` at
   the part's type; the distinct sites of an element with no checker type
   or an unresolved per-instance record, chosen by kind, only go down:
   `noteElemImpl`, `NOMI_SUBST_VERIFY=1`, `maxElemImplSites`, checked

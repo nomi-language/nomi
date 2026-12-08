@@ -15,11 +15,11 @@ import (
 // base, it matches a value that satisfies S's rules; over a value that is
 // an S already it always matches. Each body is subtypePatternSource's.
 
-const subtypePatternDecls = `fn is_even(n: Int) -> Bool
+const subtypePatternDecls = `fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when is_even
+subtype Even Int when even?
 
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
@@ -29,7 +29,7 @@ subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
 
 subtype Lower String when fn s -> String.lowercase(s) == s
 
-type Email String when fn s -> String.contains(s, "@")
+type Email String when fn s -> String.contains?(s, "@")
 
 enum Shape
     Circle Float

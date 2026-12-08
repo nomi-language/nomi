@@ -130,7 +130,8 @@ end
 ### Naming Conventions
 
 An identifier is an ASCII letter or `_`, followed by ASCII letters, digits
-and `_`. Its first character decides its class:
+and `_`. A name that does not start with an uppercase letter may end in one
+`?`, which is part of the name. Its first character decides its class:
 
 - A name that starts with an uppercase letter is a type name: a type, an
   interface, a type parameter, an enum variant, or the prefix of a typed
@@ -148,6 +149,7 @@ declaration:
 | Enum variants | PascalCase | `Some`, `Active` |
 | Type parameters | PascalCase | `T`, `Elem` |
 | Functions, bindings, parameters, fields, `once` values | snake_case | `parse_input`, `max_retries` |
+| Functions that return `Bool` | snake_case ending in `?` | `empty?`, `has_key?` |
 | Modules (files) | snake_case | `math_utils` |
 
 `userName = 1` is the error `binding name "userName" must be snake_case`,
@@ -156,9 +158,35 @@ and `struct Http_Request` is `struct name "Http_Request" must be PascalCase`.
 Case is not visibility: a declaration is visible outside its file only when
 it is `pub` (§14).
 
-A `??` or `!!` written right after a name is the postfix operator of §11, not
-part of the name: `f??(x)` propagates the failure of `f` and calls the
-function it holds.
+The name of a function whose result type is `Bool` ends in `?`, and no other
+name does: `fn empty?(xs: List<Int>) -> Bool`. The checker holds the rule
+both ways where a function is declared: a file-level or nested `fn`, a
+`host fn`, an `export fn`, an interface function and a function of an
+inherent `impl`. A function of an interface's impl has the name its
+interface gives it, so the rule is checked at the interface.
+`fn empty(xs: List<Int>) -> Bool` is the error
+``a function that returns Bool is named with a `?`: `empty` is `empty?` ``,
+and `fn size?(xs: List<Int>) -> Int` is ``only a function that returns Bool
+is named with a `?`, and `size?` is a function that returns `Int` ``. Only
+`Bool` itself counts: a function whose result is a subtype of Bool, a
+`Result<Bool, E>` or a type parameter has no `?`. A binding, a parameter, a
+field, a `once` and a module alias never have one: `done? = True` is
+``only a function that returns Bool is named with a `?`, and `done?` is a
+binding ``. Each error's fix renames the declaration and every use of it.
+
+The `?` is written wherever the function is named: a call (`empty?(xs)`), a
+qualified name (`List.empty?(xs)`, `Iter.any_match?`), a function passed by
+name (`Iter.filter(xs, even?)`), a capture's callee
+(`&String.starts_with?(&1, "a")`) and an import (`import std::path.{absolute?}`).
+An import alias ends in `?` exactly when the name it renames does.
+
+The lexer takes a `?` into a name only when the character after it is not
+another `?`. A `??` or `!!` written right after a name is the postfix
+operator of §11, not part of the name: `found??` is `found` and then `??`,
+and `f??(x)` propagates the failure of `f` and calls the function it holds.
+An unknown name that ends in `?` is most often `??` written as another
+language writes it, so `value?` with a `value` in scope has the help
+``to propagate a failure, write `value??` ``.
 
 ### Discard names
 
@@ -271,10 +299,10 @@ a long condition breaks before its operator:
 
 ```nomi
 fn main()
-    dbg in_grid(5, 5, 0, 0, 3, 3) // True
+    dbg in_grid?(5, 5, 0, 0, 3, 3) // True
 end
 
-fn in_grid(rows: Int, columns: Int, top: Int, left: Int, bottom: Int, right: Int) -> Bool
+fn in_grid?(rows: Int, columns: Int, top: Int, left: Int, bottom: Int, right: Int) -> Bool
     bottom > top
         and right > left
         and Int.max(bottom, right) < Int.min(rows, columns)
@@ -458,7 +486,7 @@ A type is expected in:
 - an element, key or value of a collection or tuple literal whose type is
   expected, the payload of a generic constructor whose result is expected
   (`Some(1)` as an `Option<Float>`), and a parameter an explicit type
-  argument gives a type (`same<Float>(2)`);
+  argument gives a type (`same?<Float>(2)`);
 - each branch of an `if` or `case` whose value is expected, and an arm
   pattern over a value of the type (`0 -> ...` over a `Float`, `0x80 ->
   ...` over a `Byte`, `Some(0x80) -> ...`).
@@ -1023,17 +1051,17 @@ Reversed bounds give an empty range. An unbounded range comes from
 `Range.from(n)`, of `n`'s type, or `Range.naturals()`, and a step from `Range.step_by`
 ([std::ranges](/reference/ranges/)). A range's parts are
 `Range.start(r)`, `Range.stop(r)` (its end, `None` when unbounded) and
-`Range.is_inclusive(r)`.
+`Range.inclusive?(r)`.
 
 The prelude holds three subtypes of `Range<T>` (§4 *Generic subtypes*).
-`NonEmptyRange<T>` is a range that holds a value, `Range.contains(r,
+`NonEmptyRange<T>` is a range that holds a value, `Range.contains?(r,
 Range.start(r))`: `a..b` with `a < b`, `a..=b` with `a <= b`, or an
 unbounded range. `ClosedRange<T>` is a NonEmptyRange that holds its end or
 has none, `a..=b` or `Range.from(n)`, and `BoundedRange<T>` is a
 NonEmptyRange with an end. A function whose two bounds must agree takes one
 of them, so a literal written backward is an error when the program is
 compiled, with the rule that is false:
-``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false``.
+``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false``.
 `Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5),
 `random`'s `Generator.int(1..=6)` takes a BoundedRange, and
 `Generator.float(0.0..1.0)` takes a `FiniteRange`, a bounded range whose
@@ -1219,9 +1247,9 @@ compile error (§8 *Integer division and remainder*).
 
 ```nomi
 fn main()
-    dbg 1.0 / 0.0               // +Inf
-    dbg -1.0 / 0.0              // -Inf
-    dbg Float.is_nan(0.0 / 0.0) // True
+    dbg 1.0 / 0.0             // +Inf
+    dbg -1.0 / 0.0            // -Inf
+    dbg Float.nan?(0.0 / 0.0) // True
 end
 ```
 
@@ -2345,7 +2373,7 @@ fn main()
     dbg Span.try_from({low: 3, high: 1}) // None
 end
 
-subtype Tag String when is_tag
+subtype Tag String when tag?
 
 struct Span
     low:  Int
@@ -2357,8 +2385,8 @@ fn half(x: Float) -> Float
     x / 2.0
 end
 
-fn is_tag(s: String) -> Bool
-    String.length(s) > 0 and not String.contains(s, " ")
+fn tag?(s: String) -> Bool
+    String.length(s) > 0 and not String.contains?(s, " ")
 end
 ```
 
@@ -2602,7 +2630,7 @@ end
 derive FromJson for Server
 
 fn main()
-    dbg Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.is_ok() // True
+    dbg Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.ok?() // True
     bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
     dbg Result.map_err(bad, &Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
 end
@@ -2657,17 +2685,17 @@ ancestor they share.
 #### Generic subtypes
 
 A subtype may take type parameters, which its parents name:
-`subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
+`subtype NonEmpty<T> List<T> when fn xs -> not Iter.empty?(xs)`. A rule
 that needs an operation on the elements bounds a parameter with `where`,
 written after the parents and before `when`, as a generic function's
 `where` follows its signature. Parents may carry type arguments, and a
 subtype may fix its parent's (`subtype IntPair List<Int> when ...`).
 
 ```nomi
-subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype NonEmpty<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 subtype Ascending<T> List<T> where T: Comparable when fn xs ->
-    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 end
 
 subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
@@ -2716,7 +2744,7 @@ A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl
 of their interfaces the program and std have, since any implementor can
 be the argument. With `impl Display for Loud` printing, `subtype
-Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x
+Shown<T> List<T> where T: Display when fn xs -> Iter.all_match?(xs, fn x
 -> Display.to_string(x) != "")` is the error
 ``the rule of Shown has effects (Display.to_string for Loud calls io.print): a rule is a pure function of the value it checks``
 at its `when`, with or without a `Shown<Loud>` anywhere.
@@ -2821,7 +2849,7 @@ A value enters a subtype three ways:
   holds something by its shape.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
-  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` and
+  Range.contains?(r, 0) and Range.contains?(r, 5)`, `w: Wide = 0..10` and
   `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
   `Wide.try_from`.
   A tuple literal whose every element is a literal is one where a subtype
@@ -3277,7 +3305,7 @@ fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 The elements of some iterables have a range, and a lambda or capture
 that a std `Iter` function calls with them takes it for the parameter
 that receives one: the element of `Iter.map`, `filter`, `reject`,
-`each`, `find`, `find_map`, `find_index`, `any_match`, `all_match`,
+`each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
 `flat_map`, `take_while`, `drop_while`, `partition`, `group_by`,
 `count_by`, `min_by`, `max_by`, `sum_by`, `mean_by`, `product_by`,
 `chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
@@ -3386,12 +3414,12 @@ NaN, and a false one proves nothing unless `x`'s range already rules NaN
 out, except `x != k` false, which is `x == k`. So `x != 0.0` narrows
 nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 
-`Iter.is_empty(x)` false, `x != e` true and `x == e` false, with `e` an
+`Iter.empty?(x)` false, `x != e` true and `x == e` false, with `e` an
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
 String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
 or `NonEmptyString` at its type arguments, and prove that a binding of a
-user's subtype of one holds something (below); `xs |> Iter.is_empty()` is
-`Iter.is_empty(xs)`. So do `x == e` true and `x != e` false with `e` a
+user's subtype of one holds something (below); `xs |> Iter.empty?()` is
+`Iter.empty?(xs)`. So do `x == e` true and `x != e` false with `e` a
 literal that holds something (*Literals, `try_from` and `unchecked`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
 
@@ -3405,18 +3433,14 @@ fn main()
     dbg deliver("ada")             // "no address"
 end
 
-subtype Email String when is_email
+subtype Email String when email?
 
 fn deliver(text: String) -> String
-    if is_email(text) then
-        send(text)
-    else
-        "no address"
-    end
+    if email?(text) then send(text) else "no address"
 end
 
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 
 fn send(to: Email) -> String
@@ -3430,11 +3454,11 @@ end
 - A subtype whose parent is itself a subtype is proved only of an `x`
   whose type is that parent already, by its declaration or by a check
   that guards the call: with `subtype EvenPositive PositiveInt when
-  is_even`, `is_even(n)` proves it of a `PositiveInt`, and of an `Int`
+  even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
   inside `if n > 0`. A check in the same condition, `n > 0 and
-  is_even(n)`, does not count.
+  even?(n)`, does not count.
 - The call is the function's own, whatever it is written as:
-  `is_email(x)`, `x |> is_email()`, `mail.is_email(x)`, or a name the file
+  `email?(x)`, `x |> email?()`, `mail.email?(x)`, or a name the file
   imports the function under. A function that calls the rule, the rule
   bound to a local name, a lambda rule's body written out and an
   expression equal to the rule prove nothing.
@@ -3565,7 +3589,7 @@ fn main()
     dbg UserId.try_from(0)     // None
 end
 
-type Email String when is_email
+type Email String when email?
 
 type UserId PositiveInt
 
@@ -3574,14 +3598,14 @@ fn user(e: Email) -> String
     s
 end
 
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 ```
 
 A value enters one through a literal, `Email("a@b.c")` or `UserId(5)`,
 checked when the program is compiled as a subtype's literal is
-(``"nope" is not an Email: `is_email` is false``, ``0 is not a UserId:
+(``"nope" is not an Email: `email?` is false``, ``0 is not a UserId:
 UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
 NonZeroInt's rule `fn n -> n != 0` is false``); through `T.try_from(x)`
 on a value of the base, which for an opaque type is private to its file
@@ -3650,7 +3674,7 @@ what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
 2, 3]` are
 ``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
 `Ids[]` is
-``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false``,
+``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false``,
 and `Few[1, n]` is an error naming `n` and `Few.try_from`. A `type` over
 one of the std non-empty collections that adds no rule needs no literal
 elements where the literal's shape proves it holds something, as a literal
@@ -3700,7 +3724,7 @@ A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
 impl cannot stand in a body. Inside a body, `type Local PositiveInt` is
 ``a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from` ``,
-and `type Code String when is_code` is
+and `type Code String when code?` is
 ``a type with a rule is declared at the top of a file: move `Code` out of the body``.
 
 A validated type, and a `type` over a subtype, implements `TryFrom` of its
@@ -4151,7 +4175,7 @@ the static type it had, and compares and hashes by that type's own
 equality (§5 *Hashing and keys*). Two distinct keys of one type therefore
 stay distinct, and the converted `Set` or `Map` has the size it had:
 with `m = Set[Some(1), None]`, `s: Set<Hashable> = m` holds two elements,
-and `Set.contains(s, Some(1))` is `True`.
+and `Set.contains?(s, Some(1))` is `True`.
 
 A conversion costs nothing when each element already is a value of the
 wider type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
@@ -4505,7 +4529,7 @@ end
 `==` on `Float` is reflexive: `nan == nan` is `True`, so pattern matching,
 `Option` equality and container equality agree. This differs from IEEE 754 in
 `==` only. `==` compares every bit otherwise, and
-`Float.equal_within(a, b, tolerance)` compares within a tolerance.
+`Float.equal_within?(a, b, tolerance)` compares within a tolerance.
 
 Two `Regex` values are equal when their patterns are, and hash alike, at
 the top or inside a collection, a tuple or a payload.
@@ -4533,7 +4557,7 @@ source, and a handle names something running or held outside the program.
 A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
 `` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements ``.
-A struct, enum or distinct type whose own `impl Equatable` gives `equal` a body
+A struct, enum or distinct type whose own `impl Equatable` gives `equal?` a body
 compares through it instead, whatever its fields and type arguments hold: it asks of
 them only what the impl's `where` clause says. A derived `Equatable`, and
 std's `List`, `Map`, `Set` and `Vector`, compare every part, so `[f] == [f]`,
@@ -4545,13 +4569,13 @@ errors. `Hashable` follows the same rule.
 A `where T: Equatable` bound means that `T` has equality: it accepts exactly
 the types `==` accepts. A type with a hand-written or derived `impl Equatable`
 meets it through that impl. A struct, enum or distinct type with no impl of
-its own meets it by its structural equality, and `==` and `Equatable.equal`
+its own meets it by its structural equality, and `==` and `Equatable.equal?`
 on it in the body compare it as `==` does outside, through any nested type's
 own impl. A function, an `Iter`, a handle, and a value with no impl of its own
 that holds one do not meet it (`` (Int) -> Int does not implement Equatable
 (required by `where T: Equatable`) ``, and for a struct `Op` holding a
 function, `` Op does not implement Equatable (required by `where T:
-Equatable`) `` with the help `` `Op` holds `(Int) -> Int`, and a function
+Equatable`) `` with the help `` `Op` holds? `(Int) -> Int`, and a function
 value has no equality ``).
 
 ```nomi
@@ -4562,17 +4586,17 @@ end
 
 fn main()
     p = Point{x: 1, y: 2}
-    dbg same(p, Point{x: 1, y: 2})    // True
-    dbg p in [p]                      // True
-    dbg List.starts_with([p, p], [p]) // True
+    dbg same?(p, Point{x: 1, y: 2})    // True
+    dbg p in [p]                       // True
+    dbg List.starts_with?([p, p], [p]) // True
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 ```
 
-So `p in [q]`, `List.contains`, `Iter.contains`, `List.starts_with` and
+So `p in [q]`, `List.contains?`, `Iter.contains?`, `List.starts_with?` and
 the other std functions bounded by `Equatable` take `Point` with no
 `derive Equatable`. A `where T: Hashable` bound follows the same rule
 (*Hashing and keys*). `Comparable` does not: ordering needs a declared
@@ -4686,7 +4710,7 @@ Its equality is unaffected.
 
 | | Behavior | On NaN |
 |---|---|---|
-| `==`, `!=`, `Equatable.equal` | reflexive | `nan == nan` is `True` |
+| `==`, `!=`, `Equatable.equal?` | reflexive | `nan == nan` is `True` |
 | `Comparable.compare` | a total order, NaN highest | `Float.compare(nan, nan)` is `Equal` |
 | `<`, `<=`, `>`, `>=` | IEEE 754 | `nan <= nan` is `False` |
 
@@ -6248,7 +6272,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 - `not`'s operand is everything to its right that binds at least as tightly as
   `==`. `not a == b` is `not (a == b)`, `not a < b and c` is `(not (a < b)) and
   c`, and `not a and b` is `(not a) and b`. A pipeline binds more tightly than
-  a comparison, so `not xs |> Iter.is_empty()` is `not (xs |> Iter.is_empty())`.
+  a comparison, so `not xs |> Iter.empty?()` is `not (xs |> Iter.empty?())`.
   `not ready()??` is `not (ready()??)`. `not not x` is `x`.
 - A `not` stands alone, after `and` or `or`, or after another `not`. As the
   operand of a tighter operator it is an error: `a == not b` is `` `not` binds
@@ -6279,7 +6303,7 @@ end
 ```
 
 - A pipe stage may start with `not`, which negates the stage's result: `name
-  |> not Iter.is_empty()` is `not Iter.is_empty(name)`, and the stages after it
+  |> not Iter.empty?()` is `not Iter.empty?(name)`, and the stages after it
   take the negated value. The stage is a call, possibly unwrapped with `!!`
   (`flags |> not Iter.first()!!`), or another `not` stage. A `??` there is an
   error, since it would propagate the call's failure rather than the
@@ -6355,11 +6379,11 @@ end
 ### Membership: `Contains`
 
 `x in c` is `True` when the collection `c` holds `x`. It is
-`Contains.contains(c, x)` written as an operator, and calls the same impl.
+`Contains.contains?(c, x)` written as an operator, and calls the same impl.
 
 ```nomi
 interface Contains<T>
-    fn contains(c: self, x: T) -> Bool
+    fn contains?(c: self, x: T) -> Bool
 end
 ```
 
@@ -6410,12 +6434,12 @@ end
 
 ```nomi
 fn main()
-    dbg all_present("a word", ["a", "word"]) // True: String's impl at String
-    dbg all_present("a-b", ['-'])            // True: its impl at Codepoint
+    dbg all_present?("a word", ["a", "word"]) // True: String's impl at String
+    dbg all_present?("a-b", ['-'])            // True: its impl at Codepoint
 end
 
-fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match(wanted, &(&1 in c))
+fn all_present?<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
+    Iter.all_match?(wanted, &(&1 in c))
 end
 ```
 
@@ -6651,7 +6675,7 @@ scrutinee:
 
 ```nomi
 status
-|> if Status.is_ready() then "go" else "wait"
+|> if Status.ready?() then "go" else "wait"
 
 input
 |> case parse_id()
@@ -6663,7 +6687,7 @@ end
 `input |> case parse_id()` and `input |> parse_id() |> case`, each above the
 same arms, are the same
 program. An assertion wraps a pipeline from
-its head (`assert message |> String.contains("ready")`, §17).
+its head (`assert message |> String.contains?("ready")`, §17).
 
 ### Block expressions
 
@@ -7349,8 +7373,8 @@ the function when it fails (§17). The function must return a
 import std::assertions.AssertionFailure
 
 fn main()
-    dbg Result.is_ok(checked(3)) // True
-    dbg Result.is_ok(checked(1)) // False
+    dbg Result.ok?(checked(3)) // True
+    dbg Result.ok?(checked(1)) // False
 end
 
 fn checked(n: Int) -> Result<Int, AssertionFailure>
@@ -7738,7 +7762,7 @@ end
   the error ``an element of a set pattern is a constant the set contains, not
   a place to bind: `_` names no value; `..` matches the other elements``, and
   `[role, ..]` is the same error, which says `role` would bind a name and
-  that a guard tests a value in scope: `[..] when Set.contains(s, role)`.
+  that a guard tests a value in scope: `[..] when Set.contains?(s, role)`.
   Another pattern there, a variant or a tuple, is the same error, which says
   to write a number, string or codepoint.
 - The `..` comes last: `[..rest, 1]` over a set is ``set pattern `..` must
@@ -7750,7 +7774,7 @@ end
 - A set pattern never covers every set. A `case` needs a `_` arm, and a binding
   takes an `else`, every path of which leaves. Without one, the binding's help
   is `` a set pattern does not match a set that lacks one of its elements.
-  Handle that with `else`, or test one element with `Set.contains` ``.
+  Handle that with `else`, or test one element with `Set.contains?` ``.
 - A type built on a set names itself before the bracket: `Tags["a", ..others]`.
 
 ### String Prefix Patterns
@@ -8629,14 +8653,14 @@ interface Ranked<T>
         Iter.sort(entries(collection), .Descending) |> Iter.first()
     end
 
-    fn prefer<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+    fn prefer?<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
         Comparable.compare(lhs, rhs) != .Less
     end
 end
 ```
 
 A type name that the function neither declares nor the interface has (a bare
-`K` in `fn prefer(lhs: K)`) is an error: an interface function does not invent
+`K` in `fn prefer?(lhs: K)`) is an error: an interface function does not invent
 type parameters. `where` is a keyword, and every function form may have one.
 
 #### `where self` on a default
@@ -9168,7 +9192,7 @@ is the whole implementing type with its type arguments.
 - An impl writes the interface's type arguments in its header (`impl Add<Days,
   Day> for Day`) or leaves them to be inferred from its functions' signatures
   when the type implements the interface once (`impl Iter for List<T>`, its
-  `T` read from `each_while`).
+  `T` read from `each_while?`).
 - A type parameter of the interface names a type the implementor determines.
   An interface-typed parameter (`container: Container<T>`) or a bound (`where
   I: Iter<T>`) projects it: `saw_any([10, 20])` for `fn saw_any<T, I>(it: I)
@@ -9187,7 +9211,7 @@ the parameter its argument names, since the receiver names none).
 
 ```nomi
 interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 struct Box
@@ -9196,26 +9220,26 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end
 
 fn main()
     b = Box{n: 1, s: "a"}
-    dbg Box.holds(b, 1)     // True: Holds<Int>
-    dbg Holds.holds(b, "b") // False: Holds<String>
-    dbg held_by(b, "a")     // True: the bound at String
+    dbg Box.holds?(b, 1)     // True: Holds<Int>
+    dbg Holds.holds?(b, "b") // False: Holds<String>
+    dbg held_by?(b, "a")     // True: the bound at String
 end
 
-fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn held_by?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 ```
 
@@ -9249,10 +9273,10 @@ end
   Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls
   the first.
 - When nothing chooses, the call is an error naming the candidates: ``
-  `Holds.holds` for `Box` has impls at `Color` and `Shade`; the argument's type
+  `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type
   does not choose one: annotate it ``, `` `Make.make` for `Factory` has impls at
   `Int` and `String`; only the result's type tells them apart, and nothing here
-  expects one: annotate the result ``, and `` `Holds.holds` for `Box` has
+  expects one: annotate the result ``, and `` `Holds.holds?` for `Box` has
   impls at `Int` and `String`, and none takes `Float` ``. A bound the call
   leaves open is `` `Box` implements `Holds` at `Int` and `String`, and the
   call's arguments do not choose one for this bound: annotate them ``.
@@ -9379,7 +9403,7 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   side: `t == (1, "a")` for a `t: Equatable` compares as if the tuple were
   held as an `Equatable` too.
 - So an interface value satisfies an `Equatable` or `Hashable` bound with that
-  meaning (`List.contains(scales, s)`, `Iter.to_set`, `derive Equatable` over a
+  meaning (`List.contains?(scales, s)`, `Iter.to_set`, `derive Equatable` over a
   `Scale` field). An `Iter<T>` value is the exception: it is a function and has
   no equality.
 - A call through the interface needs only the receiver to be the implementor.
@@ -9647,9 +9671,9 @@ that use:
   renders its fields`.
 - In `impl Debug for Foo`, `fn inspect(foo: Foo)` may not contain
   `io.inspect(foo)`, `dbg foo`, `Debug.inspect(foo)` or `Foo.inspect(foo)`.
-- In `impl Equatable for P`, `fn equal(a: P, b: P)` may not compare `a` and `b`
-  with `==` or `!=` or pass them to `Equatable.equal` or `P.equal`: ``
-  `a == b` calls P's `equal`, the function being defined, with its own
+- In `impl Equatable for P`, `fn equal?(a: P, b: P)` may not compare `a` and `b`
+  with `==` or `!=` or pass them to `Equatable.equal?` or `P.equal?`: ``
+  `a == b` calls P's `equal?`, the function being defined, with its own
   arguments, so it calls itself forever ``, with the help ``compare the fields
   instead (`a.field == b.field`), or write `derive Equatable for P` ``.
 - In `impl Comparable for P`, `fn compare(a: P, b: P)` may not compare them
@@ -9894,7 +9918,7 @@ structural output in place of `<opaque Token>`.
 #### Host types
 
 A derive on a `host type` asserts the type has one inhabitant.
-`Equatable.equal` returns `True`, `Comparable.compare` returns `Equal`,
+`Equatable.equal?` returns `True`, `Comparable.compare` returns `Equal`,
 `Hashable.hash` gives every value one hash, and `Debug` and `Display` render
 the bare type name. There are no fields to check. A host type that carries a value (such as
 `Instant`) writes its impls with `host fn` items instead.
@@ -9911,20 +9935,20 @@ Taught in [Collections](/collections/#iter).
 
 ```nomi
 interface Iter<T>
-    fn each_while(collection: self, yield: (T) -> Bool) -> Bool
+    fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
 
     open fn known_count(_collection: self) -> Option<Int>
         None
     end
 
-    open fn is_infinite(_collection: self) -> Bool
+    open fn infinite?(_collection: self) -> Bool
         False
     end
 end
 ```
 
-- `each_while` walks the source and passes each element to `yield`, which
-  returns `False` to ask it to stop. `each_while` returns `True` when the source
+- `each_while?` walks the source and passes each element to `yield`, which
+  returns `False` to ask it to stop. `each_while?` returns `True` when the source
   ran out and `False` when a consumer stopped it. This is the whole
   early-termination mechanism: `Iter.take(3)` stops an infinite source by
   refusing a fourth element.
@@ -9932,9 +9956,9 @@ end
   walked, and `None` otherwise. `Iter.count` consults it. `List`, `Vector`,
   `Map`, `Set`, `Option` and bounded ranges whose element type can count steps
   override it.
-- `is_infinite` is `True` when the source never ends on its own (*Infinite
+- `infinite?` is `True` when the source never ends on its own (*Infinite
   iterators*).
-- `each_while` reads a value it never changes, so an iterator can be run
+- `each_while?` reads a value it never changes, so an iterator can be run
   again. A stream's iterators (`Reader.lines`, `Reader.chunks`, `io.lines`) are
   the exception: they read the stream as they run
   ([std::io](/reference/io/#standard-streams)).
@@ -9960,25 +9984,25 @@ expected.
 
 #### Infinite iterators
 
-`is_infinite` returns `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
+`infinite?` returns `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
 (whose step cannot `break`), `Range.from`, `Range.naturals`, `Range.step_by` of
 an unbounded range whose step moves, and `Iter.cycle` of a source that is
 infinite or knows a non-zero count. A type of the program returns `False`
-unless its `impl Iter` writes `is_infinite`. Each adapter carries the
+unless its `impl Iter` writes `infinite?`. Each adapter carries the
 result when the pipeline is built: `map` over an infinite source is
 infinite, and `take` never is. When in doubt the result is `False`.
 
 A terminal that has to reach the end of its source (`to_list`, `count`,
-`sort`, `sum`, ...) asks `is_infinite` first and traps on `True`, naming the
+`sort`, `sum`, ...) asks `infinite?` first and traps on `True`, naming the
 terminal and the source, at the program's line:
 
 ```console
 line 6: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
-A terminal that may stop early (`first`, `find`, `any_match`, ...) does not trap.
+A terminal that may stop early (`first`, `find`, `any_match?`, ...) does not trap.
 An iterator that never ends without saying so (a type that does not write
-`is_infinite`, a `take_while` whose predicate never fails) runs until
+`infinite?`, a `take_while` whose predicate never fails) runs until
 something stops it. [std::iter](/reference/iter/) lists when each adapter is
 infinite and which terminals trap.
 
@@ -10011,7 +10035,7 @@ end
 Every generic iteration algorithm is an owner function of `Iter` over any
 `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, and the rest
 ([std::iter](/reference/iter/)). They are owner functions, not interface
-functions, and do not dispatch; `known_count` and `is_infinite` are the only
+functions, and do not dispatch; `known_count` and `infinite?` are the only
 dispatched defaults.
 
 - **Adapters are lazy.** `map`, `filter`, `take`, `flat_map` and the other
@@ -10037,7 +10061,7 @@ dispatched defaults.
 
 ### Custom Iters
 
-A type implements `Iter<T>` by writing `each_while`: walk the structure, pass
+A type implements `Iter<T>` by writing `each_while?`: walk the structure, pass
 each element to `yield`, and stop as soon as `yield` returns `False`. Every
 `Iter` owner function then works on it.
 
@@ -10047,12 +10071,12 @@ struct Countdown
 end
 
 impl Iter for Countdown
-    fn each_while(collection: Countdown, yield: (Int) -> Bool) -> Bool
+    fn each_while?(collection: Countdown, yield: (Int) -> Bool) -> Bool
         n = collection.remaining
 
         case
             n <= 0   -> True
-            yield(n) -> each_while(Countdown{remaining: n - 1}, yield)
+            yield(n) -> each_while?(Countdown{remaining: n - 1}, yield)
             _        -> False
         end
     end
@@ -10129,7 +10153,7 @@ Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter
 `break` and `continue` work in the callbacks of a closed set of functions:
 `Iter.map`, `Iter.scan`, `Iter.filter`, `Iter.take_while`, `Iter.drop_while`,
 `Iter.flat_map`, `Iter.iterate`, `Iter.reduce`, `Iter.map_reduce`,
-`Iter.each`, `Iter.find`, `Iter.any_match`, `Iter.all_match`, `Map.map_values`,
+`Iter.each`, `Iter.find`, `Iter.any_match?`, `Iter.all_match?`, `Map.map_values`,
 `Map.map_keys` and `Iter.loop`.
 
 A callback's result is its result for this element. `continue` skips the
@@ -10143,7 +10167,7 @@ it.
 | `map` | this element's output, emitted | no output | stops; outputs so far |
 | `filter` | the keep decision (`break True` keeps it) | drops it | stops |
 | `reduce` | the accumulator | accumulator unchanged | the accumulator so far |
-| `find`, `any_match`, `all_match` | the predicate's result | skips | `None`, `False`, `True` |
+| `find`, `any_match?`, `all_match?` | the predicate's result | skips | `None`, `False`, `True` |
 | `drop_while` | the drop decision: `break False` emits this element and ends | drops it | ends with nothing more |
 | `flat_map` | this element's expansion, emitted | no output | stops |
 | `scan` | the new state, yielded | yields nothing, keeps the state | ends without yielding |
@@ -10193,7 +10217,7 @@ end
 
 Using `break` or `continue` makes a function *iter-sensitive*. It is then used
 in one way only: passed as an iteration callback itself, positional, by name or
-piped (`Iter.map(xs, keep)`, `Iter.find(xs, f: is_big)`, `xs |> Iter.map(keep)`).
+piped (`Iter.map(xs, keep)`, `Iter.find(xs, f: big?)`, `xs |> Iter.map(keep)`).
 A fold or loop takes its starting value before the callback:
 `Iter.reduce(values, 0, sum_valid)`.
 
@@ -10358,7 +10382,7 @@ What it leaves out:
 - `Ordering`'s variants. Code writes `Ordering.Less` or `.Less`.
 - `Literal` and `Fragment` (§18 *Typed literals*) and assertion types such as `Assertable` and `AssertionFailure`. Code that names them imports them.
 
-Owner functions on a prelude type need no import (`Iter.map`, `Map.get`, `Result.is_ok`). An owner function on another type needs that type imported (`import std::assertions.AssertionFailure` for `AssertionFailure.format`).
+Owner functions on a prelude type need no import (`Iter.map`, `Map.get`, `Result.ok?`). An owner function on another type needs that type imported (`import std::assertions.AssertionFailure` for `AssertionFailure.format`).
 
 Standard library files do not get the prelude; each imports what it uses. A std file's `//!` prompts (§17 *Attached tests*) see the file's scope, so a prompt that writes a bare `False` needs the file to import it.
 
@@ -10451,7 +10475,7 @@ pub fn parse(s: String) -> Result<Config, String>
     ...
 end
 
-fn validate(c: Config) -> Bool
+fn validate?(c: Config) -> Bool
     ...
 end // internal: every file of this package may call it
 
@@ -10695,7 +10719,7 @@ fn greet() -> String
 end
 ```
 
-Anything lazy that holds closures follows from this: an `Iter` pipeline built in a block with a `with` and consumed after it runs its callbacks under the fields where they were written. A type's own `impl Iter` is not a closure. The code that consumes the value calls its `each_while` and passes on its own fields.
+Anything lazy that holds closures follows from this: an `Iter` pipeline built in a block with a `with` and consumed after it runs its callbacks under the fields where they were written. A type's own `impl Iter` is not a closure. The code that consumes the value calls its `each_while?` and passes on its own fields.
 
 A closure made where no application exists yet keeps nothing, and its body runs with the fields in force where it is called. That is a closure made while boot runs, and one made while a `once` initializer runs. Written out, such a closure would take the application from its caller as a parameter, since nothing in force where it was written could supply one.
 
@@ -11247,7 +11271,7 @@ assert Err(Error.InvalidFormat(reason)) = Date.parse("not-a-date")
 
 ```nomi
 assert "Ada Lovelace"
-    |> String.contains("Ada")
+    |> String.contains?("Ada")
 ```
 
 **`testing.check`.** `testing.check(expr)`, from `std::testing`, takes the subjects `assert` takes and returns `Result<Subject, AssertionFailure>` instead of leaving: `Ok` of the assertion's value, or `Err` of its failure. It is std's `check` under any name the file gives the module (`t.check(expr)` after `import std::testing as t`) or the function (`check(expr)` after `import std::testing.{check}`, `must(expr)` after `{check as must}`), called or as a pipe stage. It takes no type arguments. Named as a value (`Iter.map(flags, testing.check)`), it takes the subject type its position gives it, which must be one `assert` takes: `Iter.map(counts, testing.check)` over Ints is the error `testing.check expects Bool, Result, Option, or Assertable, got Int`. A project's own file named `testing` is not `std::testing`, and its `check` is an ordinary function.
@@ -11283,7 +11307,7 @@ test "determines palindromes"
     cases = [("abba", True), ("abc", False), ("x", True)]
 
     subtests cases, (line, known_palindrome)
-        assert is_palindrome(line) == known_palindrome
+        assert palindrome?(line) == known_palindrome
     end
 end
 ```
@@ -11322,7 +11346,7 @@ test "leap years"
     ]
 
     subtests cases, (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 ```
@@ -11332,11 +11356,11 @@ end
 ```console
 FAIL palindrome_test.nomi :: determines palindromes
   subtest ("abc", True): line 5: assertion failed
-    assert is_palindrome(line) == known_palindrome
+    assert palindrome?(line) == known_palindrome
     values:
       line
         = "abc"
-      is_palindrome(line)
+      palindrome?(line)
         = False
       known_palindrome
         = True

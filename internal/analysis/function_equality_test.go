@@ -40,10 +40,10 @@ func TestFunctionEquality_DerivesAndBoundsAreRejected(t *testing.T) {
 		{"derived Equatable over a list of Iters", derive, "struct W\n    xs: List<Iter<Int>>\nend\n\nderive Equatable for W\n",
 			"no impl of `Equatable` for `List<Iter<Int>>` (required via `derive Equatable for W`, field `xs`)",
 			"`List<Iter<Int>>` holds `Iter<Int>`, and an Iter has no equality; write an `impl Equatable for W` that leaves the field out"},
-		{"bound met by a function", bound, "fn same<T>(a: T, b: T) -> Bool where T: Equatable\n    a == b\nend\n\nfn main()\n    g = fn x: Int -> x\n    _ = same(g, g)\nend\n",
+		{"bound met by a function", bound, "fn same?<T>(a: T, b: T) -> Bool where T: Equatable\n    a == b\nend\n\nfn main()\n    g = fn x: Int -> x\n    _ = same?(g, g)\nend\n",
 			"(Int) -> Int does not implement Equatable (required by `where T: Equatable`)",
 			"a function value has no equality"},
-		{"bound met by a tuple holding one", bound, "fn same<T>(a: T, b: T) -> Bool where T: Equatable\n    a == b\nend\n\nfn main()\n    g = fn x: Int -> x\n    _ = same((1, g), (1, g))\nend\n",
+		{"bound met by a tuple holding one", bound, "fn same?<T>(a: T, b: T) -> Bool where T: Equatable\n    a == b\nend\n\nfn main()\n    g = fn x: Int -> x\n    _ = same?((1, g), (1, g))\nend\n",
 			"(Int, (Int) -> Int) does not implement Equatable (required by `where T: Equatable`)",
 			"`(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality"},
 	}

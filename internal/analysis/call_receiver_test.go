@@ -17,10 +17,10 @@ import (
 // selected among a type's impls at several type arguments.
 func TestCallReceiver_EveryInterfaceCallRecordsItsReceiverAndForm(t *testing.T) {
 	fa, errs := checkEntry(t, `interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 
-    fn holds_none(b: self, xs: List<T>) -> Bool
-        Iter.all_match(xs, fn x -> not Holds.holds(b, x))
+    fn holds_none?(b: self, xs: List<T>) -> Bool
+        Iter.all_match?(xs, fn x -> not Holds.holds?(b, x))
     end
 end
 
@@ -30,13 +30,13 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end
@@ -47,9 +47,9 @@ fn run() -> (String, String, List<Int>, Int, Bool, String, Bool, Option<Int>)
         Debug.inspect(Ok("s")),
         Add.add([1], [2]),
         Int.add(1, 2),
-        List.equal([1], [2]),
+        List.equal?([1], [2]),
         Int.to_string(3),
-        Box.holds_none(Box{n: 1, s: "a"}, [2, 3]),
+        Box.holds_none?(Box{n: 1, s: "a"}, [2, 3]),
         Int.from_missing(),
     )
 end

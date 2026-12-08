@@ -298,19 +298,19 @@ test "a query with no result type answers anonymous rows, its enums and std type
         [id_column(), status, at],
     )
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "import\n    std::instant.Instant\n    std::sql\n    schema.UserStatus\n    sqlkit::runtime\nend\n",
     )
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "\nfn q(conn: sql.Conn) -> Result<List<{id: Int, status: UserStatus, at: Option<Instant>}>, sql.Error>\n",
     )
 
     assert "            id: runtime.int<Int>(\"q\", row, 0)??,\n" in source
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "            at: runtime.timestamptz_null<Instant>(\"q\", row, 2)??,\n",
     )
@@ -319,7 +319,7 @@ end
 test "SQL that returns no rows answers the rows it changed with `-> Changed`, or nothing with `-> Unit`"
     changed = source_of("-- query: q(id: Int) -> Changed\nDELETE FROM users WHERE id = @id;\n", [])
 
-    assert String.contains(
+    assert String.contains?(
         changed,
         "\nfn q(conn: sql.Conn, id: Int) -> Result<sqlkit.Changed, sql.Error>",
     )
@@ -442,7 +442,7 @@ end
 test "a one-column query reads a scalar row type as the column"
     source = source_of("-- query: q() -> Int\nSELECT id FROM users;\n", [id_column()])
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "    runtime.one(conn, \"q\", statement, fn row -> runtime.int(\"q\", row, 0))\n",
     )
@@ -707,12 +707,12 @@ test "a long signature and long SQL are laid out as the formatter lays them out"
     text = "-- query: a_query_with_a_long_name(first_parameter: String, second_parameter: Int) -> Int\nSELECT id FROM users WHERE name = @first_parameter AND id = @second_parameter AND id > 0;\n"
     source = source_of(text, [id_column()])
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "\nfn a_query_with_a_long_name(\n    conn: sql.Conn,\n    first_parameter: String,\n    second_parameter: Int,\n) -> Result<Int, sql.Error>\n    statement = runtime.statement(\n        [`SELECT id FROM users WHERE name = `, ` AND id = `, ` AND id > 0`],\n        [runtime.bind(first_parameter), runtime.bind(second_parameter)],\n    )\n",
     )
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "    runtime.one(conn, \"a_query_with_a_long_name\", statement, fn row ->\n        runtime.int(\"a_query_with_a_long_name\", row, 0)\n    end)\n",
     )
@@ -738,7 +738,7 @@ test "SQL is written raw where a raw string holds it exactly, and quoted where n
     ]
     |> subtests (description, sql, opens), description
         literal = codegen.sql_literal(sql, "            ")
-        assert String.starts_with(literal, opens)
+        assert String.starts_with?(literal, opens)
 
         if opens == "`" then
             assert codegen.raw_value(literal) == Some(sql)
@@ -786,7 +786,7 @@ test "a part that spans lines puts the statement's parts one a line"
     text = "-- query: q(a: Int) -> Int\nSELECT id FROM users WHERE id = @a AND name = 'a\nb';\n"
     source = source_of(text, [id_column()])
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "    statement = runtime.statement(\n        [\n            `SELECT id FROM users WHERE id = `,\n            `\n             AND name = 'a\n            b'\n            `,\n        ],\n",
     )
@@ -835,7 +835,7 @@ test "a table's row struct is its name in the singular, and its enums take that 
     assert "\nenum PeopleStatus" in source
     refute "struct Categories" in source
 
-    assert String.contains(
+    assert String.contains?(
         source,
         "\nonce migrations: List<sqlkit.Migration> = [\n    sqlkit.Migration{\n        path: \"db/migrations/1.sql\",\n        sql: `\n            CREATE TABLE t (n INT);\n\n            `,\n    },\n]\n",
     )
@@ -971,12 +971,12 @@ test "a generated file's header records the digest and the release, and the test
     assert codegen.recorded(test_source) == Some("ab12")
     assert "\n// inputs sha256: ab12\n// sqlkit release: v0.0.1\nimport sqlkit::inputs\n" in test_source
 
-    assert String.contains(
+    assert String.contains?(
         test_source,
         "test \"generated sql is current\"\n    assert inputs.current(\"db/migrations\", \"db/queries\")\n        == Ok(\"ab12\")\n",
     )
 
-    assert String.contains(
+    assert String.contains?(
         test_source,
         "test \"generated sql is from the running sqlkit\"\n    assert inputs.mismatch(\"v0.0.1\", inputs.release(), \"sqlkit\") == None\n",
     )
@@ -1055,7 +1055,7 @@ test "a float that is not exactly a short decimal is not read as one"
         runtime.value<Decimal>("sums", row, 0)
     end)
 
-    assert Result.is_err(rows)
+    assert Result.err?(rows)
 end
 
 // The text of each Decimal read at scale 2, or the error's message.
@@ -1093,7 +1093,7 @@ test "a DECIMAL(p, s) column reads at its scale, exactly or not at all"
     ]
 
     assert at_scale_2([Value.Float(90_071_992_547_409.94)])
-        |> Iter.all_match(fn m ->
+        |> Iter.all_match?(fn m ->
             "not exactly a decimal" in m
         end)
 

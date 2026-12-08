@@ -68,7 +68,7 @@ fn mandelbrot(size: Int) -> Int
     acc.sum
 end
 
-fn verify(result: Int, inner: Int) -> Bool
+fn verify?(result: Int, inner: Int) -> Bool
     case inner
         500 -> result == 191
         750 -> result == 50
@@ -78,5 +78,5 @@ fn verify(result: Int, inner: Int) -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Mandelbrot", App.config, fn inner -> verify(mandelbrot(inner), inner))
+    harness.run("Mandelbrot", App.config, fn inner -> verify?(mandelbrot(inner), inner))
 end

@@ -25,19 +25,19 @@ end
 /// elements appear there in order and next to each other.
 pub fn sublist<T>(first: List<T>, second: List<T>) -> Relation where T: Equatable
     case
-        first == second             -> .Equal
-        contains_run(second, first) -> .Sublist
-        contains_run(first, second) -> .Superlist
-        _                           -> .Unequal
+        first == second              -> .Equal
+        contains_run?(second, first) -> .Sublist
+        contains_run?(first, second) -> .Superlist
+        _                            -> .Unequal
     end
 end
 
 /// Whether `run` appears in `list` with its elements next to each other.
 /// Every list holds the empty run, which has no window size.
-fn contains_run<T>(list: List<T>, run: List<T>) -> Bool where T: Equatable
+fn contains_run?<T>(list: List<T>, run: List<T>) -> Bool where T: Equatable
     case PositiveInt.try_from(Iter.count(run))
         None       -> True
-        Some(size) -> Iter.windows(list, size) |> Iter.any_match(&(&1 == run))
+        Some(size) -> Iter.windows(list, size) |> Iter.any_match?(&(&1 == run))
     end
 end
 
@@ -80,5 +80,5 @@ test result: ok. 18 passed, 0 failed
 - The answer is a `Relation` enum of the four outcomes, not a string.
 - `sublist` is generic over any `Equatable` element, though the canonical cases are all `Int`s.
 - The three checks are arms of a `case` with no subject, in the order the outcomes are tested: equal first, since equal lists also contain each other.
-- `contains_run` asks whether any of the longer list's `Iter.windows` of the run's length equals the run, after answering the empty run itself, since a window of size 0 does not exist. The other way is to walk the longer list with a list pattern and ask `List.starts_with(rest, run)` at each position, which needs no lengths.
+- `contains_run?` asks whether any of the longer list's `Iter.windows` of the run's length equals the run, after answering the empty run itself, since a window of size 0 does not exist. The other way is to walk the longer list with a list pattern and ask `List.starts_with?(rest, run)` at each position, which needs no lengths.
 - The 18 canonical cases are one `subtests` table. The first row's `[]` and `[]` take their element type from the later rows.

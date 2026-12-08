@@ -45,14 +45,14 @@ impl Debug for Shape
 end
 
 impl Equatable for Circle
-  fn equal(_a: Circle, _b: Circle) -> Bool
+  fn equal?(_a: Circle, _b: Circle) -> Bool
     io.print("circle-eq")
     True
   end
 end
 
 impl Equatable for Shape
-  fn equal(_a: Shape, _b: Shape) -> Bool
+  fn equal?(_a: Shape, _b: Shape) -> Bool
     io.print("shape-eq")
     True
   end
@@ -82,8 +82,8 @@ func TestIREmbedsDispatch_StaticTypeDecides(t *testing.T) {
   Circle{radius: 2.0}
 end
 
-fn same(a: Shape, b: Shape) -> Bool
-  Equatable.equal(a, b)
+fn same?(a: Shape, b: Shape) -> Bool
+  Equatable.equal?(a, b)
 end
 
 fn main()
@@ -91,8 +91,8 @@ fn main()
   q = Shape.Circle{radius: 1.0}
   io.inspect(bound)
   io.inspect(make())
-  Equatable.equal(bound, q) |> io.print()
-  same(Circle{radius: 3.0}, q) |> io.print()
+  Equatable.equal?(bound, q) |> io.print()
+  same?(Circle{radius: 3.0}, q) |> io.print()
   (bound < q) |> io.print()
 end
 `, "shape-debug\nshape-debug\nshape-eq\nTrue\nshape-eq\nTrue\nshape-cmp\nTrue\n")

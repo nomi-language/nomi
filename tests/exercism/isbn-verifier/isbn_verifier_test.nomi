@@ -25,6 +25,6 @@ test "verifies ISBN-10 numbers"
         ("input is too long but contains a valid isbn",               "98245726788",    False),
     ]
     |> subtests (description, isbn, expected), description
-        assert isbn_verifier.is_valid(isbn) == expected
+        assert isbn_verifier.valid?(isbn) == expected
     end
 end

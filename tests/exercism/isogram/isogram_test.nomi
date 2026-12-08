@@ -1,4 +1,4 @@
-import isogram.is_isogram
+import isogram.isogram?
 
 test "isograms"
     [
@@ -22,6 +22,6 @@ test "isograms"
         ("word with duplicated character and with two hyphens", "up-to-date",              False),
     ]
     |> subtests (description, phrase, expected), description
-        assert is_isogram(phrase) == expected
+        assert isogram?(phrase) == expected
     end
 end

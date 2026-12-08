@@ -477,7 +477,7 @@ its body if it has one. If it needs its own type parameter, declare it in
 interface Ranked<T>
     fn item(value: self) -> T
 
-    fn prefer<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+    fn prefer?<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
         case Comparable.compare(lhs, rhs)
             .Less -> False
             _     -> True
@@ -486,7 +486,7 @@ interface Ranked<T>
 end
 ```
 
-`T` comes from `Ranked<T>`. `K` comes from `prefer<K>`. Naming a type
+`T` comes from `Ranked<T>`. `K` comes from `prefer?<K>`. Naming a type
 parameter that neither of them declares is an error.
 
 ## Operators that dispatch
@@ -591,7 +591,7 @@ shows.
 Values of your own types compare with `==` with no impl or derive: they are
 equal when their fields are equal, and they can be `Map` keys. They also meet
 a `where T: Equatable` or `where T: Hashable` bound, so `p in [q]` and
-`List.contains` work on them too. Function values are the exception; they
+`List.contains?` work on them too. Function values are the exception; they
 have no equality.
 
 ```nomi-run
@@ -741,8 +741,8 @@ error, even empty ones, reported before anything runs.
 A generic interface is the one exception: a type may implement it once at
 each set of type arguments. `String` implements `Contains<String>`,
 `Contains<Regex<C>>` and `Contains<Codepoint>`, and each call takes the impl its
-argument's type chooses, so `String.contains(s, "x")` and
-`String.contains(s, '-')` call different impls. Each such impl writes its
+argument's type chooses, so `String.contains?(s, "x")` and
+`String.contains?(s, '-')` call different impls. Each such impl writes its
 type arguments in its header.
 
 Two types with the same name in different files are different types. So a
@@ -768,7 +768,7 @@ declares the interface or the type, with one exception for type arguments.
 
 ```nomi
 interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 struct Box
@@ -777,13 +777,13 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end

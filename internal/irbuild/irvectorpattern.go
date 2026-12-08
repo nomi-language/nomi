@@ -16,7 +16,7 @@ import (
 //
 // A set pattern, `["admin", ..rest]` over a set, tests membership as a map pattern
 // tests keys: each element is an expression, evaluated in pattern order, and
-// `Set.contains` asks for it. Without a `..` the set holds exactly those
+// `Set.contains?` asks for it. Without a `..` the set holds exactly those
 // elements: the rest, the set without them, must be empty. A named rest is
 // the set without them.
 
@@ -123,7 +123,7 @@ func (bl *irScalarBuilder) setCaseTest(pat *ast.ListPattern, subj ir.Temp, k kin
 				return false
 			}
 		}
-		bl.passOrFail(e, host(e, "Set.contains", kindBool, subj, v), next)
+		bl.passOrFail(e, host(e, "Set.contains?", kindBool, subj, v), next)
 		if keepRest {
 			rest = host(e, "Set.remove", k, rest, v)
 		}

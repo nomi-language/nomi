@@ -44,13 +44,13 @@ derive Equatable for SslMode
 //!
 //! c = parse("postgres://ann:pencil@db/shop")!!
 //!
-//! assert String.contains(Debug.inspect(c), "password: Some(Secret(<hidden>))")
-//! refute String.contains(Debug.inspect(c), "pencil")
+//! assert String.contains?(Debug.inspect(c), "password: Some(Secret(<hidden>))")
+//! refute String.contains?(Debug.inspect(c), "pencil")
 //!
 //! assert Err(failure) = testing.check([c] == [])
 //! report = AssertionFailure.format(failure)
-//! assert String.contains(report, "password: Some(Secret(<hidden>))")
-//! refute String.contains(report, "pencil")
+//! assert String.contains?(report, "password: Some(Secret(<hidden>))")
+//! refute String.contains?(report, "pencil")
 //
 pub struct Config
     host:     String = "localhost"
@@ -82,11 +82,11 @@ derive Equatable for Config
 impl Config
     /// Whether the host is a directory, as libpq reads one that starts
     /// with `/`: the server is reached over the Unix socket in it.
-    //! assert Config.is_socket(parse("postgres:///app?host=/var/run/postgresql")!!)
-    //! refute Config.is_socket(Config{host: "db"})
+    //! assert Config.socket?(parse("postgres:///app?host=/var/run/postgresql")!!)
+    //! refute Config.socket?(Config{host: "db"})
     //
-    pub fn is_socket(config: Config) -> Bool
-        String.starts_with(config.host, "/")
+    pub fn socket?(config: Config) -> Bool
+        String.starts_with?(config.host, "/")
     end
 
     /// `host:port`, as std::net dials it, or the path of the Unix socket
@@ -96,9 +96,9 @@ impl Config
     //! assert Config.address(Config{host: "/tmp"}) == "/tmp/.s.PGSQL.5432"
     //
     pub fn address(config: Config) -> String
-        if Config.is_socket(config) then
+        if Config.socket?(config) then
             "${String.strip_suffix(config.host, "/") |> Option.with_default(config.host)}/.s.PGSQL.${config.port}"
-        else if String.contains(config.host, ":") then
+        else if String.contains?(config.host, ":") then
             "[${config.host}]:${config.port}"
         else
             "${config.host}:${config.port}"
@@ -126,7 +126,7 @@ impl Config
     //
     pub fn startup(config: Config) -> List<(String, String)>
         encoding =
-            if Iter.any_match(config.settings, fn (key, _) -> key == "client_encoding") then
+            if Iter.any_match?(config.settings, fn (key, _) -> key == "client_encoding") then
                 []
             else
                 [("client_encoding", "UTF8")]
@@ -156,7 +156,7 @@ end
 //! )
 //
 pub fn parse(text: String) -> Result<Config, String>
-    if String.starts_with(text, "postgres://") or String.starts_with(text, "postgresql://") then
+    if String.starts_with?(text, "postgres://") or String.starts_with?(text, "postgresql://") then
         from_url(text)
     else
         from_words(text)

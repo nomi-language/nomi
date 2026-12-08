@@ -14,8 +14,8 @@ import (
 // FieldBits.
 func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) {
 	nonNegative := "is not a NonNegativeInt: `fn n -> n >= 0` is false"
-	nonEmpty := "breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"
-	ratios := "this Ratios literal breaks its rule: `fn ratios -> Iter.all_match(ratios, fn r -> r >= 0) and Iter.any_match(ratios, fn r -> r > 0)` is false"
+	nonEmpty := "breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false"
+	ratios := "this Ratios literal breaks its rule: `fn ratios -> Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)` is false"
 	delimiter := " is not a Delimiter: `fn c -> c != '\"' and c != '\\r' and c != '\\n' and c != '\\u{0}' and Codepoint.to_int(c) != 0xFFFD` is false"
 	for _, tc := range []struct{ name, src, want string }{
 		{"Int.modulo", "fn main()\n    dbg Int.modulo(7, 0)\nend\n",
@@ -32,7 +32,7 @@ func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) 
 		{"Float.format backward", "fn main()\n    dbg Float.format(1.5, Locale\"en\", 3..=1)\nend\n",
 			"this ClosedRange<NonNegativeInt> literal " + nonEmpty},
 		{"Float.format exclusive", "fn main()\n    dbg Float.format(1.5, Locale\"en\", 0..2)\nend\n",
-			"this ClosedRange<NonNegativeInt> literal breaks its rule: `fn r -> Range.is_inclusive(r) or not Range.is_bounded(r)` is false"},
+			"this ClosedRange<NonNegativeInt> literal breaks its rule: `fn r -> Range.inclusive?(r) or not Range.bounded?(r)` is false"},
 		{"Decimal.format backward", "fn main()\n    dbg Decimal.format(1.5d, Locale\"en\", fraction: 2..=1)\nend\n",
 			"this ClosedRange<NonNegativeInt> literal " + nonEmpty},
 		{"Decimal.format_percent backward", "fn main()\n    dbg Decimal.format_percent(0.5d, Locale\"en\", fraction: 2..=1)\nend\n",
@@ -42,7 +42,7 @@ func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) 
 		{"Decimal.allocate all zero", "fn main()\n    dbg Decimal.allocate(1d, [0, 0], 2)\nend\n", ratios},
 		{"Money.allocate", "import std::money.Money\n\nfn main()\n    dbg Money.allocate(Money\"1 EUR\", [0])\nend\n", ratios},
 		{"Generator.float", "import std::random.Generator\n\nfn main()\n    _ = Generator.float(2.5..1.5)\nend\n",
-			"this FiniteRange literal breaks the rule of NonEmptyRange<Float>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"},
+			"this FiniteRange literal breaks the rule of NonEmptyRange<Float>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false"},
 		{"csv delimiter", "import std::csv\n\nfn main()\n    dbg csv.decode(\"a\", csv.Options{delimiter: '\"'})\nend\n", "'\"'" + delimiter},
 		{"csv comment", "import std::csv\n\nfn main()\n    dbg csv.decode(\"a\", csv.Options{comment: Some('\\n')})\nend\n", "'\\n'" + delimiter},
 		{"csv write delimiter", "import std::csv\n\nfn main()\n    dbg csv.encode([[\"a\"]], csv.WriteOptions{delimiter: '\\r'})\nend\n", "'\\r'" + delimiter},

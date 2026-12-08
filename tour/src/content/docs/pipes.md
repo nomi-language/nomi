@@ -223,8 +223,8 @@ Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 ## Other stages
 
 A bare `dbg` stage prints the value and passes it on. A stage that starts
-with `not` negates the stage's result: `name |> not String.is_empty()` is
-`not String.is_empty(name)`.
+with `not` negates the stage's result: `name |> not String.empty?()` is
+`not String.empty?(name)`.
 
 A [`??`](/pattern-matching/#passing-failures-up) after a stage unwraps its
 [`Option`](/reference/option/) or [`Result`](/reference/results/). It passes
@@ -261,7 +261,7 @@ pipeline:
 test "pipeline result is true"
     assert "  Ada Lovelace  "
         |> String.trim()
-        |> String.contains("Ada")
+        |> String.contains?("Ada")
 end
 ```
 <!-- expect
@@ -270,13 +270,13 @@ test result: ok. 1 passed, 0 failed
 -->
 
 `if` and `case` can take the piped value as well. Here the value becomes the
-first argument of `String.contains`, the call that computes the `if`
+first argument of `String.contains?`, the call that computes the `if`
 condition. The `case` matches its arms against the piped value:
 
 ```nomi-run
 fn main()
     "Ada"
-    |> if String.contains("A") then
+    |> if String.contains?("A") then
         "initialed"
     else
         "plain"

@@ -12,8 +12,8 @@ func TestFormat_ThenStageStacksThePipeline(t *testing.T) {
 			"fn main() -> Int\n    x =\n        5\n        |> then fn n -> n + 1\n        |> then fn n -> n * 2\n\n    x\nend\n",
 		},
 		"statement": {
-			"fn main() -> Bool\n    1 |> then fn n -> n == 1\nend\n",
-			"fn main() -> Bool\n    1\n    |> then fn n -> n == 1\nend\n",
+			"fn main?() -> Bool\n    1 |> then fn n -> n == 1\nend\n",
+			"fn main?() -> Bool\n    1\n    |> then fn n -> n == 1\nend\n",
 		},
 		"block-bodied stage": {
 			"fn main() -> Int\n    3 |> then fn n ->\n        n |> Int.abs()\n    end\nend\n",

@@ -11,7 +11,7 @@ func TestFormat_EndClosedValueMovesUnderItsName(t *testing.T) {
 		{
 			"if",
 			`fn f(game: Game, letter: String) -> Int
-    misses = if String.contains(game.word, letter) then
+    misses = if String.contains?(game.word, letter) then
         game.misses
     else
         game.misses + 1
@@ -21,7 +21,7 @@ end
 `,
 			`fn f(game: Game, letter: String) -> Int
     misses =
-        if String.contains(game.word, letter) then
+        if String.contains?(game.word, letter) then
             game.misses
         else
             game.misses + 1

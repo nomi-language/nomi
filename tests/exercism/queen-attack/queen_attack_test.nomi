@@ -42,6 +42,6 @@ test "Test the ability of one queen to attack another"
     ), description
         assert Ok(white) = Queen.new(white_row, white_column)
         assert Ok(black) = Queen.new(black_row, black_column)
-        assert Queen.can_attack(white, black) == expected
+        assert Queen.can_attack?(white, black) == expected
     end
 end

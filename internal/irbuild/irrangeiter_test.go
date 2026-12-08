@@ -58,7 +58,7 @@ func TestIRRangeIter_CardinalityAgrees(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
   io.print(Iter.count(1..=4))
-  io.print(Iter.is_empty(3..3))
+  io.print(Iter.empty?(3..3))
 end
 `, "4\nTrue\n")
 }

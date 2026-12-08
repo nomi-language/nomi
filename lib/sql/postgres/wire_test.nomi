@@ -221,15 +221,15 @@ fn scram_server(
         end
 
     data =
-        if String.starts_with(header, "p=tls-server-end-point,") then
+        if String.starts_with?(header, "p=tls-server-end-point,") then
             tls.channel_binding(conn, ChannelBinding.ServerEndPoint)??
         else
             Bytes.from_list([])
         end
 
-    if header == "y,," and Iter.contains(offered, "SCRAM-SHA-256-PLUS") then return refuse(conn)
+    if header == "y,," and Iter.contains?(offered, "SCRAM-SHA-256-PLUS") then return refuse(conn)
 
-    if String.starts_with(header, "p=") != (mechanism == "SCRAM-SHA-256-PLUS") then
+    if String.starts_with?(header, "p=") != (mechanism == "SCRAM-SHA-256-PLUS") then
         return refuse(conn)
     end
 
@@ -312,7 +312,7 @@ end
 test "a client answers a SCRAM-SHA-256 challenge and checks the server's signature"
     assert against("scram", "pencil") == Ok(("opened", "accepted"))
     assert Ok((refused, "refused")) = against("scram", "wrong")
-    assert String.contains(refused, "password authentication failed (SQLSTATE 28P01)")
+    assert String.contains?(refused, "password authentication failed (SQLSTATE 28P01)")
 end
 
 test "over TLS, a client binds SCRAM to the connection when the server offers SCRAM-SHA-256-PLUS"
@@ -320,7 +320,7 @@ test "over TLS, a client binds SCRAM to the connection when the server offers SC
         == Ok(("opened", "accepted SCRAM-SHA-256-PLUS p=tls-server-end-point,,"))
 
     assert Ok((refused, "refused")) = against("scram-plus", "wrong", secure: True)
-    assert String.contains(refused, "password authentication failed")
+    assert String.contains?(refused, "password authentication failed")
 
     // Over TLS to a server that offers no -PLUS mechanism, the client says
     // it could have bound (`y`); in plain, it says it cannot (`n`).
@@ -350,7 +350,7 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
                 "opened"
         end
 
-    assert String.contains(required, "the server does not accept TLS connections")
+    assert String.contains?(required, "the server does not accept TLS connections")
     db = postgres.connect(String.replace(url, "sslmode=disable", "sslmode=prefer"))??
     defer sql.close_quietly(db)
     assert Conn.ping(db) == Ok(Unit)
