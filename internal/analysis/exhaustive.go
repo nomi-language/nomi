@@ -632,6 +632,11 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 			stripped := *v
 			stripped.TypeName = nil
 			inner = &stripped
+		case *ast.StructPattern:
+			// `Admin{name:, ..}` over a `type Admin User`.
+			stripped := *v
+			stripped.TypeName = nil
+			inner = &stripped
 		default:
 			return nil, false
 		}

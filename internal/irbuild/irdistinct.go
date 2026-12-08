@@ -161,6 +161,13 @@ func irDistinctOverKind(k kind, inner tag) bool {
 	return k.tag == tagNamed && irCompositeDistinct(k.def) && k.def.inner.tag == inner
 }
 
+// irDistinctOverStruct reports whether k is a composite distinct whose inner
+// is a retained struct, which a struct pattern matches and an update
+// updates through the distinct (`Admin{name:, ..}`, `{..admin, name: "x"}`).
+func irDistinctOverStruct(k kind) bool {
+	return irDistinctOverKind(k, tagNamed) && k.def.inner.def != nil && irRetainedStructKind(k.def.inner.def)
+}
+
 // irRetainedLeafKind is the value domain the retained shape admits: the four
 // scalars, Infallible, scalar-wrapping distincts and zero-sized distinct
 // markers.
@@ -289,6 +296,14 @@ func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d
 	if !ok {
 		return no()
 	}
+	return bl.distinctWrap(at, src, pure, d)
+}
+
+// distinctWrap wraps src, a value of d's inner kind, as a d: the
+// MakeDistinct of compositeDistinctMake, and of `Admin{name: "Ada"}`, the
+// struct literal the checker typed as the `type` over the struct it builds
+// (structMake). pure says src has no effect.
+func (bl *irScalarBuilder) distinctWrap(at ast.Node, src ir.Temp, pure bool, d *typeDef) (ir.Temp, kind, bool, bool) {
 	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)

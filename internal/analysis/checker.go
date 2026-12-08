@@ -13200,7 +13200,7 @@ func (c *checker) structCallTarget(n *ast.Call, st *StructType) (fields, built *
 func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *StructType, expected Type, call string) Type {
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
-		ty := c.checkStructLitAgainstStruct(lit, st, false, expected)
+		ty := c.checkStructLitAgainstStruct(lit, st, st.Name, false, expected)
 		if built != st {
 			ty = built
 		}
@@ -13399,8 +13399,10 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 //
 // expected is the type the literal's own position expects, nil for none
 // and for a patch, which steers the check of a field the values have not
-// solved (expectedStructArgs).
-func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool, expected Type) Type {
+// solved (expectedStructArgs). owner is the type the messages name: st's
+// name, or the `type` over st the literal builds (`Admin{...}` with `type
+// Admin User`, checkDistinctStructLit).
+func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, owner string, patch bool, expected Type) Type {
 	if st.Rule != "" {
 		defer c.checkStructSubtypeLit(lit, st, patch)
 	}
@@ -13442,7 +13444,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 				line, col = lit.Line, lit.Col
 			}
 			c.addError(line, col, fmt.Sprintf(
-				"%s has no field '%s'", st.Name, f.Name))
+				"%s has no field '%s'", owner, f.Name))
 			continue
 		}
 		provided[f.Name] = true
@@ -13484,7 +13486,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 				valLine, valCol = lit.Line, lit.Col
 			}
 			if !c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
-				err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, valTy)}.
+				err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, owner, declared, valTy)}.
 					Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
 				if nested, ok := f.Value.(*ast.StructLit); ok {
 					err = err.WithHint(c.wholeValueHint(nested, declared))
@@ -13512,7 +13514,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 				continue
 			}
 			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
-				"missing field '%s' of %s", sf.Name, st.Name)}.coded(MissingFieldCode, sf.Name).WithHint(hint))
+				"missing field '%s' of %s", sf.Name, owner)}.coded(MissingFieldCode, sf.Name).WithHint(hint))
 			hint = ""
 		}
 	}
@@ -13535,7 +13537,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	for _, f := range lit.Fields {
 		c.resolveDotVariantTypes(f.Value, subs)
 	}
-	c.recordLitFieldLabelTypes(lit, st.Fields, subs)
+	c.recordLitFieldLabelTypes(lit, st.Fields, subs, c.structDeclSymbol(st))
 
 	// For generic structs, return the substituted instance carrying the
 	// inferred TypeArgs (e.g. `Box<Int>` instead of bare `Box`). Mirrors
@@ -13621,17 +13623,26 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	if canon == nil || len(canon.Fields) == 0 {
 		return c.checkNode(lit)
 	}
+	return c.checkStructLitBuilding(lit, want, canon, canon.Name)
+}
+
+// checkStructLitBuilding checks lit as a literal of the struct want, whose
+// declaration is canon (canonicalStructForFieldAccess), and records want,
+// or the instance the fields solve, as the struct lit builds
+// (FileAnalysis.TargetStructs). owner is the type its messages name
+// (checkStructLitAgainstStruct).
+func (c *checker) checkStructLitBuilding(lit *ast.StructLit, want, canon *StructType, owner string) Type {
 	c.refuseOpaqueConstruction(lit.Line, lit.Col, canon, "")
 	var result Type
 	if len(canon.TypeArgs) == 0 {
-		result = c.checkStructLitAgainstStruct(lit, canon, false, want)
+		result = c.checkStructLitAgainstStruct(lit, canon, owner, false, want)
 	} else if typeArgsKnown(canon.TypeArgs) && len(canon.TypeParamDefs) == len(canon.TypeArgs) {
-		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false, want)
+		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), owner, false, want)
 		result = want
 	} else {
 		decl := *canon
 		decl.TypeArgs = nil
-		result = c.checkStructLitAgainstStruct(lit, &decl, false, want)
+		result = c.checkStructLitAgainstStruct(lit, &decl, owner, false, want)
 	}
 	if st, ok := result.(*StructType); ok {
 		c.recordTargetStruct(lit, st)
@@ -13746,6 +13757,18 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	// checked the result against the subtype's rule.
 	head := resolveTypeVar(SubtypeBase(c.checkNode(n.Spread)))
 	c.recordUpdatePath(n, n.Spread)
+	// The update of a `type` over a struct, `{..admin, name: "x"}` with
+	// `type Admin User`, is the update of the struct it wraps, wrapped
+	// again: `Admin({..user, name: "x"})`. Its type is the head's, result.
+	result := head
+	if dt, ok := head.(*DistinctType); ok {
+		if st := DistinctStructOf(dt); st != nil {
+			if c.refuseDistinctUpdate(n, dt) {
+				return dt
+			}
+			head = st
+		}
+	}
 	_, mapBase := head.(*MapType)
 	_, bare := n.Spread.(*ast.CurrentValue)
 	if len(n.Fields) == 0 && bare {
@@ -13805,16 +13828,20 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		// where `Box.inner: Counter` — and the `..` literal is checked
 		// here, with the opaque Counter as its head.
 		if c.opaqueUpdateBlocked(st, n, n.Line, n.Col) {
-			return h
+			return result
 		}
-		c.checkStructLitAgainstStruct(n, st, true, nil)
+		owner := st.Name
+		if dt, ok := result.(*DistinctType); ok {
+			owner = dt.Name
+		}
+		c.checkStructLitAgainstStruct(n, st, owner, true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
 		c.recordUpdateFieldDecls(n, h)
-		return h
+		return result
 	case *AnonStructType:
-		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, true, nil)
+		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, h.String(), true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
@@ -18280,6 +18307,22 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 		c.checkPatternFieldsUntyped(n)
 		return
 	}
+	if dt, ok := expectedTy.(*DistinctType); ok {
+		if st := DistinctStructOf(dt); st != nil {
+			// `Admin{name:, ..}` over an Admin, with `type Admin User`, is
+			// `Admin(User{name:, ..})`: the pattern over the struct inside.
+			if typeName != nil && !c.patternNamesDistinct(typeName, dt, n.Line, n.Col) {
+				c.checkPatternFieldsUntyped(n)
+				return
+			}
+			if name, home := c.opaqueOutside(dt); name != "" {
+				c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
+				c.checkPatternFieldsUntyped(n)
+				return
+			}
+			expectedTy, typeName = st, nil
+		}
+	}
 	var fields []FieldDef
 	var structName string
 	var subs map[*TypeParam_]Type
@@ -20348,6 +20391,13 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 			})
 		}
 	}
+	if dt, ok := resolved.(*DistinctType); ok && n.Spread == nil {
+		if _, ofStruct := resolveTypeVar(literalShapeOf(dt)).(*StructType); ofStruct {
+			// `Admin{name: "Ada"}`, with `type Admin User`, is
+			// `Admin(User{name: "Ada"})`.
+			return c.checkDistinctStructLit(n, dt, expected)
+		}
+	}
 	if !isStruct {
 		// The head resolved to something that is not a struct: a host type
 		// (`Context{}`), an enum, a distinct type, an interface, or an alias
@@ -20371,19 +20421,24 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 	// (refuseOpaqueConstruction), at the literal's head, which the
 	// constructor-call form spells differently and guards at its own call
 	// site (checkStructCallForm).
-	{
-		line, col := n.Line, n.Col
-		if simp, ok := n.TypeName.(*ast.SimpleType); ok {
-			line, col = simp.Line, simp.Col
-		} else if qt, ok := n.TypeName.(*ast.QualifiedType); ok {
-			if sm, ok := qt.Member.(*ast.SimpleType); ok {
-				line, col = sm.Line, sm.Col
-			}
-		}
-		c.refuseOpaqueConstruction(line, col, st, "")
-	}
+	line, col := structLitHeadAt(n)
+	c.refuseOpaqueConstruction(line, col, st, "")
 
-	return c.checkStructLitAgainstStruct(n, st, false, expected)
+	return c.checkStructLitAgainstStruct(n, st, st.Name, false, expected)
+}
+
+// structLitHeadAt is the position of the name in front of the struct
+// literal n, its member's for a qualified name, else the literal's.
+func structLitHeadAt(n *ast.StructLit) (line, col int) {
+	line, col = n.Line, n.Col
+	if simp, ok := n.TypeName.(*ast.SimpleType); ok {
+		line, col = simp.Line, simp.Col
+	} else if qt, ok := n.TypeName.(*ast.QualifiedType); ok {
+		if sm, ok := qt.Member.(*ast.SimpleType); ok {
+			line, col = sm.Line, sm.Col
+		}
+	}
+	return line, col
 }
 
 // declaresStructNamed reports whether this file declares a struct under the
@@ -20619,7 +20674,7 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 	// re-recording the struct path needs, for the same reason, through the
 	// same function. At the twin `Shape.Wrap{inner: 3}` hovered `inner: _`
 	// while `Box{value: 1}` hovered `value: Int`.
-	c.recordLitFieldLabelTypes(n, fields, subs)
+	c.recordLitFieldLabelTypes(n, fields, subs, nil)
 
 	if st, ok := vd.Embedded.(*StructType); ok && vd.Kind == VariantEmbedded && st.Rule != "" {
 		// `Held.Span{...}` and `Held.Span({...})` build the embedded
@@ -20846,23 +20901,26 @@ func enumAsDeclared(et *EnumType) *EnumType {
 // had derived. checkStructVariantLit now derives it, which is what makes the
 // same recording correct here — one implementation, two callers.
 //
-// IT ALSO MINTS, for the one caller whose labels have no declaration
-// reference to copy. `registerStructLitFieldRefs` returns immediately when
-// `n.TypeName == nil` (builder.go:3757) — "anonymous struct literal — no
-// declaration to point at" — so the constructor-call record form
-// `Cfg({port: 80})` reaches here with nothing at any label position. That
-// form used to register its own `SymbolField` inline in its field loop,
-// carrying the RAW declared type; for a generic struct that is the `value: _`
-// defect this function exists to fix, one path later. Minting here instead
-// fixes it, because here the substitution is solved.
+// A label the builder left unresolved gets its field here.
+// `registerStructLitFieldRefs` resolves a label by the struct its head names,
+// so it skips the constructor-call record form `Cfg({port: 80})`, which has
+// no head, and a literal headed by a name that is not the struct's: a subtype
+// of a struct (`Right{x: 1}`) or a `type` over one (`Admin{name: "Ada"}`).
+// The checker knows the struct those build, and holder is its declaring
+// symbol: the label gets a copy of the declared field, carrying the
+// instantiated type, as a struct pattern's key does (checkStructPattern).
+// With no holder (a struct variant's literal, whose labels the builder
+// resolves) a label still unresolved gets a symbol of its own.
 //
 // Presence decides which branch runs, rather than a flag, because presence is
 // the actual difference: a label the builder pointed at a declaration must
-// keep that Pos for go-to-definition, and a label it skipped has no Pos to
-// keep.
-func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, subs map[*TypeParam_]Type) {
+// keep that Pos for go-to-definition.
+func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, subs map[*TypeParam_]Type, holder *Symbol) {
 	if c.fa == nil || c.fa.References == nil || len(fields) == 0 {
 		return
+	}
+	for holder != nil && holder.Resolved != nil {
+		holder = holder.Resolved
 	}
 	for _, f := range n.Fields {
 		if f.Line == 0 {
@@ -20885,6 +20943,14 @@ func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, 
 		}
 		declSym, ok := labels[pos]
 		if !ok || declSym == nil {
+			if holder != nil {
+				if field, ok := holder.Members[f.Name]; ok && field.Kind == SymbolField {
+					site := *field
+					site.Type = instantiated
+					labels[pos] = &site
+					continue
+				}
+			}
 			labels[pos] = &Symbol{
 				Name: f.Name,
 				Kind: SymbolField,

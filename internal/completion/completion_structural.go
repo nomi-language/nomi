@@ -28,6 +28,7 @@ func (r *completionRequest) structFieldCandidates() []candidate {
 		}
 		t, hop = r.structLitType(r.ctx.hit, 1, lit), 1
 	}
+	t = bracedType(t)
 	patch := underPatch(r.ctx.hit, hop)
 	var out []candidate
 	for i, c := range fieldCandidates(fieldsOf(t), r.declOf(t)) {

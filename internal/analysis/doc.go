@@ -1632,7 +1632,11 @@
 // collection named in front of a bracket or brace pattern, `Short[a, ..]`
 // or `Scores{k => v}`, and a subtype of a struct named in front of a brace
 // pattern, `Right{x:, y:}`, is the same pattern over the unnamed one, with
-// the same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// the same record (subtypePatternHead, checkSubtypeHead). A `type` over a
+// struct named in front of a brace pattern, `Admin{name:, ..}`, is the
+// struct's pattern over the struct it wraps (checkStructPattern), which the
+// coverage matrix opens as the struct (specializePattern), and a spread
+// update of one builds the same type (checkStructUpdateLit). Every pattern but a
 // name, `_`, `as`, `or` and a subtype's own takes the value apart, and
 // takes a value of a subtype apart as its base's: checkPattern checks it
 // against the base (SubtypeBase), the coverage matrix splits a column of
@@ -2132,9 +2136,13 @@
 //     `Shape.Dot` where a Round is, and each as the argument of the call
 //     form. A struct literal headed by the subtype's own name,
 //     `Right{x: 1}`, is the unnamed one where the subtype is expected
-//     (checkStructLit), as `Short[x]` is. The struct the literal
-//     builds is recorded for the IR builder (TargetStructs), since its
-//     checked type is the subtype. A subtype of a validated struct is
+//     (checkStructLit), as `Short[x]` is. A struct literal headed by a
+//     `type` over a struct, `Admin{name: "Ada"}` for `type Admin User`,
+//     builds the struct with its checks, the messages naming Admin, and
+//     then the type over it, as `Ids[1]` does (checkDistinctStructLit).
+//     In both the struct the literal builds is recorded for the IR
+//     builder (TargetStructs), since its checked type is the subtype or
+//     the `type`. A subtype of a validated struct is
 //     checked against the struct's rule first (literalChecks), by a call
 //     of the struct's `try_from` on the record of the literal's fields
 //     (subtypeCheckCall), where the subtype's own check reads the

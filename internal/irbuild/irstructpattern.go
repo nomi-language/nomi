@@ -51,6 +51,12 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 	}
 	switch p := pattern.(type) {
 	case *ast.StructPattern:
+		if irDistinctOverStruct(k) {
+			// `Admin{name:, ..}` over a distinct of a struct: the same
+			// pattern over the struct inside, whose arm below reads no name.
+			inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
+			return bl.nominalCaseTest(p, inner, k.def.inner, next)
+		}
 		if !irRetainedStructKind(k.def) {
 			return false
 		}

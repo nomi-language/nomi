@@ -1494,9 +1494,15 @@ is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
 struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
-enum, a distinct type or an interface is the same error. A subtype of a
-struct is named in front of the braces as the struct is (§3 *Literal
-forms*); a subtype of any other type is
+enum or an interface is the same error. A distinct type over a struct, or
+over a subtype of one, is named in front of the struct's braces: for
+`type Admin User`, `Admin{name: "Ada", age: 36}` is
+`Admin(User{name: "Ada", age: 36})`, with the struct's punning, defaults and
+field checks, and its messages name `Admin`. A distinct type over anything
+else, `type Super Admin` included, is
+`` `Super` is a distinct type, not a struct, so a struct literal cannot build it ``.
+A subtype of a struct is named in front of the braces as the struct is (§3
+*Literal forms*); a subtype of any other type is
 `` `Port` is a subtype of Int, not a struct, so a struct literal cannot build it ``.
 
 A struct literal names each field at most once:
@@ -1718,6 +1724,7 @@ the editor marks it with a hint that `..` writes it.
 | At a field or key holding | Write | Means |
 |---|---|---|
 | a struct | `{.., f: v}` | the struct with `f` replaced |
+| a distinct type over a struct | `{.., f: v}` | the same type, its struct with `f` replaced |
 | a map | `{.., k => v}` | `Map.merge(old, {k => v})` |
 | a list | `[x, ..]` or `[.., x]` | `[x, ..old]` or `[..old, x]` |
 | a set | `[.., x]` | `Set.union(old, Set[x])` |
@@ -2243,6 +2250,7 @@ none.
 | `type Tags Set<String>` | `Tags["a", "b"]` | `Tags(s)` |
 | `type Kvs Map<String, Int>` | `Kvs{"a" => 1}` | `Kvs(m)` |
 | `struct User` | `User{name: "Ada"}` | `User({name: "Ada"})` |
+| `type Admin User` | `Admin{name: "Ada"}` | `Admin(u)` |
 | `type Expired` | `Expired` | `Expired` |
 
 Where a distinct type over a list, vector, set or map is expected, the
@@ -2259,6 +2267,14 @@ The named literal checks each element: `Pair("x", 1)` is
 A named tuple reads its items by ordinal name, as its tuple does:
 `Pair(1, "x").second` is `"x"`, and `Iter.map(pairs, .first)` reads each
 pair's first item.
+
+A distinct type over a struct is taken apart with the struct's pattern under
+its own name, `Admin{name:, ..}`, and a spread update builds the distinct
+type it starts from: `{..admin, name: "Bea"}` is an `Admin`. Its fields are
+not read with a dot: `admin.name` is `'Admin' has no field 'name'`.
+An update of a `type` with a rule is
+`` an update cannot build a Span, which is built only through a check of its rule ``,
+and builds one through `Span.try_from`.
 
 #### Opaque distinct types
 
@@ -7554,7 +7570,7 @@ end
 - `field:` alone binds the field to a name of the same name, and `field:
   pattern` matches it against the pattern.
 - A written type name must name the value's struct, directly or through a
-  `typealias`. A typed pattern does not match an anonymous struct: `User{name:}
+  `typealias`, or the distinct type over a struct the value is. A typed pattern does not match an anonymous struct: `User{name:}
   = {name: "Ada"}` is the error `struct pattern names User, but the value is
   the anonymous struct {name: String}`.
 - A pattern names each field once: `User{age: 1, age: a}` is `field 'age' is
@@ -7570,9 +7586,10 @@ pattern.
 ### Distinct Type Destructuring
 
 A distinct type's value is matched in the form it is built: `Id(n)` for a
-distinct over a scalar, and for one over a tuple, map, vector or set either the
-named literal pattern (`Pair(a, b)`, `Kvs{...}`, `Path[...]`, `Tags[...]`)
-or the call form (`Pair((a, b))`, `Kvs({...})`).
+distinct over a scalar, and for one over a tuple, map, vector, set or struct
+either the named literal pattern (`Pair(a, b)`, `Kvs{...}`, `Path[...]`,
+`Tags[...]`, `Admin{name:, ..}`) or the call form (`Pair((a, b))`,
+`Kvs({...})`, `Admin(User{name:, ..})`).
 
 ```nomi
 type Pair (Int, String)

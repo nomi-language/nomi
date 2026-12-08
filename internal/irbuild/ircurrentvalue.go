@@ -167,6 +167,14 @@ func (bl *irScalarBuilder) emptyOf(at ast.Node, k kind) (ir.Temp, kind, bool, bo
 // literal holds no value either, and is built the same way.
 func (bl *irScalarBuilder) updateBuild(t *ast.StructLit, k kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	if irDistinctOverStruct(k) {
+		// A type over a struct: the struct inside, built, then wrapped.
+		v, _, pure, ok := bl.updateBuild(t, k.def.inner)
+		if !ok {
+			return no()
+		}
+		return bl.distinctWrap(t, v, pure, k.def)
+	}
 	for _, f := range t.Fields {
 		fk, found := bl.g.updateField(k, f.Name)
 		if !found {

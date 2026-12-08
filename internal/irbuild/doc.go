@@ -2506,9 +2506,12 @@
 // (subtypeCall, tupleOfArgs). A literal the checker typed as a subtype of
 // a `type` over a collection has that type's kind, so it is built as the
 // type's value, whichever name heads it (literalDistinct). A struct
-// literal the checker typed as a subtype of a struct is built as the
-// struct the checker recorded for it (targetStruct), whichever name heads
-// it, and a variant typed as a subtype of its enum is the enum's, the
+// literal the checker typed as a subtype of a struct, or as a `type` over
+// a struct, is built as the struct the checker recorded for it
+// (targetStruct), whichever name heads it, and wrapped in the type when
+// its kind is one (literalDistinct, distinctWrap). A struct pattern and a
+// spread update over such a `type` take the struct it wraps apart and
+// wrap the update again (irDistinctOverStruct). A variant typed as a subtype of its enum is the enum's, the
 // subtype's base (builtType). A validated struct's own check reads the
 // record of a struct literal's fields, the literal the checker names for
 // the step (analysis.SubtypeStep.Record, read by fieldsRecord), and every

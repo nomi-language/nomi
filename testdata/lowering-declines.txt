@@ -425,7 +425,7 @@ b	-	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	
 d	unlowerable	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:312	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
 b	-	irScalarBuilder.readerFromChunks | false | elem != want#1	irreader.go:30	-	the checker types from_chunks' argument as an Iter of String or Bytes, the reader's element
 b	-	irScalarBuilder.recordRead | false | !found#1	irrecord.go:114	-	checker rejects an unknown record field
-a	-	irScalarBuilder.structSpread | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	irrecord.go:132	irbuild	
+a	-	irScalarBuilder.structSpread | false | !ok ¦¦ !(irRetainedUpdateKind(k) ¦¦ irDistinctOverStruct(k))#1	irrecord.go:132	irbuild	
 b	-	irScalarBuilder.structMergeVals | false | !found#1	irrecord.go:197	-	checker rejects an unknown field in a spread or a Struct.update patch
 b	-	irScalarBuilder.updateBaseField | false | f == nil#1	irrecord.go:245	-	checker rejects a nested `..` update on an unknown field
 a	-	irScalarBuilder.structUpdateCall | false | len(t.Args) != 2 ¦¦ !bl.g.stdStructUpdateCalled(t)#1	irrecord.go:264	irbuild	
