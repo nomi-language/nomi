@@ -262,10 +262,10 @@ end
 //!         reason: "segment .. starts with a dot",
 //!     })
 //!
-//! assert check_key("a//b") is Err(.InvalidKey)
-//! assert check_key("a\\b") is Err(.InvalidKey)
-//! assert check_key("a\nb") is Err(.InvalidKey)
-//! assert check_key("") is Err(.InvalidKey)
+//! assert check_key("a//b") is Err(.InvalidKey{..})
+//! assert check_key("a\\b") is Err(.InvalidKey{..})
+//! assert check_key("a\nb") is Err(.InvalidKey{..})
+//! assert check_key("") is Err(.InvalidKey{..})
 //
 pub fn check_key(key: String) -> Result<Unit, Error>
     bad = fn reason: String -> Err(Error.InvalidKey{key:, reason:})
@@ -300,7 +300,7 @@ end
 /// with `/` or stop inside a segment.
 //! assert check_prefix("") == Ok(Unit)
 //! assert check_prefix("avatars/") == Ok(Unit)
-//! assert check_prefix("a\\b") is Err(.InvalidKey)
+//! assert check_prefix("a\\b") is Err(.InvalidKey{..})
 //
 pub fn check_prefix(prefix: String) -> Result<Unit, Error>
     bad = fn reason: String -> Err(Error.InvalidKey{key: prefix, reason:})
@@ -463,8 +463,8 @@ end
 /// is stored as written.
 //! assert check_content_type("image/jpeg") == Ok(Unit)
 //! assert check_content_type("text/html; charset=utf-8") == Ok(Unit)
-//! assert check_content_type("") is Err(.InvalidContentType)
-//! assert check_content_type("text/plain\r\nX-Evil: 1") is Err(.InvalidContentType)
+//! assert check_content_type("") is Err(.InvalidContentType{..})
+//! assert check_content_type("text/plain\r\nX-Evil: 1") is Err(.InvalidContentType{..})
 //
 pub fn check_content_type(content_type: String) -> Result<Unit, Error>
     printable = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
@@ -657,11 +657,11 @@ impl Local
         data:  () -> Result<Bytes, Error>,
     ) -> Result<String, Error>
         case Local.read_text(local, Local.type_path(local, key))
-            Ok(text)            -> Ok(text)
-            Err(.NotFound)      -> data() |> Result.map(http.detect_content_type)
-            Err(.NotADirectory) -> data() |> Result.map(http.detect_content_type)
-            Err(.IsADirectory)  -> data() |> Result.map(http.detect_content_type)
-            Err(e)              -> Err(from_io(key, e))
+            Ok(text)                -> Ok(text)
+            Err(.NotFound{..})      -> data() |> Result.map(http.detect_content_type)
+            Err(.NotADirectory{..}) -> data() |> Result.map(http.detect_content_type)
+            Err(.IsADirectory{..})  -> data() |> Result.map(http.detect_content_type)
+            Err(e)                  -> Err(from_io(key, e))
         end
     end
 end
@@ -715,8 +715,8 @@ impl Store for Local
 
             Err(e) ->
                 case missing(key, e)
-                    .NotFound -> Ok(None)
-                    other     -> Err(other)
+                    .NotFound{..} -> Ok(None)
+                    other         -> Err(other)
                 end
         end
     end
@@ -732,8 +732,8 @@ impl Store for Local
 
                 Err(e) ->
                     case missing(key, e)
-                        .NotFound -> False
-                        other     -> return Err(other)
+                        .NotFound{..} -> False
+                        other         -> return Err(other)
                     end
             end
 
@@ -745,8 +745,8 @@ impl Store for Local
 
             Err(e) ->
                 case missing(key, e)
-                    .NotFound -> Ok(Unit)
-                    other     -> Err(other)
+                    .NotFound{..} -> Ok(Unit)
+                    other         -> Err(other)
                 end
         end
     end
@@ -882,41 +882,41 @@ end
 // directory where a file was asked for, means no object has the key.
 fn missing(key: String, error: io.Error) -> Error
     case error
-        .NotADirectory -> Error.NotFound{key:}
-        .IsADirectory  -> Error.NotFound{key:}
-        _              -> from_io(key, error)
+        .NotADirectory{..} -> Error.NotFound{key:}
+        .IsADirectory{..}  -> Error.NotFound{key:}
+        _                  -> from_io(key, error)
     end
 end
 
 fn from_io(key: String, error: io.Error) -> Error
     case error
-        .NotFound         -> Error.NotFound{key:}
-        .PermissionDenied -> Error.Denied{message: "${error}"}
-        _                 -> Error.Backend{code: io_code(error), message: "${error}"}
+        .NotFound{..}         -> Error.NotFound{key:}
+        .PermissionDenied{..} -> Error.Denied{message: "${error}"}
+        _                     -> Error.Backend{code: io_code(error), message: "${error}"}
     end
 end
 
 fn io_code(error: io.Error) -> String
     case error
-        .NotFound          -> "NotFound"
-        .AlreadyExists     -> "AlreadyExists"
-        .PermissionDenied  -> "PermissionDenied"
-        .NotADirectory     -> "NotADirectory"
-        .IsADirectory      -> "IsADirectory"
-        .DirectoryNotEmpty -> "DirectoryNotEmpty"
-        .InvalidPath       -> "InvalidPath"
-        .InvalidText       -> "InvalidText"
-        .Corrupt           -> "Corrupt"
-        .Truncated         -> "Truncated"
-        .NoSpace           -> "NoSpace"
-        .ReadOnly          -> "ReadOnly"
-        .TooManyOpen       -> "TooManyOpen"
-        .Closed            -> "Closed"
-        .BrokenPipe        -> "BrokenPipe"
-        .Reset             -> "Reset"
-        .TimedOut          -> "TimedOut"
-        .Unsupported       -> "Unsupported"
-        .Other             -> "Other"
+        .NotFound{..}          -> "NotFound"
+        .AlreadyExists{..}     -> "AlreadyExists"
+        .PermissionDenied{..}  -> "PermissionDenied"
+        .NotADirectory{..}     -> "NotADirectory"
+        .IsADirectory{..}      -> "IsADirectory"
+        .DirectoryNotEmpty{..} -> "DirectoryNotEmpty"
+        .InvalidPath{..}       -> "InvalidPath"
+        .InvalidText{..}       -> "InvalidText"
+        .Corrupt{..}           -> "Corrupt"
+        .Truncated{..}         -> "Truncated"
+        .NoSpace{..}           -> "NoSpace"
+        .ReadOnly{..}          -> "ReadOnly"
+        .TooManyOpen           -> "TooManyOpen"
+        .Closed                -> "Closed"
+        .BrokenPipe            -> "BrokenPipe"
+        .Reset{..}             -> "Reset"
+        .TimedOut              -> "TimedOut"
+        .Unsupported{..}       -> "Unsupported"
+        .Other{..}             -> "Other"
     end
 end
 
@@ -982,16 +982,16 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
 
             Err(error) ->
                 case error
-                    .NotFound ->
+                    .NotFound{..} ->
                         Response.error(Status.not_found, "404 page not found")
 
-                    .InvalidKey ->
+                    .InvalidKey{..} ->
                         Response.error(Status.not_found, "404 page not found")
 
-                    .Denied ->
+                    .Denied{..} ->
                         Response.error(Status.forbidden, "forbidden")
 
-                    .Unavailable ->
+                    .Unavailable{..} ->
                         Response.error(Status.service_unavailable, "service unavailable")
 
                     _ ->

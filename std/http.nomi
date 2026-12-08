@@ -4871,7 +4871,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response
 
         if single_page
             and page_route?(request)
-            and fs.metadata(file) is Err(io.Error.NotFound)
+            and fs.metadata(file) is Err(io.Error.NotFound{..})
             and disk_page(request.url.path, file) is None then
             serve_file(request, path.join(root, "index.html"))
         else

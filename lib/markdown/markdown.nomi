@@ -153,7 +153,7 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             |> render_children(doc, id)
             |> Builder.push_string("</${tag}>\n")
 
-        .ListItem ->
+        .ListItem{..} ->
             out = Builder.push_string(out, "<li>")
 
             out =
@@ -241,8 +241,8 @@ fn inline_of(doc: Doc, id: Int) -> Ist
 
     check_box =
         case block.node(doc, n.parent).kind
-            .ListItem -> List.first(block.children(doc, n.parent)) == Some(id)
-            _         -> False
+            .ListItem{..} -> List.first(block.children(doc, n.parent)) == Some(id)
+            _             -> False
         end
 
     inline.parse(Lines.of(Iter.reverse(n.lines), doc.src), doc.refs, check_box)
@@ -414,7 +414,7 @@ fn alt_text(out: Builder, ist: Ist, id: Int, escapes: List<Int>) -> Builder
             .Code{parts:} ->
                 Iter.reduce(parts, out, fn out, (a, b) -> code_part(out, buf, a, b, escapes))
 
-            .Emphasis or .Strike or .Link or .Image ->
+            .Emphasis{..} or .Strike or .Link{..} or .Image{..} ->
                 alt_text(out, ist, n.first, escapes)
 
             _ ->

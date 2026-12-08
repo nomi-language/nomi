@@ -1521,7 +1521,7 @@ fn latest_tick(schedule: Schedule, after: Instant, now: Instant) -> Option<Insta
             tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)
             if Instant.before?(after, tick) then Some(tick) else None
 
-        .Cron ->
+        .Cron{..} ->
             latest_within(schedule, after, now, Duration.minutes(1))
     end
 end

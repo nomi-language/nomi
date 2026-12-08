@@ -80,7 +80,7 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect)
+subtype Round Shape when fn s -> not (s is .Rect{..})
 
 type Id Int
 

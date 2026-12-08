@@ -52,7 +52,7 @@ impl Status
 
     /// True iff `s` is the `Suspended` variant.
     pub fn suspended?(s: Status) -> Bool
-        s is .Suspended
+        s is .Suspended{..}
     end
 
     /// Returns `Some(reason)` if `s` is `Inactive`, otherwise `None`.

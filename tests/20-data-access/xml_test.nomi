@@ -129,7 +129,7 @@ test "a billion laughs document is refused, and inert even with its DOCTYPE skip
         <lolz>&lol2;</lolz>
         """
 
-    assert xml.decode(laughs) is Err(.Syntax)
+    assert xml.decode(laughs) is Err(.Syntax{..})
 
     assert xml.decode(laughs, allow_doctype: True) is Err(.Syntax{
         message: "invalid character entity &lol2;",
@@ -162,9 +162,9 @@ test "malformed documents name their line and column"
         ..,
     })
 
-    assert xml.decode("<a/><?xml version='1.0'?>") is Err(.Syntax)
-    assert xml.decode("<?xml version='1.0' encoding='ISO-8859-1'?><a/>") is Err(.Syntax)
-    assert xml.decode_bytes(Bytes.from_list([60, 97, 62, 255, 60, 47, 97, 62])) is Err(.Syntax)
+    assert xml.decode("<a/><?xml version='1.0'?>") is Err(.Syntax{..})
+    assert xml.decode("<?xml version='1.0' encoding='ISO-8859-1'?><a/>") is Err(.Syntax{..})
+    assert xml.decode_bytes(Bytes.from_list([60, 97, 62, 255, 60, 47, 97, 62])) is Err(.Syntax{..})
 end
 
 test "a byte order mark before the document is dropped"
@@ -201,7 +201,7 @@ test "a stream's failure is its last token"
 
     closed = Reader.from_text("<a/>")
     _ = Reader.close(closed)
-    assert Iter.to_list(xml.tokens(closed)) is [Err(.Io)]
+    assert Iter.to_list(xml.tokens(closed)) is [Err(.Io{..})]
 end
 
 test "indentation lays out element-only content and leaves mixed content alone"
@@ -221,14 +221,14 @@ test "indentation lays out element-only content and leaves mixed content alone"
 end
 
 test "a tree that cannot be written is refused"
-    assert xml.encode(Element.new("1a")) is Err(.Invalid)
-    assert xml.encode(Element.new("a", [Node.Comment("a -- b")])) is Err(.Invalid)
+    assert xml.encode(Element.new("1a")) is Err(.Invalid{..})
+    assert xml.encode(Element.new("a", [Node.Comment("a -- b")])) is Err(.Invalid{..})
 
     assert xml.encode(
         Element.new("a", [Node.Instruction{target: "xml", data: ""}])
-    ) is Err(.Invalid)
+    ) is Err(.Invalid{..})
 
-    assert xml.encode(Element{name: Name{local: "a", prefix: "p"}}) is Err(.Invalid)
+    assert xml.encode(Element{name: Name{local: "a", prefix: "p"}}) is Err(.Invalid{..})
 end
 
 test "writing goes to a writer with a declaration"

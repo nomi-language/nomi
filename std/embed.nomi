@@ -230,7 +230,7 @@ impl Files
     //! assert Files.read(files, "./a//b.txt") == Ok(String.to_bytes("hi"))
     //! assert Files.read(files, "a") == Err(Error.IsADirectory{path: "a"})
     //! assert Files.read(files, "c.txt") == Err(Error.NotFound{path: "c.txt"})
-    //! assert Files.read(files, "../x") is Err(Error.InvalidPath)
+    //! assert Files.read(files, "../x") is Err(Error.InvalidPath{..})
     //
     pub fn read(files: Files, p: String) -> Result<Bytes, Error>
         k = key(p)??

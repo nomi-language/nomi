@@ -42,8 +42,8 @@ The full rules are in the
   on first use, even when several tasks read it together.
 - ``embed site `static` `` is a file-level `embed.Files` holding the files
   under `static/` at compile time, so a built executable carries them.
-  `Files.read_text(site, "static/index.html")` reads a file's bytes when it
-  is called, not at startup.
+  `Files.read_text(site, "static/index.html")` reads a file's bytes when
+  called, not at startup.
 
 ```nomi-run
 fn area(width: Int, height: Int = 1) -> Int
@@ -249,8 +249,8 @@ end
 impl Named for Shape
     fn name(shape: Shape) -> String
         case shape
-            .Circle -> "circle"
-            .Square -> "square"
+            .Circle{..} -> "circle"
+            .Square{..} -> "square"
         end
     end
 end

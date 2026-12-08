@@ -800,7 +800,7 @@ fn finish_open(st: Doc, continuable: Bool, result: OpenResult) -> (Doc, OpenResu
         Some(id) ->
             (st, cont) = para_continue(st, id)
 
-            if cont is .Going then
+            if cont is .Going{..} then
                 (st, .ParagraphContinuation)
             else
                 (st, result)
@@ -870,16 +870,16 @@ fn continue_block(st: Doc, id: Int) -> (Doc, Cont)
         .CodeBlock ->
             code_continue(st, id)
 
-        .FencedCode ->
+        .FencedCode{..} ->
             fenced_continue(st, id)
 
-        .HtmlBlock ->
+        .HtmlBlock{..} ->
             html_continue(st, id)
 
-        .ListBlock ->
+        .ListBlock{..} ->
             list_continue(st, id)
 
-        .ListItem ->
+        .ListItem{..} ->
             item_continue(st, id)
 
         _ ->
@@ -895,13 +895,13 @@ fn close_node(st: Doc, id: Int) -> Doc
         .CodeBlock ->
             code_close(st, id)
 
-        .ListBlock ->
+        .ListBlock{..} ->
             list_close(st, id)
 
         .Heading{setext: True, ..} ->
             setext_close(st, id)
 
-        .FencedCode ->
+        .FencedCode{..} ->
             case st.fence
                 Some(f) when f.node == id -> {..st, fence: None}
                 _                         -> st
@@ -1714,7 +1714,7 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 
     last_is_list =
         case last
-            Some(id) -> kind_of(st, id) is .ListBlock
+            Some(id) -> kind_of(st, id) is .ListBlock{..}
             None     -> False
         end
 
@@ -1852,7 +1852,7 @@ fn tight?(st: Doc, items: List<Int>, first: Bool) -> Bool
 end
 
 fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
-    if not (kind_of(st, parent) is .ListBlock) then return (st, .Nothing)
+    if not (kind_of(st, parent) is .ListBlock{..}) then return (st, .Nothing)
     offset = last_offset(st, parent)
     l = peek(st)!!
 

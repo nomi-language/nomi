@@ -309,7 +309,7 @@ impl Store for Bucket
 
                 Ok(Some(info_of(response, size)))
 
-            Err(.NotFound) ->
+            Err(.NotFound{..}) ->
                 Ok(None)
 
             Err(e) ->
@@ -321,9 +321,9 @@ impl Store for Bucket
         storage.check_key(key)??
 
         case send(bucket, Method.Delete, key)
-            Ok(_)          -> Ok(Unit)
-            Err(.NotFound) -> Ok(Unit)
-            Err(e)         -> Err(e)
+            Ok(_)              -> Ok(Unit)
+            Err(.NotFound{..}) -> Ok(Unit)
+            Err(e)             -> Err(e)
         end
     end
 
@@ -451,7 +451,7 @@ fn attempt(
         end
 
     case outcome
-        Err(.Unavailable) when tried < config.retries ->
+        Err(.Unavailable{..}) when tried < config.retries ->
             timer.sleep(backoff(tried))
             attempt(bucket, request, key, tried + 1)
 
@@ -546,25 +546,25 @@ end
 
 fn from_http(error: http.Error) -> storage.Error
     case error
-        .Dns          -> storage.Error.Unavailable{message: "${error}"}
-        .Connect      -> storage.Error.Unavailable{message: "${error}"}
-        .Timeout      -> storage.Error.Unavailable{message: "${error}"}
-        .Canceled     -> storage.Error.Unavailable{message: "${error}"}
-        .Tls          -> storage.Error.Backend{code: "Tls", message: "${error}"}
-        .BodyTooLarge -> storage.Error.Backend{code: "TooLarge", message: "${error}"}
-        _             -> storage.Error.Backend{code: http_code(error), message: "${error}"}
+        .Dns{..}          -> storage.Error.Unavailable{message: "${error}"}
+        .Connect{..}      -> storage.Error.Unavailable{message: "${error}"}
+        .Timeout{..}      -> storage.Error.Unavailable{message: "${error}"}
+        .Canceled         -> storage.Error.Unavailable{message: "${error}"}
+        .Tls{..}          -> storage.Error.Backend{code: "Tls", message: "${error}"}
+        .BodyTooLarge{..} -> storage.Error.Backend{code: "TooLarge", message: "${error}"}
+        _                 -> storage.Error.Backend{code: http_code(error), message: "${error}"}
     end
 end
 
 fn http_code(error: http.Error) -> String
     case error
-        .InvalidUrl       -> "InvalidUrl"
-        .InvalidRequest   -> "InvalidRequest"
-        .TooManyRedirects -> "TooManyRedirects"
-        .Protocol         -> "Protocol"
-        .Body             -> "Body"
-        .Unsupported      -> "Unsupported"
-        _                 -> "Http"
+        .InvalidUrl{..}       -> "InvalidUrl"
+        .InvalidRequest{..}   -> "InvalidRequest"
+        .TooManyRedirects{..} -> "TooManyRedirects"
+        .Protocol{..}         -> "Protocol"
+        .Body{..}             -> "Body"
+        .Unsupported{..}      -> "Unsupported"
+        _                     -> "Http"
     end
 end
 
