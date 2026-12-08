@@ -135,6 +135,7 @@ type checker struct {
 	fnTypeParams      map[string]*TypeParam_ // outer function's type params, accessible to lambda annotations
 	selfTypeName      string                 // receiver type's base name while checking an impl-block body, so bare same-owner calls can resolve to the receiver type's functions. Empty outside an impl block.
 	implBlock         *ast.ImplBlock         // the impl block whose items are being checked; nil outside one. checkSelfRecursion reads it for the block's own functions.
+	recursion         *fileRecursion         // the file's functions for the unconditional-recursion rule, reported once the file is checked
 	currentInterface  string                 // interface whose default body is currently being checked, so bare sibling calls resolve inside defaults.
 	// defaultSelf is the interface's `self` while one of its default bodies is
 	// checked, and nil otherwise; a conformance the body demands of it must be
@@ -1743,6 +1744,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	}
 
 	c.checkUnreachableCode(nodes)
+	c.errors = append(c.errors, c.recursion.report()...)
 	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)
 	c.checkRepeatedKeys(nodes)

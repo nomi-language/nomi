@@ -172,7 +172,8 @@ var explanations = map[string]string{
 	"unreachable-code": "A statement follows one that always leaves its block (`return`, a trap, a loop that never breaks), " +
 		"so it never runs. Remove it or move it before the exit.",
 	"unconditional-recursion": "Every path through the function calls the function itself with its own parameters " +
-		"before it can return, so a call never ends. Add a case that returns without recursing, or change the arguments.",
+		"before it can return, directly or through other functions that pass them back (`ping` calls `pong`, which " +
+		"calls `ping`), so a call never ends. Add a case that returns without recursing, or change the arguments.",
 	"polymorphic-recursion": "A generic function calls itself, or a generic type holds itself, at a type argument built from " +
 		"its own type parameter (`grow(Box{inner: x})` inside `fn grow<T>`, `inner: Option<Nested<List<T>>>` inside " +
 		"`struct Nested<T>`), directly or through other declarations. Each generic function and type has an instance per type " +

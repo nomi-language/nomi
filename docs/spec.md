@@ -5716,8 +5716,22 @@ end
 
 The error is
 `every path through grow calls grow(x) with the arguments it was given, so it never returns`.
+
+The same holds around a cycle of functions in one file. Each one, on every
+path, calls the next passing only its own parameters, in any order, and the
+last calls the first with the arguments it was given. Each call is held to
+the tail-call condition above in its own function. The cycle is one error, at
+its first function in the source:
+`ping calls pong, which calls ping with the same arguments, so neither returns`,
+with the help
+`give one of them a path that returns without the call, or change an argument on the way`.
+A call of an `open` default from another function may run an implementor's
+own function, so a cycle passes through one only when it starts there, and
+is reported at it.
+
 A path that returns without the call, a call with an argument changed, a
-call inside a lambda and mutual recursion are not checked.
+call inside a lambda or through a function value, and a cycle through
+another file are not checked.
 
 ### Exported Functions
 
