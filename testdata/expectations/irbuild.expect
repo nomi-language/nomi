@@ -7796,7 +7796,7 @@ N 0
 H f7401952233607f55e3f63f88395e92d5f7290dd57a43a4ac5638ccb5cd2de78
 T go = 0
 T
-C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@f08b43585f4c5836
+C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@3b28cd193977c592
 E 0
 N 0
 H e801fb034e89ff78eb75e7045e3ef67c4c25ffeb80e1519938f327f3604d1279
