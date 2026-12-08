@@ -1338,10 +1338,13 @@ module.exports = grammar({
     anon_struct_field: $ => prec(1, seq($._field_identifier, ':', optional($._expression))),
 
     // A struct literal with no type name, `{x: 1, y: 2}`: the struct its
-    // position expects, or an anonymous struct. A `{` always opens data.
+    // position expects, or an anonymous struct. A `{` always opens data. As
+    // a struct pattern's expression spelling (`Ok({a:, ..}) = r`) it takes
+    // the pattern's trailing `..` after a field; `{..}` alone is
+    // struct_update's bare spread.
     anon_struct: $ => prec(6, seq(
       '{',
-      commaSep1($.anon_struct_field),
+      structPatternFields($, $.anon_struct_field, false),
       '}',
     )),
 
@@ -1600,14 +1603,14 @@ module.exports = grammar({
         '=',
         field('value', $._expression),
       ),
-      // Struct: {name:, age:} = expr  or  {name: n, age: a} = expr. A
+      // Struct: {name:, age:} = expr  or  {name: n, ..} = expr. A
       // punned field, `name:`, binds the field's name. Its fields are an
       // anonymous struct's, a binding or a nested pattern spelled as the
       // expression it looks like, so the struct and the destructure read
       // alike until the `=` decides.
       seq(
         '{',
-        commaSep1($.anon_struct_field),
+        structPatternFields($, $.anon_struct_field, false),
         '}',
         '=',
         field('value', $._expression),
@@ -2090,12 +2093,14 @@ module.exports = grammar({
 
     // A struct pattern, `{x:, y: pat}`, or one that names its type or
     // variant: `Point{x:, y:}`, `Shape.Circle{radius:}`, `.Circle{radius:}`.
+    // A trailing `..` leaves the fields it does not name unmatched:
+    // `User{name:, ..}`, `{..}`.
     struct_pattern: $ => prec(11, choice(
-      seq('{', commaSep1($.pattern_field), '}'),
+      seq('{', structPatternFields($, $.pattern_field, true), '}'),
       $._named_struct_pattern,
     )),
 
-    _named_struct_pattern: $ => seq(field('type', $._struct_name), token.immediate('{'), commaSep($.pattern_field), '}'),
+    _named_struct_pattern: $ => seq(field('type', $._struct_name), token.immediate('{'), optional(structPatternFields($, $.pattern_field, true)), '}'),
 
     // A map pattern, `{"k" => pat}` or `{}`, which matches every map, or one
     // that names a map-distinct type or a map-payload variant:
@@ -2272,14 +2277,16 @@ module.exports = grammar({
     ),
 
     // A struct literal that names its type, with the `{` against the name:
-    // `Point{x: 1, y:}`, `geo.Point{..}`, a struct-shaped variant
-    // `Shape.Circle{radius: 1.0}`, `Circle{..}` or `.Circle{..}`. A punned
-    // field (`Point{x:}`) means `x: x`. The literal with no name is
-    // `anon_struct` (`{x: 1}`).
+    // `Point{x: 1, y:}`, `geo.Point{x: 1, y: 2}`, a struct-shaped variant
+    // `Shape.Circle{radius: 1.0}` or `.Circle{radius: 1.0}`. A punned field
+    // (`Point{x:}`) means `x: x`. The literal with no name is `anon_struct`
+    // (`{x: 1}`). It is also a struct pattern's expression spelling, so it
+    // takes the pattern's trailing `..` (`assert User{name:, ..} = u`), which
+    // the compiler refuses in a literal.
     struct_construction: $ => prec.dynamic(10, prec(10, seq(
       field('type', $._struct_name),
       token.immediate('{'),
-      commaSep(seq(field('field_name', $._field_identifier), ':', optional($._expression))),
+      optional(structPatternFields($, seq(field('field_name', $._field_identifier), ':', optional($._expression)), true)),
       '}',
     ))),
 
@@ -2470,6 +2477,16 @@ function commaSep1(rule) {
   // comma list (params, call args, struct/list/map literals, type args, …),
   // and the interpreter's parser accepts it, so the grammar must too.
   return seq(rule, repeat(seq(',', rule)), optional(','));
+}
+
+// The fields of a struct pattern, in either spelling: `x:, y: pat`, which may
+// end in the rest, `..`, the fields the pattern does not name. With `alone`,
+// the rest may also stand by itself, `Point{..}`. The rest is the `..` token,
+// named `pattern_rest`.
+function structPatternFields($, field, alone) {
+  const rest = alias('..', $.pattern_rest);
+  const fields = seq(field, repeat(seq(',', field)), optional(seq(',', rest)), optional(','));
+  return alone ? choice(fields, seq(rest, optional(','))) : fields;
 }
 
 // The statements of a file. A statement ends at a line break

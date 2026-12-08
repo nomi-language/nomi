@@ -76,6 +76,7 @@
 "-" @operator
 "+" @operator
 "..=" @operator
+(pattern_rest) @operator
 ".." @operator
 "=>" @operator
 "|>" @operator
