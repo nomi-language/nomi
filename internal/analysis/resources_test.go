@@ -55,7 +55,7 @@ func at(line, col int, msg string) string {
 
 func TestReleaseDeferredIsAccepted(t *testing.T) {
 	expectReleaseErrors(t, `fn first(path: String) -> Result<Option<String>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     Reader.read_line(r)
 end
@@ -64,7 +64,7 @@ end
 
 func TestReleaseMissingDeferIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn all(path: String) -> Result<String, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     Reader.read_all_text(r)
 end
 `, at(2, 5, "`r` is never released; write `defer Reader.close_quietly(r)` after it, or return it"))
@@ -77,23 +77,23 @@ func TestReleaseHandedOnIsAccepted(t *testing.T) {
 end
 
 fn returned(path: String) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     Ok(r)
 end
 
 fn returned_early(path: String, early: Bool) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if early then return Ok(r)
     Ok(r)
 end
 
 fn in_a_tuple(path: String) -> Result<(Reader, String), Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     Ok((r, path))
 end
 
 fn stored(path: String) -> Result<Pair, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     pair = Pair{reader: r, name: path}
     Ok(pair)
 end
@@ -115,7 +115,7 @@ func TestReleasePassingToACallIsAUse(t *testing.T) {
 end
 
 fn caller(path: String) -> Result<String, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     consume(r)
 end
 `, at(7, 5, "`r` is never released; write `defer Reader.close_quietly(r)` after it, or return it"))
@@ -133,7 +133,7 @@ end
 
 func TestReleaseOnlyTheBindingsBlockDefers(t *testing.T) {
 	expectReleaseErrors(t, `fn half(path: String, close: Bool) -> Result<String, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if close then
         defer Reader.close_quietly(r)
     end
@@ -181,13 +181,13 @@ fn take(name: String) -> Result<Lock, String>
 end
 
 fn held() -> Result<Unit, String>
-    lock = take("a")?
+    lock = take("a")??
     defer unlock(lock)
     Ok(Unit)
 end
 
 fn forgotten() -> Result<Unit, String>
-    lock = take("a")?
+    lock = take("a")??
     _ = lock.name
     Ok(Unit)
 end
@@ -198,7 +198,7 @@ func TestReleaseAViewOfAResourceIsNotAnAcquisition(t *testing.T) {
 	expectReleaseErrors(t, `import std::sql.{self, Conn}
 
 fn work(conn: Conn) -> Result<Unit, sql.Error>
-    tx = Conn.begin_transaction(conn)?
+    tx = Conn.begin_transaction(conn)??
     Conn.commit(tx)
 end
 `)
@@ -206,17 +206,17 @@ end
 
 func TestCommitOnTheSuccessPathIsAccepted(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String, rows: List<String>) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = fs.create(path, mode: .ReplaceAtomically)??
     defer Writer.discard(w)
-    Writer.write_lines(w, rows)?
-    Writer.close(w)?
+    Writer.write_lines(w, rows)??
+    Writer.close(w)??
     Ok(Unit)
 end
 
 fn save_tail(path: String) -> Result<Unit, Error>
-    w = fs.create(path)?
+    w = fs.create(path)??
     defer Writer.discard(w)
-    Writer.write_text(w, "x")?
+    Writer.write_text(w, "x")??
     Writer.close(w)
 end
 `)
@@ -224,13 +224,13 @@ end
 
 func TestCommitIsNotNeededOnAFailurePath(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String, fail: Bool) -> Result<Unit, Error>
-    w = fs.create(path)?
+    w = fs.create(path)??
     defer Writer.discard(w)
-    Writer.write_text(w, "x")?
+    Writer.write_text(w, "x")??
     if fail then return Err(Error.TimedOut)
-    _ = Writer.write_text(w, "y")!
+    _ = Writer.write_text(w, "y")!!
     if fail then unreachable "stopped"
-    Writer.close(w)?
+    Writer.close(w)??
     Ok(Unit)
 end
 `)
@@ -238,33 +238,33 @@ end
 
 func TestCommitMissingOnOkIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path)?
+    w = fs.create(path)??
     defer Writer.discard(w)
-    Writer.write_text(w, "x")?
+    Writer.write_text(w, "x")??
     Ok(Unit)
 end
-`, at(5, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(5, 5, "`w` is discarded here: this path returns without `Writer.close(w)??`"))
 }
 
 func TestCommitMissingAtTheEndOfAUnitFunctionIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String)
-    w = fs.create(path)!
+    w = fs.create(path)!!
     defer Writer.discard(w)
-    Writer.write_text(w, "x")!
+    Writer.write_text(w, "x")!!
 end
-`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)!`"))
+`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)!!`"))
 }
 
 func TestCommitOnEveryBranchIsAccepted(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String, header: Bool) -> Result<Unit, Error>
-    w = fs.create(path)?
+    w = fs.create(path)??
     defer Writer.discard(w)
     if header then
-        Writer.write_text(w, "h")?
-        Writer.close(w)?
+        Writer.write_text(w, "h")??
+        Writer.close(w)??
         Ok(Unit)
     else
-        Writer.close(w)?
+        Writer.close(w)??
         Ok(Unit)
     end
 end
@@ -273,23 +273,23 @@ end
 
 func TestCommitMissingOnOneBranchIsAnErrorThere(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String, header: Bool) -> Result<Unit, Error>
-    w = fs.create(path)?
+    w = fs.create(path)??
     defer Writer.discard(w)
     if header then
-        Writer.write_text(w, "h")?
+        Writer.write_text(w, "h")??
         return Ok(Unit)
     end
-    Writer.close(w)?
+    Writer.close(w)??
     Ok(Unit)
 end
-`, at(6, 9, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(6, 9, "`w` is discarded here: this path returns without `Writer.close(w)??`"))
 }
 
 func TestCommitNotNeededAfterACommittingRelease(t *testing.T) {
 	expectReleaseErrors(t, `fn log(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .Append)?
+    w = fs.create(path, mode: .Append)??
     defer Writer.close_quietly(w)
-    Writer.write_text(w, "x")?
+    Writer.write_text(w, "x")??
     Ok(Unit)
 end
 `)
@@ -297,9 +297,9 @@ end
 
 func TestCommitDiscardingOnPurposeSettles(t *testing.T) {
 	expectReleaseErrors(t, `fn abandon(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = fs.create(path, mode: .ReplaceAtomically)??
     defer Writer.discard(w)
-    Writer.write_text(w, "half")?
+    Writer.write_text(w, "half")??
     Writer.discard(w)
     Ok(Unit)
 end
@@ -309,13 +309,13 @@ end
 func TestReleaseInATestBodyAndALambda(t *testing.T) {
 	expectReleaseErrors(t, `fn each(paths: List<String>)
     Iter.each(paths, fn p ->
-        r = fs.open(p)!
+        r = fs.open(p)!!
         _ = Reader.read_line(r)
     end)
 end
 
 test "reads"
-    r = fs.open("a")?
+    r = fs.open("a")??
     assert Reader.read_line(r) == Ok(None)
 end
 `,
@@ -325,8 +325,8 @@ end
 
 func TestReleaseFixDefersAndCommits(t *testing.T) {
 	errs := expectReleaseErrors(t, `fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path)?
-    Writer.write_text(w, "x")?
+    w = fs.create(path)??
+    Writer.write_text(w, "x")??
     Ok(Unit)
 end
 `, at(2, 5, "`w` is never released; write `defer Writer.discard(w)` after it, or return it"))
@@ -337,7 +337,7 @@ end
 	if e := fix.Edits[0]; e.Start.Line != releaseLine(3) || e.Start.Col != 1 || e.Text != "    defer Writer.discard(w)\n" {
 		t.Errorf("first edit = %+v", e)
 	}
-	if e := fix.Edits[1]; e.Start.Line != releaseLine(4) || e.Start.Col != 1 || e.Text != "    Writer.close(w)?\n" {
+	if e := fix.Edits[1]; e.Start.Line != releaseLine(4) || e.Start.Col != 1 || e.Text != "    Writer.close(w)??\n" {
 		t.Errorf("second edit = %+v", e)
 	}
 }
@@ -347,18 +347,18 @@ func TestReleaseStreamedResponse(t *testing.T) {
 import std::url.Url
 
 fn first(url: Url) -> Result<Option<String>, http.Error>
-    response = http.stream(Request{url:})?
+    response = http.stream(Request{url:})??
     defer StreamedResponse.close(response)
     Reader.read_line(response.body) |> Result.map_err(fn e -> http.Error.Body{error: e})
 end
 
 fn forgotten(url: Url) -> Result<Option<String>, http.Error>
-    response = http.stream(Request{url:})?
+    response = http.stream(Request{url:})??
     Reader.read_line(response.body) |> Result.map_err(fn e -> http.Error.Body{error: e})
 end
 
 fn fetched(url: Url) -> Result<String, http.Error>
-    response = http.get(url)?
+    response = http.get(url)??
     http.Response.text(response)
 end
 `, at(11, 5, "`response` is never released; write `defer StreamedResponse.close(response)` after it, or return it"))
@@ -366,26 +366,26 @@ end
 
 func TestReleaseDiscardedAcquisitionIsAnError(t *testing.T) {
 	errs := expectReleaseErrors(t, `fn touch(path: String) -> Result<Unit, Error>
-    _ = fs.open(path)?
+    _ = fs.open(path)??
     _ = fs.open(path)
     Ok(Unit)
 end
 
 test "opens"
     assert True
-    fs.open("a")?
+    fs.open("a")??
 end
 
 fn each(paths: List<String>)
     Iter.each(paths, fn p ->
-        fs.open(p)!
+        fs.open(p)!!
     end)
 end
 
 fn named(path: String) -> Result<Unit, Error>
     reader = 1
     _ = reader
-    _ = fs.open(path)?
+    _ = fs.open(path)??
     Ok(Unit)
 end
 `,
@@ -422,7 +422,7 @@ func TestReleaseAcquisitionAsAValueIsHandedOn(t *testing.T) {
 end
 
 fn chosen(path: String, other: String, first: Bool) -> Result<Reader, Error>
-    r = if first then fs.open(path)? else fs.open(other)?
+    r = if first then fs.open(path)?? else fs.open(other)??
     Ok(r)
 end
 `)
@@ -430,7 +430,7 @@ end
 
 func TestReleaseDiscardedWriterFixCommits(t *testing.T) {
 	errs := expectReleaseErrors(t, `fn make(path: String) -> Result<Unit, Error>
-    _ = fs.create(path)?
+    _ = fs.create(path)??
     Ok(Unit)
 end
 `, at(2, 5, "the `Writer` this acquires is never released; bind it and write `defer Writer.discard(writer)` after it"))
@@ -438,7 +438,7 @@ end
 	if fix == nil || len(fix.Edits) != 3 {
 		t.Fatalf("fix = %+v, want the name, the defer and the close", fix)
 	}
-	if e := fix.Edits[2]; e.Start.Line != releaseLine(3) || e.Text != "    Writer.close(writer)?\n" {
+	if e := fix.Edits[2]; e.Start.Line != releaseLine(3) || e.Text != "    Writer.close(writer)??\n" {
 		t.Errorf("close edit = %+v", e)
 	}
 }
@@ -505,9 +505,9 @@ import std::process.Child
 
 fn read(request: Request, child: Child) -> Result<Unit, Error>
     body = Body.reader(request.body)
-    _ = Reader.read_line(body)?
+    _ = Reader.read_line(body)??
     out = Child.stdout(child)
-    _ = Reader.read_line(out)?
+    _ = Reader.read_line(out)??
     _ = Reader.from_text("x")
     Ok(Unit)
 end
@@ -532,17 +532,17 @@ struct App
 end
 
 fn open_store(path: String) -> Result<Store, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     Ok(Store{reader: r, path:})
 end
 
 fn app(kind: String, path: String) -> Result<App, Error>
     store: Store = case kind
         "file" ->
-            db = open_store(path)?
+            db = open_store(path)??
             defer Reader.close_quietly(db.reader)
             db
-        _ -> open_store("/dev/null")?
+        _ -> open_store("/dev/null")??
     end
     Ok(App{store:})
 end
@@ -551,13 +551,13 @@ end
 
 func TestReleaseDeferredValueReturnedIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn opened(path: String) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     Ok(r)
 end
 
 fn early(path: String, now: Bool) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     if now then
         return Ok(r)
@@ -582,14 +582,14 @@ func TestReleaseDeferredValueInAReturnedStructIsAnError(t *testing.T) {
 end
 
 fn pair(path: String) -> Result<Pair, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     p = Pair{reader: r, name: path}
     Ok(p)
 end
 
 fn direct(path: String) -> Result<Pair, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     Ok(Pair{reader: r, name: path})
 end
@@ -600,7 +600,7 @@ end
 
 func TestReleaseDeferredValueCapturedByAReturnedLambdaIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn reading(path: String) -> Result<() -> Result<String, Error>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     Ok(fn -> Reader.read_all_text(r))
 end
@@ -614,34 +614,34 @@ func TestReleaseDeferredValueUsedInItsBlockIsAccepted(t *testing.T) {
 end
 
 fn open_store(path: String) -> Result<Store, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     Ok(Store{reader: r, path:})
 end
 
 fn first(path: String) -> Result<String, Error>
     text = begin
-        db = open_store(path)?
+        db = open_store(path)??
         defer Reader.close_quietly(db.reader)
-        Reader.read_all_text(db.reader)?
+        Reader.read_all_text(db.reader)??
     end
     Ok(text)
 end
 
 fn name(path: String) -> Result<String, Error>
-    db = open_store(path)?
+    db = open_store(path)??
     defer Reader.close_quietly(db.reader)
     Ok(db.path)
 end
 
 fn outer(path: String) -> Result<String, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     text = begin
-        all = Reader.read_all_text(r)?
+        all = Reader.read_all_text(r)??
         all
     end
     next = fn -> Reader.read_all_text(r)
-    Ok("${text}${next()?}")
+    Ok("${text}${next()??}")
 end
 `)
 }
@@ -656,7 +656,7 @@ func TestReleaseDeferredInAnEntryBootMayLeaveInTheApp(t *testing.T) {
 end
 
 fn boot() -> Result<App, Error>
-    r = fs.open("/dev/null")?
+    r = fs.open("/dev/null")??
     defer Reader.close_quietly(r)
     Ok(App{reader: r})
 end
@@ -669,7 +669,7 @@ end
 
 fn boot() -> Result<App, Error>
     reader = begin
-        r = fs.open("/dev/null")?
+        r = fs.open("/dev/null")??
         defer Reader.close_quietly(r)
         r
     end
@@ -688,7 +688,7 @@ func leakMsg(name, release string) string {
 
 func TestReleaseAPathThatDropsAHandedOnValueIsAnError(t *testing.T) {
 	expectReleaseErrors(t, `fn option_open(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer on error Reader.close_quietly(r)
     if not want then
         return Ok(None)
@@ -697,7 +697,7 @@ func TestReleaseAPathThatDropsAHandedOnValueIsAnError(t *testing.T) {
 end
 `, at(5, 9, leakMsg("r", "Reader.close_quietly")))
 	expectReleaseErrors(t, `fn option_open(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if not want then
         return Ok(None)
     end
@@ -705,12 +705,12 @@ end
 end
 `, at(4, 9, leakMsg("r", "Reader.close_quietly")))
 	expectReleaseErrors(t, `fn option_open(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if want then Ok(Some(r)) else Ok(None)
 end
 `, at(3, 35, leakMsg("r", "Reader.close_quietly")))
 	expectReleaseErrors(t, `fn by_mode(path: String, mode: Int, no: Error) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer on error Reader.close_quietly(r)
     case mode
         0 -> Ok(None)
@@ -727,21 +727,21 @@ func TestReleaseEveryPathHandingOnIsAccepted(t *testing.T) {
 end
 
 fn deferred(path: String, want: Bool) -> Result<Option<String>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer Reader.close_quietly(r)
     if not want then
         return Ok(None)
     end
-    Ok(Some(Reader.read_all_text(r)?))
+    Ok(Some(Reader.read_all_text(r)??))
 end
 
 fn both(path: String, wrap: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if wrap then Ok(Some(r)) else Ok(Some(r))
 end
 
 fn held(path: String, want: Bool) -> Result<Option<Holder>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     h = Holder{reader: r}
     if not want then
         return Ok(None)
@@ -750,7 +750,7 @@ fn held(path: String, want: Bool) -> Result<Option<Holder>, Error>
 end
 
 fn released(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer on error Reader.close_quietly(r)
     if not want then
         Reader.close_quietly(r)
@@ -760,7 +760,7 @@ fn released(path: String, want: Bool) -> Result<Option<Reader>, Error>
 end
 
 fn fails(path: String, want: Bool, no: Error) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     defer on error Reader.close_quietly(r)
     if not want then
         return Err(no)
@@ -769,7 +769,7 @@ fn fails(path: String, want: Bool, no: Error) -> Result<Reader, Error>
 end
 
 fn as_a_value(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     found = if want then
         Some(r)
     else
@@ -783,7 +783,7 @@ end
 
 func TestReleasePathLeakFixReleasesBeforeTheReturn(t *testing.T) {
 	errs := expectReleaseErrors(t, `fn option_open(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if not want then
         return Ok(None)
     end
@@ -800,7 +800,7 @@ end
 	}
 	// A return that shares its line with what comes before it gets no fix.
 	errs = expectReleaseErrors(t, `fn option_open(path: String, want: Bool) -> Result<Option<Reader>, Error>
-    r = fs.open(path)?
+    r = fs.open(path)??
     if want then Ok(Some(r)) else Ok(None)
 end
 `, at(3, 35, leakMsg("r", "Reader.close_quietly")))

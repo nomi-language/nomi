@@ -119,7 +119,7 @@ test "operator interfaces power custom arithmetic"
 end
 
 test "primitive operator interface functions dispatch directly"
-    divisor = NonZeroInt.try_from(5)?
+    divisor = NonZeroInt.try_from(5)??
 
     assert Subtract.subtract(9, 4) == 5
     assert Multiply.multiply(3, 7) == 21

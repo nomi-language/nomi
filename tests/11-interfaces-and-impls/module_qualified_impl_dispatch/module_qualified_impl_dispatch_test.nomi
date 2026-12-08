@@ -16,7 +16,7 @@ end
 
 test "type-qualified generic impl methods can use explicit targets"
     encoded = User.to_json(users.user("Ada"))
-    decoded: User = User.from_json(encoded)?
+    decoded: User = User.from_json(encoded)??
 
     assert Json.encode(encoded) == "{\"name\":\"Ada\"}"
     assert decoded == users.user("Ada")

@@ -56,7 +56,7 @@ end
 /// calendar's error when that month has no such day.
 pub fn set_birth_month(person: Person, month: Int) -> Result<Person, calendar.Error>
     on = person.born.on
-    on = Date.new(Date.year(on), month, Date.day(on))?
+    on = Date.new(Date.year(on), month, Date.day(on))??
 
     Ok({..person, born: {.., on:}})
 end

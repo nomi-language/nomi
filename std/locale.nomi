@@ -333,7 +333,7 @@ impl Locale
     ///
     /// ```nomi
     /// fn choose_language(locale: Locale) -> Result<Unit, LoadError>
-    ///     Locale.load(locale)?
+    ///     Locale.load(locale)??
     ///     with App.locale = locale
     ///     render_page()
     ///     Ok(Unit)

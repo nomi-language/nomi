@@ -47,7 +47,7 @@ end
 fn operand(total: Int, operation: Operation, words: List<String>) -> Result<Int, Error>
     [word, ..rest] = words else return Err(.SyntaxError)
     Some(n) = String.to_int(word) else return Err(.SyntaxError)
-    total = apply(operation, total, n)?
+    total = apply(operation, total, n)??
     evaluate(total, rest)
 end
 

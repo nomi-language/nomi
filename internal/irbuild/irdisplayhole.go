@@ -15,7 +15,7 @@ import (
 // The checker records how each value the program renders by Display
 // renders: an interpolation hole's (analysis.FileAnalysis.HoleDisplays),
 // a fixed typed literal's failure (analysis.TypedLiteral.Failure) and a
-// failed `!`'s error (analysis.FileAnalysis.UnwrapFailures): its own text,
+// failed `!!`'s error (analysis.FileAnalysis.UnwrapFailures): its own text,
 // the machine's rendering of a scalar or a structural value, each part by
 // its own record, the type's impl, or the impl an interface value holds.
 // renderDisplay lowers one: it decides nothing about the route, and

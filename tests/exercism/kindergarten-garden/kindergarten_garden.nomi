@@ -54,7 +54,7 @@ impl Garden
             diagram
             |> String.lines()
             |> Iter.map(parse_row)
-            |> Option.collect()?
+            |> Option.collect()??
 
         Some({rows:})
     end

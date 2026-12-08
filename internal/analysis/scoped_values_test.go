@@ -315,7 +315,7 @@ func TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest(t *testing.T) {
   end
  end`))
 	expectNoErrorsT(t, buildProjectForDefaultConfig(prefix+` test "calls"
-  app = boot()?
+  app = boot()??
   assert app.n == 1
   refute boot() is Err(_)
  end`))

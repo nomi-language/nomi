@@ -190,7 +190,7 @@ fn main()
     v1 = Version{major: 1}
     v3 = Version{major: 3}
     io.inspect(Range.stop(v1..=v3))
-    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!))
+    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!!))
     io.inspect(ClosedRange.try_from(v3..=v1))
     io.inspect((Int.clamp(-4, Range.from(0)), Int.clamp(40, Range.from(0)), Int.clamp(40, 0..=11)))
     io.inspect(ClosedRange.try_from(0.0..=Float.nan()))
@@ -198,7 +198,7 @@ fn main()
     io.inspect(BoundedRange.try_from(Range.from(1)))
     n = 3
     io.inspect(BoundedRange.try_from(n..n))
-    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!), Seed.from_int(1))
+    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!!), Seed.from_int(1))
     io.inspect(x)
     io.inspect(Iter.map([1..=2, 5..9], Range.start) |> Iter.to_list())
 end
@@ -248,7 +248,7 @@ func TestSubtype_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
 func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 	const lib = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
 		"pub subtype Asc<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
-		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n\n" +
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!!\nend\n\n" +
 		"pub fn top<T>(xs: Asc<T>) -> Option<T> where T: Comparable\n    Iter.last(xs)\nend\n"
 	got := runProject(t, map[string]string{"lib.nomi": lib, "main.nomi": "import\n    std::io\n    lib.{first, top}\nend\n\n" +
 		"fn main()\n    io.inspect(first([1, 2]))\n    io.inspect(top([1, 3]))\nend\n"})
@@ -295,7 +295,7 @@ func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 // run through the local type's `try_from` fails the case.
 func TestSubtype_ALiteralKeepsItsTypesRuleBesideALocalTypeOfItsName(t *testing.T) {
 	const many = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
-		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n"
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!!\nend\n"
 	const code = "pub type Code Int when fn n -> n > 1\n\npub fn f(c: Code) -> Code\n    c\nend\n"
 	const pair = "pub type Pair<T> List<T> when fn xs -> List.length(xs) == 2\n\n" +
 		"pub fn f(p: Pair<Int>) -> Pair<Int>\n    p\nend\n"
@@ -365,7 +365,7 @@ func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 		"fn spin(n: Int) -> Bool\n    if n > 100000000 then True else spin(n + 1)\nend\n\n" +
 		"subtype Noisy Int when loud\n" +
 		"subtype Slow Int when spin\n" +
-		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n" +
+		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)!! > 1\n" +
 		"subtype Padded String when fn s -> String.length(String.repeat(s, 2)) < 10\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Noisy.try_from(1))\n",
@@ -375,7 +375,7 @@ func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 		{"    s: Slow = 1\n    io.inspect(s)\n",
 			"1 cannot be checked as a Slow when the program is compiled: its rule `spin` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",
-			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)! > 1` failed: "},
+			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)!! > 1` failed: "},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		found := false
@@ -621,14 +621,14 @@ end
 func TestSubtype_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-subtype Ratio Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1
+subtype Ratio Int when fn n -> 10 / NonZeroInt.try_from(n)!! > 1
 
 subtype SmallRatio Ratio when fn n -> n < 5
 
 struct Fraction
     top:    Int
     bottom: Int
-    when fn f -> f.top / NonZeroInt.try_from(f.bottom)! < 1
+    when fn f -> f.top / NonZeroInt.try_from(f.bottom)!! < 1
 end
 
 fn main()
@@ -638,7 +638,7 @@ fn main()
     io.inspect(SmallRatio.try_from(3))
     io.inspect(Fraction.try_from({top: 1, bottom: 0}))
     zero = Iter.sum([0])
-    io.inspect(10 / NonZeroInt.try_from(zero)!)
+    io.inspect(10 / NonZeroInt.try_from(zero)!!)
 end
 `)
 	if err != nil {

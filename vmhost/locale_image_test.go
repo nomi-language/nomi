@@ -224,11 +224,11 @@ end
 once en = Locale"en-US"
 
 fn written(at: NaiveDateTime, fields: DateTimeFields) -> String
-    DateTime.format_fields(DateTime.in_zone(at, "UTC")!, en, fields)
+    DateTime.format_fields(DateTime.in_zone(at, "UTC")!!, en, fields)
 end
 
 fn handle() -> Unit
-    at = NaiveDateTime.new(2025, 9, 10, 13, 0)!
+    at = NaiveDateTime.new(2025, 9, 10, 13, 0)!!
     io.print(written(at, DateTimeFields"yMMMMd"))
     io.print(written(at, DateTimeFields"hmm"))
     io.print("${Locale.available()}")

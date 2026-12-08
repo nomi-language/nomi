@@ -25,7 +25,7 @@ impl CheckedLiteral<String, Pat<P>> for Pat<P>
     end
 
     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
-        check(statics)?
+        check(statics)??
 
         if arguments == ["String"] then
             Ok(Unit)

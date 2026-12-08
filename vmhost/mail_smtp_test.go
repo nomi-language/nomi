@@ -266,11 +266,11 @@ fn main()
     credentials = Some(Credentials{username: "user", password: Secret.new("secret")})
 
     message = Message{
-        from: Address.new("no-reply@example.com", name: "Example Updates")!,
-        to: [Address.new("ana@example.com", name: "Zoë Ångström")!],
-        cc: [Address.new("cc@example.com", name: "Lovelace, Ada")!],
-        bcc: [Address.new("hidden@example.com")!],
-        reply_to: [Address.new("reply@example.com")!],
+        from: Address.new("no-reply@example.com", name: "Example Updates")!!,
+        to: [Address.new("ana@example.com", name: "Zoë Ångström")!!],
+        cc: [Address.new("cc@example.com", name: "Lovelace, Ada")!!],
+        bcc: [Address.new("hidden@example.com")!!],
+        reply_to: [Address.new("reply@example.com")!!],
         subject: "Grüße 🎉: a new update for Ada Lovelace, with a title long enough to fold",
         text: Some("Grüße,\n.hidden\nline with a trailing space \n${String.repeat("x", 120)}\n"),
         html: Some(Html"<p>Hello ${"Zoë & co"}</p>"),
@@ -295,7 +295,7 @@ fn main()
     off = SmtpConfig{host: "127.0.0.1", port: OFF_PORT, security: Security.Off}
     io.print("off ${show(Mailer.send(mail.smtp(off), message))}")
 
-    rejected = {..message, to: [Address.new("reject@example.com")!], cc: [], bcc: []}
+    rejected = {..message, to: [Address.new("reject@example.com")!!], cc: [], bcc: []}
     io.print("rejected ${show(Mailer.send(mail.smtp(off), rejected))}")
 
     wrong = Some(Credentials{username: "user", password: Secret.new("wrong")})

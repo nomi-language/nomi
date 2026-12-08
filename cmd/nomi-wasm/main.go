@@ -60,7 +60,7 @@ var loading sync.Mutex
 // did not compile from one that stopped while it ran: stageCompile when
 // checking or lowering refused it (error is the diagnostics, and output
 // holds no program output), stageRun when it stopped running (a trap, a
-// failed `?` in main, an exit with a status; error is that failure, after
+// failed `??` in main, an exit with a status; error is that failure, after
 // the output), and stageTests when only its tests failed (error is their
 // report). It is "" when nothing failed, and for a failure of the runtime
 // itself (a recovered panic).

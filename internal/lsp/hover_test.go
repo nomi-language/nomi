@@ -2228,10 +2228,10 @@ func hoverAtMark(t *testing.T, marked string) string {
 	return renderHover(sym)
 }
 
-// Hovering over the `?` in `r?` (where r: Result<Int, String>) shows the
+// Hovering over the `??` in `r??` (where r: Result<Int, String>) shows the
 // unwrapped success type, the Err payload propagated on failure, and the
-// enclosing fn the `?` unwinds to. The checker registers a synthetic symbol
-// at the `?`'s position; renderHover dispatches on it.
+// enclosing fn the `??` unwinds to. The checker registers a synthetic symbol
+// at the `??`'s position; renderHover dispatches on it.
 func TestHover_TryOp_Result(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn calc(r: Result<Int, String>) -> Int\n"+
@@ -2258,7 +2258,7 @@ func TestHover_TryOp_Option(t *testing.T) {
 	}
 }
 
-// `x |> f()?`: the `?` stage unwraps the stage's result.
+// `x |> f()??`: the `??` stage unwraps the stage's result.
 func TestHover_TryOp_InPipe(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn parse(_s: String) -> Result<Int, String>\n    Result.Ok(0)\nend\n"+
@@ -2272,7 +2272,7 @@ func TestHover_TryOp_InPipe(t *testing.T) {
 	}
 }
 
-// A `?` inside a lambda unwinds to the lambda boundary, not the enclosing fn
+// A `??` inside a lambda unwinds to the lambda boundary, not the enclosing fn
 // (Nomi has no non-local returns). Hover should reflect that.
 func TestHover_TryOp_InLambda(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
@@ -2288,7 +2288,7 @@ func TestHover_TryOp_InLambda(t *testing.T) {
 	}
 }
 
-// A `?` in a test body unwinds to the test.
+// A `??` in a test body unwinds to the test.
 func TestHover_TryOp_InTest(t *testing.T) {
 	got := hoverAtMark(t, "enum Option<T>\n    Some T\n    None\nend\n"+
 		"fn find() -> Option<Int>\n    Option.Some(1)\nend\n"+
@@ -2302,7 +2302,7 @@ func TestHover_TryOp_InTest(t *testing.T) {
 	}
 }
 
-// A postfix `!` gets the same kind of hover: what it unwraps, and that it
+// A postfix `!!` gets the same kind of hover: what it unwraps, and that it
 // traps on the Err or None.
 func TestHover_Bang(t *testing.T) {
 	for name, c := range map[string]struct{ src, want string }{

@@ -74,7 +74,7 @@ pub fn tally(rows: List<String>) -> Result<List<String>, Error>
     results =
         rows
         |> Iter.map(parse_row)
-        |> Result.collect()?
+        |> Result.collect()??
         |> Iter.flatten()
 
     standings =

@@ -11,13 +11,13 @@ import (
 // program"), since joining the two dropped the first one's kind.
 func TestRun_ACleanupTrapDuringATrapReportsBoth(t *testing.T) {
 	o := runInput(t.TempDir(), `fn boom(n: Int)
-    dbg 10 / NonZeroInt.try_from(n)!
+    dbg 10 / NonZeroInt.try_from(n)!!
 end
 
 fn main()
     zero = 0
     defer boom(zero)
-    dbg 1 / NonZeroInt.try_from(zero)!
+    dbg 1 / NonZeroInt.try_from(zero)!!
 end
 `)
 	if o.class != runTrap {

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The `assert` and `?` classes, and the rule that an assertion's rendered
+// The `assert` and `??` classes, and the rule that an assertion's rendered
 // source text is a field on the node. See assert.go and try.go, which carry
 // the argument.
 
@@ -174,11 +174,11 @@ func TestRecord_OneOperationTwoPositions(t *testing.T) {
 	}
 }
 
-// TestTry_CarriesNoBoundary is the `?` class's open question, answered.
+// TestTry_CarriesNoBoundary is the `??` class's open question, answered.
 //
-// A `?` unwinds to the enclosing ACTIVATION and there are four of them, so
+// A `??` unwinds to the enclosing ACTIVATION and there are four of them, so
 // it is tempting to put the answer on the node. It is not there, because the
-// consumer reads no field for it: a `?` returns from the innermost
+// consumer reads no field for it: a `??` returns from the innermost
 // activation, which is the node's POSITION IN THE PROGRAM.
 //
 // Stated as a read of the whole node rather than as a comment: a Try has three

@@ -19,9 +19,9 @@ embed site ` + "`static logo.bin`" + `
 
 fn main()
   io.print(Files.paths(site))
-  io.print(Files.read_text(site, "static/index.html")!)
-  io.print(Files.read(site, "logo.bin")! |> Bytes.to_list() |> Iter.map(Byte.to_int) |> Iter.to_list())
-  io.print(Files.metadata(site, "static/css/site.css")!.size)
+  io.print(Files.read_text(site, "static/index.html")!!)
+  io.print(Files.read(site, "logo.bin")!! |> Bytes.to_list() |> Iter.map(Byte.to_int) |> Iter.to_list())
+  io.print(Files.metadata(site, "static/css/site.css")!!.size)
 end
 `
 
@@ -140,7 +140,7 @@ end
 
 fn main()
   io.print(Files.paths(pages.site))
-  io.print(Files.read_text(pages.site, "assets/x.css")!)
+  io.print(Files.read_text(pages.site, "assets/x.css")!!)
 end
 `)
 	mustWrite(t, filepath.Join(dir, "web", "pages.nomi"), "pub embed site `assets`\n")

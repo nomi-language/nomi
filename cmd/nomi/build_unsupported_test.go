@@ -26,8 +26,8 @@ fn save(text: String) -> Result<Unit, io.Error>
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("notes.txt")?
-    save(text + "!")?
+    text = fs.read_text("notes.txt")??
+    save(text + "!")??
     io.print("saved")
     Ok(Unit)
 end
@@ -93,7 +93,7 @@ func TestBuildCommand_WebAssemblyRefusesAProgramThatStartsOne(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = process.run(Command{program: "make"})?
+    _ = process.run(Command{program: "make"})??
     Ok(Unit)
 end
 `)

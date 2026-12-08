@@ -20,13 +20,13 @@ import (
 // and the first two call std/int's host function `Int.to_codepoint`.
 func TestIRStdSibling_TypeQualifiedSameModuleCalls(t *testing.T) {
 	verifyLambdaProgram(t, `fn run() -> Option<Int>
-  a = Int.to_codepoint(65)?
-  b = Codepoint.step_by(a, 2)?
-  c = Codepoint.next(b)?
+  a = Int.to_codepoint(65)??
+  b = Codepoint.step_by(a, 2)??
+  c = Codepoint.next(b)??
   dbg Codepoint.to_int(c)
   dbg Codepoint.inspect(c)
-  gap = Int.to_codepoint(55_295)?
-  dbg Codepoint.to_int(Codepoint.next(gap)?)
+  gap = Int.to_codepoint(55_295)??
+  dbg Codepoint.to_int(Codepoint.next(gap)??)
   Some(0)
 end
 
@@ -35,7 +35,7 @@ fn main()
 end
 `, "dbg line 5: Codepoint.to_int(c) = 68\n"+
 		"dbg line 6: Codepoint.inspect(c) = \"Codepoint(68)\"\n"+
-		"dbg line 8: Codepoint.to_int(Codepoint.next(gap)?) = 57344\n")
+		"dbg line 8: Codepoint.to_int(Codepoint.next(gap)??) = 57344\n")
 }
 
 // lowerStdSource lowers src as a one-module stdlib and answers its retained

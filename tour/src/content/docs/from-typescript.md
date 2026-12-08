@@ -18,7 +18,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `const x = 1`, `let x = 1` | `x = 1`. Nothing is mutable; a later `x = ...` binds the name again. |
 | `xs.length`, `s.trim()`, `xs.map(f)` | `List.length(xs)`, `String.trim(s)`, `Iter.map(xs, f)`: there are no method calls. |
 | `x?: T`, `T \| undefined`, `null` | `Option<T>`: `Some(v)` or `None` |
-| `throw new Error(..)`, `try { .. }` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
+| `throw new Error(..)`, `try { .. }` | Return `Result<T, E>`; a postfix `??` passes an `Err` up |
 | `switch (s.kind) { case "circle": .. }` | `case s` with arms such as `.Circle{radius:} -> ..`, then `end`; it must cover every variant |
 | `[a, b]` as a pair, `pair[0]` | `(a, b)`, `pair.first` |
 | `x as Item` | Also `x as Item`, but checked: it states a type the value already fits (`[] as List<String>`) and converts nothing |
@@ -89,7 +89,7 @@ fn cheapest(items: List<Item>) -> Option<String>
 end
 
 fn parse_qty(text: String) -> Result<Int, String>
-    qty = String.trim(text) |> String.to_int() |> Option.to_result("not a number: ${text}")?
+    qty = String.trim(text) |> String.to_int() |> Option.to_result("not a number: ${text}")??
 
     if qty < 1 then
         Err("bad quantity: ${qty}")
@@ -118,5 +118,5 @@ test result: ok. 1 passed, 0 failed
 
 A field default, `qty = 1`, takes the place of an optional property and
 `??`; the field's type comes from the default. `cheapest` returns `None`
-for an empty list instead of `undefined`, and the caller's `case` or `?`
+for an empty list instead of `undefined`, and the caller's `case` or `??`
 has to handle it.

@@ -40,7 +40,7 @@ pub fn recite(start: PositiveInt, stop: Int) -> List<String>
 end
 
 fn verse(day: PositiveInt) -> String
-    ordinal = Vector.get(ordinals, day - 1)!
+    ordinal = Vector.get(ordinals, day - 1)!!
     "On the ${ordinal} day of Christmas my true love gave to me: ${gifts(day)}."
 end
 

@@ -27,7 +27,7 @@ fn main()
         end
 
     said = testing.with_server(echo, fn server ->
-        ws = websocket.connect(Url.parse("ws://${server.url.host}/echo")!)!
+        ws = websocket.connect(Url.parse("ws://${server.url.host}/echo")!!)!!
         _ = WebSocket.send_text(ws, "hi")
         reply = WebSocket.receive(ws)
         _ = WebSocket.close(ws)

@@ -171,7 +171,7 @@ end
 	}
 }
 
-// A `!` or `?` makes a value of the payload type, and a callee whose result
+// A `!!` or `??` makes a value of the payload type, and a callee whose result
 // is the type argument itself makes one too, so an empty literal there needs
 // its element type even when the value is discarded or only printed.
 func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
@@ -179,14 +179,14 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	cases := []struct {
 		name, body, want string
 	}{
-		{"`!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
-		{"`!` bound to `_`", "_ = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
-		{"`!` over List.first of an empty list", "dbg List.first([])!", "the element type of `[]` is not determined"},
-		{"`!` over Map.get of an empty map", "_a = Map.get({}, 1)!", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
-		{"`!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!", "the element type of `Vector[]` is not determined"},
-		{"`?` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)?", "the element type of `Vector[]` is not determined"},
+		{"`!!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!!", "the element type of `Vector[]` is not determined"},
+		{"`!!` bound to `_`", "_ = Vector.get(Vector[], 0)!!", "the element type of `Vector[]` is not determined"},
+		{"`!!` over List.first of an empty list", "dbg List.first([])!!", "the element type of `[]` is not determined"},
+		{"`!!` over Map.get of an empty map", "_a = Map.get({}, 1)!!", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
+		{"`!!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!!", "the element type of `Vector[]` is not determined"},
+		{"`??` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)??", "the element type of `Vector[]` is not determined"},
 		{"a callee returning T", "_a = pick([])", "the element type of `[]` is not determined"},
-		{"`!` over None", "dbg None!", "the type this `!` unwraps to is not determined"},
+		{"`!!` over None", "dbg None!!", "the type this `!!` unwraps to is not determined"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -206,11 +206,11 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 
 	accepted := []string{
 		"_a = Vector.get(Vector[], 0)",
-		"x: Int = Vector.get(Vector[], 0)!\n  dbg x",
-		"dbg Vector.get(Vector[], 0)! + 1",
-		"x: Int = List.first([])?\n  dbg x",
+		"x: Int = Vector.get(Vector[], 0)!!\n  dbg x",
+		"dbg Vector.get(Vector[], 0)!! + 1",
+		"x: Int = List.first([])??\n  dbg x",
 		"dbg pick([]) == 1",
-		"_a = Vector.get<Int>(Vector[], 0)!",
+		"_a = Vector.get<Int>(Vector[], 0)!!",
 		// An interface's function returns its Out bare, and the impl the
 		// arguments select fixes it.
 		"dbg Divide.divide(1.0, 2.0)",

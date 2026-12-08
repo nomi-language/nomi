@@ -17,7 +17,7 @@
 //# import image.{self, Image}
 //#
 //# fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error>
-//#     picture = image.decode(upload)?
+//#     picture = image.decode(upload)??
 //#     Ok(Image.fit(picture, 300, 200) |> Image.encode_jpeg())
 //# end
 //# ```
@@ -36,7 +36,7 @@ embed engine_wasm `engine/image.wasm`
 
 /// The engine's module, compiled once a process: from the artifact cache
 /// after the first process compiles it.
-once engine: Module = wasm.compile(Files.read(engine_wasm, "engine/image.wasm")!)!
+once engine: Module = wasm.compile(Files.read(engine_wasm, "engine/image.wasm")!!)!!
 
 /// A number of pixels: a width, a height, or how many an image may hold.
 /// It is at least 1, and at most a signed 64-bit integer.
@@ -150,7 +150,7 @@ end
 
 /// The u32 of `answer` at `at`.
 fn u32(answer: Bytes, at: Int) -> NonNegativeInt
-    Bytes.uint32_le_at(answer, at)!
+    Bytes.uint32_le_at(answer, at)!!
 end
 
 /// What follows the status of `answer`.
@@ -175,7 +175,7 @@ fn read(answer: Result<Bytes, wasm.Error>) -> Result<Bytes, Error>
         Ok(bytes) ->
             rest = after_status(bytes)
 
-            case Bytes.uint8_at(bytes, 0)!
+            case Bytes.uint8_at(bytes, 0)!!
                 0 -> Ok(rest)
                 1 -> Err(.UnsupportedFormat)
                 2 -> Err(.Corrupt{message: Bytes.to_string_lossy(rest)})
@@ -194,9 +194,9 @@ fn make(
 ) -> Result<Bytes, String>
     answer =
         run(name, numbers, data, memory)
-        |> Result.map_err(&"the image engine failed in ${name}: ${&1}")?
+        |> Result.map_err(&"the image engine failed in ${name}: ${&1}")??
 
-    case Bytes.uint8_at(answer, 0)!
+    case Bytes.uint8_at(answer, 0)!!
         0 -> Ok(after_status(answer))
         _ -> Err("the image engine cannot ${name}: ${Bytes.to_string_lossy(after_status(answer))}")
     end
@@ -213,17 +213,17 @@ end
 
 /// A size the engine answered, which is at least 1.
 fn pixels(n: Int) -> Pixels
-    Pixels.try_from(n)!
+    Pixels.try_from(n)!!
 end
 
 /// `data`'s format and size, read from its header without decoding its
 /// pixels: what a check of an upload needs before it decides to decode.
 pub fn dimensions(data: Bytes) -> Result<Dimensions, Error>
-    header = run("probe", [], data, memory_for(Bytes.length(data) * 2)) |> read()?
+    header = run("probe", [], data, memory_for(Bytes.length(data) * 2)) |> read()??
 
     Ok(
         Dimensions{
-            format: format_of(Bytes.uint8_at(header, 0)!),
+            format: format_of(Bytes.uint8_at(header, 0)!!),
             width:  u32(header, 1),
             height: u32(header, 5),
         }
@@ -237,14 +237,14 @@ end
 pub fn decode(data: Bytes, max_pixels: Pixels = 50_000_000) -> Result<Image, Error>
     // Decoding takes up to 26 bytes a pixel, for a 16-bit PNG with alpha.
     memory = memory_for(Bytes.length(data) * 2 + max_pixels * 32)
-    decoded = run("decode", [max_pixels], data, memory) |> read()?
+    decoded = run("decode", [max_pixels], data, memory) |> read()??
 
     Ok(
         Image{
             width:  pixels(u32(decoded, 1)),
             height: pixels(u32(decoded, 5)),
             pixels: Bytes.slice(decoded, 9, Bytes.length(decoded)),
-            format: Some(format_of(Bytes.uint8_at(decoded, 0)!)),
+            format: Some(format_of(Bytes.uint8_at(decoded, 0)!!)),
         }
     )
 end
@@ -300,7 +300,7 @@ fn scaled(
     Image{
         width:  to_width,
         height: to_height,
-        pixels: make("scale", numbers, image.pixels, memory)!,
+        pixels: make("scale", numbers, image.pixels, memory)!!,
         format: None,
     }
 end
@@ -309,7 +309,7 @@ end
 /// size.
 fn encoded(image: Image, name: String, numbers: List<Int>) -> Bytes
     memory = memory_for(Bytes.length(image.pixels) * 3)
-    make(name, [..numbers, image.width, image.height], image.pixels, memory)!
+    make(name, [..numbers, image.width, image.height], image.pixels, memory)!!
 end
 
 impl Image
@@ -410,7 +410,7 @@ test "a PNG round trip keeps every pixel"
 
     pictures
     |> subtests (description, picture), description
-        back = decode(Image.encode_png(picture))!
+        back = decode(Image.encode_png(picture))!!
         assert (back.width, back.height) == (picture.width, picture.height)
         assert back.pixels == picture.pixels
     end
@@ -427,7 +427,7 @@ test "a JPEG writes each pixel as its color over black"
         |> Iter.to_list()
         |> Bytes.from_list()
 
-    back = decode(Image.encode_jpeg(Image{width: 8, height: 8, pixels:, format: None}))!
-    assert Bytes.uint8_at(back.pixels, 0)! > 240
-    assert Bytes.uint8_at(back.pixels, 7 * 4)! < 16
+    back = decode(Image.encode_jpeg(Image{width: 8, height: 8, pixels:, format: None}))!!
+    assert Bytes.uint8_at(back.pixels, 0)!! > 240
+    assert Bytes.uint8_at(back.pixels, 7 * 4)!! < 16
 end

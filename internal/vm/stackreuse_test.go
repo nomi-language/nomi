@@ -29,7 +29,7 @@ end
 
 fn guarded() -> Int
     defer noted()
-    Iter.find([1], &(&1 > 5))!
+    Iter.find([1], &(&1 > 5))!!
 end
 
 fn main()

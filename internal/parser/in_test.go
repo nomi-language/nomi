@@ -28,7 +28,7 @@ func TestIn_Precedence(t *testing.T) {
 		{"a == (b in s)", "(a == [(b in s)])"},
 		{"(a < b) in flags", "([(a < b)] in flags)"},
 		{"x.id in seen", "(x.id in seen)"},
-		{"f(x)! in s", "(f(x)! in s)"},
+		{"f(x)!! in s", "(f(x)!! in s)"},
 	} {
 		if got := isShape(parseExpr(t, tc.src)); got != tc.want {
 			t.Errorf("%s: %s, want %s", tc.src, got, tc.want)

@@ -179,7 +179,7 @@ end
 	)
 }
 
-// A stage line ending in `?` shows the unwrapped value.
+// A stage line ending in `??` shows the unwrapped value.
 func TestPipeHints_Try(t *testing.T) {
 	src := `fn parse(s: String) -> Result<Int, String>
     case String.to_int(s)
@@ -190,9 +190,9 @@ end
 
 fn doubled(s: String) -> Result<Int, String>
     n = s
-    |> parse()?
+    |> parse()??
     m = s
-    |> parse()?
+    |> parse()??
     Ok(n + m)
 end
 `

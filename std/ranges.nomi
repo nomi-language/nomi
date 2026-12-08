@@ -89,7 +89,7 @@ impl BoundedRange<T>
     //! assert BoundedRange.stop(2..=5) == 5
     //
     pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
-        Range.stop(r)!
+        Range.stop(r)!!
     end
 end
 

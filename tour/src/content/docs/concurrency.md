@@ -84,7 +84,7 @@ longer.
 - Every path to the block's end must await or cancel each handle; an await in one branch of an `if` only, or in a lambda that captures
   the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block,
   returned or sent on a channel, is `Task<T> cannot escape its enclosing concurrent block`.
-- `return`, `?`, `break` and `continue` in the block leave the block, as in
+- `return`, `??`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
   own body needs the block's value to be a `Result<_, AssertionFailure>`.
@@ -152,7 +152,7 @@ end
 // How many words a file holds.
 fn words(path: String) -> Result<Int, io.Error>
     path
-    |> fs.read_text()?
+    |> fs.read_text()??
     |> String.words()
     |> Iter.count()
     |> Ok()
@@ -214,8 +214,8 @@ One limit for the whole block couldn't do both. For a source too long to start a
 
 ## Errors cancel siblings
 
-Outside a batch, a `?` does the stopping. Suppose one task in a block returns
-an `Err`. When a `?` sees that `Err` from
+Outside a batch, a `??` does the stopping. Suppose one task in a block returns
+an `Err`. When a `??` sees that `Err` from
 [`Task.await`](/reference/tasks/#taskawait), the block stops. It cancels the
 other tasks, waits for them to stop, and returns the error:
 
@@ -231,8 +231,8 @@ fn main()
         concurrent
             short = Task.spawn(short_fail)
             long = Task.spawn(long_sleep)
-            n = Task.await(short)?
-            _ = Task.await(long)?
+            n = Task.await(short)??
+            _ = Task.await(long)??
             Ok(n)
         end
 
@@ -261,15 +261,15 @@ await the task that has it. It doesn't watch all its tasks in the
 background. Swap the two awaits above:
 
 ```nomi
-_ = Task.await(long)? // blocks the full five seconds
+_ = Task.await(long)?? // blocks the full five seconds
 
-n = Task.await(short)? // the Err has been sitting here the whole time
+n = Task.await(short)?? // the Err has been sitting here the whole time
 ```
 
 Now the program takes five seconds. It still returns `Err("boom")`, but only
 after waiting for the slow task.
 
-A runtime failure, such as a `!` on `None`, works the same way. You find
+A runtime failure, such as a `!!` on `None`, works the same way. You find
 out about it when you await that task. So await first the task you most want
 to hear from.
 
@@ -496,7 +496,7 @@ A task ends in one of three ways:
 canceled or failed, `await` passes that on to the code that awaited it, as
 if it had happened there.
 
-A task that returns `Err` completed; `?` passes the `Err` on, as in
+A task that returns `Err` completed; `??` passes the `Err` on, as in
 [Errors cancel siblings](#errors-cancel-siblings). A failed or canceled
 task is passed on by `Task.await` itself, up through owners until
 `Task.outcome`, a supervisor or the top of the program stops it. Nothing at

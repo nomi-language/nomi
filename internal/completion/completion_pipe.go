@@ -11,7 +11,7 @@ import (
 // `if` and `case` over the piped value, `then`, which applies a lambda to
 // it, and `tap`, which runs one on it and passes it on. `assert` and
 // `refute` wrap a pipeline from its head; as a stage they are rejected. A
-// `?` is written against a stage, not offered as one.
+// `??` is written against a stage, not offered as one.
 var pipeKeywords = []string{"dbg", "if", "case", "then", "tap"}
 
 // pipeKeywordCandidates offers the keyword stages after every function

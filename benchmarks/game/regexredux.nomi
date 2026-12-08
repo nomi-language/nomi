@@ -32,17 +32,17 @@ once substitutions = [
 ]
 
 fn main()
-    input = Reader.read_all_text(io.stdin)!
+    input = Reader.read_all_text(io.stdin)!!
     sequence = String.replace(input, Regex`>.*\n|\n`, "")
 
     variants
     |> Iter.each(fn pattern ->
-        count = String.find_all(sequence, Regex.compile(pattern)!) |> Iter.count()
+        count = String.find_all(sequence, Regex.compile(pattern)!!) |> Iter.count()
         io.print("${pattern} ${count}")
     end)
 
     substituted = Iter.reduce(substitutions, sequence, fn text, (pattern, replacement) ->
-        String.replace(text, Regex.compile(pattern)!, replacement)
+        String.replace(text, Regex.compile(pattern)!!, replacement)
     end)
 
     io.print("")

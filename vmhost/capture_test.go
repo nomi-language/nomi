@@ -71,7 +71,7 @@ func TestCapture_TrapPropagatesAndRestoresOutput(t *testing.T) {
 	const boom = `fn boom() -> Int
     io.print("partial")
     zero = 0
-    1 / NonZeroInt.try_from(zero)!
+    1 / NonZeroInt.try_from(zero)!!
 end
 
 `

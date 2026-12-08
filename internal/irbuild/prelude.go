@@ -74,12 +74,12 @@ type preludeSpec struct {
 	// params are the declared type parameter names, in declaration order.
 	params   []string
 	variants []preludeVariantSpec
-	// tryOperand marks a spec `?` is defined over.
+	// tryOperand marks a spec `??` is defined over.
 	//
 	// It is a DECLARED fact rather than a derived one because shape cannot
 	// answer it. A shape test ("two variants, the first carries one payload")
 	// is satisfied by `Fragment<T>` too (`Static String`, `Dynamic T`), so
-	// `frag?` would lower as "unwind on Dynamic, unwrap Static": a wrong
+	// `frag??` would lower as "unwind on Dynamic, unwrap Static": a wrong
 	// answer, held off only by a front-end check the builder never
 	// re-evaluates.
 	//
@@ -97,7 +97,7 @@ type preludeSpec struct {
 	// test would admit `assert frag` and lower it as "holds when Static" — a
 	// wrong answer held off only by a front-end check the builder never
 	// re-evaluates. It is a SEPARATE fact from tryOperand even though the two
-	// flags coincide: `?` unwraps a payload and an assertion validates a
+	// flags coincide: `??` unwraps a payload and an assertion validates a
 	// shape, and they are one set because both are defined over the prelude's
 	// carrying/empty pair rather than because either is defined in terms of the
 	// other.

@@ -625,8 +625,8 @@ of `io.stdout` and `io.stderr` are not, since they only get a value:
 import std::io.{self, Error, Writer}
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    report(io.stdout, 3)??
+    report(io.stderr, 0)??
     Ok(Unit)
 end
 

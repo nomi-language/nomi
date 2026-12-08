@@ -30,7 +30,7 @@ pub fn maximum_value(items: List<Item>, maximum_weight: NonNegativeInt) -> Int
 
     items
     |> Iter.reduce(nothing, consider)
-    |> Vector.get(maximum_weight)!
+    |> Vector.get(maximum_weight)!!
 end
 
 /// The best value for each capacity from 0 to the maximum once `item` may be
@@ -42,7 +42,7 @@ fn consider(best: Vector<Int>, item: Item) -> Vector<Int>
         if capacity < item.weight then
             without
         else
-            Int.max(without, Vector.get(best, capacity - item.weight)! + item.value)
+            Int.max(without, Vector.get(best, capacity - item.weight)!! + item.value)
         end
     end)
     |> Iter.to_vector()

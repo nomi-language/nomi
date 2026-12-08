@@ -29,7 +29,7 @@ fn main() -> Result<Unit, Json.Error>
     text = Json.encode_as(User{first_name: "Ada", age: 36})
     dbg text
 
-    user: User = Json.decode_as(text)?
+    user: User = Json.decode_as(text)??
     dbg user
 
     Ok(Unit)
@@ -60,7 +60,7 @@ fn main() -> Result<Unit, Json.Error>
     reply = Json.encode_as({error: "no todo 99"})
     dbg reply
 
-    todo = Json.decode_as<{title: String, order: Option<Int>}>(`{"title": "milk"}`)?
+    todo = Json.decode_as<{title: String, order: Option<Int>}>(`{"title": "milk"}`)??
     dbg todo
 
     Ok(Unit)
@@ -163,10 +163,10 @@ struct User
 end
 
 fn main() -> Result<Unit, String>
-    text = fs.read_text("users.json") |> Result.map_err(&"${&1}")?
-    users = Json.decode(text) |> Result.map_err(&"${&1}")? |> Json.to_dynamic()
+    text = fs.read_text("users.json") |> Result.map_err(&"${&1}")??
+    users = Json.decode(text) |> Result.map_err(&"${&1}")?? |> Json.to_dynamic()
 
-    count = Dynamic.as_list(users) |> Result.map_err(&"${&1}")? |> Iter.count()
+    count = Dynamic.as_list(users) |> Result.map_err(&"${&1}")?? |> Iter.count()
     print_users(users, count)
     Ok(Unit)
 end
@@ -183,8 +183,8 @@ end
 
 // One user, from a value read as Dynamic.
 fn user(d: Dynamic) -> Result<User, dynamic.Error>
-    name = Dynamic.at_field(d, "name", Dynamic.as_string)?
-    age = Dynamic.at_field(d, "age", Dynamic.as_int)?
+    name = Dynamic.at_field(d, "name", Dynamic.as_string)??
+    age = Dynamic.at_field(d, "age", Dynamic.as_int)??
     Ok(User{name:, age:})
 end
 
@@ -227,10 +227,10 @@ import
 end
 
 fn main()
-    rows = csv.decode_rows("name,age\nAda,36\n")!
+    rows = csv.decode_rows("name,age\nAda,36\n")!!
     dbg rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list()
 
-    doc = xml.decode("<feed><title>News &amp; notes</title></feed>")!
+    doc = xml.decode("<feed><title>News &amp; notes</title></feed>")!!
     dbg Element.child_text(doc, "title")
     dbg csv.decode("a,\"b")
 

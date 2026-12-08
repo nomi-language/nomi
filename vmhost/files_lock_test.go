@@ -14,18 +14,18 @@ const filesLockSrc = `import
 end
 
 fn locked() -> Result<(LockAttempt, LockAttempt), io.Error>
-    a = fs.open_file("db", access: Access.Create)?
+    a = fs.open_file("db", access: Access.Create)??
     defer File.close_quietly(a)
-    b = fs.open_file("db", access: Access.ReadWrite)?
+    b = fs.open_file("db", access: Access.ReadWrite)??
     defer File.close_quietly(b)
-    first = fs.try_lock(a, LockMode.Exclusive)?
-    Ok((first, fs.try_lock(b, LockMode.Shared)?))
+    first = fs.try_lock(a, LockMode.Exclusive)??
+    Ok((first, fs.try_lock(b, LockMode.Shared)??))
 end
 
 fn synced() -> Result<Unit, io.Error>
-    f = fs.open_file("db", access: Access.Create)?
+    f = fs.open_file("db", access: Access.Create)??
     defer File.close_quietly(f)
-    File.sync(f)?
+    File.sync(f)??
     fs.sync_dir(".")
 end
 

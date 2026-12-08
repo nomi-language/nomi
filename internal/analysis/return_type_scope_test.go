@@ -179,8 +179,8 @@ fn tail_err() -> Result<Int, String>
   e
 end
 fn tries(s: String) -> Result<Int, String>
-  x = f()?
-  y = ret(s)?
+  x = f()??
+  y = ret(s)??
   Ok(x + y)
 end
 fn fallback(m: Option<Int>) -> Result<Int, String>

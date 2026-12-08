@@ -71,7 +71,7 @@ func TestIRReduceBody_CallbackFault(t *testing.T) {
 fn main()
  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
   io.print(n)
-  acc / NonZeroInt.try_from(n)!
+  acc / NonZeroInt.try_from(n)!!
  end))
 end
 `, "line 5: `NonZeroInt.try_from(n)` found nothing", "1\n0\n")

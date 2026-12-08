@@ -299,7 +299,7 @@ test result: ok. 1 passed, 0 failed
   parameter or a declared result names that interface:
   `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
 - An `if` without `else` is a statement, as in Rust: its branch is `Unit`,
-  leaves (`return`, `?`) or ends in `assert` or `dbg`, and so is an `else
+  leaves (`return`, `??`) or ends in `assert` or `dbg`, and so is an `else
   if` chain with no final `else`. Any other branch is an error, even an
   `Option`: write `if n > 0 then Some("positive") else None`, or `_ = ...`
   in a statement's branch that drops a value. In an `Html` literal,
@@ -309,36 +309,37 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
-  or test. A postfix `!` traps on one. A program's `main` may return a
+- A postfix `??` returns an `Err` or `None` from the enclosing function, lambda
+  or test. A postfix `!!` traps on one. A lone `?` or `!` is an error, and two
+  in a row need parentheses: `(x!!)??`. A program's `main` may return a
   `Result`.
-- When the `Err`'s type is not the function's declared error type, `?`
+- When the `Err`'s type is not the function's declared error type, `??`
   applies the declared type's `From` impl: with `impl From<DbError> for
-  ApiError`, `count()?` in a function returning `Result<_, ApiError>`
+  ApiError`, `count()??` in a function returning `Result<_, ApiError>`
   returns `Err(ApiError.from(e))`. The impl is written on the target type,
   one per wrapped error; there is no `Into` and no chaining. A lambda with no
   declared result does not convert. Without an impl, convert at the site
-  with `|> Result.map_err(...)?`.
+  with `|> Result.map_err(...)??`.
 - A field that must tell a JSON key left out from one set to `null`, as in a
   PATCH body, is std::presence's `Presence<Option<T>>`: `Absent`,
   `Present(None)` or `Present(Some(v))`. An `Option<T>` field reads both as
-  `None`. `Presence.with_default(p, current)` merges it, and `?` and `!` do
+  `None`. `Presence.with_default(p, current)` merges it, and `??` and `!!` do
   not take a `Presence`.
-- Inside a lambda, `return` and `?` leave the lambda.
-- In a pipe, `text |> parse()?` passes up a failure of that stage, and
-  `|> then? fn v -> ...` does the same for a lambda's result.
+- Inside a lambda, `return` and `??` leave the lambda.
+- In a pipe, `text |> parse()??` passes up a failure of that stage, and
+  `|> then?? fn v -> ...` does the same for a lambda's result.
 - `x is Pattern` is a `Bool`.
 - A resource is closed by a `defer` on the line after it is acquired; std
   has no `with_*` function taking a lambda. A deferred call returns `Unit`,
-  so a writer's success path ends with `Writer.close(w)?`, which commits and
+  so a writer's success path ends with `Writer.close(w)??`, which commits and
   reports a failed close, after `defer Writer.discard(w)`, which drops the
   output on an `Err` or a trap. Compile errors: an opened resource with no
-  deferred release, one dropped with `_ = fs.open(p)?`, and a deferred
+  deferred release, one dropped with `_ = fs.open(p)??`, and a deferred
   discard on a path that returns `Ok` without the close.
 - A function that opens a resource and returns it releases it with
   `defer on error sql.close_quietly(conn)` on the line after opening it,
-  which runs only if the function then fails (a `?`, a `return` of `Err` or
-  `None`, or a trap). A `?` before the value is handed on with no such
+  which runs only if the function then fails (a `??`, a `return` of `Err` or
+  `None`, or a trap). A `??` before the value is handed on with no such
   release is a compile error, and so is a normal return without the value
   (`return Ok(None)`) that does not call the release first.
 
@@ -349,7 +350,7 @@ import
 end
 
 fn parse_age(text: String) -> Result<Int, String>
-    age = String.to_int(text) |> Option.to_result("not a number: ${text}")?
+    age = String.to_int(text) |> Option.to_result("not a number: ${text}")??
 
     if age < 0 then
         Err("negative: ${age}")
@@ -377,7 +378,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, ApiError>
-    n = count()?
+    n = count()??
     Ok(n)
 end
 
@@ -395,10 +396,10 @@ test "branching and errors"
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
     assert (if 12 > 18 then Some("adult") else None) == None
-    assert String.to_int("7")! == 7
+    assert String.to_int("7")!! == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!
+    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!!
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 end

@@ -10,7 +10,7 @@
 //# embed site `static`
 //#
 //# fn page() -> String
-//#     Files.read_text(site, "static/index.html")!
+//#     Files.read_text(site, "static/index.html")!!
 //# end
 //# ```
 //#
@@ -222,7 +222,7 @@ impl Files
     /// a path the tree does not hold is `NotFound`.
     ///
     /// ```nomi
-    /// logo = Files.read(site, "static/logo.png")?
+    /// logo = Files.read(site, "static/logo.png")??
     /// ```
     //! files = from_held([("a/b.txt", String.to_bytes("hi"))])
     //!
@@ -233,7 +233,7 @@ impl Files
     //! assert Files.read(files, "../x") is Err(Error.InvalidPath{})
     //
     pub fn read(files: Files, p: String) -> Result<Bytes, Error>
-        k = key(p)?
+        k = key(p)??
 
         case Map.get(files.files, k)
             Some(c) -> Ok(contents(c, p))
@@ -254,7 +254,7 @@ impl Files
     //! assert Files.read_text(files, "b.bin") == Err(Error.InvalidText{path: "b.bin", offset: 1})
     //
     pub fn read_text(files: Files, p: String) -> Result<String, Error>
-        data = Files.read(files, p)?
+        data = Files.read(files, p)??
 
         Bytes.to_string(data)
         |> Result.map_err(fn _ -> Error.InvalidText{path: p, offset: invalid_at(data, 0)})
@@ -273,7 +273,7 @@ impl Files
     //! assert Files.list(files, "e") == Err(Error.NotFound{path: "e"})
     //
     pub fn list(files: Files, dir: String) -> Result<List<Entry>, Error>
-        k = key(dir)?
+        k = key(dir)??
 
         case Map.get(files.dirs, k)
             Some(names) ->
@@ -325,7 +325,7 @@ impl Files
     //! assert Files.metadata(files, "x") == Err(Error.NotFound{path: "x"})
     //
     pub fn metadata(files: Files, p: String) -> Result<Metadata, Error>
-        k = key(p)?
+        k = key(p)??
 
         case Map.get(files.files, k)
             Some(c) ->
@@ -358,7 +358,7 @@ impl Files
     //! assert Files.sum(files, "b.txt") == Err(Error.NotFound{path: "b.txt"})
     //
     pub fn sum(files: Files, p: String) -> Result<String, Error>
-        k = key(p)?
+        k = key(p)??
 
         case Map.get(files.files, k)
             Some(Contents.Held(data))                   -> Ok(hash.sha256_hex(data))
@@ -416,7 +416,7 @@ impl Files
     /// `static/index.html` is `/index.html`.
     //! files = from_held([("static/index.html", String.to_bytes("hi")), ("main.css", String.to_bytes(""))])
     //!
-    //! site = Files.sub(files, "static")!
+    //! site = Files.sub(files, "static")!!
     //! assert Files.paths(site) == ["index.html"]
     //! assert Files.read_text(site, "index.html") == Ok("hi")
     //!
@@ -425,7 +425,7 @@ impl Files
     //! )
     //
     pub fn sub(files: Files, dir: String) -> Result<Files, Error>
-        k = key(dir)?
+        k = key(dir)??
 
         if k == "." then return Ok(files)
 

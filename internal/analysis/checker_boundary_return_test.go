@@ -79,7 +79,7 @@ end`, "Int"},
 end
 fn main()
   f = fn ->
-      value = fallible()?
+      value = fallible()??
       return Ok(value)
   end
   result = f()
@@ -108,12 +108,12 @@ func TestBoundaryReturn_TryCannotEscapeScalarReturn(t *testing.T) {
 end
 fn main()
     f = fn ->
-        value = fallible()?
+        value = fallible()??
         return value
     end
     _ = f()
 end`)
-	expectErrorContaining(t, errs, "`?` cannot propagate a Result out of a lambda whose result is Int")
+	expectErrorContaining(t, errs, "`??` cannot propagate a Result out of a lambda whose result is Int")
 }
 
 func TestBoundaryReturn_ContextualInterface(t *testing.T) {

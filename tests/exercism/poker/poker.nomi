@@ -40,8 +40,8 @@ end
 pub fn best_hands(hands: List<String>) -> Result<List<String>, Error>
     scored =
         hands
-        |> Iter.map(fn hand -> Ok((hand, score(hand)?)))
-        |> Result.collect()?
+        |> Iter.map(fn hand -> Ok((hand, score(hand)??)))
+        |> Result.collect()??
 
     Some(best) = scored |> Iter.map(.second) |> Iter.max() else return Ok([])
 
@@ -113,12 +113,12 @@ fn card(text: String) -> Option<Card>
             digits -> pip_rank(digits)
         end
 
-    Some(Card{rank: rank?, suit:})
+    Some(Card{rank: rank??, suit:})
 end
 
 /// The rank of a numbered card, 2 to 10.
 fn pip_rank(digits: String) -> Option<Int>
-    n = String.to_int(digits)?
+    n = String.to_int(digits)??
 
     if n in 2..=10 then Some(n) else None
 end

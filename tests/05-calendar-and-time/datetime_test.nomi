@@ -15,7 +15,7 @@ end
 
 test "zoned datetimes can be built from wall readings and zones"
     naive = NaiveDateTime"2026-06-15T12:00:00"
-    built = DateTime.in_zone(naive, "America/New_York")?
+    built = DateTime.in_zone(naive, "America/New_York")??
     rendered = DateTime.to_string(built)
 
     assert rendered == "2026-06-15T12:00:00-04:00[America/New_York]"

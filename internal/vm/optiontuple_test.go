@@ -14,12 +14,12 @@ import (
 // payload in parts: matching one allocates neither the tuple nor the Some.
 // Each callee form is here: an early `return None` and a last `Some`, an
 // `if` whose branches are a None and a Some, and a `case` whose arms are an
-// Err and an Ok; and each caller form: `!` into a destructuring bind,
-// `case`, an `if` binding pattern and `?`. The count is per activation over
+// Err and an Ok; and each caller form: `!!` into a destructuring bind,
+// `case`, an `if` binding pattern and `??`. The count is per activation over
 // a loop doing one call each (allocsPerActivation).
 func TestOptionTuple_AMatchedOptionOfATupleAllocatesNothing(t *testing.T) {
 	for _, tc := range []struct{ name, step string }{
-		{"!, early return", "begin\n            (v, next) = early(n)!\n            v + next\n        end"},
+		{"!, early return", "begin\n            (v, next) = early(n)!!\n            v + next\n        end"},
 		{"case, early return", "case early(n)\n            Some((v, next)) -> v - next\n            None -> 0\n        end"},
 		{"if binding, if expression", "if Some((v, next)) = branches(n) then v + next else 0"},
 		{"case over None, if expression", "case branches(n + 1)\n            Some((v, next)) -> v + next\n            None -> 7\n        end"},
@@ -48,7 +48,7 @@ fn result(n: Int) -> Result<(Int, String), String>
 end
 
 fn sum(n: Int) -> Option<Int>
-    (v, next) = early(n)?
+    (v, next) = early(n)??
     Some(v - next)
 end
 
@@ -109,7 +109,7 @@ end
 
 fn main()
     io.print("${early(2)} ${early(-1)} ${branches(0)} ${branches(3)} ${result(0)} ${result(2)} ${kept(4)}")
-    (big, s) = early(3)!
+    (big, s) = early(3)!!
     io.print("${big} ${s} ${early(1) == Some((1180591620717411303424, "s1"))}")
     m = case early(-5)
         Some((v, _)) -> v
@@ -157,7 +157,7 @@ fn branches(n: Int) -> Option<(Int, Int)>
 end
 
 fn use(n: Int) -> Int
-    (a, b) = early(n)!
+    (a, b) = early(n)!!
     case branches(n)
         Some((c, d)) -> a + b + c + d
         None -> a

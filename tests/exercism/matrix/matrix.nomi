@@ -19,7 +19,7 @@ impl Matrix
             text
             |> String.lines()
             |> Iter.map(parse_row)
-            |> Result.collect()?
+            |> Result.collect()??
             |> Iter.to_vector()
 
         Ok({rows:})
@@ -28,7 +28,7 @@ impl Matrix
     /// The numbers of row `index`, counted from 1, or `None` past the last.
     pub fn row(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
-        |> Vector.get(index - 1)?
+        |> Vector.get(index - 1)??
         |> Iter.to_list()
         |> Some()
     end
@@ -46,7 +46,7 @@ fn parse_row(line: String) -> Result<Vector<Int>, Error>
     line
     |> String.words()
     |> Iter.map(fn word -> String.to_int(word) |> Option.to_result(Error.NotANumber(word)))
-    |> Result.collect()?
+    |> Result.collect()??
     |> Iter.to_vector()
     |> Ok()
 end

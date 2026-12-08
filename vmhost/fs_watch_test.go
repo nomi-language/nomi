@@ -77,7 +77,7 @@ group "watching under the virtual clock"
 
     test "a supervised watcher reports each change and stops"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
-            w = fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})!
+            w = fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})!!
             _ = fs.write_text("d/a.txt", "a")
             created = next(w)
             _ = fs.write_text("d/a.txt", "b")
@@ -103,7 +103,7 @@ group "watching under the virtual clock"
 
     test "a consumer that falls behind finds one Rescan"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
-            w = fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})!
+            w = fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})!!
 
             Iter.each(1..=1100, fn n ->
                 _ = fs.write_text("d/f${n}.txt", "x")
@@ -164,9 +164,9 @@ end
 func TestFsWatch_ShutdownEndsTheWatcher(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn main() -> Result<Unit, io.Error>
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
-    _ = fs.watch(dir, App.watchers, options: {interval: Duration.hours(1)})?
+    _ = fs.watch(dir, App.watchers, options: {interval: Duration.hours(1)})??
     io.print("watching")
     Ok(Unit)
 end
@@ -202,29 +202,29 @@ fn expect(w: Watcher, want: Option<Event>) -> Result<Unit, String>
 end
 
 fn main() -> Result<Unit, String>
-    dir = fs.make_temp_dir() |> Result.map_err(fn e -> "${e}")?
+    dir = fs.make_temp_dir() |> Result.map_err(fn e -> "${e}")??
     defer fs.remove_all_quietly(dir)
 
     options = fs.WatchOptions{interval: Duration.milliseconds(10), settle: Duration.milliseconds(30)}
-    w = fs.watch(dir, App.watchers, options:) |> Result.map_err(fn e -> "${e}")?
+    w = fs.watch(dir, App.watchers, options:) |> Result.map_err(fn e -> "${e}")??
     defer Watcher.stop(w)
 
     a = "${dir}/a.txt"
     b = "${dir}/b.txt"
 
     _ = fs.write_text(a, "one")
-    expect(w, Some(Event.Created{path: a}))?
+    expect(w, Some(Event.Created{path: a}))??
     _ = fs.write_text(a, "two")
-    expect(w, Some(Event.Modified{path: a}))?
+    expect(w, Some(Event.Modified{path: a}))??
     _ = fs.write_text(a, "three", mode: .ReplaceAtomically)
-    expect(w, Some(Event.Modified{path: a}))?
+    expect(w, Some(Event.Modified{path: a}))??
     _ = fs.rename(a, b)
-    expect(w, Some(Event.Removed{path: a}))?
-    expect(w, Some(Event.Created{path: b}))?
+    expect(w, Some(Event.Removed{path: a}))??
+    expect(w, Some(Event.Created{path: b}))??
     _ = fs.remove(b)
-    expect(w, Some(Event.Removed{path: b}))?
+    expect(w, Some(Event.Removed{path: b}))??
     Watcher.stop(w)
-    expect(w, None)?
+    expect(w, None)??
     io.print("ok")
     Ok(Unit)
 end

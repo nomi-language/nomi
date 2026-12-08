@@ -144,7 +144,7 @@ fn pair(p: (Option<Int>, Int)) -> Int
 end
 
 fn via_try(r: Result<Int, String>, fallback: Result<Int, String>) -> Result<Int, String>
-    Ok(n) = r else fallback?
+    Ok(n) = r else fallback??
     Ok(n * 2)
 end
 

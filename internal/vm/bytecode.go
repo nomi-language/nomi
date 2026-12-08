@@ -20,7 +20,7 @@ package vm
 //     function's callee table, compiled on first use.
 //  4. It records a site per instruction: its position, whether it can fault,
 //     and the offset of its block's fault handler. Faults, call-depth errors
-//     and `?` propagation read positions from the site table, so a fault's
+//     and `??` propagation read positions from the site table, so a fault's
 //     text and line are the instruction's own, as they were in the walker.
 //
 // # INSTRUCTION FORMAT
@@ -44,7 +44,7 @@ package vm
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
 // iteration, assertions, construction of collections and ranges,
-// projections, `?`, defers, once cells, app fields, Context, Debug and
+// projections, `??`, defers, once cells, app fields, Context, Debug and
 // Display rendering, and the dispatched and indirect calls opCallV leaves
 // to them (valuecall.go).
 // The boxing seam is here so an instruction kind can move from `opIR` to a
@@ -123,7 +123,7 @@ const (
 	opHostM // idx | tag          the crossing: payload to its register (None to the ref register), 1 or 0 to tag
 	opTagIs // dst | tag | want   the variant test: tag == want
 	opProjM // dstT | srcT | tag | idx the payload read; the handler for a None
-	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
+	opTryM  // tag | idx          `??`: nothing for a Some, the handler for a None
 	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
 	opRetP  // srcT               a split tuple's return, in parts (tuplesplit.go)
 	// `Option.with_default` or `Result.with_default` of a fused Option or

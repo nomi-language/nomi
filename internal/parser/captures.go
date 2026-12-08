@@ -42,12 +42,12 @@ func captureBody(n ast.Node) bool {
 		*ast.StringLit, *ast.StringInterp, *ast.TaggedString:
 		return true
 	case *ast.Unwrap:
-		// `&Vector.get(v, &1)!`: the body unwraps a call's result, so its
+		// `&Vector.get(v, &1)!!`: the body unwraps a call's result, so its
 		// `&1` is the capture's parameter, not a partial application's.
 		return captureBody(v.Expr)
 	case *ast.TryOp:
-		// `&parse(&1)?`: the body propagates a call's failure out of the
-		// capture's function, as a `?` in a lambda's body does.
+		// `&parse(&1)??`: the body propagates a call's failure out of the
+		// capture's function, as a `??` in a lambda's body does.
 		return v.Expr != nil && captureBody(v.Expr)
 	}
 	return false

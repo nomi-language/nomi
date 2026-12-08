@@ -56,7 +56,7 @@ end
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = fs.read_text("notes.txt")?
+    _ = fs.read_text("notes.txt")??
     Ok(Unit)
 end
 `, "main.nomi:7:9: this program has the effect std::fs, and the host allows no effects"},
@@ -202,7 +202,7 @@ func TestWithEffects_AndTheManifestEachNarrow(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    io.print(fs.read_text("notes.txt")?)
+    io.print(fs.read_text("notes.txt")??)
     Ok(Unit)
 end
 `

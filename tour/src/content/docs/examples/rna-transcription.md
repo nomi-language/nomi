@@ -18,7 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn to_rna(dna: String) -> Result<String, String>
     dna
     |> Iter.map(complement)
-    |> Result.collect()?
+    |> Result.collect()??
     |> String.join()
     |> Ok()
 end
@@ -64,6 +64,6 @@ test result: ok. 6 passed, 0 failed
 - The nucleotides stay one-letter Strings matched by a `case`, not an enum.
   An enum would need a parse step and a render step around a four-arm table
   for no gain in a function this size.
-- `Result.collect()?` turns the per-nucleotide results into one and passes
+- `Result.collect()??` turns the per-nucleotide results into one and passes
   the first invalid nucleotide up as the error; the parts are then joined
   with `String.join()` and wrapped in `Ok`.

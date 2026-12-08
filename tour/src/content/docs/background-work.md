@@ -168,8 +168,8 @@ end
 
 // The two ids arrive in either order, so this sums them.
 fn audited_total() -> Int
-    first = Receiver.receive(Config.written.receiver)!
-    second = Receiver.receive(Config.written.receiver)!
+    first = Receiver.receive(Config.written.receiver)!!
+    second = Receiver.receive(Config.written.receiver)!!
     first + second
 end
 ```
@@ -210,7 +210,7 @@ fn handle_order(id: Int) -> Response
         concurrent
             validation = Task.spawn(fn -> validate(id))
             pricing = Task.spawn(fn -> price(id))
-            Ok((Task.await(validation)?, Task.await(pricing)?))
+            Ok((Task.await(validation)??, Task.await(pricing)??))
         end
 
     resp =
@@ -594,7 +594,7 @@ once receipt_job = Job.new("receipt", send_receipt)
 
 test "a receipt job runs once it is enqueued"
     queue = Inline.new()
-    _ = jobs.enqueue(queue, Fake.new(), receipt_job, 42)?
+    _ = jobs.enqueue(queue, Fake.new(), receipt_job, 42)??
     ran = testing.run_queued(queue, [receipt_job])
     assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
 end
@@ -607,7 +607,7 @@ test result: ok. 1 passed, 0 failed
 An enqueue can carry a `Unique` key, so a second enqueue while the first
 job is waiting stores nothing, and a `priority`. Work that recurs is a
 `Schedule`, such as ``Schedule.cron("nightly", Cron"0 3 * * *", report_job,
-args, zone: "America/New_York")!``, passed to `Worker.start` with
+args, zone: "America/New_York")!!``, passed to `Worker.start` with
 `schedules:`. Both return a `Result`: a zone the time zone database lacks,
 or two handlers of one kind, is an `Err` rather than a crash.
 Every process can run the same schedules, and each tick is enqueued once.
@@ -626,8 +626,8 @@ end
 
 fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error>
     Mailer.send(mailer, Message{
-        from:    Address.parse("Shop <orders@example.com>")?,
-        to:      [Address.new(email)?],
+        from:    Address.parse("Shop <orders@example.com>")??,
+        to:      [Address.new(email)??],
         subject: "Receipt for order ${order}",
         text:    Some("Thanks for order ${order}."),
     })
@@ -635,7 +635,7 @@ end
 
 test "the receipt goes to the customer"
     memory = Memory.new()
-    send_receipt(memory, "ana@example.com", 42)?
+    send_receipt(memory, "ana@example.com", 42)??
     assert [message] = Memory.sent(memory)
     assert message.subject == "Receipt for order 42"
 end

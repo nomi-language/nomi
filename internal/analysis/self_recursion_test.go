@@ -231,7 +231,7 @@ fn early(x: Int) -> Int
 end
 
 fn tried(x: Int) -> Result<Int, String>
-    _ = check(x)?
+    _ = check(x)??
     tried(x)
 end
 

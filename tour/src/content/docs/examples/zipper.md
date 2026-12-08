@@ -60,14 +60,14 @@ impl Zipper<T>
     pub fn left(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: left?, path: [.FromLeft{value:, right:}, ..zipper.path]})
+        Some(Zipper{focus: left??, path: [.FromLeft{value:, right:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's right subtree, or `None` when it has none.
     pub fn right(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: right?, path: [.FromRight{value:, left:}, ..zipper.path]})
+        Some(Zipper{focus: right??, path: [.FromRight{value:, left:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's parent, or `None` at the root.
@@ -128,7 +128,7 @@ end
 fn follow(operations: List<Operation>) -> Option<Zipper<Int>>
     start = initial_tree() |> Zipper.from_tree() |> Some()
 
-    Iter.reduce(operations, start, fn zipper, operation -> apply(zipper?, operation))
+    Iter.reduce(operations, start, fn zipper, operation -> apply(zipper??, operation))
 end
 
 fn apply(zipper: Zipper<Int>, operation: Operation) -> Option<Zipper<Int>>
@@ -240,8 +240,8 @@ test result: ok. 14 passed, 0 failed
 
 - `Tree<T>` is a struct of a value and two `Option<Tree<T>>` subtrees, so the canonical data's `null` subtree is `None` and every tree has a root node to focus on. `Zipper.from_tree` therefore cannot fail.
 - Nomi values cannot change, so the zipper is the persistent structure zippers were invented for: an opaque struct of the focus subtree and the path back to the root, nearest parent first. Each step of the path is a private `Crumb`, `FromLeft` or `FromRight`, holding the parent's value and its other subtree. A move or a change answers a new zipper and rebuilds only the nodes on the path; `to_tree` walks `up` until there is no parent.
-- `left`, `right` and `up` answer `Option<Zipper<T>>`, with `None` where there is no node to move to, which is the canonical "dead end" and "traversing up from top". `left` and `right` read the subtree with `?` inside the new zipper's literal (`focus: left?`).
+- `left`, `right` and `up` answer `Option<Zipper<T>>`, with `None` where there is no node to move to, which is the canonical "dead end" and "traversing up from top". `left` and `right` read the subtree with `??` inside the new zipper's literal (`focus: left??`).
 - `set_value`, `set_left` and `set_right` cannot fail and answer a `Zipper<T>`, each one spread update of the focus (`{..zipper, focus: {.., value:}}`).
 - The "different paths to same zipper" case is one `==` between two zippers. `==` compares the zipper, its path of crumbs and its trees structurally, so none of the three types derives `Equatable`.
-- The canonical cases are a starting tree and a list of operations, all on the same tree. The test file writes each operation as an `Operation` variant and `follow` applies them with one `Iter.reduce` over an `Option<Zipper<Int>>`, as `apply(zipper?, operation)`: the `?` exits the lambda, so the first move that finds no node leaves `None` for the rest of the fold. The cases are three `subtests` tables by what they expect (a tree, a value, no zipper) and one test for the two paths. `leaf` and `initial_tree` keep the expected trees short.
+- The canonical cases are a starting tree and a list of operations, all on the same tree. The test file writes each operation as an `Operation` variant and `follow` applies them with one `Iter.reduce` over an `Option<Zipper<Int>>`, as `apply(zipper??, operation)`: the `??` exits the lambda, so the first move that finds no node leaves `None` for the rest of the fold. The cases are three `subtests` tables by what they expect (a tree, a value, no zipper) and one test for the two paths. `leaf` and `initial_tree` keep the expected trees short.
 - The canonical data's `left`, `right` and `value` operations at the end of a case are what the table asserts: a case ending in `value` is a row of the value table, and `to_tree` is applied by the tree table.

@@ -41,30 +41,30 @@ fn bindings(conn: Connection) -> String
 end
 
 fn answer(conn: Connection) -> Unit
-    _ = Reader.read_line(Connection.reader(conn))!
+    _ = Reader.read_line(Connection.reader(conn))!!
     _ = Writer.write_text(Connection.writer(conn), "${bindings(conn)}\n")
 end
 
 fn over(version: Version, certificate: Certificate, trusted: ClientConfig) -> Unit
     server = ServerConfig{certificates: [certificate], max_version: Some(version)}
-    secure = tls.listen("127.0.0.1:0", server)!
+    secure = tls.listen("127.0.0.1:0", server)!!
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, answer, App.web))
-    conn = tls.dial(net.Listener.address(secure), trusted)!
+    conn = tls.dial(net.Listener.address(secure), trusted)!!
     _ = Writer.write_text(Connection.writer(conn), "go\n")
-    io.print("${version}|server|${Reader.read_line(Connection.reader(conn))! |> Option.with_default("-")}")
+    io.print("${version}|server|${Reader.read_line(Connection.reader(conn))!! |> Option.with_default("-")}")
     io.print("${version}|client|${bindings(conn)}")
     Connection.close(conn)
     net.Listener.close(secure)
 end
 
 fn main()
-    certificate = Certificate.load("CERT", "KEY")!
+    certificate = Certificate.load("CERT", "KEY")!!
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
     over(Version.Tls13, certificate, trusted)
     over(Version.Tls12, certificate, trusted)
 
-    plain = net.listen("127.0.0.1:0")!
-    conn = net.dial(net.Listener.address(plain))!
+    plain = net.listen("127.0.0.1:0")!!
+    conn = net.dial(net.Listener.address(plain))!!
     io.print("plain ${shown(tls.channel_binding(conn, ChannelBinding.ServerEndPoint))}")
     io.print("plain ${shown(tls.export_keying_material(conn, "EXPERIMENTAL-nomi", None, 16))}")
     Connection.close(conn)

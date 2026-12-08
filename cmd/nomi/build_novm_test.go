@@ -53,7 +53,7 @@ end
 fn main()
   io.print("dividing")
   zero = String.length("")
-  io.print("${100 / NonZeroInt.try_from(zero)!}")
+  io.print("${100 / NonZeroInt.try_from(zero)!!}")
 end
 `,
 }

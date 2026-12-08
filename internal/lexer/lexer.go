@@ -277,7 +277,7 @@ func (l *lexer) scanNewline() {
 // with: `==`, `!=`, `<`, `<=`, `>`, `>=`, `<<<`, `>>>`, `&&&`, `|||`, `^^^`,
 // `and`, `or`, `is` or `in`. Such a line
 // continues the expression on the line above, as one starting with `|>`
-// does. `-` and `!` start expressions too, so a line starting with one
+// does. `-` and `!!` start expressions too, so a line starting with one
 // keeps its line break.
 func startsContinuationOperator(rest string) bool {
 	switch {
@@ -1421,10 +1421,23 @@ func (l *lexer) scanOperatorOrDelimiter() {
 				Problem: token.CaptureBodyProblem})
 		}
 	case '?':
-		l.advance()
-		l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "?", Line: startLine, Col: startCol})
+		// `??` propagates a failure. A lone `?` is no operator: it is an
+		// ILLEGAL token whose Problem the parser reports.
+		if l.peekAt(1) == '?' {
+			l.advanceN(2)
+			l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "??", Line: startLine, Col: startCol})
+		} else {
+			l.advance()
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "?", Line: startLine, Col: startCol,
+				Problem: "`?` is not an operator: to propagate a failure, write `??`"})
+		}
 	case '!':
-		if l.peekAt(1) == '=' {
+		// `!!` unwraps, and is taken before `!=`: `x!!= y` is `x!!` and
+		// then `=`. A lone `!` is the token the parser diagnoses.
+		if l.peekAt(1) == '!' {
+			l.advanceN(2)
+			l.tokens = append(l.tokens, token.Token{Type: token.BANGBANG, Lexeme: "!!", Line: startLine, Col: startCol})
+		} else if l.peekAt(1) == '=' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.BANGEQ, Lexeme: "!=", Line: startLine, Col: startCol})
@@ -1649,7 +1662,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.END,
-		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANG,
+		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANGBANG, token.BANG,
 		token.ASSERT, token.REFUTE, token.DBG,
 		token.UNDERSCORE, token.PLACEHOLDER:
 		return true

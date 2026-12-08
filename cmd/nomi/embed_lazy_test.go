@@ -29,7 +29,7 @@ end
 embed site `+"`all:conf`"+`
 
 fn main()
-  io.print(Files.read_text(site, "conf/.env")!)
+  io.print(Files.read_text(site, "conf/.env")!!)
 end
 `)
 	mustWrite(t, filepath.Join(dir, "conf", ".env"), "one\n")
@@ -89,9 +89,9 @@ end
 embed site `+"`a.txt`"+`
 
 fn main()
-  io.print(Files.metadata(site, "a.txt")!.size)
+  io.print(Files.metadata(site, "a.txt")!!.size)
   _ = io.read_line()
-  io.print(Files.read_text(site, "a.txt")!)
+  io.print(Files.read_text(site, "a.txt")!!)
 end
 `)
 	file := filepath.Join(dir, "a.txt")

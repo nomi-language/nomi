@@ -35,10 +35,10 @@ func TestFormat_KeywordStageIsNoCaseSubject(t *testing.T) {
 		"end\n"
 	formatsKeepingMeaning(t, src, want)
 
-	// A `?` stage is no `if` condition either.
+	// A `??` stage is no `if` condition either.
 	src = "fn f(n: Result<Bool, String>) -> Result<Int, String>\n" +
 		"    n\n" +
-		"    |> Result.map_err(fn e -> e)?\n" +
+		"    |> Result.map_err(fn e -> e)??\n" +
 		"    |> if then Ok(1) else Ok(2)\n" +
 		"end\n"
 	formatsKeepingMeaning(t, src, src)

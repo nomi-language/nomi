@@ -170,8 +170,8 @@ func (c *hintCollector) addTypeHint(line, col int, typeName string) {
 	})
 }
 
-// hintTryConversion names the `From` impl a `?` applies to the error it
-// propagates, after the `?`: `n = db.count(conn)? From<sql.Error>`.
+// hintTryConversion names the `From` impl a `??` applies to the error it
+// propagates, after the `??`: `n = db.count(conn)?? From<sql.Error>`.
 func (c *hintCollector) hintTryConversion(n *ast.TryOp) {
 	if !c.req.settings.BindingTypes || n.Line <= 0 {
 		return

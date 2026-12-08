@@ -8,7 +8,7 @@ end
 embed modules `wasm`
 
 fn load(name: String) -> wasm.Module
-    wasm.compile(Files.read(modules, "wasm/${name}.wasm")!)!
+    wasm.compile(Files.read(modules, "wasm/${name}.wasm")!!)!!
 end
 
 fn doubling(results: List<wasm.ValueType>) -> Import
@@ -36,7 +36,7 @@ fn shouting() -> Import
             fn memory, args ->
                 case args
                     [.I32(at), .I32(length)] ->
-                        text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
+                        text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")??
 
                         _ = Memory.write(
                             memory,
@@ -54,7 +54,7 @@ fn shouting() -> Import
 end
 
 test "a value of each type crosses"
-    instance = wasm.instantiate(load("values"))!
+    instance = wasm.instantiate(load("values"))!!
     defer Instance.drop(instance)
 
     assert Instance.call(instance, "add_i32", [.I32(2), .I32(3)]) == Ok([.I32(5)])
@@ -82,7 +82,7 @@ test "a value of each type crosses"
 end
 
 test "a NaN comes back as the one NaN"
-    instance = wasm.instantiate(load("values"))!
+    instance = wasm.instantiate(load("values"))!!
     defer Instance.drop(instance)
 
     assert Ok([.F64(x)]) = Instance.call(instance, "negative_nan_f64")
@@ -99,7 +99,7 @@ fn twice(
     name: String,
     args: List<Value>,
 ) -> (Result<List<Value>, Error>, Result<List<Value>, Error>)
-    instance = wasm.instantiate(load("values"), memory_limit: 131_072)!
+    instance = wasm.instantiate(load("values"), memory_limit: 131_072)!!
     defer Instance.drop(instance)
     (Instance.call(instance, name, args), Instance.call(instance, "ready"))
 end
@@ -118,7 +118,7 @@ test "each trap is its kind, and the instance is dead after"
 end
 
 test "imports answer the module, and read and write its memory"
-    instance = wasm.instantiate(load("imports"), [doubling([.I64]), shouting()])!
+    instance = wasm.instantiate(load("imports"), [doubling([.I64]), shouting()])!!
     defer Instance.drop(instance)
 
     assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
@@ -131,14 +131,14 @@ test "an import that fails traps the call"
     imports = load("imports")
 
     failing = {..doubling([.I64]), run: fn _, _ -> Err("no twice today")}
-    instance = wasm.instantiate(imports, [failing, shouting()])!
+    instance = wasm.instantiate(imports, [failing, shouting()])!!
     defer Instance.drop(instance)
 
     assert Instance.call(instance, "twice", [.I64(1)])
         == Err(.Trapped(.ImportFailed{name: "env.twice", message: "no twice today"}))
 
     wrong = {..doubling([.I64]), run: fn _, _ -> Ok([.F64(1.0)])}
-    other = wasm.instantiate(imports, [wrong, shouting()])!
+    other = wasm.instantiate(imports, [wrong, shouting()])!!
     defer Instance.drop(other)
 
     assert Instance.call(other, "twice", [.I64(1)]) == Err(.Trapped(.ImportFailed{
@@ -173,7 +173,7 @@ test "run calls a fresh instance by its convention"
 end
 
 test "run carries a request into a live instance and its answer out"
-    instance = wasm.instantiate(load("upper"))!
+    instance = wasm.instantiate(load("upper"))!!
     defer Instance.drop(instance)
 
     assert Instance.run(instance, "upper", String.to_bytes("one")) == Ok(String.to_bytes("ONE"))
@@ -186,7 +186,7 @@ end
 // it without running, and the instance stays usable.
 test "an import answers a stopping task without running"
     answering = {..doubling([.I64]), stopping: Some([.I64(7)])}
-    instance = wasm.instantiate(load("imports"), [answering, shouting()])!
+    instance = wasm.instantiate(load("imports"), [answering, shouting()])!!
     defer Instance.drop(instance)
     started: Channel<Unit> = Channel.buffered(1)
     waiting: Channel<Unit> = Channel.buffered(1)

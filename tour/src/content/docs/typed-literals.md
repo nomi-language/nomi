@@ -147,7 +147,7 @@ your program. If `from_fragments` can fail (it returns a `Result`), as it can
 for `Regex` from `std::regex`:
 
 - If it returns `Ok(v)`, the literal is the value itself. `` Regex`\d+` `` is
-  a `Regex`, not a `Result`. It needs no `?`, and you can use it anywhere,
+  a `Regex`, not a `Result`. It needs no `??`, and you can use it anywhere,
   including in a top-level `once`.
 - If it returns `Err(e)`, the literal is a compile error with that error's
   message. `nomi check`, `nomi run` and your editor all report
@@ -156,7 +156,7 @@ for `Regex` from `std::regex`:
 
 A literal with a slot is built when the program runs, so it stays a
 `Result`. Use one when the pattern comes from a value, and unwrap it with
-`?` or `case`:
+`??` or `case`:
 
 ```nomi-run
 import std::regex.Regex
@@ -165,7 +165,7 @@ once digits = Regex`\d+`
 
 fn main() -> Result<Unit, String>
     word = "floor"
-    floor = Regex"${word} \\d+"?
+    floor = Regex"${word} \\d+"??
     text = "room 42, floor 7"
 
     dbg String.find_all(text, digits)
@@ -199,8 +199,8 @@ still runs it, to make sure it can, and the literal is the value
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `?` after a literal without slots is an error, since the literal is
-  the value, not a `Result`. The hint says to remove the `?`.
+- A `??` after a literal without slots is an error, since the literal is
+  the value, not a `Result`. The hint says to remove the `??`.
 - The compile error shows the `Err` through its `Display`, or its `Debug`
   when it has none.
 - A handler that doesn't finish within the compiler's step limit, traps,

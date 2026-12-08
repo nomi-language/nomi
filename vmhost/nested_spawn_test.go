@@ -103,15 +103,15 @@ end
 
 fn outer() -> Result<Int, String>
   inner = Task.spawn(fn -> fast_fail())
-  Ok(Task.await(inner)?)
+  Ok(Task.await(inner)??)
 end
 
 fn main() -> Unit
   outcome: Result<Int, String> = concurrent
     parent = Task.spawn(fn -> outer())
     sibling = Task.spawn(fn -> slow())
-    first = Task.await(parent)?
-    Ok(first + Task.await(sibling)?)
+    first = Task.await(parent)??
+    Ok(first + Task.await(sibling)??)
   end
   case outcome
     Ok(v) -> io.print("ok:" + Display.to_string(v))
@@ -130,7 +130,7 @@ func TestNestedSpawn_TrapFailsTheAwaiter(t *testing.T) {
 import std::tasks.Task
 
 fn divide(n: Int) -> Int
-  100 / NonZeroInt.try_from(n)!
+  100 / NonZeroInt.try_from(n)!!
 end
 
 fn outer() -> Int

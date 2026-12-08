@@ -15,10 +15,10 @@ impl Rational
     /// zero, so the reduction's divisor is not either.
     pub fn new(numerator: Int, denominator: NonZeroInt) -> Rational
         // The gcd of a number and a non-zero one is at least 1.
-        gcd = PositiveInt.try_from(Int.gcd(numerator, denominator))!
+        gcd = PositiveInt.try_from(Int.gcd(numerator, denominator))!!
         common = if denominator < 0 then -gcd else gcd
         // `denominator / common` has the sign of `denominator * common`.
-        {numerator: numerator / common, denominator: PositiveInt.try_from(denominator / common)!}
+        {numerator: numerator / common, denominator: PositiveInt.try_from(denominator / common)!!}
     end
 
     pub fn numerator(r: Rational) -> Int
@@ -42,11 +42,11 @@ impl Rational
                 Rational.new(Int.pow(r.numerator, e), Int.pow(r.denominator, e))
 
             None ->
-                e = NonNegativeInt.try_from(-exponent)!
+                e = NonNegativeInt.try_from(-exponent)!!
 
                 Rational.new(
                     Int.pow(r.denominator, e),
-                    NonZeroInt.try_from(Int.pow(r.numerator, e))!,
+                    NonZeroInt.try_from(Int.pow(r.numerator, e))!!,
                 )
         end
     end
@@ -86,7 +86,7 @@ impl Divide<NonZeroRational, Rational> for Rational
     /// The divisor is not zero, as `/` on `Int` takes a `NonZeroInt`.
     fn divide(lhs: Rational, rhs: NonZeroRational) -> Rational
         // A NonZeroRational's numerator is not zero.
-        divisor = NonZeroInt.try_from(rhs.numerator)!
+        divisor = NonZeroInt.try_from(rhs.numerator)!!
         Rational.new(lhs.numerator * rhs.denominator, lhs.denominator * divisor)
     end
 end

@@ -23,13 +23,13 @@ group "a boot that succeeds"
     clock Clock.Virtual
 
     test "returns the app"
-        app = server.boot(Startup{env: {"STORE" => "files"}})?
+        app = server.boot(Startup{env: {"STORE" => "files"}})??
         assert app.store == "files"
         io.print("test body ends")
     end
 
     test "starts work that ends with the test"
-        app = server.boot(Startup{env: {"STORE" => "files", "HEARTBEAT" => "on"}})?
+        app = server.boot(Startup{env: {"STORE" => "files", "HEARTBEAT" => "on"}})??
         assert app.store == "files"
         timer.sleep(Duration.seconds(1))
         io.print("test body ends")

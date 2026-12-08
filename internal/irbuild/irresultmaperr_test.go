@@ -24,11 +24,11 @@ fn parse_small(s: String) -> Result<Int, ParseError>
  end
 end
 fn describe(s: String) -> Result<String, String>
- n = Result.map_err(parse_small(s), fn err: ParseError -> error_text(err))?
+ n = Result.map_err(parse_small(s), fn err: ParseError -> error_text(err))??
  Ok("parsed " + Int.to_string(n))
 end
 fn describe_twice(s: String) -> Result<String, String>
- first = describe(s)?
+ first = describe(s)??
  Ok(first + " / " + first)
 end
 fn main()
@@ -65,7 +65,7 @@ end
 fn main()
  io.inspect(Result.map_err(source(), fn n: Int ->
   io.print("callback")
-  1 / NonZeroInt.try_from(n)!
+  1 / NonZeroInt.try_from(n)!!
  end))
  io.print("after")
 end
@@ -117,7 +117,7 @@ end
 }
 
 // Option.to_result is a host call to rt.OptionToResult, prefix and piped
-// under `?`, with an enum error payload beside the String one.
+// under `??`, with an enum error payload beside the String one.
 func TestIROptionToResult_PrefixAndPipedTry(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 enum Why
@@ -127,7 +127,7 @@ end
 fn tenfold(m: Option<Int>) -> Result<Int, String>
  n =
   m
-  |> Option.to_result("missing")?
+  |> Option.to_result("missing")??
 
  Ok(n * 10)
 end

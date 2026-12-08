@@ -39,7 +39,7 @@ end
 
 /// The cell at `row` and `column`, or None off the board.
 fn cell_at(board: Vector<Vector<Int>>, row: Int, column: Int) -> Option<Int>
-    cells = Vector.get(board, row)?
+    cells = Vector.get(board, row)??
     Vector.get(cells, column)
 end
 

@@ -80,7 +80,7 @@ export fn describe(o: Outcome) -> String
 end
 
 export fn divide(a: Int, b: Int) -> Int
-    a / NonZeroInt.try_from(b)!
+    a / NonZeroInt.try_from(b)!!
 end
 
 export fn huge() -> Int
