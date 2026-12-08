@@ -57,12 +57,19 @@ func embedsDowncastHint(want, have Type) string {
 		return ""
 	}
 	name := embeddableTypeName(emb)
-	pattern := "." + name + "{}"
-	if _, distinct := emb.(*DistinctType); distinct {
-		pattern = "." + name + "(_)"
-	}
 	return fmt.Sprintf("%s may hold a variant other than %s, and only a match narrows it: `case value` with the arm `%s -> ...`",
-		et.Name, name, pattern)
+		et.Name, name, embeddedVariantPattern(emb))
+}
+
+// embeddedVariantPattern is the pattern that matches the variant an enum
+// embeds emb as, binding nothing: `.Circle{..}` for a struct and `.Id(_)`
+// for a distinct type (spec §10 *Struct Destructuring*).
+func embeddedVariantPattern(emb Type) string {
+	name := embeddableTypeName(emb)
+	if _, distinct := emb.(*DistinctType); distinct {
+		return "." + name + "(_)"
+	}
+	return "." + name + "{..}"
 }
 
 // callbackDowncast is the error for a function value passed to a generic
@@ -118,10 +125,7 @@ func (c *checker) callbackDowncast(callee, arg ast.Node, want, have Type, label 
 			label, subject, ArticleFor(takes), takes, by, ArticleFor(gets), gets, ArticleFor(et.Name), et.Name, name)
 		hint := c.valueMismatchHint(hf.Params[i], passed)
 		if _, top := passed.(*EnumType); top && len(wf.Params) == 1 {
-			pattern := "." + name + "{}"
-			if _, distinct := emb.(*DistinctType); distinct {
-				pattern = "." + name + "(_)"
-			}
+			pattern := embeddedVariantPattern(emb)
 			body := "..."
 			if fn != "" {
 				body = fn + "(value) ..."

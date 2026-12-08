@@ -41,7 +41,7 @@ fn main()
   io.inspect(Option.map(Some(Circle{r: 4}), area))
   shapes: List<Shape> = [.Dot, Circle{r: 5}]
   matched = Iter.map(shapes, fn value -> case value
-    .Circle{} -> take(value)
+    .Circle{..} -> take(value)
     .Dot -> 0
   end)
   io.inspect(Iter.to_list(matched))

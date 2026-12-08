@@ -71,7 +71,7 @@ end
 
 `
 
-const downcastHint = "\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{} -> ...`"
+const downcastHint = "\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`"
 
 // expectExactDiag fails unless one error reads exactly want, message and
 // hints.
@@ -188,7 +188,7 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 
 // The mirror: a Circle still enters every Shape position, a join of a Circle
 // and a Shape is a Shape, `==` compares a Circle with a Shape as two Shapes,
-// and a name matched against `.Circle{}` is a Circle in its arm.
+// and a name matched against `.Circle{..}` is a Circle in its arm.
 func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"an argument", "  _ = wants?(c)\n"},
@@ -217,6 +217,36 @@ func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 	expectNoStdlibErrors(t, errs)
 }
 
+// The arm a downcast's hint names is one the checker accepts: written into
+// a match of the enum, it checks. The hint for an embedded struct named
+// `.Circle{}`, which leaves out the struct's fields, and the checker refused
+// it.
+func TestEmbedDowncast_TheHintsArmChecks(t *testing.T) {
+	for _, tc := range []struct{ name, refused, subject string }{
+		{"an embedded struct", "  _ = take(s)\n", "s"},
+		{"an embedded distinct", "  _ = take_id(w)\n", "w"},
+		{"a callback", "  _ = Iter.map([s], take) |> Iter.count()\n", "s"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			head := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  w = Who.Nobody\n"
+			_, errs := checkSourceWithStdlib(head + tc.refused + "end\n")
+			arm := ""
+			for _, e := range errs {
+				for _, h := range e.Hints {
+					if _, after, ok := strings.Cut(h, "the arm `"); ok {
+						arm, _, _ = strings.Cut(after, " -> ")
+					}
+				}
+			}
+			if arm == "" {
+				t.Fatalf("no error's hint names an arm: %v", errs)
+			}
+			_, errs = checkSourceWithStdlib(head + "  _ = case " + tc.subject + "\n    " + arm + " -> 1\n    _ -> 0\n  end\nend\n")
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+}
+
 // A function value passed to a generic callee takes the values the callee
 // gives it, so a function over an embedded type does not fit where a
 // function over the enum is expected: `take` would be called with a Shape
@@ -224,7 +254,7 @@ func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 // was reported, and the error the program got was "the type argument U of
 // `Iter.map` is not determined".
 func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testing.T) {
-	takeHint := "\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{} -> take(value) ...`"
+	takeHint := "\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`"
 	for _, tc := range []struct {
 		name, body, want string
 	}{
@@ -237,7 +267,7 @@ func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testi
 		{"Option.map", "  _ = Option.map(Some(s), take)\n",
 			"argument 2: `take` takes a Circle, but `Option.map` calls it with a Shape, and a Shape may hold a variant other than Circle" + takeHint},
 		{"a lambda", "  _ = Iter.map(ss, fn c: Circle -> c.radius) |> Iter.count()\n",
-			"argument 2: the lambda takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{} -> ...`"},
+			"argument 2: the lambda takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> ...`"},
 		{"a nested parameter", "  nested: List<List<Shape>> = [[s]]\n  _ = Iter.map(nested, takes) |> Iter.count()\n",
 			"argument 2: `takes` takes a List<Circle>, but `Iter.map` calls it with a List<Shape>, and a Shape may hold a variant other than Circle" + downcastHint},
 		{"an embedded distinct", "  _ = Iter.map([Who.Nobody], take_id) |> Iter.count()\n",
