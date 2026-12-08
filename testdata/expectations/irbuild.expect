@@ -5658,7 +5658,7 @@ T plus = 42
 T twice = 42
 T weighted = 35
 T
-C internal/irbuild/testdata/fn_destructure_shapes.nomi@ea164353c5e4f5d5
+C internal/irbuild/testdata/fn_destructure_shapes.nomi@46724cb32d5b3a26
 E 0
 N 0
 H 43c21f38fa7d6c3e2371478e70d98ada256539b982c125d1e7ab59605f9be8c7
@@ -7765,7 +7765,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@e53b91353d369958
+C internal/irbuild/testdata/sibimpl/main.nomi@61345abb8a83db88
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15
@@ -7777,7 +7777,7 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C internal/irbuild/testdata/sibimpl/report_test.nomi@b41ca7945687c6c2
+C internal/irbuild/testdata/sibimpl/report_test.nomi@55a73b07b5fb5d19
 E 1
 N 0
 H c77a79ed618550ee1d843f10e5953406d3934141d1b394da138453a4b36bfdca
@@ -7796,7 +7796,7 @@ N 0
 H f7401952233607f55e3f63f88395e92d5f7290dd57a43a4ac5638ccb5cd2de78
 T go = 0
 T
-C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@6c4d97a3359300ee
+C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@f08b43585f4c5836
 E 0
 N 0
 H e801fb034e89ff78eb75e7045e3ef67c4c25ffeb80e1519938f327f3604d1279
@@ -9138,7 +9138,7 @@ T str:deep
 T lt
 T eq
 T
-C internal/irbuild/testdata/variant_name_collision.nomi@29f731dfee0023c6
+C internal/irbuild/testdata/variant_name_collision.nomi@6c264673f8d8fc68
 E 0
 N 0
 H bb85b5c29ddf10a17d2a45616c66540cbb53b012862b310bcba117405a2f18ca

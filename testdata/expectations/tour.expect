@@ -1086,35 +1086,35 @@ T [static/index.html, static/style.css]
 T <h1>Hello</h1>
 T
 T
-C cheat-sheet.md:L137
+C cheat-sheet.md:L138
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L225
+C cheat-sheet.md:L226
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L344
+C cheat-sheet.md:L345
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L431
+C cheat-sheet.md:L432
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L473
+C cheat-sheet.md:L474
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -1128,7 +1128,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L537
+C cheat-sheet.md:L538
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -1137,7 +1137,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L602
+C cheat-sheet.md:L603
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -2721,14 +2721,14 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L106
+C from-elixir.md:L107
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-elixir.md:L65
+C from-elixir.md:L66
 E 0
 N 0
 H 95d092e0a2afac512bfac0ffcf181403545a98b0bf843029ce59ea53e7bcee6c
@@ -2770,14 +2770,14 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L120
+C from-rust.md:L121
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L70
+C from-rust.md:L71
 E 0
 N 0
 H 22ca08c802b746e6128fdc0b43d2742b0b9bd99e73116b14697ab9b82d104229
@@ -3954,7 +3954,7 @@ T 37.50 USD
 T 17.20 USD
 T 0 USD
 T
-C pattern-matching.md:L105
+C pattern-matching.md:L110
 E 0
 N 0
 H 2515909ca97ceaaa031b1dab54f82947b52f05b02c1f76be13dec277800c2e1e
@@ -3971,21 +3971,21 @@ T dbg line 2: label("") = "empty"
 T dbg line 3: label("hello") = "5 characters"
 T dbg line 4: label("hello there, world") = "long, 18 characters"
 T
-C pattern-matching.md:L196
+C pattern-matching.md:L201
 E 0
 N 0
 H 9a915cd22578947e41e6d30767fac68008cba6e8ee99c40fd82f2e260e3972b5
 T dbg line 7: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
 T dbg line 8: describe(.Circle(1.0)) = "a shape of area 3.0"
 T
-C pattern-matching.md:L261
+C pattern-matching.md:L266
 E 0
 N 0
 H 9ea3e6add7bc41b44a19ef4f77ecd73a4aa224b484f02712e9564b9a2d0158ad
 T dbg line 8: size(.Square(12.0)) = "big, 12.0 across"
 T dbg line 9: size(.Circle(2.0)) = "2.0 across"
 T
-C pattern-matching.md:L302
+C pattern-matching.md:L307
 E 0
 N 0
 H af90d3b2b8882693625d09ec82b62bf73578e17b31648e17799b4ca35984c0d1
@@ -3993,28 +3993,28 @@ T dbg line 8: Iter.count_by(blocks, &(&1 is .Item(_))) = 2
 T dbg line 9: closes?(']') = True
 T dbg line 10: not Some(3) is None = True
 T
-C pattern-matching.md:L341
+C pattern-matching.md:L346
 E 0
 N 0
 H 1377da34c5d2c6466e0bd54f69ec8f1665efddb627acbd898e46851178ac5e78
 T dbg line 2: name_for(1) = "Alice"
 T dbg line 3: name_for(99) = "unknown"
 T
-C pattern-matching.md:L370
+C pattern-matching.md:L375
 E 0
 N 0
 H 9373db437de665b4864fb862ed2f3255bc321cfdc6b61228f589d77dfc5d0925
 T dbg line 2: label_for(1) = "Alice"
 T dbg line 3: label_for(9) = "unknown"
 T
-C pattern-matching.md:L398
+C pattern-matching.md:L403
 E 0
 N 0
 H 2d40d6e5a3d0d2c3d42de4be55ca1415ecb676a550a84cff2a927c23e9ad2742
 T dbg line 2: calculate(100, 5) = Ok(11)
 T dbg line 3: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L471
+C pattern-matching.md:L476
 E 0
 N 0
 H 5502fecee0dfa497aeb3adaf16f5c4dd6ec1c7999726cfd9bf06258b5bb7efa8
@@ -4023,7 +4023,7 @@ T dbg line 3: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 10: numbers = [1]
 T dbg line 11: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L537
+C pattern-matching.md:L542
 E 0
 N 0
 H 48d62ce5395a9505eee3fe27703ca50bbfb7b73886e85f2e0a4376cb80e08264
