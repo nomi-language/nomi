@@ -82,6 +82,15 @@
   function: (field_access
     (identifier) @function.call .))
 
+; A name that ends in `?` is a function's: only a function that returns Bool
+; is named so. Read as a value (`Iter.filter(xs, Int.even?)`, `Iter.all(xs,
+; ready?)`) it is the function, `?` included, not a field or a variable.
+(field_access
+  (identifier) @function .
+  (#match? @function "\\?$"))
+((identifier) @function
+  (#match? @function "\\?$"))
+
 ; A postfix `!!` (`Map.get(m, k)!!`) can stop the program, as `unreachable`
 ; does, and a postfix `??` (`parse(s)??`) can return from it, as `return`
 ; does, so both read as keywords.

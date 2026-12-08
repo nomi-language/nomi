@@ -229,7 +229,11 @@ contexts:
       scope: keyword.other.capture.nomi
     - match: '\b_(?!_)[a-zA-Z0-9_]*\b'
       scope: comment.discard.nomi
-    - match: '\b{{ident}}(?=\s*\()'
+    # A function: a name called (`half(4)`) or one that ends in `?`, which
+    # only a function that returns Bool does (`empty?`, `Int.even?`). The
+    # `?` is the name's only when another `?` does not follow it, so
+    # `found??` is the name `found` and the operator `??`.
+    - match: '\b{{ident}}(?:\?(?!\?)|(?=\s*\())'
       scope: variable.function.nomi
     - match: '\b{{ident}}'
       scope: variable.other.nomi

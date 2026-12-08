@@ -9237,6 +9237,11 @@
     }
   },
   {
+    "type": "identifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "if_expression",
     "named": true,
     "fields": {
@@ -20902,6 +20907,10 @@
     "named": false
   },
   {
+    "type": "?",
+    "named": false
+  },
+  {
     "type": "[",
     "named": false
   },
@@ -21047,10 +21056,6 @@
   },
   {
     "type": "host_keyword",
-    "named": true
-  },
-  {
-    "type": "identifier",
     "named": true
   },
   {

@@ -278,8 +278,8 @@
           "match": "::"
         },
         {
-          "comment": "A function definition: `fn name`.",
-          "match": "\\b(fn)\\s+([a-z_][A-Za-z0-9_]*)",
+          "comment": "A function definition: `fn name`, `fn empty?`.",
+          "match": "\\b(fn)\\s+([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
           "captures": {
             "1": {
               "name": "keyword.declaration.nomi"
@@ -462,8 +462,8 @@
           }
         },
         {
-          "comment": "A qualified call: `Int.to_string(n)`, `io.print(x)`.",
-          "match": "(\\.)([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+          "comment": "A qualified function: a call (`Int.to_string(n)`, `io.print(x)`) or a name that ends in `?` (`Int.even?`), which only a function that returns Bool does. The `?` is the name's only when another `?` does not follow it.",
+          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?)|(?=\\s*\\()))",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -502,8 +502,9 @@
           "match": "\\b_(?!_)[a-zA-Z0-9_]*"
         },
         {
+          "comment": "A function: a name called (`half(4)`) or one that ends in `?` (`empty?`). `found??` is the name `found` and the operator `??`.",
           "name": "entity.name.function.nomi",
-          "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()"
+          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?)|(?=\\s*\\())"
         },
         {
           "name": "variable.other.nomi",

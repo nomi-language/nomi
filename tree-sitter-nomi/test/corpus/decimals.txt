@@ -62,5 +62,4 @@ once e = 1.5e3d
   (once_binding
     (identifier)
     (float))
-  (ERROR
-    (identifier)))
+  (ERROR))

@@ -1,0 +1,200 @@
+================================================================================
+A function name that ends in ?
+================================================================================
+
+pub fn at_wall?(ship: Ship) -> Bool
+  ship.x > 10
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (pub)
+    name: (identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier)))
+    return_type: (type_identifier)
+    (body
+      (binary_expression
+        (field_access
+          (identifier)
+          (identifier))
+        (integer)))))
+
+================================================================================
+An interface function and its impl named with a ?
+================================================================================
+
+interface Shaped
+  fn round?(value: self) -> Bool
+end
+
+impl Shaped for Circle
+  fn round?(value: Circle) -> Bool
+    True
+  end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (interface_definition
+    name: (type_identifier)
+    (interface_method
+      name: (identifier)
+      (parameters
+        (parameter
+          name: (identifier)
+          (self_type)))
+      return_type: (type_identifier)))
+  (impl_block
+    interface: (type_identifier)
+    receiver: (type_identifier)
+    (function_definition
+      name: (identifier)
+      (parameters
+        (parameter
+          name: (identifier)
+          (type_identifier)))
+      return_type: (type_identifier)
+      (body
+        (type_identifier)))))
+
+================================================================================
+A call of a name that ends in ?
+================================================================================
+
+once a = empty?(xs)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (call_expression
+      (identifier)
+      (identifier))))
+
+================================================================================
+A qualified name that ends in ?
+================================================================================
+
+once b = List.empty?(items) and list.empty?(xs)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (identifier))
+      (call_expression
+        (field_access
+          (identifier)
+          (identifier))
+        (identifier)))))
+
+================================================================================
+A name that ends in ? passed by name
+================================================================================
+
+once c = Iter.filter(numbers, Int.even?) |> Iter.all(ready?)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (identifier)
+        (field_access
+          (type_identifier)
+          (identifier)))
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (identifier)))))
+
+================================================================================
+A name that ends in ? in a capture
+================================================================================
+
+once d = &String.contains?(&1, "a")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (capture
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (placeholder)
+        (string
+          (string_content))))))
+
+================================================================================
+A name that ends in ? in an import's member list
+================================================================================
+
+import std::list.{empty?, Sorted}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (import_statement
+    (module_path
+      (identifier)
+      (identifier))
+    (import_names
+      (import_entry
+        (identifier))
+      (import_entry
+        (type_identifier)))))
+
+================================================================================
+A name that ends in ? before and, and after not
+================================================================================
+
+once e = ready? and not empty?(xs)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (identifier)
+      (unary_expression
+        (call_expression
+          (identifier)
+          (identifier))))))
+
+================================================================================
+A ? after a space is not part of a name
+================================================================================
+
+once f = ready ?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (identifier))
+  (ERROR
+    (UNEXPECTED '?')))

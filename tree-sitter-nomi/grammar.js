@@ -92,7 +92,7 @@ module.exports = grammar({
     $._same_line_else,
   ],
 
-  word: $ => $.identifier,
+  word: $ => $._name,
 
   conflicts: $ => [
     // `if Some(c) == w then` and `if Some(c) = w then`: a capitalized name
@@ -2393,7 +2393,14 @@ module.exports = grammar({
 
     // Identifiers
     _field_identifier: $ => prec(1, $.identifier),
-    identifier: $ => /[a-z_][a-zA-Z0-9_]*/,
+    // A lowercase name, which may end in one `?`, the mark of a function
+    // that returns Bool: `empty?(xs)`, `Int.even?`. The `?` is part of the
+    // name only when another `?` does not follow it, so `found??` is the
+    // name `found` and the operator `??`. The `?` is its own immediate
+    // token: where both are valid the lexer takes the longer `??`, and the
+    // `?` is never read across a space.
+    identifier: $ => seq($._name, optional(token.immediate('?'))),
+    _name: _ => /[a-z_][a-zA-Z0-9_]*/,
     // `&1`, `&2`, ...: a parameter of the capture around it.
     placeholder: $ => /&[1-9][0-9]*/,
 

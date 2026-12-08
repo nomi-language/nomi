@@ -183,14 +183,33 @@ once j = x |> then?? fn v -> f(v)
             (identifier)))))))
 
 ================================================================================
-A name has no ?
+A ?? after a name is the operator, not the name's
 ================================================================================
 
-once k = ready
+once k = found??
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     (identifier)
-    (identifier)))
+    (try_expression
+      (identifier)
+      (question))))
+
+================================================================================
+A ?? after a call of a name that ends in ?
+================================================================================
+
+once l = ok?(x)??
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (call_expression
+        (identifier)
+        (identifier))
+      (question))))

@@ -43,6 +43,17 @@ total = half(4)!! + Map.get(m, k)!! != !x
 total = half(4)?? + user.address??.city
 // <~~~~~~~~~~~~~~~-- keyword.control.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.control.nomi
+fn empty?(xs: List<Int>) -> Bool
+// <~~~------ entity.name.function.nomi
+end
+ok = empty?(xs) and Int.even?
+// <~~~~~------ entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~----- entity.name.function.nomi
+n = found?? + ok?(x)??
+// <~~~~----- variable.other.nomi
+// <~~~~~~~~~-- keyword.control.nomi
+// <~~~~~~~~~~~~~~--- entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~-- keyword.control.nomi
 x = 1 // trailing comment
 // <~~~~~~-- comment.line.double-slash.nomi punctuation.definition.comment.nomi
 // <~~~~~~~~~-------- comment.line.double-slash.nomi

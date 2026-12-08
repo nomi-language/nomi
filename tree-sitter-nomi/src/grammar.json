@@ -1,6 +1,6 @@
 {
   "name": "nomi",
-  "word": "identifier",
+  "word": "_name",
   "rules": {
     "source_file": {
       "type": "SEQ",
@@ -13328,6 +13328,30 @@
       }
     },
     "identifier": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_name"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "?"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
+    },
+    "_name": {
       "type": "PATTERN",
       "value": "[a-z_][a-zA-Z0-9_]*"
     },

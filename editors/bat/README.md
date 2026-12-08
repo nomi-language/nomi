@@ -54,7 +54,7 @@ The syntax emits standard TextMate scopes:
 | `true` / `false` | `constant.language.nomi` |
 | `it` | `variable.language.nomi` |
 | PascalCase identifiers | `storage.type.nomi` |
-| Function calls (`name(...)`) | `variable.function.nomi` |
+| Function calls (`name(...)`) and names that end in `?` (`empty?`) | `variable.function.nomi` |
 | Other snake_case identifiers | `variable.other.nomi` |
 | Doc comments (`///`) | `comment.block.documentation.nomi` |
 | Line comments (`//`) | `comment.line.double-slash.nomi` |

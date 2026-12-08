@@ -17,9 +17,13 @@ bo.softtabstop = 4
 bo.textwidth = 100
 vim.opt_local.formatoptions:remove('t')
 vim.opt_local.formatoptions:append('cq')
+-- A function that returns Bool is named with a `?` (`empty?`), so `w`, `*`
+-- and `ciw` take the `?` with the name. 'iskeyword' is a set of characters,
+-- so a `found??` is one word too.
+vim.opt_local.iskeyword:append('?')
 
 local undo = {
-  'setlocal commentstring< comments< expandtab< shiftwidth< tabstop< softtabstop< textwidth< formatoptions<',
+  'setlocal commentstring< comments< expandtab< shiftwidth< tabstop< softtabstop< textwidth< formatoptions< iskeyword<',
 }
 
 -- Highlighting. Needs the `nomi` parser (parser/nomi.so on 'runtimepath');

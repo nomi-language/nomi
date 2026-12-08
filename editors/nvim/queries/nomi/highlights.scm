@@ -685,6 +685,15 @@
 (question) @keyword.exception
 (bang) @keyword
 
+; A name that ends in `?` is a function's: only a function that returns Bool
+; is named so. Read as a value (`Iter.filter(xs, Int.even?)`, `Iter.all(xs,
+; ready?)`) it is the function, `?` included, not a field or a variable.
+((identifier) @function
+  (#match? @function "\\?$"))
+(field_access
+  (identifier) @function .
+  (#match? @function "\\?$"))
+
 (tap_stage
   function: (field_access
     (identifier) @function .))
