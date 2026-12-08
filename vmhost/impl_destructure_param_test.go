@@ -75,7 +75,7 @@ struct Box<T>
 end
 
 impl Box<T>
-    fn get(Box{value:}: Box<T>) -> T
+    fn get(Box{value:, ..}: Box<T>) -> T
         value
     end
 end

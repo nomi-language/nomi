@@ -38,7 +38,7 @@ end
 
 fn block() -> Int
     total = begin
-        {item:} = Box{item: 4, label: "four"}
+        {item:, ..} = Box{item: 4, label: "four"}
         (p, q) = (item, item)
         p + q
     end

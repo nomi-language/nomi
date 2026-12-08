@@ -38,7 +38,7 @@ end
 
 fn describe(result: Result<Tx, String>) -> String
     case result
-        Ok(Tx{kind: .Deposit} as t) -> "deposited ${t.stop - t.start}"
+        Ok(Tx{kind: .Deposit, ..} as t) -> "deposited ${t.stop - t.start}"
         Ok(t) -> "other ${t.start}"
         Err(_) as e -> "failed: ${failure(e)}"
     end
@@ -61,7 +61,7 @@ end
 
 fn start_of(l: Line) -> Int
     case l
-        Line{from: Tx{kind: .Withdrawal} as src} -> src.start
+        Line{from: Tx{kind: .Withdrawal, ..} as src, ..} -> src.start
         _ -> 0
     end
 end
@@ -73,7 +73,7 @@ fn tuple_arm(p: (Option<Int>, String)) -> String
     end
 end
 
-fn param({start:, stop:} as tx: Tx) -> Int
+fn param({start:, stop:, ..} as tx: Tx) -> Int
     start + stop + tx.start
 end
 

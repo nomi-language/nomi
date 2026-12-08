@@ -255,7 +255,7 @@ end
 
 export fn reset() end
 
-export fn moved(Point{x_pos:}, Point, by: Int) -> Int
+export fn moved(Point{x_pos:, ..}, Point, by: Int) -> Int
     x_pos + by
 end
 `

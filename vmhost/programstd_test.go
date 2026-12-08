@@ -127,7 +127,7 @@ func TestProgramStd_AnEditorsImportCallsTheEditedModulesFunctions(t *testing.T) 
 	body := "import std::storage::testing.Memory\n" +
 		"store = Memory.new()\n" +
 		"assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
-		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{})\n" +
+		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey)\n" +
 		"io.print(\"${Memory.keys(store)}\")\n"
 	var out strings.Builder
 	cases, err := StdlibReference("storage", "import std::io\n"+body, "", &out)

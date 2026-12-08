@@ -540,7 +540,7 @@ var mxFeatures = []mxFeature{
 		expr: "case Some(2)\n    Some(n) as whole -> \"${n}${Debug.inspect(whole)}\"\n    None -> \"\"\nend", want: `"2Some(2)"`,
 		tags: tagNested},
 	{name: "or pattern", decls: mxShape, typ: "String",
-		expr: "case (Shape.Rect{w: 2, h: 3})\n    .Circle(_) or .Dot -> \"round\"\n    .Rect{w: n} or .Rect{h: n} when n > 5 -> \"wide\"\n    .Rect{w: 1 or 2 as n} -> \"${n}\"\n    _ -> \"other\"\nend",
+		expr: "case (Shape.Rect{w: 2, h: 3})\n    .Circle(_) or .Dot -> \"round\"\n    .Rect{w: n, ..} or .Rect{h: n, ..} when n > 5 -> \"wide\"\n    .Rect{w: 1 or 2 as n, ..} -> \"${n}\"\n    _ -> \"other\"\nend",
 		want: `"2"`, tags: tagNested},
 	{name: "or parameter pattern", typ: "Int", expr: "begin\n    f = fn (0, n) or (n, _): (Int, Int) -> n * 2\n    f((0, 4)) + f((3, 1))\nend",
 		want: "14", tags: tagNested},

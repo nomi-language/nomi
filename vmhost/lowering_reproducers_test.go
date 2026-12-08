@@ -835,7 +835,7 @@ fn main()
     c = {r: 1, q: Stack([1])}
 
     n = case c
-        {q: Stack[a, ..]} -> a
+        {q: Stack[a, ..], ..} -> a
         _ -> 0
     end
 
@@ -1053,7 +1053,7 @@ typealias S Shape
 
 fn f(s: Shape) -> Int
     case s
-        S.Rec{w:} -> w
+        S.Rec{w:, ..} -> w
         _ -> 0
     end
 end
