@@ -25,7 +25,13 @@ const UnconditionalRecursionCode = "unconditional-recursion"
 // running, so a body that cannot avoid one never returns.
 type selfRecursion struct {
 	fa *FileAnalysis
-	fn *ast.FuncDef
+	// decl is the function being checked: a *ast.FuncDef, or the
+	// *ast.InterfaceMethod of an interface's default body. Its parameters'
+	// symbols name it as their Node.
+	decl   ast.Node
+	name   string
+	params []ast.Param
+	body   ast.Node
 	// iface is the interface the enclosing `impl Iface for T` block
 	// implements, when fn is one of that block's functions; nil otherwise.
 	iface *ast.InterfaceDef
@@ -62,7 +68,7 @@ func (c *checker) checkSelfRecursion(fn *ast.FuncDef, impl *ast.ImplBlock) {
 	if fn == nil || fn.Body == nil || fn.AutoSynth || IsSynthesizedLine(fn.Line) {
 		return
 	}
-	r := &selfRecursion{fa: c.fa, fn: fn, owner: fn.Name}
+	r := &selfRecursion{fa: c.fa, decl: fn, name: fn.Name, params: fn.Params, body: fn.Body, owner: fn.Name}
 	if impl != nil {
 		if impl.Interface != nil {
 			r.iface = r.interfaceOf(impl.Interface)
@@ -83,20 +89,57 @@ func (c *checker) checkSelfRecursion(fn *ast.FuncDef, impl *ast.ImplBlock) {
 		c.errors = append(c.errors, errs...)
 		return
 	}
-	if r.mustRecurse(fn.Body, true, true) {
-		names := make([]string, len(fn.Params))
-		for i, p := range fn.Params {
-			names[i] = p.Name
-		}
-		c.errors = append(c.errors, TypeError{
-			Line: fn.Line,
-			Col:  fn.Col,
-			Message: fmt.Sprintf(
-				"every path through %s calls %s(%s) with the arguments it was given, so it never returns",
-				fn.Name, r.owner, strings.Join(names, ", ")),
-			Code: UnconditionalRecursionCode,
-		})
+	c.checkUnconditionalRecursion(r, fn.Line, fn.Col)
+}
+
+// checkDefaultRecursion applies the unconditional rule to m, a default body
+// of the interface iface. A call of m on its own receiver reaches this body
+// whether or not m is `open`: the body runs only for a receiver whose type
+// does not write m, and the same receiver dispatches the same way again.
+// A default with no parameter of type `self` is chosen by its call's
+// expected type, which another call may give differently, so it is not
+// checked.
+func (c *checker) checkDefaultRecursion(iface *ast.InterfaceDef, it *InterfaceType, m *ast.InterfaceMethod) {
+	if m.Body == nil || IsSynthesizedLine(m.Line) || !hasSelfParam(it, m.Name) {
+		return
 	}
+	r := &selfRecursion{fa: c.fa, decl: m, name: m.Name, params: m.Params, body: m.Body, owner: iface.Name + "." + m.Name}
+	c.checkUnconditionalRecursion(r, m.Line, m.Col)
+}
+
+// hasSelfParam reports whether the interface function name takes a
+// parameter of type `self`.
+func hasSelfParam(it *InterfaceType, name string) bool {
+	ft := interfaceMethodFuncType(it, name)
+	if ft == nil || it.SelfParam == nil {
+		return false
+	}
+	for _, p := range ft.Params {
+		if p == Type(it.SelfParam) {
+			return true
+		}
+	}
+	return false
+}
+
+// checkUnconditionalRecursion reports r's function at line:col when every
+// path through its body calls it with the arguments it was given.
+func (c *checker) checkUnconditionalRecursion(r *selfRecursion, line, col int) {
+	if !r.mustRecurse(r.body, true, true) {
+		return
+	}
+	names := make([]string, len(r.params))
+	for i, p := range r.params {
+		names[i] = p.Name
+	}
+	c.errors = append(c.errors, TypeError{
+		Line: line,
+		Col:  col,
+		Message: fmt.Sprintf(
+			"every path through %s calls %s(%s) with the arguments it was given, so it never returns",
+			r.name, r.owner, strings.Join(names, ", ")),
+		Code: UnconditionalRecursionCode,
+	})
 }
 
 // ref is the symbol recorded at a position, followed through import
@@ -152,10 +195,10 @@ func unparen(n ast.Node) ast.Node {
 // isParam reports whether expr is the function's parameter i, either named
 // directly or through a chain of plain bindings (`x = foo`) of it.
 func (r *selfRecursion) isParam(expr ast.Node, i int) bool {
-	if i >= len(r.fn.Params) {
+	if i >= len(r.params) {
 		return false
 	}
-	p := r.fn.Params[i]
+	p := r.params[i]
 	if p.Destructure != nil || p.Name == "" || ast.IsDiscardName(p.Name) {
 		return false
 	}
@@ -170,7 +213,7 @@ func (r *selfRecursion) isParam(expr ast.Node, i int) bool {
 		}
 		switch s.Kind {
 		case SymbolParam:
-			return s.Node == ast.Node(r.fn) && s.Name == p.Name
+			return s.Node == r.decl && s.Name == p.Name
 		case SymbolBinding:
 			b, ok := s.Node.(*ast.Binding)
 			if !ok || b.Name != s.Name || b.Value == nil {
@@ -185,23 +228,25 @@ func (r *selfRecursion) isParam(expr ast.Node, i int) bool {
 }
 
 // isSelfCallee reports whether callee names the function being checked:
-// its own name, its owner-qualified name (`Foo.to_string`), or, in an
-// interface impl, the interface-qualified name (`Display.to_string`), which
-// dispatches on the receiver's type back to this impl when the receiver is
-// passed unchanged.
+// its own name, its owner-qualified name (`Foo.to_string`, or `Shape.area`
+// in Shape's default `area`), or, in an interface impl, the
+// interface-qualified name (`Display.to_string`), which dispatches on the
+// receiver's type back to this impl when the receiver is passed unchanged.
 func (r *selfRecursion) isSelfCallee(callee ast.Node) bool {
+	names := func(s *Symbol) bool {
+		return s != nil && (s.Kind == SymbolFunction || s.Kind == SymbolInterfaceMethod) && s.Node == r.decl
+	}
 	switch x := unparen(callee).(type) {
 	case *ast.Ident:
-		s := r.ref(x.Line, x.Col)
-		return s != nil && s.Kind == SymbolFunction && s.Node == ast.Node(r.fn)
+		return names(r.ref(x.Line, x.Col))
 	case *ast.FieldAccess:
 		if x.Field == nil {
 			return false
 		}
-		if s := r.ref(x.Field.Line, x.Field.Col); s != nil && s.Kind == SymbolFunction && s.Node == ast.Node(r.fn) {
+		if names(r.ref(x.Field.Line, x.Field.Col)) {
 			return true
 		}
-		if r.iface == nil || x.Field.Name != r.fn.Name {
+		if r.iface == nil || x.Field.Name != r.name {
 			return false
 		}
 		var line, col int
@@ -253,7 +298,7 @@ func call(n ast.Node) (callee ast.Node, args []ast.Node, ok bool) {
 // sameArgs reports whether args pass every parameter of the function
 // through unchanged, in its own position or by its own name.
 func (r *selfRecursion) sameArgs(args []ast.Node) bool {
-	if len(args) != len(r.fn.Params) {
+	if len(args) != len(r.params) {
 		return false
 	}
 	seen := make([]bool, len(args))
@@ -261,7 +306,7 @@ func (r *selfRecursion) sameArgs(args []ast.Node) bool {
 		j := i
 		if na, ok := a.(*ast.NamedArg); ok {
 			j = -1
-			for k, p := range r.fn.Params {
+			for k, p := range r.params {
 				if p.Name == na.Name {
 					j = k
 				}
@@ -293,25 +338,25 @@ func (r *selfRecursion) isSelfCall(n ast.Node) bool {
 // type the witness names as no Nomi body can.
 func (r *selfRecursion) machineRendered() bool {
 	_, host := r.recvDecl.(*ast.ExternType)
-	return host && IsStdlibKey(r.fa.Origin) && r.iface != nil && r.iface.Name == "Debug" && r.fn.Name == "inspect"
+	return host && IsStdlibKey(r.fa.Origin) && r.iface != nil && r.iface.Name == "Debug" && r.name == "inspect"
 }
 
 // renderErrors applies the render rule to a Display `to_string` or Debug
 // `inspect` implementation.
 func (r *selfRecursion) renderErrors() []TypeError {
-	if r.iface == nil || len(r.fn.Params) != 1 {
+	if r.iface == nil || len(r.params) != 1 {
 		return nil
 	}
 	var display bool
 	switch {
-	case r.iface.Name == "Display" && r.fn.Name == "to_string":
+	case r.iface.Name == "Display" && r.name == "to_string":
 		display = true
-	case r.iface.Name == "Debug" && r.fn.Name == "inspect":
+	case r.iface.Name == "Debug" && r.name == "inspect":
 	default:
 		return nil
 	}
-	recv := r.fn.Params[0].Name
-	dispatch := r.iface.Name + "." + r.fn.Name + "(" + recv + ")"
+	recv := r.params[0].Name
+	dispatch := r.iface.Name + "." + r.name + "(" + recv + ")"
 	var errs []TypeError
 	report := func(line, col int, over ast.Node, form string, direct bool) {
 		msg := fmt.Sprintf("%s calls %s, the function being defined, so it never returns", form, dispatch)
@@ -329,7 +374,7 @@ func (r *selfRecursion) renderErrors() []TypeError {
 		}
 		errs = append(errs, e)
 	}
-	WalkNodes(r.fn.Body, func(n ast.Node) {
+	WalkNodes(r.body, func(n ast.Node) {
 		switch x := n.(type) {
 		case *ast.StringInterp:
 			if !display {
@@ -392,26 +437,26 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 	var ops map[string]bool
 	var verb, example string
 	switch {
-	case r.iface.Name == "Equatable" && r.fn.Name == "equal?" && len(r.fn.Params) == 2:
+	case r.iface.Name == "Equatable" && r.name == "equal?" && len(r.params) == 2:
 		ops = map[string]bool{"==": true, "!=": true}
 		verb, example = "compare", "%s.field == %s.field"
-	case r.iface.Name == "Comparable" && r.fn.Name == "compare" && len(r.fn.Params) == 2:
+	case r.iface.Name == "Comparable" && r.name == "compare" && len(r.params) == 2:
 		ops = map[string]bool{"<": true, ">": true, "<=": true, ">=": true}
 		verb, example = "compare", "Comparable.compare(%s.field, %s.field)"
-	case r.iface.Name == "Hashable" && r.fn.Name == "hash" && len(r.fn.Params) == 1:
+	case r.iface.Name == "Hashable" && r.name == "hash" && len(r.params) == 1:
 		verb, example = "hash", "Hashable.hash(%s.field)"
 	default:
 		return nil
 	}
-	typeName := strings.TrimSuffix(r.owner, "."+r.fn.Name)
-	names := make([]any, len(r.fn.Params))
-	for i, p := range r.fn.Params {
+	typeName := strings.TrimSuffix(r.owner, "."+r.name)
+	names := make([]any, len(r.params))
+	for i, p := range r.params {
 		names[i] = p.Name
 	}
 	hint := fmt.Sprintf("%s the fields instead (`%s`), or write `derive %s for %s`",
 		verb, fmt.Sprintf(example, names...), r.iface.Name, typeName)
 	isArg := func(n ast.Node) bool {
-		for i := range r.fn.Params {
+		for i := range r.params {
 			if r.isParam(n, i) {
 				return true
 			}
@@ -425,7 +470,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 			Line: line,
 			Col:  col,
 			Message: fmt.Sprintf("%s calls %s's `%s`, the function being defined, with its own arguments, so it calls itself forever",
-				form, typeName, r.fn.Name),
+				form, typeName, r.name),
 			Code: RecursiveProtocolCode,
 		}
 		if sp, ok := spanOf(n); ok && sp.StartLine == line && sp.StartCol == col {
@@ -433,7 +478,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 		}
 		errs = append(errs, e.WithHint(hint))
 	}
-	WalkNodes(r.fn.Body, func(n ast.Node) {
+	WalkNodes(r.body, func(n ast.Node) {
 		switch x := n.(type) {
 		case *ast.Binary:
 			if ops[x.Op] && isArg(x.Left) && isArg(x.Right) {
@@ -444,7 +489,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 		switch n.(type) {
 		case *ast.Call, *ast.Binary:
 			callee, args, ok := call(n)
-			if !ok || len(args) != len(r.fn.Params) || !r.isSelfCallee(callee) {
+			if !ok || len(args) != len(r.params) || !r.isSelfCallee(callee) {
 				return
 			}
 			texts := make([]string, len(args))

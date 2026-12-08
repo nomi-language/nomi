@@ -26,7 +26,7 @@ func TestSelfRecursion_VisitsEachNodeOnce(t *testing.T) {
 			if !ok {
 				t.Fatalf("no fn f: %#v", sym)
 			}
-			r := &selfRecursion{fa: fa, fn: fn, owner: fn.Name}
+			r := &selfRecursion{fa: fa, decl: fn, name: fn.Name, params: fn.Params, body: fn.Body, owner: fn.Name}
 			if !r.mustRecurse(fn.Body, true, true) {
 				t.Fatal("f calls itself on every path and the rule does not see it")
 			}

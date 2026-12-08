@@ -408,3 +408,90 @@ end
 		t.Fatalf("codes = %v, want [%s]", codes, analysis.RecursiveProtocolCode)
 	}
 }
+
+// A default body that calls its own function on its receiver with its
+// arguments unchanged reaches itself again, final or `open`: the body runs
+// only for a receiver whose type does not write the function, and the same
+// receiver dispatches the same way. Bare, interface-qualified and piped calls
+// all count.
+func TestUnconditionalRecursion_InterfaceDefaults(t *testing.T) {
+	src := `import std::io
+
+interface Shape
+    fn area(value: self) -> Int
+        area(value)
+    end
+
+    open fn size(value: self, scale: Int) -> Int
+        n = Shape.size(value, scale)
+        n + 1
+    end
+
+    fn piped(value: self) -> Int
+        value |> piped()
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    io.print(Shape.area(Dot{}) + Shape.size(Dot{}, 1) + Shape.piped(Dot{}))
+end
+`
+	const tail = "with the arguments it was given, so it never returns"
+	checkDiagnostics(t, src, []wantDiag{
+		{4, 8, "every path through area calls Shape.area(value) " + tail},
+		{8, 13, "every path through size calls Shape.size(value, scale) " + tail},
+		{13, 8, "every path through piped calls Shape.piped(value) " + tail},
+	})
+}
+
+// A default with a path that returns, a changed argument, another value of
+// type self, or a tail call after an effect is accepted, as is one that
+// calls another function of the interface.
+func TestUnconditionalRecursion_InterfaceDefaultsThatReturnAreAccepted(t *testing.T) {
+	src := `import std::io
+
+interface Shape
+    fn sides(value: self) -> Int
+
+    fn base(value: self, n: Int) -> Int
+        if n == 0 then sides(value) else base(value, n)
+    end
+
+    fn shrink(value: self, n: Int) -> Int
+        shrink(value, n - 1)
+    end
+
+    fn other(value: self, next: self) -> Int
+        other(next, value)
+    end
+
+    fn loud(value: self) -> Int
+        io.print("again")
+        loud(value)
+    end
+
+    open fn describe(value: self) -> String
+        "${sides(value)} sides"
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot
+    fn sides(_value: Dot) -> Int
+        0
+    end
+end
+
+fn main()
+    d = Dot{}
+    io.print(Shape.base(d, 0) + Shape.shrink(d, 0) + Shape.other(d, d) + Shape.loud(d))
+    io.print(Shape.describe(d))
+end
+`
+	checkDiagnostics(t, src, nil)
+}

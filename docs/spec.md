@@ -5701,7 +5701,11 @@ plain binding of it, in its own position or by its own name. A call outside
 tail position always counts. A call in tail position counts only when
 nothing before it on its path calls a function, since an effect there can
 make the loop deliberate (a `fn serve(l: Listener)` whose body is
-`handle(l); serve(l)`).
+`handle(l); serve(l)`). An interface's default body with a parameter of type
+`self` is checked the same way, `open` or not, against calls of its own
+function bare or interface-qualified (`Shape.area(value)`): the body runs
+only for a receiver whose type does not write the function, so the same
+receiver reaches it again.
 
 ```nomi
 fn grow(x: Int) -> Int
@@ -5713,8 +5717,7 @@ end
 The error is
 `every path through grow calls grow(x) with the arguments it was given, so it never returns`.
 A path that returns without the call, a call with an argument changed, a
-call inside a lambda, mutual recursion and interface default bodies are not
-checked.
+call inside a lambda and mutual recursion are not checked.
 
 ### Exported Functions
 

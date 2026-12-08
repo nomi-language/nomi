@@ -7022,6 +7022,7 @@ func (c *checker) checkInterfaceDefaults(n *ast.InterfaceDef) {
 				c.addMismatch(m.Line, m.Col, ft.Return, bodyTy, c.typef("return type mismatch: expected %s, got %s", ft.Return, bodyTy))
 			}
 		}
+		c.checkDefaultRecursion(n, it, m)
 	}
 }
 
