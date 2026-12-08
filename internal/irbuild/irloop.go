@@ -283,8 +283,14 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// A Unit state (`Iter.loop(Unit, fn u -> ...)`) is a loop run for its effects.
 	// The seed is a lowered value.
 	irHeldOperand(sk, "an Iter.loop state")
-	if p != nil && p.TypeAnnotation != nil && bl.g.typeOf(p.TypeAnnotation) != sk {
-		return no("an Iter.loop state whose kind is not its parameter's annotation: " + sk.nomi())
+	// The callback's parameter is of the type its annotation writes, which
+	// may be wider than the state, as a function's parameter may be wider
+	// than the argument its caller passes: `fn s: List<Display> ->` over a
+	// List<Int> state. Each iteration's state enters the parameter as an
+	// argument enters its parameter (convertTo).
+	pk := sk
+	if p != nil && p.TypeAnnotation != nil {
+		pk = bl.g.typeOf(p.TypeAnnotation)
 	}
 	ty := bl.g.irTypeOf(sk)
 	pos := bl.g.irNodePos(t)
@@ -307,27 +313,34 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.f.SetType(lp.scope, ir.NewHandleType(bl.g.irTypes().Symbol(irScopeHandle{}, "Scope")))
 		bl.b.Append(ir.NewRefScope(bl.g.irNodePos(lam), lp.scope, bl.g.irTypes().Symbol(irScopeHandle{}, "$scope")))
 	}
+	arg := state.Dst()
+	if pk != sk {
+		var ok bool
+		if arg, _, ok = bl.convertTo(lam, arg, sk, pk); !ok {
+			return ir.NoTemp, kindInvalid, false, false
+		}
+	}
 	if p != nil && p.Destructure != nil {
 		// `fn (n, acc) ->`: the pattern's names, read off this
 		// iteration's state.
 		at := bl.g.irNodePos(p.Destructure)
-		held := ir.NewBind(at, bl.f.NewTemp(), state.Dst(), ir.NewSymbol("$state"))
+		held := ir.NewBind(at, bl.f.NewTemp(), arg, ir.NewSymbol("$state"))
 		bl.b.Append(held)
-		bl.side(held.Dst(), irScalarSide{k: sk})
-		if !bl.bindPattern(p.Destructure, held.Dst(), sk) {
-			return no("an Iter.loop state pattern outside the retained pattern tests: " + sk.nomi())
+		bl.side(held.Dst(), irScalarSide{k: pk})
+		if !bl.bindPattern(p.Destructure, held.Dst(), pk) {
+			return no("an Iter.loop state pattern outside the retained pattern tests: " + pk.nomi())
 		}
 	} else if p != nil && !ast.IsDiscardName(p.Name) {
 		// A discard name (`fn _u ->`) binds nothing in the body.
 		sym := ir.NewSymbol(p.Name)
-		param := ir.NewBind(bl.g.irNodePos(lam), bl.f.NewTemp(), state.Dst(), sym)
+		param := ir.NewBind(bl.g.irNodePos(lam), bl.f.NewTemp(), arg, sym)
 		bl.b.Append(param)
-		bl.side(param.Dst(), irScalarSide{k: sk})
-		bl.declareKey(bl.g.paramKey(lam, 0), param.Dst(), sk)
+		bl.side(param.Dst(), irScalarSide{k: pk})
+		bl.declareKey(bl.g.paramKey(lam, 0), param.Dst(), pk)
 		if !synthetic {
 			// A named step's or a capture's state is no variable of the
 			// program's.
-			bl.declareBindAt(param, sk, p.Line, p.Col)
+			bl.declareBindAt(param, pk, p.Line, p.Col)
 		}
 	}
 	for _, extra := range lam.Params[min(1, len(lam.Params)):] {
