@@ -748,12 +748,10 @@ func (bl *irScalarBuilder) testBinding(b *ast.Binding) bool {
 	if prefixes := pipeStagePrefixes(b.Value); prefixes != nil && bl.testStagesRead(b.Name) {
 		src, k, stages, ok = bl.testPipeStages(prefixes)
 		if ok && b.TypeAnnotation != nil {
-			// The whole pipe's value is the binding's; an annotation that
-			// would convert it is not a stage the list can show.
-			if want := bl.g.typeOf(b.TypeAnnotation); k != want {
-				bl.g.dc.note("an annotated pipe binding whose value is not the annotation's type: " + k.nomi() + " vs " + want.nomi())
-				ok = false
-			}
+			// The whole pipe's value is the binding's, converted to the
+			// annotation as any annotated binding's is; the stages show
+			// the values the pipe computed.
+			src, k, ok = bl.annotateLowered(b.Value, src, k, bl.g.typeOf(b.TypeAnnotation))
 		}
 	} else if (block || conditional || match) && bl.inTest {
 		// The checker's binding type is the region's destination, so an arm
