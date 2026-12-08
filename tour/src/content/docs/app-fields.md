@@ -633,7 +633,7 @@ group "without a database path"
     boot server.boot(Startup{})
 
     test "never gets this far"
-        assert server.is_ready()
+        assert server.ready?()
     end
 end
 ```

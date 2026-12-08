@@ -30,9 +30,10 @@ const MissingQuestionMarkCode = "missing-question-mark"
 // `?`. Fix renames it.
 const StrayQuestionMarkCode = "stray-question-mark"
 
-// isExactlyBool reports whether t is std's Bool itself: not a type
-// parameter some call instantiates at Bool, and not a subtype of Bool.
-func isExactlyBool(t Type) bool {
+// IsExactlyBool reports whether t is std's Bool itself: not a type
+// parameter some call instantiates at Bool, and not a subtype of Bool. A
+// function whose result type it holds for is named with a `?`.
+func IsExactlyBool(t Type) bool {
 	if t == nil {
 		return false
 	}
@@ -53,7 +54,7 @@ func predicateNameErrors(name string, line, col int, ret Type) []TypeError {
 		return nil
 	}
 	asks := strings.HasSuffix(name, "?")
-	if isExactlyBool(ret) == asks {
+	if IsExactlyBool(ret) == asks {
 		return nil
 	}
 	if !asks {

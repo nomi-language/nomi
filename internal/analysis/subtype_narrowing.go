@@ -92,7 +92,7 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			}
 			return c.comparedFact(c.narrowableBinding(n.Right), n.Left, mirroredComparison(n.Op), truth)
 		case "|>":
-			// `xs |> Iter.empty?()` and `s |> is_email()`: the call of
+			// `xs |> Iter.empty?()` and `s |> email?()`: the call of
 			// the piped value.
 			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 {
 				return c.callFacts(call.Func, n.Left, truth)

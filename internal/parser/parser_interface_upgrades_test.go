@@ -31,6 +31,11 @@ func TestInterfaceFieldItemIsRefused(t *testing.T) {
 			"line 3, col 3: interfaces declare functions only; replace `field items: List<T>` with a function requirement such as `fn items(value: self) -> List<T>`",
 		},
 		{
+			"a Bool field, whose function is named with a `?`",
+			"interface Toggle\n  field active: Bool\nend",
+			"line 2, col 3: interfaces declare functions only; replace `field active: Bool` with a function requirement such as `fn active?(value: self) -> Bool`",
+		},
+		{
 			"a field item with no type",
 			"interface Bad\n  field context\nend",
 			"line 2, col 3: interfaces declare functions only; replace `field name: String` with a function requirement such as `fn name(value: self) -> String`",

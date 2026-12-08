@@ -219,6 +219,46 @@ func TestReferenceSignaturesShowDefaults(t *testing.T) {
 	}
 }
 
+// `Float.nan` and `Float.nan?` are two functions, and each heading has an
+// anchor of its own: the site slugs both `floatnan`, so the one with a `?`
+// carries `floatnan-q`, and a link to either finds its own heading.
+func TestReferenceAnchors_AQuestionMarkNameHasItsOwn(t *testing.T) {
+	if got := headingSlug("Float.nan"); got != "floatnan" {
+		t.Errorf("headingSlug(Float.nan) = %q, want floatnan", got)
+	}
+	if got := headingSlug("Float.nan?"); got != "floatnan-q" {
+		t.Errorf("headingSlug(Float.nan?) = %q, want floatnan-q", got)
+	}
+	lib := std.Load()
+	anchors := map[string]string{}
+	for _, entry := range sortedAPIEntries(lib.Files["float"], lib.Nodes["float"]) {
+		if entry.Sym != nil && entry.Group.Name == "Float" && (entry.Sym.Name == "nan" || entry.Sym.Name == "nan?") {
+			anchors[entry.Sym.Name] = entryAnchor("float", entry)
+		}
+	}
+	if anchors["nan"] != "floatnan" || anchors["nan?"] != "floatnan-q" {
+		t.Fatalf("the anchors of Float.nan and Float.nan? are %q, want floatnan and floatnan-q", anchors)
+	}
+	page := renderModuleWithLinks(lib, "float", nil)
+	plain := strings.Index(page, `### <span class="nomi-ref-owner">Float.</span><span class="nomi-ref-name">nan</span>`+"\n")
+	question := strings.Index(page, `### <a id="floatnan-q"></a><span class="nomi-ref-owner">Float.</span><span class="nomi-ref-name">nan?</span>`+"\n")
+	if plain < 0 || question < 0 {
+		t.Fatalf("std/float's reference lacks a heading for Float.nan (at %d) or for Float.nan? with its anchor (at %d)", plain, question)
+	}
+	// The site slugs the first heading of the two `floatnan` and the second
+	// `floatnan-1`, so Float.nan's link finds it only when it comes first.
+	if plain > question {
+		t.Errorf("Float.nan's heading follows Float.nan?'s, which the site then gives the id floatnan")
+	}
+	ids := referenceAnchors(page)
+	if !ids["floatnan"] || !ids["floatnan-q"] {
+		t.Errorf("std/float's reference has no id floatnan (%v) or floatnan-q (%v)", ids["floatnan"], ids["floatnan-q"])
+	}
+	if n := strings.Count(page, `id="floatnan-q"`); n != 1 {
+		t.Errorf("std/float's reference holds the id floatnan-q %d times, want once", n)
+	}
+}
+
 func TestRenderModuleIncludesPublicNamespaceAndTypeBodyAPIs(t *testing.T) {
 	lib := std.Load()
 	names := make([]string, 0, len(lib.Files))
@@ -278,7 +318,7 @@ func TestRenderModuleIncludesPublicNamespaceAndTypeBodyAPIs(t *testing.T) {
 
 	stringsPage := renderModuleWithLinks(lib, "strings", links)
 	for _, want := range []string{
-		`### <span class="nomi-ref-owner">String.</span><span class="nomi-ref-name">contains</span>`,
+		`<span class="nomi-ref-owner">String.</span><span class="nomi-ref-name">contains?</span>`,
 		`### <span class="nomi-ref-owner">String.</span><span class="nomi-ref-name">compare</span>`,
 		`### <span class="nomi-ref-owner">String.</span><span class="nomi-ref-name">to_string</span>`,
 	} {

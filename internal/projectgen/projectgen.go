@@ -443,7 +443,7 @@ func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 			return key, orig
 		}
 		u := p.units[key]
-		return key, orig + fmt.Sprintf("\nimpl Kind%[1]d\n    pub fn first(kind: Kind%[1]d) -> Bool\n        kind == .Plain\n    end\nend\n\nimpl Kind%[1]d\n    pub fn second(kind: Kind%[1]d) -> Bool\n        kind != .Plain\n    end\nend\n", u.i)
+		return key, orig + fmt.Sprintf("\nimpl Kind%[1]d\n    pub fn first?(kind: Kind%[1]d) -> Bool\n        kind == .Plain\n    end\nend\n\nimpl Kind%[1]d\n    pub fn second?(kind: Kind%[1]d) -> Bool\n        kind != .Plain\n    end\nend\n", u.i)
 	case BodyEntry:
 		return key, strings.Replace(orig, "total = 0\n", fmt.Sprintf("total = %d\n", 1+n%2), 1)
 	case TypoLeaf:

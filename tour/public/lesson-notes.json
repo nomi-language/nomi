@@ -4,7 +4,7 @@
     {
       "match": "division by zero: the divisor is the literal 0",
       "note": "Dividing by 0 has no answer, so Nomi stops it before your code runs.",
-      "example": "fn odd(n: Int) -> Bool\n    n / 0 == 1\nend\n"
+      "example": "fn odd?(n: Int) -> Bool\n    n / 0 == 1\nend\n"
     },
     {
       "match": "divides by a NonZeroInt",
@@ -18,7 +18,7 @@
     {
       "match": "write `if (\\w+) == \\.\\.\\.`",
       "note": "A single `=` names a value. To compare two values, write `==`: `if $1 == ...`.",
-      "example": "fn is_one(n: Int) -> Bool\n    if n = 1 then True else False\nend\n"
+      "example": "fn one?(n: Int) -> Bool\n    if n = 1 then True else False\nend\n"
     },
     {
       "match": "parameter '(\\w+)' is never read",
@@ -112,7 +112,7 @@
     {
       "match": "equality type mismatch: (\\S+) vs (\\S+)",
       "note": "`==` compares two values of the same type, and this compares a `$1` with a `$2`. `1` is a number and `\"1\"` is text.",
-      "example": "fn is_one(n: Int) -> Bool\n    n == \"1\"\nend\n"
+      "example": "fn one?(n: Int) -> Bool\n    n == \"1\"\nend\n"
     },
     {
       "match": "an `if` without `else`",

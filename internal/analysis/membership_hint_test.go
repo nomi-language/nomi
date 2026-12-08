@@ -16,6 +16,7 @@ func TestCheck_MembershipMemberNamesIn(t *testing.T) {
 		{"  m = {\"a\" => 1}\n  _ = Map.has_key(m, \"a\")\n", "type 'Map' has no member 'has_key'", mapKey},
 		{"  m = {\"a\" => 1}\n  _ = Map.contains_key(m, \"a\")\n", "type 'Map' has no member 'contains_key'", mapKey},
 		{"  m = {\"a\" => 1}\n  _ = Map.has_value(m, 1)\n", "type 'Map' has no member 'has_value'", "test a value with `v in Map.values(m)`; `k in m` tests a key"},
+		{"  m = {\"a\" => 1}\n  _ = Map.has_value?(m, 1)\n", "type 'Map' has no member 'has_value?'", "test a value with `v in Map.values(m)`; `k in m` tests a key"},
 		{"  s = Set[\"a\"]\n  _ = Set.has?(s, \"a\")\n", "type 'Set' has no member 'has?'", "test membership with `x in s` (it calls `Set.contains?(s, x)`)"},
 		{"  _ = List.includes([1], 1)\n", "type 'List' has no member 'includes'", "test membership with `x in list` (it calls `List.contains?(list, x)`)"},
 		{"  m = {\"a\" => 1}\n  _ = m.has_key(\"a\")\n", "Map<String, Int> has no field 'has_key'", mapKey},

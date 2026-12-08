@@ -58,7 +58,7 @@ func TestEffectCrossingsNameTheirDeclaringModule(t *testing.T) {
 			continue
 		}
 		fn := key[strings.LastIndex(key, ".")+1:]
-		if !regexp.MustCompile(`host fn ` + regexp.QuoteMeta(fn) + `\b`).Match(src) {
+		if !regexp.MustCompile(`host fn ` + regexp.QuoteMeta(fn) + `[(<]`).Match(src) {
 			t.Errorf("%s is named std::%s, whose file declares no host fn %s", key, std, fn)
 		}
 	}

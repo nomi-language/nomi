@@ -328,7 +328,7 @@ type Record struct {
 // `1 = 1`. It is a REQUEST and not an answer: the rule is applied by the
 // consumer, in `rt.RecordOperand`.
 //
-// It is false for a PREDICATE's literal arguments — `assert is_even(5)` prints
+// It is false for a PREDICATE's literal arguments — `assert even?(5)` prints
 // `5 = 5` because that is the whole content of the row — and for the
 // whole-subject row a piped `check` appends. irbuild reaches that answer from
 // the callee's declared result.

@@ -26,10 +26,10 @@ func TestSiblingImpl_PrivateInherentFunctionIsRefusedInTheIndex(t *testing.T) {
 	}
 	idx := implMemberIndexFor(t, p)
 	for name, wantWhy := range map[string]string{
-		"Status.bare":      "private sibling file impl function",
-		"Status.active":    "",
-		"Status.is_active": "",
-		"Status.reason":    "",
+		"Status.bare":    "private sibling file impl function",
+		"Status.active":  "",
+		"Status.active?": "",
+		"Status.reason":  "",
 		// An INTERFACE impl function carries no `pub` and must not be refused
 		// for the lack of it.
 		"Tag.inspect": "",

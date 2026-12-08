@@ -9992,9 +9992,15 @@ func (p *Parser) interfaceFieldError() error {
 		}
 		p.pos = save
 	}
+	// A function that returns Bool is named with a `?` (spec §2 *Naming
+	// Conventions*).
+	fn := strings.TrimSuffix(name, "?")
+	if typ == "Bool" {
+		fn += "?"
+	}
 	return errorAt(fieldTok.Line, fieldTok.Col,
 		"interfaces declare functions only; replace `field %s: %s` with a function requirement such as `fn %s(value: self) -> %s`",
-		name, typ, name, typ)
+		name, typ, fn, typ)
 }
 
 func (p *Parser) parseInterfaceMethod() (m ast.InterfaceMethod, err error) {

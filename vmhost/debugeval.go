@@ -14,6 +14,9 @@ package vmhost
 //	    (<the expression>)
 //	}
 //
+// The function is `nomi_debug_eval?` when the expression is a Bool, as the
+// checker requires of a function that returns one.
+//
 // Appended, so the expression sees the file's imports and top-level
 // declarations as the frame's own code does, and every line of the file
 // keeps its number. A variable's type, or the expression's, may be declared
@@ -127,7 +130,7 @@ func (p *Program) CompileExpr(file string, vars []DebugParam, expr string) (*Deb
 	}
 	var checked *irbuild.Program
 	for {
-		probe := base + debugFunc(params, "", debugValueName+" = ("+expr+")\n    _ = "+debugValueName)
+		probe := base + debugFunc(debugEvalName, params, "", debugValueName+" = ("+expr+")\n    _ = "+debugValueName)
 		checked, err = irbuild.AnalyzeFileSource(file, probe, fc)
 		if err == nil {
 			break
@@ -136,13 +139,13 @@ func (p *Program) CompileExpr(file string, vars []DebugParam, expr string) (*Deb
 			return nil, exprError(err, file, startLine)
 		}
 	}
-	typ, err := debugValueType(checked)
+	typ, name, err := debugValueType(checked)
 	if err != nil {
 		return nil, err
 	}
 	var lowered *Program
 	for {
-		full := base + debugFunc(params, typ, "("+expr+")")
+		full := base + debugFunc(name, params, typ, "("+expr+")")
 		lowered, err = lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFileSource(file, full, fc) })
 		if err == nil {
 			break
@@ -154,13 +157,13 @@ func (p *Program) CompileExpr(file string, vars []DebugParam, expr string) (*Deb
 	var fn *ir.Func
 	if lowered.entry != nil {
 		for _, f := range lowered.entry.Funcs() {
-			if f.Name() == debugEvalName {
+			if f.Name() == name {
 				fn = f
 			}
 		}
 	}
 	if fn == nil {
-		return nil, errors.New("the debugger cannot run this expression yet: " + lowered.decline(debugEvalName, ir.ImplFunc{}))
+		return nil, errors.New("the debugger cannot run this expression yet: " + lowered.decline(name, ir.ImplFunc{}))
 	}
 	out := &DebugExpr{Type: typ, entry: lowered.entry, rest: lowered.res.IRModules(), fn: fn, startLine: startLine}
 	for _, v := range params {
@@ -302,11 +305,11 @@ func importAtStart(src, what string) string {
 	return src[:at] + "import " + what + "; " + src[at:]
 }
 
-// debugFunc is the synthesized function: params read once each, so none is
-// an unread parameter, then body.
-func debugFunc(params []DebugParam, result, body string) string {
+// debugFunc is the synthesized function named name: params read once each,
+// so none is an unread parameter, then body.
+func debugFunc(name string, params []DebugParam, result, body string) string {
 	var b strings.Builder
-	b.WriteString("fn " + debugEvalName + "(")
+	b.WriteString("fn " + name + "(")
 	for i, v := range params {
 		if i > 0 {
 			b.WriteString(", ")
@@ -344,8 +347,10 @@ func namedIn(expr string, vars []DebugParam) []DebugParam {
 	return out
 }
 
-// debugValueType is the checked type of the probe's value binding.
-func debugValueType(prog *irbuild.Program) (string, error) {
+// debugValueType is the checked type of the probe's value binding, and the
+// name of the function that returns it: debugEvalName, with a `?` when the
+// type is Bool.
+func debugValueType(prog *irbuild.Program) (string, string, error) {
 	fa := prog.Entry().FA
 	if fa != nil {
 		for _, sym := range fa.Definitions {
@@ -354,12 +359,15 @@ func debugValueType(prog *irbuild.Program) (string, error) {
 			}
 			text := sym.Type.String()
 			if strings.Contains(text, "?") {
-				return "", fmt.Errorf("the expression's type (%s) is not determined; give it a type, as a binding's annotation would", text)
+				return "", "", fmt.Errorf("the expression's type (%s) is not determined; give it a type, as a binding's annotation would", text)
 			}
-			return text, nil
+			if analysis.IsExactlyBool(sym.Type) {
+				return text, debugEvalName + "?", nil
+			}
+			return text, debugEvalName, nil
 		}
 	}
-	return "", errors.New("the expression has no type")
+	return "", "", errors.New("the expression has no type")
 }
 
 // exprError words a front-end error for the console: a diagnostic inside

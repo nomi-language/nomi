@@ -200,7 +200,7 @@ Request.Pattern | covered | phase 2 | `Request.pattern: Option<String>`
 Request.Context | covered | phase 2 | `Request.context: Context` (the server's per-request context)
 Request.WithContext | mapped | phase 2 | The call runs under the context in force (`with App.context = ...`, `Context.with_timeout`)
 Request.Clone | mapped | phase 2 | Values are immutable; nothing to copy
-Request.ProtoAtLeast | covered | phase 2 | `Protocol.is_at_least(protocol, major, minor) -> Bool`
+Request.ProtoAtLeast | covered | phase 2 | `Protocol.at_least?(protocol, major, minor) -> Bool`
 Request.UserAgent | covered | phase 2 | `Request.user_agent(request) -> Option<String>`
 Request.Cookies | covered | phase 3 | `Request.cookies(request) -> List<Cookie>`
 Request.CookiesNamed | covered | phase 3 | `Request.cookies_named(request, name) -> List<Cookie>`
@@ -236,7 +236,7 @@ Response.Request | mapped | phase 2 | `Response.url: Option<Url>`, the URL after
 Response.TLS | covered | phase 6 | `Response.tls: Option<tls.ConnectionState>`
 Response.Cookies | covered | phase 3 | `Response.cookies(response) -> List<Cookie>`
 Response.Location | covered | phase 2 | `Response.location(response) -> Result<Option<Url>, Error>`
-Response.ProtoAtLeast | covered | phase 2 | `Protocol.is_at_least`
+Response.ProtoAtLeast | covered | phase 2 | `Protocol.at_least?`
 Response.Write | covered | phase 6 | `Response.write_to(response, w) -> Result<Unit, Error>`
 ResponseController | mapped | phase 3 | Its operations are fields of `Response` or functions on `Request`
 ResponseController.Flush | covered | phase 3 | `Writer.flush(w)` inside a producer
@@ -342,7 +342,7 @@ Error.URL | covered | phase 1 | `UrlError.url: String`
 Error.Err | covered | phase 1 | `UrlError.reason: String`
 Error.Unwrap | mapped | phase 1 | Match the variant
 Error.Error | covered | phase 1 | `Display for UrlError`
-Error.Timeout | covered | phase 2 | `Error.is_timeout(error) -> Bool` (std/http)
+Error.Timeout | covered | phase 2 | `Error.timeout?(error) -> Bool` (std/http)
 Error.Temporary | skipped | Deprecated in Go.
 EscapeError | covered | phase 1 | `UrlError` with its reason
 EscapeError.Error | covered | phase 1 | `Display for UrlError`
@@ -372,7 +372,7 @@ URL.EscapedPath | covered | phase 1 | `Url.escaped_path(url) -> String`
 URL.EscapedFragment | covered | phase 1 | `Url.escaped_fragment(url) -> String`
 URL.String | covered | phase 1 | `Display for Url`
 URL.Redacted | covered | phase 1 | `Url.redacted(url) -> String`
-URL.IsAbs | covered | phase 1 | `Url.is_absolute(url) -> Bool`
+URL.IsAbs | covered | phase 1 | `Url.absolute?(url) -> Bool`
 URL.Parse | covered | phase 1 | `Url.resolve_text(base, reference: String) -> Result<Url, UrlError>`
 URL.ResolveReference | covered | phase 1 | `Url.resolve(base, reference: Url) -> Url`
 URL.Query | covered | phase 1 | `Url.query_values(url) -> Query`
@@ -395,7 +395,7 @@ Values.Get | covered | phase 1 | `Query.get(query, key) -> Option<String>`
 Values.Set | covered | phase 1 | `Query.set(query, key, value) -> Query`
 Values.Add | covered | phase 1 | `Query.add(query, key, value) -> Query`
 Values.Del | covered | phase 1 | `Query.remove(query, key) -> Query`
-Values.Has | covered | phase 1 | `Query.has(query, key) -> Bool`
+Values.Has | covered | phase 1 | `Query.has?(query, key) -> Bool`
 Values.Clone | mapped | phase 1 | Values are immutable; nothing to copy
 Values.Encode | covered | phase 1 | `Query.encode(query) -> String` (in the pairs' order; Go sorts by key)
 
@@ -586,7 +586,7 @@ ClientHelloInfo.Extensions | skipped | Raw extension codes; revisit with a use.
 ClientHelloInfo.Conn | skipped | The raw connection.
 ClientHelloInfo.HelloRetryRequest | skipped | Handshake detail.
 ClientHelloInfo.Context | mapped | phase 5 | The serving task's context
-ClientHelloInfo.SupportsCertificate | covered | phase 6 | `ClientHello.supports(hello, certificate) -> Bool`
+ClientHelloInfo.SupportsCertificate | covered | phase 6 | `ClientHello.supports?(hello, certificate) -> Bool`
 ClientSessionCache | mapped | phase 5 | `ClientConfig.session_cache: Int` (an LRU of that size; 0 for none)
 ClientSessionCache.* | mapped | phase 5 | Go's LRU cache answers them
 ClientSessionState | skipped | Session resumption internals.
@@ -901,7 +901,7 @@ TCPConn.SetLinger | covered | phase 5 | `Connection.set_linger(conn, Option<Dura
 TCPConn.SetKeepAlive | covered | phase 5 | `Connection.set_keep_alive(conn, KeepAlive)`
 TCPConn.SetKeepAlivePeriod | covered | phase 5 | `Connection.set_keep_alive(conn, #KeepAlive{interval: Some(d)})`
 TCPConn.SetNoDelay | covered | phase 5 | `Connection.set_no_delay(conn, Bool)`
-TCPConn.MultipathTCP | covered | phase 5 | `Connection.is_multipath(conn) -> Bool`
+TCPConn.MultipathTCP | covered | phase 5 | `Connection.multipath?(conn) -> Bool`
 TCPConn.SetKeepAliveConfig | covered | phase 5 | `Connection.set_keep_alive(conn, KeepAlive)`
 TCPListener | covered | phase 5 | `Listener`
 TCPListener.SyscallConn | skipped | Raw file descriptor.

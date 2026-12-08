@@ -3862,7 +3862,7 @@ A function's type parameters are solved at each call from its arguments,
 then from the type its result is expected to have for those the arguments
 leave open (§5 *Type arguments from the arguments*). So each must appear in a
 parameter's type, in the return type, or in a `where` bound on a type
-parameter that does (`fn any<I, T>(items: I) -> Bool where I: Iter<T>`). A
+parameter that does (`fn any?<I, T>(items: I) -> Bool where I: Iter<T>`). A
 `where` bound alone does not count. One that appears nowhere else is an
 error at its declaration:
 ``type parameter `U` is not used in the signature of `f`, so no call can determine it``.
@@ -9425,7 +9425,7 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   or as a conjunction holding it, are an error, whatever the other operand
   is: `` `<` cannot compare `a`, a `Comparable`: its two operands must be one
   implementing type, and `Comparable` values may hold different ones ``,
-  whose hint writes a type parameter instead: `fn less<T>(a: T, b: T) -> Bool
+  whose hint writes a type parameter instead: `fn less?<T>(a: T, b: T) -> Bool
   where T: Comparable`. `==` and `!=` are no such use, since every interface
   value has equality (above).
 - An interface type meets a bound `T: I` when a generic body could call

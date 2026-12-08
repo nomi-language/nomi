@@ -234,12 +234,13 @@ func (c *checker) iterMemberHint(ty Type, member string) string {
 }
 
 func membershipHint(collection, member string) string {
-	if collection == "" || !membershipNames[strings.TrimSuffix(member, "?")] {
+	name := strings.TrimSuffix(member, "?")
+	if collection == "" || !membershipNames[name] {
 		return ""
 	}
 	switch collection {
 	case "Map":
-		if member == "has_value" || member == "contains_value" {
+		if name == "has_value" || name == "contains_value" {
 			return "test a value with `v in Map.values(m)`; `k in m` tests a key"
 		}
 		return "test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`"

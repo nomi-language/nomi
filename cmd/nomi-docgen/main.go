@@ -138,7 +138,7 @@ func renderModuleWithLinks(lib *std.StdLib, name string, globalLinks referenceLi
 	shared := sharedImplHeadings(name, entries)
 	prompts := newPromptClassifier(program)
 	for _, group := range apiGroups(entries) {
-		fmt.Fprintf(&b, "## %s\n\n", renderGroupHeading(name, group.apiGroupKey))
+		fmt.Fprintf(&b, "## %s%s\n\n", questionAnchor(groupHeadingLabel(name, group.apiGroupKey)), renderGroupHeading(name, group.apiGroupKey))
 		for _, entry := range group.Entries {
 			if !entry.RendersAsGroupHeading() {
 				renderEntryHeading(&b, name, entry, shared)
@@ -341,15 +341,15 @@ func entryLabel(moduleName string, entry apiEntry) string {
 }
 
 func renderEntryHeading(b *strings.Builder, moduleName string, entry apiEntry, shared map[string]bool) {
+	label := entryLabel(moduleName, entry)
 	if heading := renderImplHeading(moduleName, entry); heading != "" {
 		header := implHeader(entry)
 		if shared[implHeadingLabel(moduleName, entry)] && header != "" {
-			heading += fmt.Sprintf(
-				" <span class=\"nomi-ref-detail\">%s</span>",
-				html.EscapeString(entry.Impl.Interface.TypeString()),
-			)
+			detail := entry.Impl.Interface.TypeString()
+			heading += fmt.Sprintf(" <span class=\"nomi-ref-detail\">%s</span>", html.EscapeString(detail))
+			label += " " + detail
 		}
-		fmt.Fprintf(b, "### %s\n\n", heading)
+		fmt.Fprintf(b, "### %s%s\n\n", questionAnchor(label), heading)
 		if header != "" {
 			fmt.Fprintf(b, "<p class=\"nomi-ref-context\">%s</p>\n\n", html.EscapeString(header))
 		}
@@ -359,12 +359,13 @@ func renderEntryHeading(b *strings.Builder, moduleName string, entry apiEntry, s
 	if owner := entryHeadingOwner(moduleName, entry); owner != "" {
 		fmt.Fprintf(
 			b,
-			"### <span class=\"nomi-ref-owner\">%s.</span><span class=\"nomi-ref-name\">%s</span>\n\n",
+			"### %s<span class=\"nomi-ref-owner\">%s.</span><span class=\"nomi-ref-name\">%s</span>\n\n",
+			questionAnchor(label),
 			html.EscapeString(owner),
 			title,
 		)
 	} else {
-		fmt.Fprintf(b, "### %s\n\n", title)
+		fmt.Fprintf(b, "### %s%s\n\n", questionAnchor(label), title)
 	}
 	if entry.Sym.ImplInterface != "" {
 		fmt.Fprintf(
@@ -854,6 +855,12 @@ func entryAnchor(moduleName string, entry apiEntry) string {
 	return headingSlug(entry.Sym.Name)
 }
 
+// headingSlug is the id of the heading whose text is label: the one the
+// site gives it, or, for a label that holds a `?`, the one docgen gives it
+// (questionAnchor). The site's slug drops a `?`, so `Float.nan` and
+// `Float.nan?` would share `floatnan`; here the `?` is spelled `-q`:
+// `floatnan-q`. A name holds no `-`, so only a word after a name, ` for`
+// and an impl's owner or interface, gives another label a `-`.
 func headingSlug(label string) string {
 	var b strings.Builder
 	lastDash := false
@@ -861,6 +868,9 @@ func headingSlug(label string) string {
 		switch {
 		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_':
 			b.WriteRune(r)
+			lastDash = false
+		case r == '?':
+			b.WriteString("-q")
 			lastDash = false
 		case r == ' ' || r == '\t' || r == '\n' || r == '-':
 			if !lastDash && b.Len() > 0 {
@@ -870,6 +880,16 @@ func headingSlug(label string) string {
 		}
 	}
 	return strings.TrimSuffix(b.String(), "-")
+}
+
+// questionAnchor is the anchor a heading whose text is label starts with
+// when label holds a `?`, since the id the site gives it drops the `?`
+// (headingSlug), and "" for any other label.
+func questionAnchor(label string) string {
+	if !strings.Contains(label, "?") {
+		return ""
+	}
+	return `<a id="` + headingSlug(label) + `"></a>`
 }
 
 func isReferenceSymbol(s *analysis.Symbol, allowTypeOwned bool) bool {

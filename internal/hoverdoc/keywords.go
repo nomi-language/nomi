@@ -137,7 +137,7 @@ var keywordDocs = []keywordDoc{
 		text: "An `if` without `else` whose branch is `Unit` or leaves is a statement: it has no value.",
 		link: "/spec/expressions/#ifelse", existing: ownKeyword},
 	{word: "if", context: "stage", form: "value |> if f() then\n    ...\nelse\n    ...\nend",
-		text: "A pipe stage: branches on the piped value, a `Bool`. Written before a call stage (`|> if Status.is_ready() then`), it branches on that call's result.",
+		text: "A pipe stage: branches on the piped value, a `Bool`. Written before a call stage (`|> if Status.ready?() then`), it branches on that call's result.",
 		link: "/pipes/#other-stages"},
 	{word: "impl", form: "impl Interface for Type\n    ...\nend",
 		text: "Implements an interface for a type, its functions written with the type where the interface writes `self`. With no interface it holds functions the type owns, called `Type.f(...)`.",

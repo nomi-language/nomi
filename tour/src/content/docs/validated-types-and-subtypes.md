@@ -57,7 +57,7 @@ fn sign_up(typed: String) -> Email
 end
 ```
 <!-- expect
-main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains(s, "@")`
+main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains?(s, "@")`
 main.nomi:8:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
 -->
 

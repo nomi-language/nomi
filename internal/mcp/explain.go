@@ -221,7 +221,7 @@ var explanations = map[string]string{
 		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
 		"bound has such a function: an interface type meets no `Comparable` bound. " +
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
-		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
+		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less?<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
 		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
 		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +

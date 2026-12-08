@@ -492,7 +492,7 @@ func writeAssertionReport(w io.Writer, failure *AssertionFailure, st assertionRe
 // row's own report, its header naming the row, then the count line.
 //
 //	subtest ("abc", True): line 9: assertion failed
-//	  assert is_palindrome(line) == known_palindrome
+//	  assert palindrome?(line) == known_palindrome
 //	  ...
 //	2 of 5 subtests failed
 func writeSubtestsReport(w io.Writer, failure *AssertionFailure, st assertionReportStyle) {

@@ -1054,7 +1054,7 @@ func tripleQuoted(n ast.Node) bool {
 // ordinary call's literal arguments are noise — `assert double(3) == 7`
 // explains nothing by printing `3 = 3` — while a call returning a BOOL is a
 // PREDICATE whose literal inputs are precisely what the reader wants:
-// `assert is_even(5)` shows `5 = 5`. The builder decides it from the callee's
+// `assert even?(5)` shows `5 = 5`. The builder decides it from the callee's
 // declared return type.
 //
 // `skipAssertionArg` IS CALLED RATHER THAN RESTATED, so the classification of
