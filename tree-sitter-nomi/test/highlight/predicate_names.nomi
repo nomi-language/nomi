@@ -2,24 +2,24 @@
 // name wherever the name is written; a `??` after a name is the operator.
 // The caret lines below each line name the highlight of the token they
 // point at.
-import std::list.{empty?}
-//                ^^^^^^ function
+import std::path.{absolute?}
+//                ^^^^^^^^^ function
 
 pub fn at_wall?(x: Int) -> Bool
-    // ^^^^^^^^ function.definition
+//     ^^^^^^^^ function.definition
     x > 10
 end
 
-pub fn walls(xs: List<Int>) -> Bool
-    Iter.all(xs, at_wall?) and not empty?(xs)
-    //   ^^^ function.call
-    //           ^^^^^^^^ function
-    //                             ^^^^^^ function.call
+pub fn walls?(xs: List<Int>) -> Bool
+    Iter.all_match?(xs, at_wall?) and not absolute?("a")
+    //   ^^^^^^^^^^ function.call
+    //                  ^^^^^^^^ function
+    //                                    ^^^^^^^^^ function.call
 end
 
-pub fn evens(xs: List<Int>) -> List<Int>
-    Iter.filter(xs, Int.even?)
-    //                  ^^^^^ function
+pub fn any_some?(xs: List<Option<Int>>) -> Bool
+    Iter.any_match?(xs, Option.some?)
+    //                         ^^^^^ function
 end
 
 pub fn first(xs: List<Int>) -> Option<Int>
@@ -36,7 +36,7 @@ pub fn plus_one(found: Option<Int>) -> Option<Int>
     Some(n + 1)
 end
 
-pub fn has(text: String) -> Bool
+pub fn has_a?(text: String) -> Bool
     String.contains?(text, "a")
     //     ^^^^^^^^^ function.call
 end

@@ -20,12 +20,12 @@ pub fn parsed(text: String) -> Int
     //                     ^ keyword
 end
 
-pub fn odd(n: Int) -> Bool
-    not Result.is_ok(half(n))
+pub fn odd?(n: Int) -> Bool
+    not Result.ok?(half(n))
     // <- keyword
 end
 
-pub fn even(n: Int) -> Bool
-    n |> not odd()
+pub fn even?(n: Int) -> Bool
+    n |> not odd?()
     //   ^^^ keyword
 end

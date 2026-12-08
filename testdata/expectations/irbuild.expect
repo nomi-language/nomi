@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 402
+records 401
 declared-cases 0
 failing 95
 C assert_subject_test.nomi@c74c8e88a8205df1
@@ -10512,77 +10512,6 @@ S
 T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
 T test result: ok. 2 passed, 0 failed
-T
-C main_test.nomi@55a6abfea623e37b
-E 0
-N 0
-H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
-S -- main_test.nomi 1250 --
-S import util
-S import util.{plus}
-S
-S struct Money
-S   cents: Int
-S end
-S
-S impl Money
-S   fn sum(a: Money, b: Money) -> Money
-S     Money{cents: a.cents + b.cents}
-S   end
-S
-S   fn double(n: Int) -> Int
-S     n * 2
-S   end
-S end
-S
-S fn add(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S fn longer(a: String, b: String) -> String
-S   if String.length(b) > String.length(a) then b else a
-S end
-S
-S fn is_even(n: Int) -> Bool
-S   Int.remainder(n, 2) == 0
-S end
-S
-S test "a top-level fn as a reduction"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
-S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
-S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
-S end
-S
-S test "a top-level fn as an adapter"
-S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
-S end
-S
-S test "an imported fn"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
-S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
-S end
-S
-S test "an owner-qualified impl fn"
-S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
-S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
-S end
-S
-S -- util.nomi 92 --
-S pub fn plus(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S pub fn is_small(n: Int) -> Bool
-S   n < 3
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a top-level fn as a reduction
-T ok <dir>/main_test.nomi :: a top-level fn as an adapter
-T ok <dir>/main_test.nomi :: an imported fn
-T ok <dir>/main_test.nomi :: an owner-qualified impl fn
-T test result: ok. 4 passed, 0 failed
 T
 C main_test.nomi@6819d0a04c600904
 E 0
