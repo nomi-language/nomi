@@ -333,6 +333,14 @@ end
 
 ## Predict it
 
+A question can have a name. The function `morning?` below asks whether a
+tick is before noon, and hands back a `Bool`.
+
+In Nomi the name of a function that hands back a `Bool` ends in `?`, so
+that `if morning?(tick)` reads the way you would say it. Nomi requires
+it: such a function without the `?` is an error, and so is a `?` on any
+other name.
+
 This program draws nothing. It prints five values. Decide each one, then
 press **Show me**.
 
@@ -364,15 +372,8 @@ dbg line 6: morning?(150) = False
 The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
 which is less than 12. Tick 150 is hour 15, which is not.
 
-`morning?` is a function that hands back a `Bool`. A question with a
-name is easier to read than the comparison itself, and
+A question with a name is easier to read than the comparison itself, and
 [chapter 11](/book/and-or-not/) uses that.
-
-A function that answers yes or no gets a name that reads as a question.
-In Nomi such a name ends in `?`, as in `morning?`, so that
-`if morning?(tick)` reads the way you would say it. Nomi requires it: a
-function that hands back a `Bool` without the `?` is an error, and so is
-a `?` on any other name.
 
 ## Your turn
 

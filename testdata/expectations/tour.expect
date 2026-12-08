@@ -680,7 +680,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L339
+C book/decisions.md:L347
 E 0
 N 0
 H 17a383f9816f5837c14931056c1f21a54c3106982f3db7638dceadf62d513425
@@ -690,12 +690,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: morning?(50) = True
 T dbg line 6: morning?(150) = False
 T
-C book/decisions.md:L388
+C book/decisions.md:L389
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L475
+C book/decisions.md:L476
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
