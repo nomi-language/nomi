@@ -181,21 +181,19 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		}
 		if !home.dispatched && byAccessors {
 			// The declaring file's accessors take its parameter kinds: a
-			// written operand of an interface-typed slot enters it by
-			// erasure first, as a positional call's does
-			// (qualEraseSlotted).
+			// written operand enters its slot's kind first, as a
+			// positional call's does: by erasure into an interface
+			// (qualEraseSlotted), or as the enum an embedded type's value
+			// is a variant of.
 			for i, tmp := range temps {
-				switch {
-				case tmp == ir.NoTemp || kinds[i] == params[i]:
-				case irHeldKind(params[i]):
-					v, got, erased := bl.convertTo(writtenAtSlot(t, plan, i), tmp, kinds[i], params[i])
-					if !erased {
-						return no()
-					}
-					temps[i], kinds[i] = v, got
-				default:
+				if tmp == ir.NoTemp || kinds[i] == params[i] {
+					continue
+				}
+				v, got, converted := bl.convertTo(writtenAtSlot(t, plan, i), tmp, kinds[i], params[i])
+				if !converted {
 					return no()
 				}
+				temps[i], kinds[i] = v, got
 			}
 		}
 		if !bl.fillCallDefaults(t, kinds, temps, nil, home) {
