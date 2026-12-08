@@ -177,7 +177,7 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 	if !known {
 		panic("irbuild: channelCall: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration")
 	}
-	sig, solved := bl.g.channelSignature(t, fn, owner, method)
+	sig, solved := bl.g.channelSignature(t, fn)
 	if !solved {
 		return bl.channelCtorFromTarget(t, fn, owner, method)
 	}
