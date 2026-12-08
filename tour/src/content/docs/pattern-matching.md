@@ -622,9 +622,9 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 3: Map.get(ages, "Ada")! = 36
-dbg line 4: half(10)! = 5
-dbg line 5: "8" |> String.to_int()! = 8
+dbg line 3: Map.get(ages, "Ada")!! = 36
+dbg line 4: half(10)!! = 5
+dbg line 5: "8" |> String.to_int()!! = 8
 line 6: `Map.get(ages, "Alan")` found nothing
 -->
 

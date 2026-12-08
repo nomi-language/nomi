@@ -632,7 +632,7 @@ fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Err
 end
 ```
 <!-- expect
-dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!!}" = "/files/avatars/7.png"
 dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
