@@ -72,30 +72,24 @@ func (c *checker) checkStructPatternNamesAll(n *ast.StructPattern, fields []Fiel
 	if spanned {
 		e.EndLine, e.EndCol = sp.EndLine, sp.EndCol
 	}
-	bare := variant != nil && variant.Kind == VariantStruct && len(n.Fields) == 0 && n.TypeName != nil
-	if bare {
-		e = e.WithHint(fmt.Sprintf("write `%s` to match the variant alone", n.TypeName.TypeString()))
+	if variant != nil && variant.Kind == VariantStruct && len(n.Fields) == 0 && n.TypeName != nil {
+		e = e.WithHint(fmt.Sprintf("write `%s{..}` to match the variant whatever its fields hold", n.TypeName.TypeString()))
 	}
 	e = e.WithHint(fmt.Sprintf("name each field it leaves out (`%s: _` matches one without binding it), or end the pattern with `..` to leave the rest unmatched", missing[0]))
 	e = e.coded(PartialStructPatternCode, missing...)
 	if spanned {
-		e.Fix = restFix(n, sp, bare)
+		e.Fix = restFix(n, sp)
 	}
 	c.report(e)
 }
 
 // restFix is the edit that answers checkStructPatternNamesAll's error for
-// n, whose extent is sp. With bare, a variant pattern that names no field
-// written as its name and `{}`, it drops the braces: `.NotFound{}` is
-// `.NotFound`. Otherwise it ends the pattern with `..`: `, ..` after its
-// last field, or `..` inside empty braces. It is nil when the source's
-// shape is not one it can tell from the pattern.
-func restFix(n *ast.StructPattern, sp ast.Span, bare bool) *parser.Fix {
+// n, whose extent is sp: it ends the pattern with `..`, `, ..` after its
+// last field or `..` inside empty braces (`.NotFound{}` is
+// `.NotFound{..}`). It is nil when the source's shape is not one it can
+// tell from the pattern.
+func restFix(n *ast.StructPattern, sp ast.Span) *parser.Fix {
 	closeLine, closeCol := sp.EndLine, sp.EndCol-1
-	if bare && sp.StartLine == sp.EndLine && sp.EndCol == sp.StartCol+len(n.TypeName.TypeString())+2 {
-		name := n.TypeName.TypeString()
-		return parser.Replace("Write `"+name+"`", closeLine, closeCol-1, closeLine, closeCol+1, "")
-	}
 	if len(n.Fields) == 0 {
 		return parser.Replace("End the pattern with `..`", closeLine, closeCol, closeLine, closeCol, "..")
 	}

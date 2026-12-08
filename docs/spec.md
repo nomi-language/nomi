@@ -7467,8 +7467,8 @@ Unit, so it covers its type: `Ok(Unit)` and `Err(e)` are exhaustive over a
 
 ### Variant patterns
 
-A variant pattern names the variant in the dot-leading form (`.Circle`,
-`.Circle{r:}`, `.Some(x)`) or qualified by its enum (`Shape.Circle`,
+A variant pattern names the variant in the dot-leading form (`.Point`,
+`.Circle{r:}`, `.Some(x)`) or qualified by its enum (`Shape.Point`,
 `Shape.Circle{r:}`). Its payload pattern is written as the variant is built
 (§4 *Enums (Algebraic Data Types)*).
 
@@ -7497,16 +7497,19 @@ end
 - A qualifier must name the scrutinee's enum, or a module-qualified or imported
   spelling of it. An unknown name is an error (`C6lor.Blue` is `unknown type
   "C6lor"`), and so is another enum, even one with a variant of that name.
-- A bare variant name (`Circle`, `Circle{r:}`, `Items[x, y]`, `Named{"k" =>
+- A bare variant name (`Point`, `Circle{r:}`, `Items[x, y]`, `Named{"k" =>
   v}`) is accepted only for a prelude variant (`Ok`, `Err`, `Some`, `None`,
   `True`, `False`) or one an owner selector imports (`import
   shape.Shape.{Circle}`). Otherwise it is the error `bare variant 'Blue' in
   pattern position; use '.Blue' (or 'Color.Blue')`.
-- A variant whose payload is a value is matched with its payload written:
-  `Some(_)`, `Err(_)`. A bare `Err` is the error `variant Err carries data;
-  pattern needs an explicit payload (e.g. Err(_) or Err(name))`. A variant
-  with fields is matched by its name alone, `.Rect`, whatever its fields
-  hold, or by a struct pattern of its fields (*Struct Destructuring*).
+- A variant that carries data is matched with its payload written, and a
+  bare variant name matches only a variant with no data. A variant whose
+  payload is a value is written `Some(_)`, `Err(_)`: a bare `Err` is the
+  error `variant Err carries data; pattern needs an explicit payload (e.g.
+  Err(_) or Err(name))`. A variant with fields is written with a struct
+  pattern of its fields (*Struct Destructuring*), `.Rect{..}` whatever they
+  hold: a bare `.Rect` is the error `variant Rect carries data; pattern
+  needs an explicit payload (e.g. Rect{..} or Rect{w:, ..})`.
   A payload of a type with one value is still data: `Ping(Unit)` is matched as
   `.Ping(_)`. Only an `embeds` of a zero-sized type (`embeds Expired`) is
   matched bare.

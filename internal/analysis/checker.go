@@ -17997,17 +17997,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			dataType = Substitute(dataType, subs)
 		}
-		// Data-carrying variants in pattern position must spell their payload
-		// — `Err(_)` or `Err(s)`, never bare `Err`. Bare-variant patterns are
-		// reserved for variants that genuinely have no data (`None`, `True`,
-		// or `embeds <ZeroSizedType>` variants). Without this check, the
-		// formatter rewriting `Err(_)` → `Err` silently strips a binding the
-		// reader needs.
-		if !variantIsValue(found, dataType) && n.Payload == nil && n.Binding == "" {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"variant %s carries data; pattern needs an explicit payload (e.g. %s(_) or %s(name))",
-				variantName, variantName, variantName))
-		}
+		c.checkVariantPatternPayload(n, found, dataType)
 		// The inverse: a variant with no data (`None`, a plain bare variant)
 		// admits no payload or binding — `Plain(x)` would bind a value that
 		// doesn't exist. Zero-sized embeds variants are NOT data-less (their

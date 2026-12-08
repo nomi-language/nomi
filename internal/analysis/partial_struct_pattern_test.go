@@ -57,7 +57,7 @@ fn main()
         .Free             -> 0
     end
     bare = case pay
-        .Paid -> 1
+        .Paid{..} -> 1
         Pay.Owed{..} -> 2
         .Free -> 3
     end
@@ -142,9 +142,9 @@ func TestPartialStructPattern_ArgsAreEveryFieldLeftOut(t *testing.T) {
 	}
 }
 
-// The fix ends the pattern with `..`, or, for a variant pattern of empty
-// braces, writes the variant's name alone. Each fixed program checks, and
-// the variant's help names the bare form first.
+// The fix ends the pattern with `..`, inside the braces of a pattern that
+// names no field. Each fixed program checks, and a variant's help names
+// `{..}` first.
 func TestPartialStructPattern_TheFixYieldsAProgramThatChecks(t *testing.T) {
 	for _, tc := range []struct{ name, body, fixed, firstHint string }{
 		{"a field then the rest", "    User{name:} = user\n    _ = name",
@@ -156,9 +156,9 @@ func TestPartialStructPattern_TheFixYieldsAProgramThatChecks(t *testing.T) {
 		{"empty braces over a struct", "    _ = case user\n        User{} -> 1\n    end",
 			"    _ = case user\n        User{..} -> 1\n    end", ""},
 		{"empty braces over a variant", "    _ = pay is .Owed{}",
-			"    _ = pay is .Owed", "write `.Owed` to match the variant alone"},
+			"    _ = pay is .Owed{..}", "write `.Owed{..}` to match the variant whatever its fields hold"},
 		{"empty braces over a qualified variant", "    _ = pay is Pay.Paid{}",
-			"    _ = pay is Pay.Paid", "write `Pay.Paid` to match the variant alone"},
+			"    _ = pay is Pay.Paid{..}", "write `Pay.Paid{..}` to match the variant whatever its fields hold"},
 		{"a multi-line pattern", "    User{\n        name:,\n        age:,\n    } = user\n    _ = (name, age)",
 			"    User{\n        name:,\n        age:, ..,\n    } = user\n    _ = (name, age)", ""},
 	} {

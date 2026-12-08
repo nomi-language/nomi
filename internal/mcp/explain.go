@@ -244,7 +244,10 @@ var explanations = map[string]string{
 	"partial-struct-pattern": "A struct pattern leaves out a field of the struct or variant it matches. A struct pattern " +
 		"names every field, so a field added later is seen at each pattern. Name the field (`email: _` matches it without " +
 		"binding it), or end the pattern with `..` to leave the rest untested: `User{name:, ..}`. A variant pattern that " +
-		"names no field is the variant's name alone: `.NotFound`.",
+		"names no field ends in `..`: `.NotFound{..}`.",
+	"variant-pattern-needs-payload": "A pattern writes a variant that carries data by its name alone (`Err`, `.Circle`). " +
+		"A bare variant name matches only a variant with no data, such as `None`. Write the payload: `Err(_)` or `Err(message)` " +
+		"for a variant with a payload, `.Circle{..}` or `.Circle{radius:}` for a variant with fields.",
 	"non-exhaustive-case": "A `case` has no arm for some value of its subject. Add an arm for each value the message names, " +
 		"or a `_` arm that takes the rest. A guarded arm does not count toward coverage.",
 	"bare-pipe-stage": "A pipe stage is a name without parentheses (`3 |> double`). A stage is a call that the pipe fills at " +
