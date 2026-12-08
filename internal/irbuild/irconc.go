@@ -198,6 +198,15 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		if !ok {
 			return no()
 		}
+		if want, wider := bl.qualCheckedFuncWant(t, plan.slots[i], k); wider {
+			// `count(xs: List<Display>)` over a source of `List<Int>`: the
+			// function enters through an adapter of the type the checker
+			// instantiated `f` at, as a qualified call's argument does
+			// (irQualLowerArgs).
+			if adapted, widened := bl.funcWiden(a, v, k, want); widened {
+				v, k = adapted, want
+			}
+		}
 		temps[plan.slots[i]], kinds[plan.slots[i]] = v, k
 	}
 	src, fn := kinds[0], kinds[1]
