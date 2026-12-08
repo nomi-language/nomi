@@ -95,9 +95,9 @@ end
 			impl("half(4)!!", r, "Bad")
 		case analysis.DisplayParts:
 			if len(r.Parts) != 2 || r.Parts[0].Form != analysis.DisplayScalar {
-				t.Fatalf("coded(1)!: %+v, want an Int's and a Bad's parts", r.Parts)
+				t.Fatalf("coded(1)!!: %+v, want an Int's and a Bad's parts", r.Parts)
 			}
-			impl("coded(1)!'s Bad", r.Parts[1], "Bad")
+			impl("coded(1)!!'s Bad", r.Parts[1], "Bad")
 		default:
 			t.Errorf("line %d: %+v, want an impl or parts", mainLine, r)
 		}
@@ -107,7 +107,7 @@ end
 	}
 	r := fa.UnwrapFailures[bangs[forceLine][0]]
 	if r.Form != analysis.DisplayTypeParam {
-		t.Fatalf("r! in a generic body: %+v, want DisplayTypeParam", r)
+		t.Fatalf("r!! in a generic body: %+v, want DisplayTypeParam", r)
 	}
 	var bad analysis.Type
 	for n, ty := range fa.ExprTypes {
@@ -117,7 +117,7 @@ end
 	}
 	at, resolved := fa.DisplayAt(r, func(p *analysis.TypeParam_) (analysis.Type, bool) { return bad, p.Name_ == "E" && bad != nil })
 	if !resolved {
-		t.Fatalf("r! at E = Bad: not resolved")
+		t.Fatalf("r!! at E = Bad: not resolved")
 	}
 	impl("r!! at E = Bad", at, "Bad")
 }

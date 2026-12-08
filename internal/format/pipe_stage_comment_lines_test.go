@@ -163,13 +163,13 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 // the `??`'s line.
 func TestFormat_ACommentAfterAQuestionStageStays(t *testing.T) {
 	for name, body := range map[string]string{
-		"a ? stage": "xs\n" +
+		"a ?? stage": "xs\n" +
 			"    |> List.first()?? // c\n" +
 			"    |> Some()",
-		"a then? stage": "xs\n" +
+		"a then?? stage": "xs\n" +
 			"    |> then?? fn v -> List.first(v) // c\n" +
 			"    |> Some()",
-		"a ? stage in a binding": "ys =\n" +
+		"a ?? stage in a binding": "ys =\n" +
 			"        xs\n" +
 			"        |> List.first()?? // c\n" +
 			"        |> Some()",

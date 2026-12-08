@@ -43,7 +43,7 @@ func TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType(t *testing.T) {
 // stands.
 func TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint(t *testing.T) {
 	for _, line := range []string{
-		"  digits = Regex`\\d+`?\n",
+		"  digits = Regex`\\d+`??\n",
 		"  digits = Regex\"\\\\d+\"??\n",
 	} {
 		src := "import std::regex.Regex\n\nfn f() -> Result<Regex<Unit>, String>\n" + line + "  Ok(digits)\nend\n"

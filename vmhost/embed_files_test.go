@@ -219,9 +219,9 @@ func TestEmbedFiles_DiskFilesWrapped(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("` + filepath.ToSlash(filepath.Join(dir, "in.txt")) + `")?
-    fs.write_text("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `", text + "!!")?
-    m = fs.metadata("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `")?
+    text = fs.read_text("` + filepath.ToSlash(filepath.Join(dir, "in.txt")) + `")??
+    fs.write_text("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `", text + "!")??
+    m = fs.metadata("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `")??
     io.print(m.size)
     Ok(Unit)
 end

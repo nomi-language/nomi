@@ -183,7 +183,7 @@ func (c *hintCollector) hintTryConversion(n *ast.TryOp) {
 	conv := sym.TryOp.Convert
 	kind := InlayHintKindType
 	c.hints = append(c.hints, InlayHint{
-		Position:    inlayHintPos(n.Line, n.Col+1),
+		Position:    inlayHintPos(n.Line, n.Col+len("??")),
 		Label:       conv.Label(),
 		Kind:        &kind,
 		Tooltip:     "the error converts to " + conv.To.String() + " through `impl " + conv.Label() + " for " + conv.To.String() + "`",

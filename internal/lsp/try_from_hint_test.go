@@ -59,8 +59,8 @@ func TestTryFrom_HintAndHoverNameTheImpl(t *testing.T) {
 			if h.Position.Line != 19 && h.Position.Line != 20 {
 				t.Errorf("the hint %q is on line %d, want the converting `??`s on lines 20 and 21", h.Label, h.Position.Line+1)
 			}
-			if h.Position.Character != 15 || !h.PaddingLeft {
-				t.Errorf("the hint %q is at character %d, want 15, after the `??`, padded", h.Label, h.Position.Character)
+			if h.Position.Character != 16 || !h.PaddingLeft {
+				t.Errorf("the hint %q is at character %d, want 16, after the `??`, padded", h.Label, h.Position.Character)
 			}
 		}
 	}
@@ -72,7 +72,7 @@ func TestTryFrom_HintAndHoverNameTheImpl(t *testing.T) {
 	if converting == nil || converting.Kind != analysis.SymbolTryOp {
 		t.Fatalf("no `??` symbol at 20:15: %+v", converting)
 	}
-	want := "```nomi\n?: Result<Int, DiskError> -> Int\n```\n\nOn `Err: DiskError`, unwinds to `fn count`.\n\n" +
+	want := "```nomi\n??: Result<Int, DiskError> -> Int\n```\n\nOn `Err: DiskError`, unwinds to `fn count`.\n\n" +
 		"Converts the error with `impl From<DiskError> for ApiError`: returns `Err(ApiError.from(e))`."
 	if hover := renderHover(converting); hover != want {
 		t.Errorf("hover on a converting `??`:\n%s\nwant:\n%s", hover, want)
