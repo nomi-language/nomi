@@ -386,14 +386,14 @@
           "match": "\\b(?:if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|assert|refute|dbg|todo|unreachable)\\b"
         },
         {
-          "comment": "A postfix `!`, written right after an operand (`Map.get(m, k)!`), can stop the program as `unreachable` does. `!=` stays an operator.",
+          "comment": "A postfix `!!`, written right after an operand (`Map.get(m, k)!!`), can stop the program as `unreachable` does.",
           "name": "keyword.control.nomi",
-          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])!(?!=)"
+          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])!!"
         },
         {
-          "comment": "A postfix `?`, written right after an operand (`parse(s)?`), can return from the function as `return` does.",
+          "comment": "A postfix `??`, written right after an operand (`parse(s)??`), can return from the function as `return` does.",
           "name": "keyword.control.nomi",
-          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])\\?"
+          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])\\?\\?"
         },
         {
           "name": "keyword.other.word.nomi",

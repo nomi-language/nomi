@@ -114,8 +114,8 @@ module.exports = grammar({
     // its expression, so a `.` after a dotted name is the name's next
     // segment or a field read of the test until the token after decides.
     [$.qualified_variant],
-    // `kit.record! Point` at the top level: a qualified keyword is a
-    // keyword declaration's or a field access until the `!` or the name
+    // `kit.record!! Point` at the top level: a qualified keyword is a
+    // keyword declaration's or a field access until the `!!` or the name
     // after it decides.
     [$.keyword_declaration, $._expression],
     // `if P{x:, y:} = p then`: a punned field is a struct literal's field or a
@@ -2361,18 +2361,20 @@ module.exports = grammar({
       ')',
     ))),
 
-    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
+    // A postfix `!!`, `Map.get(m, k)!!`, `user.nickname!!`: unwraps the
     // Result or Option of the expression it is written against. It binds as
-    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
+    // tightly as a call or a field access, so `a.b!!.c` reads `(a.b)!!.c`.
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
-    bang: _ => token.immediate('!'),
-    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
-    // an Err or a None the enclosing function returns it. It binds as a `!`
-    // does. In a pipe, `x |> f()?` reads the `?` against the stage.
+    bang: _ => token.immediate('!!'),
+    // A postfix `??`, `parse(text)??`: on an Ok or a Some the payload, and on
+    // an Err or a None the enclosing function returns it. It binds as a `!!`
+    // does. In a pipe, `x |> f()??` reads the `??` against the stage. Two in
+    // a row, `x????`, parse as nested; the Go parser refuses them, and
+    // `(x??)??` is how Nomi writes it.
     try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
     lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
-    question: _ => token.immediate('?'),
+    question: _ => token.immediate('??'),
 
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), $._field_identifier)),

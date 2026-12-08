@@ -350,8 +350,8 @@ fn f(n: Int) -> Int
     d = n |> dbg
 
     same = dbg n
-    v = r?
-    parse(n)?
+    v = r??
+    parse(n)??
     return
 end
 
