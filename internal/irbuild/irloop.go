@@ -74,38 +74,20 @@ type irLoopBuild struct {
 }
 
 // irBodyWrites reports whether a callback body holds a `with` statement in
-// its own statements or a block nested in them, not counting the bodies of
-// lambdas it builds, which are activations of their own.
+// its own statements or any block nested in them (an arm, a binding's
+// `else`, a `begin`), not counting the bodies of lambdas and nested
+// functions it builds, which are activations of their own.
 func irBodyWrites(body ast.Node) bool {
 	found := false
-	var walk func(ast.Node)
-	walk = func(n ast.Node) {
-		if found || isNilNode(n) {
-			return
-		}
-		switch t := n.(type) {
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n.(type) {
 		case *ast.With:
 			found = true
 		case *ast.Lambda, *ast.FuncDef:
-			return
-		case *ast.Block:
-			for _, s := range t.Stmts {
-				walk(s)
-			}
-		case *ast.ExprStmt:
-			walk(t.Expr)
-		case *ast.If:
-			walk(t.Then)
-			walk(t.Else)
-		case *ast.Case:
-			for _, br := range t.Branches {
-				walk(br.Body)
-			}
-		case *ast.PatternBinding:
-			walk(t.Else)
+			return false
 		}
-	}
-	walk(body)
+		return !found
+	})
 	return found
 }
 
