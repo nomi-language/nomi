@@ -2204,7 +2204,9 @@
 // where it differs (`lowerItemsAt`, `convertTo`): an embedded value widens,
 // a value enters an interface, a source is viewed as an Iter, a nested
 // empty literal is typed. A spread enters the literal's kind before it is
-// joined (`collectSpread`). An empty collection literal (`[]`, `Set[]`,
+// joined (`collectSpread`); a spread the checker recorded as a value of
+// the distinct type the literal builds (analysis's OwnTypeSpreads,
+// `Ids[..ids, 3]`) is first projected to the collection it wraps. An empty collection literal (`[]`, `Set[]`,
 // `Vector[]`, `{}`) is built the same way (emptyLiteral, then `emptyOf`),
 // and the checker records every empty literal it accepts and closes an
 // element type nothing determines (internal/analysis's closed_vars.go), so
@@ -2213,8 +2215,8 @@
 // position it is lowered for, which lowerTypedOperand passes: a copy of a
 // literal under a type's name (`Query[]` over its list, `Kvs{}` over its
 // map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
-// built from under the distinct type its position expects, spreads and
-// all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
+// built from under the distinct type its position expects or names, spreads
+// and all (`ids: Ids = [..xs, 9]`, `Ids[..xs, 9]`), the items of a constructor's tuple
 // payload, a run of a literal with spreads and a derived body's literal. A
 // generic struct's field default (`items: List<T> = []`, `items:
 // Option<Short<T>> = Short.try_from([])`) is recorded once, in terms of the

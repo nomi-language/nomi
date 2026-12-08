@@ -127,7 +127,8 @@ func TestElaborationGate(t *testing.T) {
 // through an interface, a primitive's included (Operators), whose impl
 // is the operand's own type's, a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
-// (Conversions), the type every call of an interface's function is for
+// (Conversions), a spread of the `type` its literal builds
+// (OwnTypeSpreads), the type every call of an interface's function is for
 // and how it is answered (Callee.For, Callee.Form, Callee.Impl), the interface
 // every impl block implements and, for a generic interface, its type
 // arguments (FileAnalysis.ImplBlocks, analysis.ImplBlockTypeArgs), a
@@ -153,6 +154,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabBoxingUnrecorded:             true,
 	analysis.ElabIterViewUnrecorded:           true,
 	analysis.ElabConversionUnrecorded:         true,
+	analysis.ElabOwnTypeSpreadUnrecorded:      true,
 	analysis.ElabImplIfaceUnrecorded:          true,
 	analysis.ElabImplArgsUnrecorded:           true,
 	analysis.ElabCallInterfaceUnrecorded:      true,

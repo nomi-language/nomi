@@ -122,8 +122,17 @@ func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join s
 // position of that kind: in `ws: List<Display> = [..xs, "a"]` the
 // `List<Int>` is a `List<Display>` before anything is joined to it. Every
 // literal with a spread takes its spreads from here, so none reads its own
-// kind off a spread the checker typed it wider than.
+// kind off a spread the checker typed it wider than. A spread the checker
+// recorded as a value of the `type` the literal builds (`..ids` in
+// `Ids[..ids, 3]`, analysis's OwnTypeSpreads) is the collection the value
+// wraps, taken out of it first.
 func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJoin, want kind) (spreadPart, bool) {
+	if bl.g.srcFA().OwnTypeSpread(p.at) {
+		if p.k.tag != tagNamed || p.k.def == nil || !irCompositeDistinct(p.k.def) {
+			panic("irbuild: a spread the checker recorded as a value of its literal's type lowered as " + p.k.nomi() + ", no type over a collection")
+		}
+		p = spreadPart{at: p.at, v: bl.distinctProjection(p.at, p.v, p.k, false, "irspread.go collectSpread"), k: p.k.def.inner}
+	}
 	switch {
 	case join.collect == "" || join.typed(p.k):
 	default:

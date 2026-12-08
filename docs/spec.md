@@ -800,6 +800,10 @@ defaults, `Kvs{}` the empty map of a type over one.
   it is a type mismatch. A name that names no type is an error, and so is a
   name of a type over no list, vector or set before a bracket:
   `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
+- A named literal of a `type` over a list, vector, set or map takes
+  spreads anywhere, as the unnamed literal does, and a spread there may be
+  a value of the type itself: `Ids[..xs, 3]`, `Ids[0, ..ids]` and
+  `Kvs{..kvs, "c" => 3}` (§3 *Spreads*).
 - A subtype of a list, vector, set or map takes the named literal in
   every form a `type` over that collection does, the empty forms
   included: with `subtype Short<T> List<T> when ...` and `subtype Scores
@@ -951,13 +955,33 @@ distinct type's inner type, which builds the distinct type.
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
 
-A spread has no named form, since the base already carries the type:
-`Kvs{..base, "a" => 1}` is
-`` map spread `..` has no named form; write `{..base, key => value}` — the spread head carries the type ``,
-and `Path[..base, 1]` is
-`` spread `..` has no named form; write `[..base, item]` — the spread head carries the type ``.
-The std collections' own names are the exception, since a spread of
-another `Iter` fixes no collection: `Vector[..iter, 1]`, `Set[..option]`.
+A named literal takes spreads where its name is a collection or a type
+over one. The std collections' names fix the collection where a spread of
+another `Iter` does not: `Vector[..iter, 1]`, `Set[..option]`. A literal
+named for a `type` over a list, vector, set or map is the unnamed literal
+where that type is expected: with `type Ids List<Int>` and `type Kvs
+Map<String, Int>`, `Ids[..xs, 3]` is `ids: Ids = [..xs, 3]`, and
+`Kvs{..m, "c" => 3}` is a `Kvs`, each spread what the unnamed literal of
+the collection takes. A variant's literal takes none, since its call form
+holds the unnamed literal: `Shape.Items[..xs, 3]` is
+`` `Shape.Items[...]` takes no spread `..`: a named literal takes one only for a type over a list, vector, set or map ``,
+with the help ``write the spread in the literal its call form takes: `Shape.Items([..base, item])` ``.
+
+In a literal that builds a `type` over a collection, named or where the
+type is expected, a spread may be a value of that type, or of a subtype
+of it, and holds the elements of the collection the value wraps:
+`Ids[..ids, 3]`, `Ids[..ids, ..more]` and `next: Ids = [..ids, 3]` are
+`Ids`, and `Kvs{..kvs, "c" => 3}` is a `Kvs`. A value of the type spreads
+in no other literal, since its elements are not the type's elements to
+another collection: `[..ids, 3]` with no type expected, `xs: List<Int> =
+[..ids, 3]` and `Other[..ids]` are each
+``list spread `..` requires an Iter of the list's elements, got Ids``,
+with the help
+``an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids` ``.
+
+A struct update has no named form, since the base already carries the
+type: `Point{..base, x: 1}` is
+`` struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type ``.
 
 A struct literal takes one spread, first: that is a struct update (§4
 *Struct Updates*). At a field or key of an update a spread may be a bare
@@ -2256,8 +2280,9 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
-The unnamed literal may hold spreads, wherever they stand: `p: Path =
-[..base, 9]` (§3 *Spreads*).
+Both literals may hold spreads, wherever they stand, and a spread may be
+a value of the type itself: `Path[..base, 9]`, `p: Path = [..base, 9]`
+and `Path[0, ..p]` (§3 *Spreads*).
 A `type` with a rule, or over a subtype, keeps both forms, and each is a
 literal checked against its rules (*Validated types*).
 
@@ -3696,7 +3721,8 @@ what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
 ``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
 `Ids[]` is
 ``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false``,
-and `Few[1, n]` is an error naming `n` and `Few.try_from`. A `type` over
+and `Few[1, n]` is an error naming `n` and `Few.try_from`, as are
+`Few[..xs, 1]` and `few: Few = [..xs, 1]`, naming `xs`. A `type` over
 one of the std non-empty collections that adds no rule needs no literal
 elements where the literal's shape proves it holds something, as a literal
 of that collection needs none (*Literals, `try_from` and `unchecked`*):

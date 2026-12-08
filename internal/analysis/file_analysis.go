@@ -481,6 +481,13 @@ type FileBodies struct {
 	// a type parameter each instance resolves. The IR builder builds each
 	// view from this record. Nil until the first record.
 	IterViews map[ast.Node]*IterView
+	// OwnTypeSpreads holds each spread head in a list, vector, set or map
+	// literal that builds a `type` over the collection whose value is of
+	// that type, `..ids` in `Ids[..ids, 3]`: the spread contributes the
+	// elements of the collection the value wraps (ownTypeSpread). The IR
+	// builder takes the collection out of the value by this record. Nil
+	// until the first record.
+	OwnTypeSpreads map[ast.Node]bool
 	// Conversions maps each expression checked against a type that is no
 	// interface, whose own type converts to it below the top (an
 	// `Option<List<Int>>` where an `Option<Display>` is expected), to the

@@ -182,6 +182,22 @@ func (c *checker) recordSubtestsViews(nodes []ast.Node) {
 	}
 }
 
+// recordOwnTypeSpread records head, a spread's head whose value is of the
+// `type` its literal builds (OwnTypeSpreads).
+func (fa *FileAnalysis) recordOwnTypeSpread(head ast.Node) {
+	if fa.OwnTypeSpreads == nil {
+		fa.OwnTypeSpreads = map[ast.Node]bool{}
+	}
+	fa.OwnTypeSpreads[head] = true
+}
+
+// OwnTypeSpread reports whether head, a spread's head, is a value of the
+// `type` its literal builds, which spreads the collection it wraps
+// (OwnTypeSpreads).
+func (fa *FileAnalysis) OwnTypeSpread(head ast.Node) bool {
+	return fa != nil && fa.OwnTypeSpreads[head]
+}
+
 // SpreadCollected is the collection of kind a spread written as head is
 // made before it joins a list, vector or set literal of that kind: the
 // List, Vector or Set of the elements the checker recorded the spread

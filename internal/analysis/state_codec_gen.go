@@ -510,6 +510,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAast_Node_POperatorUse(x.Operators)
 	e.stMAast_Node_PCoercion(x.Coercions)
 	e.stMAast_Node_PIterView(x.IterViews)
+	e.stMAast_Node_bool(x.OwnTypeSpreads)
 	e.stMAast_Node_PConversion(x.Conversions)
 	e.stMAast_Node_PDefaultedCall(x.DefaultedRefs)
 	e.stMAPos_bool(x.StandIns)
@@ -568,6 +569,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.Operators = d.stMAast_Node_POperatorUse()
 	x.Coercions = d.stMAast_Node_PCoercion()
 	x.IterViews = d.stMAast_Node_PIterView()
+	x.OwnTypeSpreads = d.stMAast_Node_bool()
 	x.Conversions = d.stMAast_Node_PConversion()
 	x.DefaultedRefs = d.stMAast_Node_PDefaultedCall()
 	x.StandIns = d.stMAPos_bool()
@@ -10025,4 +10027,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "64499a7c6f26a2b7"
+const stateCodecDigest = "64ca21fbc18a4b1c"

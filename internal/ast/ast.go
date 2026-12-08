@@ -787,7 +787,7 @@ func (v Visibility) String() string {
 // tokens never say which collection it is: the checker decides Kind from
 // the name's declaration, else from the type its position expects (a
 // List where nothing fixes it), and records it here, with ShapeHead when
-// the name is the std collection itself (`Vector[...]`, `Set[...]`).
+// the literal is the unnamed one where its name's type is expected.
 //
 // Line and Col are the literal's first token: the `[`, or its name.
 type ListLit struct {
@@ -795,8 +795,7 @@ type ListLit struct {
 	SpanCarrier
 	TypeName TypeExpr // nil for an unnamed literal
 	Items    []Node
-	// Spreads are the literal's `..` spreads, in the order written. A
-	// named literal takes none: its spread head carries the type.
+	// Spreads are the literal's `..` spreads, in the order written.
 	Spreads []Spread
 	// EndTrivia holds trailing comments / blank lines between the last
 	// item and the closing `]`. Mirrors StructLit.EndTrivia — captured
@@ -806,12 +805,13 @@ type ListLit struct {
 	EndTrivia []Trivia
 	// Kind is analyzer-filled: the collection the literal builds.
 	Kind SeqKind
-	// ShapeHead is analyzer-filled: TypeName names the std collection
-	// itself (`Vector[1, 2]`) or a subtype of a collection (`Short[1,
-	// 2]`), whose value is its base's, so the literal builds that
-	// collection and no type over it: it is the unnamed literal where the
-	// name's type is expected. It is set too for `List`, which the checker
-	// reports as no head and then checks as the unnamed literal.
+	// ShapeHead is analyzer-filled: the literal is the unnamed one where
+	// the name's type is expected. TypeName names the std collection
+	// itself (`Vector[1, 2]`), a subtype of a collection (`Short[1, 2]`),
+	// whose value is its base's, or, in a literal with spreads, a type over
+	// a collection (`Ids[..xs, 3]`), which the unnamed literal builds where
+	// it is expected. It is set too for `List`, which the checker reports
+	// as no head and then checks as the unnamed literal.
 	ShapeHead bool
 	// EmbedsEnum is analyzer-filled: the enum the list's elements have when
 	// some of them are values of a type that enum `embeds` (`[c, Shape.Dot]`
@@ -891,13 +891,15 @@ type MapLit struct {
 	// Spreads are the literal's `..` spreads, in the order written, each
 	// with the number of entries before it. The entries and spread maps
 	// apply left to right, a later key replacing an earlier one's value, as
-	// Map's `+` does. Only ever set on the anonymous form.
+	// Map's `+` does.
 	Spreads []Spread
-	// ShapeHead is analyzer-filled: TypeName names a subtype of a map
-	// (`Scores{"a" => 1}`), whose value is its base's, so the literal is
-	// the unnamed one where that subtype is expected, or std's `Map`
-	// itself (`Map{"a" => 1}`), which the checker reports and then checks
-	// as the unnamed literal.
+	// ShapeHead is analyzer-filled: the literal is the unnamed one where
+	// the name's type is expected. TypeName names a subtype of a map
+	// (`Scores{"a" => 1}`), whose value is its base's, a type over a map
+	// in a literal with spreads (`Kvs{..m, "c" => 3}`), which the unnamed
+	// literal builds where it is expected, or std's `Map` itself (`Map{"a"
+	// => 1}`), which the checker reports and then checks as the unnamed
+	// literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured

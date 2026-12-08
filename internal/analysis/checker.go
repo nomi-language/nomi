@@ -5174,6 +5174,17 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 				return nil
 			}
 			expected = c.freshDistinct(dt, expected)
+		} else if target, ok := c.spreadHeadTarget(n.TypeName, n.Line, n.Col, n.Spreads, isMapType, expected); ok {
+			// `Kvs{..m, "c" => 3}` is `{..m, "c" => 3}` where a Kvs is
+			// expected.
+			n.ShapeHead = true
+			if target == nil {
+				c.checkMapLitExpected(n, nil)
+				return nil
+			}
+			expected = target
+		} else {
+			c.refuseNamedSpreads(n.TypeName, n.Line, n.Col, n.Spreads, isMapType, "{..base, key => value}")
 		}
 	}
 	return c.checkMapLitExpected(n, expected)
@@ -5185,9 +5196,17 @@ func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && !n.ShapeHead {
 		return c.checkNamedMapLit(n, expected)
 	}
-	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
+	// A literal with no name, or one named for the type its position
+	// expects (a subtype's, or a type's with spreads), builds the distinct
+	// type its position expects over a map; `Map{...}` builds a map.
+	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || !c.stdShapeHead(n.TypeName) || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(literalShapeOf(dt)).(*MapType); ok {
-			ty := c.checkMapLitExpected(n, mt)
+			var ty Type
+			if len(n.Spreads) > 0 {
+				ty = c.checkMapUpdateLit(n, mt, dt)
+			} else {
+				ty = c.checkMapLitExpected(n, mt)
+			}
 			if ty == nil {
 				return nil
 			}
@@ -5198,7 +5217,7 @@ func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	// dot-leading variant resolution sees the right expected enum at
 	// value positions (`themes: Map<String, Color> = {"a" => .Red}`).
 	if len(n.Spreads) > 0 {
-		return c.checkMapUpdateLit(n, expected)
+		return c.checkMapUpdateLit(n, expected, nil)
 	}
 	if mt, ok := expected.(*MapType); ok {
 		return c.checkMapLitExpecting(n, mt.Key, mt.Val)
@@ -5248,14 +5267,16 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 // entries get under an expected type (`None` for an `Option`, `[]` for a
 // list). The result has the first spread's type; an open one, such as
 // `{}`, takes its K and V from the rest. expected, when non-nil, is the
-// type the position expects, pushed into each spread.
-func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
+// type the position expects, pushed into each spread. builds is the
+// distinct type the literal builds over the map, nil for none, whose
+// values its spreads may be (ownTypeSpread).
+func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type, builds *DistinctType) Type {
 	for i, entry := range n.Entries {
 		if n.Spreads[0].At <= i {
 			c.atUpdateSyntax(entry.Value)
 		}
 	}
-	head, ok := c.checkSpreadHeads(n.Spreads, nil, expected, mapSpreads)
+	head, ok := c.checkSpreadHeads(n.Spreads, nil, expected, mapSpreads.building(builds))
 	if !ok {
 		for _, entry := range n.Entries {
 			c.checkNode(entry.Key)
@@ -5374,6 +5395,70 @@ type spreadShape struct {
 	// spread not of the literal's element type, formats over that type and
 	// the one found.
 	elemMismatch, spreadMismatch string
+	// builds is the distinct type a literal builds over the kind, nil for
+	// none: a spread may be a value of it (ownTypeSpread).
+	builds *DistinctType
+}
+
+// building is shape in a literal that builds dt over the kind, nil for
+// none.
+func (s spreadShape) building(dt *DistinctType) spreadShape {
+	s.builds = dt
+	return s
+}
+
+// ownTypeSpread is the collection the spread sp, of type ty, contributes
+// to a literal that builds shape.builds, a `type` over the collection,
+// when ty is that type or a subtype of it: the collection the value wraps,
+// at ty's type arguments, so `Ids[..ids, 3]` and `more: Ids = [..ids, 3]`
+// hold the elements of ids and then 3. It records the spread
+// (OwnTypeSpreads), whose value the IR builder takes the collection out
+// of. nil for any other spread, and in a literal of no such type.
+func (c *checker) ownTypeSpread(shape spreadShape, sp ast.Spread, ty Type) Type {
+	if shape.builds == nil || shape.builds.Subtype {
+		return nil
+	}
+	dt, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(ty))).(*DistinctType)
+	if !ok || !sameDeclaration(dt, shape.builds) {
+		return nil
+	}
+	c.fa.recordOwnTypeSpread(sp.Head)
+	return resolveTypeVar(SubtypeBase(DistinctInner(dt)))
+}
+
+// ownTypeSpreadHint is the help for a spread of type ty that is refused
+// in a literal of another type, when ty is a `type` over a collection
+// this file may take apart: the literal of ty takes it, and its
+// destructuring gives the collection to spread anywhere else. Empty for
+// any other type.
+func (c *checker) ownTypeSpreadHint(sp ast.Spread, ty Type) string {
+	dt, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(ty))).(*DistinctType)
+	if !ok || dt.Subtype {
+		return ""
+	}
+	if name, _ := c.opaqueOutside(dt); name != "" {
+		return ""
+	}
+	in := resolveTypeVar(SubtypeBase(DistinctInner(dt)))
+	var lit, part string
+	switch {
+	case isMapType(in):
+		lit, part = "{..%s, key => value}", "map"
+	case isVectorType(in):
+		lit, part = "[..%s, item]", "vector"
+	case isSetType(in):
+		lit, part = "[..%s, item]", "set"
+	case isListType(in):
+		lit, part = "[..%s, item]", "list"
+	default:
+		return ""
+	}
+	value := "value"
+	if id, ok := sp.Head.(*ast.Ident); ok {
+		value = id.Name
+	}
+	return fmt.Sprintf("%s %s spreads only in a literal of %s, `%s%s`; to spread its %s here, take it out first: `%s(%s) = %s`",
+		ArticleFor(dt.Name), dt.Name, dt.Name, dt.Name, fmt.Sprintf(lit, value), part, dt.Name, part, value)
 }
 
 var (
@@ -5439,9 +5524,13 @@ func (c *checker) checkSpreadHeads(spreads []ast.Spread, items []ast.Node, expec
 		if ty == nil {
 			return nil, false
 		}
+		if inner := c.ownTypeSpread(shape, sp, ty); inner != nil {
+			ty = inner
+		}
 		if !shape.of(ty) {
 			if bare || shape.make == nil {
-				c.report(spreadErr(sp, fmt.Sprintf("%s spread `..` requires a %s, got %s", shape.name, shape.name, formatTypeForError(ty))))
+				c.report(spreadErr(sp, fmt.Sprintf("%s spread `..` requires a %s, got %s", shape.name, shape.name, formatTypeForError(ty))).
+					WithHint(c.ownTypeSpreadHint(sp, ty)))
 				return nil, false
 			}
 			if _, open := ty.(*TypeVar); open {
@@ -17221,6 +17310,9 @@ func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, ele
 			_ = UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext())
 			continue
 		}
+		if inner := c.ownTypeSpread(shape, sp, tailTy); inner != nil {
+			tailTy = inner
+		}
 		spreadElem, ok := c.iterSpreadElem(shape.name, sp, tailTy)
 		if !ok {
 			return nil
@@ -17279,7 +17371,8 @@ func (c *checker) spreadElemType(ty Type) (Type, bool) {
 func (c *checker) iterSpreadElem(kind string, sp ast.Spread, ty Type) (Type, bool) {
 	elem, ok := c.spreadElemType(ty)
 	if !ok {
-		c.report(spreadErr(sp, fmt.Sprintf("%s spread `..` requires an Iter of the %s's elements, got %s", kind, kind, formatTypeForError(ty))))
+		c.report(spreadErr(sp, fmt.Sprintf("%s spread `..` requires an Iter of the %s's elements, got %s", kind, kind, formatTypeForError(ty))).
+			WithHint(c.ownTypeSpreadHint(sp, ty)))
 		return elem, false
 	}
 	// The spread is walked as an Iter of its elements, as a source at an
@@ -17538,7 +17631,7 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 		return c.checkNamedMapLit(n, nil)
 	}
 	if len(n.Spreads) > 0 {
-		return c.checkMapUpdateLit(n, nil)
+		return c.checkMapUpdateLit(n, nil, nil)
 	}
 
 	var keyTy, valTy Type

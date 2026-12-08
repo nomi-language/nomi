@@ -412,7 +412,15 @@
 // (containsForeignTypeParam). A
 // generic distinct type's named literal builds that instance the same way
 // (distinctTarget, given the type the literal's position expects), the
-// empty map `Kvs{}` among them.
+// empty map `Kvs{}` among them. A named literal of a type over a
+// collection that holds a spread is the unnamed literal where that
+// instance is expected (spreadHeadTarget), so `Ids[..xs, 3]` is checked,
+// validated and lowered as `ids: Ids = [..xs, 3]`. In a literal that
+// builds such a type, named or expected, a spread whose head is a value of
+// the type itself contributes the collection it wraps; the checker
+// records the head (ownTypeSpread, OwnTypeSpreads), the IR builder
+// projects it, and TestElaborationGate fails on such a spread with no
+// record.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call

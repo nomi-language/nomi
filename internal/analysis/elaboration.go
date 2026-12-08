@@ -604,6 +604,10 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 		}
 	case *ast.Unary, *ast.Dbg:
 		v.checkOperator(n)
+	case *ast.ListLit:
+		v.checkOwnTypeSpreads(n, n.Spreads)
+	case *ast.MapLit:
+		v.checkOwnTypeSpreads(n, n.Spreads)
 	case *ast.TryOp:
 		v.checkTryMarker(n, n.Line, n.Col, "`??`")
 	case *ast.Unwrap:
@@ -636,6 +640,32 @@ func (v *elabVerifier) checkLiteralTag(n ast.Node, lit *ast.TaggedString) {
 		v.report(n, "implicit", ElabLiteralTagUnrecorded, lit.Tag+" literal")
 	}
 }
+
+// checkOwnTypeSpreads holds each spread of lit, a literal whose type is a
+// `type` over a collection, whose head is a value of that type, to the
+// record that it spreads the collection the value wraps (OwnTypeSpreads).
+func (v *elabVerifier) checkOwnTypeSpreads(lit ast.Node, spreads []ast.Spread) {
+	if len(spreads) == 0 {
+		return
+	}
+	built, ok := resolveTypeVar(v.fa.ExprTypes[lit]).(*DistinctType)
+	if !ok || built.Subtype || isVectorType(built) || isSetType(built) {
+		// No type over a collection: a subtype's value is its base's, and
+		// std's Vector and Set are the collections themselves.
+		return
+	}
+	for _, sp := range spreads {
+		head, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(v.fa.ExprTypes[sp.Head]))).(*DistinctType)
+		if ok && sameDeclaration(head, built) && !v.fa.OwnTypeSpread(sp.Head) {
+			v.report(sp.Head, "implicit", ElabOwnTypeSpreadUnrecorded, fmt.Sprintf("..%s in a literal of %s", head, built))
+		}
+	}
+}
+
+// ElabOwnTypeSpreadUnrecorded is the category of a spread whose value is
+// of the `type` its literal builds with no record that it spreads the
+// collection the value wraps (FileAnalysis.OwnTypeSpreads).
+const ElabOwnTypeSpreadUnrecorded = "implicit: spread of the literal's own type not recorded"
 
 // ElabLiteralTagUnrecorded is the category of a typed literal with no
 // record of the type whose handler builds it (TypedLiteral.Tag).

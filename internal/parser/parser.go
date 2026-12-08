@@ -3552,29 +3552,23 @@ func codepointLit(tok token.Token) *ast.CodepointLit {
 func (p *Parser) parseListLit() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume LBRACKET
-	items, endTrivia, spreads, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal", spreadsAnywhere)
+	items, endTrivia, spreads, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal")
 	if err != nil {
 		return nil, err
 	}
 	return &ast.ListLit{Items: items, Spreads: spreads, EndTrivia: endTrivia, Line: tok.Line, Col: tok.Col}, nil
 }
 
-// spreadsAnywhere, as parseCollectionItems' refuseSpread, takes a `..`
-// spread at any element and any number of them.
-const spreadsAnywhere = "\x00anywhere"
-
 // parseCollectionItems parses the comma-separated elements of a list,
 // vector or set literal after its opening bracket, through the closing
 // one, close. tok is the literal's first token and what names the literal,
-// for errors. refuseSpread says what a `..` spread is: spreadsAnywhere
-// takes one at any element, any number of them; any other text is the
-// error for one; the empty text parses it as an element, which refuses it.
+// for errors. A `..` spread may stand at any element, any number of them.
 // A spread with nothing after its `..` but a comma or the closing bracket
 // is bare: its head is an *ast.CurrentValue, and a literal takes one.
 //
 // The comments before the closing bracket are returned as endTrivia. The
 // others are the elements' and spreads' ItemComments.
-func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string, refuseSpread string) (items []ast.Node, endTrivia []ast.Trivia, spreads []ast.Spread, err error) {
+func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string) (items []ast.Node, endTrivia []ast.Trivia, spreads []ast.Spread, err error) {
 	closeText := "]"
 	if close == token.RBRACE {
 		closeText = "}"
@@ -3592,10 +3586,7 @@ func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, wh
 			return items, endTrivia, spreads, nil
 		}
 		var item ast.Node
-		if !p.atEnd() && p.peek().Type == token.DOTDOT && refuseSpread != "" && !p.currentValueOperandStartsItem() {
-			if refuseSpread != spreadsAnywhere {
-				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "%s", refuseSpread)
-			}
+		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.currentValueOperandStartsItem() {
 			// A spread: `..expr` with no left operand, or the bare `..`.
 			// The infix range operator always has a left operand, so a
 			// `..` here is never a range.
@@ -9182,7 +9173,8 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 // is on the `{`; line and col are the `%`.
 //
 // The type name stays attached to the map literal in the AST so the type
-// checker can validate K/V against the named type's inner Map<K, V>.
+// checker can validate K/V against the named type's inner Map<K, V>, and
+// decide whether its spreads are allowed there.
 func (p *Parser) parseTypePrefixedMapLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	p.advance() // consume LBRACE
 	p.skipSeparatorsOnly()
@@ -9190,10 +9182,7 @@ func (p *Parser) parseTypePrefixedMapLit(typeName ast.TypeExpr, line, col int) (
 	if err != nil {
 		return nil, err
 	}
-	if len(spreads) > 0 {
-		return nil, errorAt(spreads[0].Line, spreads[0].Col, "map spread `..` has no named form; write `{..base, key => value}` — the spread head carries the type")
-	}
-	return &ast.MapLit{TypeName: typeName, Entries: entries, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.MapLit{TypeName: typeName, Entries: entries, Spreads: spreads, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
 // parseTypePrefixedListPattern parses a type-prefixed list pattern:
@@ -9368,23 +9357,16 @@ func (p *Parser) parseListPatternTails(pat *ast.ListPattern, openTok token.Token
 }
 
 // parseTypePrefixedListLit parses a type-prefixed list literal:
-// TypeName[item, item, ...]. The LBRACKET is the current token.
+// TypeName[item, ..spread, ...]. The LBRACKET is the current token.
 //
-// Mirrors parseTypePrefixedMapLit — the type name stays attached to
-// the list literal so the type checker can route construction to a
-// list-payload variant or a list-distinct type. List-spread is not
-// supported in the type-prefixed form (the inner literal carries the
-// full sequence; spread inside a wrapper rarely makes sense).
+// Mirrors parseTypePrefixedMapLit: the type name stays attached to the
+// list literal, and the checker decides what it names (a type over a
+// list, vector or set, a variant whose payload is one, or the std
+// collection) and whether its spreads are allowed there.
 func (p *Parser) parseTypePrefixedListLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	openTok := p.peek()
 	p.advance() // consume LBRACKET
-	refuse := "spread `..` has no named form; write `[..base, item]` — the spread head carries the type"
-	if st, ok := typeName.(*ast.SimpleType); ok && (st.Name == "List" || st.Name == "Vector" || st.Name == "Set") {
-		// `Vector[..v, x]` names the std collection, which a spread
-		// does not fix where nothing else does.
-		refuse = spreadsAnywhere
-	}
-	items, endTrivia, spreads, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal", refuse)
+	items, endTrivia, spreads, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal")
 	if err != nil {
 		return nil, err
 	}
