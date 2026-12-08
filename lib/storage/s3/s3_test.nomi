@@ -291,7 +291,7 @@ test "an invalid key is refused before anything is sent"
         Store.put(store_of(config()), "../x", String.to_bytes(""), "text/plain")
     end)
 
-    assert ran.value is Err(.InvalidKey{})
+    assert ran.value is Err(.InvalidKey)
     assert Iter.empty?(ran.requests)
 end
 
@@ -381,11 +381,11 @@ test "network failures are Unavailable and a bad certificate is not"
 
     assert failing(
         http.Error.Connect{address: "localhost:9000", reason: "refused"}
-    ) is Err(.Unavailable{})
+    ) is Err(.Unavailable)
 
-    assert failing(http.Error.Timeout{during: "reading"}) is Err(.Unavailable{})
-    assert failing(http.Error.Tls{reason: "unknown authority"}) is Err(.Backend{code: "Tls"})
-    assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge"})
+    assert failing(http.Error.Timeout{during: "reading"}) is Err(.Unavailable)
+    assert failing(http.Error.Tls{reason: "unknown authority"}) is Err(.Backend{code: "Tls", ..})
+    assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge", ..})
 end
 
 // A sender that fails with `first` for its first `failures` requests and
@@ -428,14 +428,14 @@ group "retries"
 
     test "a 403 is not tried again"
         ran = http_testing.run(flaky(5, 403), fn -> Store.delete(store_of(config()), "a.txt"))
-        assert ran.value is Err(.Denied{})
+        assert ran.value is Err(.Denied)
         assert Iter.count(ran.requests) == 1
     end
 
     test "retries of 0 calls once"
         c = {..config(), retries: 0}
         ran = http_testing.run(flaky(5, 500), fn -> Store.delete(store_of(c), "a.txt"))
-        assert ran.value is Err(.Unavailable{})
+        assert ran.value is Err(.Unavailable)
         assert Iter.count(ran.requests) == 1
     end
 end
@@ -463,7 +463,7 @@ test "a config that cannot work is refused"
         },
     ]
     |> subtests c
-        assert s3.store(c) is Err(.Backend{code: "InvalidConfig"})
+        assert s3.store(c) is Err(.Backend{code: "InvalidConfig", ..})
     end
 end
 
@@ -497,9 +497,10 @@ test "presigned URLs are on the endpoint and bounded to 7 days"
 
     assert s3.presign_get(c, "a/b.jpg", Duration.hours(24 * 8)) is Err(.Backend{
         code: "InvalidConfig",
+        ..,
     })
 
-    assert s3.presign_get(c, "../b", Duration.minutes(5)) is Err(.InvalidKey{})
+    assert s3.presign_get(c, "../b", Duration.minutes(5)) is Err(.InvalidKey)
 end
 
 // A fake S3 server over a Memory store: path-style requests, one bucket
@@ -587,7 +588,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             Ok(response) ->
                 Ok(response)
 
-            Err(.NotFound{}) ->
+            Err(.NotFound) ->
                 Ok(Response{status: Status.not_found, body: error_body("NoSuchKey", "no key")})
 
             Err(e) ->
@@ -728,7 +729,7 @@ end
 test "a listing that is not S3's XML is an InvalidResponse"
     answer = fn _request: Request -> Ok(Response{body: Body.Text("<ListBucketResult><Contents/>")})
     ran = http_testing.run(answer, fn -> Store.list(store_of(config()), ListOptions{}))
-    assert ran.value is Err(.Backend{code: "InvalidResponse"})
+    assert ran.value is Err(.Backend{code: "InvalidResponse", ..})
 end
 
 test "the store passes the conformance suite against a fake server"

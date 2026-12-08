@@ -518,7 +518,7 @@ group "the shop"
     test "a user reads back as its row", db
         id = queries.insert_user(db, "ada@example.com", Some("Ada"))??
 
-        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(
+        assert Some(User{id: read_id, email:, name:, ..}) = queries.user_by_email(
             db,
             "ada@example.com",
         )??

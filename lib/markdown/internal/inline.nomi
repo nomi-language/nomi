@@ -467,7 +467,7 @@ fn remove_delimiter(st: Ist, id: Int) -> Ist
 
     kind =
         case n.kind
-            .Delimiter{start:, length:} ->
+            .Delimiter{start:, length:, ..} ->
                 Inline.Text{start:, stop: start + length, soft: False, hard: False}
 
             other ->
@@ -661,7 +661,7 @@ end
 /// inside it opened, so a nest of labels costs constant work per label.
 fn nest_in(st: Ist, id: Int) -> Ist
     case get(st, id).kind
-        .Label{start:, stop:, image:, links:} ->
+        .Label{start:, stop:, image:, links:, ..} ->
             set_kind(st, id, .Label{start:, stop:, image:, links:, nested: True})
 
         _ ->
@@ -678,8 +678,11 @@ end
 
 fn label_to_text(st: Ist, id: Int) -> Ist
     case get(st, id).kind
-        .Label{start:, stop:} -> set_kind(st, id, .Text{start:, stop:, soft: False, hard: False})
-        _                     -> st
+        .Label{start:, stop:, ..} ->
+            set_kind(st, id, .Text{start:, stop:, soft: False, hard: False})
+
+        _ ->
+            st
     end
 end
 

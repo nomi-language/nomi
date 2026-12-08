@@ -174,7 +174,7 @@ impl Status
     pub fn code(status: Status) -> Option<Int>
         case status
             Status.Exited{code:} -> Some(code)
-            Status.Signaled{}    -> None
+            Status.Signaled      -> None
         end
     end
 end

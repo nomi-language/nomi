@@ -378,7 +378,7 @@ fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
                 Ok(file) ->
                     add(files, Opened{file:, dir: d, path: p, temporary: deleted})
 
-                Err(Error.PermissionDenied{}) when access != Access.Read ->
+                Err(Error.PermissionDenied) when access != Access.Read ->
                     case Dir.open_file(d, p, access: Access.Read)
                         Ok(file) -> -add(files, Opened{file:, dir: d, path: p, temporary: deleted})
                         Err(_)   -> 0
@@ -621,7 +621,7 @@ fn delete(files: Files, memory: Memory, at: Int, length: Int, sync_dir: Bool) ->
     case (files.place.dir, name(memory, at, length))
         (Some(d), Some(p)) ->
             case Dir.remove(d, p)
-                Err(Error.NotFound{}) ->
+                Err(Error.NotFound) ->
                     1
 
                 Err(_) ->

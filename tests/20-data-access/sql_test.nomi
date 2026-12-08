@@ -233,7 +233,7 @@ test "a constraint error keeps the constraint's name"
         column: Some("email"),
     }
 
-    assert sql.Error.Constraint{name:} = e
+    assert sql.Error.Constraint{name:, ..} = e
     assert name == "users_email_key"
     assert "${e}" == "unique constraint `users_email_key` on `users.email` failed"
 

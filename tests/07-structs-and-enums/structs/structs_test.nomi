@@ -68,8 +68,8 @@ test "struct patterns match and bind fields"
 
     greeting =
         case user
-            User{name: "Alice"} -> "Hi Alice!"
-            User{name:}         -> "Hello " + name
+            User{name: "Alice", ..} -> "Hi Alice!"
+            User{name:, ..}         -> "Hello " + name
         end
 
     assert greeting == "Hi Alice!"

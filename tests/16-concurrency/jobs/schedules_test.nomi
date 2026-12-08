@@ -106,8 +106,8 @@ test "two schedulers stepping one schedule at once store each tick once"
         |> Iter.to_list()
 
     assert Iter.all_match?(answers, fn (first, second) ->
-        first is Ok(Some(Enqueued{duplicate: False}))
-            and second is Ok(Some(Enqueued{duplicate: True}))
+        first is Ok(Some(Enqueued{duplicate: False, ..}))
+            and second is Ok(Some(Enqueued{duplicate: True, ..}))
     end)
 
     assert Iter.count(Inline.jobs(queue)) == 5
@@ -229,6 +229,7 @@ test "a kept key outlives its job, and a live one does not"
 
     assert jobs.enqueue(queue, Fake.new(), tick_job, 3, unique: Some(kept)) is Ok(Enqueued{
         duplicate: True,
+        ..,
     })
 
     assert jobs.enqueue(
@@ -237,7 +238,7 @@ test "a kept key outlives its job, and a live one does not"
         tick_job,
         4,
         unique: Some(Unique{key: "l"}),
-    ) is Ok(Enqueued{duplicate: False})
+    ) is Ok(Enqueued{duplicate: False, ..})
 end
 
 fn kinds(kind: String) -> Int

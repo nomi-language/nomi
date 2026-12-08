@@ -522,7 +522,7 @@ fn children_of(
             (child, after) = children_of(rest, Element{name:, attributes:, namespaces:}, [])
             children_of(after, element, [Node.Element(child), ..reversed])
 
-        [.End{}, ..rest] ->
+        [.End, ..rest] ->
             ({..element, children: Iter.reverse(reversed)}, rest)
 
         [.Text(text), ..rest] ->

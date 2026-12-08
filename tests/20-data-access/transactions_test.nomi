@@ -51,7 +51,7 @@ test "a fake answers each statement with the function it was given"
     assert Conn.dialect(fake) == Dialect.Sqlite
     assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
     assert Row.get<String>(row, "name") == Ok("Ada")
-    assert Err(sql.Error.Constraint{name:}) = insert(fake, "Ada")
+    assert Err(sql.Error.Constraint{name:, ..}) = insert(fake, "Ada")
     assert name == "users_name_key"
 
     // A statement the answer refused took no effect.

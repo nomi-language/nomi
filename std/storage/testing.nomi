@@ -147,7 +147,7 @@ end
 //! store = Failing{error: Error.Unavailable{message: "down"}}
 //! assert Store.get(store, "a") == Err(Error.Unavailable{message: "down"})
 //! assert Store.exists(store, "a") == Err(Error.Unavailable{message: "down"})
-//! assert Store.put(Failing{}, "a", String.to_bytes(""), "text/plain") is Err(.Unavailable{})
+//! assert Store.put(Failing{}, "a", String.to_bytes(""), "text/plain") is Err(.Unavailable)
 //
 pub struct Failing
     error: Error = Error.Unavailable{message: "the test's store is failing"}
@@ -345,9 +345,9 @@ end
 
 fn refuses(key: String, function: String, answer: Result<Unit, Error>) -> Result<Unit, String>
     case answer
-        Err(.InvalidKey{}) -> Ok(Unit)
-        Err(e)             -> Err("${function} of the key \"${key}\" answered ${e}, not InvalidKey")
-        Ok(_)              -> Err("${function} of the key \"${key}\" answered Ok, not InvalidKey")
+        Err(.InvalidKey) -> Ok(Unit)
+        Err(e)           -> Err("${function} of the key \"${key}\" answered ${e}, not InvalidKey")
+        Ok(_)            -> Err("${function} of the key \"${key}\" answered Ok, not InvalidKey")
     end
 end
 
@@ -437,7 +437,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                 Store.delete(store, key) |> Result.map_err(fn e -> "delete: ${e}")??
 
                 expect(
-                    Store.get(store, key) is Err(.NotFound{}),
+                    Store.get(store, key) is Err(.NotFound),
                     "get after delete did not answer NotFound",
                 )??
 
@@ -522,7 +522,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                     ["", "text/plain\r\nX-Injected: 1", String.repeat("t", 256)]
                     |> Iter.map(fn content_type ->
                         case Store.put(store, key, bytes("x"), content_type)
-                            Err(.InvalidContentType{}) -> Ok(Unit)
+                            Err(.InvalidContentType) -> Ok(Unit)
                             Err(e) -> Err("put with the type \"${content_type}\" answered ${e}")
                             Ok(_) -> Err("put with the type \"${content_type}\" answered Ok")
                         end
@@ -644,7 +644,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                 )??
 
                 case Store.list(store, ListOptions{prefix: "a\\b"})
-                    Err(.InvalidKey{}) -> Ok(Unit)
+                    Err(.InvalidKey) -> Ok(Unit)
                     Err(e) -> Err("list of the prefix a\\b returned ${e}, not InvalidKey")
                     Ok(_) -> Err("list of the prefix a\\b returned a listing, not InvalidKey")
                 end

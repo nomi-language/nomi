@@ -144,8 +144,8 @@ end
 /// `Engine` when the engine failed, else `Connection`.
 fn unconnected(f: Failure) -> sql.Error
     case f
-        .Fault{message:}    -> sql.Error.Engine{message:}
-        .Reported{message:} -> sql.Error.Connection{message:}
+        .Fault{message:}        -> sql.Error.Engine{message:}
+        .Reported{message:, ..} -> sql.Error.Connection{message:}
     end
 end
 
@@ -281,7 +281,7 @@ impl Conn for SqliteConn
                     Ok(_) ->
                         (ended, Ok(Unit))
 
-                    Err(.Reported{message:}) when String.contains?(
+                    Err(.Reported{message:, ..}) when String.contains?(
                         message,
                         "no transaction is active",
                     ) ->
@@ -344,7 +344,7 @@ impl Conn for SqliteConn
                 (Err(f), _) ->
                     (closed, Err(unconnected(f)))
 
-                (Ok(_), Err(.Reported{code:})) ->
+                (Ok(_), Err(.Reported{code:, ..})) ->
                     (
                         closed,
                         Err(
@@ -600,7 +600,7 @@ fn failure(shared: Shared, f: Failure, text: String, params: List<Cell>) -> sql.
         .Fault{message:} ->
             sql.Error.Engine{message:}
 
-        .Reported{code:, message:} ->
+        .Reported{code:, message:, ..} ->
             db = constraints.Db{engine: shared.engine, handle: shared.handle}
 
             case constraints.error(db, code, message, text, params)

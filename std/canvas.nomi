@@ -430,7 +430,7 @@ fn step_codes(step: Step) -> List<Int>
         .Line{x:, y:, color:, thickness:} ->
             [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
 
-        .Text{fill:, outline:} ->
+        .Text{fill:, outline:, ..} ->
             [10, ..paint_codes(fill), ..outline_codes(outline)]
 
         // A polygon's points cross as their count and then each x and y.
@@ -446,8 +446,8 @@ end
 
 fn step_words(step: Step) -> List<String>
     case step
-        .Text{words:} -> [words]
-        _             -> []
+        .Text{words:, ..} -> [words]
+        _                 -> []
     end
 end
 

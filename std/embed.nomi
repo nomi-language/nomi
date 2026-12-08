@@ -78,16 +78,16 @@ end
 /// The bytes `c` holds or names, of the file at `p`.
 fn contents(c: Contents, p: String) -> Bytes
     case c
-        Contents.Held(data)      -> data
-        Contents.Stored{handle:} -> host.read(handle, p)
+        Contents.Held(data)          -> data
+        Contents.Stored{handle:, ..} -> host.read(handle, p)
     end
 end
 
 /// The size of the file whose contents are `c`, read from neither.
 fn size(c: Contents) -> Int
     case c
-        Contents.Held(data)    -> Bytes.length(data)
-        Contents.Stored{size:} -> size
+        Contents.Held(data)        -> Bytes.length(data)
+        Contents.Stored{size:, ..} -> size
     end
 end
 
@@ -230,7 +230,7 @@ impl Files
     //! assert Files.read(files, "./a//b.txt") == Ok(String.to_bytes("hi"))
     //! assert Files.read(files, "a") == Err(Error.IsADirectory{path: "a"})
     //! assert Files.read(files, "c.txt") == Err(Error.NotFound{path: "c.txt"})
-    //! assert Files.read(files, "../x") is Err(Error.InvalidPath{})
+    //! assert Files.read(files, "../x") is Err(Error.InvalidPath)
     //
     pub fn read(files: Files, p: String) -> Result<Bytes, Error>
         k = key(p)??
@@ -319,9 +319,9 @@ impl Files
     /// the Unix epoch as its modification time, and its mode.
     //! files = from_held([("a/b.txt", String.to_bytes("hi"))])
     //!
-    //! assert Files.metadata(files, "a/b.txt") is Ok(Metadata{kind: Kind.File, size: 2, mode: 0o444})
-    //! assert Files.metadata(files, "a") is Ok(Metadata{kind: Kind.Directory, size: 0, mode: 0o555})
-    //! assert Files.metadata(files, ".") is Ok(Metadata{kind: Kind.Directory})
+    //! assert Files.metadata(files, "a/b.txt") is Ok(Metadata{kind: Kind.File, size: 2, mode: 0o444, ..})
+    //! assert Files.metadata(files, "a") is Ok(Metadata{kind: Kind.Directory, size: 0, mode: 0o555, ..})
+    //! assert Files.metadata(files, ".") is Ok(Metadata{kind: Kind.Directory, ..})
     //! assert Files.metadata(files, "x") == Err(Error.NotFound{path: "x"})
     //
     pub fn metadata(files: Files, p: String) -> Result<Metadata, Error>
@@ -362,7 +362,7 @@ impl Files
 
         case Map.get(files.files, k)
             Some(Contents.Held(data))                   -> Ok(hash.sha256_hex(data))
-            Some(Contents.Stored{handle:})              -> Ok(host.sum(handle, p))
+            Some(Contents.Stored{handle:, ..})          -> Ok(host.sum(handle, p))
             None when Map.get(files.dirs, k) is Some(_) -> Err(Error.IsADirectory{path: p})
             None -> Err(Error.NotFound{path: p})
         end

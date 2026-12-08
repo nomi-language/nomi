@@ -70,7 +70,7 @@ fn anon({y:, x:}: Point) -> Int
 end
 
 // A SUBSET of the declared fields.
-fn only_x({x:}: Point) -> Int
+fn only_x({x:, ..}: Point) -> Int
     x
 end
 

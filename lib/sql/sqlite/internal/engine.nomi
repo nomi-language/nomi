@@ -244,10 +244,10 @@ end
 /// answers no other `wasm.Error`.
 fn fault(error: wasm.Error) -> Failure
     case error
-        .Trapped(_) or .Dead(_) or .Mismatch{} ->
+        .Trapped(_) or .Dead(_) or .Mismatch ->
             .Fault{message: "${error}"}
 
-        .NoExport{} or .Dropped or .Expired or .MissingImport{} or .OutOfRange{} ->
+        .NoExport or .Dropped or .Expired or .MissingImport or .OutOfRange ->
             unreachable "the shim exports what the engine runs, and a closed connection runs nothing"
     end
 end

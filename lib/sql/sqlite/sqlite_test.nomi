@@ -560,7 +560,7 @@ test "two connections to one file take turns at its lock"
     blocked = Conn.exec(second, Sql"INSERT INTO t VALUES (2)")
     Conn.commit(tx)??
 
-    assert blocked is Err(sql.Error.Database{code: "SQLITE_BUSY"})
+    assert blocked is Err(sql.Error.Database{code: "SQLITE_BUSY", ..})
     assert Conn.exec(second, Sql"INSERT INTO t VALUES (2)") == Ok(1)
     assert ns(first, Sql"SELECT n FROM t ORDER BY n")?? == [1, 2]
 end
@@ -637,6 +637,7 @@ test "localtime is the zone the machine is set to"
         Err(_) ->
             assert datetime_at(db, winter, "localtime") is Err(.Database{
                 message: "local time unavailable",
+                ..,
             })
     end
 end

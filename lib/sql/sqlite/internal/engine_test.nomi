@@ -60,7 +60,7 @@ test "statements run in turn, and the last one's rows are the answer"
 
     assert answer.columns.types == ["INTEGER DECIMAL"]
     assert answer.rows == [[Cell.Integer(1)], [Cell.Integer(2)]]
-    assert engine.exec(e, db, "UPDATE t SET n = n + 1", []) is Ok(Answer{changed: 2})
+    assert engine.exec(e, db, "UPDATE t SET n = n + 1", []) is Ok(Answer{changed: 2, ..})
 end
 
 test "a failure is SQLite's code, message and byte"

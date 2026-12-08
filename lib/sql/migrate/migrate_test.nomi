@@ -132,7 +132,10 @@ test "read_from lists an embedded directory's migrations in name order, without 
 end
 
 test "read_from refuses a directory the embedded files do not hold"
-    assert migrate.read_from(fixtures, "db/migrations") is Err(Error.Read{path: "db/migrations"})
+    assert migrate.read_from(fixtures, "db/migrations") is Err(Error.Read{
+        path: "db/migrations",
+        ..,
+    })
 end
 
 test "up_from applies the embedded migrations"

@@ -52,7 +52,7 @@ impl Status
 
     /// True iff `s` is the `Suspended` variant.
     pub fn suspended?(s: Status) -> Bool
-        s is .Suspended{}
+        s is .Suspended
     end
 
     /// Returns `Some(reason)` if `s` is `Inactive`, otherwise `None`.
@@ -66,16 +66,16 @@ impl Status
     /// Returns `Some(reason)` if `s` is `Suspended`, otherwise `None`.
     pub fn suspended_reason(s: Status) -> Option<String>
         case s
-            .Suspended{reason:} -> Some(reason)
-            _                   -> None
+            .Suspended{reason:, ..} -> Some(reason)
+            _                       -> None
         end
     end
 
     /// Returns `Some(until)` if `s` is `Suspended`, otherwise `None`.
     pub fn suspended_until(s: Status) -> Option<Int>
         case s
-            .Suspended{until:} -> Some(until)
-            _                  -> None
+            .Suspended{until:, ..} -> Some(until)
+            _                      -> None
         end
     end
 end

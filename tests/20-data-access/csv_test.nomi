@@ -77,8 +77,8 @@ end
 
 test "options that cannot be used are an error, not a guess"
     assert Delimiter.try_from('"') == None
-    assert csv.decode("a", Options{delimiter: ';', comment: Some(';')}) is Err(.InvalidOptions{})
-    assert csv.decode("a", Options{fields: FieldCount.Exactly(-1)}) is Err(.InvalidOptions{})
+    assert csv.decode("a", Options{delimiter: ';', comment: Some(';')}) is Err(.InvalidOptions)
+    assert csv.decode("a", Options{fields: FieldCount.Exactly(-1)}) is Err(.InvalidOptions)
 end
 
 test "a stream is read a record at a time and stops at its first failure"
@@ -100,7 +100,7 @@ end
 test "a failing reader is an Io error"
     r = Reader.from_text("a,b")
     _ = Reader.close(r)
-    assert Iter.to_list(csv.records(r)) is [Err(.Io{})]
+    assert Iter.to_list(csv.records(r)) is [Err(.Io)]
 end
 
 test "rows look up fields by column name"

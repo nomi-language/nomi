@@ -617,7 +617,7 @@ any other, with an arm such as `.Click{x:, y:} -> ...`. See
 [Pattern Matching](/pattern-matching/).
 
 Matching also narrows. In an arm whose pattern matches one embedded variant,
-the matched name has that variant's type, so `.Click{} -> handle_click(e)`
+the matched name has that variant's type, so `.Click{..} -> handle_click(e)`
 passes `e` to a function that takes a `Click`.
 
 <div class="tour-details">

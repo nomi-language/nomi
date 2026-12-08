@@ -109,22 +109,22 @@ end
 /// endlessly many puzzles fit.
 fn row_candidates(clues: Clues) -> Option<List<Int>>
     case clues
-        {rows: Some(rows)} ->
+        {rows: Some(rows), ..} ->
             Some([rows])
 
-        {pieces: Some(pieces)} ->
+        {pieces: Some(pieces), ..} ->
             Some(up_to(pieces))
 
-        {border: Some(border)} ->
+        {border: Some(border), ..} ->
             Some(up_to(border))
 
-        {inside: Some(inside)} ->
+        {inside: Some(inside), ..} ->
             Some(up_to(inside + 2))
 
-        {columns: Some(columns), aspect_ratio: Some(ratio)} ->
+        {columns: Some(columns), aspect_ratio: Some(ratio), ..} ->
             nearest(Int.to_float(columns) / ratio) |> Option.map(up_to)
 
-        {columns: Some(columns), format: Some(.Square or .Landscape)} ->
+        {columns: Some(columns), format: Some(.Square or .Landscape), ..} ->
             Some(up_to(columns))
 
         _ ->
@@ -140,21 +140,21 @@ end
 /// puzzle of so many rows, or `None` when no known part settles them.
 fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
     case clues
-        {columns: Some(columns)} ->
+        {columns: Some(columns), ..} ->
             Some(fn _rows -> [columns])
 
-        {pieces: Some(pieces)} ->
+        {pieces: Some(pieces), ..} ->
             Some(fn rows ->
                 if rows != 0 and Int.remainder(pieces, rows) == 0 then [pieces / rows] else []
             end)
 
-        {aspect_ratio: Some(ratio)} ->
+        {aspect_ratio: Some(ratio), ..} ->
             Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
 
-        {format: Some(.Square)} ->
+        {format: Some(.Square), ..} ->
             Some(fn rows -> [rows])
 
-        {border: Some(border)} ->
+        {border: Some(border), ..} ->
             Some(fn rows ->
                 if rows == 1 then
                     [border]
@@ -163,7 +163,7 @@ fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
                 end
             end)
 
-        {inside: Some(inside)} ->
+        {inside: Some(inside), ..} ->
             Some(fn rows ->
                 if rows > 2 and Int.remainder(inside, rows - 2) == 0 then
                     [inside / (rows - 2) + 2]

@@ -81,7 +81,7 @@ test "keys a and a/b cannot both exist on the local store"
         (Store.put(store, "a/b", String.to_bytes("y"), "text/plain"), Store.get(store, "a/b"))
     end)
 
-    assert (Err(.Backend{}), Err(.NotFound{key: "a/b"})) = ran.value
+    assert (Err(.Backend), Err(.NotFound{key: "a/b"})) = ran.value
 end
 
 test "a key cannot climb out of the root"

@@ -800,7 +800,7 @@ fn finish_open(st: Doc, continuable: Bool, result: OpenResult) -> (Doc, OpenResu
         Some(id) ->
             (st, cont) = para_continue(st, id)
 
-            if cont is .Going{} then
+            if cont is .Going then
                 (st, .ParagraphContinuation)
             else
                 (st, result)
@@ -870,16 +870,16 @@ fn continue_block(st: Doc, id: Int) -> (Doc, Cont)
         .CodeBlock ->
             code_continue(st, id)
 
-        .FencedCode{} ->
+        .FencedCode ->
             fenced_continue(st, id)
 
-        .HtmlBlock{} ->
+        .HtmlBlock ->
             html_continue(st, id)
 
-        .ListBlock{} ->
+        .ListBlock ->
             list_continue(st, id)
 
-        .ListItem{} ->
+        .ListItem ->
             item_continue(st, id)
 
         _ ->
@@ -895,13 +895,13 @@ fn close_node(st: Doc, id: Int) -> Doc
         .CodeBlock ->
             code_close(st, id)
 
-        .ListBlock{} ->
+        .ListBlock ->
             list_close(st, id)
 
-        .Heading{setext: True} ->
+        .Heading{setext: True, ..} ->
             setext_close(st, id)
 
-        .FencedCode{} ->
+        .FencedCode ->
             case st.fence
                 Some(f) when f.node == id -> {..st, fence: None}
                 _                         -> st
@@ -1367,7 +1367,7 @@ fn html_continue(st: Doc, id: Int) -> (Doc, Cont)
     n = node(st, id)
     l = peek(st)!!
     seg = segment(st)
-    kind = if .HtmlBlock{kind:} = n.kind then kind else 0
+    kind = if .HtmlBlock{kind:, ..} = n.kind then kind else 0
     first = last_of_segs(n.lines)
 
     closer =
@@ -1409,7 +1409,7 @@ end
 
 fn closed_html(st: Doc, id: Int) -> (Doc, Cont)
     n = node(st, id)
-    kind = if .HtmlBlock{kind:} = n.kind then kind else 0
+    kind = if .HtmlBlock{kind:, ..} = n.kind then kind else 0
     st = put(st, id, {..n, kind: .HtmlBlock{kind:, closed: True}})
     (advance_to_eol(st), .Closed)
 end
@@ -1714,7 +1714,7 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 
     last_is_list =
         case last
-            Some(id) -> kind_of(st, id) is .ListBlock{}
+            Some(id) -> kind_of(st, id) is .ListBlock
             None     -> False
         end
 
@@ -1802,8 +1802,8 @@ end
 
 fn can_continue?(st: Doc, list: Int, marker: Int, ordered: Bool) -> Bool
     case kind_of(st, list)
-        .ListBlock{marker: m} -> m == marker and ordered == (m == 46 or m == 41)
-        _                     -> False
+        .ListBlock{marker: m, ..} -> m == marker and ordered == (m == 46 or m == 41)
+        _                         -> False
     end
 end
 
@@ -1814,7 +1814,7 @@ fn list_close(st: Doc, id: Int) -> Doc
 
     st =
         case n.kind
-            .ListBlock{marker:, start:} ->
+            .ListBlock{marker:, start:, ..} ->
                 put(st, id, {..n, kind: .ListBlock{marker:, start:, tight:}})
 
             _ ->
@@ -1852,7 +1852,7 @@ fn tight?(st: Doc, items: List<Int>, first: Bool) -> Bool
 end
 
 fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
-    if not (kind_of(st, parent) is .ListBlock{}) then return (st, .Nothing)
+    if not (kind_of(st, parent) is .ListBlock) then return (st, .Nothing)
     offset = last_offset(st, parent)
     l = peek(st)!!
 

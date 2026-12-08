@@ -2913,7 +2913,7 @@ impl Route<P>
     /// one in capitals; a near miss names the method it is close
     /// to.
     //! assert Route.parse("POST /orders") == Ok(Route"POST /orders")
-    //! assert Err(Error.Pattern{reason:}) = Route.parse<Unit>("GET users")
+    //! assert Err(Error.Pattern{reason:, ..}) = Route.parse<Unit>("GET users")
     //! assert String.contains?(reason, "/")
     //!
     //! assert Route.parse<Unit>("GETX /complete-profile") == Err(Error.Pattern{
@@ -2921,20 +2921,20 @@ impl Route<P>
     //!         reason:  "unknown method `GETX`; did you mean `GET`?",
     //!     })
     //!
-    //! assert Err(Error.Pattern{reason: lower}) = Route.parse<Unit>("get /orders")
+    //! assert Err(Error.Pattern{reason: lower, ..}) = Route.parse<Unit>("get /orders")
     //! assert lower == "unknown method `get`; did you mean `GET`?"
     //!
-    //! assert Err(Error.Pattern{reason: webdav}) = Route.parse<Unit>("PROPFIND /files")
+    //! assert Err(Error.Pattern{reason: webdav, ..}) = Route.parse<Unit>("PROPFIND /files")
     //! assert webdav == "unknown method `PROPFIND`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other"
     //!
-    //! assert Err(Error.Pattern{reason: closing}) = Route.parse<Unit>("GET /complete-profile/token}")
+    //! assert Err(Error.Pattern{reason: closing, ..}) = Route.parse<Unit>("GET /complete-profile/token}")
     //! assert closing == "a `}` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Err(Error.Pattern{reason: opening}) = Route.parse<Unit>("/files/v{n}")
+    //! assert Err(Error.Pattern{reason: opening, ..}) = Route.parse<Unit>("/files/v{n}")
     //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
     //! assert Route.parse<{id: Int}>("GET /items/{id}") |> Result.ok?()
-    //! assert Err(Error.Pattern{reason: fields}) = Route.parse<{id: Int}>("GET /items/{key}")
+    //! assert Err(Error.Pattern{reason: fields, ..}) = Route.parse<{id: Int}>("GET /items/{key}")
     //! assert fields == "the pattern's wildcards are {key}, and the parameters' fields are id"
     //
     pub fn parse<P>(text: String) -> Result<Route<P>, Error> where P: ParseFields
@@ -4871,7 +4871,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response
 
         if single_page
             and page_route?(request)
-            and fs.metadata(file) is Err(io.Error.NotFound{})
+            and fs.metadata(file) is Err(io.Error.NotFound)
             and disk_page(request.url.path, file) is None then
             serve_file(request, path.join(root, "index.html"))
         else
