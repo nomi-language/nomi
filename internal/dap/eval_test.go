@@ -91,7 +91,7 @@ func TestSession_AnExpressionReadsTheAppFieldsInForce(t *testing.T) {
 	for range 2 {
 		thread := h.stopped()
 		top := h.stack(thread)[0]
-		got = append(got, h.eval(top, "watch", "App.limit + n")["result"], h.eval(top, "hover", "over(n)")["result"])
+		got = append(got, h.eval(top, "watch", "App.limit + n")["result"], h.eval(top, "hover", "over?(n)")["result"])
 		h.do("continue", thread)
 	}
 	h.wait("terminated")

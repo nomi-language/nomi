@@ -395,7 +395,7 @@ end
 dbg line 9:
   text
   |> String.to_codepoints()
-  |> Iter.filter(Codepoint.is_letter)
+  |> Iter.filter(Codepoint.letter?)
   |> Iter.map(Codepoint.to_string)
   |> String.join()
   = "Tél"
@@ -637,7 +637,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 7: String.contains(text, date) = True
+dbg line 7: String.contains?(text, date) = True
 dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
 dbg line 10: String.captures(text, date) = Some(("2026", "10", "25"))

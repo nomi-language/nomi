@@ -131,8 +131,8 @@ fn hour(tick: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 2: is_day(60) = True
-dbg line 3: is_day(180) = False
+dbg line 2: day?(60) = True
+dbg line 3: day?(180) = False
 dbg line 4: hour(239) == 23 = True
 -->
 

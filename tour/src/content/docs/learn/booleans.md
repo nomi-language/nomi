@@ -25,10 +25,10 @@ fn has_discount?(age: Int) -> Bool
 end
 ```
 <!-- expect
-dbg line 2: has_discount(8) = True
-dbg line 3: has_discount(30) = False
-dbg line 4: has_discount(70) = True
-dbg line 5: not has_discount(30) = True
+dbg line 2: has_discount?(8) = True
+dbg line 3: has_discount?(30) = False
+dbg line 4: has_discount?(70) = True
+dbg line 5: not has_discount?(30) = True
 -->
 
 A function that answers a yes-or-no question gives back a `Bool`, and its

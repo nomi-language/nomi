@@ -318,7 +318,7 @@ end
 ```
 <!-- expect
 dbg line 8: Iter.count_by(blocks, &(&1 is .Item(_))) = 2
-dbg line 9: closes(']') = True
+dbg line 9: closes?(']') = True
 dbg line 10: not Some(3) is None = True
 -->
 

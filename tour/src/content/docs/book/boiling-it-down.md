@@ -1595,8 +1595,8 @@ end
 <!-- expect
 dbg line 4: Iter.count(points) = 5
 dbg line 5: Iter.sum(points) = 14
-dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
-dbg line 7: Iter.is_empty(points) = False
+dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
+dbg line 7: Iter.empty?(points) = False
 dbg line 8: count_above(points, 2) = 3
 -->
 
@@ -1642,8 +1642,8 @@ end
 dbg line 5: high = []
 dbg line 6: Iter.count(high) = 0
 dbg line 7: Iter.sum(high) = 0
-dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
-dbg line 9: Iter.is_empty(high) = True
+dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
+dbg line 9: Iter.empty?(high) = True
 -->
 
 `high` is `[]`, because no number is greater than 10. An empty list has

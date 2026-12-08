@@ -389,8 +389,8 @@ dbg line 2: 3 < 5 and 5 < 4 = False
 dbg line 3: 3 < 5 or 5 < 4 = True
 dbg line 4: not (3 < 5) = False
 dbg line 5: hour(100) = 10
-dbg line 6: is_day(100) = True
-dbg line 7: is_day(200) = False
+dbg line 6: day?(100) = True
+dbg line 7: day?(200) = False
 -->
 
 The answers are `False`, `True`, `False`, 10, `True` and `False`. Tick 100

@@ -294,7 +294,7 @@ end
 <!-- expect
 dbg line 8:
   "Ada"
-  |> if String.contains("A") then
+  |> if String.contains?("A") then
       "initialed"
   else
       "plain"

@@ -417,8 +417,8 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 2: Range.contains("a".."m", "h") = True
-dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
+dbg line 2: Range.contains?("a".."m", "h") = True
+dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
 -->
 
 [`Range.step_by`](/reference/ranges/#rangestep_by) walks through a range in

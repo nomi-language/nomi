@@ -30,7 +30,7 @@ end`
 // where Option<Int> is expected".
 func TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded(t *testing.T) {
 	bodies := map[string]string{
-		"under ??":         "  _ = json\n  m: Option<Int> = FromJson.from_json(Json.Null)??\n  Ok(m)",
+		"under ??":        "  _ = json\n  m: Option<Int> = FromJson.from_json(Json.Null)??\n  Ok(m)",
 		"annotated":       "  _ = json\n  r: Result<Option<Int>, Json.ShapeError> = FromJson.from_json(Json.Null)\n  r",
 		"argument solved": "  m: Option<Int> = FromJson.from_json(json)??\n  Ok(m)",
 	}

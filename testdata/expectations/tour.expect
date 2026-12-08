@@ -372,12 +372,12 @@ T
 C book/a-small-game.md:L1409
 E 1
 N 1
-H e7412c32e526d1b82491dd7b4a118a518f4f516ac78fdf81ff9004880162fda6
+H 128eb9f839c99788239b90bed87ec48f2b89f51b1e8ccad42a989f7f42c4881e
 T ok the star is on the ship
 T ok the star is far to the right
 T FAIL the star is far above
 T   line 29: assertion failed
-T     assert not has_caught(game)
+T     assert not has_caught?(game)
 T     values:
 T       game
 T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
@@ -478,13 +478,13 @@ T
 C book/and-or-not.md:L369
 E 0
 N 0
-H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
+H a67c478737686468d18b68da653247bd2b4c64edbf11f985cb90217e14b1a542
 T dbg line 2: 3 < 5 and 5 < 4 = False
 T dbg line 3: 3 < 5 or 5 < 4 = True
 T dbg line 4: not (3 < 5) = False
 T dbg line 5: hour(100) = 10
-T dbg line 6: is_day(100) = True
-T dbg line 7: is_day(200) = False
+T dbg line 6: day?(100) = True
+T dbg line 7: day?(200) = False
 T
 C book/and-or-not.md:L413
 E 0
@@ -499,22 +499,22 @@ T
 C book/boiling-it-down.md:L1578
 E 0
 N 0
-H 9a751ebc1618756d0aa2b9ad1d26a4fe1654db74a7bf5068eb5859ad9eb68eee
+H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
 T dbg line 4: Iter.count(points) = 5
 T dbg line 5: Iter.sum(points) = 14
-T dbg line 6: Iter.any_match(points, fn n -> n == 0) = True
-T dbg line 7: Iter.is_empty(points) = False
+T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
+T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
 C book/boiling-it-down.md:L1623
 E 0
 N 0
-H 0c0a324817f3b93901440b7243ea79a58e3c8c8fbdb11f69a088688f7b33798a
+H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
 T dbg line 5: high = []
 T dbg line 6: Iter.count(high) = 0
 T dbg line 7: Iter.sum(high) = 0
-T dbg line 8: Iter.any_match(high, fn n -> n > 0) = False
-T dbg line 9: Iter.is_empty(high) = True
+T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
+T dbg line 9: Iter.empty?(high) = True
 T
 C book/boiling-it-down.md:L1662
 E 1
@@ -599,20 +599,20 @@ T
 C book/checking-your-work.md:L118
 E 0
 N 0
-H 444879bc922bd787e4eea5f4a0dae16508fafe71edd848315d69860a11794e7b
-T dbg line 2: is_day(60) = True
-T dbg line 3: is_day(180) = False
+H a0497be07d0f63763da161b5ff60450e7fbd7fabc687e72d87ced9d8d4686f6e
+T dbg line 2: day?(60) = True
+T dbg line 3: day?(180) = False
 T dbg line 4: hour(239) == 23 = True
 T
 C book/checking-your-work.md:L154
 E 1
 N 1
-H e3fd4b13c6b05cf5e9b341e3446363fa9fc20457c2cc4cebb683ba84bef19071
+H 19c4b81a34e0ffbaa9e81097a6f5d1b611421659e9420e1c5909d4fd181aad26
 T ok hour 19 is evening
 T ok the afternoon is not evening
 T FAIL hour 23 is night, not evening
 T   line 19: assertion failed
-T     assert not is_evening(230)
+T     assert not evening?(230)
 T     values:
 T       230
 T         = 230
@@ -630,11 +630,11 @@ T
 C book/checking-your-work.md:L215
 E 1
 N 1
-H 4552f789707d7eb72f73ade2e059815896e88cb394a3b99382cc7d126fc1cf1c
+H a8ff0ac06ea760b32973432053e9474830b48b2c1f03b26e158c6c6491c45b7d
 T ok noon is not night
 T FAIL six in the morning is night
 T   line 15: assertion failed
-T     assert is_night(60)
+T     assert night?(60)
 T     values:
 T       60
 T         = 60
@@ -683,19 +683,19 @@ T
 C book/decisions.md:L339
 E 0
 N 0
-H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
+H 17a383f9816f5837c14931056c1f21a54c3106982f3db7638dceadf62d513425
 T dbg line 2: 3 < 5 = True
 T dbg line 3: 4 == 5 = False
 T dbg line 4: hour(50) = 5
-T dbg line 5: is_morning(50) = True
-T dbg line 6: is_morning(150) = False
+T dbg line 5: morning?(50) = True
+T dbg line 6: morning?(150) = False
 T
-C book/decisions.md:L386
+C book/decisions.md:L388
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L473
+C book/decisions.md:L475
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -949,11 +949,11 @@ T
 C book/remembering.md:L793
 E 1
 N 1
-H 1542fc6b16db3dce10828f91707be4285d079c99e5ef9f26a65d1932f5afad09
+H d8bb3086aa05320cc89c13008d88180b83559bdc26fc36ef541995a9c9832411
 T ok past the right wall
 T FAIL past the left wall
 T   line 17: assertion failed
-T     assert is_at_wall(ship)
+T     assert at_wall?(ship)
 T     values:
 T       ship
 T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
@@ -1221,9 +1221,9 @@ T
 C collections.md:L413
 E 0
 N 0
-H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
-T dbg line 2: Range.contains("a".."m", "h") = True
-T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
+H 1ff324bcbd4b480cb8e2658ba66e55daf1682cc823b821251fb37478e104b2a2
+T dbg line 2: Range.contains?("a".."m", "h") = True
+T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
 T
 C collections.md:L429
 E 0
@@ -2721,28 +2721,28 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L105
+C from-elixir.md:L106
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-elixir.md:L64
+C from-elixir.md:L65
 E 0
 N 0
 H 95d092e0a2afac512bfac0ffcf181403545a98b0bf843029ce59ea53e7bcee6c
 T dbg line 2: rating(3) = "***"
 T dbg line 3: rating(-1) = "unrated"
 T
-C from-go.md:L112
+C from-go.md:L113
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L65
+C from-go.md:L66
 E 0
 N 0
 H 4496bab09017a5abde7cd6933a9dad55c752f1d96f71373674fb4bde957f2bcc
@@ -2770,14 +2770,14 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L119
+C from-rust.md:L120
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L69
+C from-rust.md:L70
 E 0
 N 0
 H 22ca08c802b746e6128fdc0b43d2742b0b9bd99e73116b14697ab9b82d104229
@@ -2819,7 +2819,7 @@ H f1f4a063ee0232f026379ace90bae7e0cb6a57b6f57a678f76458d2de3d37722
 T dbg line 2: add(3, 4) = 7
 T dbg line 3: abs(-9) = 9
 T
-C functions-and-lambdas.md:L188
+C functions-and-lambdas.md:L192
 E 0
 N 0
 H 2a5cdb2b4533b973d527eb30074ed1c26779f97cc32a09e70727ddfe366d3e92
@@ -2828,7 +2828,7 @@ T dbg line 3: greet("World", "Hi") = "Hi, World!"
 T dbg line 7: add(5) = 15
 T dbg line 8: add(5, 2) = 7
 T
-C functions-and-lambdas.md:L244
+C functions-and-lambdas.md:L248
 E 0
 N 0
 H e3e312fa82d7b7d9fed0e42775809a5cd0fc59b14d3061c0a5d10c0e51076201
@@ -2836,7 +2836,7 @@ T dbg line 2: connect("localhost") = "localhost:8080:30"
 T dbg line 3: connect("localhost", timeout: 10) = "localhost:8080:10"
 T dbg line 4: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
 T
-C functions-and-lambdas.md:L283
+C functions-and-lambdas.md:L287
 E 0
 N 0
 H b127ec2758d34c61826701ff979ca84380fe39ce3f361a44e4dd8c3654f2234b
@@ -2844,7 +2844,7 @@ T dbg line 10: diff = 7
 T dbg line 11: sum_point(Point{x: 4, y: 5}) = 9
 T dbg line 12: add_pair((20, 22)) = 42
 T
-C functions-and-lambdas.md:L349
+C functions-and-lambdas.md:L353
 E 0
 N 0
 H 5fc7ec68e32243e0da19d389ca7dbf454e6dd55492c45c6a48012fb224dda19b
@@ -2852,21 +2852,21 @@ T dbg line 2: transform(5, fn x -> x + 1) = 6
 T dbg line 3: transform(5, factor: 3, fn x -> x + 1) = 16
 T dbg line 4: transform(5, factor: 3, double) = 30
 T
-C functions-and-lambdas.md:L41
-E 0
-N 0
-H 9ab3a7b66f4aa3ec95bec533d0d23b4764954f8ec60b49c73bcb972af46bb144
-T dbg line 3: inc(41) = 42
-T dbg line 11: describe("cart", 3) = "cart: 3 items"
-T
-C functions-and-lambdas.md:L415
+C functions-and-lambdas.md:L419
 E 0
 N 0
 H 27c4b1d217b19e80595ae8f96bf92d2e52874d9e1dbac38da5ef82ad3aba9be9
 T dbg line 2: letter(0) = "a"
 T dbg line 3: letter(27) = "b"
 T
-C functions-and-lambdas.md:L78
+C functions-and-lambdas.md:L45
+E 0
+N 0
+H 9ab3a7b66f4aa3ec95bec533d0d23b4764954f8ec60b49c73bcb972af46bb144
+T dbg line 3: inc(41) = 42
+T dbg line 11: describe("cart", 3) = "cart: 3 items"
+T
+C functions-and-lambdas.md:L82
 E 0
 N 0
 H 3ee0bd7176c2e9757c2425fe01e9cec7469c3af4a95fc77ddd05180b60c9120d
@@ -3221,20 +3221,20 @@ T
 C learn/booleans.md:L15
 E 0
 N 0
-H 0ed6dfdf0a15686f4966e4bc7b26819c039a373a72de97cff751e97cff44fa4e
-T dbg line 2: has_discount(8) = True
-T dbg line 3: has_discount(30) = False
-T dbg line 4: has_discount(70) = True
-T dbg line 5: not has_discount(30) = True
+H 619822d8425e3958c802698b259852644f3766567f38ee9a3336378c0f4c27ec
+T dbg line 2: has_discount?(8) = True
+T dbg line 3: has_discount?(30) = False
+T dbg line 4: has_discount?(70) = True
+T dbg line 5: not has_discount?(30) = True
 T
 C learn/booleans.md:L44
 E 1
 N 1
-H 8747559f6ca8148b7d32abd633b904e62671670f9972d84992cbf6fe1d91bcfa
+H d210d49278c374f1a411a6a65ba41b74aef91bef3e808aac5959e5fa5c21daf1
 T ok old enough and tall enough
 T FAIL old enough, but too short
 T   line 11: assertion failed
-T     assert not can_ride(10, 110)
+T     assert not can_ride?(10, 110)
 T     values:
 T       10
 T         = 10
@@ -3988,9 +3988,9 @@ T
 C pattern-matching.md:L302
 E 0
 N 0
-H 4ce5e782dde1d3e4d025058330854c6c0436f100f9ca577adc970901e49ccc36
+H af90d3b2b8882693625d09ec82b62bf73578e17b31648e17799b4ca35984c0d1
 T dbg line 8: Iter.count_by(blocks, &(&1 is .Item(_))) = 2
-T dbg line 9: closes(']') = True
+T dbg line 9: closes?(']') = True
 T dbg line 10: not Some(3) is None = True
 T
 C pattern-matching.md:L341
@@ -4086,10 +4086,10 @@ T
 C pipes.md:L276
 E 0
 N 0
-H 7c33b4e970af7154df6283bc7e768bb51091715dcf58bee63290c6396244bd9c
+H 7d4a90134dff33994d57b59f97684002da7793b5f3cc0f14e7f77f1fcc574c0b
 T dbg line 8:
 T   "Ada"
-T   |> if String.contains("A") then
+T   |> if String.contains?("A") then
 T       "initialed"
 T   else
 T       "plain"
@@ -4236,11 +4236,11 @@ T
 C scalars-and-strings.md:L375
 E 0
 N 0
-H 27d5ecd10a65e4452cd5f2e0198c17221105d5bf76f3c7e134fad3752a92a6ae
+H 428b063c4d8f913240f8cbc4f29e80a0b9d7f16f8b9dd6f3bb230fcf9c749787
 T dbg line 9:
 T   text
 T   |> String.to_codepoints()
-T   |> Iter.filter(Codepoint.is_letter)
+T   |> Iter.filter(Codepoint.letter?)
 T   |> Iter.map(Codepoint.to_string)
 T   |> String.join()
 T   = "Tél"
@@ -4288,8 +4288,8 @@ T
 C scalars-and-strings.md:L621
 E 0
 N 0
-H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8
-T dbg line 7: String.contains(text, date) = True
+H e7ce269fb4289fc051844a31eb7b9ab99836335eba732ebd476dfda2a91d8f1b
+T dbg line 7: String.contains?(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
 T dbg line 10: String.captures(text, date) = Some(("2026", "10", "25"))

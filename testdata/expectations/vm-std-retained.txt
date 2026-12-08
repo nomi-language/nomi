@@ -15,7 +15,7 @@ bits.nomi:Bits.field	ran
 bits.nomi:Bits.from_fragments	ran
 bits.nomi:Bits.inspect	ran
 bits.nomi:Bits.mask	ran
-bits.nomi:Bits.matches	ran
+bits.nomi:Bits.matches?	ran
 bits.nomi:Bits.parse	ran
 bits.nomi:Bits.value	ran
 bits.nomi:Bits.width	ran
@@ -36,14 +36,14 @@ bytes.nomi:Byte.BitwiseNot<Byte>.bitwise_not	ran
 bytes.nomi:Byte.BitwiseOr<Byte, Byte>.bitwise_or	ran
 bytes.nomi:Byte.BitwiseXor<Byte, Byte>.bitwise_xor	ran
 bytes.nomi:Byte.TryFrom<Int>.try_from	ran
-bytes.nomi:Byte.equal	ran
+bytes.nomi:Byte.equal?	ran
 bytes.nomi:Byte.hash	ran
 bytes.nomi:Byte.inspect	ran
 bytes.nomi:Byte.to_string	ran
 bytes.nomi:Bytes.Add<Bytes, Bytes>.add	ran
 bytes.nomi:Bytes.compare	ran
 bytes.nomi:Bytes.empty_sum	ran
-bytes.nomi:Bytes.equal	ran
+bytes.nomi:Bytes.equal?	ran
 bytes.nomi:Bytes.index_of	ran
 bytes.nomi:Bytes.index_of_any	ran
 bytes.nomi:Bytes.index_of_byte	ran
@@ -60,8 +60,8 @@ bytes.nomi:bytes.Bytes.index_of_byte default 4	ran
 bytes.nomi:bytes.Bytes.index_of_none default 3	ran
 bytes.nomi:bytes.Bytes.index_of_none default 4	ran
 bytes.nomi:join_debug_parts	ran
+bytes/cursor.nomi:Cursor.at_end?	ran
 bytes/cursor.nomi:Cursor.inspect	ran
-bytes/cursor.nomi:Cursor.is_at_end	ran
 bytes/cursor.nomi:Cursor.new	ran
 bytes/cursor.nomi:Cursor.peek	ran
 bytes/cursor.nomi:Cursor.position	ran
@@ -89,7 +89,7 @@ calendar.nomi:Date.format	ran
 calendar.nomi:Date.format_fields	ran
 calendar.nomi:Date.from_fragments	ran
 calendar.nomi:Date.inspect	ran
-calendar.nomi:Date.is_leap_year	ran
+calendar.nomi:Date.leap_year?	ran
 calendar.nomi:Date.localize	ran
 calendar.nomi:Date.month	ran
 calendar.nomi:Date.new	ran
@@ -130,7 +130,7 @@ calendar.nomi:DateTime.Subtract<Weeks, DateTime>.subtract	ran
 calendar.nomi:DateTime.Subtract<Years, DateTime>.subtract	ran
 calendar.nomi:DateTime.between	ran
 calendar.nomi:DateTime.compare	ran
-calendar.nomi:DateTime.equal	ran
+calendar.nomi:DateTime.equal?	ran
 calendar.nomi:DateTime.fields_of	ran
 calendar.nomi:DateTime.format	ran
 calendar.nomi:DateTime.format_fields	ran
@@ -237,7 +237,7 @@ calendar.nomi:OffsetDateTime.Subtract<Weeks, OffsetDateTime>.subtract	ran
 calendar.nomi:OffsetDateTime.Subtract<Years, OffsetDateTime>.subtract	ran
 calendar.nomi:OffsetDateTime.between	ran
 calendar.nomi:OffsetDateTime.compare	ran
-calendar.nomi:OffsetDateTime.equal	ran
+calendar.nomi:OffsetDateTime.equal?	ran
 calendar.nomi:OffsetDateTime.from_fragments	ran
 calendar.nomi:OffsetDateTime.from_instant	ran
 calendar.nomi:OffsetDateTime.hash	ran
@@ -312,8 +312,8 @@ checksum.nomi:fnv1a_32	ran
 checksum.nomi:fnv1a_64	ran
 code_points.nomi:Codepoint.TryFrom<base(Codepoint)>.try_from	ran
 code_points.nomi:Codepoint.compare	ran
+code_points.nomi:Codepoint.digit?	ran
 code_points.nomi:Codepoint.inspect	ran
-code_points.nomi:Codepoint.is_digit	ran
 code_points.nomi:Codepoint.next	ran
 code_points.nomi:Codepoint.step_by	ran
 code_points.nomi:Codepoint.steps_between	ran
@@ -335,8 +335,8 @@ currency.nomi:Currency.code	ran
 currency.nomi:Currency.custom	ran
 currency.nomi:Currency.from_fragments	ran
 currency.nomi:Currency.inspect	ran
-currency.nomi:Currency.is_iso	ran
 currency.nomi:Currency.iso	ran
+currency.nomi:Currency.iso?	ran
 currency.nomi:Currency.minor_digits	ran
 currency.nomi:Currency.parse	ran
 currency.nomi:Currency.to_string	ran
@@ -346,7 +346,6 @@ decimal.nomi:Decimal.empty_product	ran
 decimal.nomi:Decimal.empty_sum	ran
 decimal.nomi:Decimal.floor_div	ran
 decimal.nomi:Decimal.inspect	ran
-decimal.nomi:Decimal.is_zero	ran
 decimal.nomi:Decimal.lift	ran
 decimal.nomi:Decimal.modulo	ran
 decimal.nomi:Decimal.negate	ran
@@ -354,6 +353,7 @@ decimal.nomi:Decimal.parse_in	ran
 decimal.nomi:Decimal.parse_percent_in	ran
 decimal.nomi:Decimal.sign	ran
 decimal.nomi:Decimal.step_by	ran
+decimal.nomi:Decimal.zero?	ran
 decimal.nomi:NonNegativeDecimal.try_from	ran
 decimal.nomi:NonNegativeDecimal.unchecked	ran
 decimal.nomi:NonZeroDecimal.try_from	ran
@@ -397,10 +397,10 @@ duration.nomi:NonZeroDuration.try_from	ran
 duration.nomi:NonZeroDuration.unchecked	ran
 duration.nomi:PositiveDuration.try_from	ran
 duration.nomi:PositiveDuration.unchecked	ran
+duration.nomi:ascii_digit?	ran
 duration.nomi:digits_end	ran
 duration.nomi:duration.Duration.format default 3	ran
 duration.nomi:fraction	ran
-duration.nomi:is_ascii_digit	ran
 duration.nomi:mark	ran
 duration.nomi:number	ran
 duration.nomi:parts	ran
@@ -408,22 +408,22 @@ duration.nomi:sixty	ran
 duration.nomi:two_digits	ran
 duration.nomi:unexpected	ran
 duration.nomi:unit	ran
-dynamic.nomi:Dynamic.equal	ran
+dynamic.nomi:Dynamic.equal?	ran
 dynamic.nomi:Error.to_string	ran
 float.nomi:Float.abs	ran
 float.nomi:Float.clamp	ran
 float.nomi:Float.compare	ran
 float.nomi:Float.empty_product	ran
 float.nomi:Float.empty_sum	ran
-float.nomi:Float.equal	ran
-float.nomi:Float.equal_within	ran
+float.nomi:Float.equal?	ran
+float.nomi:Float.equal_within?	ran
+float.nomi:Float.finite?	ran
 float.nomi:Float.floor_div	ran
 float.nomi:Float.format	ran
 float.nomi:Float.format_percent	ran
 float.nomi:Float.hash	ran
+float.nomi:Float.infinite?	ran
 float.nomi:Float.inspect	ran
-float.nomi:Float.is_finite	ran
-float.nomi:Float.is_infinite	ran
 float.nomi:Float.max	ran
 float.nomi:Float.min	ran
 float.nomi:Float.modulo	ran
@@ -486,11 +486,11 @@ instant.nomi:Instant.Add<Duration, Instant>.add	ran
 instant.nomi:Instant.Subtract<Duration, Instant>.subtract	ran
 instant.nomi:Instant.Subtract<Instant, Duration>.subtract	ran
 instant.nomi:Instant.as_nanos	ran
+instant.nomi:Instant.before?	ran
 instant.nomi:Instant.between	ran
 instant.nomi:Instant.from_nanos	ran
 instant.nomi:Instant.from_seconds	ran
 instant.nomi:Instant.inspect	ran
-instant.nomi:Instant.is_before	ran
 instant.nomi:Instant.to_seconds	ran
 instant.nomi:Monotonic.Add<Duration, Monotonic>.add	ran
 instant.nomi:Monotonic.Subtract<Duration, Monotonic>.subtract	ran
@@ -503,7 +503,7 @@ int.nomi:Int.abs	ran
 int.nomi:Int.compare	ran
 int.nomi:Int.empty_product	ran
 int.nomi:Int.empty_sum	ran
-int.nomi:Int.equal	ran
+int.nomi:Int.equal?	ran
 int.nomi:Int.floor_div	ran
 int.nomi:Int.format	ran
 int.nomi:Int.from_digits	ran
@@ -559,9 +559,9 @@ io.nomi:io.Reader.chunks default 2	ran
 io.nomi:io.Reader.read default 2	ran
 io.nomi:io.Writer.from_fn default 1	ran
 io.nomi:io.Writer.from_fn default 2	ran
-io.nomi:is_terminal	ran
 io.nomi:lines	ran
 io.nomi:replay_reason	ran
+io.nomi:terminal?	ran
 json.nomi:Bool.from_json	ran
 json.nomi:Bool.to_json	ran
 json.nomi:Date.from_json	ran
@@ -632,16 +632,16 @@ passwords/host.nomi:Passes.try_from	ran
 passwords/host.nomi:Passes.unchecked	ran
 passwords/host.nomi:ScryptFactor.try_from	ran
 passwords/host.nomi:ScryptFactor.unchecked	ran
-path.nomi:has_drive	ran
+path.nomi:has_drive?	ran
 path.nomi:in_set	ran
-path.nomi:match_name	ran
+path.nomi:match_name?	ran
 path.nomi:set_items	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran
 picture.nomi:circle	ran
 picture.nomi:clamp	ran
-picture.nomi:drawn	ran
+picture.nomi:drawn?	ran
 picture.nomi:fade	ran
 picture.nomi:fill	ran
 picture.nomi:group	ran
@@ -680,7 +680,7 @@ ranges.nomi:Range.naturals	ran
 regex.nomi:Regex.from_fragments	ran
 regex.nomi:Regex.inspect	ran
 regex.nomi:Regex.to_string	ran
-results.nomi:Infallible.equal	NEVER: a parameter is Infallible, so nothing can call it
+results.nomi:Infallible.equal?	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.hash	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.inspect	NEVER: a parameter is Infallible, so nothing can call it
 results.nomi:Infallible.to_string	NEVER: a parameter is Infallible, so nothing can call it
@@ -703,13 +703,13 @@ signatures.nomi:kind_code	ran
 signatures.nomi:kind_of	ran
 signatures.nomi:scheme_code	ran
 signatures.nomi:usual_scheme	ran
+strings.nomi:Codepoint.contained_in?	ran
 strings.nomi:Codepoint.find_all_in	ran
 strings.nomi:Codepoint.find_in	ran
-strings.nomi:Codepoint.is_contained_in	ran
-strings.nomi:Codepoint.is_prefix_of	ran
-strings.nomi:Codepoint.is_suffix_of	ran
+strings.nomi:Codepoint.prefix_of?	ran
 strings.nomi:Codepoint.replace_in	ran
 strings.nomi:Codepoint.split_in	ran
+strings.nomi:Codepoint.suffix_of?	ran
 strings.nomi:NonEmptyString.capitalize	ran
 strings.nomi:NonEmptyString.first	ran
 strings.nomi:NonEmptyString.last	ran
@@ -722,13 +722,13 @@ strings.nomi:NonEmptyString.take_last	ran
 strings.nomi:NonEmptyString.try_from	ran
 strings.nomi:NonEmptyString.unchecked	ran
 strings.nomi:NonEmptyString.uppercase	ran
-strings.nomi:String.Contains<Codepoint>.contains	ran
-strings.nomi:String.Contains<Regex<C>>.contains	ran
-strings.nomi:String.Contains<String>.contains	ran
+strings.nomi:String.Contains<Codepoint>.contains?	ran
+strings.nomi:String.Contains<Regex<C>>.contains?	ran
+strings.nomi:String.Contains<String>.contains?	ran
 strings.nomi:String.compare	ran
 strings.nomi:String.drop	ran
 strings.nomi:String.empty_sum	ran
-strings.nomi:String.equal	ran
+strings.nomi:String.equal?	ran
 strings.nomi:String.find_in	ran
 strings.nomi:String.from_codepoints	ran
 strings.nomi:String.inspect	ran
@@ -753,7 +753,7 @@ supervisors.nomi:supervisors.Supervisor.new default 4	ran
 supervisors.nomi:supervisors.Supervisor.new default 5	ran
 tasks.nomi:send_report	ran
 timer.nomi:every	blocks
-unit.nomi:Unit.equal	ran
+unit.nomi:Unit.equal?	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran
 wasm/host.nomi:Compiled.inspect	ran

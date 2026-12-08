@@ -357,8 +357,8 @@ end
 dbg line 2: 3 < 5 = True
 dbg line 3: 4 == 5 = False
 dbg line 4: hour(50) = 5
-dbg line 5: is_morning(50) = True
-dbg line 6: is_morning(150) = False
+dbg line 5: morning?(50) = True
+dbg line 6: morning?(150) = False
 -->
 
 The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
