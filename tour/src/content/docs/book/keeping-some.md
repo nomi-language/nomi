@@ -59,21 +59,9 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -187,6 +175,18 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -287,7 +287,8 @@ game has one star. There are five rocks, so `hit?` takes one rock and
 the ship. It answers `True` when that rock is close to the ship: less
 than 50 away to the left or right, and less than 30 away up or down.
 
-Add it to `main.nomi`, below `all_moved`:
+It is a rule about a rock, so it goes with the others. In `space.nomi`,
+add it inside `impl Rock`, below `draw`:
 
 ```nomi
 fn hit?(rock: Rock, ship: Ship) -> Bool
@@ -301,15 +302,15 @@ end
 ### Keeping some
 
 In [chapter 19](/book/a-function-with-no-name/) the rocks of the next
-tick came from `all_moved`. Give its pipeline a new first stage, the
-`Iter.filter` line, so that `all_moved` reads:
+tick came from `all_moved`. In `main.nomi`, give its pipeline a new first
+stage, the `Iter.filter` line, so that `all_moved` reads:
 
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
 end
 ```
@@ -359,29 +360,10 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -496,6 +478,25 @@ impl Rock
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
     end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+    end
 end
 
 fn sky() -> Picture
@@ -517,7 +518,7 @@ the function answers `True`, filter hands that rock on. When it answers
 
 The function answers `True` for what to keep. The game should keep the
 rocks that have not hit the ship, so the lambda answers
-`not hit?(rock, ship)`. `not` turns `True` into `False` and `False`
+`not Rock.hit?(rock, ship)`. `not` turns `True` into `False` and `False`
 into `True`, as in [chapter 11](/book/and-or-not/#the-other-way-around).
 A rock far from the ship gets `True` and stays. A rock that hits the
 ship gets `False` and is dropped.
@@ -536,9 +537,9 @@ reads:
 ```nomi
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
 end
 ```
@@ -599,29 +600,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -735,6 +717,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -825,29 +826,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -961,6 +943,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1259,9 +1260,9 @@ The function's name says what it tests, and the `not` says what to keep.
 In the game, a rock that falls past the bottom of the sky comes back at
 the top. A sixth rock starts low on the right. In the goal, a rock that
 reaches the ground breaks, so the sixth rock is gone while the others
-still fall. Write a function `landed?` that answers `True` for a rock
-whose `y` is less than -140, and add a stage to `next_rocks` that keeps
-the rocks that have not landed.
+still fall. In `impl Rock`, write a function `landed?` that answers
+`True` for a rock whose `y` is less than -140, and add a stage to
+`next_rocks` that keeps the rocks that have not landed.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -1307,29 +1308,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1443,6 +1425,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1541,11 +1542,11 @@ Restore
 -->
 
 ```nomi-hint
-landed? takes one rock and answers rock.y < -140.
+landed? takes one rock and answers rock.y < -140. Write it in impl Rock, in space.nomi, below hit?.
 ```
 
 ```nomi-hint
-Add a stage after the filter stage that is there: Iter.filter with a lambda that answers not landed?(rock).
+Add a stage after the filter stage that is there: Iter.filter with a lambda that answers not Rock.landed?(rock).
 ```
 
 ```nomi-solution
@@ -1592,34 +1593,11 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.filter(fn rock -> not landed?(rock))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.landed?(rock))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn landed?(rock: Rock) -> Bool
-    rock.y < -140
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1733,6 +1711,29 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn landed?(rock: Rock) -> Bool
+        rock.y < -140
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1837,7 +1838,7 @@ it must not have hit the ship, and it must not have landed.
 - A function that answers `True` or `False` about one item is the rule
   filter keeps by: `hit?`, `left?`, `small?`.
 - To keep the items a rule answers `False` for, put `not` in front of
-  it: `Iter.filter(fn rock -> not hit?(rock, ship))`.
+  it: `Iter.filter(fn rock -> not Rock.hit?(rock, ship))`.
 - `Iter.map` makes a list as long as the one it was given. `Iter.filter`
   can make a shorter one, or an empty one.
 - An empty list of rocks draws no rocks, and the game goes on.

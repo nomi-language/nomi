@@ -1,7 +1,6 @@
 ---
 title: "22. Lists from numbers"
 description: "Learn Programming with Nomi, chapter 22: make fifteen rocks from the numbers 1 to 15 with a range and Iter.map, and use the same Iter functions on a range, on text and on a set."
-next: false
 ---
 
 In [chapter 21](/book/boiling-it-down/) the game had five rocks, and you
@@ -13,7 +12,8 @@ Start with the program below. It is the game you finished in
 [chapter 21](/book/boiling-it-down/). Press **Play**, click the picture,
 and fly the ship with the arrow keys. After five crashes the game is
 over. In this chapter you change this program, step by step, until fifteen
-rocks fall, one after another. Every change is in `main.nomi`.
+rocks fall, one after another. The changes are in both files,
+`main.nomi` and `space.nomi`.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -68,29 +68,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -225,6 +206,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -327,11 +327,13 @@ Restore
 ### One rock from one number
 
 The five rocks in `main` are five lines, each with two numbers someone
-chose. `rock_at` makes a rock from one number instead: 1 for the first
-rock, 2 for the second, and so on. Add it below `main`:
+chose. `Rock.at` makes a rock from one number instead: 1 for the first
+rock, 2 for the second, and so on. It makes a `Rock`, so it goes in
+`impl Rock`, and its name there is `at`. In `space.nomi`, add it inside
+`impl Rock`, below `draw`:
 
 ```nomi
-fn rock_at(n: Int) -> Rock
+fn at(n: Int) -> Rock
     spot = Int.to_float(n)
 
     Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
@@ -355,7 +357,7 @@ end
 
 ```nomi
 fn main()
-    all_rocks = [rock_at(1), rock_at(2), rock_at(3), rock_at(4), rock_at(5)]
+    all_rocks = [Rock.at(1), Rock.at(2), Rock.at(3), Rock.at(4), Rock.at(5)]
 
     start = Game{
         ship:        Ship{x: -120, y: -60, speed: 4},
@@ -388,7 +390,7 @@ struct Game
 end
 
 fn main()
-    all_rocks = [rock_at(1), rock_at(2), rock_at(3), rock_at(4), rock_at(5)]
+    all_rocks = [Rock.at(1), Rock.at(2), Rock.at(3), Rock.at(4), Rock.at(5)]
 
     start = Game{
         ship:        Ship{x: -120, y: -60, speed: 4},
@@ -399,12 +401,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -424,29 +420,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -581,6 +558,31 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -602,7 +604,7 @@ up: 1, 2, 3, 4, 5. A **range** is a way to write "every whole number from
 here to there". `1..=5` is the numbers 1, 2, 3, 4 and 5.
 
 `Iter.map` takes a range where it took a list in
-[chapter 18](/book/a-list-of-rocks/). It calls `rock_at` with each number
+[chapter 18](/book/a-list-of-rocks/). It calls `Rock.at` with each number
 of the range and hands on the rocks, and `Iter.to_list()` collects them
 into a list. Change the first lines of `main`, so that it reads:
 
@@ -610,7 +612,7 @@ into a list. Change the first lines of `main`, so that it reads:
 fn main()
     all_rocks =
         1..=5
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -646,7 +648,7 @@ end
 fn main()
     all_rocks =
         1..=5
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -658,12 +660,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -683,29 +679,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -840,6 +817,31 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -850,7 +852,7 @@ end
 ```
 
 Press **Play**. The game is the same as before: the same five rocks, in
-the same places. `rock_at(1)` is still the first rock, but now
+the same places. `Rock.at(1)` is still the first rock, but now
 `Iter.map` makes the call.
 
 ### Fifteen
@@ -861,7 +863,7 @@ Now a bigger game takes one change. In `main`, change `1..=5` to
 ```nomi
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 ```
 
@@ -886,7 +888,7 @@ end
 fn main()
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -898,12 +900,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -923,29 +919,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1080,6 +1057,31 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1093,12 +1095,12 @@ Press **Play** and leave the keys alone. The crashes read "0 of 15",
 because `total_rocks` is counted from the list, and the rocks keep
 coming.
 
-Nobody typed fifteen rocks. `rock_at` says where rock `n` starts, and the
+Nobody typed fifteen rocks. `Rock.at` says where rock `n` starts, and the
 range says which numbers to use.
 
 ### Rocks in a line
 
-Watch where the rocks come down. `rock_at` gives each one its own `x`,
+Watch where the rocks come down. `Rock.at` gives each one its own `x`,
 and still they all fall in one line, straight onto the ship. Click the
 picture and fly to the side, and the line follows.
 
@@ -1108,10 +1110,10 @@ five rocks in the sky. Now most rocks wait above the picture for many
 ticks, and they drift the whole time, so each one is over the ship before
 you see it.
 
-A rock above the picture should stay where `rock_at` put it. The top of
+A rock above the picture should stay where `Rock.at` put it. The top of
 the sky is at 150. In the picture it can drift half as far each tick,
 0.5% of the way, since fifteen rocks are harder to get away from than
-five. Change `drifted` to this:
+five. In `space.nomi`, change `drifted` to this:
 
 ```nomi
 fn drifted(rock: Rock, ship: Ship) -> Rock
@@ -1165,7 +1167,7 @@ end
 fn main()
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -1177,12 +1179,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1202,33 +1198,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
-    else
-        {..rock, y: rock.y - 1}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    if rock.y > 150 then
-        rock
-    else
-        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1364,6 +1337,35 @@ impl Rock
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
     end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
+        else
+            {..rock, y: rock.y - 1}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        if rock.y > 150 then
+            rock
+        else
+            {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+        end
+    end
 end
 
 fn sky() -> Picture
@@ -1404,7 +1406,7 @@ end
 fn main()
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -1491,7 +1493,7 @@ end
 fn main()
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -1504,12 +1506,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1525,33 +1521,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
-    else
-        {..rock, y: rock.y - 1}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    if rock.y > 150 then
-        rock
-    else
-        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1691,6 +1664,35 @@ impl Rock
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
     end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
+        else
+            {..rock, y: rock.y - 1}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        if rock.y > 150 then
+            rock
+        else
+            {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+        end
+    end
 end
 
 fn sky() -> Picture
@@ -1711,7 +1713,7 @@ Catch as many stars as you can before five rocks reach the ship.
 Make these changes to your program, and press **Play** after each. Leave
 the keys alone, so the rocks can reach the ship.
 
-1. In `rock_at`, change 60 to 15. The rocks start four times as close
+1. In `Rock.at`, change 60 to 15. The rocks start four times as close
    together, and the game is over in three seconds. Put 60 back.
 2. In `main`, change `1..=15` to `10..=15`. The range starts at 10, so
    the lowest rock starts at 600, far above the picture. The sky is empty
@@ -1743,7 +1745,7 @@ end
 fn main()
     all_rocks =
         1..=15
-        |> Iter.map(rock_at)
+        |> Iter.map(Rock.at)
         |> Iter.to_list()
 
     start = Game{
@@ -1756,12 +1758,6 @@ fn main()
     }
 
     canvas.run(start, step, scene)
-end
-
-fn rock_at(n: Int) -> Rock
-    spot = Int.to_float(n)
-
-    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1777,33 +1773,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
-    else
-        {..rock, y: rock.y - 1}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    if rock.y > 150 then
-        rock
-    else
-        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1942,6 +1915,35 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn at(n: Int) -> Rock
+        spot = Int.to_float(n)
+
+        Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
+        else
+            {..rock, y: rock.y - 1}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        if rock.y > 150 then
+            rock
+        else
+            {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+        end
     end
 end
 
@@ -2140,7 +2142,7 @@ end
 
 ### Seven trees
 
-`tree_at` makes a tree from a number, as `rock_at` makes a rock. This
+`tree_at` makes a tree from a number, as `Rock.at` makes a rock. This
 program draws three trees, with one call for each. In the goal there are
 seven, from the left edge to the right. Make the seven from a range.
 
@@ -2322,4 +2324,5 @@ Restore
 - A game's rule can be a field: `lives` says how many crashes end the
   game, and `over?` asks whether they have been reached.
 
-Chapter 23, One of several kinds, is not written yet.
+Next: [One of several kinds](/book/one-of-several-kinds/), where the stars
+come in kinds, each with its own color and points.

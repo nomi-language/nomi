@@ -64,7 +64,7 @@ was.
 
 ### Part 3: Data
 
-Only the first five of these chapters are written.
+All eight of these chapters are written.
 
 18. [A list of rocks](/book/a-list-of-rocks/): five rocks fall through
     the sky, from one field
@@ -76,6 +76,12 @@ Only the first five of these chapters are written.
     rocks, and a game that ends
 22. [Lists from numbers](/book/lists-from-numbers/): fifteen rocks from a
     range of numbers
+23. [One of several kinds](/book/one-of-several-kinds/): silver, gold and
+    emerald stars
+24. [Text is data too](/book/text-is-data-too/): a scoreboard line made
+    with text functions
+25. [A table](/book/a-table/): the top three scores, from a sorted list
+    of records
 
 ### Parts still to come
 

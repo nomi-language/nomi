@@ -58,29 +58,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -194,6 +175,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -370,29 +370,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -506,6 +487,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -628,29 +628,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -775,6 +756,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -889,29 +889,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1036,6 +1017,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1139,29 +1139,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1296,6 +1277,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1403,29 +1403,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1560,6 +1541,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1847,29 +1847,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -2004,6 +1985,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -2171,29 +2171,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -2328,6 +2309,25 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 

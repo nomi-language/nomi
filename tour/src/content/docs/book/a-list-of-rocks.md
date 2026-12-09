@@ -647,8 +647,8 @@ Make these changes to your program, and press **Play** after each.
    says that `picture.group` takes a `List<Picture>` and the pipe passes
    an `Iter<Picture>`, and its help line gives the fix. Put the line
    back.
-5. Press **Stuck?** in the bar of your program and choose **Replace**.
-   Your program is back as it was before these changes, ready for the
+5. Press **Reset to this step** above your program, and then **Are you
+   sure?**. Your program is back as it was before these changes, ready
    next part.
 
 <!-- edit here -->
@@ -926,26 +926,38 @@ Go on with your program, the standing rocks.
 
 `fallen` makes the next rock from one rock: two lower, or back at the top
 once it is below the bottom edge. It is a rule about one rock and knows
-nothing about lists. Add it to `main.nomi`, below `step`:
+nothing about lists. A function that belongs to `Rock` goes in
+`impl Rock`, beside `draw`, as in
+[chapter 14](/book/more-than-one-file/). In `space.nomi`, add `fallen`
+there, so that `impl Rock` reads:
 
 ```nomi
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
     end
 end
 ```
 
-`all_fallen` maps `fallen` over the rocks and collects the results into
-a list, because the `rocks` field is a `List<Rock>`. Add it below `step`,
-above `fallen`:
+`all_fallen` maps that rule over the rocks and collects the results into
+a list, because the `rocks` field is a `List<Rock>`. It calls the rule
+through its type, as `Rock.fallen`, the way `draw_rocks` calls
+`Rock.draw`. Add `all_fallen` to `main.nomi`, below `step`:
 
 ```nomi
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
 end
 ```
@@ -1005,16 +1017,8 @@ end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1128,6 +1132,14 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
     end
 end
 
@@ -1281,16 +1293,8 @@ end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1410,6 +1414,14 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
     end
 end
 
@@ -1549,16 +1561,8 @@ end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1686,6 +1690,14 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
     end
 end
 
@@ -1817,12 +1829,12 @@ Restore
 
 ### Rocks from the side
 
-`step` moves the rocks with `all_slid`, which maps `slid` over the
+`step` moves the rocks with `all_slid`, which maps `Rock.slid` over the
 list. `slid` hands its rock back as it was, so the rocks stand still. In
 the goal each rock moves 3 to the right every tick, and one that goes past
 the right edge, where `x` is more than 200, comes back at the left edge.
-Change only `slid`: the list code stays as it is, because `Iter.map` does
-not care what the rule is.
+Change only `slid`, in `impl Rock` in `space.nomi`: the list code stays
+as it is, because `Iter.map` does not care what the rule is.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -1866,12 +1878,8 @@ end
 
 fn all_slid(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(slid)
+    |> Iter.map(Rock.slid)
     |> Iter.to_list()
-end
-
-fn slid(rock: Rock) -> Rock
-    rock
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1985,6 +1993,10 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn slid(rock: Rock) -> Rock
+        rock
     end
 end
 
@@ -2124,16 +2136,8 @@ end
 
 fn all_slid(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(slid)
+    |> Iter.map(Rock.slid)
     |> Iter.to_list()
-end
-
-fn slid(rock: Rock) -> Rock
-    if rock.x > 200 then
-        {..rock, x: -200}
-    else
-        {..rock, x: rock.x + 3}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -2247,6 +2251,14 @@ impl Rock
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn slid(rock: Rock) -> Rock
+        if rock.x > 200 then
+            {..rock, x: -200}
+        else
+            {..rock, x: rock.x + 3}
+        end
     end
 end
 
