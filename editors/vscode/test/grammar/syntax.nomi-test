@@ -48,7 +48,11 @@ fn empty?(xs: List<Int>) -> Bool
 end
 ok = empty?(xs) and Int.even?
 // <~~~~~------ entity.name.function.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~----- entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~----- variable.other.property.nomi
+near? = user.admin? and near_x?
+// <----- variable.other.nomi
+// <~~~~~~~~~~~~~------ variable.other.property.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~------- variable.other.nomi
 n = found?? + ok?(x)??
 // <~~~~----- variable.other.nomi
 // <~~~~~~~~~-- keyword.control.nomi

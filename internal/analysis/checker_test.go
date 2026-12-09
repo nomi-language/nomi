@@ -4324,8 +4324,9 @@ end`
 }
 
 func TestNaming_AnonStructQuestionMarkField_Rejected(t *testing.T) {
-	// Only a function that returns Bool is named with a `?` (spec §2
-	// *Naming Conventions*), in a literal's fields and a type's alike.
+	// A name ends in `?` only when it holds a Bool or a function that
+	// returns Bool (spec §2 *Naming Conventions*), in a literal's fields
+	// and a type's alike.
 	for _, src := range []string{`fn f() -> Int
   a = {ok?: 1, count: 2}
   a.count
@@ -4333,7 +4334,7 @@ end`, `fn width(box: {ok?: Int, count: Int}) -> Int
   box.count
 end`} {
 		_, errs := checkSource(src)
-		expectError(t, errs, "only a function that returns Bool is named with a `?`, and `ok?` is an anon struct field")
+		expectError(t, errs, "a name ends in `?` only when it holds a Bool or a function that returns Bool, and `ok?` is an anon struct field of type `Int`")
 	}
 }
 

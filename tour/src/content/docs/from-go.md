@@ -48,7 +48,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `fmt.Sprintf("%d items", n)` | `"${n} items"` |
 | `decimal.RequireFromString("1.50")` from `shopspring/decimal` | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `func Map[T any](..)` | `fn map<T>(..)` |
-| `func IsValid(f Form) bool` | `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, and no other name may. |
+| `func IsValid(f Form) bool` | `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 | `_test.go` files | `test "name"` ... `end` blocks beside the code |
 | `import "app/db/posts"`, then `posts.Find(1)` | `import db::posts`, then `posts.find(1)`; where `posts` is taken, `import db` imports the directory and `db::posts.find(1)` reaches the file, instead of an import alias |
 | `mux.HandleFunc("GET /users/{id}", show)`, then `r.PathValue("id")` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. `Route"GET /users/{id}"` on its own has a `String` field, as `PathValue` returns. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |

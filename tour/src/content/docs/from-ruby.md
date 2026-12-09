@@ -43,7 +43,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
 | `case x in {status: :paid, total:}` | `case x`, an arm `{status: .Paid, total:, ..} -> ..`, `end` |
 | `do .. end` | `end` without `do`: `fn x ->` .. `end`, `if c then` .. `end` |
-| `xs.empty?`, `h.key?(k)` | `Iter.empty?(xs)`, `k in h`: a function that returns `Bool` must end in `?`, and no other name may |
+| `xs.empty?`, `h.key?(k)` | `Iter.empty?(xs)`, `k in h`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may |
 | `fetch`, `save!` that raise | A postfix `!!` on an `Option` or `Result`, which traps on `None` or `Err` |
 | `BigDecimal("1.50")` | `1.50d`, a `Decimal` literal. `+`, `-` and `*` are exact. `/` returns an exact quotient when it ends and otherwise rounds to 34 significant digits, half-even. `Decimal.divide(a, b, 2, RoundingMode.HalfEven)` rounds to a scale you name. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `require_relative "db/posts"` | `import db::posts`, then `posts.find(1)`. Nothing is global: each file imports what it uses. |

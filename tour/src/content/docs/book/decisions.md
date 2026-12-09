@@ -338,8 +338,8 @@ tick is before noon, and hands back a `Bool`.
 
 In Nomi the name of a function that hands back a `Bool` ends in `?`, so
 that `if morning?(tick)` reads the way you would say it. Nomi requires
-it: such a function without the `?` is an error, and so is a `?` on any
-other name.
+it: such a function without the `?` is an error. A `Bool` value's name may
+end in `?` too, and no other name may.
 
 This program draws nothing. It prints five values. Decide each one, then
 press **Show me**.

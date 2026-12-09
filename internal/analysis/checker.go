@@ -1757,6 +1757,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.refuseOpenSubtypeLiterals()
 	c.closeOpenVariables()
+	c.checkValueNames()
 	c.settleCallDefaults()
 	// Before the callees settle: a callee's Ref is the reference that
 	// carries the interface instance (Symbol.CallInterface).
@@ -2353,23 +2354,23 @@ func (c *checker) writtenTypeDecl(te ast.TypeExpr) (decl *Symbol, name string, l
 
 // checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
 // PascalCase; modules, functions, struct fields, parameters, bindings, and
-// constants are snake_case; type parameters are PascalCase. A function's
-// name may end in `?`, which its signature decides (predicateNameErrors);
-// no other name may. Walks top-level decls. Binding-level names that only exist inside function bodies
-// (let-bindings, destructure bindings, nested constants) are validated by
-// the body walker via validateBindingLikeName, not here.
+// constants are snake_case; type parameters are PascalCase. Whether a
+// function's or a value's name may end in `?` is its type's to decide
+// (predicate_names.go). Walks top-level decls. Binding-level names that
+// only exist inside function bodies (let-bindings, destructure bindings,
+// nested constants) are validated by the body walker, not here.
 func (c *checker) checkNamingConventions(nodes []ast.Node) {
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef:
-			c.requireFunctionName(n.Name, n.Line, n.Col, "function name")
+			c.requireSnakeCase(n.Name, n.Line, n.Col, "function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
 			// A function's own type parameters are checked with its
 			// signature, wherever it is declared (functionTypeParamErrors).
 		case *ast.ExternFunc:
-			c.requireFunctionName(n.Name, n.Line, n.Col, "host function name")
+			c.requireSnakeCase(n.Name, n.Line, n.Col, "host function name")
 			for _, p := range n.Params {
 				c.requireSnakeCase(p.Name, p.Line, p.Col, "parameter name")
 			}
@@ -2401,7 +2402,7 @@ func (c *checker) checkNamingConventions(nodes []ast.Node) {
 		case *ast.InterfaceDef:
 			c.requirePascalCase(n.Name, n.Line, n.Col, "interface name")
 			for _, m := range n.Methods {
-				c.requireFunctionName(m.Name, m.Line, m.Col, "interface function name")
+				c.requireSnakeCase(m.Name, m.Line, m.Col, "interface function name")
 				for _, p := range m.Params {
 					c.requireSnakeCase(p.Name, p.Line, p.Col, "interface function parameter name")
 				}
@@ -2448,7 +2449,7 @@ func (c *checker) checkImportNaming(n *ast.ImportStmt) {
 	}
 	if n.ModuleAlias != nil {
 		line, col := nodeLineCol(n.ModuleAlias)
-		c.requireSnakeCase(ast.ImportNodeName(n.ModuleAlias), line, col, "import alias")
+		c.requireBareSnakeCase(ast.ImportNodeName(n.ModuleAlias), line, col, "import alias")
 	}
 }
 
@@ -2456,16 +2457,16 @@ func (c *checker) checkImportNaming(n *ast.ImportStmt) {
 // classification of the import-position node: *ast.Ident must be
 // snake_case, *ast.TypeIdent must be PascalCase. Other node kinds (or
 // nil) are silently ignored — the parser shouldn't produce them here. An
-// imported name is a declaration's own, so it may be a function's with its
-// `?`; a path segment names a module, which has none.
+// imported name is a declaration's own, so it may have its `?`; a path
+// segment names a module, which has none.
 func (c *checker) validateImportNode(n ast.Node, kind string) {
 	switch v := n.(type) {
 	case *ast.Ident:
 		if kind == "imported name" {
-			c.requireFunctionName(v.Name, v.Line, v.Col, kind)
+			c.requireSnakeCase(v.Name, v.Line, v.Col, kind)
 			return
 		}
-		c.requireSnakeCase(v.Name, v.Line, v.Col, kind)
+		c.requireBareSnakeCase(v.Name, v.Line, v.Col, kind)
 	case *ast.TypeIdent:
 		c.requirePascalCase(v.Name, v.Line, v.Col, kind)
 	}
@@ -2473,8 +2474,8 @@ func (c *checker) validateImportNode(n ast.Node, kind string) {
 
 // validateImportAliasNode checks an alias against what it names: a type's
 // alias is PascalCase, and a value's is snake_case and ends in `?` exactly
-// when the name it renames, original, does, since only a function that
-// returns Bool has one.
+// when the name it renames, original, does, since the declaration's type
+// decided that.
 func (c *checker) validateImportAliasNode(n ast.Node, target SymbolKind, original, kind string) {
 	name := ast.ImportNodeName(n)
 	line, col := nodeLineCol(n)
@@ -2483,14 +2484,14 @@ func (c *checker) validateImportAliasNode(n ast.Node, target SymbolKind, origina
 		return
 	}
 	if IsSynthesizedLine(line) || !strings.HasSuffix(original, "?") {
-		c.requireSnakeCase(name, line, col, kind)
+		c.requireBareSnakeCase(name, line, col, kind)
 		return
 	}
 	if !strings.HasSuffix(name, "?") {
 		c.report(missingQuestionMark(name, line, col))
 		return
 	}
-	c.requireFunctionName(name, line, col, kind)
+	c.requireSnakeCase(name, line, col, kind)
 }
 
 func (c *checker) importAliasTargetKind(stmt *ast.ImportStmt, index int, alias ast.Node) SymbolKind {
@@ -2529,17 +2530,6 @@ func importAliasTargetWantsPascal(kind SymbolKind) bool {
 	}
 }
 
-// validateBindingLikeName routes a binding-style name (let, destructure,
-// nested const) through the snake_case rule. Wildcards are accepted by
-// isSnakeCase. Empty names are no-ops (used for elided struct-pattern
-// bindings like `{x: _}` where Pattern handles the slot).
-func (c *checker) validateBindingLikeName(name string, line, col int, kind string) {
-	if name == "" {
-		return
-	}
-	c.requireSnakeCase(name, line, col, kind)
-}
-
 func (c *checker) requirePascalCase(name string, line, col int, kind string) {
 	if name == "" {
 		return
@@ -2566,38 +2556,37 @@ func (c *checker) requireTypeParamName(name string, line, col int) {
 	c.addError(line, col, fmt.Sprintf("type parameter %q must be PascalCase", name))
 }
 
-// requireSnakeCase holds the name of anything but a function to
-// snake_case with no `?`, which only a function that returns Bool has. kind
-// says what the name names ("parameter name").
+// requireSnakeCase holds a function's or a value's name to snake_case.
+// kind says what the name names ("parameter name"). Whether the name may
+// end in `?` is its type's to decide (predicate_names.go). An empty name is
+// an elided struct-pattern binding (`{x: _}`), whose pattern is checked on
+// its own, and a name the compiler wrote (a message expansion's hidden
+// import) is no source's to follow the conventions.
 func (c *checker) requireSnakeCase(name string, line, col int, kind string) {
-	// A name the compiler wrote (a message expansion's hidden import) is
-	// no source's to follow the conventions.
-	if name == "" || IsSynthesizedLine(line) || c.refuseQuestionMark(name, line, col, kind) {
-		return
-	}
-	if !isSnakeCase(name) {
-		c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
-	}
-}
-
-// refuseQuestionMark reports name, which is not a function's, when it ends
-// in `?`, and says whether it did. kind is as requireSnakeCase's. A
-// lambda's parameters are held to it alone (checkLambdaBody).
-func (c *checker) refuseQuestionMark(name string, line, col int, kind string) bool {
-	if name == "" || IsSynthesizedLine(line) || !strings.HasSuffix(name, "?") {
-		return false
-	}
-	c.report(strayQuestionMark(name, line, col, namedThing(kind)))
-	return true
-}
-
-// requireFunctionName holds a function's name to snake_case. Whether it
-// ends in `?` is its signature's to decide (predicateNameErrors).
-func (c *checker) requireFunctionName(name string, line, col int, kind string) {
 	if name == "" || IsSynthesizedLine(line) || isSnakeCase(name) {
 		return
 	}
 	c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
+}
+
+// requireBareSnakeCase holds a name that has no type to decide its `?` (a
+// module's, or an import alias of a name without one) to snake_case with
+// no `?`.
+func (c *checker) requireBareSnakeCase(name string, line, col int, kind string) {
+	if c.refuseQuestionMark(name, line, col, kind) {
+		return
+	}
+	c.requireSnakeCase(name, line, col, kind)
+}
+
+// refuseQuestionMark reports name when it ends in `?`, and says whether it
+// did. kind is as requireSnakeCase's.
+func (c *checker) refuseQuestionMark(name string, line, col int, kind string) bool {
+	if name == "" || IsSynthesizedLine(line) || !strings.HasSuffix(name, "?") {
+		return false
+	}
+	c.report(strayQuestionMark(name, line, col, strayValueMessage(name, namedThing(kind))))
+	return true
 }
 
 // isPascalCase reports whether s is `[A-Z][A-Za-z0-9]*` — first char
@@ -2635,10 +2624,10 @@ func isSnakeCase(s string) bool {
 	if s == "_" {
 		return true
 	}
-	// A function that returns Bool is named with a trailing `?` (`empty?`).
-	// The lexer takes a `?` into a name only at its end, so one stripped
-	// here is the name's only one. Whether the name may have it is
-	// requireSnakeCase's and predicateNameErrors' to say.
+	// A name that holds a Bool may end in `?` (`empty?`, `near?`). The
+	// lexer takes a `?` into a name only at its end, so one stripped here
+	// is the name's only one. Whether the name may have it is its type's
+	// to say (predicate_names.go).
 	s = strings.TrimSuffix(s, "?")
 	if s == "" {
 		return false // a bare `?` is not a valid name
@@ -3891,9 +3880,6 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 // resolves against expected or reports that nothing names its enum, never
 // against the callback type around it.
 func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
-	for _, p := range n.Params {
-		c.refuseQuestionMark(p.Name, p.Line, p.Col, "parameter name")
-	}
 	prevAt, prevEnum, prevCaptures := c.expectedAt, c.expectedEnum, c.captures
 	// A capture in the body is no capture's inside: the lambda is the
 	// function around it (captures.go).
@@ -5885,7 +5871,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// checkOnce: infer the value type and attach to the symbol so hover
 		// can show it. Top-level OnceBindings have their name validated by
 		// checkNamingConventions; nested ones never reach that walk.
-		c.validateBindingLikeName(n.Name, n.Line, n.Col, "once binding name")
+		c.requireSnakeCase(n.Name, n.Line, n.Col, "once binding name")
 		c.checkOnce(n)
 		return TypeUnit
 
@@ -14401,7 +14387,7 @@ func isWhollyUnresolved(t Type) bool {
 }
 
 func (c *checker) checkBinding(n *ast.Binding) Type {
-	c.validateBindingLikeName(n.Name, n.Line, n.Col, "binding name")
+	c.requireSnakeCase(n.Name, n.Line, n.Col, "binding name")
 	// Resolve an inline annotation, if present. The enclosing fn's type-param
 	// map is in scope so e.g. `acc: List<T> = …` inside `fn foo<T>(...)` binds
 	// the same TypeParam_ used in the outer signature. Resolution failures
@@ -14604,7 +14590,7 @@ func (c *checker) checkTuplePattern(line, col, n int, expectedTy Type, part func
 // checkPatternName checks the name a pattern binds at (line, col) to a value
 // of type ty.
 func (c *checker) checkPatternName(name string, line, col int, ty Type) {
-	c.validateBindingLikeName(name, line, col, "binding name")
+	c.requireSnakeCase(name, line, col, "binding name")
 	if ty == nil {
 		return
 	}
@@ -17837,7 +17823,7 @@ func variantSymbolEnumName(sym *Symbol) string {
 // would not, so it is an error: `y as x` binds one value twice, and `_ as x`
 // is the pattern `x`.
 func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
-	c.validateBindingLikeName(n.Name, n.NameLine, n.NameCol, "binding name")
+	c.requireSnakeCase(n.Name, n.NameLine, n.NameCol, "binding name")
 	switch inner := n.Pattern.(type) {
 	case *ast.IdentPattern:
 		c.report(TypeError{Line: n.NameLine, Col: n.NameCol, EndLine: n.NameLine, EndCol: n.NameCol + len(n.Name),
@@ -17973,7 +17959,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 
 	case *ast.EnumPattern:
 		// The name of `V(name)` is a binding, as an IdentPattern payload is.
-		c.validateBindingLikeName(n.Binding, n.Line, n.BindingCol, "binding name")
+		c.requireSnakeCase(n.Binding, n.Line, n.BindingCol, "binding name")
 		if _, isSelf := n.Variant.(*ast.SelfType); isSelf {
 			c.checkSelfPattern(n, expectedTy)
 			return
@@ -18386,7 +18372,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 	// IdentPattern does.
 	for _, f := range n.Fields {
 		if f.Pattern == nil {
-			c.validateBindingLikeName(f.Binding, structPatternFieldBindingLine(f, n.Line), f.BindingCol, "binding name")
+			c.requireSnakeCase(f.Binding, structPatternFieldBindingLine(f, n.Line), f.BindingCol, "binding name")
 		}
 	}
 	if expectedTy == nil {
@@ -20307,6 +20293,8 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 				// in its place would draw a follow-on mismatch.
 				unknown = true
 				ty = TypeUnit
+			} else if e, bad := valueNameError(f.Name, f.Line, f.Col, "anon struct field name", ty); bad {
+				c.report(e)
 			}
 			if seen[f.Name] {
 				// CheckRepeatedFields reports it; the shape keeps the first.

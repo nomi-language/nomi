@@ -450,8 +450,8 @@
           }
         },
         {
-          "comment": "Field accessor shorthand: `.name`, the function `|x| x.name`.",
-          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*)",
+          "comment": "Field accessor shorthand: `.name`, `.admin?`, the function `|x| x.name`.",
+          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -462,8 +462,8 @@
           }
         },
         {
-          "comment": "A qualified function: a call (`Int.to_string(n)`, `io.print(x)`) or a name that ends in `?` (`Int.even?`), which only a function that returns Bool does. The `?` is the name's only when another `?` does not follow it.",
-          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?)|(?=\\s*\\()))",
+          "comment": "A qualified function called: `Int.to_string(n)`, `io.print(x)`, `List.empty?(xs)`. The `?` is the name's only when another `?` does not follow it.",
+          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?(?=\\s*\\())",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -474,8 +474,8 @@
           }
         },
         {
-          "comment": "Field access: `point.x`.",
-          "match": "(\\.)([a-z_][A-Za-z0-9_]*)",
+          "comment": "Field access: `point.x`, `user.admin?`.",
+          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -502,13 +502,13 @@
           "match": "\\b_(?!_)[a-zA-Z0-9_]*"
         },
         {
-          "comment": "A function: a name called (`half(4)`) or one that ends in `?` (`empty?`). `found??` is the name `found` and the operator `??`.",
+          "comment": "A function: a name called (`half(4)`, `empty?(xs)`). A name may end in `?` (`near?`); `found??` is the name `found` and the operator `??`.",
           "name": "entity.name.function.nomi",
-          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?)|(?=\\s*\\())"
+          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?(?=\\s*\\()"
         },
         {
           "name": "variable.other.nomi",
-          "match": "\\b[a-z_][A-Za-z0-9_]*"
+          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?"
         }
       ]
     },

@@ -150,6 +150,7 @@ declaration:
 | Type parameters | PascalCase | `T`, `Elem` |
 | Functions, bindings, parameters, fields, `once` values | snake_case | `parse_input`, `max_retries` |
 | Functions that return `Bool` | snake_case ending in `?` | `empty?`, `has_key?` |
+| Values of type `Bool` or a function returning `Bool` | snake_case, may end in `?` | `near?`, `admin?` |
 | Modules (files) | snake_case | `math_utils` |
 
 `userName = 1` is the error `binding name "userName" must be snake_case`,
@@ -158,8 +159,9 @@ and `struct Http_Request` is `struct name "Http_Request" must be PascalCase`.
 Case is not visibility: a declaration is visible outside its file only when
 it is `pub` (§14).
 
-The name of a function whose result type is `Bool` ends in `?`, and no other
-name does: `fn empty?(xs: List<Int>) -> Bool`. The checker holds the rule
+A name ends in `?` only when it holds a `Bool` or a function that returns
+`Bool`. The name of a function whose result type is `Bool` always ends in
+`?`: `fn empty?(xs: List<Int>) -> Bool`. The checker holds this rule
 both ways where a function is declared: a file-level or nested `fn`, a
 `host fn`, an `export fn`, an interface function and a function of an
 inherent `impl`. A function of an interface's impl has the name its
@@ -169,10 +171,24 @@ interface gives it, so the rule is checked at the interface.
 and `fn size?(xs: List<Int>) -> Int` is ``only a function that returns Bool
 is named with a `?`, and `size?` is a function that returns `Int` ``. Only
 `Bool` itself counts: a function whose result is a subtype of Bool, a
-`Result<Bool, E>` or a type parameter has no `?`. A binding, a parameter, a
-field, a `once` and a module alias never have one: `done? = True` is
-``only a function that returns Bool is named with a `?`, and `done?` is a
-binding ``. Each error's fix renames the declaration and every use of it.
+`Result<Bool, E>` or a type parameter has no `?`.
+
+A value's name may end in `?` when its type is `Bool` or a function type
+whose result is `Bool`, and need not. That covers a binding, each name a
+pattern binds, a parameter of a function or a lambda, a field of a struct,
+a variant or an anonymous struct, and a `once`: `near? = a > b`,
+`admin?: Bool` in a struct, and `even? = fn n: Int -> n > 0`. The `?` is
+written wherever the name is: a named argument (`f(strict?: True)`), a
+field in a literal, an update or a pattern (`User{admin?:}`,
+`{..user, admin?: False}`, `User{admin?:, ..}`), a field access
+(`user.admin?`) and a field accessor (`Iter.filter(users, .admin?)`). A
+derive that writes a field's name, as `derive ToJson` writes a JSON key,
+keeps the `?`. Only `Bool` itself counts here too, so a value of an
+`Option<Bool>`, a subtype of Bool or a type parameter has no `?`:
+`fn f(size?: Int)` is ``a name ends in `?` only when it holds a Bool or a
+function that returns Bool, and `size?` is a parameter of type `Int` ``.
+A module's name never has one. Each error's fix renames the declaration
+and every use of it.
 
 The `?` is written wherever the function is named: a call (`empty?(xs)`), a
 qualified name (`List.empty?(xs)`, `Iter.any_match?`), a function passed by

@@ -38,7 +38,7 @@ purpose, name it `_` or start its name with `_`, as in
 
 A function that returns `Bool` ends its name in `?`, as in
 `fn even?(x: Int) -> Bool`, and is called as `even?(4)`. The checker
-requires the `?` there and refuses it on any other name.
+requires the `?` there, allows it on a `Bool` value, and refuses it elsewhere.
 
 ## Lambdas
 

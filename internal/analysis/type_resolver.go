@@ -320,10 +320,8 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 			// Spec §2 *Naming Conventions* again, for the type: a parameter
 			// or binding annotated `{userName: Int}` involves no anon struct
 			// literal, so checkStructLit's check of the literal does not
-			// reach it. The two rules are checker.requireSnakeCase's.
-			if strings.HasSuffix(f.Name, "?") {
-				return nil, strayQuestionMark(f.Name, f.Line, f.Col, namedThing("anon struct field name"))
-			}
+			// reach it. The case rule is checker.requireSnakeCase's, and the
+			// `?` is valueNameError's once the field's type is resolved.
 			if !isSnakeCase(f.Name) {
 				return nil, TypeError{Line: f.Line, Col: f.Col, Message: fmt.Sprintf("anon struct field name %q must be snake_case", f.Name)}
 			}
@@ -334,6 +332,9 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 			ty, err := resolveTypeExpr(f.TypeAnnotation, reg, typeParams, fa, declared)
 			if err != nil {
 				return nil, err
+			}
+			if e, bad := valueNameError(f.Name, f.Line, f.Col, "anon struct field name", ty); bad {
+				return nil, e
 			}
 			fields = append(fields, FieldDef{Name: f.Name, Type: ty, Line: f.Line, Col: f.Col, File: typeFieldFile(fa, f.Line)})
 			if fa != nil && fa.References != nil && f.Line > 0 {

@@ -468,8 +468,8 @@ test result: ok. 1 passed, 0 failed
   path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
   Two imports of one short name are an error; import their directories
   instead, or alias one.
-- Names are snake_case, types PascalCase. A function returning `Bool` ends
-  in `?` (`empty?`, `has_key?`); no other name does.
+- Names are snake_case, types PascalCase. A `Bool` function ends in `?`
+  (`empty?`), a `Bool` value may (`near?`), nothing else.
 
 ```nomi-run
 // FILE: shapes.nomi

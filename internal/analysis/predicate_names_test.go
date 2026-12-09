@@ -160,7 +160,7 @@ func TestPredicateName_ImportsAndAliases(t *testing.T) {
 		{"qualified", "import other\n\nfn go?() -> Bool\n  other.ready?()\nend\n", "", ""},
 		{"alias without", "import other.{ready? as set}\n\nfn go?() -> Bool\n  set()\nend\n", MissingQuestionMarkCode, "1:25 set -> set?"},
 		{"alias with stray", "import other.{count as many?}\n\nfn go() -> Int\n  many?()\nend\n", StrayQuestionMarkCode,
-			"1:24 many? -> many: only a function that returns Bool is named with a `?`, and `many?` is an import alias"},
+			"1:24 many? -> many: a name ends in `?` only when it holds a Bool or a function that returns Bool, and `many?` is an import alias"},
 		{"module alias", "import other as o?\n\nfn go() -> Int\n  o?.count()\nend\n", StrayQuestionMarkCode, "1:17 o? -> o"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -174,33 +174,6 @@ func TestPredicateName_ImportsAndAliases(t *testing.T) {
 				t.Fatalf("got %q, want an error starting %q; all errors: %v", got, tc.want, errs)
 			}
 		})
-	}
-}
-
-// Only a function's name may have a `?`: every other name with one is the
-// error, which says what the name names.
-func TestPredicateName_NoOtherNameHasOne(t *testing.T) {
-	for _, tc := range []struct{ src, what string }{
-		{"fn f() -> Int\n  done? = 1\n  done?\nend\n", "`done?` is a binding"},
-		{"fn f(ok?: Int) -> Int\n  ok?\nend\n", "`ok?` is a parameter"},
-		{"fn f(xs: List<Int>) -> (Int) -> Int\n  fn n? -> n? + 1\nend\n", "`n?` is a parameter"},
-		{"fn f(x: (Int, Int)) -> Int\n  (a?, _) = x\n  a?\nend\n", "`a?` is a binding"},
-		{"struct P\n  ok?: Int\nend\n", "`ok?` is a struct field"},
-		{"enum E\n  A{ok?: Int}\nend\n", "`ok?` is an enum variant field"},
-		{"fn f() -> Int\n  a = {ok?: 1, n: 2}\n  a.n\nend\n", "`ok?` is an anon struct field"},
-		{"fn f(a: {ok?: Int}) -> Int\n  1\nend\n", "`ok?` is an anon struct field"},
-		{"once ready?: Int = 1\n", "`ready?` is a once binding"},
-		{"interface I\n  fn get?(c: self, ok?: Int) -> Bool\nend\n", "`ok?` is an interface function parameter"},
-	} {
-		_, errs := checkSource(tc.src)
-		want := "only a function that returns Bool is named with a `?`, and " + tc.what
-		found := false
-		for _, e := range errs {
-			found = found || (e.Code == StrayQuestionMarkCode && e.Message == want)
-		}
-		if !found {
-			t.Errorf("%q: no error %q; got %v", tc.src, want, errs)
-		}
 	}
 }
 

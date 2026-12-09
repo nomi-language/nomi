@@ -208,9 +208,9 @@ The checker gives a function that returns `Bool` its `?`; name it for what
 it asks. A state or an adjective is the bare word: `empty?`, `valid?`,
 `leap_year?`, not `is_empty?`. A possession keeps `has_`: `has_children?`. A
 verb stays a verb: `Set.contains?`, `String.starts_with?`,
-`Iter.any_match?`, `path.matches?`. A `Bool` binding or field has no `?`, so
-a name that reads as a question there takes `is_` or `has_`:
-`is_ready = Iter.empty?(queue)`.
+`Iter.any_match?`, `path.matches?`. Name a `Bool` binding, parameter or
+field with `?` when it reads as a question, never with `is_`:
+`near_x? = rock.x > ship.x - 50`, not `is_near_x`.
 
 ### 5. Leave a binding's type off when inference settles it
 

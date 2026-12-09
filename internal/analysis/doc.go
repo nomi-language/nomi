@@ -1440,10 +1440,13 @@
 // (parser.Fix), built where the error is built, by the code that knows
 // what the source should say. A Fix marked Rename replaces a
 // declaration's name, and the language server applies it to every use:
-// the two errors of a function's name and its `?`
-// (MissingQuestionMarkCode, StrayQuestionMarkCode, predicate_names.go),
-// which the type builder reports beside a function type's other checks,
-// carry one.
+// the two errors of a name and its `?` (MissingQuestionMarkCode,
+// StrayQuestionMarkCode, predicate_names.go) carry one. A name ends in `?`
+// only when it holds a Bool or a function that returns Bool: the type
+// builder holds a function's name to it both ways, beside a function
+// type's other checks, and the checker holds each value the file declares
+// to it once the file's types are settled (checkValueNames), where a
+// value's `?` is allowed and never required.
 //
 // Nothing recognizes a diagnostic by its message. The language server's
 // quick fixes read Code and Args, or offer the Fix as it is; a later pass

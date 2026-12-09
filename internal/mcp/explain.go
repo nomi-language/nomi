@@ -270,8 +270,9 @@ var explanations = map[string]string{
 		"-> Bool` is called as `empty?(xs)` and `List.empty?(xs)`. Rename it, `is_empty` to `empty?` and `has_key` to `has_key?`; the fix " +
 		"renames every use too. An import alias of such a function keeps the `?`. An impl's function has its interface's name, so the " +
 		"error is at the interface.",
-	"stray-question-mark": "A name ends in `?` and is not the name of a function that returns `Bool`: a function with another result " +
-		"type, a parameter, a binding, a field, a `once`, a module, or an import alias of a name without one. Only a function that returns " +
-		"Bool is named with a `?`. Remove it; the fix renames every use too. A `?` after a value is not an operator: to propagate a " +
-		"failure, write `value??`.",
+	"stray-question-mark": "A name ends in `?` and holds neither a `Bool` nor a function that returns `Bool`: a function with another " +
+		"result type, a parameter, a binding, a field or a `once` of another type (an `Option<Bool>`, a subtype of Bool and a type " +
+		"parameter count as other types), a module, or an import alias of a name without one. A Bool value may end in `?` " +
+		"(`near? = a > b`), and a function that returns Bool must. Remove it; the fix renames every use too. A `?` after a value is " +
+		"not an operator: to propagate a failure, write `value??`.",
 }
