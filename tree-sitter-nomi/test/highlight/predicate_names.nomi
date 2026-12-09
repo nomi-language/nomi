@@ -13,7 +13,7 @@ end
 pub fn walls?(xs: List<Int>) -> Bool
     Iter.all_match?(xs, at_wall?) and not absolute?("a")
     //   ^^^^^^^^^^ function.call
-    //                  ^^^^^^^^ function
+    //                  ^^^^^^^^ variable
     //                                    ^^^^^^^^^ function.call
 end
 

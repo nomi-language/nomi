@@ -687,12 +687,12 @@
 (question) @keyword
 (bang) @keyword
 
-; A name that ends in `?` is a function's: only a function that returns Bool
-; is named so. Read as a value (`Iter.filter(xs, Int.even?)`, `Iter.all(xs,
-; ready?)`) it is the function, `?` included, not a field or a variable.
-((identifier) @function
-  (#match? @function "\\?$"))
+; A name that ends in `?` after a type's name is a function that returns
+; Bool, read as a value: `Iter.filter(xs, Int.even?)`. A bare one
+; (`ready?`) or one after a value (`user.admin?`) may be a Bool binding or
+; field, so it reads as any other name there.
 (field_access
+  (type_identifier)
   (identifier) @function .
   (#match? @function "\\?$"))
 
