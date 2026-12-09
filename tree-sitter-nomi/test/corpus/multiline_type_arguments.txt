@@ -269,12 +269,12 @@ typealias Alias Map<
 type Distinct Map<
     String, // k
     Int
->
+> end
 
 type Pair (
     Int, // left
     String
-)
+) end
 
 --------------------------------------------------------------------------------
 
@@ -294,14 +294,16 @@ type Pair (
       (type_identifier)
       (type_identifier)
       (line_comment)
-      (type_identifier)))
+      (type_identifier))
+    (type_body))
   (type_definition
     (qualified_type_identifier
       (type_identifier))
     (tuple_type
       (type_identifier)
       (line_comment)
-      (type_identifier))))
+      (type_identifier))
+    (type_body)))
 
 ================================================================================
 Impl header with multi-line type lists

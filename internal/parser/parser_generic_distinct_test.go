@@ -11,7 +11,7 @@ import (
 // A distinct type takes type parameters after its name, which its inner type
 // may name.
 func TestParseGenericDistinct(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("type Tagged<T, U> (T, U)\n"))
+	nodes, err := Parse(lexer.Lex("type Tagged<T, U> (T, U) end\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestParseGenericDistinct(t *testing.T) {
 
 // A zero-sized type has no value for a type parameter to describe.
 func TestParseZeroSizedTypeTakesNoTypeParameters(t *testing.T) {
-	_, err := Parse(lexer.Lex("type Marker<T>\n"))
+	_, err := Parse(lexer.Lex("type Marker<T> end\n"))
 	if err == nil {
 		t.Fatal("`type Marker<T>` parses")
 	}
@@ -41,7 +41,7 @@ func TestParseZeroSizedTypeTakesNoTypeParameters(t *testing.T) {
 // A generic type's `where` bounds its parameters, after its inner type and
 // any subtype parents and before a `when` rule.
 func TestParseGenericDistinctWhere(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("subtype Sorted<T> List<T> where T: Comparable when fn xs -> True\n"))
+	nodes, err := Parse(lexer.Lex("subtype Sorted<T> List<T> where T: Comparable\n    when fn xs -> True\nend\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestParseGenericDistinctWhere(t *testing.T) {
 	if td.Rule == nil {
 		t.Fatal("no rule after the where clause")
 	}
-	nodes, err = Parse(lexer.Lex("subtype Run<T> Many<T> and Sorted<T> where T: Comparable and Hashable when fn xs -> True\n"))
+	nodes, err = Parse(lexer.Lex("subtype Run<T> Many<T> and Sorted<T> where T: Comparable and Hashable\n    when fn xs -> True\nend\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestParseGenericDistinctWhere(t *testing.T) {
 
 // A `where` on a type with no type parameters bounds nothing.
 func TestParseWhereWithoutTypeParameters(t *testing.T) {
-	_, err := Parse(lexer.Lex("type Ints List<Int> where T: Comparable\n"))
+	_, err := Parse(lexer.Lex("type Ints List<Int> where T: Comparable end\n"))
 	if err == nil || !strings.Contains(err.Error(), "`where` bounds a type parameter, and `type Ints` declares none") {
 		t.Fatalf("error = %v", err)
 	}

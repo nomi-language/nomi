@@ -191,7 +191,9 @@ func (m *ifaceMethod) dispatchable() bool { return m.table && m.why == "" }
 // receiver.
 func (m *ifaceMethod) hasTable() bool { return m.table }
 
-// implDef is one `impl Iface for Type` or inherent `impl Type` block.
+// implDef is one `impl Iface for Type` block or one inherent block: the
+// functions of a type's body (ast.TypeBodyBlock) or an interface's own
+// `impl Iface`.
 type implDef struct {
 	// siblingTemplate is the other file's template a block over it is
 	// registered per instance for; the block itself lowers nothing.

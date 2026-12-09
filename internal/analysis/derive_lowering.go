@@ -101,9 +101,9 @@ import (
 // A `phrase` no build expanded at its site (ExpandDeclarations) is
 // expanded here with none, as a file with no project: every path that
 // prepares a file for analysis lowers it, and none may leave one. The
-// functions a struct's or enum's body holds move here too, into the
-// inherent block `impl Name` beside it would be (ast.LowerTypeBodies), so
-// every pass after this one reads them as that block's.
+// functions a type's body holds move here too, into an inherent block
+// of the type (ast.LowerTypeBodies), so every pass after this one reads
+// them as that block's.
 func LowerDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
 	return LowerDerivesWith(nodes, nil)
 }

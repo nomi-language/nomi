@@ -750,9 +750,10 @@ func (s *programShare) declaringPackages(names map[string]bool, entryPackageName
 	return idx
 }
 
-// StdImplBlockErrors answers, by module name, the stdlib's own two-block
-// errors: two `impl T { ... }` blocks for one type in one file, which a
-// program's build reports among its own files. A build over the stdlib's
+// StdImplBlockErrors answers, by module name, the stdlib's own inherent
+// block errors: two `impl Iface` blocks for one interface in one file, and
+// an `impl T` of a type (detectInherentImplsOfTypes), which a program's
+// build reports among its own files. A build over the stdlib's
 // base folds only the program's files, so it never sees two std blocks
 // together; std.Load adds these to the module's errors, which every
 // program's check reports.
@@ -765,12 +766,13 @@ func StdImplBlockErrors(byName map[string]*FileAnalysis, nodes map[string][]ast.
 		collectInherentImplBlocks(withoutRefusedSynthImpls(fa, nodes[name]), key, &blocks)
 	}
 	out := map[string][]TypeError{}
-	for _, e := range detectInherentImplBlockCollisions(blocks, func(key string) string {
+	pathOf := func(key string) string {
 		if fa := byName[nameOf[key]]; fa != nil {
 			return fa.FilePath
 		}
 		return ""
-	}) {
+	}
+	for _, e := range append(detectInherentImplBlockCollisions(blocks, pathOf), detectInherentImplsOfTypes(blocks, pathOf)...) {
 		for name, fa := range byName {
 			if fa.FilePath == e.File {
 				out[name] = append(out[name], e)

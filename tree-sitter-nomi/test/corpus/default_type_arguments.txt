@@ -1,10 +1,10 @@
-==========
+================================================================================
 A type parameter with a default
-==========
+================================================================================
 
-pub opaque type Route<P = Unit> String
+pub opaque type Route<P = Unit> String end
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (type_definition
@@ -16,4 +16,5 @@ pub opaque type Route<P = Unit> String
         (type_parameter_identifier
           (type_identifier))
         (type_identifier)))
-    (type_identifier)))
+    (type_identifier)
+    (type_body)))

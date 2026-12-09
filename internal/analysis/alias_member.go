@@ -8,9 +8,10 @@ import (
 )
 
 // A typealias is a spelling of its target in type positions. Nothing hangs
-// functions off it: `impl P`, `derive Debug for P` and a type-qualified call
-// `P.get(p)` or `shapes.P.get(p)` through `typealias P Pt` are errors that
-// name the target, for an alias the file declares and one it imports alike.
+// functions off it: `impl P`, `impl Debug for P`, `derive Debug for P` and
+// a type-qualified call `P.get(p)` or `shapes.P.get(p)` through
+// `typealias P Pt` are errors that name the target, for an alias the file
+// declares and one it imports alike.
 // A variant reached through an alias of an enum (`L.Red` under
 // `typealias L Color`) is a value of the target and stays allowed.
 
@@ -66,11 +67,10 @@ func (b *builder) implReceiverAliasError(n *ast.ImplBlock, scope *Scope) (line, 
 		return 0, 0, ""
 	}
 	target := aliasTargetText(alias)
-	header := "impl " + target
-	if n.Interface != nil {
-		header = "impl " + n.Interface.TypeString() + " for " + target
+	if n.Interface == nil {
+		return line, col, fmt.Sprintf("`%s` is a typealias for `%s`; write these functions in the body of `%s`'s declaration", name, target, target)
 	}
-	return line, col, fmt.Sprintf("`%s` is a typealias for `%s`; write `%s`", name, target, header)
+	return line, col, fmt.Sprintf("`%s` is a typealias for `%s`; write `impl %s for %s`", name, target, n.Interface.TypeString(), target)
 }
 
 // qualifierAlias is the typealias a type qualifier names (`P` in `P.get`,

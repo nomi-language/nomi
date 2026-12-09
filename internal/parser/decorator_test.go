@@ -21,7 +21,7 @@ func TestParseDecoratorIsRejectedEverywhere(t *testing.T) {
 			"line 1, col 1: `@for` is not supported: Nomi has no decorators"},
 		{"struct", "@uses logger\nstruct Point\n  x: Int\nend\n",
 			"line 1, col 1: `@uses` is not supported: Nomi has no decorators"},
-		{"host type", "@uses logger\npub host type Tok\n",
+		{"host type", "@uses logger\npub host type Tok end\n",
 			"line 1, col 1: `@uses` is not supported: Nomi has no decorators"},
 		{"enum variant", "enum Status\n  @uses logger\n  Active\nend\n",
 			"line 2, col 3: `@uses` is not supported: Nomi has no decorators"},

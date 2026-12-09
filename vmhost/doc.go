@@ -167,7 +167,7 @@
 // The roots `nomi check` holds to the lists (checkedRoots) are main and
 // the boot, the exported functions, the project's public functions and
 // the test cases. A public function is one another module can call
-// (publicFuncs): a `pub fn` outside a test file, at the top of a file or in an inherent impl, and each function of
+// (publicFuncs): a `pub fn` outside a test file, at the top of a file or in a type's body, and each function of
 // an interface's impl for a `pub` type that is not `opaque`, which
 // another module can build. The walk takes them as late roots
 // (vm.ReachedEffects): after main's walk, so a function main reaches keeps

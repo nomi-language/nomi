@@ -7,6 +7,7 @@
   (concurrent_block)
   (else_binding)
   (enum_definition)
+  (extern_type_definition)
   (function_definition)
   (group_declaration)
   (if_expression)
@@ -19,5 +20,6 @@
   (subtests_statement)
   (test_declaration)
   (triple_string)
+  (type_definition)
   (tagged_type_triple_string)
 ] @fold

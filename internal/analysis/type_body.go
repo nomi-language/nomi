@@ -7,13 +7,13 @@ import (
 )
 
 // LocalTypeFunctionsCode is the code of the error for a function or `once`
-// written in the body of a struct or enum declared inside a function body.
+// written in the body of a type declared inside a function body.
 // Such a type has no functions of its own. Args are the type's name and the
 // item's.
 const LocalTypeFunctionsCode = "local-type-functions"
 
-// reportLocalTypeFunctions reports each item in the body of decl, a struct
-// or enum declared inside a function body. A file-level declaration's items
+// reportLocalTypeFunctions reports each item in the body of decl, a type
+// declared inside a function body. A file-level declaration's items
 // are its inherent block's by then (ast.LowerTypeBodies), so this sees only
 // a block-local one's.
 func (c *checker) reportLocalTypeFunctions(decl ast.Node) {
@@ -22,6 +22,8 @@ func (c *checker) reportLocalTypeFunctions(decl ast.Node) {
 	case *ast.StructDef:
 		typeName = d.Name
 	case *ast.EnumDef:
+		typeName = d.Name
+	case *ast.TypeDef:
 		typeName = d.Name
 	}
 	for _, item := range ast.TypeBodyItems(decl) {

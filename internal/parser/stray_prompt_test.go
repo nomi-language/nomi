@@ -61,7 +61,7 @@ func TestStrayPrompt_ResilientParseReportsIt(t *testing.T) {
 func TestStrayPrompt_PromptsAndOtherCommentsStillParse(t *testing.T) {
 	for _, src := range []string{
 		"//! assert f() == 1\nfn f() -> Int\n  1\nend\n",
-		"impl A\n  //! assert A.f() == 1\n  fn f() -> Int\n    1\n  end\nend\nstruct A\n  x: Int\nend\n",
+		"struct A\n  x: Int\n\n  //! assert A.f() == 1\n  fn f() -> Int\n    1\n  end\nend\n",
 		"fn f() -> Int\n  1 ////! note\nend\n",
 		"fn f() -> Int\n  1 // see //! note\nend\n",
 		"fn f() -> Int\n  1 //# note\nend\n",

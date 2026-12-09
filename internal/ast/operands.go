@@ -171,7 +171,8 @@ var operandFields = map[string]map[string]operandRule{
 		"Variants": evalLater, "Items": evalLater},
 	"ExternFunc": {"AttachedTests": evalLater, "TypeParams": evalNames, "Params": evalLater, "ReturnTypeExpr": evalNames,
 		"WhereClauses": evalNames, "ImplIface": evalNames},
-	"ExternType": {"TypeParams": evalNames, "WhereClauses": evalNames, "AttachedTests": evalLater, "Decorators": evalLater},
+	"ExternType": {"TypeParams": evalNames, "WhereClauses": evalNames, "AttachedTests": evalLater, "Decorators": evalLater,
+		"Items": evalLater},
 	"FuncDef": {"AttachedTests": evalLater, "Decorators": evalLater, "TypeParams": evalNames, "Params": evalLater,
 		"ReturnTypeExpr": evalNames, "WhereClauses": evalNames, "Body": evalLater, "ImplIface": evalNames},
 	"ImplBlock": {"AttachedTests": evalLater, "Interface": evalNames, "Receiver": evalNames, "Generics": evalNames,
@@ -192,7 +193,7 @@ var operandFields = map[string]map[string]operandRule{
 	"TypeAlias": {"AttachedTests": evalLater, "TargetTypeExpr": evalNames, "Bounds": evalNames, "TypeParams": evalNames,
 		"WhereClauses": evalNames},
 	"TypeDef": {"AttachedTests": evalLater, "Decorators": evalLater, "TypeParams": evalNames, "InnerTypeExpr": evalNames,
-		"MoreParents": evalNames, "WhereClauses": evalNames, "Rule": evalLater},
+		"MoreParents": evalNames, "WhereClauses": evalNames, "Rule": evalLater, "Items": evalLater},
 }
 
 // EvaluatedOperands is the nodes directly beneath n that are evaluated

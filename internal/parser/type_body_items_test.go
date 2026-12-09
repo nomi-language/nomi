@@ -99,7 +99,7 @@ func TestParseTypeBody_ItemsComeLast(t *testing.T) {
 		{"variant after a function", "enum Q\n  A\n\n  fn f() -> Int\n    1\n  end\n\n  B\nend\n",
 			"an enum's variants come before its functions", 8, 3},
 		{"export fn", "struct P\n  x: Int\n\n  export fn f() -> Int\n    1\n  end\nend\n",
-			"a function in an enum or struct body cannot be exported: `export fn` declares a top-level function", 4, 3},
+			"a function in a type's body cannot be exported: `export fn` declares a top-level function", 4, 3},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

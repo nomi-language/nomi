@@ -33,9 +33,9 @@ enum Shape
     Circle Int
 end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Items List<Int>
+type Items List<Int> end
 
 interface Named
     fn name(value: self) -> String
@@ -163,11 +163,11 @@ fn set_literal(s: Set<Int>) -> Set<Int>
     //     ^ type
 end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type Pair (Int, Int)
+type Pair (Int, Int) end
 
 fn named_literals() -> (Path, Tags, Int)
     path = Path[1, 2]
@@ -415,7 +415,7 @@ test "pattern assertion"
     //          ^ type
 end
 
-type Balance Int
+type Balance Int end
 
 enum Two
     Both (Int, String)

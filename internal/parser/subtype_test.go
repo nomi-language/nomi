@@ -12,7 +12,7 @@ import (
 // `A and B` wraps the intersection as its one inner type.
 
 func TestParseSubtype_KeywordAndParents(t *testing.T) {
-	nodes := parse(t, "pub subtype PositiveInt NonNegativeInt and NonZeroInt\n")
+	nodes := parse(t, "pub subtype PositiveInt NonNegativeInt and NonZeroInt end\n")
 	td, ok := nodes[0].(*ast.TypeDef)
 	if !ok {
 		t.Fatalf("got %T, want *ast.TypeDef", nodes[0])
@@ -26,27 +26,27 @@ func TestParseSubtype_KeywordAndParents(t *testing.T) {
 }
 
 func TestParseSubtype_RuleAndWhere(t *testing.T) {
-	nodes := parse(t, "subtype Sorted<T> List<T> where T: Comparable when fn xs -> True\n")
+	nodes := parse(t, "subtype Sorted<T> List<T> where T: Comparable\n    when fn xs -> True\nend\n")
 	td := nodes[0].(*ast.TypeDef)
 	if !td.Subtype || td.Rule == nil || len(td.WhereClauses) != 1 || len(td.TypeParams) != 1 {
 		t.Fatalf("got %+v, want a generic subtype with a bound and a rule", td)
 	}
-	if td.RuleCol != 47 {
-		t.Errorf("when at column %d, want 47", td.RuleCol)
+	if td.RuleLine != 2 || td.RuleCol != 5 {
+		t.Errorf("when at %d:%d, want 2:5", td.RuleLine, td.RuleCol)
 	}
 }
 
 func TestParseSubtype_TypeKeepsItsIntersection(t *testing.T) {
 	for _, src := range []string{
-		"type Strict NonNegativeInt and NonZeroInt\n",
-		"type Email String when is_email\n",
+		"type Strict NonNegativeInt and NonZeroInt end\n",
+		"type Email String\n    when is_email\nend\n",
 	} {
 		td := parse(t, src)[0].(*ast.TypeDef)
 		if td.Subtype || len(td.MoreParents) != 0 {
 			t.Errorf("%q: Subtype %v, MoreParents %v; want a type with one inner type", src, td.Subtype, td.MoreParents)
 		}
 	}
-	td := parse(t, "type Strict NonNegativeInt and NonZeroInt\n")[0].(*ast.TypeDef)
+	td := parse(t, "type Strict NonNegativeInt and NonZeroInt end\n")[0].(*ast.TypeDef)
 	if conj, ok := td.InnerTypeExpr.(*ast.ConjunctionType); !ok || len(conj.Members) != 2 {
 		t.Fatalf("inner %T, want the intersection of two members", td.InnerTypeExpr)
 	}
@@ -71,8 +71,8 @@ func TestParseSubtype_IntersectionInEveryTypePosition(t *testing.T) {
 
 func TestParseSubtype_Rejections(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
-		{"subtype Port\n", "`subtype Port` names the type it narrows"},
-		{"subtype Port when fn p -> True\n", "`subtype Port` names the type it narrows"},
+		{"subtype Port end\n", "`subtype Port` names the type it narrows"},
+		{"subtype Port\n    when fn p -> True\nend\n", "`subtype Port` names the type it narrows"},
 	} {
 		err := parseError(t, tc.src)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {

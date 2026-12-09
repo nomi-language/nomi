@@ -3638,6 +3638,18 @@ func (e *Encoder) structExternType(x *ast.ExternType) {
 			e.structDecorator(&x.Decorators[i19])
 		}
 	}
+	e.len(x.Items == nil, len(x.Items))
+	if len(x.Items) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Items)), len(x.Items), "[]ast.Node") {
+		for i25 := range x.Items {
+			e.value(x.Items[i25])
+		}
+	}
+	e.len(x.EndTrivia == nil, len(x.EndTrivia))
+	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
+		for i32 := range x.EndTrivia {
+			e.structTrivia(&x.EndTrivia[i32])
+		}
+	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -3712,6 +3724,38 @@ func (d *Decoder) structExternType(x *ast.ExternType) {
 				d.structDecorator(&x24[i21])
 			}
 			x.Decorators = x24
+		}
+	}
+	if n26 := d.sharedLen(); n26 == 0 {
+		x.Items = []ast.Node{}
+	} else if n26 > 0 {
+		if r28, fresh29 := d.ptr(); !fresh29 {
+			x.Items = d.sharedSliceSast_Node(r28, n26)
+		} else {
+			d.fits(n26)
+			x30 := make([]ast.Node, n26)
+			d.refs = append(d.refs, x30)
+			for i27 := range x30 {
+				if v31 := d.value(); v31 != nil {
+					x30[i27] = v31.(ast.Node)
+				}
+			}
+			x.Items = x30
+		}
+	}
+	if n33 := d.sharedLen(); n33 == 0 {
+		x.EndTrivia = []ast.Trivia{}
+	} else if n33 > 0 {
+		if r35, fresh36 := d.ptr(); !fresh36 {
+			x.EndTrivia = d.sharedSliceSast_Trivia(r35, n33)
+		} else {
+			d.fits(n33)
+			x37 := make([]ast.Trivia, n33)
+			d.refs = append(d.refs, x37)
+			for i34 := range x37 {
+				d.structTrivia(&x37[i34])
+			}
+			x.EndTrivia = x37
 		}
 	}
 	x.Doc = string(d.string())
@@ -7573,6 +7617,30 @@ func (e *Encoder) structTypeDef(x *ast.TypeDef) {
 	e.value(x.Rule)
 	e.int(int64(x.RuleLine))
 	e.int(int64(x.RuleCol))
+	e.len(x.RuleLeading == nil, len(x.RuleLeading))
+	if len(x.RuleLeading) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.RuleLeading)), len(x.RuleLeading), "[]ast.Trivia") {
+		for i34 := range x.RuleLeading {
+			e.structTrivia(&x.RuleLeading[i34])
+		}
+	}
+	e.len(x.RuleTrailing == nil, len(x.RuleTrailing))
+	if len(x.RuleTrailing) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.RuleTrailing)), len(x.RuleTrailing), "[]ast.Trivia") {
+		for i40 := range x.RuleTrailing {
+			e.structTrivia(&x.RuleTrailing[i40])
+		}
+	}
+	e.len(x.Items == nil, len(x.Items))
+	if len(x.Items) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Items)), len(x.Items), "[]ast.Node") {
+		for i46 := range x.Items {
+			e.value(x.Items[i46])
+		}
+	}
+	e.len(x.EndTrivia == nil, len(x.EndTrivia))
+	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
+		for i53 := range x.EndTrivia {
+			e.structTrivia(&x.EndTrivia[i53])
+		}
+	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -7672,6 +7740,68 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 	}
 	x.RuleLine = int(d.int())
 	x.RuleCol = int(d.int())
+	if n35 := d.sharedLen(); n35 == 0 {
+		x.RuleLeading = []ast.Trivia{}
+	} else if n35 > 0 {
+		if r37, fresh38 := d.ptr(); !fresh38 {
+			x.RuleLeading = d.sharedSliceSast_Trivia(r37, n35)
+		} else {
+			d.fits(n35)
+			x39 := make([]ast.Trivia, n35)
+			d.refs = append(d.refs, x39)
+			for i36 := range x39 {
+				d.structTrivia(&x39[i36])
+			}
+			x.RuleLeading = x39
+		}
+	}
+	if n41 := d.sharedLen(); n41 == 0 {
+		x.RuleTrailing = []ast.Trivia{}
+	} else if n41 > 0 {
+		if r43, fresh44 := d.ptr(); !fresh44 {
+			x.RuleTrailing = d.sharedSliceSast_Trivia(r43, n41)
+		} else {
+			d.fits(n41)
+			x45 := make([]ast.Trivia, n41)
+			d.refs = append(d.refs, x45)
+			for i42 := range x45 {
+				d.structTrivia(&x45[i42])
+			}
+			x.RuleTrailing = x45
+		}
+	}
+	if n47 := d.sharedLen(); n47 == 0 {
+		x.Items = []ast.Node{}
+	} else if n47 > 0 {
+		if r49, fresh50 := d.ptr(); !fresh50 {
+			x.Items = d.sharedSliceSast_Node(r49, n47)
+		} else {
+			d.fits(n47)
+			x51 := make([]ast.Node, n47)
+			d.refs = append(d.refs, x51)
+			for i48 := range x51 {
+				if v52 := d.value(); v52 != nil {
+					x51[i48] = v52.(ast.Node)
+				}
+			}
+			x.Items = x51
+		}
+	}
+	if n54 := d.sharedLen(); n54 == 0 {
+		x.EndTrivia = []ast.Trivia{}
+	} else if n54 > 0 {
+		if r56, fresh57 := d.ptr(); !fresh57 {
+			x.EndTrivia = d.sharedSliceSast_Trivia(r56, n54)
+		} else {
+			d.fits(n54)
+			x58 := make([]ast.Trivia, n54)
+			d.refs = append(d.refs, x58)
+			for i55 := range x58 {
+				d.structTrivia(&x58[i55])
+			}
+			x.EndTrivia = x58
+		}
+	}
 	x.Doc = string(d.string())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -8703,4 +8833,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "390917ced0cf246b"
+const CodecDigest = "6741e88b169e23f3"

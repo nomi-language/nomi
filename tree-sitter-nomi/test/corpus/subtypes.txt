@@ -2,7 +2,9 @@
 Subtype over a scalar with a lambda rule
 ================================================================================
 
-pub subtype Port Int when fn port -> port >= 1
+pub subtype Port Int
+    when fn port -> port >= 1
+end
 
 --------------------------------------------------------------------------------
 
@@ -12,19 +14,22 @@ pub subtype Port Int when fn port -> port >= 1
     name: (qualified_type_identifier
       (type_identifier))
     (type_identifier)
-    (when_rule
-      rule: (lambda
-        (lambda_parameter
-          name: (identifier))
-        body: (binary_expression
-          (identifier)
-          (integer))))))
+    (type_body
+      (when_rule
+        rule: (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (binary_expression
+            (identifier)
+            (integer)))))))
 
 ================================================================================
 Subtype with a named function as its rule
 ================================================================================
 
-subtype Username String when is_username
+subtype Username String
+    when is_username
+end
 
 --------------------------------------------------------------------------------
 
@@ -33,8 +38,9 @@ subtype Username String when is_username
     name: (qualified_type_identifier
       (type_identifier))
     (type_identifier)
-    (when_rule
-      rule: (identifier))))
+    (type_body
+      (when_rule
+        rule: (identifier)))))
 
 ================================================================================
 Validated struct as the body's last item
@@ -113,7 +119,9 @@ end
 Subtype of several parents
 ================================================================================
 
-pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+pub subtype PositiveInt NonNegativeInt and NonZeroInt
+    when fn n -> n > 0
+end
 
 --------------------------------------------------------------------------------
 
@@ -124,19 +132,22 @@ pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
       (type_identifier))
     (type_identifier)
     (type_identifier)
-    (when_rule
-      rule: (lambda
-        (lambda_parameter
-          name: (identifier))
-        body: (binary_expression
-          (identifier)
-          (integer))))))
+    (type_body
+      (when_rule
+        rule: (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (binary_expression
+            (identifier)
+            (integer)))))))
 
 ================================================================================
 Generic subtype with a bound
 ================================================================================
 
-subtype Sorted<T> List<T> where T: Comparable when fn xs -> True
+subtype Sorted<T> List<T> where T: Comparable
+    when fn xs -> True
+end
 
 --------------------------------------------------------------------------------
 
@@ -156,17 +167,18 @@ subtype Sorted<T> List<T> where T: Comparable when fn xs -> True
         name: (type_parameter_identifier
           (type_identifier))
         (type_identifier)))
-    (when_rule
-      rule: (lambda
-        (lambda_parameter
-          name: (identifier))
-        body: (type_identifier)))))
+    (type_body
+      (when_rule
+        rule: (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (type_identifier))))))
 
 ================================================================================
 Subtype of an intersection with no rule of its own
 ================================================================================
 
-subtype PositiveInt NonNegativeInt and NonZeroInt
+subtype PositiveInt NonNegativeInt and NonZeroInt end
 
 --------------------------------------------------------------------------------
 
@@ -175,13 +187,16 @@ subtype PositiveInt NonNegativeInt and NonZeroInt
     (qualified_type_identifier
       (type_identifier))
     (type_identifier)
-    (type_identifier)))
+    (type_identifier)
+    (type_body)))
 
 ================================================================================
 Validated type
 ================================================================================
 
-type Email String when is_email
+type Email String
+    when is_email
+end
 
 --------------------------------------------------------------------------------
 
@@ -190,8 +205,9 @@ type Email String when is_email
     (qualified_type_identifier
       (type_identifier))
     (type_identifier)
-    (when_rule
-      (identifier))))
+    (type_body
+      (when_rule
+        (identifier)))))
 
 ================================================================================
 Intersection of subtypes as a parameter type

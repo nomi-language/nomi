@@ -17,7 +17,7 @@
 //     sometimes the one after it (an import cycle);
 //   - in each unit: a struct, an enum with data, a distinct type, a generic
 //     struct and generic functions, derives (Equatable, Hashable,
-//     Comparable, Display, ToJson), an inherent impl block, impls of
+//     Comparable, Display, ToJson), functions in a type's body, impls of
 //     interfaces declared in other files, an unannotated `once` that other
 //     files read, `case`, `??`, pipes and Iter chains;
 //   - where two units import each other, types that refer to each other
@@ -390,11 +390,11 @@ const (
 	TypoLeaf EditKind = "typo, leaf"
 	// TypoEntry does the same in main's body.
 	TypoEntry EditKind = "typo, entry"
-	// SecondImplBlockLeaf adds two type-owned impl blocks of Leaf()'s enum,
-	// each with a function of its own, or takes them away. Each block
-	// checks on its own, but a file holds one such block per type, so the
-	// program then reports the pair: an error about the program's impls,
-	// not about any one body. EditKinds leaves it out.
+	// SecondImplBlockLeaf adds two `impl` blocks of Leaf()'s enum, each
+	// with a function of its own, or takes them away. Each block checks on
+	// its own, but a type's functions go in its body and `impl` takes an
+	// interface, so the program then reports each block: an error about the
+	// program's impls, not about any one body. EditKinds leaves it out.
 	SecondImplBlockLeaf EditKind = "second impl block, leaf"
 )
 
@@ -473,7 +473,7 @@ const idsHub = `//# Identifiers, money and levels every module shares.
 import std::json.ToJson
 
 /// A record's identifier.
-pub type Id Int
+pub type Id Int end
 
 derive Equatable for Id
 derive Hashable for Id
@@ -490,13 +490,7 @@ end
 pub struct Money
     cents: Int
     currency: String = "EUR"
-end
 
-derive Equatable for Money
-derive Hashable for Money
-derive ToJson for Money
-
-impl Money
     /// Euros, from cents.
     pub fn of(cents: Int) -> Money
         Money{cents:}
@@ -512,6 +506,10 @@ impl Money
         m.cents == 0
     end
 end
+
+derive Equatable for Money
+derive Hashable for Money
+derive ToJson for Money
 
 impl Display for Money
     fn to_string(m: Money) -> String
@@ -722,6 +720,19 @@ pub struct Rec%[1]d
     name: String
     amount: Money
     tags: List<String> = []
+
+    /// A record numbered n.
+    pub fn new(n: Int) -> Rec%[1]d
+        Rec%[1]d{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
+    end
+
+    /// The record's score: its cents and the length of its tags.
+    pub fn score(r: Rec%[1]d) -> Int
+        r.tags
+        |> Iter.map(String.length)
+        |> Iter.filter(fn n -> n > 0)
+        |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
+    end
 end
 
 derive Equatable for Rec%[1]d
@@ -739,7 +750,7 @@ derive Equatable for Kind%[1]d
 derive Hashable for Kind%[1]d
 
 /// A score, kept apart from other numbers.
-pub type Score%[1]d Int
+pub type Score%[1]d Int end
 
 derive Equatable for Score%[1]d
 derive Hashable for Score%[1]d
@@ -814,22 +825,7 @@ end
 		w("/// The unit's base value, read by the files that import it.\npub once base%d = %d * 3 + 1\n\n", i, i%500)
 	}
 
-	w(`impl Rec%[1]d
-    /// A record numbered n.
-    pub fn new(n: Int) -> Rec%[1]d
-        Rec%[1]d{id: Id(n), name: "r${n}", amount: Money.of(n * 10), tags: ["a", "bb"]}
-    end
-
-    /// The record's score: its cents and the length of its tags.
-    pub fn score(r: Rec%[1]d) -> Int
-        r.tags
-        |> Iter.map(String.length)
-        |> Iter.filter(fn n -> n > 0)
-        |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
-    end
-end
-
-/// The kind n stands for.
+	w(`/// The kind n stands for.
 pub fn kind%[1]d(n: Int) -> Kind%[1]d
     case Int.remainder(n, 3)
         0 -> .Plain

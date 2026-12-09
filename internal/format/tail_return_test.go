@@ -59,8 +59,8 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		},
 		{
 			"impl function",
-			"struct P\n    x: Int\nend\n\nimpl P\n    fn x(p: P) -> Int\n        return p.x\n    end\nend\n",
-			"struct P\n    x: Int\nend\n\nimpl P\n    fn x(p: P) -> Int\n        p.x\n    end\nend\n",
+			"struct P\n    x: Int\n\n    fn x(p: P) -> Int\n        return p.x\n    end\nend\n",
+			"struct P\n    x: Int\n\n    fn x(p: P) -> Int\n        p.x\n    end\nend\n",
 		},
 		{
 			"bare return after a Unit statement goes, recursively",

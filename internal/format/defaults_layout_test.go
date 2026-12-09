@@ -15,8 +15,8 @@ func TestFormatTypesFromDefaults(t *testing.T) {
 			"enum Shape\n    Circle {radius = 1.0}\nend\n",
 		},
 		{
-			"pub opaque type Route<P   =   Unit> String\n",
-			"pub opaque type Route<P = Unit> String\n",
+			"pub opaque type Route<P   =   Unit> String end\n",
+			"pub opaque type Route<P = Unit> String end\n",
 		},
 		{
 			"struct Pair<A, B=List<Int>>\n    a: A\n    b: B\nend\n",

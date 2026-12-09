@@ -37,11 +37,11 @@ func TestParse_GroupedTypeIsTheType(t *testing.T) {
 
 	// A tuple and a function type keep their own parentheses inside a
 	// grouping pair.
-	def := parse(t, "type P ((Int, String))\n")[0].(*ast.TypeDef)
+	def := parse(t, "type P ((Int, String)) end\n")[0].(*ast.TypeDef)
 	if ft, ok := def.InnerTypeExpr.(*ast.FuncType); !ok || ft.Return != nil || len(ft.Params) != 2 {
 		t.Fatalf("got %#v, want the tuple (Int, String)", def.InnerTypeExpr)
 	}
-	def = parse(t, "type F (((Int)) -> ((Int)))\n")[0].(*ast.TypeDef)
+	def = parse(t, "type F (((Int)) -> ((Int))) end\n")[0].(*ast.TypeDef)
 	ft, ok := def.InnerTypeExpr.(*ast.FuncType)
 	if !ok || ft.Return == nil || len(ft.Params) != 1 || ft.TypeString() != "(Int) -> Int" {
 		t.Fatalf("got %#v, want the function type (Int) -> Int", def.InnerTypeExpr)

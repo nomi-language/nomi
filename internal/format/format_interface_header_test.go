@@ -42,7 +42,7 @@ end
 // An host type with a derive and many impl blocks renders them as ordinary
 // top-level declarations.
 func TestFormat_TightConformanceBlock(t *testing.T) {
-	src := `pub host type List<T>
+	src := `pub host type List<T> end
 
 derive Equatable for List
 
@@ -282,7 +282,7 @@ end
 
 // An extern-type body with an interface host fn round-trips.
 func TestFormat_ExternTypeBodyImplMethod(t *testing.T) {
-	src := `host type Widget
+	src := `host type Widget end
 
 impl Display for Widget
     host fn to_string(w: self) -> String
@@ -376,7 +376,7 @@ interface Renderable<T> where T: Display
     fn render(value: self) -> String
 end
 
-host type Handle<T> where T: Display
+host type Handle<T> where T: Display end
 `
 	roundTrip(t, src)
 }

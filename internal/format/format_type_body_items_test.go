@@ -2,13 +2,13 @@ package format
 
 import "testing"
 
-// A struct's body keeps its fields and rule as written, then a blank line,
-// then its functions and once bindings, a blank line between each, as in
-// an `impl Type` block.
+// A struct's body holds its fields, a blank line, its rule, a blank line,
+// then its functions and once bindings, a blank line between each.
 func TestFormat_StructBodyItemsRoundTrip(t *testing.T) {
 	roundTrip(t, `pub struct Box<T>
     value: T
     count: Int
+
     when count >= 0
 
     /// The box's value.
@@ -70,17 +70,81 @@ end
 `)
 }
 
-// A type with its functions in an `impl Type` block formats as it did:
-// the formatter moves nothing into the body.
-func TestFormat_ImplBlockFormStaysAsWritten(t *testing.T) {
-	roundTrip(t, `struct Box
-    value: Int
+// A struct's rule written tight against its fields gains the blank line
+// above it.
+func TestFormat_StructRuleGainsABlankLine(t *testing.T) {
+	migrates(t, `struct Span
+    lo: Int
+    hi: Int
+    when fn s -> s.lo <= s.hi
 end
+`, `struct Span
+    lo: Int
+    hi: Int
 
-impl Box
-    fn get(b: Box) -> Int
-        b.value
+    when fn s -> s.lo <= s.hi
+end
+`)
+}
+
+// A `type`'s or `subtype`'s rule is its body's first line, with no blank
+// line above it, and a blank line separates it from the first item.
+func TestFormat_TypeBodyRuleThenItems(t *testing.T) {
+	migrates(t, `subtype Port Int
+
+    when fn p -> p >= 1 // a port
+    once http: Port = 80
+    fn next(p: Port) -> Int
+        p + 1
     end
 end
+`, `subtype Port Int
+    when fn p -> p >= 1 // a port
+
+    once http: Port = 80
+
+    fn next(p: Port) -> Int
+        p + 1
+    end
+end
+`)
+}
+
+// A body of items alone starts on the line below the header.
+func TestFormat_TypeAndHostTypeBodiesOfItems(t *testing.T) {
+	roundTrip(t, `type Meters Int
+    fn double(m: Meters) -> Meters
+        Meters(v) = m
+        Meters(v * 2)
+    end
+end
+
+pub host type Bytes
+    pub host fn size(b: Bytes) -> Int
+    pub host fn get(b: Bytes, i: Int) -> Int
+end
+`)
+}
+
+// An empty body is one line, `end` on the header's line.
+func TestFormat_EmptyTypeBodiesAreOneLine(t *testing.T) {
+	migrates(t, `pub type Days Int
+end
+
+pub type Expired
+end
+
+pub host type Float
+end
+
+subtype Small Int and Positive
+end
+`, `pub type Days Int end
+
+pub type Expired end
+
+pub host type Float end
+
+subtype Small Int and Positive end
 `)
 }

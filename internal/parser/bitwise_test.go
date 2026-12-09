@@ -71,9 +71,9 @@ func TestBitwiseOperatorsBindTighterThanAPipe(t *testing.T) {
 // arguments in a call, an annotation and a declaration close them.
 func TestNestedTypeArgumentsCloseWithAdjacentAngles(t *testing.T) {
 	src := strings.Join([]string{
-		"type Deep List<List<List<Int>>>",
+		"type Deep List<List<List<Int>>> end",
 		"",
-		"type Pair Map<String, List<Int>>",
+		"type Pair Map<String, List<Int>> end",
 		"",
 		"struct Holder",
 		"    m: Map<String, List<List<Int>>>",

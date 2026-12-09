@@ -22,6 +22,12 @@
 (enum_definition
   (enum_body)? @class.inner) @class.outer
 
+(type_definition
+  (type_body)? @class.inner) @class.outer
+
+(extern_type_definition
+  (type_body)? @class.inner) @class.outer
+
 (interface_definition
   (interface_method)* @class.inner) @class.outer
 

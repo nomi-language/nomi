@@ -233,15 +233,20 @@ func implBlockOwns(ib *ast.ImplBlock, fn *ast.FuncDef) bool {
 }
 
 // checkImplReceiverArity reports an impl block whose receiver names a generic
-// type without its type parameters: `impl Box { ... }` for `struct Box<T>`.
-// The block's type parameters come from the receiver (§12), so the header
-// writes them: `impl Box<T> { ... }`.
+// type or interface without its type parameters: `impl Display for Box`
+// for `struct Box<T>`, or `impl Iter` for `interface Iter<T>`. The block's
+// type parameters come from the receiver (§12), so the header writes them:
+// `impl Display for Box<T>`. An `impl Box` of a type is
+// detectInherentImplsOfTypes's error, whose fix is the type's body.
 func (c *checker) checkImplReceiverArity(n *ast.ImplBlock) {
 	st, bare := n.Receiver.(*ast.SimpleType)
 	if !bare {
 		return
 	}
 	t := c.reg.Lookup(st.Name)
+	if _, iface := t.(*InterfaceType); n.Interface == nil && !iface {
+		return
+	}
 	name, want, got, generic := declaredArity(t)
 	if !generic || got != 0 || want == 0 {
 		return

@@ -250,7 +250,7 @@ derive Comparable for Score
 type with multiple derive declarations
 ================================================================================
 
-pub opaque type Duration Int
+pub opaque type Duration Int end
 
 derive Equatable for Duration
 derive Hashable for Duration
@@ -262,7 +262,8 @@ derive Hashable for Duration
     (pub)
     name: (qualified_type_identifier
       (type_identifier))
-    (type_identifier))
+    (type_identifier)
+    (type_body))
   (derive_conformance
     interface: (type_identifier)
     receiver: (type_identifier))
@@ -309,3 +310,92 @@ end
           (field_access
             (identifier)
             (identifier)))))))
+
+================================================================================
+type body with its rule, a function and a once
+================================================================================
+
+pub type Port Int
+    when fn p -> p >= 1
+
+    pub fn next(p: Port) -> Int
+        p + 1
+    end
+
+    pub once http = 80
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_definition
+    (pub)
+    (qualified_type_identifier
+      (type_identifier))
+    (type_identifier)
+    (type_body
+      (when_rule
+        (lambda
+          (lambda_parameter
+            (identifier))
+          (binary_expression
+            (identifier)
+            (integer))))
+      (function_definition
+        (pub)
+        (identifier)
+        (parameters
+          (parameter
+            (identifier)
+            (type_identifier)))
+        (type_identifier)
+        (body
+          (binary_expression
+            (identifier)
+            (integer))))
+      (once_binding
+        (pub)
+        (identifier)
+        (integer)))))
+
+================================================================================
+host type body with host functions
+================================================================================
+
+pub host type Instant
+    pub host fn now() -> Instant
+    //! assert True
+    pub fn later(i: Instant) -> Instant
+        i
+    end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (extern_type_definition
+    (pub)
+    (host_keyword)
+    (qualified_type_identifier
+      (type_identifier))
+    (type_body
+      (extern_func_definition
+        (pub)
+        (host_keyword)
+        (identifier)
+        (parameters)
+        (type_identifier))
+      (attached_test_prompt
+        (attached_comment_test_prompt_marker)
+        (assertion
+          (type_identifier)))
+      (function_definition
+        (pub)
+        (identifier)
+        (parameters
+          (parameter
+            (identifier)
+            (type_identifier)))
+        (type_identifier)
+        (body
+          (identifier))))))

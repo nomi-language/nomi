@@ -154,8 +154,8 @@ func TestBoolLiteral(t *testing.T) {
 }
 
 func TestQualifiedTypeDeclarationAndDestructure(t *testing.T) {
-	nodes := parse(t, `type Day Int
-type Day.Hours Int
+	nodes := parse(t, `type Day Int end
+type Day.Hours Int end
 
 fn value(hours: Day.Hours) -> Int
   Day.Hours(n) = hours
@@ -1195,7 +1195,7 @@ func TestParsePubTypeEnum(t *testing.T) {
 }
 
 func TestParsePubTypeDistinct(t *testing.T) {
-	nodes := parse(t, "pub type UserId Int")
+	nodes := parse(t, "pub type UserId Int end")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -1280,7 +1280,7 @@ func TestParsePubExternFn(t *testing.T) {
 }
 
 func TestParsePubExternType(t *testing.T) {
-	nodes := parse(t, "pub host type Regex")
+	nodes := parse(t, "pub host type Regex end")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -1297,7 +1297,7 @@ func TestParsePubExternType(t *testing.T) {
 }
 
 func TestParsePubOpaqueType(t *testing.T) {
-	nodes := parse(t, "pub opaque type UserId Int")
+	nodes := parse(t, "pub opaque type UserId Int end")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -1319,7 +1319,7 @@ func TestParsePubOpaqueType(t *testing.T) {
 func TestParseOpaqueTypeWithoutPub(t *testing.T) {
 	// Top-level `opaque type Foo Int` (no pub) — parses as Public=false,
 	// Opaque=true. Private opaque type — rare but syntactically valid.
-	nodes := parse(t, "opaque type UserId Int")
+	nodes := parse(t, "opaque type UserId Int end")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -1339,7 +1339,7 @@ func TestParseOpaqueTypeWithoutPub(t *testing.T) {
 }
 
 func TestParsePubTypeNotOpaqueByDefault(t *testing.T) {
-	nodes := parse(t, "pub type UserId Int")
+	nodes := parse(t, "pub type UserId Int end")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -2429,7 +2429,7 @@ func TestParseZeroArgLambda(t *testing.T) {
 }
 
 func TestParseTypeDef(t *testing.T) {
-	tokens := lexer.Lex("type Id Int")
+	tokens := lexer.Lex("type Id Int end")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2447,7 +2447,7 @@ func TestParseTypeDef(t *testing.T) {
 }
 
 func TestParseTypeDefZeroSized(t *testing.T) {
-	tokens := lexer.Lex("type Expired")
+	tokens := lexer.Lex("type Expired end")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2585,7 +2585,7 @@ func TestParseTypeAlias_HasNoRule(t *testing.T) {
 	if err == nil {
 		t.Fatal("parsed a typealias with a `when` rule, want an error")
 	}
-	want := "line 1, col 21: a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int when ...`"
+	want := "line 1, col 21: a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int` with a `when` rule as the first line of its body"
 	if !strings.Contains(err.Error(), want) {
 		t.Errorf("error %q, want it to contain %q", err.Error(), want)
 	}
@@ -2598,8 +2598,8 @@ func TestParseTypeAlias_EqualsSignIsReportedAtIt(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{"typealias X = Int", "line 1, col 13: a typealias has no `=`: write `typealias X T`"},
 		{"pub typealias Handler = (String) -> String", "line 1, col 23: a typealias has no `=`: write `typealias X T`"},
-		{"type X = Int", "line 1, col 8: a type has no `=`: write `type X T`"},
-		{"type Tagged<T> = (String, T)", "line 1, col 16: a type has no `=`: write `type X T`"},
+		{"type X = Int", "line 1, col 8: a type has no `=`: write `type X T end`"},
+		{"type Tagged<T> = (String, T) end", "line 1, col 16: a type has no `=`: write `type X T end`"},
 	} {
 		_, err := Parse(lexer.Lex(c.src))
 		if err == nil {
@@ -4885,7 +4885,7 @@ func TestExternFunc(t *testing.T) {
 }
 
 func TestExternType(t *testing.T) {
-	nodes := parse(t, "pub host type Int")
+	nodes := parse(t, "pub host type Int end")
 	var et *ast.ExternType
 	for _, n := range nodes {
 		if v, ok := n.(*ast.ExternType); ok {
@@ -4982,7 +4982,7 @@ func TestExternFuncNoParams(t *testing.T) {
 
 func TestParseStdlibDeclarations(t *testing.T) {
 	source := `/// 64-bit integer.
-host type Int
+host type Int end
 
 /// A value that may or may not be present.
 enum Option<T>
@@ -5535,7 +5535,7 @@ func TestParseRawTaggedTriple(t *testing.T) {
 // tuple-form FuncType (Return == nil) whose second element is an
 // AnonStructType with two StructField entries, no defaults.
 func TestParser_AnonStructTypeInTuple(t *testing.T) {
-	nodes := parse(t, "type Tagged (String, {name: String, age: Int})\n")
+	nodes := parse(t, "type Tagged (String, {name: String, age: Int}) end\n")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -6162,7 +6162,7 @@ fn answer() -> Int { 42 }
 }
 
 func TestParseAttachedTestOnTypeBodyExternFunction(t *testing.T) {
-	nodes := parse(t, `host type Int
+	nodes := parse(t, `host type Int end
 
 impl Display for Int
   /// Converts an int.
@@ -6276,7 +6276,7 @@ func TestParseSourceDeriveRejectedOnTypeDecls(t *testing.T) {
 	for _, src := range []string{
 		"@derive Equatable, Hashable\nstruct Point { x: Int; y: Int }",
 		"@derive Debug\nenum Color { Red; Green; Blue }",
-		"@derive Hashable\ntype Id Int",
+		"@derive Hashable\ntype Id Int end",
 	} {
 		_, err := Parse(lexer.Lex(src))
 		if err == nil {
@@ -6552,7 +6552,7 @@ end`
 // `@derive` on an host type — like on any declaration — is rejected: a
 // derived conformance uses a `derive Iface` line, not a decorator.
 func TestParseDeriveOnExternTypeRejected(t *testing.T) {
-	src := "@derive Equatable, Hashable\npub host type Tok\n"
+	src := "@derive Equatable, Hashable\npub host type Tok end\n"
 	_, err := Parse(lexer.Lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for @derive on host type, got nil")
@@ -6619,7 +6619,7 @@ end
 
 // An impl block may carry host fn methods.
 func TestParseImplHeader_HostFn(t *testing.T) {
-	src := `pub host type List<T>
+	src := `pub host type List<T> end
 
 impl iter for List<T>
   host fn known_count(list: self) -> Option<Int>
@@ -6780,7 +6780,7 @@ interface Renderable<T> where T: Display
   fn render(value: self) -> String
 end
 
-host type Handle<T> where T: Display
+host type Handle<T> where T: Display end
 `
 	nodes := parse(t, src)
 	if got := len(nodes); got != 4 {
@@ -7247,14 +7247,14 @@ func TestParseImplBlock_EmptyInterfaceImplWhereAccepted(t *testing.T) {
 	}
 }
 
-// An inherent impl closes with `end` as any body does.
+// An interface's own impl closes with `end` as any body does.
 func TestParseImplBlock_UnclosedInherentImplRejected(t *testing.T) {
 	src := `impl Money`
 	_, err := Parse(lexer.Lex(src))
 	if err == nil {
 		t.Fatal("expected parse error for an unclosed inherent impl, got nil")
 	}
-	if !strings.Contains(err.Error(), "expected `end` to close the `impl Type` block") {
+	if !strings.Contains(err.Error(), "expected `end` to close the `impl Interface` block") {
 		t.Errorf("expected the missing `end`, got %q", err.Error())
 	}
 }

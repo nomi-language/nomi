@@ -5023,7 +5023,7 @@ func (c *checker) checkTypeWitnessExpr(node ast.Node, expected Type) (Type, bool
 
 // scopedTypeWitness is the `Type<T>` witness for a type name the registry
 // ResolveTypeExpr reads does not hold: a type declared in a block or an
-// attached test (`//! type TraceId String`). Its symbol says it names a
+// attached test (`//! type TraceId String end`). Its symbol says it names a
 // type; checkTypeIdent records the reference and gives its type, which is
 // nil where the checker does not type the declaration. A name that is not
 // a type is not a witness, and the caller checks it as a value.
@@ -5901,6 +5901,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.TypeDef:
 		c.recordTypeInstantiations(n)
+		c.reportLocalTypeFunctions(n)
 		return TypeUnit
 
 	case *ast.TypeAlias, *ast.InterfaceDef, *ast.ImportStmt:

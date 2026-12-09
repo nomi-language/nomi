@@ -113,7 +113,7 @@ func (c *checker) selfInner(line, col int) (Type, bool) {
 		if help, opaque := c.opaqueBuildHelp(c.reg.Lookup(c.selfTypeName)); opaque {
 			e = e.WithHint(help)
 		} else if c.selfTypeName != "" {
-			e = e.WithHint(fmt.Sprintf("an impl names its own type: write `%s(...)`", c.selfTypeName))
+			e = e.WithHint(fmt.Sprintf("write the type's name: `%s(...)`", c.selfTypeName))
 		}
 		c.reportErrorOnce(e)
 		return nil, false

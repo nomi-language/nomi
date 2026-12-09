@@ -1438,7 +1438,7 @@ func (b *builder) validateSubtypeDecls(nodes []ast.Node) {
 			}
 		case *ast.StructDef:
 			if d.Rule != nil && len(d.TypeParams) > 0 {
-				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a validated struct takes no type parameters: `%s`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype %s<T> ... when ...`", d.Name, d.Name))
+				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a validated struct takes no type parameters: `%s`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype %s<T> ...` with a `when` rule", d.Name, d.Name))
 			}
 		}
 	}
@@ -1596,7 +1596,7 @@ func (c *checker) checkSubtypeHasARule(n *ast.TypeDef, dt *DistinctType) bool {
 		msg = fmt.Sprintf("a subtype of one parent with no rule of its own has the same values as %s: `%s` adds no `when`", target, n.Name)
 	}
 	c.report(TypeError{Line: n.Line, Col: n.Col, Message: msg}.WithHint(fmt.Sprintf(
-		"name it with `typealias %s %s%s`, declare a new type with `type %s %s`, or give the subtype a rule with `when`",
+		"name it with `typealias %s %s%s`, declare a new type with `type %s %s end`, or give the subtype a rule with `when`",
 		head, target, where, head, target)))
 	return true
 }

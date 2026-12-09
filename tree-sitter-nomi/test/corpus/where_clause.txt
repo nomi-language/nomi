@@ -149,7 +149,7 @@ interface Renderable<T> where T: Display
   fn render(value: self) -> String
 end
 
-host type Handle<T> where T: Display
+host type Handle<T> where T: Display end
 
 --------------------------------------------------------------------------------
 
@@ -219,7 +219,8 @@ host type Handle<T> where T: Display
       (where_constraint
         name: (type_parameter_identifier
           (type_identifier))
-        (type_identifier)))))
+        (type_identifier)))
+    (type_body)))
 
 ================================================================================
 Where clause on required interface method

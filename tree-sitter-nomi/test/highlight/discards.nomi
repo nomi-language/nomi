@@ -16,7 +16,7 @@ struct Pad
     _w: Int
 end
 
-type Wrap (Int, Int)
+type Wrap (Int, Int) end
 
 enum Shape
     Rect {w: Int, h: Int}

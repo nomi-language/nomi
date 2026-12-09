@@ -1858,7 +1858,7 @@ end
 // type decl — the third (and last) decl shape that may carry @derive.
 func TestFormat_AtDeriveOnTypeDef(t *testing.T) {
 	src := `@derive Hashable
-type Id Int
+type Id Int end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -2887,7 +2887,7 @@ func TestFormat_ConsecutiveTypeAliasesPreserveGroupingBlank(t *testing.T) {
 }
 
 func TestFormat_DistinctType(t *testing.T) {
-	src := "type UserId Int\n"
+	src := "type UserId Int end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -2895,7 +2895,7 @@ func TestFormat_DistinctType(t *testing.T) {
 }
 
 func TestFormat_DistinctType_ZeroSized(t *testing.T) {
-	src := "type Expired\n"
+	src := "type Expired end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -2903,7 +2903,7 @@ func TestFormat_DistinctType_ZeroSized(t *testing.T) {
 }
 
 func TestFormat_DistinctType_Pub(t *testing.T) {
-	src := "type Id Int\n"
+	src := "type Id Int end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -2911,11 +2911,11 @@ func TestFormat_DistinctType_Pub(t *testing.T) {
 }
 
 func TestFormat_ConsecutiveBodylessTypesCanStayTight(t *testing.T) {
-	src := `pub type Email String
-pub type Coord (Int, Int)
-pub type Handler (String, String) -> Result<String, String>
-pub type Expired
-pub opaque type Counter Int
+	src := `pub type Email String end
+pub type Coord (Int, Int) end
+pub type Handler (String, String) -> Result<String, String> end
+pub type Expired end
+pub opaque type Counter Int end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -2924,10 +2924,10 @@ pub opaque type Counter Int
 }
 
 func TestFormat_ConsecutiveBodylessTypesPreserveGroupingBlank(t *testing.T) {
-	src := `pub type Email String
-pub type Coord (Int, Int)
+	src := `pub type Email String end
+pub type Coord (Int, Int) end
 
-pub type Expired
+pub type Expired end
 `
 	got, _ := Format(src)
 	if got != src {
@@ -2936,8 +2936,8 @@ pub type Expired
 }
 
 func TestFormat_TypeAndTypeAliasStaySeparate(t *testing.T) {
-	src := "type UserId Int\ntypealias UserIdList List<UserId>\n"
-	want := "type UserId Int\n\ntypealias UserIdList List<UserId>\n"
+	src := "type UserId Int end\ntypealias UserIdList List<UserId>\n"
+	want := "type UserId Int end\n\ntypealias UserIdList List<UserId>\n"
 	got, _ := Format(src)
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -2945,17 +2945,17 @@ func TestFormat_TypeAndTypeAliasStaySeparate(t *testing.T) {
 }
 
 func TestFormat_DocCommentedTypeKeepsSeparation(t *testing.T) {
-	src := `type UserId Int
+	src := `type UserId Int end
 /// Public token marker.
-type Token
-type Secret
+type Token end
+type Secret end
 `
-	want := `type UserId Int
+	want := `type UserId Int end
 
 /// Public token marker.
-type Token
+type Token end
 
-type Secret
+type Secret end
 `
 	got, _ := Format(src)
 	if got != want {
@@ -2964,7 +2964,7 @@ type Secret
 }
 
 func TestFormat_DistinctType_FuncType(t *testing.T) {
-	src := "type Callback (String) -> String\n"
+	src := "type Callback (String) -> String end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -3020,7 +3020,7 @@ func TestFormat_ExternFn_NoReturn(t *testing.T) {
 }
 
 func TestFormat_ExternType(t *testing.T) {
-	src := "host type Duration\n"
+	src := "host type Duration end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -3028,7 +3028,7 @@ func TestFormat_ExternType(t *testing.T) {
 }
 
 func TestFormat_ExternType_Generic(t *testing.T) {
-	src := "host type Map<K, V>\n"
+	src := "host type Map<K, V> end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -4353,7 +4353,7 @@ end
 // preserving the inner parens that distinguish it from the flat
 // `Kvs{"a" => v}` literal-attach form.
 func TestFormat_MapPattern_CallForm_RoundTrip(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn main()
   kv = Kvs{"a" => 1}
   case kv
@@ -5026,9 +5026,9 @@ func TestFormat_PubEnum(t *testing.T) {
 }
 
 func TestFormat_PubTypeDistinct(t *testing.T) {
-	src := "pub type UserId Int\n"
+	src := "pub type UserId Int end\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "pub type UserId Int") {
+	if !strings.Contains(got, "pub type UserId Int end") {
 		t.Errorf("expected `pub type UserId Int` in output, got:\n%s", got)
 	}
 }
@@ -5066,26 +5066,26 @@ func TestFormat_PubExternFn(t *testing.T) {
 }
 
 func TestFormat_PubExternType(t *testing.T) {
-	src := "pub host type Regex\n"
+	src := "pub host type Regex end\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "pub host type Regex") {
+	if !strings.Contains(got, "pub host type Regex end") {
 		t.Errorf("expected `pub host type Regex` in output, got:\n%s", got)
 	}
 }
 
 func TestFormat_PubOpaqueType(t *testing.T) {
-	src := "pub opaque type UserId Int\n"
+	src := "pub opaque type UserId Int end\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "pub opaque type UserId") {
+	if !strings.Contains(got, "pub opaque type UserId Int end") {
 		t.Errorf("expected `pub opaque type UserId` in output, got:\n%s", got)
 	}
 }
 
 func TestFormat_OpaqueTypePrivate(t *testing.T) {
 	// Opaque without pub — private opaque type.
-	src := "opaque type UserId Int\n"
+	src := "opaque type UserId Int end\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "opaque type UserId") {
+	if !strings.Contains(got, "opaque type UserId Int end") {
 		t.Errorf("expected `opaque type UserId` in output, got:\n%s", got)
 	}
 	if strings.Contains(got, "pub opaque") {
@@ -5181,14 +5181,14 @@ func TestFormat_AnonStructType_ShortFnParam_StaysFlat(t *testing.T) {
 // Mirrors Prettier's `Promise<{...}>` behavior — outer container stays
 // inline, inner anon struct flows multi-line inside it.
 func TestFormat_AnonStructType_NestedInTuple_Breaks(t *testing.T) {
-	src := "pub type MyTuple (String, {status: Int, message: String, retryable: Bool, a_long_field: String, another_field: Int})\n"
+	src := "pub type MyTuple (String, {status: Int, message: String, retryable: Bool, a_long_field: String, another_field: Int}) end\n"
 	want := `pub type MyTuple (String, {
     status: Int,
     message: String,
     retryable: Bool,
     a_long_field: String,
     another_field: Int,
-})
+}) end
 `
 	got, _ := Format(src)
 	if got != want {
@@ -5246,7 +5246,7 @@ func TestFormat_AnonStructType_NestedInFuncType_Breaks(t *testing.T) {
 // canonical flat output.
 func TestFormat_TypeExpr_SimpleRoundTrip(t *testing.T) {
 	cases := []string{
-		"type Pair (Int, String)\n",
+		"type Pair (Int, String) end\n",
 		"typealias Handler (String, String) -> Result<String, String>\n",
 		"fn f(_xs: List<Int>) -> Int\n    0\nend\n",
 		"fn f(_m: Map<String, Int>) -> Int\n    0\nend\n",

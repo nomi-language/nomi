@@ -632,8 +632,8 @@ func load() *StdLib {
 		errs := append([]analysis.TypeError(nil), lib.Files[name].TypeErrors...)
 		checked[name] = append(errs, analysis.CheckTypes(lib.Files[name], lib.Nodes[name])...)
 	}
-	// Two `impl T { ... }` blocks for one type in one file, which a
-	// program's build checks only among its own files.
+	// Two inherent blocks for one type in one file, which a program's
+	// build checks only among its own files.
 	for name, errs := range analysis.StdImplBlockErrors(lib.Files, lib.Nodes) {
 		checked[name] = append(checked[name], errs...)
 	}

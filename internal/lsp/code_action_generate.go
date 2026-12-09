@@ -20,9 +20,7 @@ import (
 //     `fn foo(...)` after the top-level declaration that makes the call;
 //   - `Type.foo(x)` on a struct or enum the file declares, a member the
 //     type lacks (analysis.NoTypeMemberCode): the function at the end of
-//     the type's inherent
-//     `impl Type` block, or in a new block after the declaration that makes
-//     the call when the type has none.
+//     the type's body, before its `end`.
 //
 // A parameter is named for its argument when the argument is a plain name
 // or a named argument, `argN` (its 1-based position) otherwise; its type is
@@ -108,7 +106,8 @@ func (r *refactorRequest) generateFunction(e analysis.TypeError) (string, string
 			if !ok || fa.Field == nil || fa.Field.Name != member || fa.Field.Line != e.Line || fa.Field.Col != e.Col {
 				continue
 			}
-			if calleeObject(fa.Object) != typeName || !r.declaresPlainType(typeName) {
+			decl := r.plainTypeDecl(typeName)
+			if calleeObject(fa.Object) != typeName || decl == nil {
 				return "", "", false
 			}
 			call, ok := r.parent[fa].(*ast.Call)
@@ -120,7 +119,7 @@ func (r *refactorRequest) generateFunction(e analysis.TypeError) (string, string
 				return "", "", false
 			}
 			title := fmt.Sprintf("Generate function '%s.%s'", typeName, member)
-			edited, ok := r.addToInherentImpl(typeName, sig)
+			edited, ok := r.addToTypeBody(decl, sig)
 			return title, edited, ok
 		}
 	}
@@ -249,59 +248,48 @@ func (r *refactorRequest) declEnd() (int, bool) {
 	return off + len("end"), true
 }
 
-// declaresPlainType reports whether the file declares a struct or enum
-// named name with no type parameters.
-func (r *refactorRequest) declaresPlainType(name string) bool {
+// plainTypeDecl is the struct or enum the file declares named name with no
+// type parameters, or nil.
+func (r *refactorRequest) plainTypeDecl(name string) ast.Node {
 	for _, n := range r.nodes {
 		switch d := n.(type) {
 		case *ast.StructDef:
-			if d.Name == name {
-				return len(d.TypeParams) == 0
+			if d.Name == name && len(d.TypeParams) == 0 {
+				return d
 			}
 		case *ast.EnumDef:
-			if d.Name == name {
-				return len(d.TypeParams) == 0
+			if d.Name == name && len(d.TypeParams) == 0 {
+				return d
 			}
 		}
 	}
-	return false
+	return nil
 }
 
-// addToInherentImpl writes sig with a placeholder body at the end of the
-// file's `impl typeName` block, or in a new block after the declaration
-// under the range.
-func (r *refactorRequest) addToInherentImpl(typeName, sig string) (string, bool) {
+// addToTypeBody writes sig with a placeholder body at the end of decl's
+// body, before its `end`, after a blank line.
+func (r *refactorRequest) addToTypeBody(decl ast.Node, sig string) (string, bool) {
 	indent := strings.Repeat(" ", format.IndentWidth)
 	fn := indent + sig + "\n" + indent + indent + r.placeholderAt(0, 0, sig) + "\n" + indent + "end"
-	for _, n := range r.nodes {
-		impl, ok := n.(*ast.ImplBlock)
-		if !ok || impl.Interface != nil || completion.ReceiverBaseName(impl.Receiver) != typeName || impl.EndLine <= 0 {
-			continue
-		}
-		closeOff := textpos.Offset(r.offs, impl.EndLine, impl.EndCol)
-		if !strings.HasPrefix(r.content[closeOff:], "end") {
-			return "", false
-		}
-		lineStart := r.lineStart(closeOff)
-		if strings.TrimSpace(r.content[lineStart:closeOff]) != "" {
-			// `impl T end` on one line.
-			at := closeOff
-			for at > 0 && (r.content[at-1] == ' ' || r.content[at-1] == '\t') {
-				at--
-			}
-			return r.replace(at, closeOff, "\n"+fn+"\n"), true
-		}
-		sep := ""
-		if len(impl.Items) > 0 {
-			sep = "\n"
-		}
-		return r.replace(lineStart, lineStart, sep+fn+"\n"), true
-	}
-	at, ok := r.declEnd()
-	if !ok {
+	s, ok := decl.(ast.HasSpan)
+	if !ok || s.GetSpan().IsZero() {
 		return "", false
 	}
-	return r.replace(at, at, "\n\nimpl "+typeName+"\n"+fn+"\nend"), true
+	span := s.GetSpan()
+	closeOff := textpos.Offset(r.offs, span.EndLine, span.EndCol) - len("end")
+	if closeOff < 0 || !strings.HasPrefix(r.content[closeOff:], "end") {
+		return "", false
+	}
+	lineStart := r.lineStart(closeOff)
+	if strings.TrimSpace(r.content[lineStart:closeOff]) != "" {
+		// `struct T end` on one line.
+		at := closeOff
+		for at > 0 && (r.content[at-1] == ' ' || r.content[at-1] == '\t') {
+			at--
+		}
+		return r.replace(at, closeOff, "\n"+fn+"\n"), true
+	}
+	return r.replace(lineStart, lineStart, "\n"+fn+"\n"), true
 }
 
 // typeText is t as source, or "" when t is unknown or not fully solved.

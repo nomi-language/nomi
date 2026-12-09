@@ -1,28 +1,33 @@
 package ast
 
-// A struct's or enum's own functions are written in its body, after its
-// fields or variants, or in an inherent `impl Name` block beside it. Both
-// mean one program, and the second is the form every pass after the parser
-// reads: LowerTypeBodies moves the functions a body holds into the block
-// that `impl Name` would be, so a checker, a builder and a tool that reads
-// inherent blocks read these through the same code.
+// A type's own functions and `once`s are written in its declaration's
+// body: a struct's after its fields and rule, an enum's after its
+// variants, a `type`'s or `subtype`'s after its rule, and a `host type`'s
+// alone. Every pass after the parser reads them as an inherent block of
+// the type: LowerTypeBodies moves the items a body holds into an
+// ImplBlock marked TypeBody, so a checker, a builder and a tool that reads
+// inherent blocks read them through one code path.
 
-// TypeBodyItems is the functions and `once`s written in a struct's or
-// enum's body, or nil for any other node.
+// TypeBodyItems is the functions and `once`s written in the body of a
+// struct, enum, `type`, `subtype` or `host type`, or nil for any other
+// node.
 func TypeBodyItems(decl Node) []Node {
 	switch d := decl.(type) {
 	case *StructDef:
 		return d.Items
 	case *EnumDef:
 		return d.Items
+	case *TypeDef:
+		return d.Items
+	case *ExternType:
+		return d.Items
 	}
 	return nil
 }
 
 // TypeBodyBlock is the inherent block of the functions written in decl's
-// body, or nil when decl is no struct or enum or its body holds none. It is
-// the block `impl Name<T, ...>` written beside the declaration would be:
-// its receiver names the declaration at the declaration's name and applies
+// body, or nil when decl is no type declaration or its body holds none.
+// Its receiver names the declaration at the declaration's name and applies
 // each type parameter at the parameter's own position, so an item's `T` is
 // the declaration's. The block spans its items through the declaration's
 // `end`, and TypeBody marks it.
@@ -41,6 +46,10 @@ func TypeBodyBlock(decl Node) *ImplBlock {
 	case *StructDef:
 		name, typeParams, line, col, span = d.Name, d.TypeParams, d.Line, d.Col, d.Span
 	case *EnumDef:
+		name, typeParams, line, col, span = d.Name, d.TypeParams, d.Line, d.Col, d.Span
+	case *TypeDef:
+		name, typeParams, line, col, span = d.Name, d.TypeParams, d.Line, d.Col, d.Span
+	case *ExternType:
 		name, typeParams, line, col, span = d.Name, d.TypeParams, d.Line, d.Col, d.Span
 	}
 	var receiver TypeExpr = &SimpleType{Name: name, Line: line, Col: col}
@@ -67,7 +76,7 @@ func TypeBodyBlock(decl Node) *ImplBlock {
 	}
 }
 
-// LowerTypeBodies answers nodes with each struct or enum whose body holds
+// LowerTypeBodies answers nodes with each type declaration whose body holds
 // functions replaced by a copy that holds none and followed by the block
 // TypeBodyBlock makes of them. nodes itself is not changed, and a slice
 // with no such declaration is answered as it is, so lowering twice is
@@ -91,6 +100,14 @@ func LowerTypeBodies(nodes []Node) []Node {
 			c.Items = nil
 			n = &c
 		case *EnumDef:
+			c := *d
+			c.Items = nil
+			n = &c
+		case *TypeDef:
+			c := *d
+			c.Items = nil
+			n = &c
+		case *ExternType:
 			c := *d
 			c.Items = nil
 			n = &c
