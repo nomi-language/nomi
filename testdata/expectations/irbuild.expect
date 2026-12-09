@@ -11000,15 +11000,15 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@f17075b8916942a5
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@3b925add3cd1ac1c
 E 0
 N 0
-H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31
+H 91530eda9ae5f6e0b8e4e81434270d64e5627c8f88b269c5d5b6ff6ec15ba9b6
 T ok <dir>/once_bindings_test.nomi :: once bindings are available across the file
 T ok <dir>/once_bindings_test.nomi :: once bindings can hold declared values
 T ok <dir>/once_bindings_test.nomi :: ordinary local bindings can shadow file once bindings
 T ok <dir>/once_bindings_test.nomi :: duplicate same-scope once bindings are rejected
-T ok <dir>/once_bindings_test.nomi :: type body once bindings are rejected
+T ok <dir>/once_bindings_test.nomi :: a field after a type body's once binding is rejected
 T ok <dir>/once_bindings_test.nomi :: impl block once bindings are rejected
 T ok <dir>/once_bindings_test.nomi :: compiler hover can assert once signatures with a marker
 T test result: ok. 7 passed, 0 failed
