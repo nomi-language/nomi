@@ -135,7 +135,7 @@ func TestVisibility_MisplacedModifiersAreRefused(t *testing.T) {
 			"'private' is not allowed on interface methods — a method's visibility is the interface's; drop 'private' (it becomes a default), or use 'host fn' for a host-backed default", 2, 5},
 		{"interface impl function", "interface S\n    fn f(s: self) -> Int\nend\nstruct P\n    x: Int\nend\nimpl S for P\n    private fn f(p: P) -> Int\n        p.x\n    end\nend\n",
 			"methods inside an `impl Iface for Type` block do not take `private` — visibility is defined by the interface", 8, 5},
-		{"struct body", "struct P\n    x: Int\n    private fn f() end\nend\n", "functions are declarations outside type bodies", 3, 5},
+		{"pub private in a struct body", "struct P\n    x: Int\n\n    pub private fn f() end\nend\n", both, 4, 9},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

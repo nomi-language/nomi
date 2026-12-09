@@ -1921,9 +1921,28 @@ func implInterfaceKey(scope *Scope, te ast.TypeExpr) string {
 	return text
 }
 
+// ImplBesideTypeBodyCode is the code of the error for an inherent `impl`
+// of a type whose body already holds functions: a type's own functions are
+// in one place. Args are the type's name.
+const ImplBesideTypeBodyCode = "impl-beside-type-body"
+
+// detectInherentImplBlockCollisions reports two inherent blocks of one
+// receiver in one file, at the first, and an inherent `impl` of a type
+// whose body holds functions (ast.ImplBlock.TypeBody), at the `impl`.
 func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord, pathOf func(key string) string) []TypeError {
+	inBody := map[string]bool{}
+	for _, rec := range blocks {
+		if rec.TypeBody {
+			inBody[rec.Module+"\x00"+rec.Receiver] = true
+		}
+	}
+	var beside []InherentImplBlockRecord
 	byKey := map[string][]InherentImplBlockRecord{}
 	for _, rec := range blocks {
+		if !rec.TypeBody && inBody[rec.Module+"\x00"+rec.Receiver] {
+			beside = append(beside, rec)
+			continue
+		}
 		if rec.Signature == "" {
 			continue
 		}
@@ -1937,6 +1956,28 @@ func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord, pathOf 
 	sort.Strings(keys)
 
 	var errs []TypeError
+	sort.SliceStable(beside, func(i, j int) bool {
+		a, b := beside[i], beside[j]
+		if a.Module != b.Module {
+			return a.Module < b.Module
+		}
+		if a.Line != b.Line {
+			return a.Line < b.Line
+		}
+		return a.Col < b.Col
+	})
+	for _, rec := range beside {
+		errs = append(errs, TypeError{
+			Line: rec.Line,
+			Col:  rec.Col,
+			Code: ImplBesideTypeBodyCode,
+			Args: []string{rec.Receiver},
+			Message: fmt.Sprintf(
+				"`%s` already has functions in its body: move the functions of this `impl %s` into the body of `%s`",
+				rec.Receiver, rec.Signature, rec.Receiver),
+			File: fileAt(pathOf, rec.Module),
+		})
+	}
 	for _, k := range keys {
 		group := byKey[k]
 		if len(group) < 2 {

@@ -151,6 +151,12 @@ var explanations = map[string]string{
 	"derive-outside-types-file": "A `derive` names a type another file declares. A derive is written in the file that declares " +
 		"its type, and in no other file, a test file beside it included. Move the derive beside the type's declaration, or write an `impl` " +
 		"of the interface in this file when the package's orphan rule allows it.",
+	"impl-beside-type-body": "A struct or enum holds functions in its body, and an inherent `impl` of it beside the " +
+		"declaration holds more. A type's own functions are written in one place: move the `impl` block's functions into the " +
+		"body, after the fields or variants, and delete the block. An `impl Interface for Type` block is not affected.",
+	"local-type-functions": "A struct or enum declared inside a function body holds functions. A type declared in a " +
+		"body has no functions of its own: declare the type at file level, with its functions in its body, or write the " +
+		"functions as ordinary functions in the body that declares the type.",
 	"internal-declaration": "Code names a declaration of another package that has no modifier. Such a declaration is internal: " +
 		"every file of its own package sees it, and no file of another package. Write `pub` on the declaration to name it from " +
 		"another package, or call a public function of that package instead. A fetched dependency's files are in the package " +

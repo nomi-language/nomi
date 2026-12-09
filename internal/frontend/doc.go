@@ -1,5 +1,6 @@
 // Package frontend is Nomi's front end: parse, expand keyword
-// declarations, lower derives, synthesize derived and universal Debug
+// declarations, move the functions written in a type's body into its
+// inherent impl block, lower derives, synthesize derived and universal Debug
 // impls, analyze the whole import graph, and check that every `host`
 // declaration has something to answer it. It executes nothing.
 //

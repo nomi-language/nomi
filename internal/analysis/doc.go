@@ -1098,6 +1098,27 @@
 // nowhere (StdBase.fits). A function written twice in one block is no
 // second impl but a name declared twice (CheckRepeatedFields).
 //
+// # Functions in a type's body
+//
+// A struct's or enum's body may hold its functions and once bindings after
+// its fields or variants (ast.StructDef.Items, ast.EnumDef.Items). They are
+// the type's inherent impl block written in another place, and nothing
+// past the front end tells the two apart. LowerDerives starts with
+// ast.LowerTypeBodies, which replaces each such declaration with a copy
+// that holds no items and puts after it the `impl Type` block that holds
+// them (ast.TypeBodyBlock, marked TypeBody). The block's receiver names the
+// type's parameters at their declaration, so a generic type's `T` is in
+// scope in its items, and its span runs from the first item to the type's
+// `end`. Every pass, irbuild's linkage names included, sees an inherent
+// block. Tooling that reads a file's syntax without the front end (test
+// discovery, call hierarchy, doc examples) lowers it the same way. Two
+// rules are the body's own: a type with items in its body takes no `impl
+// Type` block beside it (ImplBesideTypeBodyCode, in
+// detectInherentImplBlockCollisions), and a type declared in a function
+// body holds no items (LocalTypeFunctionsCode). Derive synthesis does not
+// count a body's block among the source's declarations (sourceIndices), so
+// the synthesized band is where it would be for the `impl Type` spelling.
+//
 // # References from a record
 //
 // A closed file is served from its stored references (stored_refs.go: each

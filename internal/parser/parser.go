@@ -6982,6 +6982,7 @@ func (p *Parser) parseEnumBody(vis ast.Visibility, opaque bool, name string, typ
 	// the EnumDef captures them as EndTrivia).
 	p.skipSeparatorsOnly()
 	var variants []ast.EnumVariant
+	var items []ast.Node
 	var endTrivia []ast.Trivia
 
 	for !p.atEnd() && p.peek().Type != token.END {
@@ -7009,8 +7010,14 @@ func (p *Parser) parseEnumBody(vis ast.Visibility, opaque bool, name string, typ
 
 		tk := p.peek()
 		switch {
-		case tk.Type == token.FN || lexer.IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
-			return nil, p.typeBodyItemError()
+		case p.startsTypeBodyItem():
+			item, err := p.parseBodyItem(doc, attachedTests, leading, true, typeBodyNoun)
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, item)
+		case len(items) > 0 && (tk.Type == token.IDENT && tk.Lexeme == "embeds" || tk.Type == token.TYPE_IDENT):
+			return nil, errorAt(tk.Line, tk.Col, "an enum's variants come before its functions")
 		case tk.Type == token.IDENT && tk.Lexeme == "embeds" || tk.Type == token.TYPE_IDENT:
 			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "an enum variant"); err != nil {
 				return nil, err
@@ -7034,7 +7041,7 @@ func (p *Parser) parseEnumBody(vis ast.Visibility, opaque bool, name string, typ
 			}
 		case tk.Type == token.IDENT && p.peekAt(1).Type == token.COLON:
 			return nil, errorAt(tk.Line, tk.Col, "fields are not allowed in an enum body — fields belong in a struct body")
-		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
+		case p.startsTypeBodyConformance():
 			return nil, p.typeBodyItemError()
 		default:
 			return nil, errorAt(tk.Line, tk.Col, "expected variant name or 'embeds' in enum `%s` body, got %s", name, tokenShown(tk))
@@ -7051,7 +7058,7 @@ func (p *Parser) parseEnumBody(vis ast.Visibility, opaque bool, name string, typ
 		return nil, p.errorOnLine(line, "enum `%s` must have at least one variant", name)
 	}
 
-	return &ast.EnumDef{Name: name, Visibility: vis, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.EnumDef{Name: name, Visibility: vis, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
 // parseEnumVariant parses a single enum variant. enumName is the parent
@@ -7920,11 +7927,13 @@ func (p *Parser) parseEnumDef(vis ast.Visibility, opaque bool) (ast.Node, error)
 	return p.parseEnumBody(vis, opaque, name, typeParams, whereClauses, tok.Line, nameTok.Col)
 }
 
-// parseStructBody parses the brace body of a struct declaration —
-// newline-separated items:
+// parseStructBody parses the body of a struct declaration, newline-separated
+// items in this order:
 //
 //   - field: name: Type [= default]
 //   - after every field, at most one subtype rule: when <rule>
+//   - after the rule, the type's own functions and `once`s, as an inherent
+//     impl block holds them (parseBodyItem)
 //
 // The keyword and name (and any type params) have already been consumed;
 // the LBRACE is the next token. Returns *ast.StructDef. `opaque`
@@ -7949,6 +7958,7 @@ func (p *Parser) parseStructBody(vis ast.Visibility, opaque bool, name string, t
 	p.skipSeparatorsOnly()
 
 	var fields []ast.StructField
+	var items []ast.Node
 	var endTrivia []ast.Trivia
 	var rule ast.Node
 	var ruleTok token.Token
@@ -7981,9 +7991,28 @@ func (p *Parser) parseStructBody(vis ast.Visibility, opaque bool, name string, t
 		leading = append(leading, attachedLeading...)
 
 		tk := p.peek()
+		if p.startsTypeBodyItem() {
+			item, err := p.parseBodyItem(doc, attachedTests, leading, true, typeBodyNoun)
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, item)
+			p.skipEnumVariantTrailingSeparators()
+			continue
+		}
+		if len(items) > 0 {
+			// The functions are the body's last items: a field or the rule
+			// below them is out of place.
+			if tk.Type == token.WHEN && p.peekAt(1).Type != token.COLON {
+				return nil, errorAt(tk.Line, tk.Col, "a struct's `when` rule comes before its functions")
+			}
+			if tk.Type == token.IDENT || p.peekAt(1).Type == token.COLON {
+				return nil, errorAt(tk.Line, tk.Col, "a struct's fields come before its functions")
+			}
+		}
 		if rule != nil {
-			// The rule is the body's last item: a field or a second rule
-			// below it is out of place.
+			// The rule is the last item before the functions: a field or a
+			// second rule below it is out of place.
 			if tk.Type == token.WHEN {
 				return nil, errorAt(tk.Line, tk.Col, "a struct has one `when` rule")
 			}
@@ -8013,9 +8042,7 @@ func (p *Parser) parseStructBody(vis ast.Visibility, opaque bool, name string, t
 			continue
 		}
 		switch {
-		case tk.Type == token.FN || lexer.IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
-			return nil, p.typeBodyItemError()
-		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
+		case p.startsTypeBodyConformance():
 			return nil, p.typeBodyItemError()
 		case tk.Type == token.TYPE_IDENT:
 			return nil, errorAt(tk.Line, tk.Col, "variants are not allowed in a struct body — variants belong in an enum body")
@@ -8094,7 +8121,7 @@ func (p *Parser) parseStructBody(vis ast.Visibility, opaque bool, name string, t
 		return nil, err
 	}
 
-	return &ast.StructDef{Name: name, Visibility: vis, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Line: line, Col: col}, nil
+	return &ast.StructDef{Name: name, Visibility: vis, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Items: items, Line: line, Col: col}, nil
 }
 
 // rejectRuleAfterStructEnd refuses a `when` on the line a struct's `end`
@@ -9713,47 +9740,12 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "an %s holds no nested conformance line", blockNoun)
 		case tk.Type == token.TEST || p.atGroupStart():
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "tests are declarations outside impl blocks")
-		case tk.Type == token.ONCE || (lexer.IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE):
-			if !allowPub {
-				return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration")
-			}
-			start := p.pos
-			vis, modified := p.visibilityModifier()
-			if modified {
-				p.advance() // consume the modifier
-			}
-			item, err := p.parseOnceBinding(vis)
+		case tk.Type == token.ONCE || (lexer.IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE),
+			tk.Type == token.EXPORT,
+			tk.Type == token.FN || lexer.IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostFuncDecl():
+			item, err := p.parseBodyItem(doc, attachedTests, leading, allowPub, blockNoun)
 			if err != nil {
 				return nil, nil, closeTok, err
-			}
-			// Its extent starts at the modifier, as a function's does
-			// (parseImplBlockItem).
-			p.recordSpan(item, start)
-			if err := attachTypeBodyItemMeta(item, doc, attachedTests, leading); err != nil {
-				return nil, nil, closeTok, err
-			}
-			if ht, ok := item.(ast.HasTrivia); ok {
-				for _, tr := range p.collectCommentOnLine(p.prevLine()) {
-					ht.AddTrailing(tr)
-				}
-			}
-			items = append(items, item)
-		case tk.Type == token.EXPORT:
-			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "a function in an %s cannot be exported: `export fn` declares a top-level function", blockNoun)
-		case tk.Type == token.FN || lexer.IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostFuncDecl():
-			item, err := p.parseImplBlockItem(allowPub, blockNoun)
-			if err != nil {
-				return nil, nil, closeTok, err
-			}
-			if err := attachTypeBodyItemMeta(item, doc, attachedTests, leading); err != nil {
-				return nil, nil, closeTok, err
-			}
-			// A comment after the item's last token, on its line, stays
-			// with it, as in an interface body.
-			if ht, ok := item.(ast.HasTrivia); ok {
-				for _, tr := range p.collectCommentOnLine(p.prevLine()) {
-					ht.AddTrailing(tr)
-				}
 			}
 			items = append(items, item)
 		default:
@@ -9788,8 +9780,9 @@ func (p *Parser) startsConformanceLine() bool {
 	return false
 }
 
-// typeBodyItemError is the error for a declaration written inside a type
-// body, which holds only the type's shape: it says where that declaration is
+// typeBodyItemError is the error for a test or a conformance line written
+// inside a struct's or enum's body (startsTypeBodyConformance), which holds
+// the type's shape and its own functions: it says where that declaration is
 // written.
 func (p *Parser) typeBodyItemError() error {
 	tk := p.peek()
@@ -9812,16 +9805,7 @@ func (p *Parser) typeBodyItemError() error {
 	if lexer.IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.IMPL {
 		return errorAt(tk.Line, tk.Col, "implementation functions do not take `%s` — visibility comes from the implemented interface", tk.Lexeme)
 	}
-	if tk.Type == token.TEST || p.atGroupStart() {
-		return errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
-	}
-	if tk.Type == token.ONCE || (lexer.IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE) {
-		return errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
-	}
-	if tk.Type == token.FN || p.startsHostDecl() || lexer.IsVisibilityModifier(tk, p.peekAt(1)) {
-		return errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
-	}
-	return errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
+	return errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
 }
 
 func (p *Parser) parseDeriveDecl() (ast.Node, error) {
@@ -9950,6 +9934,76 @@ func attachTypeBodyItemMeta(item ast.Node, doc string, attachedTests []ast.Attac
 	}
 	return nil
 }
+
+// parseBodyItem parses one function or `once` of an impl block's body or of
+// a struct's or enum's body, the cursor at its `once`, `export`, `fn`,
+// `host` or visibility modifier, and gives it the doc comment, attached
+// tests and leading trivia read above it and the comment after it on its
+// last line. allowPub is false in an `impl Iface for Type` body, which
+// holds neither a modifier nor a `once`.
+func (p *Parser) parseBodyItem(doc string, attachedTests []ast.AttachedTest, leading []ast.Trivia, allowPub bool, blockNoun string) (ast.Node, error) {
+	tk := p.peek()
+	var item ast.Node
+	var err error
+	switch {
+	case tk.Type == token.ONCE || (lexer.IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE):
+		if !allowPub {
+			return nil, errorAt(tk.Line, tk.Col, "interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration")
+		}
+		start := p.pos
+		vis, modified := p.visibilityModifier()
+		if modified {
+			p.advance() // consume the modifier
+		}
+		item, err = p.parseOnceBinding(vis)
+		if err != nil {
+			return nil, err
+		}
+		// Its extent starts at the modifier, as a function's does
+		// (parseImplBlockItem).
+		p.recordSpan(item, start)
+	case tk.Type == token.EXPORT:
+		return nil, errorAt(tk.Line, tk.Col, "a function in an %s cannot be exported: `export fn` declares a top-level function", blockNoun)
+	default:
+		item, err = p.parseImplBlockItem(allowPub, blockNoun)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := attachTypeBodyItemMeta(item, doc, attachedTests, leading); err != nil {
+		return nil, err
+	}
+	// A comment after the item's last token, on its line, stays with it,
+	// as in an interface body.
+	if ht, ok := item.(ast.HasTrivia); ok {
+		for _, tr := range p.collectCommentOnLine(p.prevLine()) {
+			ht.AddTrailing(tr)
+		}
+	}
+	return item, nil
+}
+
+// startsTypeBodyItem reports whether the cursor is at a function or `once`
+// in a struct's or enum's body, which parseBodyItem reads. A modifier
+// before `impl` is a conformance line, which typeBodyItemError answers.
+func (p *Parser) startsTypeBodyItem() bool {
+	tk, next := p.peek(), p.peekAt(1)
+	return tk.Type == token.FN || tk.Type == token.ONCE || tk.Type == token.EXPORT ||
+		lexer.IsVisibilityModifier(tk, next) && next.Type != token.IMPL || p.startsHostDecl()
+}
+
+// startsTypeBodyConformance reports whether the cursor is at a test or a
+// conformance line in a struct's or enum's body, which typeBodyItemError
+// answers with where that declaration is written.
+func (p *Parser) startsTypeBodyConformance() bool {
+	tk, next := p.peek(), p.peekAt(1)
+	return tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine() ||
+		lexer.IsVisibilityModifier(tk, next) && next.Type == token.IMPL
+}
+
+// typeBodyNoun is what parseBodyItem's messages call a struct's or enum's
+// body.
+const typeBodyNoun = "enum or struct body"
 
 // parseImplBlockItem parses one declaration inside an implementation body.
 // Inherent functions take a visibility modifier (`pub fn`, `private host fn`);

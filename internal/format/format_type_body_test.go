@@ -9,8 +9,8 @@ import (
 // Type shape and impl item syntax — canonical emission.
 //
 // The formatter emits the canonical type-body form: `field` / `variant` items
-// one per line. Functions, once bindings, interface implementations, derives,
-// and tests are declarations outside type bodies.
+// one per line, then the type's own functions and once bindings. Interface
+// implementations, derives and tests are declarations outside type bodies.
 // ---------------------------------------------------------------------------
 
 // roundTrip asserts Format(src) == src (src is already canonical) and that

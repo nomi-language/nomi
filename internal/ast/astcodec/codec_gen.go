@@ -3114,10 +3114,16 @@ func (e *Encoder) structEnumDef(x *ast.EnumDef) {
 			e.structEnumVariant(&x.Variants[i25])
 		}
 	}
+	e.len(x.Items == nil, len(x.Items))
+	if len(x.Items) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Items)), len(x.Items), "[]ast.Node") {
+		for i31 := range x.Items {
+			e.value(x.Items[i31])
+		}
+	}
 	e.len(x.EndTrivia == nil, len(x.EndTrivia))
 	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
-		for i31 := range x.EndTrivia {
-			e.structTrivia(&x.EndTrivia[i31])
+		for i38 := range x.EndTrivia {
+			e.structTrivia(&x.EndTrivia[i38])
 		}
 	}
 	e.string(string(x.Doc))
@@ -3210,18 +3216,35 @@ func (d *Decoder) structEnumDef(x *ast.EnumDef) {
 		}
 	}
 	if n32 := d.sharedLen(); n32 == 0 {
-		x.EndTrivia = []ast.Trivia{}
+		x.Items = []ast.Node{}
 	} else if n32 > 0 {
 		if r34, fresh35 := d.ptr(); !fresh35 {
-			x.EndTrivia = d.sharedSliceSast_Trivia(r34, n32)
+			x.Items = d.sharedSliceSast_Node(r34, n32)
 		} else {
 			d.fits(n32)
-			x36 := make([]ast.Trivia, n32)
+			x36 := make([]ast.Node, n32)
 			d.refs = append(d.refs, x36)
 			for i33 := range x36 {
-				d.structTrivia(&x36[i33])
+				if v37 := d.value(); v37 != nil {
+					x36[i33] = v37.(ast.Node)
+				}
 			}
-			x.EndTrivia = x36
+			x.Items = x36
+		}
+	}
+	if n39 := d.sharedLen(); n39 == 0 {
+		x.EndTrivia = []ast.Trivia{}
+	} else if n39 > 0 {
+		if r41, fresh42 := d.ptr(); !fresh42 {
+			x.EndTrivia = d.sharedSliceSast_Trivia(r41, n39)
+		} else {
+			d.fits(n39)
+			x43 := make([]ast.Trivia, n39)
+			d.refs = append(d.refs, x43)
+			for i40 := range x43 {
+				d.structTrivia(&x43[i40])
+			}
+			x.EndTrivia = x43
 		}
 	}
 	x.Doc = string(d.string())
@@ -4379,6 +4402,7 @@ func (e *Encoder) structImplBlock(x *ast.ImplBlock) {
 	e.int(int64(x.EndCol))
 	e.int(int64(x.SynthOriginLine))
 	e.int(int64(x.SynthOriginCol))
+	e.bool(x.TypeBody)
 	e.implPending(x)
 }
 
@@ -4476,6 +4500,7 @@ func (d *Decoder) structImplBlock(x *ast.ImplBlock) {
 	x.EndCol = int(d.int())
 	x.SynthOriginLine = int(d.int())
 	x.SynthOriginCol = int(d.int())
+	x.TypeBody = bool(d.bool())
 	d.implPending(x)
 }
 
@@ -6294,6 +6319,12 @@ func (e *Encoder) structStructDef(x *ast.StructDef) {
 			e.structTrivia(&x.RuleTrailing[i44])
 		}
 	}
+	e.len(x.Items == nil, len(x.Items))
+	if len(x.Items) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Items)), len(x.Items), "[]ast.Node") {
+		for i50 := range x.Items {
+			e.value(x.Items[i50])
+		}
+	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -6431,6 +6462,23 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 				d.structTrivia(&x49[i46])
 			}
 			x.RuleTrailing = x49
+		}
+	}
+	if n51 := d.sharedLen(); n51 == 0 {
+		x.Items = []ast.Node{}
+	} else if n51 > 0 {
+		if r53, fresh54 := d.ptr(); !fresh54 {
+			x.Items = d.sharedSliceSast_Node(r53, n51)
+		} else {
+			d.fits(n51)
+			x55 := make([]ast.Node, n51)
+			d.refs = append(d.refs, x55)
+			for i52 := range x55 {
+				if v56 := d.value(); v56 != nil {
+					x55[i52] = v56.(ast.Node)
+				}
+			}
+			x.Items = x55
 		}
 	}
 	x.Doc = string(d.string())
@@ -8655,4 +8703,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "9960474a7710ec19"
+const CodecDigest = "390917ced0cf246b"

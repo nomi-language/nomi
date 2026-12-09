@@ -166,41 +166,6 @@ end
 	}
 }
 
-func TestLowerDerives_StructFnItemsAreParseErrors(t *testing.T) {
-	_, err := parser.Parse(lexer.Lex(`struct Dog
-  name: String
-
-  fn rename(d: Dog, n: String) -> Dog
-    Dog{name: n}
-  end
-end
-`))
-	if err == nil {
-		t.Fatal("expected parse error")
-	}
-	if got := err.Error(); got != "line 4, col 3: functions are declarations outside type bodies" {
-		t.Fatalf("unexpected error: %s", got)
-	}
-}
-
-func TestLowerDerives_EnumFnItemsAreParseErrors(t *testing.T) {
-	_, err := parser.Parse(lexer.Lex(`enum Status
-  Active
-  Pending Int
-
-  pub fn label(s: Status) -> String
-    "x"
-  end
-end
-`))
-	if err == nil {
-		t.Fatal("expected parse error")
-	}
-	if got := err.Error(); got != "line 5, col 3: functions are declarations outside type bodies" {
-		t.Fatalf("unexpected error: %s", got)
-	}
-}
-
 func TestLowerDerives_ImplBlocksKeepStableOrder(t *testing.T) {
 	src := `enum Status
   Active

@@ -460,31 +460,6 @@ func TestParseEnumBody_PipeFormRejected(t *testing.T) {
 	}
 }
 
-func TestParseStructBody_OnceItemRejected(t *testing.T) {
-	err := parseError(t, `struct Cache
-  seed: Int
-
-  pub once Default: Int = 1
-end
-`)
-	if !strings.Contains(err.Error(), "once bindings are declarations outside type bodies") {
-		t.Fatalf("expected once rejection, got %q", err.Error())
-	}
-}
-
-func TestParseEnumBody_FnItemRejected(t *testing.T) {
-	src := `enum Status
-  Active
-
-  pub fn label(s: self) -> String { "x" }
-end
-`
-	err := parseError(t, src)
-	if !strings.Contains(err.Error(), "functions are declarations outside type bodies") {
-		t.Fatalf("expected enum fn rejection, got %q", err.Error())
-	}
-}
-
 // --- conformance-line rejections -----------------------------------------
 
 func TestParseConformanceLine_ForClauseRejected(t *testing.T) {

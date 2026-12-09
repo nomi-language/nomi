@@ -5890,11 +5890,13 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// = "x" } ... }` is the bypass for the whole check.
 		c.checkStructDefFieldDefaults(n)
 		c.recordTypeInstantiations(n)
+		c.reportLocalTypeFunctions(n)
 		return TypeUnit
 
 	case *ast.EnumDef:
 		c.checkEnumDefFieldDefaults(n)
 		c.recordTypeInstantiations(n)
+		c.reportLocalTypeFunctions(n)
 		return TypeUnit
 
 	case *ast.TypeDef:

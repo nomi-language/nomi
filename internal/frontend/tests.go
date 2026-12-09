@@ -156,10 +156,12 @@ func DuplicateTestNames(cases []TestCase) []TestResult {
 }
 
 // CollectTestCases is every case in nodes, in order: `test` blocks inside
-// their groups, and attached `//!` tests under their owner's name.
+// their groups, and attached `//!` tests under their owner's name. A test
+// attached to a function in a type's body is named as one in the type's
+// `impl` block is, whether nodes are parsed or lowered (ast.LowerTypeBodies).
 func CollectTestCases(nodes []ast.Node) []TestCase {
 	var out []TestCase
-	collectTestCases(nodes, nil, "", nil, nil, "", &out)
+	collectTestCases(ast.LowerTypeBodies(nodes), nil, "", nil, nil, "", &out)
 	return out
 }
 
@@ -474,9 +476,10 @@ func StripAttachedTests(nodes []ast.Node) {
 }
 
 // NodesContainTests reports whether nodes hold a `test` declaration or an
-// attached test, at any depth a case can be declared.
+// attached test, at any depth a case can be declared, a type's body
+// functions included.
 func NodesContainTests(nodes []ast.Node) bool {
-	for _, n := range nodes {
+	for _, n := range ast.LowerTypeBodies(nodes) {
 		if len(AttachedTestsOf(n)) > 0 {
 			return true
 		}

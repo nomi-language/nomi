@@ -1599,9 +1599,15 @@ type StructDef struct {
 	RuleCol      int
 	RuleLeading  []Trivia
 	RuleTrailing []Trivia
-	Doc          string
-	Line         int
-	Col          int
+	// Items are the type's own functions and `once`s, written in its body
+	// after every field and the rule: each a *FuncDef, *ExternFunc or
+	// *OnceBinding, as in an inherent ImplBlock's Items. The front end
+	// moves them into the inherent block TypeBodyBlock makes
+	// (analysis.LowerDerives), so a checked file's StructDef holds none.
+	Items []Node
+	Doc   string
+	Line  int
+	Col   int
 }
 
 func (*StructDef) NodeType() string { return "StructDef" }
@@ -1727,6 +1733,9 @@ type EnumDef struct {
 	// `enum Box<T> where T: Display { ... }`.
 	WhereClauses []WhereConstraint
 	Variants     []EnumVariant
+	// Items are the type's own functions and `once`s, written in its body
+	// after every variant. Mirrors StructDef.Items.
+	Items []Node
 	// EndTrivia holds trailing comments / blank lines between the last
 	// variant and the closing `}`. Mirrors StructDef.EndTrivia.
 	EndTrivia []Trivia
@@ -2154,7 +2163,8 @@ func (n *InterfaceDef) LineNum() int   { return n.Line }
 //     Two interfaces on one type = two separate blocks.
 //
 //   - By LowerDerives, which synthesizes receiver/interface blocks for
-//     structural derives.
+//     structural derives, and makes the inherent block of the functions a
+//     struct's or enum's body holds (LowerTypeBodies, TypeBody).
 //
 // Items inside the block define functions on the receiver type (and, for
 // interface impls, satisfy the named interface). Concrete impl blocks spell
@@ -2197,6 +2207,10 @@ type ImplBlock struct {
 	// the position, because the position is deliberately not invertible.
 	SynthOriginLine int
 	SynthOriginCol  int
+	// TypeBody is set on the inherent block that holds the functions
+	// written in a struct's or enum's body (TypeBodyBlock): the program it
+	// means is the one `impl Name` written beside the declaration means.
+	TypeBody bool
 	// pending is what a front-end pass wrote for the block when whether
 	// the block exists waits on names resolving (Withhold). Unexported,
 	// so no walk or copy sees it: until Release keeps it, the block is an

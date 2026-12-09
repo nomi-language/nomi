@@ -242,7 +242,7 @@ func docExamples(src, tag string) []string {
 		ranges = append(ranges, [2]int{first, i})
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
-	for _, n := range nodes {
+	for _, n := range ast.LowerTypeBodies(nodes) {
 		b, ok := n.(*ast.ImplBlock)
 		if !ok || b.Receiver == nil || b.EndLine < b.Line {
 			continue

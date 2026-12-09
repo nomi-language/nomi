@@ -4859,11 +4859,16 @@ func emitDeriveInterfaceList(conf *ast.ImplConformance) string {
 }
 
 // emitStructDef renders a struct declaration: its fields one per line (no
-// commas), then its `when` rule if it has one, closed by `end`:
+// commas), then its `when` rule if it has one, then its functions as an
+// impl block lays them out (emitBodyItems), closed by `end`:
 //
 //	[pub ][opaque ]struct Name[<T, ...>]
 //	  one: Type
 //	  two: Type = default
+//
+//	  fn total(n: Name) -> Type
+//	    ...
+//	  end
 //	end
 //
 // `pub` precedes `opaque` when both are present (spec §4, *Opaque distinct
@@ -4895,6 +4900,7 @@ func emitStructDef(v *ast.StructDef) Doc {
 		rule = append(rule, emitSameLineComments(v.RuleTrailing)...)
 		members = append(members, Concat(rule...))
 	}
+	members = emitBodyItems(members, v.Items)
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
@@ -4948,8 +4954,8 @@ func emitEnumDeclVariant(v ast.EnumVariant) Doc {
 	return Concat(parts...)
 }
 
-// emitEnumDef renders an enum declaration: its variants one per line,
-// closed by `end`:
+// emitEnumDef renders an enum declaration: its variants one per line, then
+// its functions as emitStructDef lays a struct's out, closed by `end`:
 //
 //	[pub ][opaque ]enum Option<T>
 //	  None
@@ -4977,6 +4983,7 @@ func emitEnumDef(v *ast.EnumDef) Doc {
 	for _, va := range v.Variants {
 		members = append(members, emitEnumDeclVariant(va))
 	}
+	members = emitBodyItems(members, v.Items)
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
@@ -5119,9 +5126,16 @@ func emitImplBlock(v *ast.ImplBlock) Doc {
 		parts = append(parts, Text("impl"), emitTypeParams(v.Generics), Text(" "), emitTypeExpr(v.Receiver))
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
+	parts = append(parts, emitDeclBody(emitBodyItems(nil, v.Items), v.EndTrivia))
+	return Concat(parts...)
+}
 
-	members := make([]Doc, 0, len(v.Items))
-	for i, item := range v.Items {
+// emitBodyItems appends to members the functions and `once`s of an impl
+// block's body or of a struct's or enum's body, below the members already
+// there (a type's fields, variants and rule). A blank line separates every
+// item from the member above it.
+func emitBodyItems(members []Doc, items []ast.Node) []Doc {
+	for i, item := range items {
 		// emitWithTrivia (not emit) so each item's leading `//` comments and
 		// blank-line separation round-trip — mirroring how emitFile renders
 		// top-level declarations. emitFuncDef itself only emits the `///` doc
@@ -5129,16 +5143,18 @@ func emitImplBlock(v *ast.ImplBlock) Doc {
 		d := emitWithTrivia(item)
 		// Force a blank line between adjacent items so every function —
 		// including one-line `host fn`s — is separated, regardless of how
-		// the author spaced them. Mirrors emitFile's top-level rule; the
-		// braced list emits the first HardLine, this adds the blank. Skipped
-		// when the item already carries a leading blank (avoids doubling).
-		if i > 0 && wantsBlankBetween(v.Items[i-1], item) && !hasLeadingBlank(item) {
+		// the author spaced them, and between a type's last field, variant
+		// or rule and its first function. Mirrors emitFile's top-level rule;
+		// the braced list emits the first HardLine, this adds the blank.
+		// Skipped when the item already carries a leading blank (avoids
+		// doubling).
+		first := i == 0 && len(members) > 0
+		if (first || i > 0 && wantsBlankBetween(items[i-1], item)) && !hasLeadingBlank(item) {
 			d = Concat(HardLine(), d)
 		}
 		members = append(members, d)
 	}
-	parts = append(parts, emitDeclBody(members, v.EndTrivia))
-	return Concat(parts...)
+	return members
 }
 
 // emitImplConformance renders one derive declaration line:

@@ -83,6 +83,9 @@ type InherentImplBlockRecord struct {
 	Line            int
 	Col             int
 	TypeVarReceiver bool
+	// TypeBody is set for the block of the functions written in the
+	// type's body (ast.ImplBlock.TypeBody).
+	TypeBody bool
 }
 
 // IndexImplBlockFuncDefs walks `nodes` for top-level ImplBlock declarations and
@@ -233,6 +236,7 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 			Line:            blk.Line,
 			Col:             blk.Col,
 			TypeVarReceiver: implBlockReceiverIsTypeVar(blk),
+			TypeBody:        blk.TypeBody,
 		})
 	}
 }
