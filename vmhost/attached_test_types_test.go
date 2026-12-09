@@ -12,10 +12,8 @@ const attachedTestTypes = `import std::io
 
 struct User
     name: String
-end
 
-impl User
-    //! type Tag String
+    //! type Tag String end
     //! t: Tag = Tag(User.greet(User{name: "a"}))
     //! Tag(s) = t
     //! io.print(s)
@@ -25,7 +23,7 @@ impl User
     end
 end
 
-//! type TraceId String
+//! type TraceId String end
 //! traced = Some(TraceId("trace-123"))
 //! io.inspect(traced)
 //! assert traced == Some(TraceId("trace-123"))
@@ -45,9 +43,9 @@ func TestAttachedTestTypes_Run(t *testing.T) {
 	rep := NewTestReport(&buf)
 	p.Test(&buf, rep, name, TestOptions{}, func(n string) string { return TestName(name, n) })
 	failed := rep.Summary()
-	const want = `ok attached.nomi :: impl / greet //! test lines 8-12
+	const want = `ok attached.nomi :: impl / greet //! test lines 6-10
   hi a
-ok attached.nomi :: answer //! test lines 18-21
+ok attached.nomi :: answer //! test lines 16-19
   Some(TraceId("trace-123"))
 test result: ok. 2 passed, 0 failed
 `

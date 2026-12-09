@@ -20,9 +20,9 @@ struct Other
     y: Int
 end
 
-type Id Int
+type Id Int end
 
-type Tag Int
+type Tag Int end
 
 `
 

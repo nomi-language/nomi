@@ -17,7 +17,7 @@ import (
 // The record names no impl, so nothing can run another type's.
 func TestOperatorUses_ABlockLocalTypeHasNoStdTypesImpl(t *testing.T) {
 	const body = `fn main()
-    type Token String
+    type Token String end
     struct DateTime
         a: Int
         b: Int
@@ -108,7 +108,7 @@ func TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl(t *testing.T) {
 	decls := []struct{ kind, decl, a, b string }{
 		{"struct", "struct N\n        n: Int\n    end", "N{n: 1}", "N{n: 2}"},
 		{"enum", "enum N\n        A\n        B\n    end", "N.A", "N.B"},
-		{"distinct", "type N Int", "N(1)", "N(2)"},
+		{"distinct", "type N Int end", "N(1)", "N(2)"},
 	}
 	ops := []struct{ op, iface string }{
 		{"a < b", "Comparable"},

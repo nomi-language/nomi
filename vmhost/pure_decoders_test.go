@@ -167,9 +167,13 @@ func TestEffects_ARuleMayDecodeText(t *testing.T) {
     std::xml
 end
 
-subtype CsvText String when fn text -> csv.decode(text) |> Result.ok?()
+subtype CsvText String
+    when fn text -> csv.decode(text) |> Result.ok?()
+end
 
-subtype XmlText String when fn text -> xml.decode(text) |> Result.ok?()
+subtype XmlText String
+    when fn text -> xml.decode(text) |> Result.ok?()
+end
 
 `
 	if _, err := vmhost.LoadSource("main", decls+"fn main()\n    _: CsvText = \"a,b\\n1,2\\n\"\n    _: XmlText = \"<a>b</a>\"\nend\n"); err != nil {

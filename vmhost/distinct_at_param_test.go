@@ -14,16 +14,21 @@ import (
 // argument, in an impl and in a lambda, for a list, a vector, a set and a
 // map, empty or not.
 func TestDistinctExpectedArgs_ANamedLiteralAtAnEnclosingParameterRuns(t *testing.T) {
-	const src = `type Ids<T> List<Option<T>>
+	const src = `type Ids<T> List<Option<T>> end
 
-type Vs<T> Vector<Option<T>>
+type Vs<T> Vector<Option<T>> end
 
-type Ss<T> Set<Option<T>>
+type Ss<T> Set<Option<T>> end
 
-type Kvs<T> Map<String, Option<T>>
+type Kvs<T> Map<String, Option<T>> end
 
 struct Box<T>
     items: Ids<T>
+
+    fn empty() -> Box<T>
+        ids: Ids<T> = Ids[None, None]
+        Box{items: ids}
+    end
 end
 
 fn result<T>(_x: T) -> Ids<T>
@@ -76,13 +81,6 @@ fn lambda<T>(x: T) -> Int
     take(x, f())
 end
 
-impl Box<T>
-    fn empty() -> Box<T>
-        ids: Ids<T> = Ids[None, None]
-        Box{items: ids}
-    end
-end
-
 fn main()
     dbg result("a")
     dbg result(1.5)
@@ -107,17 +105,17 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 71: result("a") = Ids([None, None])`,
-		`dbg line 72: result(1.5) = Ids([None, None])`,
-		`dbg line 73: bound("a") = Ids([None])`,
-		`dbg line 74: vec("a") = Vs(Vector[None])`,
-		`dbg line 75: set(2) = Ss(Set[None])`,
-		`dbg line 76: kvs("a") = Kvs({"a" => None})`,
-		`dbg line 77: empty_kvs("a") = Kvs({})`,
-		`dbg line 78: field("a") = Box{items: Ids([None])}`,
-		`dbg line 79: arg("a") = 3`,
-		`dbg line 80: lambda("a") = 1`,
-		`dbg line 82: b = Box{items: Ids([None, None])}`,
+		`dbg line 69: result("a") = Ids([None, None])`,
+		`dbg line 70: result(1.5) = Ids([None, None])`,
+		`dbg line 71: bound("a") = Ids([None])`,
+		`dbg line 72: vec("a") = Vs(Vector[None])`,
+		`dbg line 73: set(2) = Ss(Set[None])`,
+		`dbg line 74: kvs("a") = Kvs({"a" => None})`,
+		`dbg line 75: empty_kvs("a") = Kvs({})`,
+		`dbg line 76: field("a") = Box{items: Ids([None])}`,
+		`dbg line 77: arg("a") = 3`,
+		`dbg line 78: lambda("a") = 1`,
+		`dbg line 80: b = Box{items: Ids([None, None])}`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -125,7 +123,9 @@ end
 
 	// The same literal of a type with a rule has no type arguments to be
 	// checked at, and is the one diagnostic for that.
-	const ruled = `type Short<T> List<Option<T>> when fn xs -> List.length(xs) < 4
+	const ruled = `type Short<T> List<Option<T>>
+    when fn xs -> List.length(xs) < 4
+end
 
 fn pair<T>(_x: T) -> Short<T>
     s: Short<T> = Short[None, None, None]

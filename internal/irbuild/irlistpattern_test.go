@@ -123,7 +123,7 @@ enum Tok
   Num Int
   Items List<Int>
 end
-type Path List<String>
+type Path List<String> end
 struct Box
   items: List<Int>
 end

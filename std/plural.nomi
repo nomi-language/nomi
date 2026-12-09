@@ -55,47 +55,7 @@ pub enum PluralCategory
     Few
     Many
     Other
-end
 
-derive Equatable for PluralCategory
-derive Hashable for PluralCategory
-
-impl Display for PluralCategory
-    fn to_string(category: PluralCategory) -> String
-        case category
-            PluralCategory.Zero  -> "zero"
-            PluralCategory.One   -> "one"
-            PluralCategory.Two   -> "two"
-            PluralCategory.Few   -> "few"
-            PluralCategory.Many  -> "many"
-            PluralCategory.Other -> "other"
-        end
-    end
-end
-
-/// A number that selects a plural category: `Int` and `Decimal`. A type
-/// implements it by giving the number as its reader sees it, as a `Decimal`
-/// whose scale is the count of visible fraction digits. The sign does not
-/// matter. CLDR's operands (`n`, `i`, `v`, `w`, `f`, `t`, `e`) are computed
-/// exactly from that Decimal's digits, at any size, and `e` is always 0.
-/// `Float` does not implement it.
-pub interface PluralOperand
-    fn plural_operand(value: self) -> Decimal
-end
-
-impl PluralOperand for Int
-    fn plural_operand(n: Int) -> Decimal
-        Int.to_decimal(n)
-    end
-end
-
-impl PluralOperand for Decimal
-    fn plural_operand(d: Decimal) -> Decimal
-        d
-    end
-end
-
-impl PluralCategory
     /// The cardinal category `value` selects in `locale`: the form of a noun
     /// counted by it. CLDR's operands are read off the number's digits
     /// exactly, visible trailing zeros included.
@@ -176,6 +136,44 @@ impl PluralCategory
             4 -> PluralCategory.Many
             _ -> PluralCategory.Other
         end
+    end
+end
+
+derive Equatable for PluralCategory
+derive Hashable for PluralCategory
+
+impl Display for PluralCategory
+    fn to_string(category: PluralCategory) -> String
+        case category
+            PluralCategory.Zero  -> "zero"
+            PluralCategory.One   -> "one"
+            PluralCategory.Two   -> "two"
+            PluralCategory.Few   -> "few"
+            PluralCategory.Many  -> "many"
+            PluralCategory.Other -> "other"
+        end
+    end
+end
+
+/// A number that selects a plural category: `Int` and `Decimal`. A type
+/// implements it by giving the number as its reader sees it, as a `Decimal`
+/// whose scale is the count of visible fraction digits. The sign does not
+/// matter. CLDR's operands (`n`, `i`, `v`, `w`, `f`, `t`, `e`) are computed
+/// exactly from that Decimal's digits, at any size, and `e` is always 0.
+/// `Float` does not implement it.
+pub interface PluralOperand
+    fn plural_operand(value: self) -> Decimal
+end
+
+impl PluralOperand for Int
+    fn plural_operand(n: Int) -> Decimal
+        Int.to_decimal(n)
+    end
+end
+
+impl PluralOperand for Decimal
+    fn plural_operand(d: Decimal) -> Decimal
+        d
     end
 end
 

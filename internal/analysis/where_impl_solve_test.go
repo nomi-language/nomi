@@ -12,9 +12,9 @@ import (
 // enclosing function's return type wherever the call sat, so in a Unit body
 // the call was typed Unit.
 func TestWhereBound_SolvesAParameterFromTheSubjectsImpl(t *testing.T) {
-	const decls = `type Day Int
-type Days Int
-type Weeks Int
+	const decls = `type Day Int end
+type Days Int end
+type Weeks Int end
 
 interface Combine<Rhs, Out>
   fn combine(lhs: self, rhs: Rhs) -> Out

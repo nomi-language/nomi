@@ -1,6 +1,6 @@
 import std::compiler
 
-type Flags Int
+type Flags Int end
 
 impl BitwiseOr<Flags, Flags> for Flags
     fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags

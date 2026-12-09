@@ -1,6 +1,6 @@
 // A `case` takes any value apart: a name or `_` matches a function, an Iter,
 // an interface value, a marker or Unit as it matches an Int.
-type Mk
+type Mk end
 
 fn describe(d: Display) -> String
     case d

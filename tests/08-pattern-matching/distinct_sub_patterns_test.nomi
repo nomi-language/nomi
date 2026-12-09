@@ -1,8 +1,8 @@
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Stack List<Int>
+type Stack List<Int> end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 struct Circle
     p: Pair

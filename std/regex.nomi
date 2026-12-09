@@ -138,8 +138,6 @@ end
 //! assert String.contains?("a1", digits)
 //
 pub host type Regex<C>
-
-impl Regex<C>
     /// Compiles a pattern into a `Regex`, or returns `Err` with the reason
     /// the pattern is invalid. Its groups are known only once it runs, so
     /// `String.captures` gives them as a list, one `Option` per group.

@@ -19,7 +19,7 @@ pub struct Fixed
 end
 
 // A zero-sized marker, so one of the boxed values carries no storage at all.
-pub type Zero
+pub type Zero end
 
 impl Logger for Prod
     fn log(p: Prod, message: String) -> String

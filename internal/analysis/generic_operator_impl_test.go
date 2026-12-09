@@ -144,9 +144,9 @@ end
 // A receiver with several impls of one operator keeps the "no matching impl"
 // report: no single right-hand type is the one the operand should have been.
 func TestGenericOperatorImpl_SeveralImplsStillNoMatch(t *testing.T) {
-	src := `type Day Int
-type Days Int
-type Weeks Int
+	src := `type Day Int end
+type Days Int end
+type Weeks Int end
 
 impl Add<Days, Day> for Day
     fn add(Day(d), Days(n)) -> Day

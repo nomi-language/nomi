@@ -22,7 +22,7 @@ enum Shape
     Dot
 end
 
-type P (Iter<Shape>, Int)
+type P (Iter<Shape>, Int) end
 
 struct H
     it: Iter<Shape> = [Circle{r: 1}]

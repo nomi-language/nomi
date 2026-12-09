@@ -26,9 +26,7 @@ import comparable.{Comparable, Ordering}
 //
 pub struct Reverse<T>
     value: T
-end
 
-impl Reverse<T>
     /// `value`, ordered in reverse.
     pub fn of(value: T) -> Reverse<T>
         Reverse{value:}

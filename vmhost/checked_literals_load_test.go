@@ -9,18 +9,27 @@ import (
 
 // shoutTag is a checked literal whose check refuses a `!` in the literal's
 // text, naming the static and the offset of the `!`.
-const shoutTag = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragment, LiteralError}\nend\n\n" +
-	"type Shout\n\n" +
+const shoutTag = "import\n" +
+	"    std::io\n" +
+	"    std::literals.{CheckedLiteral, Fragment, LiteralError}\n" +
+	"end\n" +
+	"\n" +
+	"type Shout end\n" +
+	"\n" +
 	"impl CheckedLiteral<Int, String> for Shout\n" +
 	"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
-	"        bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, \"!\"))\n\n" +
+	"        bad = Iter.with_index(statics) |> Iter.find(fn (_, s) -> String.contains?(s, \"!\"))\n" +
+	"\n" +
 	"        case bad\n" +
 	"            Some((i, s)) ->\n" +
-	"                before = String.split(s, \"!\") |> Iter.first() |> Option.with_default(\"\")\n\n" +
-	"                Err(LiteralError{fragment: i, offset: String.length(before), message: \"no `!` in a shout\"})\n\n" +
+	"                before = String.split(s, \"!\") |> Iter.first() |> Option.with_default(\"\")\n" +
+	"\n" +
+	"                Err(LiteralError{fragment: i, offset: String.length(before), message: \"no `!` in a shout\"})\n" +
+	"\n" +
 	"            None -> Ok(Unit)\n" +
 	"        end\n" +
-	"    end\n\n" +
+	"    end\n" +
+	"\n" +
 	"    fn build(fragments: List<Fragment<Int>>) -> String\n" +
 	"        fragments\n" +
 	"        |> Iter.map(fn f ->\n" +
@@ -31,7 +40,8 @@ const shoutTag = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragme
 	"        end)\n" +
 	"        |> String.join()\n" +
 	"    end\n" +
-	"end\n\n"
+	"end\n" +
+	"\n"
 
 // A checked literal is its build's result in every quote style, never a
 // Result, and builds its slots when the program runs.
@@ -97,17 +107,21 @@ func TestCheckedLiteral_EffectfulCheckIsOneErrorAtTheCheck(t *testing.T) {
 	src := "import\n" +
 		"    std::io\n" +
 		"    std::literals.{CheckedLiteral, Fragment, LiteralError}\n" +
-		"end\n\n" +
-		"type Loud\n\n" +
+		"end\n" +
+		"\n" +
+		"type Loud end\n" +
+		"\n" +
 		"impl CheckedLiteral<String, String> for Loud\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        io.print(\"checking ${Iter.count(statics)}\")\n" +
 		"        Ok(Unit)\n" +
-		"    end\n\n" +
+		"    end\n" +
+		"\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"${Iter.count(fragments)}\"\n" +
 		"    end\n" +
-		"end\n\n" +
+		"end\n" +
+		"\n" +
 		"fn main()\n" +
 		"    _ = Loud\"a\"\n" +
 		"    _ = Loud\"b\"\n" +
@@ -128,17 +142,21 @@ func TestCheckedLiteral_EffectfulCheckIsOneErrorAtTheCheck(t *testing.T) {
 // error at the check, as an effectful one is, and says it is unbounded,
 // not that it has effects.
 func TestCheckedLiteral_UnboundedCheckIsOneErrorAtTheCheck(t *testing.T) {
-	src := "import std::literals.{CheckedLiteral, Fragment, LiteralError}\n\n" +
-		"type Wide\n\n" +
+	src := "import std::literals.{CheckedLiteral, Fragment, LiteralError}\n" +
+		"\n" +
+		"type Wide end\n" +
+		"\n" +
 		"impl CheckedLiteral<String, String> for Wide\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        _ = String.repeat(\"ab\", Iter.count(statics))\n" +
 		"        Ok(Unit)\n" +
-		"    end\n\n" +
+		"    end\n" +
+		"\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"${Iter.count(fragments)}\"\n" +
 		"    end\n" +
-		"end\n\n" +
+		"end\n" +
+		"\n" +
 		"fn main()\n" +
 		"    _ = Wide\"a\"\n" +
 		"    _ = Wide\"b\"\n" +
@@ -159,21 +177,26 @@ func TestCheckedLiteral_UnboundedCheckIsOneErrorAtTheCheck(t *testing.T) {
 // A type implements Literal or CheckedLiteral, not both: the front end
 // refuses the CheckedLiteral impl, and the message says why.
 func TestCheckedLiteral_BothInterfacesIsAnError(t *testing.T) {
-	src := "import std::literals.{CheckedLiteral, Fragment, Literal, LiteralError}\n\n" +
-		"type Twice\n\n" +
+	src := "import std::literals.{CheckedLiteral, Fragment, Literal, LiteralError}\n" +
+		"\n" +
+		"type Twice end\n" +
+		"\n" +
 		"impl Literal<String, String> for Twice\n" +
 		"    fn from_fragments(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"\"\n" +
 		"    end\n" +
-		"end\n\n" +
+		"end\n" +
+		"\n" +
 		"impl CheckedLiteral<String, String> for Twice\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        Ok(Unit)\n" +
-		"    end\n\n" +
+		"    end\n" +
+		"\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"\"\n" +
 		"    end\n" +
-		"end\n\n" +
+		"end\n" +
+		"\n" +
 		"fn main()\n" +
 		"    _ = Twice\"a\"\n" +
 		"end\n"

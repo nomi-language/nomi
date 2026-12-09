@@ -12,7 +12,7 @@ private struct Shape
     size: Int
 end
 
-opaque type Area Int
+opaque type Area Int end
 
 private fn area(shape: Shape) -> Area
     case shape.kind

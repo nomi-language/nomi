@@ -9,13 +9,13 @@ pub enum Mood
     Loud Int
 end
 
-pub type Meters Int
+pub type Meters Int end
 
 pub fn meters(n: Int) -> Meters
     Meters(n)
 end
 
-pub opaque type Secret String
+pub opaque type Secret String end
 
 pub fn secret(s: String) -> Secret
     Secret(s)

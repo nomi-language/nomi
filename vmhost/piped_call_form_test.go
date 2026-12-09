@@ -11,24 +11,38 @@ import (
 // against the rule when the program is compiled and the program runs, by the
 // type's own name and through an enum that embeds it.
 func TestPipe_ALiteralPipedIntoACallFormIsCheckedAndRuns(t *testing.T) {
-	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+	const decls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
-type Short<T> List<T> when fn xs -> List.length(xs) < 4
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2
+type Tiny<T> Short<T>
+    when fn Short(xs) -> List.length(xs) < 2
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 struct Point
     x: Int
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
 enum Held
     embeds Few
@@ -62,18 +76,18 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 26: [1] |> Few() = Few([1])`,
-		`dbg line 27: [] |> Few() = Few([])`,
-		`dbg line 28: Short["a"] |> Tiny() = Tiny(Short(["a"]))`,
-		`dbg line 29: ["b"] |> Tiny() = Tiny(Short(["b"]))`,
-		`dbg line 30: [1.5] |> Short<Float>() = Short([1.5])`,
-		`dbg line 31: (1, 2) |> Asc() = (1, 2)`,
-		`dbg line 32: [1, 2] |> Pair() = [1, 2]`,
-		`dbg line 33: {x: 1, y: 2} |> Right() = Point{x: 1, y: 2}`,
-		`dbg line 34: [2] |> Held.Few() = Few([2])`,
-		`dbg line 35: 50 |> Held.Percent() = Percent(50)`,
-		`dbg line 37: h = Few([3])`,
-		`dbg line 39: p = Some([4, 5])`,
+		`dbg line 40: [1] |> Few() = Few([1])`,
+		`dbg line 41: [] |> Few() = Few([])`,
+		`dbg line 42: Short["a"] |> Tiny() = Tiny(Short(["a"]))`,
+		`dbg line 43: ["b"] |> Tiny() = Tiny(Short(["b"]))`,
+		`dbg line 44: [1.5] |> Short<Float>() = Short([1.5])`,
+		`dbg line 45: (1, 2) |> Asc() = (1, 2)`,
+		`dbg line 46: [1, 2] |> Pair() = [1, 2]`,
+		`dbg line 47: {x: 1, y: 2} |> Right() = Point{x: 1, y: 2}`,
+		`dbg line 48: [2] |> Held.Few() = Few([2])`,
+		`dbg line 49: 50 |> Held.Percent() = Percent(50)`,
+		`dbg line 51: h = Few([3])`,
+		`dbg line 53: p = Some([4, 5])`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

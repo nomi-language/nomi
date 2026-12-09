@@ -156,7 +156,7 @@ end
 			name: "distinct type",
 			uses: `import %s.Kind
 
-pub type Tagged Kind
+pub type Tagged Kind end
 `,
 			main: `import
     std::io

@@ -13,9 +13,9 @@ import (
 // the path `nomi check` and `nomi run` take. `type e e` overflowed the Go
 // stack in the checker, which no recover catches.
 func TestTypeCycleIsACheckError(t *testing.T) {
-	rejects(t, "type e e\n\nfn main() end\n",
+	rejects(t, "type e e end\n\nfn main() end\n",
 		"main.nomi:1:6: type 'e' is defined in terms of itself")
-	rejects(t, "type A B\n\ntype B List<A>\n\nfn main() end\n",
+	rejects(t, "type A B end\n\ntype B List<A> end\n\nfn main() end\n",
 		"main.nomi:3:6: type 'B' is defined in terms of itself (B → A → B)")
 	rejects(t, "typealias X Y\n\ntypealias Y Option<X>\n\nfn main() end\n",
 		"main.nomi:1:11: typealias 'X' refers to itself (X → Y → X)",
@@ -31,8 +31,8 @@ func TestTypeCycleAcrossFilesIsACheckError(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("main.nomi", "import b\n\npub type A b.B\n\nfn main() end\n")
-	write("b.nomi", "import main\n\npub type B List<main.A>\n")
+	write("main.nomi", "import b\n\npub type A b.B end\n\nfn main() end\n")
+	write("b.nomi", "import main\n\npub type B List<main.A> end\n")
 	err := vmhost.Check(filepath.Join(dir, "main.nomi"))
 	if err == nil || !strings.Contains(err.Error(), "is defined in terms of itself") {
 		t.Fatalf("the cross-file cycle is not reported: %v", err)
@@ -45,7 +45,7 @@ func TestTypeCycleAcrossFilesIsACheckError(t *testing.T) {
 func TestTypeAliasDeclaredLaterRuns(t *testing.T) {
 	got := runOutput(t, `import std::io
 
-type A Later
+type A Later end
 
 typealias Later Earlier
 

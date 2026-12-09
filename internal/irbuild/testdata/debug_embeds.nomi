@@ -69,7 +69,7 @@
 // file's subject.
 import std::io
 
-opaque type Meters Int
+opaque type Meters Int end
 
 // zeta before alpha, in every struct here, deliberately. See above.
 struct Worker
@@ -101,11 +101,11 @@ end
 // Zero-sized distinct: the variant takes no arguments and the payload has no
 // storage, so the value is reconstructed from its type when the case binds it.
 // Renders as its bare name.
-type Expired
+type Expired end
 
 // Wrapping distinct: the payload is the INNER type, so the delegated call is on
 // a String. This is the shape that already lowered at the parent.
-type UserId String
+type UserId String end
 
 enum Node
     Origin

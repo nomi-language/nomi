@@ -9,7 +9,7 @@ import
     std::testing
 end
 
-type TraceId String
+type TraceId String end
 
 fn id(n: Int) -> Int
     n

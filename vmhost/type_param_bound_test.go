@@ -91,10 +91,10 @@ func TestTypeParamBound_UnboundedUseIsAnError(t *testing.T) {
 			help:  "require it on the impl block: `impl Display for Box<T> where T: Display`",
 		},
 		{
-			name:  "inherent impl block",
-			decl:  "struct Box<T>\n    value: T\nend\n\nimpl Box<T>\n    fn show(b: Box<T>) -> String{bound}\n        \"[${b.value}]\"\n    end\nend\n",
+			name:  "type body",
+			decl:  "struct Box<T>\n    value: T\n\n    fn show(b: Box<T>) -> String{bound}\n        \"[${b.value}]\"\n    end\nend\n",
 			bound: " where T: Display",
-			want:  "main.nomi:7:13: `b.value` is a `T`, and `Box.show` does not require Display of `T`",
+			want:  "main.nomi:5:13: `b.value` is a `T`, and `Box.show` does not require Display of `T`",
 			help:  "`fn show(b: Box<T>) -> String where T: Display`",
 		},
 		{
@@ -133,7 +133,7 @@ fn look<T>(x: T) -> String
     "${Debug.inspect(x)} ${x == x}"
 end
 
-type Plain Int
+type Plain Int end
 
 fn main()
     io.print(look(Plain(3)))
@@ -163,17 +163,15 @@ end
 
 struct Box<T>
     value: T
+
+    fn show(b: Box<T>) -> String where T: Display
+        "box ${b.value}"
+    end
 end
 
 impl Display for Box<T> where T: Display
     fn to_string(b: Box<T>) -> String
         "[${b.value}]"
-    end
-end
-
-impl Box<T>
-    fn show(b: Box<T>) -> String where T: Display
-        "box ${b.value}"
     end
 end
 
@@ -210,7 +208,7 @@ end
 func TestTypeParamBound_ConditionalImplNamesTheElement(t *testing.T) {
 	rejects(t, `import std::io
 
-type Foo Int
+type Foo Int end
 
 fn show<T>(value: T) -> String where T: Display
     Display.to_string(value)

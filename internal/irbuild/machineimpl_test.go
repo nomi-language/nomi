@@ -372,27 +372,27 @@ struct Name
     text: String
 end
 
-type Meters Int
+type Meters Int end
 
 derive Debug for Meters
 
-type Done
+type Done end
 
 derive Debug for Done
 
-type Label String
+type Label String end
 
 derive Debug for Label
 
-type Ratio Float
+type Ratio Float end
 
 derive Debug for Ratio
 
-type Flag Bool
+type Flag Bool end
 
 derive Debug for Flag
 
-type Shown Int
+type Shown Int end
 
 derive Debug for Shown
 `

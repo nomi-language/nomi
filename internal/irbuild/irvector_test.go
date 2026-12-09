@@ -50,7 +50,7 @@ end
 // element-agnostic operations run over it.
 func TestIRVector_OfADistinctRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Meter Int
+type Meter Int end
 fn main()
     v = Vector[Meter(1)]
     io.print(Vector.length(v))

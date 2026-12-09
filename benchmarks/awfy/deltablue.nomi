@@ -71,9 +71,7 @@ once strength_table: Map<Sym, Int> = {
 
 struct Strength
     arithmetic_value: Int
-end
 
-impl Strength
     fn of(sym: Sym) -> Strength
         Strength{arithmetic_value: Map.get(strength_table, sym)!!}
     end
@@ -117,9 +115,7 @@ struct BinaryConstraint
     v1:        Int
     v2:        Int
     direction: Option<Direction> = None
-end
 
-impl BinaryConstraint
     /// The variable the constraint reads, by its direction.
     fn input(b: BinaryConstraint) -> Int
         if b.direction == Some(.Forward) then b.v1 else b.v2
@@ -143,9 +139,7 @@ enum Constraint
     Stay UnaryConstraint
     Equality BinaryConstraint
     Scale ScaleConstraint
-end
 
-impl Constraint
     fn strength(c: Constraint) -> Strength
         case c
             .Edit(u)     -> u.strength
@@ -242,9 +236,7 @@ struct Variable
     walk_strength: Strength
     stay:          Bool = True
     mark:          Int = 0
-end
 
-impl Variable
     fn add_constraint(v: Variable, c: Int) -> Variable
         {..v, constraints: Vector.push(v.constraints, c)}
     end
@@ -261,9 +253,7 @@ end
 /// The constraints of a plan, in the order they run.
 struct Plan
     constraints: Vector<Int> = []
-end
 
-impl Plan
     fn append(plan: Plan, c: Int) -> Plan
         {..plan, constraints: Vector.push(plan.constraints, c)}
     end
@@ -278,9 +268,7 @@ struct Planner
     current_mark: Int = 1
     variables:    Map<Int, Variable> = {}
     constraints:  Map<Int, Constraint> = {}
-end
 
-impl Planner
     fn variable(p: Planner, v: Int) -> Variable
         Map.get(p.variables, v)!!
     end

@@ -13,11 +13,11 @@ import "testing"
 func TestIRBacklogCorpus_MixedShapesRunOnTheVM(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-type Coord (Int, Int)
+type Coord (Int, Int) end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Callback (String) -> String
+type Callback (String) -> String end
 
 interface Named
   fn name(value: self) -> String

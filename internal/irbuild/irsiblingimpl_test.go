@@ -27,8 +27,6 @@ end
 
 `, "42\nerror: user IDs must be positive\n", map[string]string{
 		"ids.nomi": `pub opaque type UserId Int
-
-impl UserId
   pub fn new(n: Int) -> Result<UserId, String>
     if n > 0 then
       Ok(UserId(n))

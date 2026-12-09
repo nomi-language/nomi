@@ -19,7 +19,7 @@ struct Circle
   r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Shape
   embeds Circle
@@ -116,7 +116,7 @@ struct Circle
   r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Plain
   embeds Circle

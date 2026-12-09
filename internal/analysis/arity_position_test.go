@@ -15,9 +15,7 @@ import (
 func TestArityErrorsAreAtTheCall(t *testing.T) {
 	const decls = `struct P
   x: Int
-end
 
-impl P
   fn get(p: P) -> Int
     p.x
   end

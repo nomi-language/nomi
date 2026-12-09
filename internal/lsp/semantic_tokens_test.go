@@ -78,6 +78,11 @@ func TestSemanticTokens_BasicFunction(t *testing.T) {
 func TestSemanticTokens_AttachedTestTokensCarryTheModifier(t *testing.T) {
 	src := `struct Label
   text: String
+
+  //! assert Label.wrap("x").text == "[x]"
+  fn wrap(text: String) -> Label
+    Label{text: "[${text}]"}
+  end
 end
 
 //! assert ready_label() == "[ready]"
@@ -87,18 +92,11 @@ end
 fn ready_label() -> String
   "[ready]"
 end
-
-impl Label
-  //! assert Label.wrap("x").text == "[x]"
-  fn wrap(text: String) -> Label
-    Label{text: "[${text}]"}
-  end
-end
 `
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
-	if sym := fa.References[analysis.Pos{Line: 5, Col: 12}]; sym == nil || sym.Name != "ready_label" {
+	if sym := fa.References[analysis.Pos{Line: 10, Col: 12}]; sym == nil || sym.Name != "ready_label" {
 		t.Fatalf("expected attached test call to keep analysis reference, got %#v", sym)
 	}
 	toks := decodeSemanticTokenData(encodeSemanticTokens(fa, nodes, src, nil, nil))
@@ -110,15 +108,15 @@ end
 		attached  bool
 		tokenType uint32
 	}{
-		{5, 12, "ready_label", true, 0},
-		{7, 5, "label", true, 7},
-		{7, 13, "ready_label", true, 0},
-		{8, 12, "label", true, 7},
-		{9, 4, "ready_label", false, 0},
-		{14, 14, "Label", true, 1},
-		{15, 6, "wrap", false, 0},
-		{15, 11, "text", false, 6},
-		{16, 21, "text", false, 6},
+		{4, 14, "Label", true, 1},
+		{5, 6, "wrap", false, 0},
+		{5, 11, "text", false, 6},
+		{6, 21, "text", false, 6},
+		{10, 12, "ready_label", true, 0},
+		{12, 5, "label", true, 7},
+		{12, 13, "ready_label", true, 0},
+		{13, 12, "label", true, 7},
+		{14, 4, "ready_label", false, 0},
 	}
 	for _, w := range want {
 		var got *decodedSemanticToken
@@ -139,7 +137,7 @@ end
 		}
 	}
 	for _, tok := range toks {
-		if tok.line == 5 && tok.modifiers&modAttachedTest != 0 {
+		if tok.line == 10 && tok.modifiers&modAttachedTest != 0 {
 			t.Errorf("token on the `//` line between prompt groups carries attachedTest: %+v", tok)
 		}
 	}

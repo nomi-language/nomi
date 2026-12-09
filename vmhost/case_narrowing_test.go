@@ -89,7 +89,9 @@ end
 `, "0 8 9 6\n21 -1\n0 5 5\n2 0 10\n82 0\n"},
 		{"strings and numbers", `import std::io
 
-subtype Small NonNegativeInt when fn n -> n < 10
+subtype Small NonNegativeInt
+    when fn n -> n < 10
+end
 
 fn initial(s: NonEmptyString) -> String
     String.take(s, 1)

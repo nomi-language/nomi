@@ -24,7 +24,7 @@ struct Box
     inbox: Channel<Request>
 end
 
-type Inbox Sender<Request>
+type Inbox Sender<Request> end
 
 fn ask(inbox: Inbox, n: Int) -> Unit
     Inbox(sender) = inbox

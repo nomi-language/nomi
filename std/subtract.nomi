@@ -6,8 +6,8 @@
 /// other than its left operand's.
 ///
 /// ```nomi
-/// pub type DateDay Int
-/// pub type Days Int
+/// pub type DateDay Int end
+/// pub type Days Int end
 ///
 /// impl Subtract<Days, DateDay> for DateDay
 ///     fn subtract(lhs: DateDay, rhs: Days) -> DateDay

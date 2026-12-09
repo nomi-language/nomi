@@ -13,7 +13,9 @@ func TestNarrowing_ACallOfASubtypesRuleRuns(t *testing.T) {
     String.contains?(s, "@")
 end
 
-pub subtype Email String when email?
+pub subtype Email String
+    when email?
+end
 
 pub fn send(to: Email) -> String
     "sent to ${to}"
@@ -29,11 +31,17 @@ fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
-subtype EvenPositive PositiveInt when even?
+subtype EvenPositive PositiveInt
+    when even?
+end
 
-subtype Local String when mail.email?
+subtype Local String
+    when mail.email?
+end
 
 fn half(n: Even) -> Int
     n / 2

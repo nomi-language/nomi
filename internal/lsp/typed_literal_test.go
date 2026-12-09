@@ -34,7 +34,7 @@ end
 `,
 		joinerSrc: `import std::literals.{Fragment, Literal}
 
-pub type Joiner
+pub type Joiner end
 
 impl Literal for Joiner
   fn from_fragments(fragments: List<Fragment<Display>>) -> String
@@ -68,6 +68,7 @@ func buildTaggedProject(t *testing.T, p typedLiteralProject) *analysis.FileAnaly
 		}
 		toks := lexer.Lex(src)
 		nodes, _ := parser.ParseWithRecovery(toks)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	tokens := lexer.Lex(p.mainSrc)
@@ -257,7 +258,7 @@ end
 `
 	joinerSrc := `import std::literals.{Fragment, Literal}
 
-pub type Joiner
+pub type Joiner end
 
 impl Literal for Joiner
   fn from_fragments(fragments: List<Fragment<Display>>) -> String
@@ -317,7 +318,7 @@ end
 `
 	joinerSrc := `import std::literals.{Fragment, Literal}
 
-pub type Joiner
+pub type Joiner end
 
 impl Literal for Joiner
   fn from_fragments(fragments: List<Fragment<Display>>) -> String

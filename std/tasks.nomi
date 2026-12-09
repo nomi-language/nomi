@@ -61,8 +61,6 @@ end
 /// and one that leaves its block by being returned or sent on a channel.
 /// `_ = Task.await(t)` waits for a task and discards its value.
 pub host type Task<T>
-
-impl Task<T>
     /// Starts `body` as a task of the enclosing `concurrent` block and
     /// returns its handle at once. The body runs alongside the code that
     /// spawned it. A function that calls `Task.spawn` may be called from

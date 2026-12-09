@@ -104,12 +104,12 @@ func TestEmbed_StructAndDistinctStillCheck(t *testing.T) {
 	src := `struct Circle
     radius: Float
 end
-type Wrapped Circle
+type Wrapped Circle end
 enum Shape
     Square Int
     Dot
 end
-type Boxed Shape
+type Boxed Shape end
 enum Drawable
     embeds Circle
     embeds Wrapped

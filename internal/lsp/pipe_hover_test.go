@@ -20,7 +20,7 @@ enum Shape
   Circle { r: Int }
 end
 
-type UserId String
+type UserId String end
 
 fn divide(a: Int, b: NonZeroInt) -> Int
   a / b
@@ -123,7 +123,7 @@ end
 		{"a distinct type's constructor", `fn main()
   io.inspect("bob" ▮|> UserId())
 end
-`, "`String` → `UserId(…)` → `UserId`\n\n```nomi\ntype UserId String\n```\n\nBuilds the type from the piped value."},
+`, "`String` → `UserId(…)` → `UserId`\n\n```nomi\ntype UserId String end\n```\n\nBuilds the type from the piped value."},
 		{"a variant constructor", `fn main()
   io.inspect(4 ▮|> Shape.Dot())
 end

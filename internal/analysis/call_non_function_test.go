@@ -14,7 +14,7 @@ struct P
   a: Int
 end
 
-type Handler (Int) -> Int
+type Handler (Int) -> Int end
 
 fn main()
   _ = 1()

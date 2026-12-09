@@ -36,7 +36,7 @@
 // interleaving of all three is in the transcript.
 import std::io
 
-opaque type Meters Int
+opaque type Meters Int end
 
 // zeta before alpha, deliberately. See above.
 struct Rev

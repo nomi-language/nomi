@@ -74,8 +74,7 @@ func TestIntrinsicArm_AProgramsTypeOfAnIntrinsicOwnersName(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 struct Channel
   name: String
-end
-impl Channel
+
   fn send(c: Channel, text: String) -> String
     "${c.name}: ${text}"
   end

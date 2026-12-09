@@ -214,7 +214,7 @@ func TestSynthDiagnostics_BuilderImplErrorsNameTheDeclaration(t *testing.T) {
 	}{
 		{"derive", `import equatable.Equatable
 
-type Code Int
+type Code Int end
 
 derive Equatable for Code
 
@@ -222,7 +222,7 @@ fn main() end
 `, 3, 6},
 		{"hand-written impl", `import equatable.Equatable
 
-type Code Int
+type Code Int end
 
 impl Equatable for Code end
 

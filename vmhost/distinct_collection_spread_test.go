@@ -10,12 +10,14 @@ import "testing"
 func TestDistinctCollectionSpread_BuildsEachWay(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Ids List<Int>
-type Path Vector<Int>
-type Tags Set<String>
-type Scores Map<String, Int>
-type Bag<T> List<T>
-subtype Few Ids when fn Ids(xs) -> List.length(xs) < 5
+type Ids List<Int> end
+type Path Vector<Int> end
+type Tags Set<String> end
+type Scores Map<String, Int> end
+type Bag<T> List<T> end
+subtype Few Ids
+    when fn Ids(xs) -> List.length(xs) < 5
+end
 
 struct Config
     ids: Ids

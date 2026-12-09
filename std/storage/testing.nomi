@@ -47,13 +47,7 @@ end
 pub opaque struct Memory
     state:       Channel<State>
     public_base: Url
-end
 
-struct State
-    objects: Map<String, Object>
-end
-
-impl Memory
     /// An empty store whose URLs start with `public_base`.
     pub fn new(public_base: Url = Url"https://storage.test/") -> Memory
         state: Channel<State> = Channel.buffered(1)
@@ -70,6 +64,10 @@ impl Memory
     pub fn keys(memory: Memory) -> List<String>
         Map.keys(peek(memory).objects) |> Iter.sort() |> Iter.to_list()
     end
+end
+
+struct State
+    objects: Map<String, Object>
 end
 
 impl Store for Memory

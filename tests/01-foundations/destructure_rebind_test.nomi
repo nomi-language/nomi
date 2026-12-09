@@ -1,6 +1,6 @@
 import std::calendar.{self, Days}
 
-type Name String
+type Name String end
 
 test "a destructure can rebind a parameter or a function value"
     fn shout_length(s: String) -> Int

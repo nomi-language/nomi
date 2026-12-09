@@ -58,9 +58,7 @@ struct BasicBlock
     name:      Int
     in_edges:  Vector<Int> = []
     out_edges: Vector<Int> = []
-end
 
-impl BasicBlock
     fn num_pred(bb: BasicBlock) -> Int
         Vector.length(bb.in_edges)
     end
@@ -83,9 +81,7 @@ struct ControlFlowGraph
     start_node:      Option<Int> = None
     basic_block_map: Vector<BasicBlock> = []
     edge_list:       Vector<BasicBlockEdge> = []
-end
 
-impl ControlFlowGraph
     /// Adds the block named `name` unless it is there. Blocks are created in
     /// name order, so a new block's name is its index.
     fn create_node(cfg: ControlFlowGraph, name: Int) -> ControlFlowGraph
@@ -128,9 +124,7 @@ struct SimpleLoop
     basic_blocks:  Set<Int> = []
     children:      Set<Int> = []
     header:        Option<Int>
-end
 
-impl SimpleLoop
     fn new(bb: Option<Int>, is_reducible: Bool, counter: Int) -> SimpleLoop
         basic_blocks: Set<Int> =
             case bb
@@ -158,9 +152,7 @@ struct LoopStructureGraph
     loop_counter: Int
     loops:        Vector<SimpleLoop>
     root:         Int
-end
 
-impl LoopStructureGraph
     fn new() -> LoopStructureGraph
         root = SimpleLoop.new(None, True, 0) |> SimpleLoop.set_nesting_level(0)
         LoopStructureGraph{loop_counter: 1, loops: [root], root: 0}
@@ -244,9 +236,7 @@ struct UnionFindNode
     bb:         Option<Int> = None
     dfs_number: Int = 0
     loop:       Option<Int> = None
-end
 
-impl UnionFindNode
     fn init_node(bb: Int, dfs_number: Int) -> UnionFindNode
         UnionFindNode{parent: dfs_number, bb: Some(bb), dfs_number:}
     end
@@ -289,9 +279,7 @@ struct HavlakLoopFinder
     block_type:     Vector<BlockType> = []
     last:           Vector<Int> = []
     nodes:          Vector<UnionFindNode> = []
-end
 
-impl HavlakLoopFinder
     /// Whether `w` is a true ancestor of `v` in the depth-first spanning tree.
     fn ancestor?(f: HavlakLoopFinder, w: Int, v: Int) -> Bool
         w <= v and v <= Vector.get(f.last, w)!!
@@ -593,9 +581,7 @@ end
 struct LoopTesterApp
     cfg: ControlFlowGraph
     lsg: LoopStructureGraph
-end
 
-impl LoopTesterApp
     fn new() -> LoopTesterApp
         LoopTesterApp{
             cfg: ControlFlowGraph.create_node(ControlFlowGraph{}, 0),

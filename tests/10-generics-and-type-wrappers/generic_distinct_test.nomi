@@ -1,22 +1,20 @@
 // A distinct type may take type parameters, which its inner type names.
 type Tagged<T> (String, T)
-
-type Ids<T> List<T>
-
-type Kvs<V> Map<String, V>
-
-type Handler<T> (T) -> T
-
-type Wrap<T> T
-
-derive Equatable for Wrap
-derive Hashable for Wrap
-
-impl Tagged<T>
     fn tag(Tagged((t, _)): Tagged<T>) -> String
         t
     end
 end
+
+type Ids<T> List<T> end
+
+type Kvs<V> Map<String, V> end
+
+type Handler<T> (T) -> T end
+
+type Wrap<T> T end
+
+derive Equatable for Wrap
+derive Hashable for Wrap
 
 impl Display for Wrap<T> where T: Display
     fn to_string(value: Wrap<T>) -> String

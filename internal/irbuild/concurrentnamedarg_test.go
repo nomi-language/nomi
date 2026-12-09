@@ -20,7 +20,7 @@ func TestConcurrentNamedArguments_Run(t *testing.T) {
     std::tasks.Task
 end
 
-type TraceId String
+type TraceId String end
 
 struct App
     context: Context

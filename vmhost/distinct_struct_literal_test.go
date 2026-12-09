@@ -14,7 +14,7 @@ struct User
     age: Int = 30
 end
 
-type Admin User
+type Admin User end
 
 struct Team
     lead: Admin

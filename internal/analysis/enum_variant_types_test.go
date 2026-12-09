@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
@@ -22,6 +23,7 @@ enum Bool
 end
 `)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
 	BuildTypes(fa, nodes)
 

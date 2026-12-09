@@ -3,8 +3,8 @@ package irbuild
 import "testing"
 
 func TestIRMarker_CompleteProgram(t *testing.T) {
-	verifyLambdaProgram(t, `type Expired
-type Online
+	verifyLambdaProgram(t, `type Expired end
+type Online end
 fn main()
  state = Expired
  dbg state
@@ -15,7 +15,7 @@ end
 
 func TestIRMarker_CustomDebugAndClosure(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Ready
+type Ready end
 impl Debug for Ready
  fn inspect(value: Ready) -> String
      _ = value
@@ -46,7 +46,7 @@ end
 fn main()
     _ = identity(Ready)
 end
-`, "", map[string]string{"tokens.nomi": "pub type Ready\n"})
+`, "", map[string]string{"tokens.nomi": "pub type Ready end\n"})
 }
 
 // A marker named through its file's qualifier, plain and aliased, is the
@@ -69,13 +69,20 @@ fn main()
 end
 `, "(a)\n(b)\nTrue\nQuiet\n", map[string]string{
 		"greeter.nomi": "pub interface Greeter\n  fn greet(g: self, name: String) -> String\nend\n",
-		"fakes.nomi": "import greeter.Greeter\n\npub type Quiet\n\n" +
-			"impl Greeter for Quiet\n  fn greet(_g: Quiet, name: String) -> String\n      \"(${name})\"\n  end\nend\n",
+		"fakes.nomi": "import greeter.Greeter\n" +
+			"\n" +
+			"pub type Quiet end\n" +
+			"\n" +
+			"impl Greeter for Quiet\n" +
+			"  fn greet(_g: Quiet, name: String) -> String\n" +
+			"      \"(${name})\"\n" +
+			"  end\n" +
+			"end\n",
 	})
 }
 
 func TestIRMarker_StructFields(t *testing.T) {
-	verifyLambdaProgram(t, `type Ready
+	verifyLambdaProgram(t, `type Ready end
 struct Box
     ready: Ready
 end

@@ -15,11 +15,13 @@ fn email?(s: String) -> Bool
     String.contains?(s, "@")
 end
 
-type Email String when email?
+type Email String
+    when email?
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Strict NonNegativeInt and NonZeroInt
+subtype Strict NonNegativeInt and NonZeroInt end
 
 fn user(e: Email) -> String
     Email(s) = e
@@ -90,13 +92,19 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 func TestSubtype_TryFromRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-type Percent Int when fn n -> n >= 0 and n <= 100
+type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-type Celsius Float when fn c -> c >= -273.15
+type Celsius Float
+    when fn c -> c >= -273.15
+end
 
-type Kelvin Float when fn k -> k >= 0.0
+type Kelvin Float
+    when fn k -> k >= 0.0
+end
 
 impl TryFrom<Celsius> for Kelvin
     fn try_from(Celsius(c)) -> Option<Kelvin>

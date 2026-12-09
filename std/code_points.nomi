@@ -24,9 +24,9 @@ end
 /// from a literal, from `Int.to_codepoint`, which answers `None` for an Int
 /// the rule refuses, or from `String.to_codepoints`. The 128 ASCII
 /// codepoints have a literal: `'a'`, `'\''`, `'\u{7F}'`.
-pub opaque type Codepoint Int64 when fn n -> n >= 0 and n <= 0x10FFFF and (n < 0xD800 or n > 0xDFFF)
+pub opaque type Codepoint Int64
+    when fn n -> n >= 0 and n <= 0x10FFFF and (n < 0xD800 or n > 0xDFFF)
 
-impl Codepoint
     /// Returns the numeric Unicode scalar value, from `0` through
     /// `0x10FFFF`, a NonNegativeInt.
     //! assert Codepoint.to_int('A') == 65

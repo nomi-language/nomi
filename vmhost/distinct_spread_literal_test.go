@@ -14,15 +14,15 @@ import (
 func TestDistinctLiteral_AnUnnamedLiteralWithSpreadsRuns(t *testing.T) {
 	const head = `import std::io
 
-type Ids List<Int>
+type Ids List<Int> end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Full NonEmptyList<Int>
+type Full NonEmptyList<Int> end
 
 fn ids(xs: List<Int>) -> Ids
     [..xs, 7]

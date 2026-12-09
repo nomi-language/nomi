@@ -203,21 +203,7 @@ func draftProject() incrementalProject {
 	return incrementalProject{name: "resource in another file", entry: "main", texts: map[string]string{
 		"draft": `pub struct Draft
     text: String
-end
 
-impl Release for Draft
-    fn release(d: Draft)
-        Draft.discard(d)
-    end
-end
-
-impl Commit for Draft
-    fn commit(d: Draft) -> Result<Unit, String>
-        Draft.publish(d)
-    end
-end
-
-impl Draft
     pub fn open(text: String) -> Result<Draft, String>
         Ok(Draft{text:})
     end
@@ -232,6 +218,18 @@ impl Draft
 
     pub fn publish_quietly(_d: Draft) -> Result<Unit, String>
         Ok(Unit)
+    end
+end
+
+impl Release for Draft
+    fn release(d: Draft)
+        Draft.discard(d)
+    end
+end
+
+impl Commit for Draft
+    fn commit(d: Draft) -> Result<Unit, String>
+        Draft.publish(d)
     end
 end
 `,
@@ -272,15 +270,7 @@ end
 func TestResourceIdentity_ACapitalizedFunctionIsNoConstructor(t *testing.T) {
 	expectReleaseErrors(t, `struct Lock
     name: String
-end
 
-impl Release for Lock
-    fn release(lock: Lock)
-        Lock.unlock(lock)
-    end
-end
-
-impl Lock
     fn Take(name: String) -> Result<Lock, String>
         Ok(Lock{name:})
     end
@@ -290,7 +280,13 @@ impl Lock
     end
 end
 
-type Handle Int
+impl Release for Lock
+    fn release(lock: Lock)
+        Lock.unlock(lock)
+    end
+end
+
+type Handle Int end
 
 impl Release for Handle
     fn release(_h: Handle)
@@ -309,5 +305,5 @@ fn forgotten() -> Result<Unit, String>
     _ = lock.name
     Ok(Unit)
 end
-`, at(36, 5, "`lock` is never released; write `defer Lock.unlock(lock)` after it, or return it"))
+`, at(34, 5, "`lock` is never released; write `defer Lock.unlock(lock)` after it, or return it"))
 }

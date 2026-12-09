@@ -57,7 +57,7 @@ end`
 }
 
 func TestTypePrefixedListLit_DistinctIsNotTheListItWraps(t *testing.T) {
-	src := `type Ids List<Int>
+	src := `type Ids List<Int> end
 fn f(xs: List<Int>) -> List<Int>
     xs
 end
@@ -73,7 +73,7 @@ func TestTypePrefixedListLit_ValidFormsCheck(t *testing.T) {
   Num Int
   Arr List<JV>
 end
-type Ids List<Int>
+type Ids List<Int> end
 fn arr() -> JV
     .Arr[.Num(1), .Arr[.Num(2)]]
 end

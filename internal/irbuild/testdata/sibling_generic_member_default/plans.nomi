@@ -7,14 +7,7 @@ end
 pub struct Plan
     name: String
     wait: Duration
-end
 
-fn pause() -> Duration
-    io.print("default pause")
-    Duration.seconds(5)
-end
-
-impl Plan
     /// A generic member of a type that is not generic: `wait` defaults to
     /// a call of this file's private `pause`.
     pub fn of<A>(name: String, value: A, wait: Duration = pause()) -> Plan where A: Display
@@ -24,4 +17,9 @@ impl Plan
     pub fn seconds(plan: Plan) -> Int
         Duration.as_seconds(plan.wait)
     end
+end
+
+fn pause() -> Duration
+    io.print("default pause")
+    Duration.seconds(5)
 end

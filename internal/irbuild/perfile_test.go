@@ -399,7 +399,7 @@ end
 func TestLowerFileKeepsAnotherFilesGenericRuleCheck(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"many.nomi": "pub subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)\n",
+		"many.nomi": "pub subtype Many<T> List<T>\n    when fn xs -> not Iter.empty?(xs)\nend\n",
 		"main.nomi": `import
     std::io
     many.{Many}

@@ -77,44 +77,6 @@ end
 /// Text, stored as UTF-8. A string is immutable: every function here
 /// returns a new string.
 pub host type String
-
-// String's membership test is `Contains` at three type arguments: a `String`
-// occurs as a substring, a `Regex` matches anywhere, and a `Codepoint` occurs
-// in the text. Each is a linear search.
-impl Contains<String> for String
-    /// True if `x` occurs in `c` as a substring. Every string holds `""`.
-    //! assert String.contains?("hello world", "world")
-    //! refute String.contains?("hello", "xyz")
-    //! assert String.contains?("hello", "")
-    //
-    fn contains?(c: String, x: String) -> Bool
-        String.contained_in?(x, c)
-    end
-end
-
-impl<C> Contains<Regex<C>> for String
-    /// True if `x` matches anywhere in `c`.
-    //! import std::regex.Regex
-    //!
-    //! assert String.contains?("order 66", Regex`\d+`)
-    //! refute String.contains?("room", Regex`\d+`)
-    //
-    fn contains?(c: String, x: Regex<C>) -> Bool
-        Regex.contained_in?(x, c)
-    end
-end
-
-impl Contains<Codepoint> for String
-    /// True if `x` occurs in `c`.
-    //! assert String.contains?("a-b", '-')
-    //! refute String.contains?("ab", '-')
-    //
-    fn contains?(c: String, x: Codepoint) -> Bool
-        Codepoint.contained_in?(x, c)
-    end
-end
-
-impl String
     /// True if `prefix` matches at the start of `s`. `prefix` is a `String`, a
     /// `Regex` or a `Codepoint`. Every string starts with `""`.
     //! import std::regex.Regex
@@ -873,6 +835,42 @@ impl String
     pub host fn length(s: String) -> NonNegativeInt
 end
 
+// String's membership test is `Contains` at three type arguments: a `String`
+// occurs as a substring, a `Regex` matches anywhere, and a `Codepoint` occurs
+// in the text. Each is a linear search.
+impl Contains<String> for String
+    /// True if `x` occurs in `c` as a substring. Every string holds `""`.
+    //! assert String.contains?("hello world", "world")
+    //! refute String.contains?("hello", "xyz")
+    //! assert String.contains?("hello", "")
+    //
+    fn contains?(c: String, x: String) -> Bool
+        String.contained_in?(x, c)
+    end
+end
+
+impl<C> Contains<Regex<C>> for String
+    /// True if `x` matches anywhere in `c`.
+    //! import std::regex.Regex
+    //!
+    //! assert String.contains?("order 66", Regex`\d+`)
+    //! refute String.contains?("room", Regex`\d+`)
+    //
+    fn contains?(c: String, x: Regex<C>) -> Bool
+        Regex.contained_in?(x, c)
+    end
+end
+
+impl Contains<Codepoint> for String
+    /// True if `x` occurs in `c`.
+    //! assert String.contains?("a-b", '-')
+    //! refute String.contains?("ab", '-')
+    //
+    fn contains?(c: String, x: Codepoint) -> Bool
+        Codepoint.contained_in?(x, c)
+    end
+end
+
 /// A String with at least one character: a name, a key, a label. A literal
 /// is checked when the program is compiled, so `""` where a NonEmptyString
 /// is expected is an error before the program runs;
@@ -883,9 +881,9 @@ end
 //! assert NonEmptyString.try_from(String.trim("  ")) == None
 //! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
 //
-pub subtype NonEmptyString String when fn s -> s != ""
+pub subtype NonEmptyString String
+    when fn s -> s != ""
 
-impl NonEmptyString
     /// The first character, a grapheme cluster, as `Iter.first` reads it
     /// with no `Option`.
     //! assert NonEmptyString.first("héllo") == "h"

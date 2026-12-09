@@ -64,7 +64,7 @@ end
 
 // opaqueTokenModule declares an opaque distinct type, and destructures it
 // in its own file, which may.
-const opaqueTokenModule = `pub opaque type Token Int
+const opaqueTokenModule = `pub opaque type Token Int end
 
 pub fn make(v: Int) -> Token
     Token(v)

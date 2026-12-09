@@ -23,7 +23,7 @@ func TestIRTestBody_BacklogTypes(t *testing.T) {
   std::json.Json.{self, String as JStr, Int as JInt}
 end
 
-type Dur Int
+type Dur Int end
 
 enum Box
   Items List<Int>

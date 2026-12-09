@@ -19,7 +19,7 @@ enum Only
     One(Int)
 end
 
-type Meters Int
+type Meters Int end
 
 fn point(p: P) -> Int
     case p

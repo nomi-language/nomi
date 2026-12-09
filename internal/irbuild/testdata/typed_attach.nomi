@@ -53,9 +53,9 @@ import std::io
 // Deliberately: `Debug.inspect` is `qualified call` and does not lower, so a
 // fixture using it would fail for another slice's reason and could not witness
 // this one.
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Items List<Int>
+type Items List<Int> end
 
 // `Meta` and `Tail` carry the SAME payload types as `Obj` and `Arr`, and they
 // exist for one reason: without a sibling of identical payload type, dropping

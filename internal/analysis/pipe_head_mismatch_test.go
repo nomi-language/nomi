@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-const pipeHeadDecls = `type Fahrenheit Decimal
+const pipeHeadDecls = `type Fahrenheit Decimal end
 
 impl Display for Fahrenheit
   fn to_string(Fahrenheit(n)) -> String
@@ -16,8 +16,6 @@ impl Display for Fahrenheit
 end
 
 type Celsius Decimal
-
-impl Celsius
   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
     Fahrenheit(n * 1.8d + 32d)
   end

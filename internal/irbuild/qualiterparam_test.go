@@ -13,9 +13,7 @@ func TestIRQualifiedCallIterParameter_Runs(t *testing.T) {
 
 struct Box
     n: Int
-end
 
-impl Box
     fn total(boxes: Iter<Box>) -> Int
         Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
     end
@@ -39,9 +37,7 @@ func TestIRQualifiedCallIterParameter_CrossFile(t *testing.T) {
 	irBacklogProgramVM(t, map[string]string{
 		"boxes.nomi": `pub struct Box
     n: Int
-end
 
-impl Box
     pub fn total(boxes: Iter<Box>) -> Int
         Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
     end

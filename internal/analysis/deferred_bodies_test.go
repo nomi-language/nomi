@@ -23,7 +23,9 @@ import (
 func TestCheckDeferredBodies_TestsGoWhereTheSourceHasThem(t *testing.T) {
 	sources := map[string]string{
 		"prelude": "",
-		"m": `pub subtype Small Int when fn n -> n
+		"m": `pub subtype Small Int
+    when fn n -> n
+end
 
 test "a small"
     s: Small = Small.unchecked(1)
@@ -33,6 +35,7 @@ end
 	}
 	parse := func(name string) []ast.Node {
 		nodes, errs := parser.ParseWithRecovery(lexer.Lex(sources[name]))
+		nodes = ast.LowerTypeBodies(nodes)
 		if len(errs) > 0 {
 			t.Fatalf("std/%s does not parse: %v", name, errs)
 		}

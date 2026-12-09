@@ -83,7 +83,7 @@ func TestPredicateName_EveryFunctionForm(t *testing.T) {
 		{"host", "host fn ready() -> Bool\n", "1:9 ready -> ready?"},
 		{"export", "export fn ready() -> Bool\n  True\nend\n", "1:11 ready -> ready?"},
 		{"interface", "interface Check\n  fn valid(c: self) -> Bool\nend\n", "2:6 valid -> valid?"},
-		{"inherent impl", "struct P\n  x: Int\nend\n\nimpl P\n  fn positive(p: P) -> Bool\n    p.x > 0\n  end\nend\n", "6:6 positive -> positive?"},
+		{"type body", "struct P\n  x: Int\n\n  fn positive(p: P) -> Bool\n    p.x > 0\n  end\nend\n", "4:6 positive -> positive?"},
 		{"generic", "fn same<T>(a: T, b: T) -> Bool where T: Equatable\n  a == b\nend\n", "1:4 same -> same?"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -120,17 +120,15 @@ end
 
 struct P
   x: Int
+
+  fn small?(p: P) -> Bool
+    p.x < 3
+  end
 end
 
 impl Check for P
   fn valid?(p: P) -> Bool
     p.x > 0
-  end
-end
-
-impl P
-  fn small?(p: P) -> Bool
-    p.x < 3
   end
 end
 

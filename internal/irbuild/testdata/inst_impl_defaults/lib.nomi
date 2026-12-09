@@ -6,9 +6,7 @@ pub struct Box<A>
     size:    Int
     wait:    Duration
     handler: (A) -> Int
-end
 
-impl Box<A>
     pub fn new(
         kind:    String,
         size:    Int = 1,
@@ -31,9 +29,7 @@ end
 // A monomorphic constructor whose first parameter is an interface.
 pub struct Greeter
     greeting: String
-end
 
-impl Greeter
     pub fn new(who: Named, greeting: String = "hello", punct: String = "!") -> Greeter
         Greeter{greeting: "${greeting}, ${Named.name(who)}${punct}"}
     end

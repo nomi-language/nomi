@@ -14,7 +14,7 @@ enum Color
     Green
 end
 
-type Meters Int
+type Meters Int end
 
 derive Equatable for Point
 

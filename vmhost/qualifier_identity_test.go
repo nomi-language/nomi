@@ -45,9 +45,7 @@ func TestQualifierIdentity_DurationRangesFollowTheType(t *testing.T) {
 
 pub struct Tally
     n: Int
-end
 
-impl Tally
     pub fn abs(_d: Duration) -> Duration
         Duration.seconds(0)
     end
@@ -139,9 +137,7 @@ end
 		"shapes.nomi": shapes + `
 pub struct Patcher
     n: Int
-end
 
-impl Patcher
     pub fn update(o: Outer, p: {inner: Inner}) -> Outer
         {..o, inner: p.inner}
     end

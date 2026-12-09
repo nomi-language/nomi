@@ -152,9 +152,7 @@ end
 
 struct Parsing
   n: Int
-end
 
-impl Parsing
   fn add(a: Int, b: Int = 100) -> Int
     a + b
   end

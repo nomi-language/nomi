@@ -27,9 +27,7 @@ func TestLoopNeverReturns_AnotherTypeNamedIterReturns(t *testing.T) {
 	p, err := loadModule(t, map[string]string{
 		"counter.nomi": `pub struct Counter
     n: Int
-end
 
-impl Counter
     pub fn loop(from: Int, step: (Int) -> Int) -> Int
         step(from)
     end

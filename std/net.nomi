@@ -44,9 +44,7 @@ end
 /// An open stream connection: TCP or a Unix socket, or TLS over either.
 pub opaque struct Connection
     handle: http_host.Conn
-end
 
-impl Connection
     /// What the peer sends, as a stream. The same reader each call. A read
     /// or write fails with `io.Error.Reset` when the peer resets the
     /// connection or, over TLS, sends an alert, and with `Corrupt` when a
@@ -252,11 +250,7 @@ pub enum Error
     /// `send`, `receive`) on `address`.
     Other {op: String, address: String, reason: String}
     Tls {error: tls.Error}
-end
 
-derive Equatable for Error
-
-impl Error
     /// The error for the parts a crossing returns: a net variant, or a
     /// tls.Error's.
     fn from_parts(parts: List<String>) -> Error
@@ -321,6 +315,8 @@ impl Error
         end
     end
 end
+
+derive Equatable for Error
 
 impl Display for Error
     //! assert "${Error.Refused{address: "a:1"}}" == "connection refused by a:1"
@@ -537,9 +533,7 @@ end
 /// shutting down closes every listener when its supervisors start draining.
 pub opaque struct Listener
     handle: http_host.TcpListener
-end
 
-impl Listener
     /// The address it is bound to, with the port it picked for port 0, or
     /// a Unix listener's path.
     pub fn address(listener: Listener) -> String

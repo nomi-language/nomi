@@ -151,7 +151,7 @@ func TestEnumFieldRead_ManyLackingVariantsAreCounted(t *testing.T) {
     radius: Float
 end
 
-type Marker Int
+type Marker Int end
 
 enum Shape
     Rect {height: Int}

@@ -81,6 +81,10 @@ struct Game
     misses: Int = 0
     ratio: Float = 1.5
     tries = 3
+
+    fn window(game: Game, offset: Int = game.misses * 2, label = "game") -> String
+        "${label} ${offset}"
+    end
 end
 
 enum Shape
@@ -90,12 +94,6 @@ end
 impl Shout for Game
     fn word(game: Game) -> String
         game.word
-    end
-end
-
-impl Game
-    fn window(game: Game, offset: Int = game.misses * 2, label = "game") -> String
-        "${label} ${offset}"
     end
 end
 

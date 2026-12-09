@@ -252,7 +252,9 @@ func TestDeriveOverASubtypeComponentUsesTheBase(t *testing.T) {
 		t.Run(iface, func(t *testing.T) {
 			src := fmt.Sprintf(`import std::int.Int64
 
-subtype Small Int when fn n -> n < 100
+subtype Small Int
+    when fn n -> n < 100
+end
 
 struct S
   year: Int64
@@ -275,9 +277,15 @@ derive %s for S
 func TestDeriveOverAnIntersectionSubtypeComponentUsesTheBase(t *testing.T) {
 	for _, iface := range []string{"Equatable", "Hashable", "Comparable", "Display"} {
 		t.Run(iface, func(t *testing.T) {
-			src := fmt.Sprintf(`subtype NonNeg Int when fn n -> n >= 0
-subtype NonZero Int when fn n -> n != 0
-subtype Pos NonNeg and NonZero when fn n -> n > 0
+			src := fmt.Sprintf(`subtype NonNeg Int
+    when fn n -> n >= 0
+end
+subtype NonZero Int
+    when fn n -> n != 0
+end
+subtype Pos NonNeg and NonZero
+    when fn n -> n > 0
+end
 
 struct S
   own: Pos

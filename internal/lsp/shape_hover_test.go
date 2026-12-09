@@ -23,16 +23,16 @@ enum Shape
 end
 
 /// Tags of a post.
-type Tags Set<String>
+type Tags Set<String> end
 
 /// A walk.
-type Path Vector<Int>
+type Path Vector<Int> end
 
 /// Settings by name.
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 /// Two of a kind.
-type Pair (Int, Int)
+type Pair (Int, Int) end
 
 `
 
@@ -142,7 +142,7 @@ func TestHover_NamedCollectionLiteral(t *testing.T) {
 		{"the ] of Tags[", "fn main()\n  t = Tags[\"a\"▮]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
 		{"the [ of Path[", "fn main()\n  p = Path▮[1, 2]\n  io.inspect(p)\nend\n", []string{"```nomi\nPath\n```", "a `Vector<Int>`", "A walk."}, nil},
 		{"Kvs{", "fn main()\n  k = ▮Kvs{\"a\" => 1}\n  io.inspect(k)\nend\n", []string{"```nomi\nKvs\n```", "a `Map<String, Int>`", "Settings by name."}, nil},
-		{"Pair(", "fn main()\n  p = ▮Pair(1, 2)\n  io.inspect(p)\nend\n", []string{"```nomi\ntype Pair (Int, Int)\n```", "Two of a kind."}, nil},
+		{"Pair(", "fn main()\n  p = ▮Pair(1, 2)\n  io.inspect(p)\nend\n", []string{"```nomi\ntype Pair (Int, Int) end\n```", "Two of a kind."}, nil},
 	})
 }
 

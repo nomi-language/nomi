@@ -25,9 +25,7 @@ derive ToJson for Note
 
 struct Reply
     text: String
-end
 
-impl Reply
     fn of(value: ToJson, status: Int = 200) -> Reply
         Reply{text: "${status} ${Json.encode(ToJson.to_json(value))}"}
     end

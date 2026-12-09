@@ -36,7 +36,7 @@ func TestPartEquality_AWrittenImplDecidesEveryPart(t *testing.T) {
 
 const partEqualitySource = `import std::io
 
-type Meters Int
+type Meters Int end
 
 impl Equatable for Meters
     fn equal?(a: Meters, b: Meters) -> Bool
@@ -74,11 +74,11 @@ impl Equatable for Sh
     end
 end
 
-type Wrap Meters
+type Wrap Meters end
 
 derive Equatable for Wrap
 
-type Bx<T> T
+type Bx<T> T end
 
 derive Equatable for Bx
 

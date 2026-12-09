@@ -253,8 +253,6 @@ func unregisteredModule(entry string) string {
 // nothing shows it could ever have said no.
 func TestTheRegistrationCheckCanFail(t *testing.T) {
 	const source = `pub host type Regex
-
-impl Regex
   pub host fn compile(pattern: String) -> Result<Regex, String>
   pub host fn pattern(re: Regex) -> String
 end

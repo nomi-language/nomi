@@ -16,7 +16,7 @@ end
 
 /// Zero-sized tag carrier. `Wrap"..."` concatenates the body and counts how
 /// many `${...}` slots it had.
-pub type Wrap
+pub type Wrap end
 
 impl Literal for Wrap
     fn from_fragments(fragments: List<Fragment<String>>) -> Boxed
@@ -45,7 +45,7 @@ pub struct Slot
     n: Int
 end
 
-pub type Slots
+pub type Slots end
 
 impl Literal for Slots
     fn from_fragments(fragments: List<Fragment<Slot>>) -> Int

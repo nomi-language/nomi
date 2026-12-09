@@ -72,8 +72,6 @@ end
 /// A single byte, 0 through 255. An Int literal written where a Byte is
 /// expected is one: `b: Byte = 0x81`, `[0x81, 0x00]` as a `List<Byte>`.
 pub host type Byte
-
-impl Byte
     /// Converts a Byte to its Int value.
     //! b: Byte = 255
     //! assert Byte.to_int(b) == 255
@@ -195,8 +193,6 @@ end
 
 /// Immutable byte buffer.
 pub host type Bytes
-
-impl Bytes
     /// Number of bytes in the buffer.
     //! assert Bytes.length(Bytes.from_list([97, 98])) == 2
     //
@@ -805,8 +801,6 @@ end
 //! assert Builder.to_bytes(b) == Bytes.from_list([0x01, 0x01, 0x02, 104, 105])
 //
 pub host type Builder
-
-impl Builder
     /// An empty Builder whose first buffer has room for `capacity` bytes,
     /// a hint that saves the copies of growing to a size known ahead.
     //! assert Builder.new() |> Builder.length() == 0

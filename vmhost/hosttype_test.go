@@ -15,7 +15,7 @@ import (
 // embedder's host table creates and reads, as a plain `host fn` is a
 // crossing it answers: the program holds values of it, passes them back,
 // and never looks inside.
-const hostTypeProgram = `host type Counter
+const hostTypeProgram = `host type Counter end
 
 host fn counter_new(start: Int) -> Counter
 

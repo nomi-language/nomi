@@ -15,7 +15,7 @@ import (
 // rejected with "no impl of `Equatable` for `Shape`" where the same enum in
 // the deriving file checked.
 func TestDeriveEqualityOfAnotherFilesEmbedsEnum(t *testing.T) {
-	lib := "pub struct Spot\n    n: Int\nend\n\npub type Tag String\n\npub enum Shape\n    embeds Spot\n    embeds Tag\n    Dot\nend\n"
+	lib := "pub struct Spot\n    n: Int\nend\n\npub type Tag String end\n\npub enum Shape\n    embeds Spot\n    embeds Tag\n    Dot\nend\n"
 	main := "import lib.Shape\n\nstruct Drv\n    v: Shape\nend\n\nderive Equatable for Drv\nderive Hashable for Drv\n\n" +
 		"fn main()\n    d = Drv{v: Shape.Dot}\n    _ = d == d and Hashable.hash(d) == Hashable.hash(d)\nend\n"
 	check := func(lib string) error {

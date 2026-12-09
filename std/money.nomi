@@ -64,114 +64,7 @@ end
 pub struct Money
     amount:   Decimal
     currency: Currency
-end
 
-derive Equatable for Money
-derive Hashable for Money
-
-/// Why the text of a `Money"…"` literal, or `Money.parse`'s, is not an
-/// amount in a currency.
-pub enum Error
-    /// `text` is not an amount, one space and a currency.
-    Malformed {text: String}
-    /// `text`, before the space, is not an amount: an optional sign, digits,
-    /// and an optional `.` and more digits.
-    Amount {text: String}
-    /// `amount` is an amount with no currency after it.
-    NoCurrency {amount: String}
-    /// The text after the amount `amount` is not a currency; `error` says
-    /// why.
-    NotACurrency {amount: String, error: currency.Error}
-    /// The literal interpolates a value, which a `Money` literal does not.
-    Interpolated
-end
-
-derive Equatable for Error
-
-/// Two amounts in different currencies, which do not add, subtract or
-/// compare: what `Money.add`, `Money.subtract`, `Money.sum`, `Money.min`
-/// and `Money.max` return for them. `left` is the first amount's currency and
-/// `right` the second's.
-pub struct CurrencyMismatch
-    left:  Currency
-    right: Currency
-end
-
-derive Equatable for CurrencyMismatch
-
-impl Display for CurrencyMismatch
-    /// The two currencies, naming a custom currency with its digits so two
-    /// of one code are told apart (`PTS:0 and PTS:2`).
-    //! assert Display.to_string(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
-    //!     == "the amounts are in two currencies, EUR and PLN"
-    //
-    fn to_string(m: CurrencyMismatch) -> String
-        "the amounts are in two currencies, ${format.label(m.left)} and ${format.label(m.right)}"
-    end
-end
-
-impl Display for Error
-    /// What is wrong, as a compile error at a `Money"…"` literal shows it.
-    //! assert Display.to_string(
-    //!     Error.NoCurrency{amount: "12.50"}
-    //! ) == "`12.50` has no currency: write the amount, one space and the currency, as Money\"12.50 EUR\""
-    //
-    fn to_string(e: Error) -> String
-        case e
-            Error.Malformed{text:} ->
-                "`${text}` is not an amount and a currency: write the amount, one space and the currency, as Money\"12.50 EUR\""
-
-            Error.Amount{text:} ->
-                "`${text}` is not an amount: write digits with an optional sign and decimal point, as Money\"-12.50 EUR\""
-
-            Error.NoCurrency{amount:} ->
-                "`${amount}` has no currency: write the amount, one space and the currency, as Money\"${amount} EUR\""
-
-            Error.NotACurrency{amount:, error:} ->
-                case error
-                    currency.Error.IsoCode{code:} ->
-                        "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Money\"${amount} ${code}\""
-
-                    currency.Error.NotIso{code:} ->
-                        "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Money\"${amount} ${code}:2\""
-
-                    other ->
-                        Display.to_string(other)
-                end
-
-            Error.Interpolated ->
-                "a Money literal does not interpolate: build the value from its fields, as Money{amount: amount, currency: Currency\"EUR\"}"
-        end
-    end
-end
-
-/// How `Money.format` shows the currency: its `Symbol` (`€`, `US$` or `$`
-/// as the locale writes it), its `Narrow` symbol (`$` for every dollar),
-/// its `Code` (`EUR`), or its `Name` in the amount's plural form (`12.50
-/// euros`). A custom currency has no symbol or name in CLDR, so every
-/// display writes its code.
-pub enum CurrencyDisplay
-    Symbol
-    Narrow
-    Code
-    Name
-end
-
-derive Equatable for CurrencyDisplay
-
-/// How `Money.format` writes a negative amount: with the locale's
-/// `Standard` currency pattern (`-$10.00` in `en`), or with its
-/// `Accounting` one, which some locales write in parentheses (`($10.00)`
-/// in `en`, as a ledger shows a debit) and most write as the standard
-/// one. JavaScript's `Intl.NumberFormat` calls this `currencySign`.
-pub enum CurrencySign
-    Standard
-    Accounting
-end
-
-derive Equatable for CurrencySign
-
-impl Money
     /// The amount as a reader of `locale` writes it, with the currency where
     /// the locale's pattern puts it. The amount shows the currency's minor
     /// digits, more when it has more, and never loses one: format a rounded
@@ -495,6 +388,111 @@ impl Money
         NonEmptyList.map(amounts, fn amount -> Money{amount:, currency:})
     end
 end
+
+derive Equatable for Money
+derive Hashable for Money
+
+/// Why the text of a `Money"…"` literal, or `Money.parse`'s, is not an
+/// amount in a currency.
+pub enum Error
+    /// `text` is not an amount, one space and a currency.
+    Malformed {text: String}
+    /// `text`, before the space, is not an amount: an optional sign, digits,
+    /// and an optional `.` and more digits.
+    Amount {text: String}
+    /// `amount` is an amount with no currency after it.
+    NoCurrency {amount: String}
+    /// The text after the amount `amount` is not a currency; `error` says
+    /// why.
+    NotACurrency {amount: String, error: currency.Error}
+    /// The literal interpolates a value, which a `Money` literal does not.
+    Interpolated
+end
+
+derive Equatable for Error
+
+/// Two amounts in different currencies, which do not add, subtract or
+/// compare: what `Money.add`, `Money.subtract`, `Money.sum`, `Money.min`
+/// and `Money.max` return for them. `left` is the first amount's currency and
+/// `right` the second's.
+pub struct CurrencyMismatch
+    left:  Currency
+    right: Currency
+end
+
+derive Equatable for CurrencyMismatch
+
+impl Display for CurrencyMismatch
+    /// The two currencies, naming a custom currency with its digits so two
+    /// of one code are told apart (`PTS:0 and PTS:2`).
+    //! assert Display.to_string(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
+    //!     == "the amounts are in two currencies, EUR and PLN"
+    //
+    fn to_string(m: CurrencyMismatch) -> String
+        "the amounts are in two currencies, ${format.label(m.left)} and ${format.label(m.right)}"
+    end
+end
+
+impl Display for Error
+    /// What is wrong, as a compile error at a `Money"…"` literal shows it.
+    //! assert Display.to_string(
+    //!     Error.NoCurrency{amount: "12.50"}
+    //! ) == "`12.50` has no currency: write the amount, one space and the currency, as Money\"12.50 EUR\""
+    //
+    fn to_string(e: Error) -> String
+        case e
+            Error.Malformed{text:} ->
+                "`${text}` is not an amount and a currency: write the amount, one space and the currency, as Money\"12.50 EUR\""
+
+            Error.Amount{text:} ->
+                "`${text}` is not an amount: write digits with an optional sign and decimal point, as Money\"-12.50 EUR\""
+
+            Error.NoCurrency{amount:} ->
+                "`${amount}` has no currency: write the amount, one space and the currency, as Money\"${amount} EUR\""
+
+            Error.NotACurrency{amount:, error:} ->
+                case error
+                    currency.Error.IsoCode{code:} ->
+                        "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Money\"${amount} ${code}\""
+
+                    currency.Error.NotIso{code:} ->
+                        "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Money\"${amount} ${code}:2\""
+
+                    other ->
+                        Display.to_string(other)
+                end
+
+            Error.Interpolated ->
+                "a Money literal does not interpolate: build the value from its fields, as Money{amount: amount, currency: Currency\"EUR\"}"
+        end
+    end
+end
+
+/// How `Money.format` shows the currency: its `Symbol` (`€`, `US$` or `$`
+/// as the locale writes it), its `Narrow` symbol (`$` for every dollar),
+/// its `Code` (`EUR`), or its `Name` in the amount's plural form (`12.50
+/// euros`). A custom currency has no symbol or name in CLDR, so every
+/// display writes its code.
+pub enum CurrencyDisplay
+    Symbol
+    Narrow
+    Code
+    Name
+end
+
+derive Equatable for CurrencyDisplay
+
+/// How `Money.format` writes a negative amount: with the locale's
+/// `Standard` currency pattern (`-$10.00` in `en`), or with its
+/// `Accounting` one, which some locales write in parentheses (`($10.00)`
+/// in `en`, as a ledger shows a debit) and most write as the standard
+/// one. JavaScript's `Intl.NumberFormat` calls this `currencySign`.
+pub enum CurrencySign
+    Standard
+    Accounting
+end
+
+derive Equatable for CurrencySign
 
 impl Multiply<Int, Money> for Money
     /// The amount times a count, exact: three of a book's price.

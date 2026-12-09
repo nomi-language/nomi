@@ -18,11 +18,11 @@ end
 
 derive Debug for Shape
 
-type Id Int
+type Id Int end
 
 derive Debug for Id
 
-type Two (Int, String)
+type Two (Int, String) end
 
 derive Debug for Two
 

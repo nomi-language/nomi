@@ -25,7 +25,7 @@ func TestBlockDebug_IsCheckedInItsBlock(t *testing.T) {
         n: Int
     end
 
-    type Id Int
+    type Id Int end
 
     opaque struct Hidden
         n: Int

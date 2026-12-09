@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
@@ -12,6 +13,7 @@ func TestSymbolAt_Reference(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// Find any reference to "x" and verify SymbolAt returns it
@@ -36,6 +38,7 @@ func TestSymbolAt_Definition(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// Find the Add definition
@@ -76,6 +79,7 @@ func TestScopeAt_InnermostScope(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	scope := file.ScopeAt(Pos{Line: 1, Col: 25})
@@ -98,6 +102,7 @@ func TestScopeAt_LocalsVisibleInFunctionBody(t *testing.T) {
 	input := "fn main()\n  a = 1\n  b = 2\n  c = 3\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	names := visibleNames(file.ScopeAt(Pos{Line: 3, Col: 3}))
@@ -115,6 +120,7 @@ func TestScopeAt_LambdaParamVisibleInBody(t *testing.T) {
 	input := "fn main()\n  f = fn x -> x + 1\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	names := visibleNames(file.ScopeAt(Pos{Line: 2, Col: 15}))
@@ -132,6 +138,7 @@ func TestScopeAt_LambdaParamAtTrailingEdge(t *testing.T) {
 	input := "fn make_adder(n: Int) -> (Int) -> Int\n  fn x -> n + x\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// line 2 "  fn x -> n + x": last token x at col 15, so the trailing edge (one
@@ -152,6 +159,7 @@ func TestScopeAt_GenericFunctionBody(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	scope := file.ScopeAt(Pos{Line: 1, Col: 25})
@@ -171,6 +179,7 @@ func TestScopeAt_TypeBodyFunctionBody(t *testing.T) {
 	input := "struct P\n  v: Int\n\n  fn get(g: P) -> Int\n    g.v\n  end\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	names := visibleNames(file.ScopeAt(Pos{Line: 5, Col: 5}))

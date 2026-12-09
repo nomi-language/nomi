@@ -16,13 +16,13 @@ import (
 // for a list and a map as for a vector and a set, and inside it builds the
 // type.
 func TestOpaque_ANamedCollectionLiteralIsPrivateToItsFile(t *testing.T) {
-	const lib = `pub opaque type Ids List<Int>
+	const lib = `pub opaque type Ids List<Int> end
 
-pub opaque type Kvs Map<String, Int>
+pub opaque type Kvs Map<String, Int> end
 
-pub opaque type Path Vector<Int>
+pub opaque type Path Vector<Int> end
 
-pub opaque type Tags Set<String>
+pub opaque type Tags Set<String> end
 
 pub fn all() -> (Ids, Kvs, Kvs, Path, Tags)
     (Ids[1, 2], Kvs{"a" => 1}, Kvs{}, Path[3], Tags["t"])

@@ -123,7 +123,7 @@ enum Kind
   B
 end
 
-type Id User
+type Id User end
 
 struct Box<T>
     v: T
@@ -236,7 +236,7 @@ func TestDeriveOnDistinctInnerWithoutImplErrors(t *testing.T) {
   f: (Int) -> Int
 end
 
-type W NoImpl
+type W NoImpl end
 derive Equatable for W`
 
 	fa := buildWithStdlibForDerive(src)
@@ -436,7 +436,7 @@ derive Display for B`
 // FinalizeCoherence) accepts it with zero diagnostics: the synthesized
 // constant bodies type-check and produce no manifest gaps.
 func TestDeriveExternTypeAcceptsVacuously(t *testing.T) {
-	src := `pub host type Tok
+	src := `pub host type Tok end
 derive Equatable for Tok
 derive Comparable for Tok
 derive Hashable for Tok`

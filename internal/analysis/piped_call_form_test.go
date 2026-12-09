@@ -12,26 +12,40 @@ import (
 // literal the call form takes, recorded for the same rules, and a computed
 // value is the same error.
 
-const pipedCallFormDecls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+const pipedCallFormDecls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
-type Short<T> List<T> when fn xs -> List.length(xs) < 4
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2
+type Tiny<T> Short<T>
+    when fn Short(xs) -> List.length(xs) < 2
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 struct Point
     x: Int
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
 enum Held
     embeds Few

@@ -13,7 +13,9 @@ import (
 // to a generic call is the instance's collection, in the struct's own file
 // and filled from another one, for a struct and for a struct-shaped variant.
 func TestGenericFieldDefault_AGenericCallOnAnEmptyLiteralRunsAtEachInstance(t *testing.T) {
-	const lib = `pub type Short<T> List<T> when fn xs -> List.length(xs) < 4
+	const lib = `pub type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
 fn wrap<T>(xs: List<T>) -> Option<List<T>>
     Some(xs)

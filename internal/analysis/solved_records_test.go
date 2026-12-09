@@ -67,7 +67,9 @@ end
 // A generic checked type's constructor over a literal solves its type
 // arguments from the literal: `Loud(["a"])` is a Loud<String>.
 func TestSolvedRecords_AGenericCheckedConstructorSolvesFromItsLiteral(t *testing.T) {
-	fa, _, errs := checkSourceNodesWithStdlib(`type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+	fa, _, errs := checkSourceNodesWithStdlib(`type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
 fn main()
     _ = Loud(["a"])
@@ -76,7 +78,7 @@ end
 	for _, e := range errs {
 		t.Errorf("%d:%d: %s", e.Line, e.Col, e.Message)
 	}
-	ty := solvedRecordAt(t, fa, fa.ExprTypes, 4, func(c *ast.Call) bool {
+	ty := solvedRecordAt(t, fa, fa.ExprTypes, 6, func(c *ast.Call) bool {
 		id, ok := c.Func.(*ast.TypeIdent)
 		return ok && id.Name == "Loud"
 	})

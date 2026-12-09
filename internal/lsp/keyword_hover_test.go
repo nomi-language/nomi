@@ -25,7 +25,7 @@ end
 
 derive ToJson for Sq
 
-type Id Int
+type Id Int end
 
 `
 
@@ -86,9 +86,9 @@ func TestHover_KeywordsFollowTheirContext(t *testing.T) {
 		{"with in a derive", "struct Pt\n  x: Int\nend\n\nderive ToJson for Pt ▮with ToJson.Options{}\n",
 			[]string{"Passes options to the derive"}, []string{"application field"}},
 		{"type of a distinct type", "▮type Code Int\n",
-			[]string{"```nomi\ntype Name Inner\n```", "Declares a distinct type"}, nil},
+			[]string{"```nomi\ntype Name Inner end\n```", "Declares a distinct type"}, nil},
 		{"type of a host type", "host ▮type Handle\n",
-			[]string{"```nomi\nhost type Name\n```", "implemented outside Nomi"}, []string{"distinct"}},
+			[]string{"```nomi\nhost type Name end\n```", "implemented outside Nomi"}, []string{"distinct"}},
 	})
 }
 
@@ -111,7 +111,7 @@ func TestHover_KeywordsNameWhatTheyAct(t *testing.T) {
 			[]string{"Here it leaves `fn keep`, which is passed as an iteration callback."}, nil},
 		{"pub names the function", "▮pub fn parse(text: String) -> Int\n  1\nend\n",
 			[]string{"```nomi\npub fn parse\n```", "Here it publishes `fn parse`."}, nil},
-		{"pub names an opaque type", "▮pub opaque type Secret Int\n",
+		{"pub names an opaque type", "▮pub opaque type Secret Int end\n",
 			[]string{"```nomi\npub opaque type Secret\n```"}, nil},
 		{"pub import re-exports", "▮pub import std::io.{print}\n",
 			[]string{"Re-exports every item the import selects", "/modules-and-imports/#re-exports"}, nil},

@@ -42,17 +42,19 @@ func opaqueVariantForms(t *testing.T, lib, head string, forms []string, want []s
 	}
 }
 
-const opaqueEmbedLib = `pub opaque type Meters Int
+const opaqueEmbedLib = `pub opaque type Meters Int end
 
-pub opaque type Pct Int when fn n -> n >= 0 and n <= 100
+pub opaque type Pct Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 pub opaque struct Box
     w: Int
 end
 
-pub opaque type Pair (Int, Int)
+pub opaque type Pair (Int, Int) end
 
-pub opaque type Ids List<Int>
+pub opaque type Ids List<Int> end
 
 pub fn meters(n: Int) -> Meters
     Meters(n)

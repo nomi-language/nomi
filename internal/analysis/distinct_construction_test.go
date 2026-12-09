@@ -11,15 +11,15 @@ import (
 // failed or misbehaved at run time: `Id("x")` built an Id holding a String,
 // and `Expired()` failed with `cannot call Expired`.
 
-const distinctCtorDecls = `type Id Int
+const distinctCtorDecls = `type Id Int end
 
-type Expired
+type Expired end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Callback (String) -> String
+type Callback (String) -> String end
 
-type Tags List<String>
+type Tags List<String> end
 
 enum Shape
   embeds Id
@@ -93,7 +93,7 @@ func TestStructVariantValue_IsRejected(t *testing.T) {
   radius: Float
 end
 
-type Id Int
+type Id Int end
 
 enum Shape
   embeds Circle

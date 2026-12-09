@@ -80,7 +80,7 @@ func TestNoteDebugImpl_AnEmbeddedDistinct(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import std::io
 
-type Tag String
+type Tag String end
 
 enum Shape
     embeds Tag

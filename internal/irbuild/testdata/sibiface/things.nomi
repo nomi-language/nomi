@@ -98,7 +98,7 @@ end
 /// and it lowered the moment this route existed. testdata/sibimpl pins the
 /// TYPE-qualified spelling of the same rendering (`Status.inspect`), so the two
 /// spellings of one body are pinned against each other rather than separately.
-pub opaque type Hidden Int
+pub opaque type Hidden Int end
 
 pub fn hide(n: Int) -> Hidden
     Hidden(n)

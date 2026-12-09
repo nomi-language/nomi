@@ -7,9 +7,7 @@
 
 struct Box<T>
     items: List<T>
-end
 
-impl Box<T>
     fn gather(b: Box<T>) -> Box<List<T>>
         Box{items: [b.items]}
     end

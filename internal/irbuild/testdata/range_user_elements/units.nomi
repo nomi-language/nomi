@@ -1,6 +1,6 @@
 // A distinct element type declared in another file, which main.nomi names
 // only through the `units` qualifier.
-pub type Grams Int
+pub type Grams Int end
 
 derive Comparable for Grams
 

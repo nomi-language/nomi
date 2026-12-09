@@ -62,7 +62,7 @@ func TestPredicateName_ValueOfAnotherTypeHasNone(t *testing.T) {
 		{"Int variant field", "enum E\n    A {n?: Int}\nend\n", "n?", "a field of type `Int`"},
 		{"Int once", "once count?: Int = 1\n", "count?", "a once binding of type `Int`"},
 		{"Option<Bool> binding", "fn f() -> Option<Bool>\n    maybe?: Option<Bool> = Some(True)\n    maybe?\nend\n", "maybe?", "a binding of type `Option<Bool>`"},
-		{"subtype of Bool binding", "subtype Yes Bool when fn b -> b\n\nfn f() -> Yes\n    yes?: Yes = True\n    yes?\nend\n", "yes?", "a binding of type `Yes`"},
+		{"subtype of Bool binding", "subtype Yes Bool\n    when fn b -> b\nend\n\nfn f() -> Yes\n    yes?: Yes = True\n    yes?\nend\n", "yes?", "a binding of type `Yes`"},
 		{"function returning Int", "fn f() -> Int\n    inc? = fn n: Int -> n + 1\n    inc?(1)\nend\n", "inc?", "a binding of type `(Int) -> Int`"},
 		{"pattern name", "fn f() -> Int\n    (k?, _) = (1, 2)\n    k?\nend\n", "k?", "a binding of type `Int`"},
 		{"list rest", "fn f?(xs: List<Bool>) -> Bool\n    case xs\n        [_, ..rest?] -> List.empty?(rest?)\n        [] -> False\n    end\nend\n", "rest?", "a binding of type `List<Bool>`"},

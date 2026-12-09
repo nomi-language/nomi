@@ -53,11 +53,7 @@ pub enum Level
     Info
     Warn
     Error
-end
 
-derive Equatable for Level
-
-impl Level
     /// The level's position from lowest, for comparing two levels.
     //! assert Level.rank(Level.Debug) < Level.rank(Level.Error)
     //
@@ -78,6 +74,8 @@ impl Level
         Level.rank(level) >= Level.rank(min)
     end
 end
+
+derive Equatable for Level
 
 impl Display for Level
     //! assert "${Level.Warn}" == "WARN"
@@ -155,9 +153,7 @@ pub opaque struct Logger
     sink:   Sink
     min:    Level
     fields: List<Field>
-end
 
-impl Logger
     /// A logger that writes each record as `key=value` pairs on one line,
     /// as slog's text handler does: `time=… level=INFO msg="order placed"
     /// order=42`. A value with a space, `=`, `"` or a control character, or

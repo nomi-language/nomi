@@ -3,7 +3,7 @@ package irbuild
 import "testing"
 
 func TestIRDistinctDebug_CompleteProgram(t *testing.T) {
-	verifyLambdaProgram(t, `type Id Int
+	verifyLambdaProgram(t, `type Id Int end
 fn main()
  id = Id(42)
  dbg id
@@ -15,7 +15,7 @@ end
 
 func TestIRDistinctDebug_UserOverride(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Id Int
+type Id Int end
 impl Debug for Id
  fn inspect(value: Id) -> String
      _ = value
@@ -35,9 +35,9 @@ end
 
 func TestIRDistinctDebug_ScalarLeavesAndTransparency(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Name String
-type Ratio Float
-type Enabled Bool
+type Name String end
+type Ratio Float end
+type Enabled Bool end
 fn main()
  Name(s) = dbg Name("a\"b")
  io.print(s)
@@ -48,7 +48,7 @@ end
 }
 
 func TestIRDistinctDebug_OpaqueOverride(t *testing.T) {
-	verifyLambdaProgram(t, `opaque type Secret Int
+	verifyLambdaProgram(t, `opaque type Secret Int end
 impl Debug for Secret
  fn inspect(value: Secret) -> String
      _ = value

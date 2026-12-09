@@ -15,7 +15,7 @@ import (
 // structure the declaration doesn't carry. Equatable, Hashable, Debug and
 // Display write no function.
 
-const externDeriveSrc = `pub host type Tok
+const externDeriveSrc = `pub host type Tok end
 derive Equatable for Tok
 derive Comparable for Tok
 derive Hashable for Tok`
@@ -61,7 +61,7 @@ func TestDeriveExternTypeComparableIsEqual(t *testing.T) {
 // derived Debug and Display: each writes no function, and rt renders a
 // host value with no body by its bare type name.
 func TestDeriveExternTypeDebugAndDisplayAreNameOnly(t *testing.T) {
-	src := `pub host type Tok
+	src := `pub host type Tok end
 derive Debug for Tok
 derive Display for Tok`
 	for method, iface := range map[string]string{"inspect": "Debug", "to_string": "Display"} {
@@ -76,7 +76,7 @@ derive Display for Tok`
 // default for that type; otherwise the two synthesized blocks collide on
 // the single (Debug, Tok) dispatch slot.
 func TestDeriveDebugOnExternSuppressesUniversalDebug(t *testing.T) {
-	src := `pub host type Tok
+	src := `pub host type Tok end
 derive Debug for Tok`
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
@@ -93,7 +93,7 @@ derive Debug for Tok`
 // path (unknown protocol, duplicates) runs for host types exactly as for
 // the other type-decl kinds.
 func TestDeriveExternTypeUnknownProtocolStillErrors(t *testing.T) {
-	src := `pub host type Tok
+	src := `pub host type Tok end
 derive Widget for Tok`
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {

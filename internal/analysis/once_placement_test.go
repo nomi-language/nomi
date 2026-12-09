@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -13,6 +14,7 @@ import (
 func checkWithBuilderErrors(src string) []analysis.TypeError {
 	src = withStdlibTestImports(src)
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -22,7 +24,7 @@ func checkWithBuilderErrors(src string) []analysis.TypeError {
 }
 
 // A `once` inside a function body is refused, and the message names both
-// places a `once` may stand: file level and an inherent impl block.
+// places a `once` may stand.
 func TestOnceInABody_NamesWhereItMayStand(t *testing.T) {
 	errs := checkWithBuilderErrors(`import std::io
 
@@ -31,7 +33,7 @@ fn main()
   io.inspect(x)
 end
 `)
-	const want = "'once x' must appear at file level or in an inherent impl block — function bodies use ordinary 'name = value' bindings"
+	const want = "'once x' must appear at file level, in a type's body or in an interface's `impl` block — function bodies use ordinary 'name = value' bindings"
 	for _, e := range errs {
 		if e.Message == want {
 			if e.Line != 4 {
@@ -43,15 +45,13 @@ end
 	t.Fatalf("no error %q; got %v", want, errs)
 }
 
-// An inherent impl block holds a `once`, read through its type.
-func TestOnceInAnInherentImpl_IsAccepted(t *testing.T) {
+// A type's body holds a `once`, read through its type.
+func TestOnceInATypeBody_IsAccepted(t *testing.T) {
 	errs := checkWithBuilderErrors(`import std::io
 
 pub struct Money
   cents: Int
-end
 
-impl Money
   pub once zero = Money{cents: 0}
 end
 
@@ -60,6 +60,6 @@ fn main()
 end
 `)
 	if len(errs) != 0 {
-		t.Fatalf("the front end rejects a once in an inherent impl: %v", errs)
+		t.Fatalf("the front end rejects a once in a type's body: %v", errs)
 	}
 }

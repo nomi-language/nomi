@@ -169,9 +169,20 @@ const (
 		"fn ring(r: Int) -> Ring\n    Circ{r:}\nend"
 	// A program's distinct type read from text and written as text, as a
 	// route parameter's type is.
-	toCode = "type Code Int\n\n" +
-		"impl Parse<String> for Code\n    fn parse(text: String) -> Result<Code, String>\n        Int.parse(text) |> Result.map(Code)\n    end\nend\n\n" +
-		"impl Display for Code\n    fn to_string(code: Code) -> String\n        Code(n) = code\n        \"${n}\"\n    end\nend"
+	toCode = "type Code Int end\n" +
+		"\n" +
+		"impl Parse<String> for Code\n" +
+		"    fn parse(text: String) -> Result<Code, String>\n" +
+		"        Int.parse(text) |> Result.map(Code)\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"impl Display for Code\n" +
+		"    fn to_string(code: Code) -> String\n" +
+		"        Code(n) = code\n" +
+		"        \"${n}\"\n" +
+		"    end\n" +
+		"end"
 )
 
 var toTypes = []toType{
@@ -190,7 +201,7 @@ var toTypes = []toType{
 		imports: []string{"std::channels.ChannelClosed"}, core: true},
 	{name: "std marker TimedOut", typ: "TimedOut", expr: "TimedOut", want: "TimedOut",
 		imports: []string{"std::channels.TimedOut"}},
-	{name: "user marker", decls: "type Done", typ: "Done", expr: "Done", want: "Done", core: true},
+	{name: "user marker", decls: "type Done end", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},
 	{name: "embeds enum written display", decls: toRing, typ: "Ring", expr: "ring(1)", want: "Circ{r: 1}", shown: "ring 1"},
@@ -229,7 +240,7 @@ var toTypes = []toType{
 	{name: "map struct value", decls: toPoint, typ: "Map<Int, Point>", expr: "{1 => Point{x: 1, y: 2}}", want: "{1 => Point{x: 1, y: 2}}"},
 	{name: "display value", inspect: "7", typ: "Display", expr: "(7 as Display)", obs: "Display.to_string($v)", want: "7", shown: "7", core: true},
 	{name: "type parameter", typ: "T", expr: "seed", want: "42", shown: "42", generic: true, core: true},
-	{name: "distinct", decls: "type Meters Int", typ: "Meters", expr: "Meters(3)", want: "Meters(3)", core: true},
+	{name: "distinct", decls: "type Meters Int end", typ: "Meters", expr: "Meters(3)", want: "Meters(3)", core: true},
 	{name: "channel", inspect: "Channel{sender: <channel>, receiver: <channel>}", decls: toProbe, imports: strings.Fields(toChans), typ: "Channel<Int>", expr: "Channel.buffered<Int>(2)",
 		obs: "probe($v)", want: "Some(5)", noEq: true, core: true},
 	{name: "sender", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)", typ: "Sender<Int>", expr: "ch0.sender",
@@ -248,7 +259,7 @@ var toTypes = []toType{
 	{name: "json", imports: []string{"std::json.Json"}, typ: "Json", expr: "Json.decode(\"[1]\")!!", want: "[1]", shown: "[1]"},
 	{name: "regex", imports: []string{"std::regex.Regex"}, typ: "Regex<Unit>", expr: "Regex\"a+b\"", want: "Regex\"a+b\"", shown: "a+b"},
 	{name: "generic struct", decls: "struct Bx<A>\n    v: A\nend", typ: "Bx<Int>", expr: "Bx{v: 1}", want: "Bx{v: 1}"},
-	{name: "generic distinct", decls: "type Wr<A> A", typ: "Wr<Int>", expr: "Wr(1)", want: "Wr(1)"},
+	{name: "generic distinct", decls: "type Wr<A> A end", typ: "Wr<Int>", expr: "Wr(1)", want: "Wr(1)"},
 	{name: "nested anonymous struct", typ: "{p: {q: Int}}", expr: "{p: {q: 1}}", want: "{p: {q: 1}}", shown: "{p: {q: 1}}"},
 	// Fields written out of the order of their names, one of them rendered
 	// through std's impl: the record's parts are its fields by name.
@@ -278,51 +289,51 @@ var toTypes = []toType{
 	{name: "map fn value", inspect: "{1 => <function>}", decls: toInc, typ: "Map<Int, (Int) -> Int>", expr: "{1 => inc}", obs: "Debug.inspect(Map.get($v, 1) |> Option.map(fn f -> f(1)))", want: "Some(2)", noEq: true},
 	{name: "vector iter", inspect: "Vector[<iter>]", typ: "Vector<Iter<Int>>", expr: "Vector[[1] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
 	{name: "iter of iters", inspect: "<iter>", typ: "Iter<Iter<Int>>", expr: "[[1] |> Iter.map(&(&1 + 1))] |> Iter.map(fn it -> it)", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
-	{name: "set marker", decls: "type Done", typ: "Set<Done>", expr: "Set[Done]", want: "Set[Done]"},
+	{name: "set marker", decls: "type Done end", typ: "Set<Done>", expr: "Set[Done]", want: "Set[Done]"},
 	{name: "set tuple", typ: "Set<(Int, String)>", expr: `Set[(1, "a")]`, want: `Set[(1, "a")]`, shown: "Set[(1, a)]"},
 	{name: "generic enum iter", inspect: "Has(<iter>)", decls: "enum Opt<A>\n    Has(A)\n    Nothing\nend", typ: "Opt<Iter<Int>>", expr: "Opt.Has(Iter.from(1))",
 		obs: "Debug.inspect(case $v\n        .Has(it) -> it |> Iter.take(1) |> Iter.to_list()\n        .Nothing -> []\n    end)", want: "[1]", noEq: true},
 	{name: "box of fn", inspect: "Bx{v: <function>}", decls: toInc + "\n\nstruct Bx<A>\n    v: A\nend", typ: "Bx<(Int) -> Int>", expr: "Bx{v: inc}", obs: "Debug.inspect($v.v(1))", want: "2", noEq: true},
-	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
-	{name: "validated type", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
-	{name: "type over a subtype", decls: "type UserId PositiveInt", typ: "UserId", expr: "UserId(3)", want: "UserId(3)"},
+	{name: "string distinct", decls: "type Name String end", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
+	{name: "validated type", decls: "type Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
+	{name: "type over a subtype", decls: "type UserId PositiveInt end", typ: "UserId", expr: "UserId(3)", want: "UserId(3)"},
 	{name: "intersection of subtypes", subtype: true, typ: "NonNegativeInt and NonZeroInt", expr: "3", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
-	{name: "subtype", subtype: true, decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true, json: true, badJSON: "0", badText: "0"},
-	{name: "subtype chain", subtype: true, decls: "subtype NonNeg Float when fn x -> x >= 0.0\n\nsubtype Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5", json: true, badJSON: "-1.5"},
-	{name: "subtype of two parents", subtype: true, decls: "subtype NonNeg Int when fn n -> n >= 0\n\nsubtype NonZ Int when fn n -> n != 0\n\nsubtype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
+	{name: "subtype", subtype: true, decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Port", expr: "Port(3)", want: "3", shown: "3", parses: true, core: true, json: true, badJSON: "0", badText: "0"},
+	{name: "subtype chain", subtype: true, decls: "subtype NonNeg Float\n    when fn x -> x >= 0.0\nend\n\nsubtype Pos NonNeg\n    when fn x -> x > 0.0\nend", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5", json: true, badJSON: "-1.5"},
+	{name: "subtype of two parents", subtype: true, decls: "subtype NonNeg Int\n    when fn n -> n >= 0\nend\n\nsubtype NonZ Int\n    when fn n -> n != 0\nend\n\nsubtype Pos NonNeg and NonZ\n    when fn n -> n > 0\nend", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3", parses: true, json: true, badJSON: "0", badText: "0"},
 	{name: "decimal subtype", subtype: true, typ: "PositiveDecimal", expr: "PositiveDecimal(2.25d)", want: "2.25d", shown: "2.25"},
 	{name: "duration subtype", subtype: true, imports: []string{"std::duration.Duration", "std::duration.PositiveDuration"}, typ: "PositiveDuration", expr: `PositiveDuration(Duration"2s")`, want: "2s", shown: "2s"},
-	{name: "string subtype", subtype: true, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true, json: true, badJSON: `""`, badText: ""},
+	{name: "string subtype", subtype: true, decls: "subtype Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a", parses: true, json: true, badJSON: `""`, badText: ""},
 	{name: "validated struct", decls: "struct Span\n    low: Int\n    high: Int\n    when fn s -> s.low <= s.high\nend", typ: "Span", expr: "Span{low: 1, high: 2}", want: "Span{low: 1, high: 2}"},
 	// A subtype of a collection is its base at run time: the value
 	// is walked as its base, a List's view for a List subtype.
-	{name: "list subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two([3, 4])",
+	{name: "list subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
 		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
-	{name: "map subtype", subtype: true, inspect: `{"a" => 1}`, decls: "subtype Some1 Map<String, Int> when fn m -> Map.size(m) > 0", typ: "Some1", expr: `Some1({"a" => 1})`,
+	{name: "map subtype", subtype: true, inspect: `{"a" => 1}`, decls: "subtype Some1 Map<String, Int>\n    when fn m -> Map.size(m) > 0\nend", typ: "Some1", expr: `Some1({"a" => 1})`,
 		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
-	{name: "vector subtype", subtype: true, inspect: "Vector[1, 2]", decls: "subtype Row Vector<Int> when fn v -> Vector.length(v) > 0", typ: "Row", expr: "Row([1, 2])",
+	{name: "vector subtype", subtype: true, inspect: "Vector[1, 2]", decls: "subtype Row Vector<Int>\n    when fn v -> Vector.length(v) > 0\nend", typ: "Row", expr: "Row([1, 2])",
 		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
-	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int> when fn s -> Set.size(s) > 0", typ: "Few", expr: "Few([1, 2])",
+	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int>\n    when fn s -> Set.size(s) > 0\nend", typ: "Few", expr: "Few([1, 2])",
 		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
-	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
+	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
 		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
 	// A subtype of a struct or an enum is written as its base's literal
 	// and read and matched as its base: a field read, and a variant
 	// pattern.
-	{name: "struct subtype", subtype: true, inspect: "Point{x: 1, y: 2}", decls: toPoint + "\n\nsubtype Right Point when fn p -> p.x >= 0", typ: "Right", expr: "Right{x: 1, y: 2}",
+	{name: "struct subtype", subtype: true, inspect: "Point{x: 1, y: 2}", decls: toPoint + "\n\nsubtype Right Point\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "Right{x: 1, y: 2}",
 		obs: "Debug.inspect($v.x + $v.y)", want: "3"},
-	{name: "enum subtype", subtype: true, inspect: "Circle(1.5)", decls: toShape + "\n\nsubtype Round Shape when fn s -> s is .Circle(_)", typ: "Round", expr: "Round(.Circle(1.5))",
+	{name: "enum subtype", subtype: true, inspect: "Circle(1.5)", decls: toShape + "\n\nsubtype Round Shape\n    when fn s -> s is .Circle(_)\nend", typ: "Round", expr: "Round(.Circle(1.5))",
 		obs: "Debug.inspect($v is .Circle(_))", want: "True"},
-	{name: "string subtype walked", subtype: true, inspect: `"ab"`, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("ab")`,
+	{name: "string subtype walked", subtype: true, inspect: `"ab"`, decls: "subtype Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("ab")`,
 		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
-	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
-	{name: "tuple distinct", decls: "type Pair (Int, String)", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
-	{name: "map distinct", decls: "type Kvs Map<String, Int>", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
-	{name: "set distinct", decls: "type Tags Set<String>", typ: "Tags", expr: "Tags[\"a\"]", want: "Tags(Set[\"a\"])"},
-	{name: "vector distinct", decls: "type Path Vector<Int>", typ: "Path", expr: "Path[1, 2]", want: "Path(Vector[1, 2])"},
-	{name: "fn distinct", inspect: "Handler(<function>)", decls: "type Handler (Int) -> Int", typ: "Handler", expr: "Handler(fn n: Int -> n + 1)",
+	{name: "list distinct", decls: "type Ids List<Int> end", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
+	{name: "tuple distinct", decls: "type Pair (Int, String) end", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
+	{name: "map distinct", decls: "type Kvs Map<String, Int> end", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
+	{name: "set distinct", decls: "type Tags Set<String> end", typ: "Tags", expr: "Tags[\"a\"]", want: "Tags(Set[\"a\"])"},
+	{name: "vector distinct", decls: "type Path Vector<Int> end", typ: "Path", expr: "Path[1, 2]", want: "Path(Vector[1, 2])"},
+	{name: "fn distinct", inspect: "Handler(<function>)", decls: "type Handler (Int) -> Int end", typ: "Handler", expr: "Handler(fn n: Int -> n + 1)",
 		obs: "Debug.inspect(case $v\n        Handler(f) -> f(1)\n    end)", want: "2", noEq: true},
 	{name: "unit fn", inspect: "<function>", typ: "(Unit) -> Unit", expr: "(fn _: Unit -> Unit)", obs: "Debug.inspect($v(Unit))", want: "Unit", noEq: true},
 	{name: "fn of fn", inspect: "<function>", typ: "(Int) -> (Int) -> Int", expr: "(fn n: Int -> fn m: Int -> n + m)", obs: "Debug.inspect($v(1)(2))", want: "3", noEq: true},
@@ -334,7 +345,7 @@ var toTypes = []toType{
 	{name: "map display value", inspect: `{"a" => 1}`, typ: "Map<String, Display>", expr: `{"a" => (1 as Display)}`, obs: `Display.to_string(Map.get($v, "a")!!)`, want: "1", shown: "{a => 1}"},
 	{name: "codepoint", typ: "Codepoint", expr: "'a'", want: "Codepoint(97)", shown: "a"},
 	{name: "ordering", typ: "Ordering", expr: "Ordering.Less", want: "Less", shown: "Less"},
-	{name: "type witness", inspect: "Type<Tid>", decls: "type Tid String\n\nfn witness() -> Type<Tid>\n    Tid\nend", typ: "Type<Tid>", expr: "witness()",
+	{name: "type witness", inspect: "Type<Tid>", decls: "type Tid String end\n\nfn witness() -> Type<Tid>\n    Tid\nend", typ: "Type<Tid>", expr: "witness()",
 		obs: "Debug.inspect(Context.value(Context.with_value(Context.root(), Tid(\"a\")), $v))", want: `Some(Tid("a"))`},
 	{name: "context", inspect: "<context>", typ: "Context", expr: "Context.root()", obs: "Debug.inspect(Context.deadline($v))", want: "None", noEq: true},
 	{name: "list context", inspect: "[<context>]", typ: "List<Context>", expr: "[Context.root()]", obs: "Debug.inspect(Iter.count($v))", want: "1", noEq: true},
@@ -345,7 +356,7 @@ var toTypes = []toType{
 		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal?(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
 		typ:   "Ms<Op>", expr: "Ms{n: 1, u: Op{f: inc}}", obs: "Debug.inspect($v.u.f($v.n))", want: "2"},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
-	{name: "result marker pair", decls: "type Mk", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
+	{name: "result marker pair", decls: "type Mk end", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
 }
 
 const (

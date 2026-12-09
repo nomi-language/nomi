@@ -19,7 +19,7 @@ end
 fn main()
   _ = Map.size(Map.put<String, Nope>({}, "a", 1))
   _ = ident<Nope>(1)
-  type Meters Int
+  type Meters Int end
   _ = ident<Meters>(Meters(2))
 end
 `)

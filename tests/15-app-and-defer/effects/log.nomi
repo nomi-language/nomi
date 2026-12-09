@@ -8,7 +8,7 @@ end
 // ProdLogger writes through io.print to actual stdout. The
 // production handler. EffectsApp stores it behind `logger: Logger`; callers
 // read the active logger as `EffectsApp.logger`.
-pub type ProdLogger
+pub type ProdLogger end
 
 impl Logger for ProdLogger
     fn log(_value: ProdLogger, level: String, message: String) -> Unit

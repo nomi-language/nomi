@@ -97,7 +97,7 @@ func TestUndeterminedDestructure_Rejected(t *testing.T) {
   value: Option<T>
 end
 
-type Wrap<T> Box<T>
+type Wrap<T> Box<T> end
 
 fn read<T>() -> (Box<T>, Bool)
   (Box{value: None}, True)

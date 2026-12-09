@@ -9,9 +9,9 @@
 import std::io
 
 fn main()
-    type Token String
-    type Coord (Int, Int)
-    type Items List<Int>
+    type Token String end
+    type Coord (Int, Int) end
+    type Items List<Int> end
 
     struct Pt
         y:   Int

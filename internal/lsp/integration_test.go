@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
@@ -117,7 +118,7 @@ enum Direction
     West
 end
 
-type UserId Int
+type UserId Int end
 
 interface Display
     fn to_string(value: self) -> String
@@ -193,6 +194,7 @@ io.inspect(42)`
 
 	tokens := lexer.Lex(source)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
@@ -212,6 +214,7 @@ func TestCompletion_IncludesPrimitivesSymbols(t *testing.T) {
 
 	tokens := lexer.Lex(source)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)

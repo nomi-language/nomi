@@ -81,7 +81,7 @@ func TestDeriveVariants_RejectsAType(t *testing.T) {
 		},
 		{
 			"a distinct type",
-			"type Meters Int\n\nderive Variants for Meters\n",
+			"type Meters Int end\n\nderive Variants for Meters\n",
 			"`derive Variants for Meters`: `Variants` lists an enum's variants, and `Meters` is a distinct type, not an enum; write `impl Variants for Meters` to list its values by hand",
 		},
 		{

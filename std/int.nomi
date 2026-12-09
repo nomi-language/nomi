@@ -128,8 +128,6 @@ end
 //! assert 9_223_372_036_854_775_807 * 2 == 18_446_744_073_709_551_614
 //
 pub host type Int
-
-impl Int
     /// The Float nearest to `x`, a tie going to the even one. A Float holds
     /// 53 bits of precision, so every Int from -2^53 to 2^53 converts
     /// exactly and one past that may be rounded. An Int past the largest
@@ -776,7 +774,9 @@ end
 //! assert NonZeroInt.try_from(5) == Some(5)
 //! assert NonZeroInt.try_from(0) == None
 //
-pub subtype NonZeroInt Int when fn n -> n != 0
+pub subtype NonZeroInt Int
+    when fn n -> n != 0
+end
 
 /// An Int that is zero or more: a count, an index, an exponent. A literal is
 /// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
@@ -786,7 +786,9 @@ pub subtype NonZeroInt Int when fn n -> n != 0
 //! assert NonNegativeInt.try_from(0) == Some(0)
 //! assert NonNegativeInt.try_from(-1) == None
 //
-pub subtype NonNegativeInt Int when fn n -> n >= 0
+pub subtype NonNegativeInt Int
+    when fn n -> n >= 0
+end
 
 /// An Int greater than zero. It is a subtype of both `NonNegativeInt` and
 /// `NonZeroInt`, so a PositiveInt passes wherever either, or an Int, is
@@ -798,7 +800,9 @@ pub subtype NonNegativeInt Int when fn n -> n >= 0
 //! assert PositiveInt.try_from(-3) == None
 //! assert PositiveInt.try_from(0) == None
 //
-pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+pub subtype PositiveInt NonNegativeInt and NonZeroInt
+    when fn n -> n > 0
+end
 
 /// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
 /// and `Int.from_digits` take. A literal is checked when the program is
@@ -806,7 +810,9 @@ pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 //! assert Int.to_digits(5, 2) == [1, 0, 1]
 //! assert Radix.try_from(1) == None
 //
-pub subtype Radix Int when fn b -> b >= 2
+pub subtype Radix Int
+    when fn b -> b >= 2
+end
 
 /// An Int that fits in a signed 64-bit integer, from
 /// -9223372036854775808 to 9223372036854775807. A std function or field
@@ -819,4 +825,6 @@ pub subtype Radix Int when fn b -> b >= 2
 //! assert Int64.try_from(-9223372036854775808) == Some(-9223372036854775808)
 //! assert Int64.try_from(9223372036854775808) == None
 //
-pub subtype Int64 Int when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807
+pub subtype Int64 Int
+    when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807
+end

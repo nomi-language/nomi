@@ -24,7 +24,7 @@ end
 // A declared distinct is a set element: hashed and compared as `==` is.
 func TestIRSet_DeclaredElementsRun(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Meter Int
+type Meter Int end
 fn main()
   s = Set[Meter(1), Meter(2), Meter(1)]
   io.print(Set.size(s))

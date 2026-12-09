@@ -33,7 +33,7 @@ func TestDefaultTypeArgs_EndlessDefaultsAreRefused(t *testing.T) {
 			"`Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used"},
 		{"through another type, declared after", "struct Other<U = Box>\n    item: Option<U>\nend\n\nstruct Box<T = Other>\n    item: Option<T>\nend\n", 5,
 			"`Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used"},
-		{"through an enum and a distinct type", "enum Box<T = Ids>\n    One(T)\n    Empty\nend\n\ntype Ids<U = Box> List<U>\n", 6,
+		{"through an enum and a distinct type", "enum Box<T = Ids>\n    One(T)\n    Empty\nend\n\ntype Ids<U = Box> List<U> end\n", 6,
 			"`Ids`'s default for `U` names `Box`, whose default names `Ids` again, which would never end; write the argument where `Box` is used"},
 	}
 	for _, c := range cases {
@@ -72,6 +72,7 @@ func TestDefaultTypeArgs_EndlessDefaultsAcrossFiles(t *testing.T) {
 				return nil, err
 			}
 			nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+			nodes = ast.LowerTypeBodies(nodes)
 			return nodes, nil
 		}
 		lib := loadStd()

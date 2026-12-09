@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/semtokens"
@@ -26,6 +27,7 @@ fn g() -> (Int) -> Int
 end
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}

@@ -42,6 +42,7 @@ func buildInherentFixture(t *testing.T, files map[string]string) *analysis.FileA
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()
@@ -74,9 +75,7 @@ func TestInherentIdentity_LocalTypeOwnedFnBesideAStdlibOne(t *testing.T) {
 
 struct Date
   flavor: String
-end
 
-impl Date
   fn new(a: String, b: String) -> Date
     Date{flavor: a + b}
   end
@@ -101,9 +100,7 @@ func TestInherentIdentity_TwoFunctionsOnOneTypeStillRejected(t *testing.T) {
 
 struct Date
   flavor: String
-end
 
-impl Date
   fn new(a: String, b: String) -> Date
     Date{flavor: a + b}
   end
@@ -137,9 +134,7 @@ func TestInherentIdentity_CrossFileDuplicateOnOneTypeStillRejected(t *testing.T)
 	fa := buildInherentFixture(t, map[string]string{
 		"shapes.nomi": `pub struct Date
   flavor: String
-end
 
-impl Date
   pub fn new(a: String) -> Date
     Date{flavor: a}
   end

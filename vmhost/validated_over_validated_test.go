@@ -14,15 +14,25 @@ import (
 // against both rules when the program is compiled: the wrapped type's on
 // the value that type wraps, then its own on the wrapped type's value.
 
-const validatedOverValidated = `type A List<Int> when fn xs -> List.length(xs) < 3
+const validatedOverValidated = `type A List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type B A when fn a -> a != A[]
+type B A
+    when fn a -> a != A[]
+end
 
-subtype Short List<Int> when fn xs -> List.length(xs) < 5
+subtype Short List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-type E Short when fn xs -> List.length(xs) > 0
+type E Short
+    when fn xs -> List.length(xs) > 0
+end
 
-type F E when fn e -> e != E[7]
+type F E
+    when fn e -> e != E[7]
+end
 
 `
 
@@ -90,47 +100,79 @@ func TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule(t *testing.T) 
 // form on a literal, its named literal, and the unnamed literal of a type
 // over a list, vector, set or map.
 
-const validatedOverType = `type Inner Int
+const validatedOverType = `type Inner Int end
 
-type Outer Inner when fn Inner(n) -> n < 10
+type Outer Inner
+    when fn Inner(n) -> n < 10
+end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-type Smaller Small when fn Small(n) -> n < 50
+type Smaller Small
+    when fn Small(n) -> n < 50
+end
 
-type Smallest Smaller when fn Smaller(Small(n)) -> n < 10
+type Smallest Smaller
+    when fn Smaller(Small(n)) -> n < 10
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Tight Ordered when fn Ordered(a, b) -> b - a < 5
+type Tight Ordered
+    when fn Ordered(a, b) -> b - a < 5
+end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Stock Few when fn Few(xs) -> List.length(xs) > 0
+type Stock Few
+    when fn Few(xs) -> List.length(xs) > 0
+end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+type ShortPath Path
+    when fn Path(v) -> Vector.length(v) < 3
+end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+type FewTags Tags
+    when fn Tags(s) -> Set.size(s) < 3
+end
 
-type Kvs Map<String, Int> when fn m -> Map.size(m) < 3
+type Kvs Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-type OneKv Kvs when fn Kvs(m) -> Map.size(m) < 2
+type OneKv Kvs
+    when fn Kvs(m) -> Map.size(m) < 2
+end
 
-type Box<T> List<T>
+type Box<T> List<T> end
 
-type Full<T> Box<T> when fn Box(xs) -> List.length(xs) < 2
+type Full<T> Box<T>
+    when fn Box(xs) -> List.length(xs) < 2
+end
 
-type UserId Int when fn n -> n < 100
+type UserId Int
+    when fn n -> n < 100
+end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-type Root Admin when fn UserId(n) -> n != 0
+type Root Admin
+    when fn UserId(n) -> n != 0
+end
 
-type Chief Admin
+type Chief Admin end
 
 enum Held
     embeds Outer
@@ -262,11 +304,17 @@ func TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled(t *test
 // A `type` over a subtype of a validated type keeps the validated type's
 // rule: its literal builds that type's value on the way.
 func TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule(t *testing.T) {
-	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+	const decls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype NotOne Few when fn Few(xs) -> List.length(xs) != 1
+subtype NotOne Few
+    when fn Few(xs) -> List.length(xs) != 1
+end
 
-type Ids NotOne when fn Few(xs) -> List.length(xs) != 2
+type Ids NotOne
+    when fn Few(xs) -> List.length(xs) != 2
+end
 
 `
 	const few = "this Ids literal breaks the rule of Few: Ids wraps NotOne, which is a subtype of Few, and its rule `fn xs -> List.length(xs) < 3` is false"
@@ -282,13 +330,15 @@ type Ids NotOne when fn Few(xs) -> List.length(xs) != 2
 // another file declares over it takes no literal of it there: each form is
 // the one error the opaque type's own form is.
 func TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused(t *testing.T) {
-	const lib = `pub opaque type Secret List<Int>
+	const lib = `pub opaque type Secret List<Int> end
 
-pub opaque type Code Int when fn n -> n > 0
+pub opaque type Code Int
+    when fn n -> n > 0
+end
 
-pub opaque type Hidden (Int, String)
+pub opaque type Hidden (Int, String) end
 
-pub type Open Int
+pub type Open Int end
 
 pub fn code() -> Code
     Code(7)
@@ -296,13 +346,21 @@ end
 `
 	const decls = `import lib
 
-type Mine lib.Secret when fn _ -> True
+type Mine lib.Secret
+    when fn _ -> True
+end
 
-type Coded lib.Code when fn _ -> True
+type Coded lib.Code
+    when fn _ -> True
+end
 
-type Held lib.Hidden when fn _ -> True
+type Held lib.Hidden
+    when fn _ -> True
+end
 
-type Narrow lib.Open when fn lib.Open(n) -> n < 10
+type Narrow lib.Open
+    when fn lib.Open(n) -> n < 10
+end
 
 `
 	load := func(t *testing.T, body string) (*Program, error) {
@@ -322,7 +380,7 @@ type Narrow lib.Open when fn lib.Open(n) -> n < 10
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "dbg line 12: (Narrow(lib.Open(5)), Coded.try_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))\n"; out.String() != want {
+	if want := "dbg line 20: (Narrow(lib.Open(5)), Coded.try_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))\n"; out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 	}
 	private := func(name string) string {

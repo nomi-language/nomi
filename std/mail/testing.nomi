@@ -83,9 +83,7 @@ end
 //
 pub opaque struct Memory
     state: Channel<State>
-end
 
-impl Memory
     /// A mailer that has sent nothing.
     pub fn new() -> Memory
         state: Channel<State> = Channel.buffered(1)
@@ -173,9 +171,7 @@ end
 pub opaque struct SmtpServer
     config: SmtpConfig
     state:  Channel<State>
-end
 
-impl SmtpServer
     /// A config that reaches the server: its port, STARTTLS with roots
     /// that trust its certificate when it offers it, and its credentials
     /// when it asks for them.

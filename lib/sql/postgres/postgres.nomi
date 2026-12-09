@@ -78,63 +78,7 @@ end
 /// A connection of its own that listens on one channel, from `listen`.
 pub opaque struct Listener
     handle: ListenHandle
-end
 
-// The listener's link, the turn a `wait` holds while it reads, and what
-// `close` and the tests read.
-struct ListenHandle
-    link:  Link
-    turn:  Cell<Unit>
-    state: Cell<ListenState>
-end
-
-struct ListenState
-    closing:  Bool
-    waiting:  Bool
-    received: Int
-end
-
-/// A notification: the channel it was sent on and its payload, as
-/// `NOTIFY channel, 'payload'` or `pg_notify(channel, payload)` sent it.
-pub struct Notification
-    channel: String
-    payload: String
-end
-
-derive Equatable for Notification
-
-/// A `Listener` on `channel` of the database at `url`, over a connection
-/// of its own, opened now: an unreachable server is `Err(.Connection)`. A
-/// notification sent on the channel from then on waits for the listener's
-/// next `wait`, in the order they were sent.
-pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
-    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
-    link = wire.open(parsed)??
-
-    case session.simple(link, "LISTEN ${identifier(channel)}")
-        Ok(_) ->
-            Ok(
-                Listener{
-                    handle: ListenHandle{
-                        link:,
-                        turn:  Cell.new(Unit),
-                        state: Cell.new(ListenState{closing: False, waiting: False, received: 0}),
-                    },
-                }
-            )
-
-        Err(e) ->
-            wire.close(link)
-            Err(e)
-    end
-end
-
-// `name` quoted as an SQL identifier.
-fn identifier(name: String) -> String
-    "\"${String.replace(name, "\"", "\"\"")}\""
-end
-
-impl Listener
     /// The next notification, waiting for one as long as it takes. A
     /// `Context.with_timeout` deadline or a canceled task stops the wait,
     /// and the listener still works. After `close` it is `Err(.Closed)`.
@@ -207,6 +151,60 @@ impl Listener
                 Sender.close(sender)
         end
     end
+end
+
+// The listener's link, the turn a `wait` holds while it reads, and what
+// `close` and the tests read.
+struct ListenHandle
+    link:  Link
+    turn:  Cell<Unit>
+    state: Cell<ListenState>
+end
+
+struct ListenState
+    closing:  Bool
+    waiting:  Bool
+    received: Int
+end
+
+/// A notification: the channel it was sent on and its payload, as
+/// `NOTIFY channel, 'payload'` or `pg_notify(channel, payload)` sent it.
+pub struct Notification
+    channel: String
+    payload: String
+end
+
+derive Equatable for Notification
+
+/// A `Listener` on `channel` of the database at `url`, over a connection
+/// of its own, opened now: an unreachable server is `Err(.Connection)`. A
+/// notification sent on the channel from then on waits for the listener's
+/// next `wait`, in the order they were sent.
+pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
+    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
+    link = wire.open(parsed)??
+
+    case session.simple(link, "LISTEN ${identifier(channel)}")
+        Ok(_) ->
+            Ok(
+                Listener{
+                    handle: ListenHandle{
+                        link:,
+                        turn:  Cell.new(Unit),
+                        state: Cell.new(ListenState{closing: False, waiting: False, received: 0}),
+                    },
+                }
+            )
+
+        Err(e) ->
+            wire.close(link)
+            Err(e)
+    end
+end
+
+// `name` quoted as an SQL identifier.
+fn identifier(name: String) -> String
+    "\"${String.replace(name, "\"", "\"\"")}\""
 end
 
 // One wait, holding the listener's turn: the next notification its link

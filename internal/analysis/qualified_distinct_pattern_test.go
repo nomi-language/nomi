@@ -7,17 +7,17 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-const qualifiedDistinctKinds = `pub type Items List<Int>
+const qualifiedDistinctKinds = `pub type Items List<Int> end
 
-pub type Other List<Int>
+pub type Other List<Int> end
 
-pub type Kvs Map<String, Int>
+pub type Kvs Map<String, Int> end
 
-pub type Path Vector<Int>
+pub type Path Vector<Int> end
 
-pub type Pt (Int, Int)
+pub type Pt (Int, Int) end
 
-pub type Qt (Int, Int)
+pub type Qt (Int, Int) end
 `
 
 // A pattern names a distinct type through its module as it names it bare:
@@ -90,15 +90,15 @@ func joinErrs(errs []analysis.TypeError) string {
 // Two modules that each declare an `Items`: a type's identity is its
 // declaring file and its name, so a pattern that names one module's type
 // does not match the other's, whatever their names.
-const qualifiedDistinctOther = `pub type Items List<Int>
+const qualifiedDistinctOther = `pub type Items List<Int> end
 
-pub type Kvs Map<String, Int>
+pub type Kvs Map<String, Int> end
 
-pub type Path Vector<Int>
+pub type Path Vector<Int> end
 
-pub type Tags Set<Int>
+pub type Tags Set<Int> end
 
-pub type Pt (Int, Int)
+pub type Pt (Int, Int) end
 `
 
 func TestQualifiedDistinctPrefix_SameNameOtherModuleRejected(t *testing.T) {
@@ -124,7 +124,7 @@ func TestQualifiedDistinctPrefix_SameNameOtherModuleRejected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "import kinds\nimport other\n\nfn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int\n    " + tc.body + "\nend\n"
 			errs := checkTypedLiteralProject(t, src, map[string]string{
-				"kinds": qualifiedDistinctKinds + "\npub type Tags Set<Int>\n\npub fn items() -> Items\n    Items([1])\nend\n",
+				"kinds": qualifiedDistinctKinds + "\npub type Tags Set<Int> end\n\npub fn items() -> Items\n    Items([1])\nend\n",
 				"other": qualifiedDistinctOther,
 			})
 			expectTypedLiteralError(t, errs, tc.want)

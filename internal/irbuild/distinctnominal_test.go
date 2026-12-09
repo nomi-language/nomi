@@ -14,34 +14,34 @@ func TestIRDistinctOverNominalType_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Meters Int
+type Meters Int end
 
-type Twice Meters
+type Twice Meters end
 
-type Wrapped Option<Int>
+type Wrapped Option<Int> end
 
-type Res Result<Int, String>
+type Res Result<Int, String> end
 
 struct P
     x: Int
 end
 
-type WP P
+type WP P end
 
-type Twice2 WP
+type Twice2 WP end
 
 enum Color
     Red
     Green
 end
 
-type C Color
+type C Color end
 
-type Ids Set<Int>
+type Ids Set<Int> end
 
-type Vs Vector<Int>
+type Vs Vector<Int> end
 
-type Ms List<Meters>
+type Ms List<Meters> end
 
 struct H
     p: WP
@@ -98,7 +98,7 @@ fn main()
     io.inspect(h)
     io.inspect(h == H{p: WP(P{x: 2}), w: Wrapped(Some(1))})
     begin
-        type Local Option<String>
+        type Local Option<String> end
         io.inspect(Local(Some("a")))
     end
 end
@@ -143,26 +143,26 @@ struct Node
     next: Option<Link>
 end
 
-type Link Node
+type Link Node end
 
 struct W
     b: Option<B>
 end
 
-type B W
+type B W end
 
 struct Tree
     kids: List<Branch>
 end
 
-type Branch Tree
+type Branch Tree end
 
 enum Expr
     Lit(Int)
     Neg(Boxed)
 end
 
-type Boxed Expr
+type Boxed Expr end
 
 fn total(n: Node) -> Int
     case n.next

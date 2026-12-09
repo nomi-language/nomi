@@ -8,6 +8,10 @@ end
 pub struct Box
     mode: Mode
     f:    (Int) -> Int
+
+    pub fn new(mode: Mode = named(), f: (Int) -> Int = same) -> Box
+        Box{mode:, f:}
+    end
 end
 
 fn same(n: Int) -> Int
@@ -19,15 +23,7 @@ fn named() -> Mode
     Mode.Named("x")
 end
 
-impl Box
-    pub fn new(mode: Mode = named(), f: (Int) -> Int = same) -> Box
-        Box{mode:, f:}
-    end
-end
-
 pub type Runner
-
-impl Runner
     pub fn run<T>(n: Int, body: (Int) -> Result<T, String>) -> Result<T, String>
         body(n)
     end

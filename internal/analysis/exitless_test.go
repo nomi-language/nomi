@@ -97,12 +97,10 @@ end`,
 			name: "try in an owner-level once",
 			src: `struct P
     x: Int
-end
 
-impl P
     once zero: P = P{x: Some(0)??}
 end`,
-			line: 6, col: 32,
+			line: 4, col: 32,
 			msg: "`??` cannot be used in the initializer of `once zero`",
 		},
 		{

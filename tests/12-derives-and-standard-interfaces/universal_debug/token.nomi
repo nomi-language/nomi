@@ -3,7 +3,7 @@
 // representation, which is exactly what `opaque` exists to prevent. Even
 // `make` (the exported constructor) hands back a value that renders name-only
 // from outside this file.
-pub opaque type Token Int
+pub opaque type Token Int end
 
 pub fn make(n: Int) -> Token
     Token(n)

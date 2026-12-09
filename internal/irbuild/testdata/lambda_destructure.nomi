@@ -22,7 +22,7 @@ struct Segment
     to:   Point
 end
 
-type Meters Int
+type Meters Int end
 
 // Exactly one variant, which is what makes the pattern irrefutable: with two,
 // `Wrapper.Only(n)` could fail to match and would need a `case`.

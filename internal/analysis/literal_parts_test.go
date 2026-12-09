@@ -13,35 +13,59 @@ import (
 // is a literal as an element, a key, a value, a tuple's element and a
 // validated struct's field, at any depth.
 
-const literalPartDecls = `type UserId Int
+const literalPartDecls = `type UserId Int end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-type Ids List<Int>
+type Ids List<Int> end
 
-subtype Team List<UserId> when fn xs -> List.length(xs) < 3
+subtype Team List<UserId>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Squad List<UserId> when fn xs -> List.length(xs) < 3
+type Squad List<UserId>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Row Vector<UserId> when fn v -> Vector.length(v) < 3
+subtype Row Vector<UserId>
+    when fn v -> Vector.length(v) < 3
+end
 
-subtype Crowd Set<UserId> when fn s -> Set.size(s) < 3
+subtype Crowd Set<UserId>
+    when fn s -> Set.size(s) < 3
+end
 
-subtype Book Map<UserId, Pair> when fn m -> Map.size(m) < 3
+subtype Book Map<UserId, Pair>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Duo (UserId, Small) when fn p -> p.second != Small(0)
+subtype Duo (UserId, Small)
+    when fn p -> p.second != Small(0)
+end
 
-subtype Grid List<List<UserId>> when fn xs -> List.length(xs) < 3
+subtype Grid List<List<UserId>>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Pairs List<(UserId, Pair)> when fn xs -> List.length(xs) < 3
+subtype Pairs List<(UserId, Pair)>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Lists List<Ids> when fn xs -> List.length(xs) < 4
+subtype Lists List<Ids>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Wide (UserId, UserId) when fn p -> p.first != p.second
+type Wide (UserId, UserId)
+    when fn p -> p.first != p.second
+end
 
-type Outer Squad when fn Squad(xs) -> List.length(xs) > 0
+type Outer Squad
+    when fn Squad(xs) -> List.length(xs) > 0
+end
 
 struct Span
     low:  UserId
@@ -55,7 +79,9 @@ struct Point
     y: Int
 end
 
-subtype Line List<Point> when fn xs -> List.length(xs) < 3
+subtype Line List<Point>
+    when fn xs -> List.length(xs) < 3
+end
 
 fn id(n: Int) -> UserId
     UserId(n)

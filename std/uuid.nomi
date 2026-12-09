@@ -44,41 +44,7 @@ end
 pub opaque struct Uuid
     high: Int
     low:  Int
-end
 
-derive Equatable for Uuid
-derive Hashable for Uuid
-
-/// Why text or bytes are not a UUID. `index` counts characters from 0.
-pub enum Error
-    /// The text is not 36 characters, or the bytes are not 16.
-    Length {length: Int}
-
-    /// The character at `index` should be the hyphen between two groups.
-    Separator {index: Int, found: String}
-
-    /// The character at `index` should be a hexadecimal digit.
-    Digit {index: Int, found: String}
-end
-
-derive Equatable for Error
-
-impl Display for Error
-    fn to_string(e: Error) -> String
-        case e
-            Error.Length{length:} ->
-                "a UUID is 36 characters or 16 bytes, not ${length}"
-
-            Error.Separator{index:, found:} ->
-                "expected `-` at index ${index} of a UUID, found `${found}`"
-
-            Error.Digit{index:, found:} ->
-                "expected a hexadecimal digit at index ${index} of a UUID, found `${found}`"
-        end
-    end
-end
-
-impl Uuid
     /// The nil UUID, all 128 bits zero.
     //! assert Display.to_string(Uuid.nil()) == "00000000-0000-0000-0000-000000000000"
     //
@@ -145,6 +111,38 @@ impl Uuid
         low = random_int()??
         high = millis <<< 16 ||| random_high &&& 4095
         Ok(Uuid{high: with_version(high, 7), low: with_variant(low)})
+    end
+end
+
+derive Equatable for Uuid
+derive Hashable for Uuid
+
+/// Why text or bytes are not a UUID. `index` counts characters from 0.
+pub enum Error
+    /// The text is not 36 characters, or the bytes are not 16.
+    Length {length: Int}
+
+    /// The character at `index` should be the hyphen between two groups.
+    Separator {index: Int, found: String}
+
+    /// The character at `index` should be a hexadecimal digit.
+    Digit {index: Int, found: String}
+end
+
+derive Equatable for Error
+
+impl Display for Error
+    fn to_string(e: Error) -> String
+        case e
+            Error.Length{length:} ->
+                "a UUID is 36 characters or 16 bytes, not ${length}"
+
+            Error.Separator{index:, found:} ->
+                "expected `-` at index ${index} of a UUID, found `${found}`"
+
+            Error.Digit{index:, found:} ->
+                "expected a hexadecimal digit at index ${index} of a UUID, found `${found}`"
+        end
     end
 end
 

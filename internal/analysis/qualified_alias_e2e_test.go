@@ -36,6 +36,7 @@ func TestQualifiedAlias_AcrossModulesIsAType_E2E(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 

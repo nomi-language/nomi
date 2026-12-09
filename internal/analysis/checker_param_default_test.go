@@ -28,9 +28,7 @@ end`,
 func TestParamDefault_RightTypeIsAccepted(t *testing.T) {
 	src := `struct Count
   n: Int
-end
 
-impl Count
   once zero: Count = Count{n: 0}
 end
 

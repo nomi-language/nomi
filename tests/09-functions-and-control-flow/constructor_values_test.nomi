@@ -1,10 +1,10 @@
 import std::compiler
 
-type Id Int
+type Id Int end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Label String
+type Label String end
 
 enum Shape
     Circle Float

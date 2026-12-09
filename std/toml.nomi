@@ -77,56 +77,6 @@ end
 /// TOML source text, made by a `Toml"..."` literal. Its own type keeps it
 /// apart from an arbitrary `String`, so a function that takes TOML says so.
 pub type Toml String
-
-/// Why text is not TOML, and where, for `Toml.decode` and `Toml.parse`.
-/// `message` is the reader's, as a compile error at a `Toml"..."` literal
-/// of the text words it. `line` and `col` count from 1, for a reader.
-/// `offset` is the same place as a code point position counted from 0, and
-/// `col` counts code points too.
-//! import std::toml.Toml
-//!
-//! assert Toml.decode("a = 1\nb = = 2") == Err(
-//!     Toml.DecodeError{message: "expected value but found '=' instead", line: 2, col: 5, offset: 10}
-//! )
-//!
-//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(&Display.to_string(&1)) == Err(
-//!     "toml decode error at line 2, col 1: Key 'a' has already been defined."
-//! )
-//
-pub struct Toml.DecodeError
-    message: String
-    line:    Int
-    col:     Int
-    offset:  Int
-end
-
-derive Equatable for Toml.DecodeError
-
-impl Display for Toml.DecodeError
-    fn to_string(e: Toml.DecodeError) -> String
-        "toml decode error at line ${e.line}, col ${e.col}: ${e.message}"
-    end
-end
-
-/// Why `Toml.decode_as` could not read its text as a `T`: the text is not
-/// TOML (`Decode`, with `Toml.decode`'s error), or its document does not
-/// have `T`'s shape (`Shape`, with `T.from_json`'s error). `Display` writes
-/// the error it holds.
-pub enum Toml.Error
-    Decode Toml.DecodeError
-    Shape Json.ShapeError
-end
-
-impl Display for Toml.Error
-    fn to_string(e: Toml.Error) -> String
-        case e
-            Toml.Error.Decode(d) -> Display.to_string(d)
-            Toml.Error.Shape(s)  -> Display.to_string(s)
-        end
-    end
-end
-
-impl Toml
     /// Reads TOML text as a document: its top-level table, each key with
     /// its `Toml.Value`, in the order the text gives them. A table, an
     /// inline table and an array of tables' element are each a
@@ -276,6 +226,54 @@ impl Toml
     end
 end
 
+/// Why text is not TOML, and where, for `Toml.decode` and `Toml.parse`.
+/// `message` is the reader's, as a compile error at a `Toml"..."` literal
+/// of the text words it. `line` and `col` count from 1, for a reader.
+/// `offset` is the same place as a code point position counted from 0, and
+/// `col` counts code points too.
+//! import std::toml.Toml
+//!
+//! assert Toml.decode("a = 1\nb = = 2") == Err(
+//!     Toml.DecodeError{message: "expected value but found '=' instead", line: 2, col: 5, offset: 10}
+//! )
+//!
+//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(&Display.to_string(&1)) == Err(
+//!     "toml decode error at line 2, col 1: Key 'a' has already been defined."
+//! )
+//
+pub struct Toml.DecodeError
+    message: String
+    line:    Int
+    col:     Int
+    offset:  Int
+end
+
+derive Equatable for Toml.DecodeError
+
+impl Display for Toml.DecodeError
+    fn to_string(e: Toml.DecodeError) -> String
+        "toml decode error at line ${e.line}, col ${e.col}: ${e.message}"
+    end
+end
+
+/// Why `Toml.decode_as` could not read its text as a `T`: the text is not
+/// TOML (`Decode`, with `Toml.decode`'s error), or its document does not
+/// have `T`'s shape (`Shape`, with `T.from_json`'s error). `Display` writes
+/// the error it holds.
+pub enum Toml.Error
+    Decode Toml.DecodeError
+    Shape Json.ShapeError
+end
+
+impl Display for Toml.Error
+    fn to_string(e: Toml.Error) -> String
+        case e
+            Toml.Error.Decode(d) -> Display.to_string(d)
+            Toml.Error.Shape(s)  -> Display.to_string(s)
+        end
+    end
+end
+
 /// A TOML value, which `ToToml` makes and a `Toml"..."` literal writes. The
 /// literal writes each kind itself, so a value cannot hold TOML text: a
 /// `String` is quoted and escaped wherever it sits, and a `Table`'s keys are
@@ -303,11 +301,7 @@ pub enum Toml.Value
     OffsetDateTime OffsetDateTime
     Array List<Toml.Value>
     Table Map<String, Toml.Value>
-end
 
-derive Equatable for Toml.Value
-
-impl Toml.Value
     /// The value as TOML, as a `Toml"..."` literal writes it where a slot
     /// stands for a value.
     pub fn text(value: Toml.Value) -> String
@@ -354,6 +348,8 @@ impl Toml.Value
         end
     end
 end
+
+derive Equatable for Toml.Value
 
 impl ToJson for Toml.Value
     /// The value as JSON: a string, number, boolean, array or table as

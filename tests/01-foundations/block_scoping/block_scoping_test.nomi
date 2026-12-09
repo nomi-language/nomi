@@ -45,7 +45,7 @@ test "block-scoped declarations are visible inside their enclosing block"
 
     assert make_count(5) == 5
 
-    type UserId Int
+    type UserId Int end
     UserId(n) = UserId(42)
     assert n == 42
 

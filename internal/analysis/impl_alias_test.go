@@ -35,17 +35,15 @@ end
 
 pub struct Lock
     id: Int
+
+    pub fn unlock(l: Lock)
+        io.print("unlocked ${l.id}")
+    end
 end
 
 impl Freeable for Lock
     fn release(l: Lock)
         Lock.unlock(l)
-    end
-end
-
-impl Lock
-    pub fn unlock(l: Lock)
-        io.print("unlocked ${l.id}")
     end
 end
 

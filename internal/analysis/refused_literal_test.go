@@ -13,31 +13,57 @@ import (
 // nothing more, and a part a call form reported is not named again by the
 // literal that call is a part of.
 
-const refusedLiteralDecls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+const refusedLiteralDecls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) == 1
+subtype One Few
+    when fn Few(xs) -> List.length(xs) == 1
+end
 
-type Stock Few when fn Few(xs) -> List.length(xs) > 0
+type Stock Few
+    when fn Few(xs) -> List.length(xs) > 0
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Tight Ordered when fn Ordered(a, b) -> b - a < 5
+type Tight Ordered
+    when fn Ordered(a, b) -> b - a < 5
+end
 
-subtype Near Ordered when fn Ordered(a, b) -> b - a < 5
+subtype Near Ordered
+    when fn Ordered(a, b) -> b - a < 5
+end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-type Smaller Small when fn Small(n) -> n < 50
+type Smaller Small
+    when fn Small(n) -> n < 50
+end
 
-type Smallest Smaller when fn Smaller(Small(n)) -> n < 10
+type Smallest Smaller
+    when fn Smaller(Small(n)) -> n < 10
+end
 
-subtype Smalls List<Small> when fn xs -> List.length(xs) < 3
+subtype Smalls List<Small>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Squad List<Small> when fn xs -> List.length(xs) < 3
+type Squad List<Small>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Duo (Int, Small) when fn p -> p.first != 0
+subtype Duo (Int, Small)
+    when fn p -> p.first != 0
+end
 
-subtype Port Int when fn p -> p > 0
+subtype Port Int
+    when fn p -> p > 0
+end
 
 struct Span
     low:  Small
@@ -104,11 +130,17 @@ const refusedEmbedDecls = `enum Held
     Plain(Int)
 end
 
-subtype Low Held when fn _ -> True
+subtype Low Held
+    when fn _ -> True
+end
 
-type Kept Held when fn _ -> True
+type Kept Held
+    when fn _ -> True
+end
 
-subtype Crew List<Held> when fn hs -> List.length(hs) < 3
+subtype Crew List<Held>
+    when fn hs -> List.length(hs) < 3
+end
 
 struct Box
     held: Held
@@ -179,7 +211,9 @@ func TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError(t *testing.T) 
     when fn r -> r.low <= r.high
 end
 
-subtype Narrow Reach when fn r -> r.high - r.low < 10
+subtype Narrow Reach
+    when fn r -> r.high - r.low < 10
+end
 
 enum Kept
     embeds Reach

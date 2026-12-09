@@ -1,7 +1,7 @@
 // Debug over a type declared inside a test body, which the test runner
 // builds apart from the module's functions. See block_local_debug.nomi.
 test "a distinct declared in a test renders through Debug"
-    type Label String
+    type Label String end
 
     assert Debug.inspect(Label("t")) == "Label(\"t\")"
 end

@@ -18,7 +18,7 @@ end
 
 func TestDefaultSelfBound_Runs(t *testing.T) {
 	got := runSiblingProgram(t, map[string]string{"main.nomi": "import std::io\n\n" + defaultSelfBoundScale + `
-type Shown Int
+type Shown Int end
 
 impl Display for Shown
     fn to_string(_s: Shown) -> String
@@ -32,7 +32,7 @@ impl Scale for Shown
     end
 end
 
-type Plain Int
+type Plain Int end
 
 impl Scale for Plain
     fn label(_p: Plain) -> String
@@ -74,7 +74,7 @@ interface Scale
     end
 end
 
-type Shown Int
+type Shown Int end
 
 impl Display for Shown
     fn to_string(Shown(n)) -> String
@@ -116,7 +116,7 @@ interface Scale
     end
 end
 
-type Grams Int
+type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String
@@ -154,7 +154,7 @@ end
 
 interface Marker end
 
-type Bare Int
+type Bare Int end
 
 impl Named for Bare
     fn name(_b: Bare) -> String
@@ -180,7 +180,7 @@ end
 
 func TestDefaultSelfBound_ImplWithoutTheBoundMustWriteTheFunction(t *testing.T) {
 	rejects(t, "import std::io\n\n"+defaultSelfBoundScale+`
-type Plain Int
+type Plain Int end
 
 impl Scale for Plain
     fn label(_p: Plain) -> String
@@ -200,7 +200,7 @@ end
 // final unless it is `open`.
 func TestDefaultSelfBound_ImplWithTheBoundCannotOverrideAFinalDefault(t *testing.T) {
 	rejects(t, "import std::io\n\n"+defaultSelfBoundScale+`
-type Shown Int
+type Shown Int end
 
 impl Display for Shown
     fn to_string(_s: Shown) -> String

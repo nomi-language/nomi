@@ -15,7 +15,7 @@ import (
 // admits either again, irbuild's `call arity` backstop is live and needs its
 // both-spellings test back.
 func TestDottedDistinct_BothSpellingsRejectArityAlike(t *testing.T) {
-	const decls = "type Day Int\n\ntype Day.Hours Int\n\ntype Meters Int\n\n"
+	const decls = "type Day Int end\n\ntype Day.Hours Int end\n\ntype Meters Int end\n\n"
 	cases := []struct{ name, call, want string }{
 		{"bare", "Meters(1, 2)", "Meters wraps Int, so Meters(...) takes one argument, an Int; got 2"},
 		{"namespaced", "Day.Hours(1, 2)", "Day.Hours wraps Int, so Day.Hours(...) takes one argument, an Int; got 2"},

@@ -20,9 +20,13 @@ const subtypeOfStructDecls = `struct Point
     y: Int = 7
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Far Right when fn p -> p.x > 100
+subtype Far Right
+    when fn p -> p.x > 100
+end
 
 struct Span
     low:  Int
@@ -30,37 +34,55 @@ struct Span
     when fn s -> s.low <= s.high
 end
 
-subtype Tight Span when fn s -> s.high - s.low < 3
+subtype Tight Span
+    when fn s -> s.high - s.low < 3
+end
 
 struct Box<T>
     item: T
     n:    Int
 end
 
-subtype Full<T> Box<T> when fn b -> b.n > 0
+subtype Full<T> Box<T>
+    when fn b -> b.n > 0
+end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 struct Server
     port: Port
     name: String
 end
 
-subtype Local Server when fn s -> s.name == "localhost"
+subtype Local Server
+    when fn s -> s.name == "localhost"
+end
 
-type Wrapped Point
+type Wrapped Point end
 
-subtype Good Wrapped when fn Wrapped(p) -> p.x == p.y
+subtype Good Wrapped
+    when fn Wrapped(p) -> p.x == p.y
+end
 
-type Checked Point when fn p -> p.y > 0
+type Checked Point
+    when fn p -> p.y > 0
+end
 
-type Kept Right
+type Kept Right end
 
-subtype Line List<Point> when fn ps -> List.length(ps) < 3
+subtype Line List<Point>
+    when fn ps -> List.length(ps) < 3
+end
 
-subtype Named Map<String, Point> when fn m -> Map.size(m) < 3
+subtype Named Map<String, Point>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Twin (Point, Point) when fn t -> t.first.x == t.second.x
+subtype Twin (Point, Point)
+    when fn t -> t.first.x == t.second.x
+end
 
 struct Segment
     from: Point
@@ -74,11 +96,17 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Square{..})
+subtype Round Shape
+    when fn s -> not (s is .Square{..})
+end
 
-subtype Shapes List<Shape> when fn ss -> List.length(ss) < 4
+subtype Shapes List<Shape>
+    when fn ss -> List.length(ss) < 4
+end
 
-subtype Present<T> Option<T> when fn o -> Option.some?(o)
+subtype Present<T> Option<T>
+    when fn o -> Option.some?(o)
+end
 
 struct Other
     x: Int

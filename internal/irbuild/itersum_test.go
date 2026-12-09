@@ -28,7 +28,7 @@ func TestIterSum_AtProgramTypes(t *testing.T) {
     std::io
 end
 
-type Cents Int
+type Cents Int end
 
 impl Add<Cents, Cents> for Cents
     fn add(Cents(a), Cents(b)) -> Cents
@@ -51,7 +51,7 @@ fn main()
     none: List<Point> = []
     io.print(Iter.sum(none).x)
 end
-`, "5\n9\n3\n0\n", map[string]string{"money.nomi": `pub type Coins Int
+`, "5\n9\n3\n0\n", map[string]string{"money.nomi": `pub type Coins Int end
 
 impl Add<Coins, Coins> for Coins
     fn add(Coins(a), Coins(b)) -> Coins

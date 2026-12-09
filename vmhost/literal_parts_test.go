@@ -12,35 +12,59 @@ import (
 // field, at any depth. The literal it is part of is checked against its
 // rule when the program is compiled.
 
-const literalPartDecls = `type UserId Int
+const literalPartDecls = `type UserId Int end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-type Ids List<Int>
+type Ids List<Int> end
 
-subtype Team List<UserId> when fn xs -> List.length(xs) < 3
+subtype Team List<UserId>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Squad List<UserId> when fn xs -> List.length(xs) < 3
+type Squad List<UserId>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Row Vector<UserId> when fn v -> Vector.length(v) < 3
+subtype Row Vector<UserId>
+    when fn v -> Vector.length(v) < 3
+end
 
-subtype Crowd Set<UserId> when fn s -> Set.size(s) < 3
+subtype Crowd Set<UserId>
+    when fn s -> Set.size(s) < 3
+end
 
-subtype Book Map<UserId, Pair> when fn m -> Map.size(m) < 2
+subtype Book Map<UserId, Pair>
+    when fn m -> Map.size(m) < 2
+end
 
-subtype Duo (UserId, Small) when fn p -> p.second != Small(0)
+subtype Duo (UserId, Small)
+    when fn p -> p.second != Small(0)
+end
 
-subtype Grid List<List<UserId>> when fn xs -> List.length(xs) < 3
+subtype Grid List<List<UserId>>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Pairs List<(UserId, Pair)> when fn xs -> List.length(xs) < 3
+subtype Pairs List<(UserId, Pair)>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Lists List<Ids> when fn xs -> List.length(xs) < 3
+subtype Lists List<Ids>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Wide (UserId, UserId) when fn p -> p.first != p.second
+type Wide (UserId, UserId)
+    when fn p -> p.first != p.second
+end
 
-type Outer Squad when fn Squad(xs) -> List.length(xs) > 0
+type Outer Squad
+    when fn Squad(xs) -> List.length(xs) > 0
+end
 
 struct Span
     low:  UserId
@@ -141,13 +165,21 @@ func TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce(t *testing.T) {
 // diagnostic: the position that holds the call, and the literal the call
 // is a part of, say nothing more about it.
 func TestLiteralParts_ARefusedCallFormIsOneDiagnostic(t *testing.T) {
-	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+	const decls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) == 1
+subtype One Few
+    when fn Few(xs) -> List.length(xs) == 1
+end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-subtype Smalls List<Small> when fn xs -> List.length(xs) < 3
+subtype Smalls List<Small>
+    when fn xs -> List.length(xs) < 3
+end
 
 fn f(n: Int, xs: List<Int>)
 `
@@ -173,7 +205,9 @@ fn f(n: Int, xs: List<Int>)
 // fail, and a field a validated struct's literal leaves out. The sound
 // forms beside them run.
 func TestLiteralParts_OneMistakeIsOneDiagnostic(t *testing.T) {
-	const decls = `type Small Int when fn n -> n < 100
+	const decls = `type Small Int
+    when fn n -> n < 100
+end
 
 struct Span
     low:  Int
@@ -181,14 +215,18 @@ struct Span
     when fn s -> s.low <= s.high
 end
 
-subtype Tight Span when fn s -> s.high - s.low < 10
+subtype Tight Span
+    when fn s -> s.high - s.low < 10
+end
 
 enum Held
     embeds Small
     Plain(Int)
 end
 
-subtype Low Held when fn _ -> True
+subtype Low Held
+    when fn _ -> True
+end
 
 struct Point
     x: Int
@@ -237,7 +275,7 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	const want = "dbg line 32: (held, piped, tight) = (Small(5), Small(7), Span{low: 1, high: 2})\ndbg line 37: f(1, Point{x: 1, y: 2}) = 3\n"
+	const want = "dbg line 38: (held, piped, tight) = (Small(5), Small(7), Span{low: 1, high: 2})\ndbg line 43: f(1, Point{x: 1, y: 2}) = 3\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 	}

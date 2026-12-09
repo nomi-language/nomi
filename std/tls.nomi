@@ -40,11 +40,7 @@ pub enum Version
     Tls11
     Tls12
     Tls13
-end
 
-derive Equatable for Version
-
-impl Version
     fn number(version: Version) -> Int
         case version
             .Tls10 -> 10
@@ -64,6 +60,8 @@ impl Version
         end
     end
 end
+
+derive Equatable for Version
 
 impl Display for Version
     //! assert "${Version.Tls13}" == "TLS 1.3"
@@ -89,11 +87,7 @@ pub enum Curve
     P256MlKem768
     P384MlKem1024
     MlKem1024
-end
 
-derive Equatable for Curve
-
-impl Curve
     fn name(curve: Curve) -> String
         case curve
             .X25519         -> "X25519"
@@ -122,6 +116,8 @@ impl Curve
     end
 end
 
+derive Equatable for Curve
+
 impl Display for Curve
     //! assert "${Curve.X25519MlKem768}" == "X25519MlKem768"
     //
@@ -142,11 +138,7 @@ pub enum ClientAuth
     VerifyIfGiven
     /// Requires one and checks it against `client_roots`.
     Require
-end
 
-derive Equatable for ClientAuth
-
-impl ClientAuth
     fn number(auth: ClientAuth) -> Int
         case auth
             .NoCertificate -> 0
@@ -157,6 +149,8 @@ impl ClientAuth
         end
     end
 end
+
+derive Equatable for ClientAuth
 
 impl Display for ClientAuth
     fn to_string(auth: ClientAuth) -> String
@@ -204,11 +198,7 @@ pub struct CertificateInfo
     not_before: Instant
     not_after:  Instant
     dns_names:  List<String>
-end
 
-derive Equatable for CertificateInfo
-
-impl CertificateInfo
     fn of_parts(parts: List<String>) -> CertificateInfo
         case parts
             [subject, issuer, serial, before, after, ..dns_names] ->
@@ -234,13 +224,13 @@ impl CertificateInfo
     end
 end
 
+derive Equatable for CertificateInfo
+
 /// A certificate chain and its private key, which a side presents. The key
 /// stays inside the value: nothing reads it back.
 pub opaque struct Certificate
     handle: http_host.Certificate
-end
 
-impl Certificate
     /// A certificate from PEM text: `cert` holds the chain, leaf first, and
     /// `key` its private key, which must match the leaf.
     pub fn from_pem(cert: String, key: String) -> Result<Certificate, Error>
@@ -268,11 +258,7 @@ pub struct CipherSuite
     name:     String
     versions: List<Version>
     insecure: Bool
-end
 
-derive Equatable for CipherSuite
-
-impl CipherSuite
     /// The suites std::tls implements that have no known weakness.
     //! assert Iter.any_match?(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
     //
@@ -315,6 +301,8 @@ impl CipherSuite
     end
 end
 
+derive Equatable for CipherSuite
+
 /// How a client checks a server and what it offers.
 pub struct ClientConfig
     /// The authorities whose certificates it trusts.
@@ -347,6 +335,48 @@ pub struct ClientConfig
     /// format, so a tool such as Wireshark can read the traffic. Anyone who
     /// reads it can read the connection.
     key_log: Option<Writer> = None
+
+    /// The configuration Go builds for this config, for std::http and
+    /// std::net.
+    fn host(config: ClientConfig) -> Result<http_host.TlsConfig, Error>
+        made =
+            http_host.tls_config(
+                False,
+                roots_kind(config.roots),
+                roots_pem(config.roots),
+                roots_files(config.roots),
+                Option.with_default(config.server_name, ""),
+                config.insecure_skip_verify,
+                config.next_protocols,
+                Version.number(config.min_version),
+
+                config.max_version
+                |> Option.map(Version.number)
+                |> Option.with_default(0),
+
+                Option.with_default(config.cipher_suites, []),
+                Option.some?(config.cipher_suites),
+                curve_names(config.curves),
+                Option.some?(config.curves),
+                config.session_tickets,
+                config.session_cache,
+                case config.renegotiation
+                    .Never          -> 0
+                    .OnceAsClient   -> 1
+                    .FreelyAsClient -> 2
+                end,
+                0,
+                fn _ -> None,
+                False,
+                verify_hook(config.verify),
+                Option.some?(config.verify),
+                Option.with_default(config.key_log, io.stderr),
+                Option.some?(config.key_log),
+            )
+            |> Result.map_err(Error.from_parts)??
+
+        Ok(with_certificates(made, config.certificates))
+    end
 end
 
 /// What a server presents and how it checks clients.
@@ -372,6 +402,52 @@ pub struct ServerConfig
     verify: Option<(ConnectionState) -> Result<Unit, String>> = None
     /// Where the handshake's secrets are written, as `ClientConfig.key_log`.
     key_log: Option<Writer> = None
+
+    /// The configuration Go builds for this config, for std::http and
+    /// std::net.
+    fn host(config: ServerConfig) -> Result<http_host.TlsConfig, Error>
+        made =
+            http_host.tls_config(
+                True,
+                roots_kind(config.client_roots),
+                roots_pem(config.client_roots),
+                roots_files(config.client_roots),
+                "",
+                False,
+                config.next_protocols,
+                Version.number(config.min_version),
+
+                config.max_version
+                |> Option.map(Version.number)
+                |> Option.with_default(0),
+
+                Option.with_default(config.cipher_suites, []),
+                Option.some?(config.cipher_suites),
+                curve_names(config.curves),
+                Option.some?(config.curves),
+                config.session_tickets,
+                0,
+                0,
+                ClientAuth.number(config.client_auth),
+                case config.certificate_for
+                    Some(choose) ->
+                        fn hello ->
+                            choose(ClientHello.of_handle(hello)) |> Option.map(fn c -> c.handle)
+                        end
+
+                    None ->
+                        fn _ -> None
+                end,
+                Option.some?(config.certificate_for),
+                verify_hook(config.verify),
+                Option.some?(config.verify),
+                Option.with_default(config.key_log, io.stderr),
+                Option.some?(config.key_log),
+            )
+            |> Result.map_err(Error.from_parts)??
+
+        Ok(with_certificates(made, config.certificates))
+    end
 end
 
 /// What a client asked for when it started a handshake, for
@@ -382,9 +458,7 @@ pub opaque struct ClientHello
     versions:      List<Version>
     cipher_suites: List<NonNegativeInt>
     handle:        http_host.Handle
-end
 
-impl ClientHello
     /// The host the client named (SNI); "" when it named none.
     pub fn server_name(hello: ClientHello) -> String
         hello.server_name
@@ -454,98 +528,6 @@ fn verify_hook(verify: Option<(ConnectionState) -> Result<Unit, String>>) -> (
     end
 end
 
-impl ClientConfig
-    /// The configuration Go builds for this config, for std::http and
-    /// std::net.
-    fn host(config: ClientConfig) -> Result<http_host.TlsConfig, Error>
-        made =
-            http_host.tls_config(
-                False,
-                roots_kind(config.roots),
-                roots_pem(config.roots),
-                roots_files(config.roots),
-                Option.with_default(config.server_name, ""),
-                config.insecure_skip_verify,
-                config.next_protocols,
-                Version.number(config.min_version),
-
-                config.max_version
-                |> Option.map(Version.number)
-                |> Option.with_default(0),
-
-                Option.with_default(config.cipher_suites, []),
-                Option.some?(config.cipher_suites),
-                curve_names(config.curves),
-                Option.some?(config.curves),
-                config.session_tickets,
-                config.session_cache,
-                case config.renegotiation
-                    .Never          -> 0
-                    .OnceAsClient   -> 1
-                    .FreelyAsClient -> 2
-                end,
-                0,
-                fn _ -> None,
-                False,
-                verify_hook(config.verify),
-                Option.some?(config.verify),
-                Option.with_default(config.key_log, io.stderr),
-                Option.some?(config.key_log),
-            )
-            |> Result.map_err(Error.from_parts)??
-
-        Ok(with_certificates(made, config.certificates))
-    end
-end
-
-impl ServerConfig
-    /// The configuration Go builds for this config, for std::http and
-    /// std::net.
-    fn host(config: ServerConfig) -> Result<http_host.TlsConfig, Error>
-        made =
-            http_host.tls_config(
-                True,
-                roots_kind(config.client_roots),
-                roots_pem(config.client_roots),
-                roots_files(config.client_roots),
-                "",
-                False,
-                config.next_protocols,
-                Version.number(config.min_version),
-
-                config.max_version
-                |> Option.map(Version.number)
-                |> Option.with_default(0),
-
-                Option.with_default(config.cipher_suites, []),
-                Option.some?(config.cipher_suites),
-                curve_names(config.curves),
-                Option.some?(config.curves),
-                config.session_tickets,
-                0,
-                0,
-                ClientAuth.number(config.client_auth),
-                case config.certificate_for
-                    Some(choose) ->
-                        fn hello ->
-                            choose(ClientHello.of_handle(hello)) |> Option.map(fn c -> c.handle)
-                        end
-
-                    None ->
-                        fn _ -> None
-                end,
-                Option.some?(config.certificate_for),
-                verify_hook(config.verify),
-                Option.some?(config.verify),
-                Option.with_default(config.key_log, io.stderr),
-                Option.some?(config.key_log),
-            )
-            |> Result.map_err(Error.from_parts)??
-
-        Ok(with_certificates(made, config.certificates))
-    end
-end
-
 fn with_certificates(
     config:       http_host.TlsConfig,
     certificates: List<Certificate>,
@@ -599,9 +581,7 @@ pub struct ConnectionState
     local_certificate: Option<CertificateInfo>
     peer_certificates: List<CertificateInfo>
     verified_chains:   List<List<CertificateInfo>>
-end
 
-impl ConnectionState
     /// The state a crossing returns: the handshake's fields, the local
     /// certificate's info, the peer's certificates, then each verified
     /// chain.
@@ -665,11 +645,7 @@ pub enum Error
     Certificate {reason: String}
     /// Any other handshake failure.
     Handshake {reason: String}
-end
 
-derive Equatable for Error
-
-impl Error
     /// The error for the parts a crossing returns.
     fn from_parts(parts: List<String>) -> Error
         case parts
@@ -703,6 +679,8 @@ impl Error
         end
     end
 end
+
+derive Equatable for Error
 
 impl Display for Error
     //! assert "${Error.NotTls{reason: "first record does not look like a TLS handshake"}}"
@@ -840,11 +818,7 @@ pub enum ChannelBinding
     /// `tls-exporter` (RFC 9266): 32 bytes exported under
     /// `EXPORTER-Channel-Binding` with an empty context, for TLS 1.3 only.
     Exporter
-end
 
-derive Equatable for ChannelBinding
-
-impl ChannelBinding
     /// The binding's name, as SCRAM's `p=` attribute and RFC 5056 write it:
     /// `tls-server-end-point` or `tls-exporter`.
     //! import std::tls.ChannelBinding
@@ -858,6 +832,8 @@ impl ChannelBinding
         end
     end
 end
+
+derive Equatable for ChannelBinding
 
 /// The connection's channel binding data of kind `binding`, or why it has
 /// none: it is not TLS, `Exporter` over a version before TLS 1.3, or

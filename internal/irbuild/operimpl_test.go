@@ -29,21 +29,21 @@ func operGen(t *testing.T, src string) (*gen, []Unsupported) {
 
 // The fixture the whole file is about: ONE receiver, THREE `Add` impls at three
 // different right-hand types, which is the shape `implsByIface`'s key collapses.
-const operThreeAdds = `type Day Int
+const operThreeAdds = `type Day Int end
 
 fn day_value(day: Day) -> Int
   Day(n) = day
   n
 end
 
-type Days Int
+type Days Int end
 
 fn days_value(days: Days) -> Int
   Days(n) = days
   n
 end
 
-type Weeks Int
+type Weeks Int end
 
 fn weeks_value(weeks: Weeks) -> Int
   Weeks(n) = weeks
@@ -147,7 +147,7 @@ func TestOperImpl_ThreeAddsForOneReceiverAllSurvive(t *testing.T) {
 // would make `matchesDecl` false for all four interfaces with no error
 // anywhere. Only a positive assertion catches that.
 func TestOperImpl_TheFourInterfacesAnchor(t *testing.T) {
-	const src = `type Score Int
+	const src = `type Score Int end
 
 fn score_value(s: Score) -> Int
   Score(n) = s
@@ -233,8 +233,8 @@ func TestOperImpl_TheFourNamesAreReserved(t *testing.T) {
 // becomes the live check — which is fine, and the point is that this test then
 // fails and says so rather than the clause silently changing category.
 func TestOperImpl_TheFourFrontEndFencesStillHold(t *testing.T) {
-	const decls = `type Score Int
-type Other Int
+	const decls = `type Score Int end
+type Other Int end
 
 fn score_value(s: Score) -> Int
   Score(n) = s
@@ -281,7 +281,7 @@ func TestOperImpl_TheOperatorRouteClaimsOnlyTheFour(t *testing.T) {
   fn combine(v: self, other: A) -> B
 end
 
-type Score Int
+type Score Int end
 
 impl Pair<Score, Score> for Score
   fn combine(v: Score, other: Score) -> Score
@@ -315,7 +315,7 @@ end
 // same reading that shows it when it is true. Asserted against std's own
 // declaration rather than against a hand-written one.
 func TestOperImpl_TheSelfAnnotationIsItsOwnNode(t *testing.T) {
-	p, err := AnalyzeSource("operimpl_selfnode", "type Score Int\n")
+	p, err := AnalyzeSource("operimpl_selfnode", "type Score Int end\n")
 	if err != nil {
 		t.Fatalf("the fixture does not analyze: %v", err)
 	}

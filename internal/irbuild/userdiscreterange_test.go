@@ -13,7 +13,7 @@ func TestIRRangeOverUserDiscrete_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Id Int
+type Id Int end
 
 derive Equatable for Id
 derive Comparable for Id
@@ -28,7 +28,7 @@ impl Discrete for Id
     end
 end
 
-type Lap Int
+type Lap Int end
 
 derive Equatable for Lap
 derive Comparable for Lap
@@ -81,7 +81,7 @@ func TestIRRangeOverSiblingDiscrete_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	const ids = `pub type Id Int
+	const ids = `pub type Id Int end
 
 derive Equatable for Id
 derive Comparable for Id

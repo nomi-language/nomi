@@ -1,6 +1,6 @@
-type TraceId String
+type TraceId String end
 
-type Marker
+type Marker end
 
 test "context values are keyed by their Nomi type"
     root = Context.root()

@@ -56,7 +56,7 @@ func TestEnumSlotsDedupByGoTypeNotLayout(t *testing.T) {
 		},
 		{
 			name:  "a marker or Unit payload gets no slot",
-			src:   "type Nothing\n\nenum Option0\n  Absent\n  embeds Nothing\n  Pinged Unit\n  Marked {m: Nothing}\nend\n",
+			src:   "type Nothing end\n\nenum Option0\n  Absent\n  embeds Nothing\n  Pinged Unit\n  Marked {m: Nothing}\nend\n",
 			enum:  "Option0",
 			slots: nil,
 			why:   "a read makes the one value from its type (irSlotlessPayload)",

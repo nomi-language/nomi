@@ -150,7 +150,7 @@ enum Shape
     Dot
 end
 
-type UserId Int
+type UserId Int end
 
 fn main()
     s: Shape = UserId(5)

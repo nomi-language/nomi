@@ -10,7 +10,7 @@ import "testing"
 func TestTurbofishCall_RunsAtTheCheckedSignature(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-type TraceId String
+type TraceId String end
 
 fn ident<T>(x: T) -> T
     x

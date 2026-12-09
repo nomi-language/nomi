@@ -86,15 +86,6 @@ end
 //! assert doubled == [6, 8, 10]
 //
 pub host type List<T>
-
-fn list_next<T>(list: List<T>) -> Option<(T, List<T>)>
-    case list
-        [h, ..t] -> Some((h, t))
-        []       -> None
-    end
-end
-
-impl List<T>
     /// Returns the first element and the rest of the list, or None if the
     /// list is empty.
     //! assert List.next_item([1, 2, 3]) == Some((1, [2, 3]))
@@ -250,6 +241,13 @@ impl List<T>
     //
     pub fn split_while<T>(list: List<T>, pred: (T) -> Bool) -> (List<T>, List<T>)
         split_run(list, pred, [])
+    end
+end
+
+fn list_next<T>(list: List<T>) -> Option<(T, List<T>)>
+    case list
+        [h, ..t] -> Some((h, t))
+        []       -> None
     end
 end
 
@@ -423,9 +421,9 @@ end
 //! assert NonEmptyList.try_from(none) == None
 //! assert NonEmptyList.try_from([1]) == Some([1])
 //
-pub subtype NonEmptyList<T> List<T> when fn list -> not Iter.empty?(list)
+pub subtype NonEmptyList<T> List<T>
+    when fn list -> not Iter.empty?(list)
 
-impl NonEmptyList<T>
     /// A NonEmptyList of `first` followed by the elements of `rest`, which
     /// may be empty.
     //! assert NonEmptyList.of(1, [2, 3]) == [1, 2, 3]

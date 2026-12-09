@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
@@ -45,6 +46,7 @@ func vaultUseErrors(t *testing.T, fn, dir string) []analysis.TypeError {
 	src := "import vault\n\nfn main()\n    _ = vault." + fn + "()\nend\n"
 	writeTestFile(t, filepath.Join(root, "main.nomi"), src)
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
 	if fa == nil {

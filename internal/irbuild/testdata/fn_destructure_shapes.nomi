@@ -56,7 +56,7 @@ struct Boxed
     tag:  String
 end
 
-type Dur Int
+type Dur Int end
 
 // The typed-struct spelling. Lowers already; here so the pair is visible and so
 // a "fix" that moved it onto a different answer is caught.

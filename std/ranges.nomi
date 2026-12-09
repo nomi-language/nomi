@@ -44,56 +44,7 @@ pub opaque struct Range<T> where T: Comparable
     start:     T
     stop:      Option<T>
     inclusive: Bool
-end
 
-/// A range that holds at least one value: `a..b` with `a < b`, `a..=b` with
-/// `a <= b`, or an unbounded `Range.from(n)`. It is the parent of
-/// `ClosedRange` and `BoundedRange`, so an error for a backward literal
-/// names this rule. A Float range with a NaN end holds nothing, since no
-/// value is `<=` NaN, so it is no NonEmptyRange. It is in the prelude.
-//! import std::float.Float
-//!
-//! r: NonEmptyRange<Int> = 3..4
-//! assert Range.contains?(r, Range.start(r))
-//! assert NonEmptyRange.try_from(4..4) == None
-//! assert NonEmptyRange.try_from(4..=4) == Some(4..=4)
-//! assert NonEmptyRange.try_from(0.0..=Float.nan()) == None
-//
-pub subtype NonEmptyRange<T> Range<T> where T: Comparable when fn r ->
-    Range.contains?(r, Range.start(r))
-end
-
-/// A non-empty range that holds its end, `a..=b` with `a <= b`, or an
-/// unbounded `Range.from(n)`, which has no end. It is what `clamp` takes: a
-/// value past an exclusive end has no last value in the range to go to. It
-/// is in the prelude.
-//! assert Int.clamp(15, 0..=10) == 10
-//! assert ClosedRange.try_from(0..10) == None
-//! assert ClosedRange.try_from(Range.from(0)) == Some(Range.from(0))
-//
-pub subtype ClosedRange<T> NonEmptyRange<T> where T: Comparable when fn r ->
-    Range.inclusive?(r) or not Range.bounded?(r)
-end
-
-/// A non-empty range with an end, `a..b` with `a < b` or `a..=b` with
-/// `a <= b`. It is what `random` draws from. It is in the prelude.
-//! assert BoundedRange.try_from(1..=6) == Some(1..=6)
-//! assert BoundedRange.try_from(Range.from(1)) == None
-//
-pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable when fn r -> Range.bounded?(r)
-
-impl BoundedRange<T>
-    /// The range's end, which a BoundedRange has: `Range.stop` with no
-    /// `Option`. Whether the range holds it is `Range.inclusive?`.
-    //! assert BoundedRange.stop(2..5) == 5
-    //! assert BoundedRange.stop(2..=5) == 5
-    //
-    pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
-        Range.stop(r)!!
-    end
-end
-
-impl Range<T>
     /// Returns the range that starts at `n` and has no end, a ClosedRange of
     /// `n`'s type. Where a `ClosedRange<NonNegativeInt>` is expected,
     /// `Range.from(2)` is one, and its literal start is checked when the
@@ -193,6 +144,57 @@ impl Range<T>
     //
     pub fn inclusive?<T>(r: Range<T>) -> Bool
         r.inclusive
+    end
+end
+
+/// A range that holds at least one value: `a..b` with `a < b`, `a..=b` with
+/// `a <= b`, or an unbounded `Range.from(n)`. It is the parent of
+/// `ClosedRange` and `BoundedRange`, so an error for a backward literal
+/// names this rule. A Float range with a NaN end holds nothing, since no
+/// value is `<=` NaN, so it is no NonEmptyRange. It is in the prelude.
+//! import std::float.Float
+//!
+//! r: NonEmptyRange<Int> = 3..4
+//! assert Range.contains?(r, Range.start(r))
+//! assert NonEmptyRange.try_from(4..4) == None
+//! assert NonEmptyRange.try_from(4..=4) == Some(4..=4)
+//! assert NonEmptyRange.try_from(0.0..=Float.nan()) == None
+//
+pub subtype NonEmptyRange<T> Range<T> where T: Comparable
+    when fn r ->
+        Range.contains?(r, Range.start(r))
+    end
+end
+
+/// A non-empty range that holds its end, `a..=b` with `a <= b`, or an
+/// unbounded `Range.from(n)`, which has no end. It is what `clamp` takes: a
+/// value past an exclusive end has no last value in the range to go to. It
+/// is in the prelude.
+//! assert Int.clamp(15, 0..=10) == 10
+//! assert ClosedRange.try_from(0..10) == None
+//! assert ClosedRange.try_from(Range.from(0)) == Some(Range.from(0))
+//
+pub subtype ClosedRange<T> NonEmptyRange<T> where T: Comparable
+    when fn r ->
+        Range.inclusive?(r) or not Range.bounded?(r)
+    end
+end
+
+/// A non-empty range with an end, `a..b` with `a < b` or `a..=b` with
+/// `a <= b`. It is what `random` draws from. It is in the prelude.
+//! assert BoundedRange.try_from(1..=6) == Some(1..=6)
+//! assert BoundedRange.try_from(Range.from(1)) == None
+//
+pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable
+    when fn r -> Range.bounded?(r)
+
+    /// The range's end, which a BoundedRange has: `Range.stop` with no
+    /// `Option`. Whether the range holds it is `Range.inclusive?`.
+    //! assert BoundedRange.stop(2..5) == 5
+    //! assert BoundedRange.stop(2..=5) == 5
+    //
+    pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
+        Range.stop(r)!!
     end
 end
 

@@ -36,9 +36,7 @@ end
 
 struct Box
     v: Int
-end
 
-impl Box
     fn make(a: Int, b: Int = a * 2) -> Box
         Box{v: a + b}
     end

@@ -13,9 +13,7 @@ func TestIRUnitDbgTail_RunsAndPrints(t *testing.T) {
 
 struct Box
   n: Int
-end
 
-impl Box
   fn show(b: Box)
     dbg b.n
   end
@@ -43,12 +41,12 @@ fn main()
   |> Iter.to_list()
   |> dbg
 end
-`, "dbg line 24: \"nested\" = \"nested\"\n"+
-		"dbg line 9: b.n = 7\n"+
-		"dbg line 14: n * 2 = 8\n"+
-		"dbg line 19: twice(4) = 8\n"+
+`, "dbg line 22: \"nested\" = \"nested\"\n"+
+		"dbg line 7: b.n = 7\n"+
+		"dbg line 12: n * 2 = 8\n"+
+		"dbg line 17: twice(4) = 8\n"+
 		"deferred\n"+
-		"dbg line 14: n * 2 = 2\n"+
+		"dbg line 12: n * 2 = 2\n"+
 		"total 2\n"+
-		"dbg line 33:\n  [1, 2]\n  |> Iter.map(fn n -> n * 10)\n  |> Iter.to_list()\n  = [10, 20]\n")
+		"dbg line 31:\n  [1, 2]\n  |> Iter.map(fn n -> n * 10)\n  |> Iter.to_list()\n  = [10, 20]\n")
 }

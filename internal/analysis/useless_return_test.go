@@ -60,9 +60,9 @@ func TestUselessReturn_Rejected(t *testing.T) {
 			"remove it",
 		},
 		{
-			"bare return ending an impl function",
-			"struct P\n    x: Int\nend\n\nimpl P\n    fn touch(p: P)\n        _ = p\n        return\n    end\nend\n",
-			8, 9, 15,
+			"bare return ending a function in a type's body",
+			"struct P\n    x: Int\n\n    fn touch(p: P)\n        _ = p\n        return\n    end\nend\n",
+			6, 9, 15,
 			"this `return` does nothing: it is the last statement of `touch`",
 			"remove it",
 		},

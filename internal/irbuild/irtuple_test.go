@@ -97,7 +97,7 @@ fn main()
   Unit
 end`, "10\n11\n20\n"},
 		{"named tuple items and a struct field named first", `import std::io
-type Pair (Int, String)
+type Pair (Int, String) end
 struct Holder
     first: (String, Int)
 end

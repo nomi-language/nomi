@@ -45,12 +45,12 @@ end
 derive Equatable for EBox
 derive Hashable for EBox
 
-type DLoose Loose
+type DLoose Loose end
 
 derive Equatable for DLoose
 derive Hashable for DLoose
 
-type TPair (Loose, Int)
+type TPair (Loose, Int) end
 
 derive Equatable for TPair
 derive Hashable for TPair

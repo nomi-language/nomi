@@ -34,9 +34,9 @@ pub enum Slot<T = Config>
     Empty
 end
 
-pub type Tag<T = Config> T
+pub type Tag<T = Config> T end
 
-pub opaque type Handle<T = Config> T
+pub opaque type Handle<T = Config> T end
 
 pub interface Source<T = Config>
     fn get(s: self) -> T

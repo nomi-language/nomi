@@ -111,9 +111,9 @@ end
 // differing only in the OUTPUT type analyzes clean and then panics at load
 // ("impl-dispatch collision: Add.add for Day\x00Days registered twice"), which
 // is a separate open defect and not this fixture's subject.
-type Day Int
+type Day Int end
 
-type Days Int
+type Days Int end
 
 fn day_value(day: Day) -> Int
     Day(n) = day

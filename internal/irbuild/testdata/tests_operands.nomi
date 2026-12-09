@@ -27,8 +27,8 @@ struct Wrapped
     n: Int
 end
 
-type UserId Int
-type Expired
+type UserId Int end
+type Expired end
 
 enum Shape
     Dot

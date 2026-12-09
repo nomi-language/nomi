@@ -15,7 +15,7 @@ func TestHoverContentTypesTheFunctionsWrittenForASubtype(t *testing.T) {
 		{"Positive.ˇunchecked(1)", "fn unchecked(value: Int) -> Positive"},
 		{"Positive.ˇtry_from(1)", "fn try_from(value: Int) -> Option<Positive>"},
 	} {
-		source := "subtype Positive Int when fn n -> n > 0\n\nfn main()\n    _ = " + tc.call + "\nend\n"
+		source := "subtype Positive Int\n    when fn n -> n > 0\nend\n\nfn main()\n    _ = " + tc.call + "\nend\n"
 		h, err := stdcompiler.HoverContent(source, "", nil)
 		if err != nil {
 			t.Errorf("%s: %v", tc.call, err)

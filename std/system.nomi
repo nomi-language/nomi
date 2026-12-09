@@ -147,6 +147,14 @@ pub enum Error
     /// The system could not answer, as when `HOME` is not set:
     /// `operation` is the function and `reason` what the system said.
     Unavailable {operation: String, reason: String}
+
+    fn from_parts(parts: List<String>) -> Error
+        case parts
+            ["Unsupported", operation, target] -> Error.Unsupported{operation:, target:}
+            [_, operation, reason]             -> Error.Unavailable{operation:, reason:}
+            _                                  -> unreachable "system/host answers three parts"
+        end
+    end
 end
 
 derive Equatable for Error
@@ -162,16 +170,6 @@ impl Display for Error
         case e
             .Unsupported{operation:, target:} -> "${operation} is not supported on ${target}"
             .Unavailable{operation:, reason:} -> "${operation}: ${reason}"
-        end
-    end
-end
-
-impl Error
-    fn from_parts(parts: List<String>) -> Error
-        case parts
-            ["Unsupported", operation, target] -> Error.Unsupported{operation:, target:}
-            [_, operation, reason]             -> Error.Unavailable{operation:, reason:}
-            _                                  -> unreachable "system/host answers three parts"
         end
     end
 end

@@ -23,15 +23,17 @@ struct Box<T>
     v: T
 end
 
-type Admin User
+type Admin User end
 
-type Prefs Settings
+type Prefs Settings end
 
-type Wrap<T> Box<T>
+type Wrap<T> Box<T> end
 
-type Grown User when fn u -> u.age > 0
+type Grown User
+    when fn u -> u.age > 0
+end
 
-type Super Admin
+type Super Admin end
 
 `
 
@@ -108,7 +110,7 @@ func TestDistinctStructLiteral_OpaqueOutsideItsFile(t *testing.T) {
     name: String
 end
 
-pub opaque type Admin User
+pub opaque type Admin User end
 
 pub fn admin() -> Admin
     Admin{name: "Ada"}

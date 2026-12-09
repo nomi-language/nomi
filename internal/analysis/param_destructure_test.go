@@ -5,7 +5,7 @@ import "testing"
 // --- accept: irrefutable patterns ---
 
 func TestParamDestructure_Distinct_SelfTyped(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn unwrap(Dur(x)) -> Int
     x
 end`
@@ -14,7 +14,7 @@ end`
 }
 
 func TestParamDestructure_Distinct_RedundantAnnotation(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn unwrap(Dur(x): Dur) -> Int
     x
 end`
@@ -66,7 +66,7 @@ end`
 }
 
 func TestParamDestructure_NestedTupleOfDistinct(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn pair((Dur(a), n): (Dur, Int)) -> Int
     a + n
 end`
@@ -77,7 +77,7 @@ end`
 func TestParamDestructure_SelfTyped_BindsInnerType(t *testing.T) {
 	// The inner binding x has the distinct's Inner type (Int); using it as an
 	// Int must type-check.
-	src := `type Dur Int
+	src := `type Dur Int end
 fn dbl(Dur(x)) -> Int
     x + 1
 end`
@@ -88,7 +88,7 @@ end`
 // Self-typing must populate the function's signature so call-site argument
 // types are checked against the derived type, not skipped.
 func TestParamDestructure_SelfTyped_CallSiteTyped(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn unwrap(Dur(x)) -> Int
     x
 end
@@ -100,7 +100,7 @@ end`
 }
 
 func TestParamDestructure_SelfTyped_CallSiteAccepts(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn unwrap(Dur(x)) -> Int
     x
 end
@@ -127,7 +127,7 @@ end`
 }
 
 func TestParamDestructure_Reject_MapPattern(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn f({"k" => v}: Kvs) -> Int
     v
 end`
@@ -204,7 +204,7 @@ end`
 // applyDestructure path. (Previously guarded; the guard was over-conservative —
 // the divergence it feared lives only in matchPattern's case path, not params.)
 func TestParamDestructure_EmbeddedDistinctVariant_Accepted(t *testing.T) {
-	src := `type UserId Int
+	src := `type UserId Int end
 enum Identifier
     embeds UserId
 end
@@ -235,7 +235,7 @@ end`
 // --- lambda gets the refutability rule too ---
 
 func TestParamDestructure_Lambda_Distinct_SelfTyped(t *testing.T) {
-	src := `type Dur Int
+	src := `type Dur Int end
 fn run() -> Int
   f = fn Dur(x) -> x + 1
   f(Dur(5))
@@ -247,7 +247,7 @@ end`
 func TestParamDestructure_Lambda_Reject_MapPattern(t *testing.T) {
 	// The intended map-pattern break: a map pattern in a lambda param is now
 	// refutable and rejected.
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn run() -> Int
   f = fn {"k" => v}: Kvs -> v
   f(g())

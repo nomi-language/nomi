@@ -14,7 +14,7 @@ func TestStdHostContextShadowDoesNotAnchor(t *testing.T) {
 		src  string
 	}{
 		{"a struct", "pub struct Context\n  n: Int\nend\n\nfn main() -> Unit\n  _ = Context{n: 1}\nend\n"},
-		{"a distinct newtype", "pub type Context Int\n\nfn main() -> Unit\n  _ = Context(1)\nend\n"},
+		{"a distinct newtype", "pub type Context Int end\n\nfn main() -> Unit\n  _ = Context(1)\nend\n"},
 	} {
 		t.Run(shadow.name, func(t *testing.T) {
 			_, err := AnalyzeSource("m", shadow.src)

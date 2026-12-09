@@ -14,6 +14,10 @@ end
 
 struct Task
     name: String
+
+    fn label(t: Task) -> String
+        "task ${t.name}"
+    end
 end
 
 struct Channel
@@ -26,12 +30,6 @@ end
 
 enum Error
     Mine
-end
-
-impl Task
-    fn label(t: Task) -> String
-        "task ${t.name}"
-    end
 end
 
 pub struct App

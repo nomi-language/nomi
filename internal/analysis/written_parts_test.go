@@ -16,16 +16,16 @@ enum Shape<T>
     Bare
 end
 
-type Coord (Int, Int)
-type Aliased Pair
-type Id Int
+type Coord (Int, Int) end
+type Aliased Pair end
+type Id Int end
 
 fn local() -> Int
     enum Tree
         Leaf
         Node (Tree, Int, Tree)
     end
-    type Span (Int, Int)
+    type Span (Int, Int) end
     case Tree.Node(Tree.Leaf, 1, Tree.Leaf)
         Tree.Node(_, n, _) -> n
         Tree.Leaf -> Span(0, 0).first

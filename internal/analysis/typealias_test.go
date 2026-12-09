@@ -40,7 +40,7 @@ impl Display for P
     end
 end
 `)
-	expectError(t, errs, "`P` is a typealias for `Pt`; write `impl Pt`")
+	expectError(t, errs, "`P` is a typealias for `Pt`; write these functions in the body of `Pt`'s declaration")
 	expectError(t, errs, "`P` is a typealias for `Pt`; write `impl Display for Pt`")
 }
 
@@ -79,8 +79,7 @@ func TestCheck_CallThroughTypeAliasIsAnError(t *testing.T) {
 import shapes
 struct Pt
     x: Int
-end
-impl Pt
+
     fn get(p: Pt) -> Int
         p.x
     end
@@ -92,13 +91,12 @@ end
 `, map[string]string{
 		"shapes": `pub struct Qt
     y: Int
-end
-pub typealias Q Qt
-impl Qt
+
     pub fn y_of(q: Qt) -> Int
         q.y
     end
 end
+pub typealias Q Qt
 `,
 	})
 	expectError(t, errs, "`P` is a typealias for `Pt`; call `Pt.get`")

@@ -34,9 +34,7 @@ func TestTypeParamScope_SameSpellingAcrossDeclarations(t *testing.T) {
 
 struct Box<M>
     m: M
-end
 
-impl Box<M>
     fn make<S>(s: S, m: M) -> Box<M>
         _ = id(s)
         Box{m: id(m)}
@@ -65,9 +63,7 @@ end
 
 struct Box<M>
     m: M
-end
 
-impl Box<M>
     fn make<S>(s: S, m: M) -> Box<M>
         _ = id(s)
         Box{m: id(m)}
@@ -101,9 +97,7 @@ end
 
 struct Box<T>
     t: T
-end
 
-impl Box<T>
     fn pair<U>(b: Box<T>, u: U) -> (T, U)
         (id(b.t), id(u))
     end
@@ -158,9 +152,7 @@ end
 
 struct Actor<M>
     letters: List<Letter<M>>
-end
 
-impl Actor<M>
     fn start<S>(state: S, handle: (S, M) -> S, message: M) -> (Actor<M>, S)
         (Actor{letters: [Letter{message:}]}, serve(state, handle, message))
     end
@@ -173,9 +165,7 @@ end
 struct Agent<S>
     actor: Actor<(S) -> S>
     state: S
-end
 
-impl Agent<S>
     fn start(state: S, change: (S) -> S) -> Agent<S>
         (actor, next) = Actor.start(state, apply, change)
         Agent{actor:, state: next}
@@ -466,23 +456,20 @@ func TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceBuildInFewSteps(t *te
 			name: "GrowsByOne",
 			src: `struct Box<T>
     t: T
-end
 
-struct Wrap<T>
-    w: T
-end
-
-impl Box<T>
     fn wrap(b: Box<T>) -> Wrap<Box<T>>
         Wrap{w: b}
     end
 end
 
-impl Wrap<T>
+struct Wrap<T>
+    w: T
+
     fn box(w: Wrap<T>) -> Box<Wrap<T>>
         Box{t: w}
     end
 end
+
 `,
 			tpl:  "Box",
 			args: []analysis.Type{analysis.TypeInt},
@@ -491,23 +478,20 @@ end
 			name: "DoublesThroughATuple",
 			src: `struct Box<T>
     t: T
-end
 
-struct Wrap<T>
-    w: T
-end
-
-impl Box<T>
     fn wrap(b: Box<T>) -> Wrap<(T, T)>
         Wrap{w: (b.t, b.t)}
     end
 end
 
-impl Wrap<T>
+struct Wrap<T>
+    w: T
+
     fn box(w: Wrap<T>) -> Box<(T, T)>
         Box{t: (w.w, w.w)}
     end
 end
+
 `,
 			tpl:  "Box",
 			args: []analysis.Type{analysis.TypeInt},
@@ -517,24 +501,21 @@ end
 			src: `struct P<A, B>
     a: A
     b: B
-end
 
-struct Q<A, B>
-    a: A
-    b: B
-end
-
-impl P<A, B>
     fn q(p: P<A, B>) -> Q<P<A, B>, P<A, B>>
         Q{a: p, b: p}
     end
 end
 
-impl Q<A, B>
+struct Q<A, B>
+    a: A
+    b: B
+
     fn p(q: Q<A, B>) -> P<Q<A, B>, Q<A, B>>
         P{a: q, b: q}
     end
 end
+
 `,
 			tpl:  "P",
 			args: []analysis.Type{analysis.TypeInt, analysis.TypeInt},

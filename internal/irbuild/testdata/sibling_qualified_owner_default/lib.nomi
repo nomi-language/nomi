@@ -7,9 +7,7 @@ end
 
 pub struct Box
     v: Int
-end
 
-impl Box
     pub fn eff(bx: Box, a: Int, b: Int = say(30), c: Int) -> Int
         bx.v + a + b + c
     end

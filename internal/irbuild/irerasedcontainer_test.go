@@ -19,7 +19,7 @@ end
 
 derive Display for Box<T>
 
-type Meters Int
+type Meters Int end
 
 impl Display for Meters
     fn to_string(Meters(n)) -> String

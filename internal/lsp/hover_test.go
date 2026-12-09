@@ -3,6 +3,7 @@ package lsp
 import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
@@ -24,6 +25,7 @@ func buildSymbol(src string, name string) *analysis.Symbol {
 func checkedFile(src string) *analysis.FileAnalysis {
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -158,7 +160,7 @@ end
 }
 
 func TestHover_AttachedAssertBoundaryUsesDeclaration(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `host type AssertionFailure
+	input, pos := hoverMarkerPosition(t, `host type AssertionFailure end
 
 //! ▮assert ready_label() == "[ready]"
 fn ready_label() -> String
@@ -192,6 +194,7 @@ func TestHover_FuncNoReturnAnnotationUsesInferredType(t *testing.T) {
 	src := "fn shadow_demo()\n    42\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	sym := fa.ModuleScope.LookupLocal("shadow_demo")
@@ -209,14 +212,29 @@ func TestHover_FuncNoReturnAnnotationUsesInferredType(t *testing.T) {
 // patterns (`Dur(x)`, `Point{x:, y:}`, `(a, b)`) in hover — not the internal
 // `__destr_<line>_<col>` placeholder used as a binding slot.
 func TestHover_FuncDestructureParams(t *testing.T) {
-	src := "type Dur Int\n" +
-		"struct Point\n\tx: Int\n\ty: Int\nend\n" +
-		"enum Wrapper\n\tOnly Int\nend\n" +
-		"fn subtract(Dur(x), Dur(y)) -> Dur\n    Dur(x - y)\nend\n" +
-		"fn sum_point(Point{x:, y:}) -> Int\n    x + y\nend\n" +
-		"fn scale_point({x:, y:}: Point) -> Int\n    x * y\nend\n" +
-		"fn add_pair((a, b): (Int, Int)) -> Int\n    a + b\nend\n" +
-		"fn unwrap(Wrapper.Only(n)) -> Int\n    n\nend"
+	src := "type Dur Int end\n" +
+		"struct Point\n" +
+		"\tx: Int\n" +
+		"\ty: Int\n" +
+		"end\n" +
+		"enum Wrapper\n" +
+		"\tOnly Int\n" +
+		"end\n" +
+		"fn subtract(Dur(x), Dur(y)) -> Dur\n" +
+		"    Dur(x - y)\n" +
+		"end\n" +
+		"fn sum_point(Point{x:, y:}) -> Int\n" +
+		"    x + y\n" +
+		"end\n" +
+		"fn scale_point({x:, y:}: Point) -> Int\n" +
+		"    x * y\n" +
+		"end\n" +
+		"fn add_pair((a, b): (Int, Int)) -> Int\n" +
+		"    a + b\n" +
+		"end\n" +
+		"fn unwrap(Wrapper.Only(n)) -> Int\n" +
+		"    n\n" +
+		"end"
 	wants := map[string]string{
 		"subtract":    "```nomi\nfn subtract(Dur(x), Dur(y)) -> Dur\n```",
 		"sum_point":   "```nomi\nfn sum_point(Point{x:, y:}) -> Int\n```",
@@ -244,8 +262,8 @@ func TestHover_FuncDestructureParams(t *testing.T) {
 // showed a bare `ns`. buildFuncType (top-level fns) never had this gap.
 func TestHover_DestructureParamBindingInFunction(t *testing.T) {
 	cases := map[string]string{
-		"opaque distinct": "pub opaque type Dur Int\n\npub fn as_nanos(Dur(ns)) -> Int\n  ns\nend",
-		"plain distinct":  "type Dur Int\n\npub fn as_nanos(Dur(ns)) -> Int\n  ns\nend",
+		"opaque distinct": "pub opaque type Dur Int end\n\npub fn as_nanos(Dur(ns)) -> Int\n  ns\nend",
+		"plain distinct":  "type Dur Int end\n\npub fn as_nanos(Dur(ns)) -> Int\n  ns\nend",
 	}
 	for label, src := range cases {
 		tokens := lexer.Lex(src)
@@ -598,24 +616,24 @@ end`, "EventLike")
 }
 
 func TestHover_TypeDef(t *testing.T) {
-	sym := buildSymbol("/// User ID type.\ntype UserId Int", "UserId")
+	sym := buildSymbol("/// User ID type.\ntype UserId Int end", "UserId")
 	if sym == nil {
 		t.Fatal("symbol not found")
 	}
 	result := renderHover(sym)
-	expected := "```nomi\ntype UserId Int\n```\n\nUser ID type."
+	expected := "```nomi\ntype UserId Int end\n```\n\nUser ID type."
 	if result != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", result, expected)
 	}
 }
 
 func TestHover_TypeDefZeroSized(t *testing.T) {
-	sym := buildSymbol("type Void", "Void")
+	sym := buildSymbol("type Void end", "Void")
 	if sym == nil {
 		t.Fatal("symbol not found")
 	}
 	result := renderHover(sym)
-	expected := "```nomi\ntype Void\n```"
+	expected := "```nomi\ntype Void end\n```"
 	if result != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", result, expected)
 	}
@@ -623,14 +641,14 @@ func TestHover_TypeDefZeroSized(t *testing.T) {
 
 func TestHover_TypeDefOpaque(t *testing.T) {
 	sym := buildSymbol(
-		"/// Positive integer.\npub opaque type PosCount Int",
+		"/// Positive integer.\npub opaque type PosCount Int end",
 		"PosCount",
 	)
 	if sym == nil {
 		t.Fatal("symbol not found")
 	}
 	result := renderHover(sym)
-	if !strings.Contains(result, "type PosCount Int") {
+	if !strings.Contains(result, "type PosCount Int end") {
 		t.Errorf("expected sig in hover, got:\n%s", result)
 	}
 	if !strings.Contains(result, "opaque") {
@@ -644,7 +662,7 @@ func TestHover_TypeDefOpaque(t *testing.T) {
 func TestHover_TypeDefNonOpaqueHasNoOpaqueNote(t *testing.T) {
 	// Sanity check: non-opaque distinct types should not surface
 	// "opaque" in hover.
-	sym := buildSymbol("type UserId Int", "UserId")
+	sym := buildSymbol("type UserId Int end", "UserId")
 	if sym == nil {
 		t.Fatal("symbol not found")
 	}
@@ -754,6 +772,7 @@ fn main()
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -784,6 +803,7 @@ fn main()
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -822,6 +842,7 @@ end
 	lib := loadStd()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	typeErrs := analysis.BuildTypes(file, nodes)
 	checkErrs := analysis.CheckTypes(file, nodes)
@@ -847,6 +868,7 @@ func TestHover_DestructureParamCallSiteInstantiated(t *testing.T) {
 		"fn main()\n    fst((1, 2))\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -877,6 +899,7 @@ fn main()
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -901,8 +924,8 @@ end`
 }
 
 func TestHover_GenericCallSiteInstantiatesWhereClause(t *testing.T) {
-	src := `type Day Int
-type Days Int
+	src := `type Day Int end
+type Days Int end
 
 impl Add<Days, Day> for Day
   fn add(lhs: Day, rhs: Days) -> Day
@@ -920,6 +943,7 @@ fn demo() -> Day
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	file.TypeErrors = append(file.TypeErrors, analysis.BuildTypes(file, nodes)...)
@@ -959,6 +983,7 @@ fn demo() -> List<Int>
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	file.TypeErrors = append(file.TypeErrors, analysis.BuildTypes(file, nodes)...)
 	file.TypeErrors = append(file.TypeErrors, analysis.CheckTypes(file, nodes)...)
@@ -1018,6 +1043,7 @@ fn identity<T>(x: T) -> T where T: Showable
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1050,6 +1076,7 @@ fn identity<T>(x: T) -> T where T: Showable
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	// The `T` in the param annotation `x: T` should resolve to the
@@ -1092,6 +1119,7 @@ fn render<T>(value: T) -> String where T: Showable
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
@@ -1142,6 +1170,7 @@ fn dump<T>(value: T) -> String where T: Showable
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
@@ -1572,6 +1601,7 @@ end
 `
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
@@ -1634,6 +1664,7 @@ end
 typealias ShowAndTag Showable and Tagged`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1678,6 +1709,7 @@ fn describe<T>(_value: T) -> String where T: ShowAndTag
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1716,6 +1748,7 @@ fn announce<T>(_value: T) -> String where T: ShowAndTag
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1772,6 +1805,7 @@ fn identity<T>(x: T) -> T where T: Showable and Tagged
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	var tSym *analysis.Symbol
@@ -1800,6 +1834,7 @@ fn step_by<▮T, S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1833,6 +1868,7 @@ fn step_by<T, ▮S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1863,6 +1899,7 @@ fn step_by<T, S>(value: T, step: S) -> T where T: Comparable and Steppable<▮S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1890,6 +1927,7 @@ fn step_by<T, S>(value: T, step: S) -> T where ▮T: Steppable<S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1916,6 +1954,7 @@ fn step_by<T, ▮S>(value: T, step: S) -> T where T: Steppable<S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1942,6 +1981,7 @@ fn step_by<T, S>(value: T, step: S) -> T where T: Steppable<▮S>
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -1967,6 +2007,7 @@ func TestHover_UnboundedTypeParamExplainsAbsenceOfBounds(t *testing.T) {
 end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
@@ -2007,6 +2048,7 @@ fn unwrap_or(m: Option<Result<Int, String>>) -> Int
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
@@ -2071,7 +2113,7 @@ interface Logger
   fn log(value: self, msg: String) -> Unit
 end
 
-type Stdout
+type Stdout end
 
 impl Logger for Stdout
   fn log(_value: Stdout, msg: String) -> Unit
@@ -2100,6 +2142,7 @@ end
 `
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	file := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, "", nil)
 	_ = analysis.CheckTypes(file, nodes)
@@ -2218,6 +2261,7 @@ func hoverAtMark(t *testing.T, marked string) string {
 	src, pos := hoverMarkerPosition(t, marked)
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
@@ -2425,7 +2469,7 @@ func TestHover_ImplKeyword_ExternFunctionBlock(t *testing.T) {
   fn inspect(value: self) -> String
 end
 
-host type Handle
+host type Handle end
 
 ▮impl Inspectable for Handle
   host fn inspect(handle: Handle) -> String
@@ -2443,7 +2487,7 @@ end`)
 }
 
 func TestHover_ImplKeyword_TopLevelBlock(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `host type Foreign
+	input, pos := hoverMarkerPosition(t, `host type Foreign end
 
 interface Html
   fn html(value: self) -> String
@@ -2499,8 +2543,11 @@ end`)
 }
 
 func TestHover_Assertion_Bool(t *testing.T) {
-	src := "enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
-		"host type AssertionFailure\n" +
+	src := "enum Result<T, E>\n" +
+		"    Ok T\n" +
+		"    Err E\n" +
+		"end\n" +
+		"host type AssertionFailure end\n" +
 		"fn validate() -> Result<Bool, AssertionFailure>\n" +
 		"  v = assert 1 == 1\n" +
 		"  Result.Ok(v)\n" +
@@ -2529,6 +2576,7 @@ func TestHover_Refute_Result(t *testing.T) {
 		"end"
 	lib := loadStd()
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	typeErrs := analysis.BuildTypes(file, nodes)
 	checkErrs := analysis.CheckTypes(file, nodes)
@@ -2549,9 +2597,15 @@ func TestHover_Refute_Result(t *testing.T) {
 }
 
 func TestHover_Check_Option(t *testing.T) {
-	src := "enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
-		"enum Option<T>\n    Some T\n    None\nend\n" +
-		"host type AssertionFailure\n" +
+	src := "enum Result<T, E>\n" +
+		"    Ok T\n" +
+		"    Err E\n" +
+		"end\n" +
+		"enum Option<T>\n" +
+		"    Some T\n" +
+		"    None\n" +
+		"end\n" +
+		"host type AssertionFailure end\n" +
 		"host fn check<T>(subject: T) -> Result<T, AssertionFailure>\n" +
 		"fn validate(m: Option<Int>)\n" +
 		"  checked = check(m)\n" +
@@ -2571,8 +2625,11 @@ func TestHover_Check_Option(t *testing.T) {
 }
 
 func TestHover_Assertion_TestBoundary(t *testing.T) {
-	src := "enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
-		"host type AssertionFailure\n" +
+	src := "enum Result<T, E>\n" +
+		"    Ok T\n" +
+		"    Err E\n" +
+		"end\n" +
+		"host type AssertionFailure end\n" +
 		"test \"math works\"\n" +
 		"  assert 1 == 1\n" +
 		"end"
@@ -2648,7 +2705,7 @@ end
 }
 
 func TestHover_Assertion_PatternDestructure(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `host type AssertionFailure
+	input, pos := hoverMarkerPosition(t, `host type AssertionFailure end
 
 struct Point
   x: Int

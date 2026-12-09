@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A parameter default that calls a sibling of its own impl block or
+// A parameter default that calls a sibling of its own type body, impl or
 // interface by its bare name (spec §12: inside the block, sibling functions
 // are called bare). The default is lowered where the call leaves it out, at
 // the caller or in the declaring file's accessor, not in the block's body,
@@ -14,9 +14,7 @@ import (
 
 const bareDefaultImpl = `pub struct Sq
     s: Int
-end
 
-impl Sq
     pub fn side(q: Sq) -> Int
         q.s
     end
@@ -78,7 +76,7 @@ end
 const bareDefaultIfaceWant = "direct 15\nqualified 15\nnamed 16\npiped 15\npartial 15\n" +
 	"type parameter 15\nerased 15\n"
 
-func TestBareSiblingDefault_ImplBlock(t *testing.T) {
+func TestBareSiblingDefault_TypeBody(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -132,7 +130,7 @@ func TestBareSiblingDefault_InATest(t *testing.T) {
 		t.Skip("integration; -short")
 	}
 	for _, tc := range []struct{ name, src string }{
-		{"impl block", bareDefaultImpl + `
+		{"type body", bareDefaultImpl + `
 test "a default calls a sibling bare"
     assert Sq.area(Sq{s: 3}) == 15
     assert Sq.area(Sq{s: 3}, tail: 1) == 16

@@ -142,8 +142,7 @@ func TestIRInherited_SameOwnerAndLocalClosure(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 struct Number
     value: Int
-end
-impl Number
+
  fn read(n: Number) -> Int
      n.value
  end

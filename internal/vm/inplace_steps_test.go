@@ -169,9 +169,7 @@ end
 
 struct Bag
     size: Int
-end
 
-impl Bag
     fn add(acc: Vector<Int>, x: Int) -> Vector<Int>
         Vector.push(acc, x)
     end

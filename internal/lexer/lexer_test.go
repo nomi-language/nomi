@@ -1018,7 +1018,7 @@ func TestTypeIdentifiers(t *testing.T) {
 }
 
 func TestLexTypeKeyword(t *testing.T) {
-	tokens := Lex("type Id Int")
+	tokens := Lex("type Id Int end")
 	if len(tokens) < 3 {
 		t.Fatalf("expected at least 3 tokens, got %d", len(tokens))
 	}

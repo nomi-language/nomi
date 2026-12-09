@@ -25,7 +25,7 @@ func TestCompletion_DestructuringParamPlaceholder(t *testing.T) {
 func TestSignatureHelp_DestructuringParamLabel(t *testing.T) {
 	s := NewServer()
 	uri := "file:///sig_destructure.nomi"
-	src := "type Days Int\n\nfn add_days(lhs: Int, Days(n)) -> Int\n    lhs + n\nend\n\nfn main()\n    add_days(1, " + cursorMark + ")\nend\n"
+	src := "type Days Int end\n\nfn add_days(lhs: Int, Days(n)) -> Int\n    lhs + n\nend\n\nfn main()\n    add_days(1, " + cursorMark + ")\nend\n"
 	text, pos := splitCursor(t, src)
 	s.docs.Open(uri, text)
 	help, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{

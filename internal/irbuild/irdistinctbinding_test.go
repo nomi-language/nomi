@@ -5,7 +5,7 @@ import "testing"
 func TestIRDistinctBinding_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"named unwrap and operand effects", `import std::io
-type Id Int
+type Id Int end
 fn mark(n: Int) -> Id
     io.print("make")
     Id(n)
@@ -22,7 +22,7 @@ fn main()
   read(Id(8)) |> io.print()
 end`, "make\n4\n9\n"},
 		{"captured lambda and guard arm", `import std::io
-type Label String
+type Label String end
 fn main()
   label = Label("hello")
   read = fn early: Bool ->

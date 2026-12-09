@@ -11,11 +11,17 @@ import (
 const rangeDecls = `import std::int.Int64
 import std::duration.{Duration, PositiveDuration}
 
-subtype Digit Int when fn n -> n >= 0 and n <= 9
+subtype Digit Int
+    when fn n -> n >= 0 and n <= 9
+end
 
-subtype Odd Int when fn n -> Int.remainder(n, 2) == 1
+subtype Odd Int
+    when fn n -> Int.remainder(n, 2) == 1
+end
 
-subtype Wide Int when fn n -> n >= 0 or n <= -10
+subtype Wide Int
+    when fn n -> n >= 0 or n <= -10
+end
 
 fn nn(NonNegativeInt) -> Int
     1

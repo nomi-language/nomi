@@ -119,11 +119,7 @@ derive Equatable for Attachment
 pub opaque struct Address
     email: String
     name:  String
-end
 
-derive Equatable for Address
-
-impl Address
     /// The address `email`, with `name` shown beside it when it is not
     /// empty, or `Err(.InvalidAddress)` saying what is wrong with `email`.
     //! assert Result.ok?(Address.new("a.b+tag@mail.example.com", name: "Ana"))
@@ -198,6 +194,8 @@ impl Address
         end
     end
 end
+
+derive Equatable for Address
 
 impl Display for Address
     fn to_string(address: Address) -> String
@@ -338,11 +336,7 @@ pub enum Error
     /// mechanism std speaks), or replied with something that is not
     /// SMTP.
     Protocol {reason: String}
-end
 
-derive Equatable for Error
-
-impl Error
     /// Whether sending again later may succeed: a network failure or a
     /// 4xx reply. A job that sends mail can return `Failure.Retry` for these
     /// and `Failure.Discard` for the rest.
@@ -358,6 +352,8 @@ impl Error
         end
     end
 end
+
+derive Equatable for Error
 
 impl Display for Error
     //! assert "${Error.Rejected{command: "RCPT TO <a@b.c>", code: 550, reply: "no such user"}}"

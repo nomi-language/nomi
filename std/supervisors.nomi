@@ -171,8 +171,6 @@ end
 /// email. That is acceptable for a welcome message and not for a
 /// receipt.
 pub host type Supervisor
-
-impl Supervisor
     /// Creates a supervisor.
     ///
     /// `max_running` is how many of its tasks run at once, and it has no

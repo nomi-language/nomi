@@ -13,21 +13,33 @@ import (
 // generic call form solves its arguments from a value that is already what
 // it builds.
 func TestSubtype_AGenericChainRunsAtItsOwnArguments(t *testing.T) {
-	const src = `type Short<T> List<T> when fn xs -> List.length(xs) < 4
+	const src = `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2
+type Tiny<T> Short<T>
+    when fn Short(xs) -> List.length(xs) < 2
+end
 
-subtype S<T> List<T> when fn xs -> List.length(xs) < 4
+subtype S<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype S2<T> S<T> when fn xs -> List.length(xs) < 3
+subtype S2<T> S<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype S3<T> S2<T> when fn xs -> List.length(xs) < 2
+subtype S3<T> S2<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type Pair<A, B> (A, B)
+type Pair<A, B> (A, B) end
 
-type Flip<A, B> Pair<B, A> when fn Pair(_, _) -> True
+type Flip<A, B> Pair<B, A>
+    when fn Pair(_, _) -> True
+end
 
-type Held<T> S<T>
+type Held<T> S<T> end
 
 fn held(xs: S<String>) -> Held<String>
     xs |> Held()
@@ -53,14 +65,14 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 22: Tiny(["a"]) = Tiny(Short(["a"]))`,
-		`dbg line 23: Tiny(Short["b"]) = Tiny(Short(["b"]))`,
-		`dbg line 24: S3(["c"]) = ["c"]`,
-		`dbg line 25: S3["d"] = ["d"]`,
-		`dbg line 26: Flip(Pair("e", 1)) = Flip(Pair("e", 1))`,
-		`dbg line 27: held(["f"]) = Held(["f"])`,
-		`dbg line 28: Held(S["g"]) = Held(["g"])`,
-		`dbg line 29: Held(S([1])) = Held([1])`,
+		`dbg line 34: Tiny(["a"]) = Tiny(Short(["a"]))`,
+		`dbg line 35: Tiny(Short["b"]) = Tiny(Short(["b"]))`,
+		`dbg line 36: S3(["c"]) = ["c"]`,
+		`dbg line 37: S3["d"] = ["d"]`,
+		`dbg line 38: Flip(Pair("e", 1)) = Flip(Pair("e", 1))`,
+		`dbg line 39: held(["f"]) = Held(["f"])`,
+		`dbg line 40: Held(S["g"]) = Held(["g"])`,
+		`dbg line 41: Held(S([1])) = Held([1])`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -78,10 +90,10 @@ end
 // each other, and a type with a rule over a generic subtype takes the
 // subtype's named literal.
 func TestSubtype_AGenericChainRunsInEveryArrangement(t *testing.T) {
-	const inner = "type Short<T> List<T> when fn xs -> List.length(xs) < 4\n\n"
-	const outer = "type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2\n\n"
-	const sub = "subtype S<T> List<T> when fn xs -> List.length(xs) < 4\n\n"
-	const over = "type Over<T> S<T> when fn xs -> List.length(xs) < 2\n\n"
+	const inner = "type Short<T> List<T>\n    when fn xs -> List.length(xs) < 4\nend\n\n"
+	const outer = "type Tiny<T> Short<T>\n    when fn Short(xs) -> List.length(xs) < 2\nend\n\n"
+	const sub = "subtype S<T> List<T>\n    when fn xs -> List.length(xs) < 4\nend\n\n"
+	const over = "type Over<T> S<T>\n    when fn xs -> List.length(xs) < 2\nend\n\n"
 	const body = `fn main()
     dbg Tiny(["a"])
     dbg Tiny(Short["b"])
@@ -160,11 +172,17 @@ end
 // A refusal at a generic call form names the instance the program wrote,
 // never `_`.
 func TestSubtype_AGenericRefusalNamesTheInstance(t *testing.T) {
-	const decls = `subtype Short<T> List<T> when fn xs -> List.length(xs) < 4
+	const decls = `subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype Tiny<T> Short<T> when fn xs -> List.length(xs) < 2
+subtype Tiny<T> Short<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type Held<T> Short<T> when fn xs -> List.length(xs) < 2
+type Held<T> Short<T>
+    when fn xs -> List.length(xs) < 2
+end
 
 `
 	for _, tc := range []struct{ name, body, want string }{

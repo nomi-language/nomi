@@ -43,7 +43,7 @@ interface Scale
     end
 end
 
-type Grams Int
+type Grams Int end
 
 impl Scale for Grams
     fn label(_g: Grams) -> String
@@ -83,7 +83,7 @@ end
 `,
 		"grams.nomi": `import scale.Scale
 
-pub type Grams Int
+pub type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String

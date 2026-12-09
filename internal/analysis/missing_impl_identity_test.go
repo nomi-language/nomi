@@ -45,6 +45,7 @@ func implIdentityFA(t *testing.T, src string) (*analysis.FileAnalysis, []ast.Nod
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()
@@ -398,9 +399,7 @@ end
 func TestImplIdentity_AnInherentOperatorNameIsNotStdsImpl(t *testing.T) {
 	src := `pub struct Duration
     seconds: Int
-end
 
-impl Duration
     pub fn add(a: Duration, b: Duration) -> Duration
         Duration{seconds: a.seconds + b.seconds}
     end
@@ -428,7 +427,7 @@ end
 func TestImplIdentity_ALiteralHandlerIsJudgedOnItsOwnTag(t *testing.T) {
 	const loud = `import std::literals.{Fragment, Literal}
 
-pub type Shout
+pub type Shout end
 
 impl Literal<Int, String> for Shout
     fn from_fragments(fragments: List<Fragment<Int>>) -> String
@@ -440,7 +439,7 @@ pub interface Build
     fn from_fragments(fragments: List<Fragment<String>>) -> Int
 end
 
-pub type Quiet
+pub type Quiet end
 
 impl Build for Quiet
     fn from_fragments(fragments: List<Fragment<String>>) -> Int
@@ -453,7 +452,7 @@ end
     lib
 end
 
-type Shout
+type Shout end
 
 impl CheckedLiteral<Int, String> for Shout
     fn check(statics: List<String>) -> Result<Unit, LiteralError>
@@ -476,7 +475,7 @@ end
     lib
 end
 
-type Quiet
+type Quiet end
 
 impl Literal<Int, String> for Quiet
     fn from_fragments(fragments: List<Fragment<Int>>) -> String
@@ -556,6 +555,7 @@ func implIdentityProject(t *testing.T, src string, files map[string]string) (*an
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()

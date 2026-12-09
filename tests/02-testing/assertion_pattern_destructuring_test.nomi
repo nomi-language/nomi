@@ -3,7 +3,7 @@ struct Point
     y: Int
 end
 
-type UserId Int
+type UserId Int end
 
 enum ParseError
     Invalid String

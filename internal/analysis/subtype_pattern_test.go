@@ -19,24 +19,38 @@ const subtypePatternDecls = `fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
-subtype Digit Int when fn n -> n >= 0 and n <= 9
+subtype Digit Int
+    when fn n -> n >= 0 and n <= 9
+end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Lower String when fn s -> String.lowercase(s) == s
+subtype Lower String
+    when fn s -> String.lowercase(s) == s
+end
 
-type Email String when fn s -> String.contains?(s, "@")
+type Email String
+    when fn s -> String.contains?(s, "@")
+end
 
 enum Shape
     Circle Float
     Dot
 end
 
-subtype Round Shape when fn s -> s is .Circle(_)
+subtype Round Shape
+    when fn s -> s is .Circle(_)
+end
 
 fn half(n: Even) -> Int
     n / 2
@@ -215,7 +229,7 @@ func TestSubtypePattern_AParameterOverItsOwnValue(t *testing.T) {
 // its name, `Asc((lo, hi))`, and by the flat form `Asc(lo, hi)`, whose parts
 // cover what they cover in a tuple.
 func TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart(t *testing.T) {
-	const decl = "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\n"
+	const decl = "subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend\n\n"
 	for _, tc := range []struct{ name, src string }{
 		{"a binding", "fn f(a: Asc) -> Int\n    Asc(lo, hi) = a\n    hi - lo\nend\n"},
 		{"a parameter", "fn f(Asc(lo, hi): Asc) -> Int\n    hi - lo\nend\n"},

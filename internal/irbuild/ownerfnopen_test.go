@@ -39,9 +39,7 @@ func TestOwnerFnOpenTypeArg_ABoundedOneInstantiates(t *testing.T) {
 enum Box<T>
     Full(T)
     Empty
-end
 
-impl Box<T>
     fn shown<T>(b: Box<Option<T>>) -> String where T: Display
         case b
             .Full(Some(v)) -> Display.to_string(v)
@@ -72,9 +70,7 @@ func TestOwnerFnBlockParam_InstantiatesAtTheCheckersBlock(t *testing.T) {
 enum Box<T>
     Empty
     Full T
-end
 
-impl Box<T>
     fn flat(b: Box<Option<T>>) -> Option<T>
         case b
             .Full(inner) -> inner

@@ -234,7 +234,7 @@ end
   fn log(value: self, level: String, message: String) -> Unit
 end
 
-pub type ProdLogger
+pub type ProdLogger end
 
 impl Logger for ProdLogger
   fn log(_logger: ProdLogger, _level: String, _message: String) -> Unit

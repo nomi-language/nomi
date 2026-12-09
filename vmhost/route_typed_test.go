@@ -445,7 +445,7 @@ func TestRoutePathWith_DeclaredParameterTypes(t *testing.T) {
     std::uuid.{self, Uuid}
 end
 
-type UserId Uuid
+type UserId Uuid end
 
 impl Parse<uuid.Error> for UserId
     fn parse(text: String) -> Result<UserId, uuid.Error>
@@ -460,7 +460,7 @@ impl Display for UserId
     end
 end
 
-type Page Int
+type Page Int end
 
 impl Parse<String> for Page
     fn parse(text: String) -> Result<Page, String>

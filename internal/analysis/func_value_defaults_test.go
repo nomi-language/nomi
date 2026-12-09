@@ -163,9 +163,7 @@ end
 
 struct Parsing
   n: Int
-end
 
-impl Parsing
   fn parse(s: String, strict: Bool = False) -> Option<Int>
     if strict then None else String.to_int(s)
   end

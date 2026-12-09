@@ -23,11 +23,17 @@ func TestSubtypePattern_ATestLowersToTheSubtypesChecks(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import std::io
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 fn half(n: Even) -> Int
     n / 2

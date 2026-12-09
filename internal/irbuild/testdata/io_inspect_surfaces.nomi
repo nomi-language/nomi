@@ -36,7 +36,7 @@
 // bug std/io already had once, recorded in stdFreeCall's header for `o.print`.
 import std::io as console
 
-opaque type Meters Int
+opaque type Meters Int end
 
 // zeta before alpha, deliberately. See above.
 struct Rev

@@ -32,8 +32,6 @@ end
 //! assert Dynamic.as_int(Dynamic.field(d, "age")??) == Ok(36)
 //
 pub host type Dynamic
-
-impl Dynamic
     /// The value under `name` in an object. `Err` when `d` is an object
     /// without that field (`expected` is `object with field "name"`), or is
     /// not an object at all (`expected` is `object`).

@@ -15,7 +15,7 @@ func TestIRErasedScalar_EveryPositionRuns(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Meters Int
+type Meters Int end
 
 impl Display for Meters
     fn to_string(Meters(n)) -> String

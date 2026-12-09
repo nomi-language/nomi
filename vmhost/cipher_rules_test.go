@@ -19,22 +19,28 @@ func TestCipherRules_APureCallIsCheckedAndAKeyFromEntropyIsRefused(t *testing.T)
     std::key_exchange.{self, Curve, PrivateKey}
 end
 
-subtype Opens String when fn s ->
-    key = Key.from_bytes(Algorithm.ChaCha20Poly1305, String.to_bytes("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"))!!
-    nonce = String.to_bytes("nnnnnnnnnnnn")
-    sealed = cipher.seal_with_nonce(key, nonce, String.to_bytes(s))!!
-    cipher.open_with_nonce(key, nonce, sealed) == Ok(String.to_bytes(s))
+subtype Opens String
+    when fn s ->
+        key = Key.from_bytes(Algorithm.ChaCha20Poly1305, String.to_bytes("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"))!!
+        nonce = String.to_bytes("nnnnnnnnnnnn")
+        sealed = cipher.seal_with_nonce(key, nonce, String.to_bytes(s))!!
+        cipher.open_with_nonce(key, nonce, sealed) == Ok(String.to_bytes(s))
+    end
 end
 
-subtype Derived String when fn s ->
-    Bytes.length(hash.hkdf_sha256(String.to_bytes(s), String.to_bytes(""), String.to_bytes("label"), 32)!!) == 32
+subtype Derived String
+    when fn s ->
+        Bytes.length(hash.hkdf_sha256(String.to_bytes(s), String.to_bytes(""), String.to_bytes("label"), 32)!!) == 32
+    end
 end
 
-subtype Agreed String when fn s ->
-    ours = PrivateKey.from_bytes(Curve.X25519, String.to_bytes(s))!!
-    theirs = PrivateKey.from_bytes(Curve.X25519, String.to_bytes("tttttttttttttttttttttttttttttttt"))!!
-    key_exchange.shared_secret(ours, PrivateKey.public_key(theirs))
-        == key_exchange.shared_secret(theirs, PrivateKey.public_key(ours))
+subtype Agreed String
+    when fn s ->
+        ours = PrivateKey.from_bytes(Curve.X25519, String.to_bytes(s))!!
+        theirs = PrivateKey.from_bytes(Curve.X25519, String.to_bytes("tttttttttttttttttttttttttttttttt"))!!
+        key_exchange.shared_secret(ours, PrivateKey.public_key(theirs))
+            == key_exchange.shared_secret(theirs, PrivateKey.public_key(ours))
+    end
 end
 
 fn main()
@@ -52,13 +58,15 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatalf("run: %v\n%s", err, out.String())
 	}
-	if want := `dbg line 29: (a, b, c) = ("hello", "secret", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk")` + "\n"; out.String() != want {
+	if want := `dbg line 35: (a, b, c) = ("hello", "secret", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk")` + "\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
 
 	const fresh = `import std::cipher.{Algorithm, Key}
 
-subtype Fresh String when fn s -> String.length(s) > 0 and Key.generate(Algorithm.Aes256Gcm) != Key.generate(Algorithm.Aes256Gcm)
+subtype Fresh String
+    when fn s -> String.length(s) > 0 and Key.generate(Algorithm.Aes256Gcm) != Key.generate(Algorithm.Aes256Gcm)
+end
 
 fn main()
     f: Fresh = "x"

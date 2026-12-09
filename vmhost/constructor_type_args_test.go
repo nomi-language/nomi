@@ -15,9 +15,9 @@ import (
 // `Ids<Int>([])` were "not locally determined", since a construction ignored
 // its type arguments.
 func TestCallTypeArgs_ConstructionsRunAtTheInstanceTheyName(t *testing.T) {
-	got := runSourceOutput(t, `type Tagged<T> (String, T)
+	got := runSourceOutput(t, `type Tagged<T> (String, T) end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
 struct Box<T>
     v: T

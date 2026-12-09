@@ -11,9 +11,7 @@ end
 struct Todo
     title: String
     done:  Bool
-end
 
-impl Todo
     fn render(t: Todo) -> String
         mark = if t.done then "x" else " "
         "[${mark}] ${t.title}"

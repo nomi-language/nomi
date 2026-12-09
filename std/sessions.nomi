@@ -74,8 +74,6 @@ end
 /// shows nothing of it: `dbg`, `Debug.inspect` and a failed assertion's
 /// report all read `SessionKey(<hidden>)`. It has no `Display`.
 pub opaque type SessionKey Key
-
-impl SessionKey
     /// The key for `secret`, which must hold at least 32 bytes, such as 32
     /// random bytes in base64 (`openssl rand -base64 32`). The key is the
     /// secret's HMAC-SHA256, so a secret of any length gives a key of the
@@ -172,21 +170,7 @@ pub struct Session<T>
     /// longer holds them.
     flash: List<String>
     state: SessionState
-end
 
-/// What a `Session` carries besides its value: its store, when it began
-/// and was last written, the flash messages to write, and the time its
-/// request read the clock, which every step of the request's session work
-/// takes as now.
-pub opaque struct SessionState
-    store:    CookieStore
-    created:  Int
-    seen:     Int
-    outgoing: List<String>
-    now:      Int
-end
-
-impl Session<T>
     /// An empty session in `store`, for calling a handler that takes a
     /// session directly in a test. `with_session` makes the session a
     /// handler is given.
@@ -230,6 +214,18 @@ impl Session<T>
     pub fn renew<T>(session: Session<T>) -> Session<T>
         {..session, state: {.., created: session.state.now}}
     end
+end
+
+/// What a `Session` carries besides its value: its store, when it began
+/// and was last written, the flash messages to write, and the time its
+/// request read the clock, which every step of the request's session work
+/// takes as now.
+pub opaque struct SessionState
+    store:    CookieStore
+    created:  Int
+    seen:     Int
+    outgoing: List<String>
+    now:      Int
 end
 
 /// Middleware that reads the request's session from its cookie and hands

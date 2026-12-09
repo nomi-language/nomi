@@ -12,40 +12,66 @@ import (
 // and those of the type the call form builds, and a rule it breaks is one
 // diagnostic.
 func TestSubtype_ANamedLiteralUnderACallFormIsCheckedAsWhatItNames(t *testing.T) {
-	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 4
+	const decls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype S3 S when fn xs -> List.length(xs) < 2
+subtype S3 S
+    when fn xs -> List.length(xs) < 2
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
 enum Held
     embeds Over
 end
 
-type Few List<Int> when fn xs -> List.length(xs) < 5
+type Few List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) < 2
+subtype One Few
+    when fn Few(xs) -> List.length(xs) < 2
+end
 
-type B Few when fn Few(xs) -> List.length(xs) < 4
+type B Few
+    when fn Few(xs) -> List.length(xs) < 4
+end
 
-type C B when fn B(Few(xs)) -> List.length(xs) < 3
+type C B
+    when fn B(Few(xs)) -> List.length(xs) < 3
+end
 
 struct Point
     x: Int
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Far Right when fn p -> p.x >= 10
+subtype Far Right
+    when fn p -> p.x >= 10
+end
 
-type Wrap Right when fn p -> p.y >= 0
+type Wrap Right
+    when fn p -> p.y >= 0
+end
 
-subtype G<T> List<T> when fn xs -> List.length(xs) < 4
+subtype G<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype G3<T> G<T> when fn xs -> List.length(xs) < 2
+subtype G3<T> G<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type GOver<T> G<T> when fn xs -> List.length(xs) < 3
+type GOver<T> G<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 `
 	const sound = `fn main()
@@ -66,12 +92,12 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 37: Over(S3["a"]) = Over(["a"])`,
-		`dbg line 38: Held.Over(S3["b"]) = Over(["b"])`,
-		`dbg line 39: B(One[1]) = B(Few([1]))`,
-		`dbg line 40: C(B(One[2])) = C(B(Few([2])))`,
-		`dbg line 41: Wrap(Far{x: 10, y: 2}) = Wrap(Point{x: 10, y: 2})`,
-		`dbg line 42: GOver(G3["c"]) = GOver(["c"])`,
+		`dbg line 63: Over(S3["a"]) = Over(["a"])`,
+		`dbg line 64: Held.Over(S3["b"]) = Over(["b"])`,
+		`dbg line 65: B(One[1]) = B(Few([1]))`,
+		`dbg line 66: C(B(One[2])) = C(B(Few([2])))`,
+		`dbg line 67: Wrap(Far{x: 10, y: 2}) = Wrap(Point{x: 10, y: 2})`,
+		`dbg line 68: GOver(G3["c"]) = GOver(["c"])`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -109,50 +135,86 @@ end
 // to the call form of a type with a rule it builds the same value, in every
 // position, and a rule it breaks is the same one diagnostic.
 func TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral(t *testing.T) {
-	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 4
+	const decls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype S3 S when fn xs -> List.length(xs) < 2
+subtype S3 S
+    when fn xs -> List.length(xs) < 2
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
 enum Held
     embeds Over
 end
 
-type Few List<Int> when fn xs -> List.length(xs) < 5
+type Few List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) < 2
+subtype One Few
+    when fn Few(xs) -> List.length(xs) < 2
+end
 
-type B Few when fn Few(xs) -> List.length(xs) < 4
+type B Few
+    when fn Few(xs) -> List.length(xs) < 4
+end
 
-type C B when fn B(Few(xs)) -> List.length(xs) < 3
+type C B
+    when fn B(Few(xs)) -> List.length(xs) < 3
+end
 
 struct Point
     x: Int
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Far Right when fn p -> p.x >= 10
+subtype Far Right
+    when fn p -> p.x >= 10
+end
 
-type Wrap Right when fn p -> p.y >= 0
+type Wrap Right
+    when fn p -> p.y >= 0
+end
 
-subtype Kv Map<String, Int> when fn m -> Map.size(m) < 3
+subtype Kv Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Kv1 Kv when fn m -> Map.size(m) < 2
+subtype Kv1 Kv
+    when fn m -> Map.size(m) < 2
+end
 
-type Table Kv when fn m -> Map.size(m) < 3
+type Table Kv
+    when fn m -> Map.size(m) < 3
+end
 
-subtype G<T> List<T> when fn xs -> List.length(xs) < 4
+subtype G<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype G3<T> G<T> when fn xs -> List.length(xs) < 2
+subtype G3<T> G<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type GOver<T> G<T> when fn xs -> List.length(xs) < 3
+type GOver<T> G<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Small Int when fn n -> n < 100
+subtype Small Int
+    when fn n -> n < 100
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
 fn size(Over(xs): Over) -> Int
     List.length(xs)
@@ -186,20 +248,20 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 51: Over(S3(["a"])) = Over(["a"])`,
-		`dbg line 52: Held.Over(S3(["b"])) = Over(["b"])`,
-		`dbg line 53: S3(["c"]) |> Over() = Over(["c"])`,
-		`dbg line 54: B(One([1])) = B(Few([1]))`,
-		`dbg line 55: B(One(Few([2]))) = B(Few([2]))`,
-		`dbg line 56: C(B(One([3]))) = C(B(Few([3])))`,
-		`dbg line 57: Wrap(Far({x: 10, y: 2})) = Wrap(Point{x: 10, y: 2})`,
-		`dbg line 58: Wrap(Far(Point{x: 11, y: 2})) = Wrap(Point{x: 11, y: 2})`,
-		`dbg line 59: Table(Kv1({"a" => 1})) = Table({"a" => 1})`,
-		`dbg line 60: GOver(G3(["d"])) = GOver(["d"])`,
-		`dbg line 61: Percent(Small(5)) = Percent(5)`,
-		`dbg line 63: o = Over(["e"])`,
-		`dbg line 64: size(Over(S3(["f"]))) = 1`,
-		`dbg line 65: [Over(S3(["g"])), Over(S3["h"])] = [Over(["g"]), Over(["h"])]`,
+		`dbg line 87: Over(S3(["a"])) = Over(["a"])`,
+		`dbg line 88: Held.Over(S3(["b"])) = Over(["b"])`,
+		`dbg line 89: S3(["c"]) |> Over() = Over(["c"])`,
+		`dbg line 90: B(One([1])) = B(Few([1]))`,
+		`dbg line 91: B(One(Few([2]))) = B(Few([2]))`,
+		`dbg line 92: C(B(One([3]))) = C(B(Few([3])))`,
+		`dbg line 93: Wrap(Far({x: 10, y: 2})) = Wrap(Point{x: 10, y: 2})`,
+		`dbg line 94: Wrap(Far(Point{x: 11, y: 2})) = Wrap(Point{x: 11, y: 2})`,
+		`dbg line 95: Table(Kv1({"a" => 1})) = Table({"a" => 1})`,
+		`dbg line 96: GOver(G3(["d"])) = GOver(["d"])`,
+		`dbg line 97: Percent(Small(5)) = Percent(5)`,
+		`dbg line 99: o = Over(["e"])`,
+		`dbg line 100: size(Over(S3(["f"]))) = 1`,
+		`dbg line 101: [Over(S3(["g"])), Over(S3["h"])] = [Over(["g"]), Over(["h"])]`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

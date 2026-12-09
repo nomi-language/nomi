@@ -8,15 +8,15 @@ func TestSameOwner_LocalCallableHasItsOwnSignature(t *testing.T) {
 		`read = fn _n: Int -> "local"; 3 |> read()`,
 	} {
 		_, errs := checkSource(`struct Box
- value: Int
-end
-impl Box
- fn read(b: Box) -> Int
-  b.value
- end
- fn use(_b: Box) -> String
-  ` + body + `
- end
+    value: Int
+
+    fn read(b: Box) -> Int
+        b.value
+    end
+
+    fn use(_b: Box) -> String
+        ` + body + `
+    end
 end`)
 		if len(errs) != 0 {
 			t.Fatalf("%s: %v", body, errs)
@@ -27,15 +27,15 @@ end`)
 func TestSameOwner_LocalValueKeepsItsBinding(t *testing.T) {
 	fa, _ := checkSource(`struct Box
     value: Int
-end
-impl Box
- fn read(b: Box) -> Int
-     b.value
- end
- fn use(b: Box) -> Int
-     read = 7
-     read(b)
- end
+
+    fn read(b: Box) -> Int
+        b.value
+    end
+
+    fn use(b: Box) -> Int
+        read = 7
+        read(b)
+    end
 end`)
 	found := false
 	for pos, sym := range fa.References {

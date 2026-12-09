@@ -6,8 +6,7 @@ func TestIRSameOwnerShadow_LexicalCallablesRunOnTheVM(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 struct Number
     value: Int
-end
-impl Number
+
  fn read(n: Number) -> Int
      n.value
  end
@@ -72,8 +71,7 @@ fn read(n: Int) -> String
 end
 struct Number
     value: Int
-end
-impl Number
+
  fn read(n: Number) -> Int
      n.value
  end

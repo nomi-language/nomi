@@ -38,9 +38,7 @@ end
 
 struct Box<T>
     v: T
-end
 
-impl Box<T>
     fn get(b: Box<T>) -> T
         b.v
     end
@@ -70,9 +68,7 @@ end
 enum Tree<T>
     Leaf
     Node(T)
-end
 
-impl Tree<T>
     fn depth_limit() -> Int
         3
     end

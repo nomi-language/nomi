@@ -15,25 +15,35 @@ import (
 // `try_from`. A literal of a `type` over a std non-empty collection needs
 // no literal parts where its shape proves it holds something.
 
-const checkedTypeLitDecls = `subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+const checkedTypeLitDecls = `subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
-type Ids NonEmptyList<Int>
+type Ids NonEmptyList<Int> end
 
-type Two Pair
+type Two Pair end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Path Vector<Int> when fn v -> Vector.length(v) < 3
+type Path Vector<Int>
+    when fn v -> Vector.length(v) < 3
+end
 
-type Tags NonEmptySet<String>
+type Tags NonEmptySet<String> end
 
-type Kvs Map<String, Int> when fn m -> Map.size(m) < 2
+type Kvs Map<String, Int>
+    when fn m -> Map.size(m) < 2
+end
 
-type Scores NonEmptyMap<String, Int>
+type Scores NonEmptyMap<String, Int> end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
 fn count(ids: Ids) -> Int
     Ids(xs) = ids
@@ -59,7 +69,7 @@ func TestCheckedTypeLiteral_IsRecordedForItsRules(t *testing.T) {
 		{"the empty map of a validated type", "fn main()\n    _a = Kvs{}\n    _b: Kvs = {}\nend\n", []string{"Kvs", "Kvs"}},
 		{"a type over a std non-empty map", "fn main()\n    _a = Scores{\"a\" => 1}\n    _b: Scores = {\"a\" => 1}\nend\n", []string{"Scores", "Scores"}},
 		{"a generic validated type", "fn main()\n    _a = Loud[1, 2]\n    _b: Loud<String> = [\"x\"]\nend\n", []string{"Loud<Int>", "Loud<String>"}},
-		{"a type over a subtype, by a tuple's elements", "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\ntype Ends Asc\n\nfn main()\n    _a = Ends(1, 2)\n    _b = Ends((1, 2))\nend\n", []string{"Asc", "Ends"}},
+		{"a type over a subtype, by a tuple's elements", "subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend\n\ntype Ends Asc end\n\nfn main()\n    _a = Ends(1, 2)\n    _b = Ends((1, 2))\nend\n", []string{"Asc", "Ends"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(checkedTypeLitDecls + tc.src)

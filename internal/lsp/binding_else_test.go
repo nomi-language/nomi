@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -65,6 +66,7 @@ func posOf(t *testing.T, src, marker, word string, nth int) analysis.Pos {
 func TestBindingElse_HoverAndDefinition(t *testing.T) {
 	lib := loadStd()
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(bindingElseSrc))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	typeErrs := analysis.BuildTypes(file, nodes)
 	checkErrs := analysis.CheckTypes(file, nodes)

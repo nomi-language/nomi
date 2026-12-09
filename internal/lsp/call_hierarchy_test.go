@@ -14,6 +14,10 @@ import (
 
 const callUsersSrc = `pub struct User
     name: String
+
+    pub fn rename(u: User, name: String) -> User
+        User{name: normalize(name)}
+    end
 end
 
 pub fn make() -> User
@@ -22,12 +26,6 @@ end
 
 fn normalize(s: String) -> String
     String.trim(s)
-end
-
-impl User
-    pub fn rename(u: User, name: String) -> User
-        User{name: normalize(name)}
-    end
 end
 `
 
@@ -120,7 +118,7 @@ func TestCallHierarchy(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("prepare on a call: %d items", len(items))
 	}
-	if got, want := itemString(dir, items[0]), "make models/users.nomi 4:0-6:3 sel 4:7-4:11"; got != want {
+	if got, want := itemString(dir, items[0]), "make models/users.nomi 8:0-10:3 sel 8:7-8:11"; got != want {
 		t.Errorf("prepare: %s, want %s", got, want)
 	}
 
@@ -143,7 +141,7 @@ func TestCallHierarchy(t *testing.T) {
 		t.Errorf("incoming of make:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 
-	// Outgoing calls of main: make, the impl function rename (called and
+	// Outgoing calls of main: make, User's function rename (called and
 	// piped into) and a stdlib function.
 	mains := prepareCall(t, s, uri, occ(callMainSrc, "main()", 0, 0))
 	if len(mains) != 1 {
@@ -157,13 +155,13 @@ func TestCallHierarchy(t *testing.T) {
 	for _, c := range out {
 		got = append(got, c.To.Name+" "+itemString(dir, c.To)[len(c.To.Name)+1:]+" from "+rangesString(c.FromRanges))
 	}
-	if len(got) != 3 || !strings.HasPrefix(got[0], "make models/users.nomi 4:0-6:3 sel 4:7-4:11 from 5:14-5:18 7:14-7:18") ||
-		!strings.HasPrefix(got[1], "rename models/users.nomi 13:4-15:7 sel 13:11-13:17 from 6:13-6:19 7:29-7:35") ||
+	if len(got) != 3 || !strings.HasPrefix(got[0], "make models/users.nomi 8:0-10:3 sel 8:7-8:11 from 5:14-5:18 7:14-7:18") ||
+		!strings.HasPrefix(got[1], "rename models/users.nomi 3:4-5:7 sel 3:11-3:17 from 6:13-6:19 7:29-7:35") ||
 		!strings.HasPrefix(got[2], "inspect std:io.nomi") {
 		t.Errorf("outgoing of main:\n%s", strings.Join(got, "\n"))
 	}
 
-	// Across a closed file: normalize's callers are make and the impl
+	// Across a closed file: normalize's callers are make and User's
 	// function rename, and rename calls normalize.
 	in, err = s.callHierarchyIncomingCalls(nil, &protocol.CallHierarchyIncomingCallsParams{Item: roundTrip(t, out[1].To)})
 	if err != nil {
@@ -176,7 +174,7 @@ func TestCallHierarchy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out) != 1 || itemString(dir, out[0].To) != "normalize models/users.nomi 8:0-10:3 sel 8:3-8:12" || rangesString(out[0].FromRanges) != "14:19-14:28" {
+	if len(out) != 1 || itemString(dir, out[0].To) != "normalize models/users.nomi 12:0-14:3 sel 12:3-12:12" || rangesString(out[0].FromRanges) != "4:19-4:28" {
 		for _, c := range out {
 			t.Logf("%s from %s", itemString(dir, c.To), rangesString(c.FromRanges))
 		}
@@ -190,7 +188,7 @@ func TestCallHierarchy(t *testing.T) {
 	for _, c := range in {
 		got = append(got, c.From.Name+" from "+rangesString(c.FromRanges))
 	}
-	if strings.Join(got, ", ") != "make from 5:15-5:24, rename from 14:19-14:28" {
+	if strings.Join(got, ", ") != "rename from 4:19-4:28, make from 9:15-9:24" {
 		t.Errorf("incoming of normalize: %v", got)
 	}
 

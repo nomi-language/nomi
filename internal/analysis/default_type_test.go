@@ -196,9 +196,7 @@ end
 
 pub struct Page
     size: Int
-end
 
-impl Page
     pub fn window(page: Page, offset = page.size * 2) -> Int
         offset
     end

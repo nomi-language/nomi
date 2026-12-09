@@ -1,32 +1,32 @@
-type Score Int
+type Score Int end
 
 fn score_value(score: Score) -> Int
     Score(n) = score
     n
 end
 
-type Day Int
+type Day Int end
 
 fn day_value(day: Day) -> Int
     Day(n) = day
     n
 end
 
-type Day.Hours Int
+type Day.Hours Int end
 
 fn hours_value(hours: Day.Hours) -> Int
     Day.Hours(n) = hours
     n
 end
 
-type Days Int
+type Days Int end
 
 fn days_value(days: Days) -> Int
     Days(n) = days
     n
 end
 
-type Weeks Int
+type Weeks Int end
 
 fn weeks_value(weeks: Weeks) -> Int
     Weeks(n) = weeks

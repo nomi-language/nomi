@@ -7,8 +7,8 @@
 /// operand.
 ///
 /// ```nomi
-/// pub type Quantity Int
-/// pub type Scale Int
+/// pub type Quantity Int end
+/// pub type Scale Int end
 ///
 /// impl Multiply<Scale, Quantity> for Quantity
 ///     fn multiply(lhs: Quantity, rhs: Scale) -> Quantity

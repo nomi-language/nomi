@@ -43,7 +43,7 @@ func TestReservedName_OneErrorWordedForTheDeclaration(t *testing.T) {
 			"1:8: type name 'List' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyList`)"},
 		{"struct Bytes", "struct Bytes\n  y: Float\nend\n",
 			"1:8: type name 'Bytes' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyBytes`)"},
-		{"distinct type", "type String Float\n",
+		{"distinct type", "type String Float end\n",
 			"1:6: type name 'String' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyString ...`)"},
 		{"typealias", "typealias Unit Int\n",
 			"1:11: type name 'Unit' is reserved by the language and cannot be redeclared as a typealias; pick a different name (e.g. `typealias MyUnit ...`)"},

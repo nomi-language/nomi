@@ -14,9 +14,7 @@ func TestOwnerDecl_BlockImportRebindsAStdType(t *testing.T) {
 
 struct Duration
     ms: Int
-end
 
-impl Duration
     fn seconds(n: Int) -> Duration
         Duration{ms: n * 7}
     end
@@ -37,9 +35,7 @@ end
 `, "5000\n14\nDuration{ms: 1}\n")
 	out := irTestBodyVM(t, `struct Duration
     ms: Int
-end
 
-impl Duration
     fn seconds(n: Int) -> Duration
         Duration{ms: n * 7}
     end

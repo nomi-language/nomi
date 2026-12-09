@@ -2,9 +2,7 @@ import std::io
 
 struct Account
     balance: Int
-end
 
-impl Account
     fn deposit(a: Account, n: Int) -> Account
         Account{balance: a.balance + n}
     end

@@ -19,7 +19,7 @@ pub enum Status
     Ready
 end
 
-pub type UserId Int
+pub type UserId Int end
 
 once default_box: Box        = Box{value: 7}
 once fallback_status: Status = Status.Ready

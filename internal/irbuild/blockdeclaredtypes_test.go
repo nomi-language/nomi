@@ -35,7 +35,7 @@ fn main()
         struct P<T>
             a: T
         end
-        type Meters Int
+        type Meters Int end
         io.inspect(P{a: Meters(3)})
         begin
             struct Inner
@@ -114,7 +114,7 @@ fn main()
         table: String
     end
 
-    type Token String
+    type Token String end
 
     enum Level
         Debug
@@ -208,7 +208,7 @@ fn dates() -> String
         Hashable.hash(Date.Later(1)) == Hashable.hash(Date.Later(1))
     end
     f = fn x: Int ->
-        type Instant Int
+        type Instant Int end
         Debug.inspect([Instant(x), Instant(x + 1)])
     end
     "${inner?()} ${f(3)}"

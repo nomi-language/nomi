@@ -19,7 +19,7 @@ end
 
 derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel}
 
-pub type UserId Int
+pub type UserId Int end
 
 derive ToJson for UserId
 derive FromJson for UserId

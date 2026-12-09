@@ -95,9 +95,7 @@ end
 
 struct Box
     v: Int
-end
 
-impl Box
     once start = begin
         fn double(x: Int) -> Int
             x * 2

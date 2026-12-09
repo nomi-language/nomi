@@ -13,11 +13,11 @@ import (
 // it has or lacks, the fields it writes or leaves out, or the type its
 // position expected. An operand with an error of its own still reports it.
 
-const refusedFormLib = `pub opaque type Meters Int
+const refusedFormLib = `pub opaque type Meters Int end
 
-pub opaque type Date (Int, Int)
+pub opaque type Date (Int, Int) end
 
-pub opaque type Tagged<T> List<T>
+pub opaque type Tagged<T> List<T> end
 
 pub struct Inner
     n: Int

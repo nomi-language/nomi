@@ -145,7 +145,7 @@ func TestCheck_CollectionSpreads_AtAnExpectedElementTypeRefuses(t *testing.T) {
 // subtype widened to their base, and a distinct type built from its inner
 // type.
 func TestCheck_CollectionSpreads_ALoneSpreadOfTheExpectedType(t *testing.T) {
-	const decls = "type Ids List<Int>\n\ntype Vs Vector<Int>\n\n"
+	const decls = "type Ids List<Int> end\n\ntype Vs Vector<Int> end\n\n"
 	for _, tc := range []struct{ name, body, want string }{
 		{"a vector", "  base = Vector[1]\n  _a: Vector<Int> = [..base]\n", "a vector spread with no elements is its base value; write `base`"},
 		{"a set", "  base = Set[1]\n  _a: Set<Int> = [..base]\n", "a set spread with no elements is its base value; write `base`"},

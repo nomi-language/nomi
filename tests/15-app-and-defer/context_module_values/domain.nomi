@@ -7,11 +7,11 @@
 /// that kept the bare spelling could not be matched against a stored value's
 /// identity, so `Context.value` answered `None` for every module-declared type
 /// while working in an entry file.
-pub type Token Int
+pub type Token Int end
 
 /// A zero-sized type — bound directly to a value rather than to a
 /// constructor, so it reaches the witness resolver by a different route.
-pub type Marker
+pub type Marker end
 
 pub struct Tag
     name: String

@@ -12,8 +12,8 @@
 /// `0.0` gives an infinity or NaN.
 ///
 /// ```nomi
-/// pub type Ratio Decimal
-/// pub type Scale Decimal
+/// pub type Ratio Decimal end
+/// pub type Scale Decimal end
 ///
 /// impl Divide<Scale, Ratio> for Ratio
 ///     fn divide(lhs: Ratio, rhs: Scale) -> Ratio

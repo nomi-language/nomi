@@ -132,10 +132,23 @@ func TestLiteralHover_InterpolatedLiteralIsNotEvaluated(t *testing.T) {
 // userLiteral is a file declaring the tag type Probe whose handler's body is
 // body, and a main using Probe"x".
 func userLiteral(body string) string {
-	return "import\n    std::io\n    std::literals.{Fragment, Literal}\nend\n\n" +
-		"type Probe\n\n" +
-		"fn spin(n: Int) -> Result<Probe, String>\n    if n < 0 then\n        Err(\"negative\")\n    else\n        spin(n + 1)\n    end\nend\n\n" +
-		"impl Literal for Probe\n    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Probe, String>\n" +
+	return "import\n" +
+		"    std::io\n" +
+		"    std::literals.{Fragment, Literal}\n" +
+		"end\n" +
+		"\n" +
+		"type Probe end\n" +
+		"\n" +
+		"fn spin(n: Int) -> Result<Probe, String>\n" +
+		"    if n < 0 then\n" +
+		"        Err(\"negative\")\n" +
+		"    else\n" +
+		"        spin(n + 1)\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"impl Literal for Probe\n" +
+		"    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Probe, String>\n" +
 		body +
 		"    end\nend\n\n" +
 		"fn main()\n    _ = Probe\"x\"\n    io.print(\"\")\nend\n"

@@ -227,9 +227,7 @@ pub struct TestServer
     client:      Client
     certificate: Option<CertificateInfo>
     listener:    Listener
-end
 
-impl TestServer
     /// Closes every connection the server holds, idle or busy, so the next
     /// request opens a new one.
     pub fn close_client_connections(server: TestServer) -> Unit

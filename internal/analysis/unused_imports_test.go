@@ -94,6 +94,7 @@ func buildErrsWithStdlib(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	return fa.TypeErrors
@@ -106,6 +107,7 @@ func findUnusedWithStdlib(t *testing.T, src string) ([]analysis.UnusedImport, []
 	t.Helper()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	return analysis.FindUnusedImports(fa, nodes), nodes, fa

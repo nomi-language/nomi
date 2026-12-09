@@ -16,11 +16,13 @@ import (
 // functions that file exports, never at the type's call form or its
 // `try_from`. A type the file may build keeps the help that names them.
 func TestOpaque_AMismatchHelpNamesOnlyFormsTheFileCanWrite(t *testing.T) {
-	const lib = `pub opaque type Secret Int
+	const lib = `pub opaque type Secret Int end
 
-pub opaque type Email String when fn s -> String.contains?(s, "@")
+pub opaque type Email String
+    when fn s -> String.contains?(s, "@")
+end
 
-pub type Open Int
+pub type Open Int end
 
 pub fn secret(n: Int) -> Secret
     Secret(n)
@@ -28,13 +30,21 @@ end
 `
 	const decls = `import lib
 
-type Mine lib.Secret when fn s -> s == s
+type Mine lib.Secret
+    when fn s -> s == s
+end
 
-subtype Few lib.Secret when fn s -> s == s
+subtype Few lib.Secret
+    when fn s -> s == s
+end
 
-type Ours lib.Open when fn s -> s == s
+type Ours lib.Open
+    when fn s -> s == s
+end
 
-subtype Some1 lib.Open when fn s -> s == s
+subtype Some1 lib.Open
+    when fn s -> s == s
+end
 
 `
 	for _, tc := range []struct{ name, body, want, help string }{
@@ -94,7 +104,7 @@ subtype Some1 lib.Open when fn s -> s == s
 // a value of an opaque type where a type built from it is expected. The
 // form each help names runs.
 func TestOpaque_AHelpThatNamesAConstructionAsksWhoMayBuild(t *testing.T) {
-	const lib = `pub opaque type Secret Int
+	const lib = `pub opaque type Secret Int end
 
 pub opaque enum Status
     Active
@@ -107,9 +117,13 @@ end
 	const decls = `import lib
 import lib.{Secret, Status}
 
-type Mine Secret when fn s -> s == s
+type Mine Secret
+    when fn s -> s == s
+end
 
-subtype Few Secret when fn s -> s == s
+subtype Few Secret
+    when fn s -> s == s
+end
 
 fn count(statuses: List<Status>) -> Int
     List.length(statuses)

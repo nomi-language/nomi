@@ -31,6 +31,7 @@ import (
 func TestRandomModuleTypechecksAsPrimary(t *testing.T) {
 	parse := func(s string) []ast.Node {
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(s))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes
 	}
 	entryNodes := parse("import std::random: Random\n")

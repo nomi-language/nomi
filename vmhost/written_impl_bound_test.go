@@ -97,7 +97,7 @@ end
     io.inspect(Comparable.compare([a], [b]))
     io.inspect(Comparable.compare((b, 1), (a, 1)))`,
 			"Less\nTrue\n3\nLess\nGreater\n"},
-		{"a distinct type", `type Tagged<P> P
+		{"a distinct type", `type Tagged<P> P end
 
 impl Display for Tagged<P> where P: Unit2
     fn to_string(t: Tagged<P>) -> String

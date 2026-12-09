@@ -32,11 +32,11 @@ import
     std::io
 end
 
-type TraceId String
+type TraceId String end
 
-type Subject String
+type Subject String end
 
-type Marker
+type Marker end
 
 fn trace_of(c: Context) -> String
     case Context.value(c, TraceId)

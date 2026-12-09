@@ -14,9 +14,7 @@ import (
 // which the programs below call from another file.
 const siblingGenericLeaf = `pub struct Box
     value: Int
-end
 
-impl Box
     pub fn ident<T>(x: T) -> T
         x
     end
@@ -36,9 +34,7 @@ end
 
 pub struct Wrap<T>
     v: T
-end
 
-impl<T> Wrap<T>
     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
         Wrap{ v: f(w.v) }
     end
@@ -168,9 +164,7 @@ func TestSiblingGenericImplFunction_ImportCycle(t *testing.T) {
 
 pub struct Cell<T>
     v: T
-end
 
-impl<T> Cell<T>
     pub fn pair<U>(c: Cell<T>, u: U) -> Pod<(T, U)>
         Pod{ item: (c.v, u) }
     end
@@ -184,9 +178,7 @@ end
 
 pub struct Pod<T>
     item: T
-end
 
-impl<T> Pod<T>
     pub fn cell<U>(p: Pod<T>, u: U) -> Cell<(T, U)>
         Cell{ v: (p.item, u) }
     end

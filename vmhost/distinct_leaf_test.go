@@ -110,7 +110,7 @@ S{w: W(Unit)}
 		{
 			name: "a distinct over Decimal", inner: "Money", v1: "Money(1.5d)", v2: "Money(2.5d)",
 			decls: `
-type Money Decimal
+type Money Decimal end
 
 derive Equatable for Money
 derive Hashable for Money
@@ -137,7 +137,7 @@ Money(1.5)
 		{
 			name: "a distinct over Bytes", inner: "Payload", v1: `Payload(String.to_bytes("a"))`, v2: `Payload(String.to_bytes("b"))`,
 			decls: `
-type Payload Bytes
+type Payload Bytes end
 
 derive Equatable for Payload
 derive Hashable for Payload
@@ -177,7 +177,7 @@ S{w: W(Empty{})}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var src strings.Builder
-			src.WriteString("import std::io\n" + c.imports + c.decls + "\ntype W " + c.inner + "\n\n")
+			src.WriteString("import std::io\n" + c.imports + c.decls + "\ntype W " + c.inner + " end\n\n")
 			for _, d := range c.derives {
 				src.WriteString("derive " + d + " for W\n")
 			}
@@ -254,7 +254,7 @@ fn main()
 func TestDistinctOverFunction_DestructuresAndCalls(t *testing.T) {
 	src := `import std::io
 
-type Rate (Decimal) -> Decimal
+type Rate (Decimal) -> Decimal end
 
 fn apply(Rate(f), x: Decimal) -> Decimal
     f(x)

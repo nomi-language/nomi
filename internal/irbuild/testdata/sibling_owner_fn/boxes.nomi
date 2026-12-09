@@ -3,9 +3,7 @@
 // block's parameters, called from main.nomi and calls_test.nomi.
 pub struct Box<T>
     items: List<T>
-end
 
-impl Box<T>
     pub fn seven() -> Int
         7
     end

@@ -13,11 +13,17 @@ import (
 // marks a rule it refuses by that key and passes over the literals whose
 // step has it, so a rule with effects is reported once.
 func TestSubtypeKey_EveryStepHasItsDeclarationsKey(t *testing.T) {
-	const src = `subtype Wee Int when fn n -> n < 10
+	const src = `subtype Wee Int
+    when fn n -> n < 10
+end
 
-type Loud Int when fn n -> n > 0
+type Loud Int
+    when fn n -> n > 0
+end
 
-type Pct Wee when fn n -> n <= 5
+type Pct Wee
+    when fn n -> n <= 5
+end
 
 struct Span
     low: Int
@@ -25,11 +31,17 @@ struct Span
     when fn s -> s.low <= s.high
 end
 
-subtype Tight Span when fn s -> s.high - s.low < 3
+subtype Tight Span
+    when fn s -> s.high - s.low < 3
+end
 
-subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
+subtype Many<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
-type Short<T> List<T> when fn xs -> List.length(xs) < 3
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 fn main()
     a: Wee = 5

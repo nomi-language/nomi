@@ -46,9 +46,9 @@ func literalTypes(t *testing.T, src string) []string {
 // nothing fixes it; and, with no collection expected, the collection of its
 // first typed spread.
 func TestBracketLiteral_KindFromExpectedType(t *testing.T) {
-	src := `type Path Vector<Int>
-type Tags Set<String>
-type Ids List<Int>
+	src := `type Path Vector<Int> end
+type Tags Set<String> end
+type Ids List<Int> end
 
 fn main()
     v: Vector<Int> = [1, 2]
@@ -93,7 +93,7 @@ end`
 // map, or the empty value of the map type expected; `Name{}` is what the
 // name declares.
 func TestBraceLiteral_MapOrStruct(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 
 struct Point
     x: Int = 0

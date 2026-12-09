@@ -42,7 +42,7 @@ fn main()
         n: Int
     end
 
-    type Meters Int
+    type Meters Int end
 
     io.print(Point.inspect(Point{x: 1, y: 2}))
     io.print(Box.inspect(Box{v: Point{x: 3, y: 4}}))
@@ -184,15 +184,15 @@ Click(Click{x: 3})
 func TestUniversalDebug_ADerivedDebugIsTheShape(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Meters Int
+type Meters Int end
 
 derive Debug for Meters
 
-type Done
+type Done end
 
 derive Debug for Done
 
-type Label String
+type Label String end
 
 derive Debug for Label
 
@@ -225,7 +225,7 @@ end
 
 derive Debug for Secret
 
-opaque type Token String
+opaque type Token String end
 
 derive Debug for Token
 

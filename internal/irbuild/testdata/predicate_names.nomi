@@ -33,18 +33,16 @@ end
 
 struct Door
     latched: Bool
+
+    // An inherent impl item, whose name has no interface component.
+    fn shut?(value: Door) -> Bool
+        if Gate.unlatched?(value) then False else True
+    end
 end
 
 impl Gate for Door
     fn unlatched?(value: Door) -> Bool
         if value.latched then False else True
-    end
-end
-
-// An inherent impl item, whose name has no interface component.
-impl Door
-    fn shut?(value: Door) -> Bool
-        if Gate.unlatched?(value) then False else True
     end
 end
 

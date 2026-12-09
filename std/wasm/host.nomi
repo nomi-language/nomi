@@ -19,14 +19,14 @@ import
 end
 
 /// A compiled module.
-host type Compiled
+host type Compiled end
 
 /// An instance of a module.
-host type Live
+host type Live end
 
 /// The memory of the instance whose call reached an import, for the
 /// length of that import's call.
-host type Memory
+host type Memory end
 
 /// The module in `bytes`, compiled, or the engine's reason it is not one.
 host fn compile(bytes: Bytes) -> Result<Compiled, String>

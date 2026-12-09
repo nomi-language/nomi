@@ -68,9 +68,9 @@ const ifaceDefaultImpls = `struct Square
     side: Int
 end
 
-type Meters Int
+type Meters Int end
 
-type Span (Int, Int)
+type Span (Int, Int) end
 
 impl Shape for Square
     fn area(s: Square) -> Int
@@ -193,7 +193,7 @@ func TestIfaceDefault_LoweredInItsDeclaringFile(t *testing.T) {
 // publicTypes makes ifaceDefaultImpls' types public, for a file other files
 // import them from.
 func publicTypes(src string) string {
-	for _, decl := range []string{"struct Square", "type Meters", "type Span"} {
+	for _, decl := range []string{"struct Square", "type Meters end", "type Span end"} {
 		src = strings.Replace(src, decl, "pub "+decl, 1)
 	}
 	return src

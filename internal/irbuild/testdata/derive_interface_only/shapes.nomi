@@ -33,7 +33,7 @@ end
 derive ToJson for Tagged
 derive FromJson for Tagged
 
-pub type Meters Int
+pub type Meters Int end
 
 derive ToJson for Meters
 derive FromJson for Meters

@@ -54,26 +54,7 @@ pub opaque struct Fake
     id:      Int
     dialect: Dialect
     answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
-end
 
-// What every Conn of one fake shares. `levels` holds the connection's level
-// first, whose effects are the committed statements, then each open
-// transaction and savepoint, innermost last. A Conn whose level is not open
-// has been committed or rolled back.
-struct State
-    log:        List<String>
-    statements: List<Statement>
-    levels:     List<Level>
-    next_id:    Int
-    closed:     Bool
-end
-
-struct Level
-    id:      Int
-    effects: List<Statement>
-end
-
-impl Fake
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
@@ -150,6 +131,23 @@ impl Fake
     pub fn closed?(fake: Fake) -> Bool
         peek(fake).closed
     end
+end
+
+// What every Conn of one fake shares. `levels` holds the connection's level
+// first, whose effects are the committed statements, then each open
+// transaction and savepoint, innermost last. A Conn whose level is not open
+// has been committed or rolled back.
+struct State
+    log:        List<String>
+    statements: List<Statement>
+    levels:     List<Level>
+    next_id:    Int
+    closed:     Bool
+end
+
+struct Level
+    id:      Int
+    effects: List<Statement>
 end
 
 impl Conn for Fake

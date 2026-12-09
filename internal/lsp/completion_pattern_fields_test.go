@@ -50,7 +50,7 @@ func TestCompletion_StructPatternOffersUnwrittenFields(t *testing.T) {
 		{"function parameter", "fn f(Point{x:, ‸}) -> Int\n    x\nend\n", []string{"y", "z"}},
 		{"lambda parameter", "fn f(ps: List<Point>) -> Int\n    g = fn Point{‸} -> 1\n    0\nend\n", []string{"x", "y", "z"}},
 		{"anonymous, an `or` alternative", "fn f(m: Option<Point>) -> Int\n    case m\n        Some({x: 0, y:}) or Some({‸}) -> 1\n        _ -> 0\n    end\nend\n", []string{"x", "y", "z"}},
-		{"a type over a struct", "type Spot Point\n\nfn f(s: Spot) -> Int\n    case s\n        Spot{x:, ‸} -> 1\n    end\nend\n", []string{"y", "z"}},
+		{"a type over a struct", "type Spot Point end\n\nfn f(s: Spot) -> Int\n    case s\n        Spot{x:, ‸} -> 1\n    end\nend\n", []string{"y", "z"}},
 		{"typed prefix", "fn f(p: Point) -> Int\n    case p\n        Point{x:, y‸} -> 1\n    end\nend\n", []string{"y"}},
 	}
 	for _, tt := range tests {

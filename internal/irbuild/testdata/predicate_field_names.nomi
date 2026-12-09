@@ -8,6 +8,14 @@ import std::io
 struct Flags
     is_ok: Int
     ok_:   Int
+
+    fn score_of(f: Flags) -> Int
+        f.is_ok
+    end
+
+    fn score_(f: Flags) -> Int
+        f.ok_
+    end
 end
 
 // The same collision one level out: a predicate function beside its twin.
@@ -17,16 +25,6 @@ end
 
 fn ready_() -> Int
     20
-end
-
-impl Flags
-    fn score_of(f: Flags) -> Int
-        f.is_ok
-    end
-
-    fn score_(f: Flags) -> Int
-        f.ok_
-    end
 end
 
 fn main()

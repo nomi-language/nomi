@@ -52,58 +52,7 @@ pub opaque struct Bits
     mask:       Int
     value:      Int
     field_mask: Int
-end
 
-derive Equatable for Bits
-
-/// A bit pattern with a field letter, which `Bits.field` reads. A
-/// `Bits"..."` literal is checked when the program is compiled, so
-/// `f: FieldBits = Bits"10xx"` is an error; `FieldBits.try_from(pattern)`
-/// checks a pattern built when it runs.
-//! f: FieldBits = Bits"110a_aaaa"
-//! assert Bits.field(f, 0b1100_0011) == Some(3)
-//! assert FieldBits.try_from(Bits"10xx") == None
-//
-pub subtype FieldBits Bits when fn pattern -> pattern.field_mask != 0
-
-/// Why text is not a bit pattern. `index` counts characters from 0.
-pub enum Error
-    /// The pattern has no bits: it is empty or only `_`.
-    Empty
-
-    /// The character at `index` is none of `0`, `1`, `x`, `_` or a
-    /// lowercase letter.
-    Character {index: Int, found: String}
-
-    /// The letter at `index` names a second field; a pattern has one.
-    SecondField {index: Int, field: String, found: String}
-
-    /// The field letter at `index` comes after other bits that follow the
-    /// field's first bits: a field's bits are written together.
-    SplitField {index: Int, field: String}
-end
-
-derive Equatable for Error
-
-impl Display for Error
-    fn to_string(e: Error) -> String
-        case e
-            Error.Empty ->
-                "a bit pattern needs at least one bit: `0`, `1`, `x` or a field letter"
-
-            Error.Character{index:, found:} ->
-                "`${found}` at index ${index} is not a bit: a bit pattern is written in `0`, `1`, `x`, one lowercase field letter and `_`"
-
-            Error.SecondField{index:, field:, found:} ->
-                "`${found}` at index ${index} names a second field: this pattern's field is `${field}`, and a pattern has one"
-
-            Error.SplitField{index:, field:} ->
-                "`${field}` at index ${index} splits field `${field}`: write its bits together"
-        end
-    end
-end
-
-impl Bits
     /// Read a bit pattern from its text, as the literal does: `Bits"10xx"`
     /// is `Bits.parse("10xx")`. Each `0` and `1` is a bit the Int must
     /// have, each `x` a bit it may have either way, and each lowercase
@@ -205,6 +154,57 @@ impl Bits
     //
     pub fn value(pattern: Bits) -> Int
         pattern.value
+    end
+end
+
+derive Equatable for Bits
+
+/// A bit pattern with a field letter, which `Bits.field` reads. A
+/// `Bits"..."` literal is checked when the program is compiled, so
+/// `f: FieldBits = Bits"10xx"` is an error; `FieldBits.try_from(pattern)`
+/// checks a pattern built when it runs.
+//! f: FieldBits = Bits"110a_aaaa"
+//! assert Bits.field(f, 0b1100_0011) == Some(3)
+//! assert FieldBits.try_from(Bits"10xx") == None
+//
+pub subtype FieldBits Bits
+    when fn pattern -> pattern.field_mask != 0
+end
+
+/// Why text is not a bit pattern. `index` counts characters from 0.
+pub enum Error
+    /// The pattern has no bits: it is empty or only `_`.
+    Empty
+
+    /// The character at `index` is none of `0`, `1`, `x`, `_` or a
+    /// lowercase letter.
+    Character {index: Int, found: String}
+
+    /// The letter at `index` names a second field; a pattern has one.
+    SecondField {index: Int, field: String, found: String}
+
+    /// The field letter at `index` comes after other bits that follow the
+    /// field's first bits: a field's bits are written together.
+    SplitField {index: Int, field: String}
+end
+
+derive Equatable for Error
+
+impl Display for Error
+    fn to_string(e: Error) -> String
+        case e
+            Error.Empty ->
+                "a bit pattern needs at least one bit: `0`, `1`, `x` or a field letter"
+
+            Error.Character{index:, found:} ->
+                "`${found}` at index ${index} is not a bit: a bit pattern is written in `0`, `1`, `x`, one lowercase field letter and `_`"
+
+            Error.SecondField{index:, field:, found:} ->
+                "`${found}` at index ${index} names a second field: this pattern's field is `${field}`, and a pattern has one"
+
+            Error.SplitField{index:, field:} ->
+                "`${field}` at index ${index} splits field `${field}`: write its bits together"
+        end
     end
 end
 

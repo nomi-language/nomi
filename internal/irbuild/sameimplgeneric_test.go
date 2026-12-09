@@ -2,11 +2,11 @@ package irbuild
 
 import "testing"
 
-// A bare call inside an inherent block on a generic type to a function of
-// the same block reaches it as the type-qualified call does. A function
-// that declares type parameters of its own (`fn has<K>` in `impl Tree<K>`,
-// whose K shadows the block's, spec §4 *Generics*) is withheld from its
-// block and instantiated per call (genericMethodItem). A bare call takes the
+// A bare call inside a generic type's body to a function of the same
+// body reaches it as the type-qualified call does. A function that
+// declares type parameters of its own (`fn has<K>` in the body of
+// `Tree<K>`, whose K shadows the type's, spec §4 *Generics*) is withheld
+// from its block and instantiated per call (genericMethodItem). A bare call takes the
 // type-qualified call's route from the checker's record at the callee
 // (bareImplCall), so a route that read only the block's items, and declined
 // as "this call to `has` is not supported yet", cannot recur. The variants
@@ -23,13 +23,11 @@ func TestSameImplBareCall_GenericOwnerFunctions(t *testing.T) {
 enum Tree<K>
     Leaf
     Node (Tree<K>, K, Tree<K>)
-end
 `
-	cases := []struct{ name, impl, main, want string }{
+	cases := []struct{ name, body, main, want string }{
 		{
 			name: "SelfCallRedeclaredWhere",
-			impl: `impl Tree<K>
-    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+			body: `    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
@@ -50,8 +48,7 @@ end
 		},
 		{
 			name: "SelfCallBlockParamWhere",
-			impl: `impl Tree<K>
-    fn has?(tree: Tree<K>, key: K) -> Bool where K: Comparable
+			body: `    fn has?(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
@@ -70,8 +67,7 @@ end
 		},
 		{
 			name: "SelfCallRedeclared",
-			impl: `impl Tree<K>
-    fn size<K>(tree: Tree<K>) -> Int
+			body: `    fn size<K>(tree: Tree<K>) -> Int
         case tree
             .Leaf -> 0
             .Node(left, _, right) -> size(left) + 1 + size(right)
@@ -85,8 +81,7 @@ end
 		},
 		{
 			name: "SiblingCallRedeclared",
-			impl: `impl Tree<K>
-    fn size<K>(tree: Tree<K>) -> Int
+			body: `    fn size<K>(tree: Tree<K>) -> Int
         case tree
             .Leaf -> 0
             .Node(left, _, right) -> count(left) + 1 + count(right)
@@ -104,8 +99,7 @@ end
 		},
 		{
 			name: "SiblingCallBlockParam",
-			impl: `impl Tree<K>
-    fn size(tree: Tree<K>) -> Int
+			body: `    fn size(tree: Tree<K>) -> Int
         case tree
             .Leaf -> 0
             .Node(left, _, right) -> count(left) + 1 + count(right)
@@ -124,8 +118,7 @@ end
 		{
 			// A per-instance function calls a sibling that redeclares K.
 			name: "SiblingCallIntoRedeclaredWhere",
-			impl: `impl Tree<K>
-    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+			body: `    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
@@ -151,8 +144,7 @@ end
 		{
 			// A per-instance function with a type parameter of its own.
 			name: "SelfCallOwnTypeParam",
-			impl: `impl Tree<K>
-    fn map<U>(tree: Tree<K>, f: (K) -> U) -> Tree<U>
+			body: `    fn map<U>(tree: Tree<K>, f: (K) -> U) -> Tree<U>
         case tree
             .Leaf -> .Leaf
             .Node(left, k, right) -> .Node(map(left, f), f(k), map(right, f))
@@ -175,7 +167,7 @@ end
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			verifyLambdaProgram(t, tree+"\n"+c.impl+"\nfn main()\n"+c.main+"end\n", c.want)
+			verifyLambdaProgram(t, tree+"\n"+c.body+"\nfn main()\n"+c.main+"end\n", c.want)
 		})
 	}
 }

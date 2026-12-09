@@ -79,7 +79,7 @@ struct Live
   since: Int
 end
 
-type Expired
+type Expired end
 
 enum Session
   embeds Live

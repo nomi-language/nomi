@@ -13,27 +13,45 @@ import (
 // chain of two and of three, of types and of subtypes, and where the outer
 // declaration passes its parameters on in another order.
 
-const genericChainDecls = `type Short<T> List<T> when fn xs -> List.length(xs) < 4
+const genericChainDecls = `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2
+type Tiny<T> Short<T>
+    when fn Short(xs) -> List.length(xs) < 2
+end
 
-type Mini<T> Tiny<T> when fn Tiny(Short(xs)) -> List.length(xs) < 1
+type Mini<T> Tiny<T>
+    when fn Tiny(Short(xs)) -> List.length(xs) < 1
+end
 
-subtype S<T> List<T> when fn xs -> List.length(xs) < 4
+subtype S<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype S2<T> S<T> when fn xs -> List.length(xs) < 3
+subtype S2<T> S<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype S3<T> S2<T> when fn xs -> List.length(xs) < 2
+subtype S3<T> S2<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type Pair<A, B> (A, B)
+type Pair<A, B> (A, B) end
 
-type Flip<A, B> Pair<B, A> when fn Pair(_, _) -> True
+type Flip<A, B> Pair<B, A>
+    when fn Pair(_, _) -> True
+end
 
-subtype Swapped<A, B> Pair<B, A> when fn Pair(_, _) -> True
+subtype Swapped<A, B> Pair<B, A>
+    when fn Pair(_, _) -> True
+end
 
-type Held<T> S<T>
+type Held<T> S<T> end
 
-type Over<T> S<T> when fn xs -> List.length(xs) < 2
+type Over<T> S<T>
+    when fn xs -> List.length(xs) < 2
+end
 
 `
 
@@ -78,9 +96,13 @@ func TestGenericChain_OneParameterNameIsTwoParameters(t *testing.T) {
 		})
 	}
 	// The same chain with the parameters named apart checks the same way.
-	apart := `type Short<T> List<T> when fn xs -> List.length(xs) < 4
+	apart := `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Tiny<U> Short<U> when fn Short(xs) -> List.length(xs) < 2
+type Tiny<U> Short<U>
+    when fn Short(xs) -> List.length(xs) < 2
+end
 
 fn main()
     _a = Tiny(["a"])
@@ -137,10 +159,10 @@ func TestGenericChain_ACallFormIsSolvedFromAValueAlreadyChecked(t *testing.T) {
 // The chain checks whichever declaration comes first, and with the outer
 // one declared before the inner.
 func TestGenericChain_TheOrderOfTheDeclarationsChangesNothing(t *testing.T) {
-	const inner = "type Short<T> List<T> when fn xs -> List.length(xs) < 4\n\n"
-	const outer = "type Tiny<T> Short<T> when fn Short(xs) -> List.length(xs) < 2\n\n"
-	const innerSub = "subtype S<T> List<T> when fn xs -> List.length(xs) < 4\n\n"
-	const outerSub = "subtype S2<T> S<T> when fn xs -> List.length(xs) < 3\n\n"
+	const inner = "type Short<T> List<T>\n    when fn xs -> List.length(xs) < 4\nend\n\n"
+	const outer = "type Tiny<T> Short<T>\n    when fn Short(xs) -> List.length(xs) < 2\nend\n\n"
+	const innerSub = "subtype S<T> List<T>\n    when fn xs -> List.length(xs) < 4\nend\n\n"
+	const outerSub = "subtype S2<T> S<T>\n    when fn xs -> List.length(xs) < 3\nend\n\n"
 	const body = `fn id<T>(t: Tiny<T>) -> Tiny<T>
     t
 end

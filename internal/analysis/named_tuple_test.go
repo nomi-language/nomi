@@ -7,7 +7,7 @@ import "testing"
 // `Pair(n, s)`, as a struct is built and matched by its name. One argument
 // is still the whole tuple, `Pair((1, "x"))`.
 func TestNamedTuple_BuiltAndMatchedByItsName(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`type Pair (Int, String)
+	_, errs := checkSourceWithStdlib(`type Pair (Int, String) end
 
 fn run() -> Int
     p = Pair(1, "x")
@@ -26,7 +26,7 @@ end
 
 // Each element is checked against its element type.
 func TestNamedTuple_ChecksEachElement(t *testing.T) {
-	_, errs := checkSourceWithStdlib("type Pair (Int, String)\n\nfn run() -> Pair\n    Pair(\"x\", 1)\nend\n")
+	_, errs := checkSourceWithStdlib("type Pair (Int, String) end\n\nfn run() -> Pair\n    Pair(\"x\", 1)\nend\n")
 	if len(errs) == 0 {
 		t.Fatal("the front end accepts `Pair(\"x\", 1)`")
 	}

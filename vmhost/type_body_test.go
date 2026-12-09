@@ -7,10 +7,9 @@ import (
 	"testing"
 )
 
-// typeBodySpellings are one program written twice: its types' functions
-// and once bindings in the types' bodies, and in `impl Type` blocks.
-var typeBodySpellings = map[string]string{
-	"in the body": `import std::io
+// typeBodyProgram declares a struct, an enum, a distinct type and a
+// subtype, each with its functions and once bindings in its body.
+const typeBodyProgram = `import std::io
 
 pub struct Pair<T>
     left: T
@@ -44,48 +43,20 @@ enum Shape
     end
 end
 
-fn main()
-    p = Pair.swap(Pair{left: 1, right: 2})
-    io.print(Pair.first(p))
-    io.print(Shape.size(Shape.unit))
-    io.print(Shape.size(Shape.Dot))
-end
-`,
-	"in impl blocks": `import std::io
-
-pub struct Pair<T>
-    left: T
-    right: T
-end
-
-impl Pair<T>
-    /// The pair with its sides swapped.
-    pub fn swap(p: Pair<T>) -> Pair<T>
-        Pair{left: p.right, right: p.left}
-    end
-
-    fn first(p: Pair<T>) -> T
-        p.left
+type Meters Int
+    fn doubled(m: Meters) -> Meters
+        Meters(v) = m
+        Meters(v * 2)
     end
 end
 
-enum Shape
-    Dot
-    Ring Int
-end
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
 
-impl Shape
-    once unit: Shape = Shape.Ring(1)
+    once http: Port = 80
 
-    private fn rings(s: Shape) -> Int
-        case s
-            .Dot -> 0
-            .Ring(n) -> n
-        end
-    end
-
-    fn size(s: Shape) -> Int
-        Shape.rings(s) * 2
+    fn next(p: Port) -> Option<Port>
+        Port.try_from(p + 1)
     end
 end
 
@@ -94,48 +65,35 @@ fn main()
     io.print(Pair.first(p))
     io.print(Shape.size(Shape.unit))
     io.print(Shape.size(Shape.Dot))
+    Meters(m) = Meters.doubled(Meters(3))
+    io.print(m)
+    io.inspect(Port.next(Port.http))
+    io.inspect(Port.next(65535))
 end
-`,
-}
+`
 
-// Functions written in a struct's or enum's body are the functions an
-// `impl Type` block of the same text declares: the program lowers to the
-// same functions, by name, and prints the same output.
-func TestTypeBody_LowersAsAnImplBlockDoes(t *testing.T) {
-	type lowered struct {
-		names []string
-		out   string
+// Functions written in a type's body are the type's own: the program
+// lowers a function for each and runs them, beside the try_from a
+// subtype's rule provides.
+func TestTypeBody_FunctionsInEveryKindOfTypeRun(t *testing.T) {
+	p, err := LoadSource("main", typeBodyProgram)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
 	}
-	got := map[string]lowered{}
-	for spelling, src := range typeBodySpellings {
-		p, err := LoadSource("main", src)
-		if err != nil {
-			t.Fatalf("%s: the front end rejects the program: %v", spelling, err)
-		}
-		var names []string
-		for _, f := range p.entry.Funcs() {
-			names = append(names, f.Name())
-		}
-		slices.Sort(names)
-		var out strings.Builder
-		if err := p.Run(context.Background(), &out, nil, false); err != nil {
-			t.Fatalf("%s: %v", spelling, err)
-		}
-		got[spelling] = lowered{names, out.String()}
+	var names []string
+	for _, f := range p.entry.Funcs() {
+		names = append(names, f.Name())
 	}
-	body, impl := got["in the body"], got["in impl blocks"]
-	if want := "2\n2\n0\n"; body.out != want {
-		t.Errorf("in the body, the program prints %q, want %q", body.out, want)
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
 	}
-	if body.out != impl.out {
-		t.Errorf("the output differs: in the body %q, in impl blocks %q", body.out, impl.out)
+	if want := "2\n2\n0\n6\nSome(81)\nNone\n"; out.String() != want {
+		t.Errorf("the program prints %q, want %q", out.String(), want)
 	}
-	if !slices.Equal(body.names, impl.names) {
-		t.Errorf("the lowered functions differ:\nin the body:    %v\nin impl blocks: %v", body.names, impl.names)
-	}
-	for _, want := range []string{"swap", "first", "rings", "size"} {
-		if !slices.ContainsFunc(body.names, func(n string) bool { return strings.Contains(n, want) }) {
-			t.Errorf("no lowered function for %s in %v", want, body.names)
+	for _, want := range []string{"swap", "first", "rings", "size", "doubled", "next"} {
+		if !slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, want) }) {
+			t.Errorf("no lowered function for %s in %v", want, names)
 		}
 	}
 }

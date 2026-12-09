@@ -23,7 +23,7 @@ impl Equatable for Level
     end
 end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 `
 

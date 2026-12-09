@@ -7,7 +7,7 @@ import (
 // A list literal of a marker is built (backlog-types): the VM boxes each
 // element as a record over the marker's descriptor.
 func TestIRMarker_ContainerRetains(t *testing.T) {
-	p, err := AnalyzeSource("main.nomi", `type Ready
+	p, err := AnalyzeSource("main.nomi", `type Ready end
 fn main()
     _ = [Ready]
 end
@@ -39,7 +39,7 @@ func TestIRMarker_ZeroSizedEnumPayloadRuns(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Ready
+type Ready end
 
 enum State
     Present(Ready)

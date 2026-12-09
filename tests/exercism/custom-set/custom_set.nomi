@@ -4,9 +4,7 @@
 /// Two sets with the same values hold the same list, so they are equal.
 pub opaque struct CustomSet<T>
     items: List<T>
-end
 
-impl CustomSet<T>
     /// The set of `values`, each kept once.
     pub fn from(values: List<T>) -> CustomSet<T> where T: Comparable
         Iter.reduce(values, CustomSet{items: []}, CustomSet.add)

@@ -46,6 +46,7 @@ func opaqueProject(t *testing.T, files map[string]string) (*analysis.FileAnalysi
 		}
 		fileTokens := lexer.Lex(string(data))
 		nodes, _ := parser.ParseWithRecovery(fileTokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -105,7 +106,7 @@ func TestOpaque_BlocksConstructorOutsideOwningModule(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -128,7 +129,7 @@ func TestOpaque_AllowsConstructorInsideOwningModule(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -149,7 +150,7 @@ func TestOpaque_NonOpaqueConstructorAllowedOutside(t *testing.T) {
 	// from outside (existing behavior that opaque carves out from). Test
 	// fails only if the new opacity check rejects non-opaque types too.
 	_, errs := opaqueProject(t, map[string]string{
-		"open_int.nomi": `pub type OpenInt Int
+		"open_int.nomi": `pub type OpenInt Int end
 `,
 		"main.nomi": `import open_int.{OpenInt}
 
@@ -169,7 +170,7 @@ func TestOpaque_IntCallOutsideOwningModuleNamesTheAccessors(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -195,7 +196,7 @@ func TestOpaque_AllowsParameterDestructuringInsideOwningModule(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -220,7 +221,7 @@ func TestOpaque_AllowsDestructuringOnNonOpaqueOutside(t *testing.T) {
 	// Sanity check: a non-opaque distinct type can still be destructured
 	// from outside. The opaque check must not over-fire.
 	_, errs := opaqueProject(t, map[string]string{
-		"open_int.nomi": `pub type OpenInt Int
+		"open_int.nomi": `pub type OpenInt Int end
 `,
 		"main.nomi": `import open_int.{OpenInt}
 
@@ -243,7 +244,7 @@ func TestOpaque_BlocksDestructuringOutsideOwningModule(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -267,7 +268,7 @@ func TestOpaque_AllowsDestructuringInsideOwningModule(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"positive_int.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None

@@ -99,16 +99,7 @@ pub struct AssertionFailure
     values:     List<AssertionValue>
     details:    List<AssertionDetail>
     subtests:   List<SubtestFailure> = []
-end
 
-/// One failing row of a `subtests` statement: the row, rendered as a
-/// `values:` row renders a value, and the failure that ended it.
-pub struct SubtestFailure
-    row:     String
-    failure: AssertionFailure
-end
-
-impl AssertionFailure
     /// Render this failure the same way `nomi test` and `nomi run` report it.
     //! failure = AssertionFailure{
     //!     line:       7,
@@ -124,4 +115,11 @@ impl AssertionFailure
     //! assert String.contains?(AssertionFailure.format(failure), "assert False")
     //
     pub host fn format(failure: AssertionFailure) -> String
+end
+
+/// One failing row of a `subtests` statement: the row, rendered as a
+/// `values:` row renders a value, and the failure that ended it.
+pub struct SubtestFailure
+    row:     String
+    failure: AssertionFailure
 end

@@ -6,7 +6,7 @@ import "testing"
 // access, an accessor and a capture alike; a struct's `first` is its own
 // field.
 func TestTupleOrdinal_Reads(t *testing.T) {
-	_, errs := checkSource(`type Pair (Int, String)
+	_, errs := checkSource(`type Pair (Int, String) end
 
 struct Holder
   first: String
@@ -45,7 +45,7 @@ func TestTupleOrdinal_PastTheLastItem(t *testing.T) {
 		{"  _ = apply((1, 2), .third)", "(Int, Int) has 2 items, so it has no `third`; its last is `second`"},
 		{"  _ = (1, 2).zeroth", "(Int, Int) has no field 'zeroth'"},
 	} {
-		_, errs := checkSource("type Pair (Int, String)\n\nfn apply<A, B>(x: A, f: (A) -> B) -> B\n  f(x)\nend\n\nfn main()\n" + tc.body + "\nend\n")
+		_, errs := checkSource("type Pair (Int, String) end\n\nfn apply<A, B>(x: A, f: (A) -> B) -> B\n  f(x)\nend\n\nfn main()\n" + tc.body + "\nend\n")
 		expectError(t, errs, tc.want)
 	}
 }
@@ -53,7 +53,7 @@ func TestTupleOrdinal_PastTheLastItem(t *testing.T) {
 // A named tuple's items are its representation: outside the file that
 // declares it opaque, reading one is an error.
 func TestTupleOrdinal_OpaqueNamedTuple(t *testing.T) {
-	modules := map[string]string{"pairs": "pub opaque type Pair (Int, String)\n\npub fn make() -> Pair\n  Pair(1, \"x\")\nend\n"}
+	modules := map[string]string{"pairs": "pub opaque type Pair (Int, String) end\n\npub fn make() -> Pair\n  Pair(1, \"x\")\nend\n"}
 	_, errs := checkSourceWithModules(t, "import pairs\n\nfn main()\n  _ = pairs.make().first\nend\n", modules)
 	expectError(t, errs, "cannot read item 'first' of opaque type 'Pair' outside `pairs.nomi`")
 }

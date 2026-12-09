@@ -172,7 +172,7 @@ func TestOpaqueSpecsMatchStdSource(t *testing.T) {
 // If that synthesis ever moves into the builder this fails, rather than the
 // rendering silently reverting to whatever the impl path happens to do.
 func TestOpaqueDebugRenderingIsSynthesized(t *testing.T) {
-	p, err := AnalyzeSource("main", "pub opaque type Meters Int\n")
+	p, err := AnalyzeSource("main", "pub opaque type Meters Int end\n")
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
 	}

@@ -22,7 +22,7 @@ import std::io
 // a key built FRESH in the
 // pattern rather than with the bound name, so a lowering that compared by
 // address rather than structurally fails on the answer.
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 enum Color
     Red
@@ -165,7 +165,7 @@ fn by_color(m: Map<Color, String>) -> String
     end
 end
 
-type Id Int
+type Id Int end
 
 fn by_id(m: Map<Id, String>) -> String
     case m

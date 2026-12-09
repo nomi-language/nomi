@@ -3,17 +3,7 @@
 /// A game of bowling: the rolls so far, each one valid when it was rolled.
 pub struct Game
     rolls: List<Int>
-end
 
-/// Why a roll or a score is refused.
-pub enum Error
-    NegativeRoll
-    TooManyPins
-    GameOver
-    GameNotOver
-end
-
-impl Game
     /// A game with no rolls yet.
     pub fn new() -> Game
         {rolls: []}
@@ -35,6 +25,14 @@ impl Game
             None    -> Ok(total(game.rolls, frame: 1))
         end
     end
+end
+
+/// Why a roll or a score is refused.
+pub enum Error
+    NegativeRoll
+    TooManyPins
+    GameOver
+    GameNotOver
 end
 
 /// The pins standing for the next roll after `rolls`, which start at

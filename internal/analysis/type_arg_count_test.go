@@ -20,9 +20,11 @@ enum E
     A
 end
 
-type D Int
+type D Int end
 
-subtype Small Int when fn n -> n < 10
+subtype Small Int
+    when fn n -> n < 10
+end
 
 typealias Al Int
 
@@ -97,10 +99,10 @@ func TestTypeArgCount_RejectedAtTheUse(t *testing.T) {
 		// Each position a type is written in.
 		{"type argument of another type", "fn f(_s: List<S<Int>>) -> Int\n    0\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
 		{"enum variant payload", "enum W\n    V S<Int>\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
-		{"distinct type's inner type", "type W S<Int>\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
+		{"distinct type's inner type", "type W S<Int> end\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
 		{"typealias target", "typealias W S<Int>\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
-		{"a distinct type over itself", "type W W<Int>\n", "W<Int>", "`W` expects 0 type arguments, got 1"},
-		{"inherent impl receiver", "impl S<Int>\n    fn one() -> Int\n        1\n    end\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
+		{"a distinct type over itself", "type W W<Int> end\n", "W<Int>", "`W` expects 0 type arguments, got 1"},
+		{"type body function signature", "struct Q\n    x: Int\n\n    fn one(_s: S<Int>) -> Int\n        1\n    end\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
 		{"interface impl receiver", "impl Display for S<Int>\n    fn to_string(v: S) -> String\n        \"${v.x}\"\n    end\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
 		{"turbofish", "fn f() -> Int\n    s = id<S<Int>>(S{x: 1})\n    s.x\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},
 		{"a parameter written as its type alone", "fn f(S<Int>) -> Int\n    0\nend\n", "S<Int>", "`S` expects 0 type arguments, got 1"},

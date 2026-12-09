@@ -90,7 +90,7 @@ impl Describe for Wrapped<T> where T: Describe
     end
 end
 
-type Sql
+type Sql end
 
 impl Literal for Sql
     fn from_fragments(fragments: List<Fragment<String>>) -> String
@@ -179,7 +179,7 @@ test "a type body defines each function once"
     assert test_helpers.has_diagnostic?(diagnostics, "`Thing.name` is defined 2 times")
 end
 
-test "old inherent impl block syntax is rejected"
+test "an impl of another file's type is rejected"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
         files: {
@@ -210,5 +210,5 @@ test "old inherent impl block syntax is rejected"
         },
     })
 
-    assert test_helpers.has_diagnostic?(diagnostics, "orphan impl: inherent `impl Thing")
+    assert test_helpers.has_diagnostic?(diagnostics, "orphan impl: `impl Thing` in file")
 end

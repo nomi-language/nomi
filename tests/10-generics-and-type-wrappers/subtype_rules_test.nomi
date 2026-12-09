@@ -1,18 +1,24 @@
 import std::compiler
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
 fn tag?(s: String) -> Bool
     String.length(s) > 0 and not String.contains?(s, " ")
 end
 
-subtype Tag String when tag?
+subtype Tag String
+    when tag?
+end
 
-subtype Celsius Float when fn c -> c >= -273.15
+subtype Celsius Float
+    when fn c -> c >= -273.15
 
-impl Celsius
     fn warmer(c: Celsius, by: NonNegativeFloat) -> Celsius
         // The rule holds: a value at or above absolute zero, raised, stays there.
         Celsius.unchecked(c + by)
@@ -22,6 +28,7 @@ end
 struct Span
     low:  Int
     high: Int
+
     when fn span -> span.low <= span.high
 end
 
@@ -141,7 +148,7 @@ fn first_error(source: String) -> String
 end
 
 test "the checker rejects a value no rule vouched for"
-    decls = "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\nsubtype Odd Int when fn n -> Int.remainder(n, 2) == 1\n"
+    decls = "subtype Even Int\n    when fn n -> Int.remainder(n, 2) == 0\nend\n\nsubtype Odd Int\n    when fn n -> Int.remainder(n, 2) == 1\nend\n"
 
     assert first_error(decls + "fn f(e: Even) -> Odd\n    e\nend\n")
         == "return type mismatch: expected Odd, got Even"

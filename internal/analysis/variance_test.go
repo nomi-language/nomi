@@ -14,6 +14,7 @@ import (
 func checkWithStd(t *testing.T, src string) (*analysis.FileAnalysis, []ast.Node) {
 	t.Helper()
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {
@@ -60,11 +61,11 @@ enum Loop<A>
     Stop
 end
 
-type Ids<A> List<A>
+type Ids<A> List<A> end
 
-type Handler<A> (A) -> A
+type Handler<A> (A) -> A end
 
-type Taker<A> (A) -> String
+type Taker<A> (A) -> String end
 
 struct Keyed<A>
     by: Map<A, Int>

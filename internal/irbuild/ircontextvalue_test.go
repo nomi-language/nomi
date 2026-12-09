@@ -12,11 +12,11 @@ import (
 // equality, and `if`/`case` assertion subjects, run on the VM against the
 // golden record of `nomi test`, failing reports included.
 
-const irContextValueSource = `type UserId Int
+const irContextValueSource = `type UserId Int end
 
-type RequestId Int
+type RequestId Int end
 
-type Flag
+type Flag end
 
 struct Tag
   name: String

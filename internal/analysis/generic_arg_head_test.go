@@ -53,7 +53,7 @@ func TestGenericArgHead_ADistinctTypeIsAFixedHead(t *testing.T) {
 	errs := checkWithStdlib(`
 import std::tasks.Task
 
-type UserId Int
+type UserId Int end
 
 fn first<T>(xs: Vector<T>) -> Option<T>
   Vector.get(xs, 0)

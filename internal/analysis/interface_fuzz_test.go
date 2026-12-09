@@ -553,9 +553,7 @@ func TestAnUndeterminedOnceIsPoisonInEveryFile(t *testing.T) {
 	p := incrementalProject{name: "undetermined once", entry: "main", texts: map[string]string{
 		"box": `pub struct Box<T>
     items: List<T>
-end
 
-impl Box<T>
     pub fn empty() -> Box<T>
         Box{items: []}
     end

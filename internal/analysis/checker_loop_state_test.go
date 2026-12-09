@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
@@ -14,6 +15,7 @@ func checkWithStdlib(src string) []analysis.TypeError {
 	src = withStdlibTestImports(src)
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -44,6 +46,7 @@ func expectErrorContaining(t *testing.T, errs []analysis.TypeError, substr strin
 func checkLoopSource(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("the source does not parse: %v", perrs)
 	}
@@ -213,6 +216,7 @@ fn main() -> Unit
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -234,6 +238,7 @@ fn main() -> Unit
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -262,6 +267,7 @@ end`
 func TestIterCallback_MapOwnerCallback(t *testing.T) {
 	check := func(src string) []analysis.TypeError {
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes = ast.LowerTypeBodies(nodes)
 		lib := loadStd()
 		fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 		analysis.AttachStdlibProjectImpls(fa, lib.Files)

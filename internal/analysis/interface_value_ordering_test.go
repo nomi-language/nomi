@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -84,6 +85,7 @@ func checkInterfaceValueOrdering(t *testing.T, src string) []analysis.TypeError 
 	t.Helper()
 	l := loadStd()
 	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
 		t.Fatalf("parse: %v", perrs)
 	}

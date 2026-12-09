@@ -5,9 +5,7 @@
 pub enum Tree<T>
     Leaf
     Node {left: Tree<T>, value: T, right: Tree<T>}
-end
 
-impl Tree<T>
     /// The tree that inserting `values` one after another into an empty
     /// tree builds.
     pub fn from(values: List<T>) -> Tree<T> where T: Comparable

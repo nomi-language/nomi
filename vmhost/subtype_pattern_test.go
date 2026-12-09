@@ -10,7 +10,9 @@ import "testing"
 func TestSubtypePattern_RunsInEveryPosition(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 fn arm(p: Port) -> Int
     case p
@@ -106,11 +108,17 @@ fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 fn half(n: Even) -> Int
     n / 2
@@ -212,13 +220,21 @@ end
 func TestSubtypePattern_BindsTheSubtypeOverEveryValue(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 fn half(n: Even) -> Int
     n / 2

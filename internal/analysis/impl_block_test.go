@@ -130,7 +130,7 @@ func TestImplBlock_BareOperatorInterfaceCallSelectsMatchingImplArgs(t *testing.T
   fn divide(lhs: self, rhs: Rhs) -> Out
 end
 
-pub opaque type NonZeroCount Int
+pub opaque type NonZeroCount Int end
 
 impl Divide<Int, Int> for Int
   fn divide(lhs: Int, rhs: Int) -> Int
@@ -199,7 +199,7 @@ func TestImplBlock_ModuleNestedImplementsMissingRequiredMethod(t *testing.T) {
   fn to_string(value: self) -> String
 end
 
-host type RawConn
+host type RawConn end
 
 pub opaque struct Conn
   raw: RawConn
@@ -684,6 +684,7 @@ fn make() -> Point
     geo.origin()
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 	errs := BuildTypes(fa, nodes)
 	all := append([]TypeError{}, fa.TypeErrors...)
@@ -711,6 +712,7 @@ fn bad() -> Int
     geo.origin()
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 	errs := BuildTypes(fa, nodes)
 	all := append([]TypeError{}, fa.TypeErrors...)
@@ -889,16 +891,14 @@ end
 
 pub struct Person
     first: String
-end
 
-impl HasName for Person
-    fn name(person: Person) -> String
+    fn initial(person: Person) -> String
         person.first
     end
 end
 
-impl Person
-    fn initial(person: Person) -> String
+impl HasName for Person
+    fn name(person: Person) -> String
         person.first
     end
 end

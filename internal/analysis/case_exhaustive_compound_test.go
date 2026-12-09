@@ -29,7 +29,7 @@ enum Shape
   Empty
 end
 
-type Wrapped Option<Int>
+type Wrapped Option<Int> end
 `
 
 // nonExhaustive returns the coverage errors among errs, as their messages.

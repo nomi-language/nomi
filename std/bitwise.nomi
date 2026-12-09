@@ -10,7 +10,7 @@
 /// `Add`'s do.
 ///
 /// ```nomi
-/// pub type Flags Int
+/// pub type Flags Int end
 ///
 /// impl BitwiseAnd<Flags, Flags> for Flags
 ///     fn bitwise_and(lhs: Flags, rhs: Flags) -> Flags

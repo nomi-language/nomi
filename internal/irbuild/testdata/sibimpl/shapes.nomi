@@ -17,9 +17,7 @@ pub opaque enum Status
     Active
     Inactive String
     Suspended {until: Int, reason: String}
-end
 
-impl Status
     pub fn active() -> Status
         Status.Active
     end

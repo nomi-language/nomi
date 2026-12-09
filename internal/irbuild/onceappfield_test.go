@@ -18,7 +18,7 @@ import (
 // (or reads the root context instead of boot's).
 func TestOnceAppField_RunsOnTheVM(t *testing.T) {
 	const header = `
-type Trace String
+type Trace String end
 
 struct App
   label: String

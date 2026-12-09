@@ -10,7 +10,7 @@ import (
 // function values.
 func TestIRInterfaceCall_BesideAFunctionMapFieldRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Token
+type Token end
 struct Point
     x: Int
 end
@@ -39,7 +39,7 @@ end
 // implementation, and it prints the expected output.
 func TestIRInterfaceCall_ErasedReceiverDispatches(t *testing.T) {
 	src := `import std::io
-type Token
+type Token end
 struct Box
     n: Int
 end

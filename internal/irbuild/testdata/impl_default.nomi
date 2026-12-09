@@ -29,7 +29,7 @@ interface Logger
     end
 end
 
-pub type ProdLogger
+pub type ProdLogger end
 
 pub struct TaggedLogger
     tag: String

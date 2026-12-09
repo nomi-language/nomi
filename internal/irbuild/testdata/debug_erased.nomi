@@ -38,7 +38,7 @@ impl Debug for Custom
     end
 end
 
-opaque type Meters Int
+opaque type Meters Int end
 
 interface Tagged
     fn tag_of(value: self) -> String

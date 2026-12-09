@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
@@ -16,8 +17,22 @@ import (
 // and paths at a use (spec §14 *Short names*, *Directory imports*).
 var directoryImportFiles = map[string]string{
 	"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
-	"db/schema.nomi": "pub struct Post\n    id: Int\nend\n\npub enum Kind\n    Draft\n    Shown(Int)\nend\n\n" +
-		"pub fn post(id: Int) -> Post\n    Post{id:}\nend\n\nimpl Post\n    pub fn blank() -> Post\n        Post{id: 0}\n    end\nend\n",
+	"db/schema.nomi": "pub struct Post\n" +
+		"    id: Int\n" +
+		"\n" +
+		"    pub fn blank() -> Post\n" +
+		"        Post{id: 0}\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"pub enum Kind\n" +
+		"    Draft\n" +
+		"    Shown(Int)\n" +
+		"end\n" +
+		"\n" +
+		"pub fn post(id: Int) -> Post\n" +
+		"    Post{id:}\n" +
+		"end\n",
 	"db/notifications.nomi":           "pub fn count() -> Int\n    1\nend\n",
 	"jobs/notifications.nomi":         "pub struct EmailArgs\n    to: String\nend\n\npub fn count() -> Int\n    2\nend\n",
 	"views/admin/users.nomi":          "pub struct UserDetail\n    name: String\nend\n\npub fn render(u: UserDetail) -> String\n    u.name\nend\n",
@@ -44,6 +59,7 @@ func directoryImportErrors(t *testing.T, main string) []string {
 	entry := filepath.Join(root, "main.nomi")
 	writeTestFile(t, entry, main)
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(main))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := std.Load()
 	fa, _, _ := analysis.BuildProjectFromEntry(entry, nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
 	var out []string
@@ -190,6 +206,7 @@ end
 	entry := filepath.Join(root, "main.nomi")
 	writeTestFile(t, entry, main)
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(main))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := std.Load()
 	fa, _, _ := analysis.BuildProjectFromEntry(entry, nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
 	sym := fa.References[analysis.Pos{Line: 1, Col: 8}]

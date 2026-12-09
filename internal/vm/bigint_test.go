@@ -25,7 +25,7 @@ enum Amount
   Unknown
 end
 
-type Cents Int
+type Cents Int end
 
 fn factorial(n: Int) -> Int
   if n <= 1 then 1 else n * factorial(n - 1)

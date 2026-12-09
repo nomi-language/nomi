@@ -12,9 +12,7 @@ pub enum Planet
     Saturn
     Uranus
     Neptune
-end
 
-impl Planet
     /// The planet named `name`, such as `"Mars"`, or `None` for a name that
     /// is not one of the eight.
     pub fn parse(name: String) -> Option<Planet>

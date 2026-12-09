@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -33,6 +34,7 @@ func memberBuildErrors(t *testing.T, ws string, setup func(root string)) (root s
 		setup(root)
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(memberMain))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, billing, std.MakeLoader())
 	if fa == nil {
@@ -96,6 +98,7 @@ func TestWorkspaceFile_AnUnlistedPackageIsAnError(t *testing.T) {
 	shop := filepath.Join(root, "shop")
 	writeTestFile(t, filepath.Join(shop, "nomi.toml"), "[package]\nname = \"shop\"\nentry_points = [\"main\"]\n")
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(memberMain))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, shop, std.MakeLoader())
 	want := filepath.Join(shop, "nomi.toml") + ":1: this package is under the workspace " + filepath.Join(root, pkgcache.WorkspaceName) +

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -33,6 +34,7 @@ func TestBlockLocalType_SameNamedStructsResolveFieldsToTheDeclarationInScope(t *
 	lib := loadStd()
 	for run := 1; run <= 40; run++ {
 		nodes, perrs := parser.ParseWithRecovery(lexer.Lex(string(src)))
+		nodes = ast.LowerTypeBodies(nodes)
 		if len(perrs) > 0 {
 			t.Fatalf("the fixture does not parse: %v", perrs)
 		}
@@ -60,7 +62,7 @@ func TestBlockLocalType_IsKnownToAnnotationsInItsBlockOnly(t *testing.T) {
 	errs := checkWithStdlib(`
 fn main()
   inner = begin
-    type Meters Int
+    type Meters Int end
     m: Meters = Meters(3)
     f = fn d: Meters = Meters(1) -> case d
         Meters(n) -> n

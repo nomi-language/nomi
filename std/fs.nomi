@@ -1822,15 +1822,7 @@ end
 //
 pub opaque struct Dir
     files: host.FileSystem
-end
 
-impl Release for Dir
-    fn release(dir: Dir)
-        Dir.close(dir)
-    end
-end
-
-impl Dir
     /// The whole file at `path` under `dir`, as `fs.read` reads it.
     //! import std::fs::testing.{self, Sandbox}
     //!
@@ -2475,6 +2467,12 @@ impl Dir
     end
 end
 
+impl Release for Dir
+    fn release(dir: Dir)
+        Dir.close(dir)
+    end
+end
+
 /// A change a watcher found (`fs.watch`). Each names the path as the
 /// program wrote it, joined as `fs.walk` joins paths.
 pub enum Event
@@ -2578,9 +2576,7 @@ end
 pub opaque struct Watcher
     events: Receiver<Event>
     stop:   Sender<Unit>
-end
 
-impl Watcher
     /// Where the watcher sends what it finds. It holds up to 1,024 events
     /// the program has not received; past that the watcher drops them and
     /// sends `Rescan`. A receive returns `None` once the watcher has ended

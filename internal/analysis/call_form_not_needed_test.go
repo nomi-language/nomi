@@ -14,17 +14,27 @@ import (
 // Types*). A subtype is no new type: its call form takes a value of the
 // subtype as the position that expects the subtype does.
 
-const notNeededDecls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+const notNeededDecls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-type Short<T> List<T> when fn xs -> List.length(xs) < 4
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 struct Span
     low:  Int
@@ -32,7 +42,9 @@ struct Span
     when fn span -> span.low <= span.high
 end
 
-subtype Wide Span when fn s -> s.high - s.low > 3
+subtype Wide Span
+    when fn s -> s.high - s.low > 3
+end
 
 enum Amount
     embeds Percent

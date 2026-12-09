@@ -11,9 +11,11 @@ import (
 // called undetermined. The help still writes the capture, or `try_from`
 // for the call form of a type with a rule.
 func TestStrayPlaceholder_IsTheOneErrorOfItsExpression(t *testing.T) {
-	const decls = `type Id Int
+	const decls = `type Id Int end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn twice(n: Int) -> Int
     n * 2

@@ -1,6 +1,8 @@
 import std::compiler
 
-subtype Small NonNegativeInt when fn n -> n < 10
+subtype Small NonNegativeInt
+    when fn n -> n < 10
+end
 
 fn initial(s: NonEmptyString) -> String
     String.take(s, 1)

@@ -35,9 +35,13 @@ end
 
 typealias Pairs (Int, Int)
 
-subtype Small Int when fn n -> n < 10
+subtype Small Int
+    when fn n -> n < 10
+end
 
-subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
+subtype Many<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
 interface Sized
     fn size(x: self) -> Int
@@ -79,19 +83,19 @@ end`
 		{8, "Option<String>", "Option<String>"}, // enum record field
 		{11, "(Int, Int)", "(Int, Int)"},        // alias target
 		{13, "Int", "Int"},                      // subtype parent
-		{15, "List<T>", "List<T>"},              // generic subtype parent
-		{21, "Sized", "Sized"},                  // impl header interface
-		{21, "Box<T>", "Box<T>"},                // impl header receiver
-		{22, "Box<T>", "Box<T>"},                // impl fn parameter
-		{27, "List<T>", "List<T>"},              // fn parameter
-		{27, "Option<T>", "Option<T>"},          // fn return
-		{27, "Comparable", "Comparable"},        // where bound
-		{31, "Many<Int>", "Many<Int>"},          // generic subtype
-		{36, "Box<Int>", "Box<Int>"},            // binding annotation
-		{36, "Int", "Int"},                      // its argument
-		{37, "Pairs", "(Int, Int)"},             // an alias names its target
-		{38, "Small", "Small"},                  // ascription
-		{39, "String", "String"},                // type argument at a call
+		{17, "List<T>", "List<T>"},              // generic subtype parent
+		{25, "Sized", "Sized"},                  // impl header interface
+		{25, "Box<T>", "Box<T>"},                // impl header receiver
+		{26, "Box<T>", "Box<T>"},                // impl fn parameter
+		{31, "List<T>", "List<T>"},              // fn parameter
+		{31, "Option<T>", "Option<T>"},          // fn return
+		{31, "Comparable", "Comparable"},        // where bound
+		{35, "Many<Int>", "Many<Int>"},          // generic subtype
+		{40, "Box<Int>", "Box<Int>"},            // binding annotation
+		{40, "Int", "Int"},                      // its argument
+		{41, "Pairs", "(Int, Int)"},             // an alias names its target
+		{42, "Small", "Small"},                  // ascription
+		{43, "String", "String"},                // type argument at a call
 	} {
 		got, ok := typeExprRecordAt(fa, c.line+shift, c.spelling)
 		if !ok || got == nil {

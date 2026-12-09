@@ -96,47 +96,7 @@ end
 /// A running actor that takes messages of type `M`.
 pub opaque struct Actor<M>
     inbox: Channel<Letter<M>>
-end
 
-// A message on an actor's inbox, with what tells its caller that the
-// handler trapped on it: a call's closes the reply, a cast's does nothing.
-struct Letter<M>
-    message: M
-    abandon: () -> Unit
-end
-
-/// The way back to a caller waiting in `Actor.call`: the handler answers
-/// it with `Reply.send`.
-pub opaque struct Reply<R>
-    sender: Sender<R>
-end
-
-/// Why a call or cast got no reply.
-pub enum CallError
-    /// The reply did not come within the call's timeout.
-    TimedOut
-    /// The actor has stopped, so the message was not delivered.
-    Stopped
-    /// The handler trapped on the message, so no reply will come.
-    Crashed
-end
-
-derive Equatable for CallError
-
-impl Display for CallError
-    //! assert "${CallError.TimedOut}" == "the actor did not answer in time"
-    //! assert "${CallError.Crashed}" == "the actor crashed handling the message"
-    //
-    fn to_string(error: CallError) -> String
-        case error
-            .TimedOut -> "the actor did not answer in time"
-            .Stopped  -> "the actor has stopped"
-            .Crashed  -> "the actor crashed handling the message"
-        end
-    end
-end
-
-impl Actor<M>
     /// Starts a task under `supervisor` that holds `state` and folds each
     /// message into it with `handle`, whose result is the next state. The
     /// inbox holds `inbox` messages, 64 unless the call says otherwise; a
@@ -202,7 +162,18 @@ impl Actor<M>
     end
 end
 
-impl Reply<R>
+// A message on an actor's inbox, with what tells its caller that the
+// handler trapped on it: a call's closes the reply, a cast's does nothing.
+struct Letter<M>
+    message: M
+    abandon: () -> Unit
+end
+
+/// The way back to a caller waiting in `Actor.call`: the handler answers
+/// it with `Reply.send`.
+pub opaque struct Reply<R>
+    sender: Sender<R>
+
     /// Replies to the caller waiting on `reply`. A reply to a caller that
     /// has stopped waiting is dropped.
     pub fn send(reply: Reply<R>, value: R) -> Unit
@@ -210,13 +181,36 @@ impl Reply<R>
     end
 end
 
+/// Why a call or cast got no reply.
+pub enum CallError
+    /// The reply did not come within the call's timeout.
+    TimedOut
+    /// The actor has stopped, so the message was not delivered.
+    Stopped
+    /// The handler trapped on the message, so no reply will come.
+    Crashed
+end
+
+derive Equatable for CallError
+
+impl Display for CallError
+    //! assert "${CallError.TimedOut}" == "the actor did not answer in time"
+    //! assert "${CallError.Crashed}" == "the actor crashed handling the message"
+    //
+    fn to_string(error: CallError) -> String
+        case error
+            .TimedOut -> "the actor did not answer in time"
+            .Stopped  -> "the actor has stopped"
+            .Crashed  -> "the actor crashed handling the message"
+        end
+    end
+end
+
 /// A running agent that holds a value of type `T`: an actor whose
 /// messages are the changes to make to it.
 pub opaque struct Agent<T>
     actor: Actor<(T) -> T>
-end
 
-impl Agent<T>
     /// Starts an actor under `supervisor` that holds `state`, whose messages
     /// are functions from the state to the next one. The inbox holds `inbox`
     /// messages, 64 unless the call says otherwise; a call or cast waits

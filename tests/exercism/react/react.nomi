@@ -9,27 +9,7 @@ pub opaque struct Reactor
     inputs:    Set<String>
     computed:  List<Computed>
     callbacks: Map<String, String>
-end
 
-/// A compute cell: its name, the cells it reads, in order, and how it
-/// computes its value from theirs.
-struct Computed
-    name:    String
-    inputs:  List<String>
-    compute: (Vector<Int>) -> Int
-end
-
-/// Why a cell cannot be made, set or watched.
-pub enum Error
-    /// A cell of this name already exists.
-    Duplicate String
-    /// No cell has this name.
-    UnknownCell String
-    /// The cell computes its value, so it cannot be set.
-    NotAnInput String
-end
-
-impl Reactor
     /// A reactor with no cells.
     pub fn new() -> Reactor
         {values: {}, inputs: [], computed: [], callbacks: {}}
@@ -119,6 +99,24 @@ impl Reactor
             reactor
         end
     end
+end
+
+/// A compute cell: its name, the cells it reads, in order, and how it
+/// computes its value from theirs.
+struct Computed
+    name:    String
+    inputs:  List<String>
+    compute: (Vector<Int>) -> Int
+end
+
+/// Why a cell cannot be made, set or watched.
+pub enum Error
+    /// A cell of this name already exists.
+    Duplicate String
+    /// No cell has this name.
+    UnknownCell String
+    /// The cell computes its value, so it cannot be set.
+    NotAnInput String
 end
 
 /// The value `cell` computes from `values`, which hold every cell it reads.

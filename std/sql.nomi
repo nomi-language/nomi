@@ -117,78 +117,7 @@ pub struct Statement
 
     /// The parameters, in the order they appear.
     params: List<Value>
-end
 
-derive Equatable for Statement
-
-impl Display for Statement
-    fn to_string(statement: Statement) -> String
-        statement.parts
-        |> Iter.with_index()
-        |> Iter.map(fn (index, part) -> if index == 0 then part else "?${index}" + part)
-        |> String.join()
-    end
-end
-
-/// The tag of the `Sql"..."` literal, which builds a `Statement`.
-pub type Sql
-
-impl Literal for Sql
-    /// `Sql"SELECT * FROM users WHERE id = ${id}"` is a `Statement`: the
-    /// text between the slots is its SQL, and each slot's value, which must
-    /// implement `ToSql`, is a parameter. A value never becomes SQL text, so
-    /// a slot cannot inject SQL whatever it holds. `Sql` is the tag type,
-    /// and its `Literal` impl takes `List<Fragment<ToSql>>` ([Typed
-    /// literals](/spec/typed-literals-and-keyword-declarations/)).
-    //! name = "x'); DROP TABLE users; --"
-    //! s = Sql"SELECT id FROM users WHERE name = ${name}"
-    //! assert s.parts == ["SELECT id FROM users WHERE name = ", ""]
-    //! assert s.params == [Value.Text(name)]
-    //! assert Sql"${1}${2}".parts == ["", "", ""]
-    //
-    fn from_fragments(fragments: List<Fragment<ToSql>>) -> Statement
-        // The fragments alternate Static, Dynamic, ..., Static, with an
-        // empty Static between two slots and at either end, so each Static
-        // is one part and there is one more part than parameters.
-        (parts, params) = Iter.reduce(fragments, ([], []), fn acc, fragment ->
-            (parts, params) = acc
-
-            case fragment
-                .Static(s)      -> (parts + [s], params)
-                .Dynamic(value) -> (parts, params + [ToSql.to_sql(value)])
-            end
-        end)
-
-        Statement{parts:, params:}
-    end
-end
-
-/// `a + b` is `a`'s SQL followed by `b`'s, with `a`'s parameters then
-/// `b`'s: `a`'s last part and `b`'s first become one part. So a query can
-/// be built from pieces at run time.
-/// Each piece is a `Sql"..."` literal, so a value still goes only in a
-/// `${...}` slot and never becomes SQL text.
-//! status = "paid"
-//! s = Sql"SELECT id FROM orders WHERE user_id = ${7}" + Sql" AND status = ${status}"
-//! assert "${s}" == "SELECT id FROM orders WHERE user_id = ?1 AND status = ?2"
-//! assert s.params == [Value.Int(7), Value.Text("paid")]
-//
-impl Add<Statement, Statement> for Statement
-    fn add(lhs: Statement, rhs: Statement) -> Statement
-        // `lhs`'s last part and `rhs`'s first are one stretch of SQL.
-        (before, last) =
-            case lhs.parts
-                [..before, last] -> (before, last)
-                []               -> ([], "")
-            end
-
-        first = rhs.parts |> Iter.first() |> Option.with_default("")
-        after = rhs.parts |> Iter.drop(1) |> Iter.to_list()
-        Statement{parts: before + [last + first] + after, params: lhs.params + rhs.params}
-    end
-end
-
-impl Statement
     /// The statements one after another, with `separator`, itself a
     /// `Statement`, between each two: a list of placeholders for `IN (...)`,
     /// the rows of a multi-row `INSERT`, or a query's filters joined by
@@ -320,6 +249,75 @@ impl Statement
     end
 end
 
+derive Equatable for Statement
+
+impl Display for Statement
+    fn to_string(statement: Statement) -> String
+        statement.parts
+        |> Iter.with_index()
+        |> Iter.map(fn (index, part) -> if index == 0 then part else "?${index}" + part)
+        |> String.join()
+    end
+end
+
+/// The tag of the `Sql"..."` literal, which builds a `Statement`.
+pub type Sql end
+
+impl Literal for Sql
+    /// `Sql"SELECT * FROM users WHERE id = ${id}"` is a `Statement`: the
+    /// text between the slots is its SQL, and each slot's value, which must
+    /// implement `ToSql`, is a parameter. A value never becomes SQL text, so
+    /// a slot cannot inject SQL whatever it holds. `Sql` is the tag type,
+    /// and its `Literal` impl takes `List<Fragment<ToSql>>` ([Typed
+    /// literals](/spec/typed-literals-and-keyword-declarations/)).
+    //! name = "x'); DROP TABLE users; --"
+    //! s = Sql"SELECT id FROM users WHERE name = ${name}"
+    //! assert s.parts == ["SELECT id FROM users WHERE name = ", ""]
+    //! assert s.params == [Value.Text(name)]
+    //! assert Sql"${1}${2}".parts == ["", "", ""]
+    //
+    fn from_fragments(fragments: List<Fragment<ToSql>>) -> Statement
+        // The fragments alternate Static, Dynamic, ..., Static, with an
+        // empty Static between two slots and at either end, so each Static
+        // is one part and there is one more part than parameters.
+        (parts, params) = Iter.reduce(fragments, ([], []), fn acc, fragment ->
+            (parts, params) = acc
+
+            case fragment
+                .Static(s)      -> (parts + [s], params)
+                .Dynamic(value) -> (parts, params + [ToSql.to_sql(value)])
+            end
+        end)
+
+        Statement{parts:, params:}
+    end
+end
+
+/// `a + b` is `a`'s SQL followed by `b`'s, with `a`'s parameters then
+/// `b`'s: `a`'s last part and `b`'s first become one part. So a query can
+/// be built from pieces at run time.
+/// Each piece is a `Sql"..."` literal, so a value still goes only in a
+/// `${...}` slot and never becomes SQL text.
+//! status = "paid"
+//! s = Sql"SELECT id FROM orders WHERE user_id = ${7}" + Sql" AND status = ${status}"
+//! assert "${s}" == "SELECT id FROM orders WHERE user_id = ?1 AND status = ?2"
+//! assert s.params == [Value.Int(7), Value.Text("paid")]
+//
+impl Add<Statement, Statement> for Statement
+    fn add(lhs: Statement, rhs: Statement) -> Statement
+        // `lhs`'s last part and `rhs`'s first are one stretch of SQL.
+        (before, last) =
+            case lhs.parts
+                [..before, last] -> (before, last)
+                []               -> ([], "")
+            end
+
+        first = rhs.parts |> Iter.first() |> Option.with_default("")
+        after = rhs.parts |> Iter.drop(1) |> Iter.to_list()
+        Statement{parts: before + [last + first] + after, params: lhs.params + rhs.params}
+    end
+end
+
 /// The conditions that are not empty, joined by `separator`: one alone as
 /// it is, several each parenthesized, none the empty statement.
 fn combined(conditions: Iter<Statement>, separator: Statement) -> Statement
@@ -364,11 +362,7 @@ pub enum Value
     Uuid Uuid
     Json Json
     Array List<Value>
-end
 
-derive Equatable for Value
-
-impl Value
     /// The variant's name, `"Int"` or `"Null"`: what `Error.Decode` reports
     /// it found.
     //! assert Value.kind(Value.Text("x")) == "Text"
@@ -392,6 +386,8 @@ impl Value
         end
     end
 end
+
+derive Equatable for Value
 
 /// A type that can be sent as a parameter. std implements it for `Int`,
 /// `Float`, `Decimal`, `String`, `Bool`, `Bytes`, `Date`, `Time`,
@@ -676,11 +672,7 @@ pub opaque struct Row
     query:   String
     columns: List<String>
     values:  List<Value>
-end
 
-derive Equatable for Row
-
-impl Row
     /// The row that `query` read, with each column's name and value in
     /// order.
     pub fn new(query: String, cells: List<(String, Value)>) -> Row
@@ -780,6 +772,8 @@ impl Row
         T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
     end
 end
+
+derive Equatable for Row
 
 // The error of reading value, from column of row, as a type whose from_sql
 // returned expected.

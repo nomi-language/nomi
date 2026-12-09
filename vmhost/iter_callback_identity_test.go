@@ -48,9 +48,7 @@ end
 func TestIterCallback_AnotherTypeNamedIterIsNotStds(t *testing.T) {
 	const bag = `pub struct Bag
     n: Int
-end
 
-impl Bag
     pub fn map(xs: List<Int>, f: (Int) -> Int) -> List<Int>
         [f(0), ..xs]
     end

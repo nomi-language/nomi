@@ -910,7 +910,7 @@ end
 
 // genPlainTypes are declared at file level, or in the body when the
 // program's types are local.
-const genPlainTypes = `type Meters Int
+const genPlainTypes = `type Meters Int end
 
 enum Shape
 Circle Int
@@ -1117,7 +1117,7 @@ var genLeafInners = []struct {
 	{typ: "Map<String, Decimal>", val: func(n int) string { return fmt.Sprintf("{\"k\" => %d.5d}", n) }},
 	{typ: "Set<Decimal>", val: func(n int) string { return fmt.Sprintf("Set[%d.5d]", n) }},
 	{typ: "Vector<Bytes>", val: func(n int) string { return fmt.Sprintf("Vector[String.to_bytes(\"v%d\")]", n) }},
-	{typ: "InnerAmount", decl: "type InnerAmount Decimal", val: func(n int) string { return fmt.Sprintf("InnerAmount(%d.5d)", n) }},
+	{typ: "InnerAmount", decl: "type InnerAmount Decimal end", val: func(n int) string { return fmt.Sprintf("InnerAmount(%d.5d)", n) }},
 	{typ: "(Decimal) -> Decimal", val: func(n int) string { return fmt.Sprintf("fn dd: Decimal -> dd + %d.5d", n) }},
 }
 
@@ -1464,7 +1464,7 @@ func (g *gen) fixedKindBlock() string {
 		fmt.Fprintf(&out, "io.print(Iter.count(%s))\n", name("fi"))
 	case 8:
 		embeds()
-		fmt.Fprintf(&out, "type %s (Iter<%s>, Int)\n", name("Pair"), fig)
+		fmt.Fprintf(&out, "type %s (Iter<%s>, Int) end\n", name("Pair"), fig)
 		fmt.Fprintf(&out, "%s(%s, %s) = %s([%s], %d)\n", name("Pair"), name("fi"), name("fq"), name("Pair"), fc, n)
 		fmt.Fprintf(&out, "io.print(Iter.count(%s) + %s)\n", name("fi"), name("fq"))
 	case 9:
@@ -1515,7 +1515,7 @@ impl Iter for ItPair
     end
 end
 
-type ItId Int
+type ItId Int end
 
 derive Equatable for ItId
 derive Comparable for ItId
@@ -1530,7 +1530,7 @@ impl Discrete for ItId
     end
 end
 
-type ItLap Int
+type ItLap Int end
 
 derive Equatable for ItLap
 derive Comparable for ItLap
@@ -1675,7 +1675,7 @@ func (g *gen) patternBlock(inTest bool) string {
 	out.WriteString("begin\n")
 	shape := r.Intn(10)
 	if shape < 4 {
-		fmt.Fprintf(&out, "type %s (Int, String)\n", pair)
+		fmt.Fprintf(&out, "type %s (Int, String) end\n", pair)
 	}
 	switch shape {
 	case 0:
@@ -1703,7 +1703,7 @@ func (g *gen) patternBlock(inTest bool) string {
 			name("pe"), vals[r.Intn(len(vals))], name("pe"), pair, pair, pair)
 	case 4:
 		stack := name("Stk")
-		fmt.Fprintf(&out, "type %s List<Int>\n", stack)
+		fmt.Fprintf(&out, "type %s List<Int> end\n", stack)
 		head := "[h, ..]"
 		if r.Intn(2) == 0 {
 			head = stack + head
@@ -1730,7 +1730,7 @@ func (g *gen) patternBlock(inTest bool) string {
 		fmt.Fprintf(&out, "%s = %s\n%s = %s.f\nio.inspect(%s(%s.k))\n", name("po"), vals[r.Intn(len(vals))], name("pg"), name("po"), name("pg"), name("po"))
 	case 8:
 		id, f, v := name("Pid"), name("pf"), name("pn")
-		fmt.Fprintf(&out, "type %s Int\n%s = fn x: Int -> x + %d\n%s = %d\nio.inspect(%s(%s))\n%s(%s) = %s(%s + 1)\n(%s, %s) = (fn x: Int -> x * 2, %s)\nio.inspect(%s(%s))\n",
+		fmt.Fprintf(&out, "type %s Int end\n%s = fn x: Int -> x + %d\n%s = %d\nio.inspect(%s(%s))\n%s(%s) = %s(%s + 1)\n(%s, %s) = (fn x: Int -> x * 2, %s)\nio.inspect(%s(%s))\n",
 			id, f, a, v, b, f, v, id, v, id, v, f, v, v, f, v)
 	case 7:
 		subject := fmt.Sprintf(`"/p/%d"`, a)
@@ -1741,7 +1741,7 @@ func (g *gen) patternBlock(inTest bool) string {
 		}
 	default:
 		kvs := name("Kv")
-		fmt.Fprintf(&out, "type %s Map<String, Int>\n", kvs)
+		fmt.Fprintf(&out, "type %s Map<String, Int> end\n", kvs)
 		inner := `{"a" => v}`
 		if r.Intn(2) == 0 {
 			inner = kvs + `{"a" => v}`
@@ -1781,7 +1781,7 @@ func (g *gen) callBlock() string {
 		if g.local {
 			break
 		}
-		g.helpers = append(g.helpers, fmt.Sprintf("type %s\n\nimpl Literal for %s\n"+
+		g.helpers = append(g.helpers, fmt.Sprintf("type %s end\n\nimpl Literal for %s\n"+
 			"fn from_fragments(fragments: List<Fragment<Int>>) -> (Int) -> Int\nn = Iter.count(fragments)\nfn x -> x + n\nend\nend",
 			name("Adder"), name("Adder")))
 		fmt.Fprintf(&out, "%s = %s\"a${%d}\"\n", name("cl"), name("Adder"), n)
@@ -1990,7 +1990,7 @@ func (g *gen) holdBlock() string {
 		if g.local {
 			break
 		}
-		g.helpers = append(g.helpers, fmt.Sprintf("type %s\n\nderive Equatable for %s\n\n"+
+		g.helpers = append(g.helpers, fmt.Sprintf("type %s end\n\nderive Equatable for %s\n\n"+
 			"enum %s\n%s\nMarked(%s)\nPinged(Unit)\nTagged {m: %s, n: Int}\nend\n\nderive Equatable for %s",
 			name("Mk"), name("Mk"), name("Kd"), name("Plain"), name("Mk"), name("Mk"), name("Kd")))
 		vals := []string{

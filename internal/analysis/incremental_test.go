@@ -367,15 +367,17 @@ var orderEdits = []editStep{
 	// A type function named as one of the type's impl functions is an
 	// error at the type function, added and removed by an edit to either
 	// file.
-	appendText("type function named as an impl function", "shapes", "\nimpl Circle\n    pub fn area(circle: Circle, _scale: Int) -> Int\n        circle.radius\n    end\nend\n"),
+	replace("type function named as an impl function", "shapes", "pub struct Circle\n    radius: Int\nend\n",
+		"pub struct Circle\n    radius: Int\n\n    pub fn area(circle: Circle, _scale: Int) -> Int\n        circle.radius\n    end\nend\n"),
 	replace("body only, the clash moves", "shapes", "        value.radius + Iter.count(Settings.tag)\n",
 		"        // The tag counts toward the area.\n\n        value.radius + Iter.count(Settings.tag)\n"),
 	replace("type function renamed", "shapes", "pub fn area(circle: Circle", "pub fn scaled_area(circle: Circle"),
-	restore("type function and its impl block removed", "shapes"),
-	appendText("type function no impl function names, in an impl block", "shapes", "\nimpl Circle\n    pub fn to_string(_circle: Circle, _width: Int) -> String\n        \"circle\"\n    end\nend\n"),
+	restore("type function removed", "shapes"),
+	replace("type function no impl function names", "shapes", "pub struct Circle\n    radius: Int\nend\n",
+		"pub struct Circle\n    radius: Int\n\n    pub fn to_string(_circle: Circle, _width: Int) -> String\n        \"circle\"\n    end\nend\n"),
 	appendText("impl in another file names it", "report", "\nimpl Display for Circle\n    fn to_string(_value: Circle) -> String\n        \"a circle\"\n    end\nend\n"),
 	restore("impl in another file removed", "report"),
-	restore("type function and its impl block removed again", "shapes"),
+	restore("type function removed again", "shapes"),
 }
 
 // genericEdits are edits any project file takes: a declaration added, its

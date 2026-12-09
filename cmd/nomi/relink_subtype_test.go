@@ -23,7 +23,9 @@ func TestRelinkChecksEverySubtypeLiteralAgain(t *testing.T) {
     p >= ` + low + ` and p <= 65535
 end
 
-pub subtype Port Int when port_ok?
+pub subtype Port Int
+    when port_ok?
+end
 
 pub struct Span
     low:  Int
@@ -93,7 +95,9 @@ func TestRelinkChecksAGenericSubtypesKeptLiteral(t *testing.T) {
     n >= ` + least + `
 end
 
-pub subtype Many<T> List<T> when fn xs -> enough?(List.length(xs))
+pub subtype Many<T> List<T>
+    when fn xs -> enough?(List.length(xs))
+end
 
 pub fn count<T>(xs: Many<T>) -> Int
     List.length(xs)

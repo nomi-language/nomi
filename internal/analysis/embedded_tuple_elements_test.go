@@ -11,15 +11,19 @@ import (
 // `E.P(1, 2)`, for a plain type, a validated type and a type over a subtype
 // of a tuple, whose literals are recorded for their rules.
 func TestEmbeddedTuple_TheElementsFormIsAccepted(t *testing.T) {
-	const decls = `type P (Int, Int)
+	const decls = `type P (Int, Int) end
 
-type Named (String, Int, Bool)
+type Named (String, Int, Bool) end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Ends Asc
+type Ends Asc end
 
 enum E
     embeds P
@@ -61,7 +65,7 @@ end
 // The elements must be the tuple's: another count is the error the type's
 // own call form gives.
 func TestEmbeddedTuple_AnotherCountIsRefused(t *testing.T) {
-	src := `type P (Int, Int)
+	src := `type P (Int, Int) end
 
 enum E
     embeds P

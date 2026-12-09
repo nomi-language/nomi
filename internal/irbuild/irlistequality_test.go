@@ -76,7 +76,7 @@ end
 // it never dispatches on an element. TestIRTestBody_BacklogTypes runs it.
 func TestIRListEquality_DistinctElementsRetain(t *testing.T) {
 	p, err := AnalyzeSource("main.nomi", `import std::io
-type Id Int
+type Id Int end
 fn main()
     io.print([Id(1)] == [Id(1)])
 end`)

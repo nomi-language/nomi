@@ -12,29 +12,45 @@ import (
 // breaks a rule: each is checked when the program is compiled, and one
 // with a part computed when the program runs does not compile.
 
-const checkedTypes = `subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+const checkedTypes = `subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
-subtype Duo NonEmptyList<Int> when fn xs -> List.length(xs) == 2
+subtype Duo NonEmptyList<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
-type Ids NonEmptyList<Int>
+type Ids NonEmptyList<Int> end
 
-type Two Pair
+type Two Pair end
 
-type Both Duo
+type Both Duo end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Path Vector<Int> when fn v -> Vector.length(v) < 3
+type Path Vector<Int>
+    when fn v -> Vector.length(v) < 3
+end
 
-type Tags Set<String> when fn s -> Set.size(s) < 2
+type Tags Set<String>
+    when fn s -> Set.size(s) < 2
+end
 
-type Kvs Map<String, Int> when fn m -> Map.size(m) < 2
+type Kvs Map<String, Int>
+    when fn m -> Map.size(m) < 2
+end
 
-type Filled Map<String, Int> when fn m -> Map.size(m) > 0
+type Filled Map<String, Int>
+    when fn m -> Map.size(m) > 0
+end
 
-type Scores NonEmptyMap<String, Int>
+type Scores NonEmptyMap<String, Int> end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
 `
 

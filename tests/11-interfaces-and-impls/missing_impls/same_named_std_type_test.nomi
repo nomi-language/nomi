@@ -13,7 +13,7 @@ test "a program's Name is not Display because std/xml's Name is"
         """
           import std::xml
 
-          type Name String
+          type Name String end
 
           fn main()
             _ = xml.xml_namespace()

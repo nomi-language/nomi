@@ -9,7 +9,7 @@ import (
 // returns the error messages.
 func shapePatternErrors(t *testing.T, body string) []string {
 	t.Helper()
-	src := "type Path Vector<Int>\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int\n    _ = (s, v, p)\n" + body + "\nend\n"
+	src := "type Path Vector<Int> end\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int\n    _ = (s, v, p)\n" + body + "\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	var out []string
 	for _, e := range errs {
@@ -113,7 +113,7 @@ func TestSetPatternsCheck(t *testing.T) {
 // A literal naming the std collection is that collection, and a named
 // tuple's call checks its arity.
 func TestOldShapeSpellingsAreCheckerErrors(t *testing.T) {
-	const decls = "type Pair (Int, String)\n\nstruct Point\n    x: Int\nend\n\n"
+	const decls = "type Pair (Int, String) end\n\nstruct Point\n    x: Int\nend\n\n"
 	check := func(body, want string) {
 		t.Helper()
 		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int\n    _ = p\n" + body + "\n    0\nend\n")

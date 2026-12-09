@@ -14,9 +14,9 @@ import (
 // zero-sized type is still the variant's one value.
 func TestZeroSizedPositionalPayload_IsAPayload(t *testing.T) {
 	errs := checkWithStdlib(`
-type Mark
+type Mark end
 
-type Expired
+type Expired end
 
 enum Signal
   Ping(Unit)

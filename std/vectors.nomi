@@ -28,8 +28,6 @@ end
 /// An immutable sequence with fast lookup by index. Write one as
 /// `Vector[1, 2, 3]`, or as a list literal where a Vector is expected.
 pub host type Vector<T>
-
-impl Vector<T>
     /// The number of elements. The vector stores its count, so this does not
     /// walk the elements.
     //! assert Vector.length(["a", "b"]) == 2
@@ -257,9 +255,9 @@ end
 //! none: Vector<Int> = []
 //! assert NonEmptyVector.try_from(none) == None
 //
-pub subtype NonEmptyVector<T> Vector<T> when fn vector -> Vector.length(vector) > 0
+pub subtype NonEmptyVector<T> Vector<T>
+    when fn vector -> Vector.length(vector) > 0
 
-impl NonEmptyVector<T>
     /// A NonEmptyVector of `first` followed by the elements of `rest`, which
     /// may be empty.
     //! assert NonEmptyVector.of(1, [2, 3]) == Vector[1, 2, 3]

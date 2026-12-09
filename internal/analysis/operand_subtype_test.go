@@ -184,7 +184,7 @@ end
 // and as the divisor of `remainder`, and the operator or call holds its
 // operand to it; any other operator's impl may not.
 func TestOperandSubtype_UserImpl(t *testing.T) {
-	src := `type Ticks Int
+	src := `type Ticks Int end
 
 impl Divide<NonZeroInt, Ticks> for Ticks
     fn divide(Ticks(t), rhs: NonZeroInt) -> Ticks
@@ -203,7 +203,7 @@ end
 		t.Fatalf("errors %v, want only `t / z` refused", errs)
 	}
 
-	_, errs = checkSourceWithStdlib(`type Ticks Int
+	_, errs = checkSourceWithStdlib(`type Ticks Int end
 
 impl Add<NonZeroInt, Ticks> for Ticks
     fn add(Ticks(t), rhs: NonZeroInt) -> Ticks

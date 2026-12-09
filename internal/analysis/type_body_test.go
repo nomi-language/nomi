@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -91,16 +92,13 @@ end
 	}
 }
 
-// A type whose body holds functions takes no `impl Type` block too: the
-// error is at the block.
-func TestTypeBody_AnImplBlockBesideABodyIsRefused(t *testing.T) {
-	p := incrementalProject{name: "type body beside", entry: "main", texts: map[string]string{
+// `impl Name` takes an interface: one that names a type its file declares
+// is an error at the block, whether or not the type's body holds
+// functions.
+func TestTypeBody_AnImplOfATypeIsRefused(t *testing.T) {
+	p := incrementalProject{name: "impl of a type", entry: "main", texts: map[string]string{
 		"main": `struct Star
     size: Int
-
-    fn grow(s: Star) -> Star
-        Star{size: s.size + 1}
-    end
 end
 
 impl Star
@@ -110,58 +108,111 @@ impl Star
 end
 
 fn main()
-    _ = Star.shrink(Star.grow(Star{size: 1}))
+    _ = Star.shrink(Star{size: 1})
 end
 `,
 	}}
 	full := fullCheck(p, p.texts)
 	for _, e := range full.Errors["main"] {
-		if e.Code != analysis.ImplBesideTypeBodyCode {
+		if e.Code != analysis.ImplOfTypeCode {
 			continue
 		}
-		if e.Line != 9 || e.Col != 1 {
-			t.Errorf("the error is at %d:%d, want 9:1 (the impl)", e.Line, e.Col)
+		if e.Line != 5 || e.Col != 1 {
+			t.Errorf("the error is at %d:%d, want 5:1 (the impl)", e.Line, e.Col)
 		}
-		want := "`Star` already has functions in its body: move the functions of this `impl Star` into the body of `Star`"
+		if len(e.Args) != 1 || e.Args[0] != "Star" {
+			t.Errorf("args = %v, want [Star]", e.Args)
+		}
+		want := "`Star` is a type, and `impl Star` takes an interface: write these functions in the body of `Star`'s declaration, before its `end`"
 		if e.Message != want {
 			t.Errorf("message = %q, want %q", e.Message, want)
 		}
 		return
 	}
-	t.Fatalf("an impl block beside a type body is accepted:\n%s", errorsOfProgram(full))
+	t.Fatalf("an `impl` of a type is accepted:\n%s", errorsOfProgram(full))
 }
 
-// A struct or enum declared in a function body has no functions of its
-// own: each item in its body is an error at the item.
-func TestTypeBody_ALocalTypeWithItemsIsRefused(t *testing.T) {
-	p := incrementalProject{name: "type body local", entry: "main", texts: map[string]string{
-		"main": `import std::io
+// A distinct type's and a subtype's bodies hold their functions and
+// onces after the rule, and a subtype's body sits beside the `try_from` its
+// rule provides: another file calls both through the type.
+func TestTypeBody_DistinctTypesAndSubtypesHoldItems(t *testing.T) {
+	p := incrementalProject{name: "type and subtype bodies", entry: "main", texts: map[string]string{
+		"units": `pub type Meters Int
+    pub fn double(m: Meters) -> Meters
+        Meters(v) = m
+        Meters(v * 2)
+    end
+end
+
+pub subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+
+    pub once http: Port = 80
+
+    pub fn next(p: Port) -> Option<Port>
+        Port.try_from(p + 1)
+    end
+end
+
+pub type Expired end
+`,
+		"main": `import
+    std::io
+    units.{Expired, Meters, Port}
+end
 
 fn main()
-    struct Local
-        n: Int
-
-        fn twice(l: Local) -> Int
-            l.n * 2
-        end
-    end
-
-    io.print(Local{n: 1}.n)
+    Meters(m) = Meters.double(Meters(3))
+    io.print(m)
+    io.print(Port.next(Port.http) == Port.try_from(81))
+    _ = Expired
 end
 `,
 	}}
-	full := fullCheck(p, p.texts)
-	for _, e := range full.Errors["main"] {
-		if e.Code != analysis.LocalTypeFunctionsCode {
-			continue
-		}
-		if e.Line != 7 || e.Col != 9 {
-			t.Errorf("the error is at %d:%d, want 7:9 (the function)", e.Line, e.Col)
-		}
-		if len(e.Args) != 2 || e.Args[0] != "Local" || e.Args[1] != "twice" {
-			t.Errorf("args = %v, want [Local twice]", e.Args)
-		}
-		return
+	if errs := errorsOfProgram(fullCheck(p, p.texts)); errs != "" {
+		t.Fatalf("the program is refused:\n%s", errs)
 	}
-	t.Fatalf("a local type with a function in its body is accepted:\n%s", errorsOfProgram(full))
+	if diff := fromInterfacesDiff(p, p.texts); diff != "" {
+		t.Errorf("checked against interfaces, the program differs:\n%s", diff)
+	}
+}
+
+// A type declared in a function body has no functions of its own: each
+// item in its body is an error at the item, for a struct and for a
+// distinct type.
+func TestTypeBody_ALocalTypeWithItemsIsRefused(t *testing.T) {
+	for _, decl := range []string{
+		"    struct Local\n        n: Int\n",
+		"    type Local Int\n",
+	} {
+		p := incrementalProject{name: "type body local", entry: "main", texts: map[string]string{
+			"main": "import std::io\n\nfn main()\n" + decl + `
+        fn twice(l: Local) -> Int
+            2
+        end
+    end
+
+    io.print(1)
+end
+`,
+		}}
+		line := 5 + strings.Count(decl, "\n")
+		full := fullCheck(p, p.texts)
+		found := false
+		for _, e := range full.Errors["main"] {
+			if e.Code != analysis.LocalTypeFunctionsCode {
+				continue
+			}
+			found = true
+			if e.Line != line || e.Col != 9 {
+				t.Errorf("%q: the error is at %d:%d, want %d:9 (the function)", decl, e.Line, e.Col, line)
+			}
+			if len(e.Args) != 2 || e.Args[0] != "Local" || e.Args[1] != "twice" {
+				t.Errorf("%q: args = %v, want [Local twice]", decl, e.Args)
+			}
+		}
+		if !found {
+			t.Errorf("%q: a local type with a function in its body is accepted:\n%s", decl, errorsOfProgram(full))
+		}
+	}
 }

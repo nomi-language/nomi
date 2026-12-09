@@ -36,9 +36,9 @@ func checkDerives(t *testing.T, src string) []analysis.TypeError {
 // value read without checking it. The error names the impl to write.
 func TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive(t *testing.T) {
 	for _, tc := range []struct{ name, decl, rule string }{
-		{"Percent", "type Percent Int when fn n -> n >= 0 and n <= 100", "fn n -> n >= 0 and n <= 100"},
-		{"Few", "type Few List<Int> when fn xs -> List.length(xs) < 3", "fn xs -> List.length(xs) < 3"},
-		{"Loud", "type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)", "fn xs -> not Iter.empty?(xs)"},
+		{"Percent", "type Percent Int\n    when fn n -> n >= 0 and n <= 100\nend", "fn n -> n >= 0 and n <= 100"},
+		{"Few", "type Few List<Int>\n    when fn xs -> List.length(xs) < 3\nend", "fn xs -> List.length(xs) < 3"},
+		{"Loud", "type Loud<T> List<T>\n    when fn xs -> not Iter.empty?(xs)\nend", "fn xs -> not Iter.empty?(xs)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "import std::json.{FromJson}\n\n" + tc.decl + "\n\nderive FromJson for " + tc.name + "\n"
@@ -48,8 +48,8 @@ func TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive(t *testing.T) {
 			}
 			want := "`derive FromJson for " + tc.name + "`: `" + tc.name + "` is a validated type, and a value read from JSON may not satisfy its rule `" +
 				tc.rule + "`; write `impl FromJson for " + tc.name + "` by hand, and build the value with `" + tc.name + ".try_from(...)`"
-			if len(errs) != 1 || errs[0].Message != want || errs[0].Line != 5 || errs[0].Col != len("derive ")+1 {
-				t.Fatalf("errors = %v, want the one at 5:%d reading %q", errs, len("derive ")+1, want)
+			if len(errs) != 1 || errs[0].Message != want || errs[0].Line != 7 || errs[0].Col != len("derive ")+1 {
+				t.Fatalf("errors = %v, want the one at 7:%d reading %q", errs, len("derive ")+1, want)
 			}
 			if strings.Contains(diagText(errs[0]), "inner") {
 				t.Errorf("the error names the derived body's own `inner`: %s", diagText(errs[0]))
@@ -63,14 +63,16 @@ func TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive(t *testing.T) {
 // check, and the impl the error asks for.
 func TestDeriveFromJson_WhatATypeWithARuleStillTakes(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
-		{"ToJson", "import std::json.{ToJson}\n\ntype Percent Int when fn n -> n <= 100\n\nderive ToJson for Percent\n"},
-		{"a type over a subtype", "import std::json.{FromJson}\n\ntype UserId PositiveInt\n\nderive FromJson for UserId\n"},
+		{"ToJson", "import std::json.{ToJson}\n\ntype Percent Int\n    when fn n -> n <= 100\nend\n\nderive ToJson for Percent\n"},
+		{"a type over a subtype", "import std::json.{FromJson}\n\ntype UserId PositiveInt end\n\nderive FromJson for UserId\n"},
 		{"a written impl", `import
     std::json as js
     std::json.{FromJson, Json}
 end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
@@ -91,11 +93,15 @@ end
 	}
 }
 
-const strayCtorDecls = `subtype Port Int when fn n -> n >= 1 and n <= 65535
+const strayCtorDecls = `subtype Port Int
+    when fn n -> n >= 1 and n <= 65535
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 `
 

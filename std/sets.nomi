@@ -37,9 +37,7 @@ end
 //
 pub opaque struct Set<T>
     items: Map<T, Bool>
-end
 
-impl Set<T>
     /// `s` with `elem` added. A set that already holds `elem` comes back
     /// unchanged. It costs what `Map.put` does. The result holds `elem`, so
     /// it is a NonEmptySet whatever `s` held.
@@ -214,9 +212,9 @@ end
 //! none: Set<String> = []
 //! assert NonEmptySet.try_from(none) == None
 //
-pub subtype NonEmptySet<T> Set<T> when fn s -> Set.size(s) > 0
+pub subtype NonEmptySet<T> Set<T>
+    when fn s -> Set.size(s) > 0
 
-impl NonEmptySet<T>
     /// A NonEmptySet of `first` and the elements of `rest`, which may be
     /// empty.
     //! assert NonEmptySet.of(1, Set[2, 1]) == Set[1, 2]

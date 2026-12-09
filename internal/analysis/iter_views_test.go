@@ -54,6 +54,7 @@ end
 // an Iter already has none.
 func TestIterViews_RecordEachSource(t *testing.T) {
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(iterViewSrc))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {

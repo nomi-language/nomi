@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
@@ -21,6 +22,7 @@ end
 `
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := analysis.BuildFile(nodes)
 	typeErrs := analysis.BuildTypes(fa, nodes)
 	checkErrs := analysis.CheckTypes(fa, nodes)
@@ -57,6 +59,7 @@ end
 `
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := analysis.BuildFile(nodes)
 	typeErrs := analysis.BuildTypes(fa, nodes)
 	checkErrs := analysis.CheckTypes(fa, nodes)

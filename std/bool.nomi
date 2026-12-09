@@ -7,7 +7,7 @@ import
 end
 
 /// Singleton type representing the boolean true value; a variant of `Bool`.
-pub host type True
+pub host type True end
 
 derive Comparable for True
 derive Display for True
@@ -15,7 +15,7 @@ derive Equatable for True
 derive Hashable for True
 
 /// Singleton type representing the boolean false value; a variant of `Bool`.
-pub host type False
+pub host type False end
 
 derive Comparable for False
 derive Display for False

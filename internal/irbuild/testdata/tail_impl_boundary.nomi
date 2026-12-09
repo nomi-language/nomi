@@ -50,13 +50,7 @@ end
 // struct types and the receiver spelling is the type's own name.
 struct Up
     step: Int
-end
 
-struct Dn
-    step: Int
-end
-
-impl Up
     fn go(value: Up, n: Int) -> Int
         if n == 0 then
             value.step
@@ -66,7 +60,9 @@ impl Up
     end
 end
 
-impl Dn
+struct Dn
+    step: Int
+
     fn go(value: Dn, n: Int) -> Int
         if n == 0 then
             value.step

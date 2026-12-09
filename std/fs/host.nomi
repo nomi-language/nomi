@@ -146,7 +146,7 @@ host fn current_dir(files: FileSystem) -> Result<String, Error>
 /// A file system a call runs against: an in-memory one for
 /// `std::fs::testing.run`, a directory a `Dir` holds, or the one the
 /// running call reaches.
-host type FileSystem
+host type FileSystem end
 
 /// A sandbox whose working directory is `cwd`, holding `files`, `dirs`
 /// and the symlinks `links` maps to their targets.

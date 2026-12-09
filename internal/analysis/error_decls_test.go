@@ -14,26 +14,25 @@ import (
 func TestErrorDeclarations(t *testing.T) {
 	const src = `struct Box
     n: Int
+
+    fn g(b: Box) -> Int
+        b.n
+    end
 end
 
 fn f(x: Int) -> Int
     x + 1
 end
 
-impl Box
-    fn g(b: Box) -> Int
-        b.n
-    end
-end
-
 test "t"
     assert 1 == 1
 end
 `
-	nodes, err := parser.Parse(lexer.Lex(src))
+	parsed, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatal(err)
 	}
+	nodes := ast.LowerTypeBodies(parsed)
 	var f, g, test ast.Node
 	for _, n := range nodes {
 		switch d := n.(type) {
@@ -45,12 +44,12 @@ end
 			test = d
 		}
 	}
-	decls, ok := ErrorDeclarations(nodes, []TypeError{{Line: 6, Col: 5}, {Line: 11, Col: 9}, {Line: 16, Col: 12}})
+	decls, ok := ErrorDeclarations(nodes, []TypeError{{Line: 4, Col: 5}, {Line: 10, Col: 5}, {Line: 14, Col: 5}})
 	if !ok || len(decls) != 3 || !decls[f] || !decls[g] || !decls[test] {
 		t.Errorf("errors in f, g and the test name %v (ok %v); want those three", decls, ok)
 	}
-	for _, e := range []TypeError{{Line: 2, Col: 8}, {Line: 9, Col: 1}, {Line: 6, Col: 5, File: "other.nomi"}} {
-		if decls, ok := ErrorDeclarations(nodes, []TypeError{{Line: 6, Col: 5}, e}); ok || decls != nil {
+	for _, e := range []TypeError{{Line: 2, Col: 8}, {Line: 7, Col: 1}, {Line: 4, Col: 5, File: "other.nomi"}} {
+		if decls, ok := ErrorDeclarations(nodes, []TypeError{{Line: 4, Col: 5}, e}); ok || decls != nil {
 			t.Errorf("an error at %d:%d in %q names %v (ok %v); want none", e.Line, e.Col, e.File, decls, ok)
 		}
 	}

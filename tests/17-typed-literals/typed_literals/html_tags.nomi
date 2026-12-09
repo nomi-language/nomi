@@ -13,7 +13,7 @@ import std::literals.{Fragment, Literal}
 /// Dynamic slots are HTML-escaped before concatenation. The impl
 /// sees Static vs Dynamic separately, which is how it tells trusted
 /// template chrome apart from untrusted user input.
-pub type Safe
+pub type Safe end
 
 /// HTML-escape a single piece of untrusted text. Static fragments
 /// (literal source text) bypass this — only Dynamic slots flow
@@ -39,7 +39,7 @@ end
 /// `Raw"<p>${html}</p>"` — same shape, opposite policy: everything is
 /// trusted, no escaping. The contrast with `Safe` is the point — same
 /// source, same fragments list, different impl semantics.
-pub type Raw
+pub type Raw end
 
 impl Literal for Raw
     fn from_fragments(fragments: List<Fragment<String>>) -> String

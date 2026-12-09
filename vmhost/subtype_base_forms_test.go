@@ -20,16 +20,22 @@ struct Point
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Upper Right when fn p -> p.y >= 0
+subtype Upper Right
+    when fn p -> p.y >= 0
+end
 
 struct Box<T>
     value: T
     count: Int
 end
 
-subtype Full<T> Box<T> when fn b -> b.count > 0
+subtype Full<T> Box<T>
+    when fn b -> b.count > 0
+end
 
 struct Circle
     radius: Float
@@ -41,29 +47,45 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect{..})
+subtype Round Shape
+    when fn s -> not (s is .Rect{..})
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Id Int
+type Id Int end
 
-subtype SmallId Id when fn id -> id != Id(0)
+subtype SmallId Id
+    when fn id -> id != Id(0)
+end
 
-subtype Short List<Int> when fn xs -> List.length(xs) < 3
+subtype Short List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Scores Map<String, Int> when fn m -> Map.size(m) < 3
+subtype Scores Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Row Vector<Int> when fn v -> Vector.length(v) < 4
+subtype Row Vector<Int>
+    when fn v -> Vector.length(v) < 4
+end
 
-subtype Tags Set<String> when fn s -> Set.size(s) < 3
+subtype Tags Set<String>
+    when fn s -> Set.size(s) < 3
+end
 
-subtype Present Option<Int> when fn o -> Option.some?(o)
+subtype Present Option<Int>
+    when fn o -> Option.some?(o)
+end
 
-type Ids NonEmptyList<Int>
+type Ids NonEmptyList<Int> end
 
-type Path NonEmptyVector<Int>
+type Path NonEmptyVector<Int> end
 
-type Kvs NonEmptyMap<String, Int>
+type Kvs NonEmptyMap<String, Int> end
 
 fn area(c: Circle) -> Float
     c.radius * c.radius

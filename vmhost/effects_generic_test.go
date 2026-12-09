@@ -226,9 +226,7 @@ func TestEffectMarks_GenericCodeNothingInstantiates(t *testing.T) {
 
 struct Box<T>
     value: T
-end
 
-impl Box<T>
     fn shout(b: Box<T>) -> T
         io.print("box")
         b.value
@@ -244,7 +242,7 @@ fn main()
     io.print("main")
 end
 `,
-		marked: []string{"8:shout", "9:io.print", "14:echo", "15:io.print", "19:main", "20:io.print"},
+		marked: []string{"6:shout", "7:io.print", "12:echo", "13:io.print", "17:main", "18:io.print"},
 		hovers: map[string]string{"echo<T>": ioLine, "shout(b": ioLine},
 	}.run(t)
 }

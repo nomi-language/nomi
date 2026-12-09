@@ -33,7 +33,7 @@ end
 
 derive Comparable for Rank
 
-opaque type Token Int
+opaque type Token Int end
 `
 
 // synthSlotsOf runs the front end's synthesis sequence over a fresh parse of

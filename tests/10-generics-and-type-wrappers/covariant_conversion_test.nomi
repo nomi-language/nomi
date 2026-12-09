@@ -36,7 +36,7 @@ struct Sink<A>
     take: (A) -> String
 end
 
-type Ids<A> List<A>
+type Ids<A> List<A> end
 
 fn shown(d: Display) -> String
     "<${d}>"

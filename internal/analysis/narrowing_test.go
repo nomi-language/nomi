@@ -24,7 +24,7 @@ func TestNarrowing_RecordsTheEmbeddedTypeInTheArm(t *testing.T) {
 	src := `struct Circle
     radius: Float
 end
-type Tag String
+type Tag String end
 enum Shape
     embeds Circle
     embeds Tag

@@ -329,7 +329,7 @@ func TestDiagnostics_ASyntaxErrorInAnImportedFileNamesIt(t *testing.T) {
 }
 
 // The program's own errors (orphan and duplicate impls, duplicate type-owned
-// functions and impl blocks, inherent impls outside their type's file) are
+// functions, an `impl` of a type, one of another file's type) are
 // found while the entry is checked, and each is printed at the file its
 // position is in, with that file's source line: here child.nomi and
 // other.nomi, imported by main.nomi. They were printed with main.nomi's path at child.nomi's line.
@@ -359,21 +359,19 @@ end
 
 pub struct Box
     n: Int
+
+    pub fn a(b: Box) -> Int
+        b.n
+    end
+
+    pub fn a(b: Box) -> Int
+        b.n
+    end
 end
 
 impl Display for Bool
     fn to_string(_b: Bool) -> String
         "b"
-    end
-end
-
-impl Box
-    pub fn a(b: Box) -> Int
-        b.n
-    end
-
-    pub fn a(b: Box) -> Int
-        b.n
     end
 end
 
@@ -411,24 +409,24 @@ impl Shout for Box
     end
 end
 `)
-	wantShort := "child.nomi:7:1: duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments\n" +
+	wantShort := "child.nomi:15:1: duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool; a type implements an interface once at each set of type arguments\n" +
 		"other.nomi:7:1: duplicate impl: `Shout` is implemented for `child.Box` by modules child, other; a type implements an interface once at each set of type arguments\n" +
-		"child.nomi:39:1: note: the other impl is here\n" +
-		"child.nomi:14:12: duplicate type-owned function: `Box.a` is defined 2 times — a type may define each function at most once\n" +
-		"child.nomi:13:1: duplicate type-owned impl: `impl Box` appears 2 times in file \"child\" — merge its functions into one block\n" +
-		"child.nomi:8:8: orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package\n" +
-		"child.nomi:29:1: orphan impl: inherent `impl Thing` in file \"child\" cannot extend `Thing` — inherent impls must be declared in the same file as their receiver type\n"
+		"child.nomi:37:1: note: the other impl is here\n" +
+		"child.nomi:6:12: duplicate type-owned function: `Box.a` is defined 2 times — a type may define each function at most once\n" +
+		"child.nomi:16:8: orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package\n" +
+		"child.nomi:27:1: orphan impl: `impl Thing` in file \"child\" names `Thing`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration\n" +
+		"child.nomi:21:1: `Box` is a type, and `impl Box` takes an interface: write these functions in the body of `Box`'s declaration, before its `end`\n"
 	if o := runProcess(t, env, dir, "", nomiBin, "check", "--format", "short", "main.nomi"); o.exit != 1 || o.stderr != wantShort {
 		t.Errorf("nomi check --format short: exit %d\nstderr:\n%s\nwant stderr:\n%s", o.exit, o.stderr, wantShort)
 	}
 	// Each long diagnostic shows child.nomi's own source line.
 	excerpts := []string{
-		" --> child.nomi:8:8\n  |\n8 |     fn to_string(_b: Bool) -> String\n",
-		" --> child.nomi:7:1\n  |\n7 | impl Display for Bool\n",
+		"  --> child.nomi:16:8\n   |\n16 |     fn to_string(_b: Bool) -> String\n",
+		"  --> child.nomi:15:1\n   |\n15 | impl Display for Bool\n",
 		" --> other.nomi:7:1\n  |\n7 | impl Shout for Box\n",
-		"  --> child.nomi:14:12\n   |\n14 |     pub fn a(b: Box) -> Int\n",
-		"  --> child.nomi:13:1\n   |\n13 | impl Box\n",
-		"  --> child.nomi:29:1\n   |\n29 | impl Thing\n",
+		" --> child.nomi:6:12\n  |\n6 |     pub fn a(b: Box) -> Int\n",
+		"  --> child.nomi:21:1\n   |\n21 | impl Box\n",
+		"  --> child.nomi:27:1\n   |\n27 | impl Thing\n",
 	}
 	for _, cmd := range []string{"run", "check", "test"} {
 		o := runProcess(t, env, dir, "", nomiBin, cmd, "main.nomi")

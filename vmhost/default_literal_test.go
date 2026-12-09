@@ -26,9 +26,7 @@ func TestSiblingDefault_ATypedLiteralTheCallerCannotName(t *testing.T) {
 
 pub struct Box
     base: Url
-end
 
-impl Box
     pub fn new(base: Url = Url"https://a.test/") -> Box
         Box{base:}
     end

@@ -131,9 +131,7 @@ end
 
 pub struct Rate
     n: Int
-end
 
-impl Rate
     pub once standard: Rate = Rate{n: config.limit}
 end
 
@@ -144,10 +142,10 @@ end
 	})
 	wantCycles(t, got, map[string][]string{
 		"config.nomi": {
-			"3:10: cyclic 'once' binding: `limit` depends on itself: it calls `scaled` (config.nomi:3), which calls `base` (rates.nomi:12), which reads `once Rate.standard` (config.nomi:6), which reads `once limit` (rates.nomi:8)",
+			"3:10: cyclic 'once' binding: `limit` depends on itself: it calls `scaled` (config.nomi:3), which calls `base` (rates.nomi:10), which reads `once Rate.standard` (config.nomi:6), which reads `once limit` (rates.nomi:6)",
 		},
 		"rates.nomi": {
-			"8:14: cyclic 'once' binding: `Rate.standard` depends on itself: it reads `once limit` (rates.nomi:8), which calls `scaled` (config.nomi:3), which calls `base` (rates.nomi:12), which reads `once Rate.standard` (config.nomi:6)",
+			"6:14: cyclic 'once' binding: `Rate.standard` depends on itself: it reads `once limit` (rates.nomi:6), which calls `scaled` (config.nomi:3), which calls `base` (rates.nomi:10), which reads `once Rate.standard` (config.nomi:6)",
 		},
 	})
 }

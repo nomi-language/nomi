@@ -11,8 +11,7 @@ import (
 // concurrent block, settles `t` unless USE does, and runs USE.
 const settleFixture = `struct Box
   n: Int
-end
-impl Box
+
   fn cancel<T>(task: Task<T>) -> Unit
     Task.cancel(task)
   end
@@ -81,23 +80,23 @@ func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	for _, tc := range []struct{ name, use, handle, says string }{
 		{"Task.inspect", "_ = Task.inspect(t)\n    Iter.each(hs, Task.cancel)", "t",
-			"Task bound to 't' is never awaited or canceled: line 21 passes it to `Task.inspect`"},
+			"Task bound to 't' is never awaited or canceled: line 20 passes it to `Task.inspect`"},
 		{"a pipe into Task.inspect", "_ = t |> Task.inspect()\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 passes it to `Task.inspect`"},
+			"line 20 passes it to `Task.inspect`"},
 		{"counting a list", "Task.cancel(t)\n    _ = Iter.count(hs)", "hs",
-			"Tasks bound to 'hs' are never awaited or canceled: line 22 passes them to `Iter.count`"},
+			"Tasks bound to 'hs' are never awaited or canceled: line 21 passes them to `Iter.count`"},
 		{"copying into a list", "_u = [t]\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 copies it to `_u`"},
+			"line 20 copies it to `_u`"},
 		{"copying to a name", "_x = t\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 copies it to `_x`"},
+			"line 20 copies it to `_x`"},
 		{"discarding", "_ = t\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 discards it with `_ =`"},
+			"line 20 discards it with `_ =`"},
 		{"a function the program declares", "_ = wait_for(t)\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 passes it to `wait_for`"},
+			"line 20 passes it to `wait_for`"},
 		{"a program's own function named cancel", "Box.cancel(t)\n    Iter.each(hs, Task.cancel)", "t",
-			"line 21 passes it to `Box.cancel`"},
+			"line 20 passes it to `Box.cancel`"},
 		{"a lambda that settles something other than its parameter", "Task.cancel(t)\n    Iter.each(hs, fn _ -> Task.cancel(t))", "hs",
-			"line 22 passes them to `Iter.each`"},
+			"line 21 passes them to `Iter.each`"},
 		{"never used", "Task.cancel(t)", "hs",
 			"Tasks bound to 'hs' are never awaited or canceled; pass them to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`"},
 	} {

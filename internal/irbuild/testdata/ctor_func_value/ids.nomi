@@ -1,1 +1,1 @@
-pub type UserId Int
+pub type UserId Int end

@@ -25,7 +25,7 @@ import
     wrap.{Slot, Slots, Wrap}
 end
 
-pub type Local
+pub type Local end
 
 impl Literal for Local
     fn from_fragments(fragments: List<Fragment<String>>) -> String

@@ -261,13 +261,13 @@ end
 	if err == nil {
 		t.Fatal("expected parse error")
 	}
-	if got := err.Error(); got != "line 1, col 23: host type declarations do not take bodies; put host functions in impl blocks or beside the type" {
+	if got := err.Error(); got != "line 1, col 23: a `host type` declaration has no braces: its functions go on the lines below its header, then `end`" {
 		t.Fatalf("unexpected error: %s", got)
 	}
 }
 
 func TestLowerDerives_DistinctAndZeroSizedTypeBodies(t *testing.T) {
-	src := `pub opaque type NonZeroCount Int
+	src := `pub opaque type NonZeroCount Int end
 
 impl Display for NonZeroCount
   fn to_string(_n: self) -> String
@@ -275,7 +275,7 @@ impl Display for NonZeroCount
   end
 end
 
-type Sql
+type Sql end
 
 impl Literal for Sql
   fn from_fragments(_fragments: List<Fragment<String>>) -> String
@@ -394,7 +394,7 @@ enum Color
     Blue
 end
 
-pub host type Handle
+pub host type Handle end
 
 fn main()
     1

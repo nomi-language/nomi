@@ -15,7 +15,9 @@ end
 `,
 		"pct.nomi": `import gen
 
-pub opaque type Pct Int when fn n -> n >= 0 and n <= 100
+pub opaque type Pct Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 pub fn parse(n: Int) -> Option<Pct>
     gen.make(n)

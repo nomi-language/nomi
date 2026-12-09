@@ -10,7 +10,7 @@ import std::literals.{Fragment, Literal}
 
 /// Zero-sized tag carrier. `Tally"..."` sums the `${...}` slots and counts the
 /// characters of the static text around them.
-pub type Tally
+pub type Tally end
 
 impl Literal for Tally
     fn from_fragments(fragments: List<Fragment<Int>>) -> Int

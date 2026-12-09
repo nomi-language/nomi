@@ -27,19 +27,33 @@ fn short?<T>(xs: List<T>) -> Bool
     List.length(xs) < 3
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
-subtype Twin Int when even?
+subtype Twin Int
+    when even?
+end
 
-subtype EvenPositive PositiveInt when even?
+subtype EvenPositive PositiveInt
+    when even?
+end
 
-subtype Written Int when fn n -> even?(n)
+subtype Written Int
+    when fn n -> even?(n)
+end
 
-subtype Lower String when lower?
+subtype Lower String
+    when lower?
+end
 
-subtype Short<T> List<T> when short?
+subtype Short<T> List<T>
+    when short?
+end
 
-type Tag String when lower?
+type Tag String
+    when lower?
+end
 
 fn half(n: Even) -> Int
     n / 2
@@ -141,7 +155,9 @@ pub fn looks_like_email?(s: String) -> Bool
     String.contains?(s, "@")
 end
 
-pub subtype Email String when email?
+pub subtype Email String
+    when email?
+end
 
 pub fn send(to: Email) -> Int
     String.length(to)
@@ -150,7 +166,9 @@ end
 	const head = `import mail
 import mail.{email? as valid?}
 
-subtype Local String when mail.email?
+subtype Local String
+    when mail.email?
+end
 
 fn local(s: Local) -> Int
     String.length(s)
@@ -184,7 +202,9 @@ func TestNarrowing_AnotherFilesSubtypeNarrowsAgainstInterfaces(t *testing.T) {
 		"main": `import mail
 import mail.{Email, email? as valid?}
 
-subtype Local String when mail.email?
+subtype Local String
+    when mail.email?
+end
 
 fn local(s: Local) -> Int
     String.length(s)
@@ -213,7 +233,9 @@ end
     String.contains?(s, "@")
 end
 
-pub subtype Email String when email?
+pub subtype Email String
+    when email?
+end
 
 pub fn send(to: Email) -> Int
     String.length(to)

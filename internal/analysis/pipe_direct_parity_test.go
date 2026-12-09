@@ -22,11 +22,11 @@ enum Shape
     Dot
 end
 
-type UserId Int
+type UserId Int end
 
-type Handler (Int) -> Int
+type Handler (Int) -> Int end
 
-type Celsius Int
+type Celsius Int end
 
 struct Point
     x: Int

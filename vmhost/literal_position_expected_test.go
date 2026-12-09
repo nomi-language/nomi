@@ -12,14 +12,16 @@ import (
 // and a generic struct's literal are each solved by their own parts and
 // uses, and the program runs.
 func TestBraceLiteral_ANestedLiteralIsTypedByItsOwnPosition(t *testing.T) {
-	const src = `type Kvs<K, V> Map<K, V>
+	const src = `type Kvs<K, V> Map<K, V> end
 
 struct Box<T>
     item: T
     n:    Int
 end
 
-subtype Full<T> Box<T> when fn b -> b.n > 0
+subtype Full<T> Box<T>
+    when fn b -> b.n > 0
+end
 
 fn size(k: Kvs<Float, Float>) -> Int
     Kvs(m) = k
@@ -58,10 +60,10 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 23: x = Kvs({"n" => 1})`,
-		`dbg line 27: y = Box{item: 2, n: 1}`,
-		`dbg line 31: z = Box{item: 3, n: 1}`,
-		`dbg line 35: w = Box{item: 3, n: 1}`,
+		`dbg line 25: x = Kvs({"n" => 1})`,
+		`dbg line 29: y = Box{item: 2, n: 1}`,
+		`dbg line 33: z = Box{item: 3, n: 1}`,
+		`dbg line 37: w = Box{item: 3, n: 1}`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

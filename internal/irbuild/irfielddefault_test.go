@@ -79,7 +79,7 @@ enum Status
   Pending Int
 end
 
-type Email String
+type Email String end
 
 fn main()
   dbg Point{x: 3, y: 4}

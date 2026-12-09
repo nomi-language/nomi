@@ -21,7 +21,9 @@ import (
 // writtenTypes declares a subtype, a validated struct, a validated opaque
 // type and a struct with a derive, each of which the front end writes
 // functions for.
-const writtenTypes = `pub subtype Port Int when fn n -> n > 0
+const writtenTypes = `pub subtype Port Int
+    when fn n -> n > 0
+end
 
 pub struct Span
     low: Int
@@ -29,7 +31,9 @@ pub struct Span
     when fn span -> span.low <= span.high
 end
 
-pub opaque type Even Int when fn n -> Int.remainder(n, 2) == 0
+pub opaque type Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
 pub struct Point
     x: Int

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -17,6 +18,7 @@ import (
 
 func analyzeBootScope(src string) []analysis.TypeError {
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -30,9 +32,7 @@ func analyzeBootScope(src string) []analysis.TypeError {
 func TestConcurrentScope_UserTaskTypeSpawnIsNotTaskSpawn_OK(t *testing.T) {
 	src := `struct Task
   n: Int
-end
 
-impl Task
   fn spawn(n: Int) -> Task
     Task{n:}
   end
@@ -62,9 +62,7 @@ end`
 func TestBootScope_UserSupervisorNewIsNotSupervisorNew_OK(t *testing.T) {
 	src := `struct Supervisor
   name: String
-end
 
-impl Supervisor
   fn new(name: String) -> Supervisor
     Supervisor{name:}
   end

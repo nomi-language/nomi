@@ -1,19 +1,33 @@
 // A subtype is written and read in its base's forms. A subtype of a list,
 // vector, set or map takes the named literal a `type` over that collection
 // takes, checked against its rule when the program is compiled.
-subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) <= 3
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
-subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
+subtype Row Vector<Int>
+    when fn v -> Vector.length(v) == 3
+end
 
-subtype Tags Set<String> when fn s -> Set.size(s) < 3
+subtype Tags Set<String>
+    when fn s -> Set.size(s) < 3
+end
 
-subtype Scores Map<String, Int> when fn m -> Map.size(m) < 3
+subtype Scores Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) < 3
+subtype Few<K, V> Map<K, V>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+subtype Tiny<T> Short<T>
+    when fn xs -> List.length(xs) <= 1
+end
 
 fn total(xs: List<Int>) -> Int
     Iter.sum(xs)
@@ -72,7 +86,9 @@ struct Point
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
 enum Shape
     Circle Float
@@ -80,13 +96,17 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect{..})
+subtype Round Shape
+    when fn s -> not (s is .Rect{..})
+end
 
-type Id Int
+type Id Int end
 
-subtype SmallId Id when fn id -> id != Id(0)
+subtype SmallId Id
+    when fn id -> id != Id(0)
+end
 
-type Ids NonEmptyList<Int>
+type Ids NonEmptyList<Int> end
 
 fn right(x: Int, y: Int) -> Right
     Right.try_from(Point{x:, y:})!!
@@ -152,9 +172,13 @@ end
 
 // A subtype of a tuple is written as its tuple or by its call form, and is
 // taken apart by a tuple pattern.
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Span ((Int, Int), List<Int>, Point) when fn s -> s.first.first <= s.third.x
+subtype Span ((Int, Int), List<Int>, Point)
+    when fn s -> s.first.first <= s.third.x
+end
 
 fn width((low, high): Asc) -> Int
     high - low
@@ -199,13 +223,17 @@ end
 
 // A subtype of a `type` is written as the type's literal, and its own name
 // stands where the type's does.
-type Stack List<Int>
+type Stack List<Int> end
 
-subtype Low Stack when fn Stack(xs) -> List.length(xs) < 3
+subtype Low Stack
+    when fn Stack(xs) -> List.length(xs) < 3
+end
 
-type Coord (Int, Int)
+type Coord (Int, Int) end
 
-subtype Upper Coord when fn Coord(x, y) -> x >= 0 and y >= 0
+subtype Upper Coord
+    when fn Coord(x, y) -> x >= 0 and y >= 0
+end
 
 fn depth(stack: Stack) -> Int
     case stack
@@ -241,13 +269,19 @@ end
 
 // A `type` with a rule in its chain over a `type` takes that type's
 // literal in its call form.
-type Tall Stack when fn Stack(xs) -> List.length(xs) > 1
+type Tall Stack
+    when fn Stack(xs) -> List.length(xs) > 1
+end
 
-type Near Coord when fn Coord(x, y) -> x + y < 10
+type Near Coord
+    when fn Coord(x, y) -> x + y < 10
+end
 
-type Badge SmallId
+type Badge SmallId end
 
-type Nearest Near when fn Near(Coord(x, y)) -> x + y < 2
+type Nearest Near
+    when fn Near(Coord(x, y)) -> x + y < 2
+end
 
 test "a type with a rule over a type takes that type's literal"
     tall = Tall(Stack([1, 2]))
@@ -263,16 +297,23 @@ test "a type with a rule over a type takes that type's literal"
 end
 
 // A `type`'s call form on literals is a literal as a part of a literal.
-subtype Crew List<Id> when fn ids -> List.length(ids) < 3
+subtype Crew List<Id>
+    when fn ids -> List.length(ids) < 3
+end
 
-type Roster Map<Id, Coord> when fn m -> Map.size(m) < 3
+type Roster Map<Id, Coord>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Leg (Id, Stack) when fn leg -> leg.first != Id(0)
+subtype Leg (Id, Stack)
+    when fn leg -> leg.first != Id(0)
+end
 
 struct Trip
     from: Id
     to:   Id
     via:  List<Id>
+
     when fn trip -> trip.from != trip.to
 end
 
@@ -293,24 +334,33 @@ end
 // A subtype of a struct takes the struct's literal, named, unnamed or
 // under its own name, and a subtype of an enum the enum's variants. A
 // struct literal and a variant are literals as a part of a literal.
-subtype East Right when fn p -> p.x > 100
+subtype East Right
+    when fn p -> p.x > 100
+end
 
 struct Window
     low:  Int
     high: Int
+
     when fn w -> w.low <= w.high
 end
 
-subtype Slot Window when fn w -> w.high - w.low < 10
+subtype Slot Window
+    when fn w -> w.high - w.low < 10
+end
 
 struct Crate<T>
     item:  T
     count: Int = 1
 end
 
-subtype Stocked<T> Crate<T> when fn c -> c.count > 0
+subtype Stocked<T> Crate<T>
+    when fn c -> c.count > 0
+end
 
-subtype Trail List<Point> when fn ps -> List.length(ps) < 3
+subtype Trail List<Point>
+    when fn ps -> List.length(ps) < 3
+end
 
 fn axis(p: Point) -> String
     case p

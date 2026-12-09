@@ -195,9 +195,7 @@ end
 func TestVerifyExprKind_BoundFunctionValuesAndBoolVariantsAgree(t *testing.T) {
 	_, lower := lowerForVerifier(t, `pub opaque struct Bag<T>
     items: List<T>
-end
 
-impl Bag<T>
     pub fn from(values: List<T>) -> Bag<T> where T: Comparable
         Iter.reduce(values, Bag{items: []}, Bag.add)
     end

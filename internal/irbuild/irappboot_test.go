@@ -37,7 +37,7 @@ interface Logger
   fn log(logger: self, msg: String) -> Unit
 end
 
-type Stdout
+type Stdout end
 impl Logger for Stdout
   fn log(_logger: Stdout, msg: String) -> Unit
     io.print("[log] ${msg}")

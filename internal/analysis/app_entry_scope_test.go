@@ -72,6 +72,7 @@ func appScopeAnalyze(t *testing.T, root, entry string, counts *appScopeCounts) (
 		t.Fatalf("read entry %s: %v", entry, err)
 	}
 	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(string(src)))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(parseErrs) > 0 {
 		t.Fatalf("parse %s: %+v", entry, parseErrs)
 	}

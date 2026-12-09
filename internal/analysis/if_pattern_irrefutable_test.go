@@ -11,7 +11,7 @@ import (
 // the pattern. A bare name shadowing a value of the same type is usually
 // `if x = 0` written for `if x == 0`, and the hint says so.
 
-const ifIrrefutableDecls = `type Meters Int
+const ifIrrefutableDecls = `type Meters Int end
 
 struct Pair
     a: Int

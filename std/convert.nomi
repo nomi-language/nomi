@@ -46,9 +46,13 @@ end
 /// are, one per source type:
 ///
 /// ```nomi
-/// type Celsius Float when fn c -> c >= -273.15
+/// type Celsius Float
+///     when fn c -> c >= -273.15
+/// end
 ///
-/// type Kelvin Float when fn k -> k >= 0.0
+/// type Kelvin Float
+///     when fn k -> k >= 0.0
+/// end
 ///
 /// impl TryFrom<Celsius> for Kelvin
 ///     fn try_from(Celsius(c)) -> Option<Kelvin>

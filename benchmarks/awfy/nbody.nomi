@@ -33,9 +33,7 @@ struct Body
     vy:   Float
     vz:   Float
     mass: Float
-end
 
-impl Body
     fn new(x: Float, y: Float, z: Float, vx: Float, vy: Float, vz: Float, mass: Float) -> Body
         Body{
             x:,

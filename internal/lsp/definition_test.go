@@ -111,7 +111,7 @@ func TestFindDefinition_AttachedAssertBareOperatorImplResolvesByArgs(t *testing.
   fn divide(lhs: self, rhs: Rhs) -> Out
 end
 
-pub opaque type NonZeroCount Int
+pub opaque type NonZeroCount Int end
 
 impl Divide<Int, Int> for Int
   fn divide(lhs: Int, rhs: Int) -> Int
@@ -278,7 +278,7 @@ end`
 // one-token-per-position tie-break relies on the same references-first
 // preference (color and go-to-def must agree on what the name is).
 func TestFindDefinition_EmbedsVariantNameResolvesToEmbeddedType(t *testing.T) {
-	input := `pub host type True
+	input := `pub host type True end
 
 pub enum Bool
   embeds True

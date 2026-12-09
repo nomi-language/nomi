@@ -33,10 +33,6 @@ const ord2 = `interface Ord2
         if cmp(a, b) >= 0 then a else b
     end
 end
-
-struct Odd
-    n: Int
-end
 `
 
 // The reproducer: `Odd.least(a, b)` checked clean and was refused when it
@@ -46,19 +42,21 @@ end
 func TestInherentDefaultClash_OpenAndFinalDefaults(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"main.nomi": ord2 + `
-impl Ord2 for Odd
-    fn cmp(a: Odd, b: Odd) -> Int
-        a.n - b.n
-    end
-end
+struct Odd
+    n: Int
 
-impl Odd
     fn least(_a: Odd, b: Odd) -> Odd
         b
     end
 
     fn most(a: Odd, _b: Odd) -> Odd
         a
+    end
+end
+
+impl Ord2 for Odd
+    fn cmp(a: Odd, b: Odd) -> Int
+        a.n - b.n
     end
 end
 
@@ -72,8 +70,8 @@ end
 		line, col int
 		msg       string
 	}{
-		{24, 8, "`Odd.least` shadows the default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.least(...)` would name both; to override the default, write `fn least` in `impl Ord2 for Odd` instead"},
-		{28, 8, "`Odd.most` shadows the default `most` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.most(...)` would name both; `Ord2`'s `most` is final and cannot be overridden, so give this function another name"},
+		{16, 8, "`Odd.least` shadows the default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.least(...)` would name both; to override the default, write `fn least` in `impl Ord2 for Odd` instead"},
+		{20, 8, "`Odd.most` shadows the default `most` that `Ord2` gives `Odd`, and Nomi does not overload, so a call `Odd.most(...)` would name both; `Ord2`'s `most` is final and cannot be overridden, so give this function another name"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d default-clash diagnostics, want %d: %v (all errors: %v)", len(got), len(want), got, entryErrors(fa))
@@ -94,9 +92,7 @@ func TestInherentDefaultClash_ImplInAnotherFile(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"shapes.nomi": `pub struct Odd
     n: Int
-end
 
-impl Odd
     pub fn least(_a: Odd, b: Odd) -> Odd
         b
     end
@@ -129,8 +125,8 @@ end
 			t.Fatalf("got %d default-clash diagnostics, want 1: %v (all errors: %v)", len(got), got, entryErrors(fa))
 		}
 		e := got[0]
-		if e.Line != 6 || e.Col != 12 || !strings.HasSuffix(e.File, "shapes.nomi") {
-			t.Errorf("at %s %d:%d, want shapes.nomi 6:12", e.File, e.Line, e.Col)
+		if e.Line != 4 || e.Col != 12 || !strings.HasSuffix(e.File, "shapes.nomi") {
+			t.Errorf("at %s %d:%d, want shapes.nomi 4:12", e.File, e.Line, e.Col)
 		}
 		if !strings.HasPrefix(e.Message, "`Odd.least` shadows the default `least` that `Ord2` gives `Odd`") {
 			t.Errorf("message = %q", e.Message)
@@ -146,8 +142,20 @@ end
 func TestInherentDefaultClash_OverridesAndOtherNamesAreNoClash(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"main.nomi": ord2 + `
+struct Odd
+    n: Int
+
+    pub fn lesser(a: Odd, _b: Odd) -> Odd
+        a
+    end
+end
+
 struct Even
     n: Int
+
+    fn least(a: Even, _b: Even) -> Even
+        a
+    end
 end
 
 impl Ord2 for Odd
@@ -157,18 +165,6 @@ impl Ord2 for Odd
 
     fn least(_a: Odd, b: Odd) -> Odd
         b
-    end
-end
-
-impl Odd
-    pub fn lesser(a: Odd, _b: Odd) -> Odd
-        a
-    end
-end
-
-impl Even
-    fn least(a: Even, _b: Even) -> Even
-        a
     end
 end
 

@@ -132,16 +132,10 @@ pub enum Key
     Digit8
     Digit9
     Other String
-end
 
-derive Equatable for Key
-derive Hashable for Key
-derive Debug for Key
-
-// `Key.code`'s case is the one table of codes: the compiler holds it to
-// name a code for every variant. `from_code` reads it backward over
-// `named_keys`, every variant but `Other` in declaration order.
-impl Key
+    // `Key.code`'s case is the one table of codes: the compiler holds it to
+    // name a code for every variant. `from_code` reads it backward over
+    // `named_keys`, every variant but `Other` in declaration order.
     /// The key whose `KeyboardEvent.code` is `code`: `"KeyA"` is `.A`,
     /// `"Digit1"` is `.Digit1`, `"ArrowLeft"` is `.ArrowLeft`, and a code
     /// no variant names is `.Other(code)`.
@@ -216,6 +210,10 @@ impl Key
         end
     end
 end
+
+derive Equatable for Key
+derive Hashable for Key
+derive Debug for Key
 
 // Every variant of Key but Other, in declaration order.
 once named_keys: List<Key> = [

@@ -22,9 +22,7 @@ end
 
 struct Box
   n: Int
-end
 
-impl Box
   fn make(n: Int) -> Box
     Box{n:}
   end
@@ -54,8 +52,8 @@ func TestPipeStage_BareNameIsRejected(t *testing.T) {
 		for _, e := range errs {
 			if strings.HasPrefix(e.Message, tc.want) {
 				found = true
-				if e.Line != 20 || e.Col != tc.col {
-					t.Errorf("%s: the error is at %d:%d, want 20:%d (the stage)", tc.stmt, e.Line, e.Col, tc.col)
+				if e.Line != 18 || e.Col != tc.col {
+					t.Errorf("%s: the error is at %d:%d, want 18:%d (the stage)", tc.stmt, e.Line, e.Col, tc.col)
 				}
 				if !strings.Contains(diagText(e), "a name without parentheses is a function reference") {
 					t.Errorf("%s: the error has no hint: %s", tc.stmt, diagText(e))
@@ -134,8 +132,8 @@ func TestPipeStage_IfConditionIsReportedAtThePipedValue(t *testing.T) {
 		if len(errs) != 1 || errs[0].Message != want {
 			t.Fatalf("%s: errors = %v, want exactly %q", tc.stmt, errs, want)
 		}
-		if errs[0].Line != 20 || errs[0].Col != tc.col {
-			t.Errorf("%s: the error is at %d:%d, want 20:%d (the condition `1`)", tc.stmt, errs[0].Line, errs[0].Col, tc.col)
+		if errs[0].Line != 18 || errs[0].Col != tc.col {
+			t.Errorf("%s: the error is at %d:%d, want 18:%d (the condition `1`)", tc.stmt, errs[0].Line, errs[0].Col, tc.col)
 		}
 	}
 }
@@ -154,8 +152,8 @@ func TestPipeStage_GroupedDbgIsRejected(t *testing.T) {
 		if len(errs) != 1 || !strings.HasPrefix(errs[0].Message, want) {
 			t.Fatalf("%s: errors = %v, want exactly one starting %q", stmt, errs, want)
 		}
-		if errs[0].Line != 20 || errs[0].Col != 12 {
-			t.Errorf("%s: the error is at %d:%d, want 20:12 (the group)", stmt, errs[0].Line, errs[0].Col)
+		if errs[0].Line != 18 || errs[0].Col != 12 {
+			t.Errorf("%s: the error is at %d:%d, want 18:12 (the group)", stmt, errs[0].Line, errs[0].Col)
 		}
 		if !strings.Contains(diagText(errs[0]), "write `|> dbg` to print the piped value") {
 			t.Errorf("%s: the error has no hint: %s", stmt, diagText(errs[0]))

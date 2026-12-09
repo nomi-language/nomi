@@ -24,7 +24,7 @@ end
 
 func TestIRStringHost_PipelineConstructors(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Meter Int
+type Meter Int end
 enum Signal
   Ready Int
   Waiting
@@ -86,7 +86,7 @@ end
 
 func TestIRStringHost_CustomDistinctEquality(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Slug String
+type Slug String end
 impl Equatable for Slug
   fn equal?(a: Slug, b: Slug) -> Bool
     Slug(x) = a

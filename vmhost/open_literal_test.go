@@ -13,9 +13,13 @@ import (
 // checked at: it is one diagnostic at the literal, never an internal error.
 // The forms that say when the rule is checked run.
 func TestSubtype_ALiteralAtATypeParameterIsADiagnostic(t *testing.T) {
-	const decls = `type Short<T> List<T> when fn xs -> List.length(xs) < 3
+	const decls = `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Few<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Few<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 `
 	const main = `fn main()
@@ -25,8 +29,8 @@ end
 	for _, tc := range []struct{ name, src, ty string }{
 		{"a generic function's result", "fn empty<T>() -> Short<T>\n    Short[]\nend\n\n", "Short<T>"},
 		{"a generic function's result, a subtype", "fn empty<T>() -> Few<T>\n    []\nend\n\n", "Few<T>"},
-		{"a generic type's rule", "type Wee<T> Short<T> when fn s -> s != Short[]\n\n", "Short<T>"},
-		{"a generic subtype's rule", "subtype Wee<T> Few<T> when fn s -> s != Few[]\n\n", "Few<T>"},
+		{"a generic type's rule", "type Wee<T> Short<T>\n    when fn s -> s != Short[]\nend\n\n", "Short<T>"},
+		{"a generic subtype's rule", "subtype Wee<T> Few<T>\n    when fn s -> s != Few[]\nend\n\n", "Few<T>"},
 		{"the default of a generic struct's field", "struct Box<T>\n    items: Short<T> = Short[]\n    n:     Int\nend\n\n", "Short<T>"},
 		{"nested in a variant", "fn one<T>() -> Option<Short<T>>\n    Some(Short[])\nend\n\n", "Short<T>"},
 	} {
@@ -39,9 +43,13 @@ end
 		})
 	}
 
-	const src = decls + `type Wee<T> Short<T> when fn Short(xs) -> not Iter.empty?(xs)
+	const src = decls + `type Wee<T> Short<T>
+    when fn Short(xs) -> not Iter.empty?(xs)
+end
 
-subtype Some1<T> Few<T> when fn s -> s != []
+subtype Some1<T> Few<T>
+    when fn s -> s != []
+end
 
 fn empty<T>() -> Option<Short<T>>
     Short.try_from([])
@@ -70,10 +78,10 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 19: w = Wee(Short([1]))`,
-		`dbg line 21: s = ["a"]`,
-		`dbg line 23: e = Some(Short([]))`,
-		`dbg line 24: fixed("x") = Short([1])`,
+		`dbg line 27: w = Wee(Short([1]))`,
+		`dbg line 29: s = ["a"]`,
+		`dbg line 31: e = Some(Short([]))`,
+		`dbg line 32: fixed("x") = Short([1])`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

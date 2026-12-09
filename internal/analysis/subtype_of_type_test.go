@@ -17,43 +17,67 @@ import (
 // Each is recorded for the check of the type's rules and then the
 // subtype's (FileAnalysis.SubtypeLiterals).
 
-const subtypeOfTypeDecls = `type UserId Int
+const subtypeOfTypeDecls = `type UserId Int end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-subtype Root Admin when fn UserId(n) -> n < 2
+subtype Root Admin
+    when fn UserId(n) -> n < 2
+end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-subtype Good Pair when fn Pair(n, _) -> n > 0
+subtype Good Pair
+    when fn Pair(n, _) -> n > 0
+end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-subtype FewKvs Kvs when fn Kvs(m) -> Map.size(m) < 3
+subtype FewKvs Kvs
+    when fn Kvs(m) -> Map.size(m) < 3
+end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-subtype ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+subtype ShortPath Path
+    when fn Path(v) -> Vector.length(v) < 3
+end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-subtype FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+subtype FewTags Tags
+    when fn Tags(s) -> Set.size(s) < 3
+end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) == 1
+subtype One Few
+    when fn Few(xs) -> List.length(xs) == 1
+end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
-subtype FewIds<T> Ids<T> when fn Ids(xs) -> List.length(xs) < 3
+subtype FewIds<T> Ids<T>
+    when fn Ids(xs) -> List.length(xs) < 3
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Tight Ordered when fn Ordered(a, b) -> b - a < 3
+subtype Tight Ordered
+    when fn Ordered(a, b) -> b - a < 3
+end
 
-type Lots NonEmptyList<Int>
+type Lots NonEmptyList<Int> end
 
-subtype TwoLots Lots when fn Lots(xs) -> List.length(xs) == 2
+subtype TwoLots Lots
+    when fn Lots(xs) -> List.length(xs) == 2
+end
 
 fn count<T>(xs: FewIds<T>) -> Int
     Ids(inner) = xs
@@ -197,22 +221,38 @@ func TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 // type's reads, and every step that reads another is a check call on the
 // value it reads (SubtypeStep.Check).
 func TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads(t *testing.T) {
-	const lists = `subtype S List<String> when fn xs -> List.length(xs) < 4
+	const lists = `subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Sub Over when fn Over(xs) -> List.length(xs) < 3
+subtype Sub Over
+    when fn Over(xs) -> List.length(xs) < 3
+end
 
-type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+type Outer Sub
+    when fn Over(xs) -> List.length(xs) < 3
+end
 
-subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+subtype Top Outer
+    when fn Outer(Over(xs)) -> List.length(xs) < 2
+end
 
 `
-	const ints = `subtype P Int when fn n -> n > 0
+	const ints = `subtype P Int
+    when fn n -> n > 0
+end
 
-type Id P when fn n -> n < 100
+type Id P
+    when fn n -> n < 100
+end
 
-subtype Low Id when fn Id(n) -> n < 10
+subtype Low Id
+    when fn Id(n) -> n < 10
+end
 
 `
 	for _, tc := range []struct{ name, decls, body, want string }{
@@ -272,15 +312,25 @@ func TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord(t *testin
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
-subtype Low Held when fn Held(s) -> s.low < 5
+subtype Low Held
+    when fn Held(s) -> s.low < 5
+end
 
-subtype Lowest Low when fn Held(s) -> s.low < 3
+subtype Lowest Low
+    when fn Held(s) -> s.low < 3
+end
 
-type Outer Held when fn Held(s) -> s.high < 100
+type Outer Held
+    when fn Held(s) -> s.high < 100
+end
 
-subtype Tight Span when fn s -> s.high - s.low < 3
+subtype Tight Span
+    when fn s -> s.high - s.low < 3
+end
 
 `
 	for _, tc := range []struct{ name, body, want, record string }{
@@ -329,21 +379,35 @@ subtype Tight Span when fn s -> s.high - s.low < 3
 // help says to write it. A `type` over a `type` over a type over Int is
 // helped the same way.
 func TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt(t *testing.T) {
-	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 6
+	const decls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 6
+end
 
-type Over S when fn xs -> List.length(xs) < 5
+type Over S
+    when fn xs -> List.length(xs) < 5
+end
 
-subtype Sub Over when fn Over(xs) -> List.length(xs) < 4
+subtype Sub Over
+    when fn Over(xs) -> List.length(xs) < 4
+end
 
-type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+type Outer Sub
+    when fn Over(xs) -> List.length(xs) < 3
+end
 
-subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+subtype Top Outer
+    when fn Outer(Over(xs)) -> List.length(xs) < 2
+end
 
-type A Int
+type A Int end
 
-type B A when fn A(n) -> n > 0
+type B A
+    when fn A(n) -> n > 0
+end
 
-type C B when fn B(A(n)) -> n < 10
+type C B
+    when fn B(A(n)) -> n < 10
+end
 
 `
 	const ofOuter = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
@@ -385,19 +449,33 @@ func TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps(t *testing.T) {
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
-subtype Low Held when fn Held(s) -> s.low < 5
+subtype Low Held
+    when fn Held(s) -> s.low < 5
+end
 
-subtype S List<String> when fn xs -> List.length(xs) < 4
+subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Sub Over when fn Over(xs) -> List.length(xs) < 2
+subtype Sub Over
+    when fn Over(xs) -> List.length(xs) < 2
+end
 
-subtype Tight Span when fn s -> s.high - s.low < 3
+subtype Tight Span
+    when fn s -> s.high - s.low < 3
+end
 
-subtype Tighter Tight when fn s -> s.high - s.low < 2
+subtype Tighter Tight
+    when fn s -> s.high - s.low < 2
+end
 
 `
 	for _, tc := range []struct{ name, body, step, via string }{
@@ -445,11 +523,17 @@ func TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce(t *testing.T) {
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type B Few when fn Few(xs) -> List.length(xs) > 0
+type B Few
+    when fn Few(xs) -> List.length(xs) > 0
+end
 
 `
 	for _, tc := range []struct{ name, bare, grouped string }{

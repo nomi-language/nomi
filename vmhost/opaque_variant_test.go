@@ -16,15 +16,17 @@ import (
 // and outside it each is the construction error, so an opaque validated
 // type's rule is not skipped through the enum.
 func TestOpaque_AnEmbeddingEnumBuildsItOnlyInItsFile(t *testing.T) {
-	const lib = `pub opaque type Meters Int
+	const lib = `pub opaque type Meters Int end
 
-pub opaque type Pct Int when fn n -> n >= 0 and n <= 100
+pub opaque type Pct Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 pub opaque struct Box
     w: Int
 end
 
-pub opaque type Pair (Int, Int)
+pub opaque type Pair (Int, Int) end
 
 pub enum Len
     embeds Meters

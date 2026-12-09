@@ -8,15 +8,15 @@ import (
 // literal builds it (spec §4 *Distinct Types Over Tuples and Maps*), and a
 // literal with spreads is one, wherever its spreads stand (§3 *Spreads*).
 func TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted(t *testing.T) {
-	const decls = `type Ids List<Int>
+	const decls = `type Ids List<Int> end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Full NonEmptyList<Int>
+type Full NonEmptyList<Int> end
 
 `
 	for _, form := range []string{

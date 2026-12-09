@@ -47,7 +47,7 @@ fn main()
     io.print(Int.to_string(300 * Pct(50)))
 end
 
-type Pct Int
+type Pct Int end
 
 impl Multiply<Pct, Int> for Int
     fn multiply(lhs: Int, rhs: Pct) -> Int

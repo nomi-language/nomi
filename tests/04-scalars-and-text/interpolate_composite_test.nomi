@@ -40,7 +40,7 @@ end
 
 derive Display for Color
 
-type Id Int
+type Id Int end
 
 derive Display for Id
 

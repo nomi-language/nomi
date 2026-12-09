@@ -147,7 +147,7 @@ enum Result<T, E>
   Err E
 end
 
-host type AssertionFailure
+host type AssertionFailure end
 
 fn demo() -> Result<Bool, AssertionFailure>
   (1 == 1) |> assert
@@ -163,7 +163,7 @@ enum Result<T, E>
   Err E
 end
 
-host type AssertionFailure
+host type AssertionFailure end
 
 host fn check<T>(subject: T) -> Result<T, AssertionFailure>
 
@@ -312,8 +312,8 @@ func TestEqualitySameTypeOk(t *testing.T) {
 
 func TestEqualityBoolSingletonVariantsOk(t *testing.T) {
 	_, errs := checkSource(`
-host type True
-host type False
+host type True end
+host type False end
 
 fn main()
   same = True == True
@@ -1659,7 +1659,7 @@ func TestCheckPatternEnumNilExpectedTy(t *testing.T) {
 }
 
 func TestCheckPatternDistinctType(t *testing.T) {
-	src := `type Id Int
+	src := `type Id Int end
 fn demo() -> Int
   id = Id(42)
   case id
@@ -1684,7 +1684,7 @@ end`
 }
 
 func TestCheckPatternDistinctZeroSized(t *testing.T) {
-	src := `type Expired
+	src := `type Expired end
 fn demo() -> String
   e = Expired
   case e
@@ -2351,7 +2351,7 @@ end`
 // ---------------------------------------------------------------------------
 
 func TestCheckDistinctDestructureValid(t *testing.T) {
-	src := `type Id Int
+	src := `type Id Int end
 fn main()
   id = Id(42)
   Id(x) = id
@@ -2374,8 +2374,8 @@ end`
 }
 
 func TestCheckDistinctDestructureWrongType(t *testing.T) {
-	src := `type Id Int
-type Tag String
+	src := `type Id Int end
+type Tag String end
 fn main()
   id = Id(42)
   Tag(x) = id
@@ -2385,7 +2385,7 @@ end`
 }
 
 func TestCheckDistinctDestructureNotDistinct(t *testing.T) {
-	src := `type Id Int
+	src := `type Id Int end
 fn main()
   Id(x) = 42
 end`
@@ -2398,7 +2398,7 @@ end`
 // ---------------------------------------------------------------------------
 
 func TestCheck_TupleDistinct_LiteralAttach_OK(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair(1, "x")
 end`
@@ -2407,7 +2407,7 @@ end`
 }
 
 func TestCheck_TupleDistinct_CallForm_StillOK(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair((1, "x"))
 end`
@@ -2416,7 +2416,7 @@ end`
 }
 
 func TestCheck_TupleDistinct_LiteralAttach_TypeMismatch(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair("x", 1)
 end`
@@ -2425,7 +2425,7 @@ end`
 }
 
 func TestCheck_TupleDistinct_LiteralAttach_TooFewArgs(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair(1)
 end`
@@ -2434,7 +2434,7 @@ end`
 }
 
 func TestCheck_TupleDistinct_LiteralAttach_TooManyArgs(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair(1, "x", 99)
 end`
@@ -2447,7 +2447,7 @@ end`
 // element-type mismatch, NOT at arity ("takes 2 arguments, got 1" would be
 // misleading because the user did pass a single argument).
 func TestCheck_TupleDistinct_CallForm_WrongInnerType(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair((1, 2))
 end`
@@ -2470,7 +2470,7 @@ end`
 // ---------------------------------------------------------------------------
 
 func TestCheck_TupleDistinct_FlatDestructure_OK(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn demo() -> Int
   p = Pair(1, "x")
   case p
@@ -2487,7 +2487,7 @@ end`
 // Note: 1-pattern `Pair(a)` is NOT an arity error — it binds the entire
 // inner tuple to `a` (the payload-binding fast path).
 func TestCheck_TupleDistinct_FlatDestructure_WrongArity(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn main()
   p = Pair(1, "x")
   case p
@@ -2504,7 +2504,7 @@ end`
 }
 
 func TestCheck_TupleDistinct_NestedDestructure_StillOK(t *testing.T) {
-	src := `type Pair (Int, String)
+	src := `type Pair (Int, String) end
 fn demo() -> Int
   p = Pair(1, "x")
   case p
@@ -2520,7 +2520,7 @@ end`
 // ---------------------------------------------------------------------------
 
 func TestCheck_MapDistinct_LiteralAttach_OK(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn main()
   kv = Kvs{"a" => 1, "b" => 2}
 end`
@@ -2529,7 +2529,7 @@ end`
 }
 
 func TestCheck_MapDistinct_LiteralAttach_WrongKeyType(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn main()
   kv = Kvs{1 => 2}
 end`
@@ -2542,7 +2542,7 @@ end`
 }
 
 func TestCheck_MapDistinct_LiteralAttach_WrongValueType(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn main()
   kv = Kvs{"a" => "not-int"}
 end`
@@ -2556,7 +2556,7 @@ end`
 
 // Kvs(actual_map) — call-form keeps working under the type checker.
 func TestCheck_MapDistinct_CallForm_StillOK(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn main()
   kv = Kvs({"a" => 1})
 end`
@@ -2567,7 +2567,7 @@ end`
 // Type-prefixed map literal where the type isn't a map-distinct (e.g. a
 // struct or a non-map distinct) errors with a useful message.
 func TestCheck_MapDistinct_TypePrefixOnNonMap_Errors(t *testing.T) {
-	src := `type Id Int
+	src := `type Id Int end
 fn main()
   x = Id{"a" => 1}
 end`
@@ -2580,7 +2580,7 @@ end`
 }
 
 func TestCheck_MapDistinct_PatternOK(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn demo() -> Int
   kv = Kvs{"a" => 1}
   case kv
@@ -2596,7 +2596,7 @@ end`
 // tuple-distinct. The EnumPattern unwraps the DistinctVal and the inner
 // MapPattern matches the underlying map without complaint.
 func TestCheck_MapDistinct_NestedPattern_OK(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn demo() -> Int
   kv = Kvs{"a" => 1}
   case kv
@@ -2612,7 +2612,7 @@ end`
 // per-K/V mismatch through the same MapPattern path the literal-attach
 // form uses.
 func TestCheck_MapDistinct_NestedPattern_TypeMismatch(t *testing.T) {
-	src := `type Kvs Map<String, Int>
+	src := `type Kvs Map<String, Int> end
 fn demo() -> Int
   kv = Kvs{"a" => 1}
   case kv
@@ -2914,7 +2914,7 @@ end`
 // is the zero-sized distinct itself (spec §4, *Embedded Types*), so `Switch.Off(x)` binds
 // x: Off.
 func TestCheckEnumPatternBindingOnZeroSizedEmbedAccepted(t *testing.T) {
-	src := `type Off
+	src := `type Off end
 enum Switch
     embeds Off
     Plain
@@ -3471,7 +3471,7 @@ end`
 
 func TestCheckRejectsNestedExternType(t *testing.T) {
 	src := `fn demo() -> Int
-  host type Foo
+  host type Foo end
   0
 end`
 	_, errs := checkSource(src)
@@ -4402,7 +4402,7 @@ func TestNaming_TypeAliasWithUnderscore_Rejected(t *testing.T) {
 }
 
 func TestNaming_DistinctTypeWithUnderscore_Rejected(t *testing.T) {
-	src := `type User_Id Int`
+	src := `type User_Id Int end`
 	_, errs := checkSource(src)
 	expectError(t, errs, "PascalCase")
 }
@@ -4514,7 +4514,7 @@ end`
 }
 
 func TestNaming_DistinctDestructureMixedCase_Rejected(t *testing.T) {
-	src := `type UserId Int
+	src := `type UserId Int end
 fn f(u: UserId) -> Int
     UserId(myId) = u
 myId
@@ -4746,6 +4746,7 @@ func TestMultiPositionalVariant_DeclarationParsesAsTuple(t *testing.T) {
 end`
 	tokens := lexer.Lex(src)
 	nodes, parseErrs := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(parseErrs) > 0 {
 		t.Fatalf("expected no parse errors, got: %v", parseErrs)
 	}
@@ -4774,6 +4775,7 @@ fn make() -> Shape
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
 	BuildTypes(fa, nodes)
 	errs := CheckTypes(fa, nodes)
@@ -4802,6 +4804,7 @@ fn area(s: Shape) -> Float
 end`
 	tokens := lexer.Lex(src)
 	nodes, parseErrs := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
 	BuildTypes(fa, nodes)
 	errs := CheckTypes(fa, nodes)
@@ -5865,7 +5868,7 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 		{"fn", "fn plain(_a) -> Int\n  1\nend\n", "_a"},
 		{"nested fn", "fn outer() -> Int\n  fn inner(b) -> Int\n    b\n  end\n  inner(1)\nend\n", "b"},
 		{"impl fn", "interface Tagged\n  fn tag(v: self) -> String\nend\n\nstruct User\n  name: String\nend\n\nimpl Tagged for User\n  fn tag(_v) -> String\n    \"user\"\n  end\nend\n", "_v"},
-		{"inherent fn", "struct User\n  name: String\nend\n\nimpl User\n  fn hi(u) -> String\n    u.name\n  end\nend\n", "u"},
+		{"inherent fn", "struct User\n  name: String\n\n  fn hi(u) -> String\n    u.name\n  end\nend\n", "u"},
 		{"interface fn", "interface Tagged\n  fn tag(v) -> String\nend\n", "v"},
 		{"host fn", "host fn pad(s) -> String\n", "s"},
 	} {
@@ -5887,7 +5890,7 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 // type is: a generic, a tuple, a function or an anonymous struct type
 // (a module-qualified one runs in the corpus, which has the stdlib).
 func TestCheckTypeOnlyParam(t *testing.T) {
-	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int\n\ntypealias Id Int\n\n"
+	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int end\n\ntypealias Id Int\n\n"
 	for _, tc := range []struct{ name, src string }{
 		{"host fn", "pub host fn echo_upper(String) -> String\n"},
 		{"fn", "fn plain(Int) -> Int\n  1\nend\n"},
@@ -5897,7 +5900,7 @@ func TestCheckTypeOnlyParam(t *testing.T) {
 		{"alias", types + "fn id(Id) -> Int\n  1\nend\n\nfn main()\n  _ = id(7)\nend\n"},
 		{"type parameter", "fn second<T>(T, b: T) -> T\n  b\nend\n\nfn main()\n  _ = second(1, 2)\nend\n"},
 		{"nested fn", "fn outer() -> Int\n  fn inner(Int) -> Int\n    1\n  end\n  inner(1)\nend\n"},
-		{"inherent fn", "struct User\n  name: String\nend\n\nimpl User\n  fn hi(User) -> String\n    \"hi\"\n  end\nend\n"},
+		{"inherent fn", "struct User\n  name: String\n\n  fn hi(User) -> String\n    \"hi\"\n  end\nend\n"},
 		{"interface fn", "interface Tagged\n  fn tag(String) -> String\nend\n"},
 		// An interface's parameter written as its type names nothing for an
 		// impl to match, and an impl's written so has no name to compare.

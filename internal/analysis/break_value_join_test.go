@@ -25,6 +25,7 @@ func TestBreakValue_EmptyListTakesTheCallbacksResult(t *testing.T) {
     |> Iter.to_list()
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)

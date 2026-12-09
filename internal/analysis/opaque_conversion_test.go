@@ -19,9 +19,11 @@ import (
 // that is not opaque (Open), and an opaque validated type whose file writes
 // an `impl TryFrom<Celsius>` of its own beside the provided one (Kelvin).
 // Its own functions call each provided conversion.
-const conversionsModule = `pub opaque type Uid PositiveInt
+const conversionsModule = `pub opaque type Uid PositiveInt end
 
-pub opaque type Pct Int when fn n -> n >= 0 and n <= 100
+pub opaque type Pct Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 pub opaque struct Span
     low: Int
@@ -29,11 +31,17 @@ pub opaque struct Span
     when fn s -> s.low <= s.high
 end
 
-pub type Open Int when fn n -> n >= 0
+pub type Open Int
+    when fn n -> n >= 0
+end
 
-pub type Celsius Float when fn c -> c >= -273.15
+pub type Celsius Float
+    when fn c -> c >= -273.15
+end
 
-pub opaque type Kelvin Float when fn k -> k >= 0.0
+pub opaque type Kelvin Float
+    when fn k -> k >= 0.0
+end
 
 impl TryFrom<Celsius> for Kelvin
     fn try_from(Celsius(c)) -> Option<Kelvin>

@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
@@ -13,6 +14,7 @@ func getInlayHints(t *testing.T, src string) []InlayHint {
 	lib := loadStd()
 	tokens := lexer.Lex(src)
 	nodes, errs := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)
 	}
@@ -138,6 +140,7 @@ end`
 	lib := loadStd()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, "/tmp", nil)
 	checkErrs := analysis.CheckTypes(fa, nodes)
 

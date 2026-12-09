@@ -13,11 +13,11 @@ const typeNameDecls = `struct Point
   x: Int
 end
 
-type Id Int
+type Id Int end
 
-type Label String
+type Label String end
 
-type Expired
+type Expired end
 
 enum Dir
   North
@@ -120,7 +120,7 @@ func TestTypeName_CalledOnADistinctIsRejected(t *testing.T) {
 		{"id = Id(4)\n  x = Int(id)", "`Int` is a type, not a function\nhelp: to get the Int inside, destructure the Id: `Id(n) = id`"},
 		{"id = Id(4)\n  x = id |> Int()", "`Int` is a type, not a function\nhelp: to get the Int inside, destructure the Id: `Id(n) = id`"},
 		{"label = Label(\"a\")\n  x = String(label)", "`String` is a type, not a function\nhelp: to get the String inside, destructure the Label: `Label(s) = label`"},
-		{"type Ratio Float\n  r = Ratio(1.5)\n  x = Float(r)", "`Float` is a type, not a function\nhelp: to get the Float inside, destructure the Ratio: `Ratio(x) = r`"},
+		{"type Ratio Float end\n  r = Ratio(1.5)\n  x = Float(r)", "`Float` is a type, not a function\nhelp: to get the Float inside, destructure the Ratio: `Ratio(x) = r`"},
 		// The help names the type the distinct wraps, not the one called.
 		{"id = Id(4)\n  x = String(id)", "`String` is a type, not a function\nhelp: to get the Int inside, destructure the Id: `Id(n) = id`"},
 		// A binding named like the suggested one is not reused.
@@ -205,7 +205,7 @@ func TestTypeName_ConstructionAndValuesAreAccepted(t *testing.T) {
 // the one tuple they take: the flat call `Pair(1, "x")` is a call form, not a
 // second parameter list.
 func TestConstructorValue_TupleTakesTheTuple(t *testing.T) {
-	decls := "type Pair (Int, String)\n\nenum Shape\n  Seg (Int, Int)\nend\n\n"
+	decls := "type Pair (Int, String) end\n\nenum Shape\n  Seg (Int, Int)\nend\n\n"
 	for _, stmt := range []string{
 		`x = Iter.map([(1, "a")], Pair) |> Iter.to_list()`,
 		`x = Iter.map([(1, 2)], Shape.Seg) |> Iter.to_list()`,
@@ -249,7 +249,7 @@ func TestConstructorValue_RejectedForms(t *testing.T) {
 // called or named as a value; inside its file the value is accepted.
 func TestConstructorValue_OpaqueDistinctOutsideItsFile(t *testing.T) {
 	files := map[string]string{
-		"secret.nomi": "pub opaque type Secret String\n\npub fn all(xs: List<String>) -> List<Secret>\n  Iter.map(xs, Secret) |> Iter.to_list()\nend\n",
+		"secret.nomi": "pub opaque type Secret String end\n\npub fn all(xs: List<String>) -> List<Secret>\n  Iter.map(xs, Secret) |> Iter.to_list()\nend\n",
 		"main.nomi":   "import secret\n\nfn main()\n  xs = Iter.map([\"a\"], secret.Secret) |> Iter.to_list()\n  _ = xs\n  _ = secret.all([\"b\"])\nend\n",
 	}
 	_, errs := opaqueProject(t, files)

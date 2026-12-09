@@ -35,11 +35,11 @@ struct Circle
   r: Int
 end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
-type Handler<T> (T) -> T
+type Handler<T> (T) -> T end
 
-type Taker<T> (T) -> String
+type Taker<T> (T) -> String end
 
 enum Shape
   embeds Circle
@@ -192,9 +192,9 @@ func TestTypeArgumentVariance_UnsoundConversionsAreRefused(t *testing.T) {
 // invariant position. The same conversions the sound way pass.
 func TestTypeArgumentVariance_ArgumentsConvertByVariance(t *testing.T) {
 	const decls = varianceDecls + `
-type Takers<T> List<(T) -> Int>
+type Takers<T> List<(T) -> Int> end
 
-type Handlers<T> List<(T) -> String>
+type Handlers<T> List<(T) -> String> end
 
 fn takers(_ts: Takers<Int>) end
 

@@ -12,8 +12,8 @@ import (
 func TestRun_ABareCollectionPatternInAPayloadMatchesADistinctsInner(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-type Items List<Int>
-type Kvs Map<String, Int>
+type Items List<Int> end
+type Kvs Map<String, Int> end
 
 fn first(m: Option<Items>) -> Int
   case m

@@ -242,7 +242,7 @@ fn moved(p: P) -> P
 end
 
 fn shown() -> String
-    type Token String
+    type Token String end
     Debug.inspect(Token("x"))
 end
 `)

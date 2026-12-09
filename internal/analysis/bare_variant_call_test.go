@@ -103,7 +103,7 @@ struct Point
   x: Int
 end
 
-type Id Int
+type Id Int end
 
 enum Shape
   Seg Int
