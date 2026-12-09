@@ -1,18 +1,18 @@
 ---
 title: "22. Lists from numbers"
-description: "Learn Programming with Nomi, chapter 22: make thirty rocks from the numbers 1 to 30 with a range and Iter.map, and use the same Iter functions on a range, on text and on a set."
+description: "Learn Programming with Nomi, chapter 22: make fifteen rocks from the numbers 1 to 15 with a range and Iter.map, and use the same Iter functions on a range, on text and on a set."
 next: false
 ---
 
 In [chapter 21](/book/boiling-it-down/) the game had five rocks, and you
 typed every one. In this chapter a function makes a rock from a number,
-and the numbers come from a range, so the game can have thirty rocks that
+and the numbers come from a range, so the game can have fifteen rocks that
 nobody typed.
 
 Start with the program below. It is the game you finished in
 [chapter 21](/book/boiling-it-down/). Press **Play**, click the picture,
 and fly the ship with the arrow keys. After five crashes the game is
-over. In this chapter you change this program, step by step, until thirty
+over. In this chapter you change this program, step by step, until fifteen
 rocks fall, one after another. Every change is in `main.nomi`.
 
 ```nomi-run build
@@ -334,7 +334,7 @@ rock, 2 for the second, and so on. Add it below `main`:
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 ```
 
@@ -342,12 +342,14 @@ end
   `Int.to_float` turns one into the other, as it did for `tick` in
   [chapter 8](/book/time-is-a-number/).
 - `x` is worked out the way `next_star` places the star in
-  [chapter 16](/book/a-small-game/). `spot * 70` is 70, 140, 210 and so
+  [chapter 16](/book/a-small-game/). `spot * 130` is 130, 260, 390 and so
   on. `Float.remainder` keeps it between 0 and 300, and taking away 150
-  puts it between -150 and 150, the width of the sky.
-- `y` is `spot * 120`. Rock 1 starts at 120, near the top of the sky. Rock
-  2 starts at 240, above the top of the picture, and each rock after it
-  starts 120 higher than the one before.
+  puts it between -150 and 150, the width of the sky. A step of 130 is
+  almost half of 300, so each rock lands on the other side of the sky
+  from the one before.
+- `y` is `spot * 60`. Rocks 1 and 2 start at 60 and 120, in the sky. Rock
+  3 starts at 180, above the top of the picture, and each rock after it
+  starts 60 higher than the one before.
 
 `main` calls it once for each rock. Change `main` to this:
 
@@ -402,7 +404,7 @@ end
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -588,10 +590,10 @@ fn sky() -> Picture
 end
 ```
 
-Press **Play** and leave the keys alone. One rock is in the sky. The
-others start above the picture and come down after it, about a second
-apart, because a rock falls 2 each tick and they start 120 apart. The
-game is over after the fifth.
+Press **Play** and leave the keys alone. Two rocks are in the sky. The
+others start above the picture and come down after them, one every 30
+ticks, because a rock falls 2 each tick and they start 60 apart. The game
+is over after the fifth.
 
 ### A range
 
@@ -661,7 +663,7 @@ end
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -851,14 +853,14 @@ Press **Play**. The game is the same as before: the same five rocks, in
 the same places. `rock_at(1)` is still the first rock, but now
 `Iter.map` makes the call.
 
-### Thirty
+### Fifteen
 
 Now a bigger game takes one change. In `main`, change `1..=5` to
-`1..=30`:
+`1..=15`:
 
 ```nomi
     all_rocks =
-        1..=30
+        1..=15
         |> Iter.map(rock_at)
         |> Iter.to_list()
 ```
@@ -883,7 +885,7 @@ end
 
 fn main()
     all_rocks =
-        1..=30
+        1..=15
         |> Iter.map(rock_at)
         |> Iter.to_list()
 
@@ -901,7 +903,7 @@ end
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1087,18 +1089,298 @@ fn sky() -> Picture
 end
 ```
 
-Press **Play**, click the picture, and fly. Rocks keep coming, one about
-every second, and each one drifts toward the ship. A rock you get away
-from falls out of the bottom of the picture and comes back in at the top,
-as it has since [chapter 18](/book/a-list-of-rocks/). The crashes read
-"0 of 30", because `total_rocks` is counted from the list.
+Press **Play** and leave the keys alone. The crashes read "0 of 15",
+because `total_rocks` is counted from the list, and the rocks keep
+coming.
 
-Nobody typed thirty rocks. `rock_at` says where rock `n` starts, and the
+Nobody typed fifteen rocks. `rock_at` says where rock `n` starts, and the
 range says which numbers to use.
+
+### Rocks in a line
+
+Watch where the rocks come down. `rock_at` gives each one its own `x`,
+and still they all fall in one line, straight onto the ship. Click the
+picture and fly to the side, and the line follows.
+
+`drifted` is why. Since [chapter 19](/book/a-function-with-no-name/) it
+moves every rock a little toward the ship each tick. That was right for
+five rocks in the sky. Now most rocks wait above the picture for many
+ticks, and they drift the whole time, so each one is over the ship before
+you see it.
+
+A rock above the picture should stay where `rock_at` put it. The top of
+the sky is at 150. In the picture it can drift half as far each tick,
+0.5% of the way, since fifteen rocks are harder to get away from than
+five. Change `drifted` to this:
+
+```nomi
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    if rock.y > 150 then
+        rock
+    else
+        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+    end
+end
+```
+
+`fallen` has a part in it too. A rock you get away from falls out of the
+bottom of the picture, and `fallen` puts it straight back at the top,
+with the `x` it had. That was right for five rocks. With fifteen, they
+would soon all be in the sky at once. Send the rock to the back of the
+line instead: far above the picture, at 740, with a new `x` worked out
+from its old one the way `next_star` does it. The rocks also fall 1 each
+tick now, where they fell 2. Change `fallen` to this:
+
+```nomi
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
+    else
+        {..rock, y: rock.y - 1}
+    end
+end
+```
+
+The first branch makes a whole new `Rock`, because both of its fields
+change.
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+import
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    space.{self, Rock, Ship, Star}
+end
+
+struct Game
+    ship:        Ship
+    star:        Star
+    score:       Int
+    rocks:       List<Rock>
+    total_rocks: Int
+end
+
+fn main()
+    all_rocks =
+        1..=15
+        |> Iter.map(rock_at)
+        |> Iter.to_list()
+
+    start = Game{
+        ship:        Ship{x: -120, y: -60, speed: 4},
+        star:        Star{x: 100, y: 60},
+        score:       0,
+        rocks:       all_rocks,
+        total_rocks: Iter.count(all_rocks),
+    }
+
+    canvas.run(start, step, scene)
+end
+
+fn rock_at(n: Int) -> Rock
+    spot = Int.to_float(n)
+
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
+end
+
+fn step(game: Game, input: Input) -> Game
+    if Iter.empty?(game.rocks) then
+        game
+    else
+        played(game, input)
+    end
+end
+
+fn played(game: Game, input: Input) -> Game
+    flown = kept_in(steered(game.ship, input))
+    moved = {..game, ship: flown, rocks: next_rocks(game.rocks, flown)}
+
+    if has_caught?(moved) then scored(moved) else moved
+end
+
+fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
+    rocks
+    |> Iter.filter(fn rock -> not hit?(rock, ship))
+    |> Iter.map(fallen)
+    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.to_list()
+end
+
+fn hit?(rock: Rock, ship: Ship) -> Bool
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+    near_x? and near_y?
+end
+
+fn fallen(rock: Rock) -> Rock
+    if rock.y < -160 then
+        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
+    else
+        {..rock, y: rock.y - 1}
+    end
+end
+
+fn drifted(rock: Rock, ship: Ship) -> Rock
+    if rock.y > 150 then
+        rock
+    else
+        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+    end
+end
+
+fn kept_in(ship: Ship) -> Ship
+    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+fn steered(ship: Ship, input: Input) -> Ship
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
+
+    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+end
+
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
+end
+
+fn has_caught?(game: Game) -> Bool
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+
+    near_x? and near_y?
+end
+
+fn scored(game: Game) -> Game
+    {..game, star: next_star(game.star), score: game.score + 1}
+end
+
+fn next_star(star: Star) -> Star
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+end
+
+fn crashes(game: Game) -> Int
+    game.total_rocks - Iter.count(game.rocks)
+end
+
+fn scene(game: Game) -> Picture
+    [
+        space.sky(),
+        Star.draw(game.star),
+        draw_rocks(game.rocks),
+        Ship.draw(game.ship),
+        draw_score(game.score),
+        draw_crashes(crashes(game), game.total_rocks),
+        draw_over(game.rocks),
+    ]
+    |> picture.group()
+end
+
+fn draw_rocks(rocks: List<Rock>) -> Picture
+    rocks
+    |> Iter.map(Rock.draw)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(-120, 125)
+end
+
+fn draw_crashes(crashes: Int, total: Int) -> Picture
+    picture.text("Crashes: ${crashes} of ${total}")
+    |> picture.fill(.White)
+    |> picture.move(100, 125)
+end
+
+fn draw_over(rocks: List<Rock>) -> Picture
+    if Iter.empty?(rocks) then
+        picture.text("Game over")
+        |> picture.fill(.White)
+    else
+        picture.empty
+    end
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:     Float
+    y:     Float
+    speed: Float
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+struct Star
+    x: Float
+    y: Float
+end
+
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
+struct Rock
+    x: Float
+    y: Float
+end
+
+impl Rock
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+end
+
+fn sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+
+Press **Play**, click the picture, and fly. The rocks come down across
+the whole sky, about five in the picture at a time, one a second, at
+half the speed. Each one starts to drift toward the ship only when it is
+in the picture. A rock you get away from comes round again about fifteen
+seconds later.
 
 ### Five crashes
 
-The game ends when no rocks are left, and that now takes thirty crashes.
+The game ends when no rocks are left, and that now takes fifteen crashes.
 Give it a rule of its own instead: the game is over after five crashes,
 however many rocks there are.
 
@@ -1121,7 +1403,7 @@ end
 ```nomi
 fn main()
     all_rocks =
-        1..=30
+        1..=15
         |> Iter.map(rock_at)
         |> Iter.to_list()
 
@@ -1208,7 +1490,7 @@ end
 
 fn main()
     all_rocks =
-        1..=30
+        1..=15
         |> Iter.map(rock_at)
         |> Iter.to_list()
 
@@ -1227,7 +1509,7 @@ end
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1258,14 +1540,18 @@ end
 
 fn fallen(rock: Rock) -> Rock
     if rock.y < -160 then
-        {..rock, y: 160}
+        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
     else
-        {..rock, y: rock.y - 2}
+        {..rock, y: rock.y - 1}
     end
 end
 
 fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+    if rock.y > 150 then
+        rock
+    else
+        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1414,24 +1700,24 @@ end
 ```
 
 Press **Play** and leave the keys alone. The crashes read "0 of 5", and
-after the fifth crash "Game over" shows, with rocks still on their way.
+about eight seconds in, after the fifth crash, "Game over" shows, with
+rocks still on their way.
 
 Drag the slider back to tick 0, press **Play**, and click the picture.
-Catch as many stars as you can before five rocks reach the ship. The
-longer you last, the more rocks are in the sky at once.
+Catch as many stars as you can before five rocks reach the ship.
 
 ## Change it
 
 Make these changes to your program, and press **Play** after each. Leave
 the keys alone, so the rocks can reach the ship.
 
-1. In `rock_at`, change 120 to 30. The rocks start four times as close
-   together, and the game is over in under three seconds. Put 120 back.
-2. In `main`, change `1..=30` to `10..=30`. The range starts at 10, so
-   the lowest rock starts at 1200, far above the picture. The sky is empty
-   for about nine seconds before it arrives. Put 1 back.
-3. Change `1..=30` to `1..=2`. Two rocks can make two crashes at most, so
-   the crashes never reach 5 and the game never ends. Put 30 back.
+1. In `rock_at`, change 60 to 15. The rocks start four times as close
+   together, and the game is over in three seconds. Put 60 back.
+2. In `main`, change `1..=15` to `10..=15`. The range starts at 10, so
+   the lowest rock starts at 600, far above the picture. The sky is empty
+   for about seven seconds before it arrives. Put 1 back.
+3. Change `1..=15` to `1..=2`. Two rocks can make two crashes at most, so
+   the crashes never reach 5 and the game never ends. Put 15 back.
 4. In `main`, change `lives` to 1. The first crash ends the game. Put 5
    back.
 
@@ -1456,7 +1742,7 @@ end
 
 fn main()
     all_rocks =
-        1..=30
+        1..=15
         |> Iter.map(rock_at)
         |> Iter.to_list()
 
@@ -1475,7 +1761,7 @@ end
 fn rock_at(n: Int) -> Rock
     spot = Int.to_float(n)
 
-    Rock{x: Float.remainder(spot * 70, 300) - 150, y: spot * 120}
+    Rock{x: Float.remainder(spot * 130, 300) - 150, y: spot * 60}
 end
 
 fn step(game: Game, input: Input) -> Game
@@ -1506,14 +1792,18 @@ end
 
 fn fallen(rock: Rock) -> Rock
     if rock.y < -160 then
-        {..rock, y: 160}
+        Rock{x: Float.remainder(rock.x + 280, 300) - 150, y: 740}
     else
-        {..rock, y: rock.y - 2}
+        {..rock, y: rock.y - 1}
     end
 end
 
 fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+    if rock.y > 150 then
+        rock
+    else
+        {..rock, x: rock.x + (ship.x - rock.x) * 0.5%}
+    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1673,7 +1963,7 @@ where no value is there twice.
 fn main()
     held = Set["left", "up"]
 
-    dbg Iter.count(1..=30)
+    dbg Iter.count(1..=15)
     dbg Iter.count("rocks")
     dbg Iter.count(held)
     dbg Iter.to_list("abc")
@@ -1681,14 +1971,14 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 4: Iter.count(1..=30) = 30
+dbg line 4: Iter.count(1..=15) = 15
 dbg line 5: Iter.count("rocks") = 5
 dbg line 6: Iter.count(held) = 2
 dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 -->
 
-- `Iter.count(1..=30)` is 30. Both ends of the range are in it.
+- `Iter.count(1..=15)` is 15. Both ends of the range are in it.
 - The items of a text are its letters, so `Iter.count("rocks")` is 5.
 - `held` is a set of two texts, so its count is 2.
 - `Iter.to_list("abc")` collects the letters of a text into a list.
@@ -2018,8 +2308,8 @@ Restore
 
 ## What you learned
 
-- A range is every whole number from one number to another: `1..=30` is
-  the numbers 1 to 30, with both ends in it.
+- A range is every whole number from one number to another: `1..=15` is
+  the numbers 1 to 15, with both ends in it.
 - `Iter.map` over a range calls a function with each number. With a
   function that makes one thing from one number, a range makes as many
   as you ask for.

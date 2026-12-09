@@ -2449,5 +2449,5 @@ Restore
 - A number worked out from the list always agrees with the list. A field
   kept beside the list has to be changed with it, every time.
 
-Next: [Lists from numbers](/book/lists-from-numbers/), where thirty rocks
+Next: [Lists from numbers](/book/lists-from-numbers/), where fifteen rocks
 come from a range of numbers.

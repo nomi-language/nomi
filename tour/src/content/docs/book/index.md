@@ -74,7 +74,7 @@ Only the first five of these chapters are written.
     breaks
 21. [Boiling it down](/book/boiling-it-down/): crashes counted from the
     rocks, and a game that ends
-22. [Lists from numbers](/book/lists-from-numbers/): thirty rocks from a
+22. [Lists from numbers](/book/lists-from-numbers/): fifteen rocks from a
     range of numbers
 
 ### Parts still to come

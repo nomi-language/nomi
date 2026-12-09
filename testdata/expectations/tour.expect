@@ -812,17 +812,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/lists-from-numbers.md:L1672
+C book/lists-from-numbers.md:L18
 E 0
 N 0
-H afbf0394d2292aa681ef33febe08d7351bdd444bd2602d3ba78529fc174b07eb
-T dbg line 4: Iter.count(1..=30) = 30
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/lists-from-numbers.md:L1962
+E 0
+N 0
+H e32b598ef98473bcb6e28e1a13ee100e711be8ff10dd15cf487b8b3baa52a9d2
+T dbg line 4: Iter.count(1..=15) = 15
 T dbg line 5: Iter.count("rocks") = 5
 T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L1714
+C book/lists-from-numbers.md:L2004
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -832,7 +837,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L1750
+C book/lists-from-numbers.md:L2040
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -851,12 +856,7 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/lists-from-numbers.md:L1805
+C book/lists-from-numbers.md:L2095
 E 1
 N 1
 H 50a23d1cc3e08cd653088701b989f49d905fc56e59cfa4c65dcf1b4d6cb8273c
@@ -880,7 +880,7 @@ T       sum_to(1)
 T         = 0
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L1857
+C book/lists-from-numbers.md:L2147
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
