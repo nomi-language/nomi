@@ -267,7 +267,7 @@ impl Supervisor
     /// values to collect. Use the handles to cancel tasks, or pass them to
     /// `Task.await_all` to wait for this batch and not for everything
     /// under the supervisor. It consumes the whole source, so a source that
-    /// is `Iter.is_infinite` traps before any task is spawned.
+    /// is `Iter.infinite?` traps before any task is spawned.
     pub host fn spawn_all<T>(
         supervisor: Supervisor,
         source:     Iter<T>,

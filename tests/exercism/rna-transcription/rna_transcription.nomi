@@ -5,7 +5,7 @@
 pub fn to_rna(dna: String) -> Result<String, String>
     dna
     |> Iter.map(complement)
-    |> Result.collect()?
+    |> Result.collect()??
     |> String.join()
     |> Ok()
 end

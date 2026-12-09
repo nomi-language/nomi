@@ -1,7 +1,9 @@
 package analysis
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -17,25 +19,45 @@ const RecursiveRenderCode = "recursive-render"
 const RecursiveProtocolCode = "recursive-protocol"
 
 // UnconditionalRecursionCode tags a function every path of which calls the
-// function itself with its own parameters before it can return.
+// function itself with its own parameters before it can return, directly or
+// through other functions that pass them on.
 const UnconditionalRecursionCode = "unconditional-recursion"
 
 // selfRecursion checks one function body for calls back into the function
 // with the arguments it was given. Such a call repeats the call that is
 // running, so a body that cannot avoid one never returns.
 type selfRecursion struct {
-	fa *FileAnalysis
-	fn *ast.FuncDef
+	fa   *FileAnalysis
+	file *fileRecursion
+	// decl is the function being checked: a *ast.FuncDef, or the
+	// *ast.InterfaceMethod of an interface's default body. Its parameters'
+	// symbols name it as their Node.
+	decl   ast.Node
+	name   string
+	params []ast.Param
+	body   ast.Node
 	// iface is the interface the enclosing `impl Iface for T` block
 	// implements, when fn is one of that block's functions; nil otherwise.
 	iface *ast.InterfaceDef
 	// recvDecl is the declaration of the impl block's receiver type, or nil.
 	recvDecl ast.Node
 	// owner is how the function is spelled at a call site: `Foo.to_string`
-	// for an impl function, the bare name otherwise.
-	owner string
+	// for an impl function, `Shape.area` for an interface's default, the bare
+	// name otherwise.
+	owner     string
+	line, col int
+	// certain is whether a call of the function runs this body. An `open`
+	// default's call runs an implementor's own function when it writes one.
+	certain bool
+	// origin is whether the rule reports the function for calling itself.
+	// A default with no `self` parameter is chosen by its call's context,
+	// which a call in its body may give differently.
+	origin bool
+	// state and facts are the function's summary (summary).
+	state summaryState
+	facts *factSet
 	// calls and exits remember mayCall's and mayExit's answer per node.
-	// mustRecurse asks both of every operand it passes, and each answer
+	// mustCall asks both of every operand it passes, and each answer
 	// walks the operand's whole subtree, so without them a chain of n
 	// operators (`"a" + "a" + …`) or n nested `if`s took n² steps.
 	calls, exits map[ast.Node]bool
@@ -43,7 +65,7 @@ type selfRecursion struct {
 	walked int
 }
 
-// checkSelfRecursion runs both rules over fn, a function the checker has just
+// checkSelfRecursion runs the rules over fn, a function the checker has just
 // checked. impl is the block fn is an item of, or nil.
 //
 // The render rule is an error in a Display `to_string` or Debug `inspect`:
@@ -53,16 +75,14 @@ type selfRecursion struct {
 // conditional or not: the recursive call receives the same value and takes
 // the same path.
 //
-// The unconditional rule reports a function each path of which reaches a
-// call to itself with its parameters unchanged before it can return. It is
-// conservative: a recursive call in tail position counts only when nothing
-// before it on its path calls anything, because a tail call does not grow
-// the stack and an effect before it can make the loop a deliberate one.
+// The unconditional rule runs once the file is checked
+// (fileRecursion.report), over every function given to it.
 func (c *checker) checkSelfRecursion(fn *ast.FuncDef, impl *ast.ImplBlock) {
 	if fn == nil || fn.Body == nil || fn.AutoSynth || IsSynthesizedLine(fn.Line) {
 		return
 	}
-	r := &selfRecursion{fa: c.fa, fn: fn, owner: fn.Name}
+	r := &selfRecursion{fa: c.fa, decl: fn, name: fn.Name, params: fn.Params, body: fn.Body,
+		owner: fn.Name, line: fn.Line, col: fn.Col, certain: true, origin: true}
 	if impl != nil {
 		if impl.Interface != nil {
 			r.iface = r.interfaceOf(impl.Interface)
@@ -83,20 +103,162 @@ func (c *checker) checkSelfRecursion(fn *ast.FuncDef, impl *ast.ImplBlock) {
 		c.errors = append(c.errors, errs...)
 		return
 	}
-	if r.mustRecurse(fn.Body, true, true) {
-		names := make([]string, len(fn.Params))
-		for i, p := range fn.Params {
+	c.recursionFile().add(r)
+}
+
+// checkDefaultRecursion gives the unconditional rule m, a default body of
+// the interface iface. A call of m on its own receiver reaches this body
+// whether or not m is `open`: the body runs only for a receiver whose type
+// does not write m, and the same receiver dispatches the same way again.
+// A call of a final default from another function runs its body too; one
+// of an `open` default may run an implementor's own function. A default
+// with no parameter of type `self` is chosen by its call's expected type,
+// which another call may give differently, so it is not reported for
+// calling itself, and an `open` one is left out.
+func (c *checker) checkDefaultRecursion(iface *ast.InterfaceDef, it *InterfaceType, m *ast.InterfaceMethod) {
+	if m.Body == nil || IsSynthesizedLine(m.Line) {
+		return
+	}
+	receiver := hasSelfParam(it, m.Name)
+	if m.Open && !receiver {
+		return
+	}
+	c.recursionFile().add(&selfRecursion{fa: c.fa, decl: m, name: m.Name, params: m.Params, body: m.Body,
+		owner: iface.Name + "." + m.Name, line: m.Line, col: m.Col, certain: !m.Open, origin: receiver})
+}
+
+func (c *checker) recursionFile() *fileRecursion {
+	if c.recursion == nil {
+		c.recursion = &fileRecursion{funcs: map[ast.Node]*selfRecursion{}}
+	}
+	return c.recursion
+}
+
+// hasSelfParam reports whether the interface function name takes a
+// parameter of type `self`.
+func hasSelfParam(it *InterfaceType, name string) bool {
+	ft := interfaceMethodFuncType(it, name)
+	if ft == nil || it.SelfParam == nil {
+		return false
+	}
+	for _, p := range ft.Params {
+		if p == Type(it.SelfParam) {
+			return true
+		}
+	}
+	return false
+}
+
+// fileRecursion is the unconditional rule over one file: every function
+// the file's check walked, by declaration, and each one's summary of the
+// calls it makes on every path. A cycle may cross only this file's
+// functions, whose references and types the checker has recorded.
+type fileRecursion struct {
+	funcs map[ast.Node]*selfRecursion
+	order []*selfRecursion
+	// work counts the nodes the rule walks and the facts it carries.
+	// Past budget, when the cost test sets one, it panics.
+	work, budget int
+}
+
+func (f *fileRecursion) add(r *selfRecursion) {
+	if f.funcs[r.decl] != nil {
+		return
+	}
+	r.file = f
+	f.funcs[r.decl] = r
+	f.order = append(f.order, r)
+}
+
+func (f *fileRecursion) count() {
+	f.work++
+	if f.budget > 0 && f.work > f.budget {
+		panic(fmt.Sprintf("the unconditional-recursion rule did more than %d steps", f.budget))
+	}
+}
+
+// report is the rule's errors. A function whose summary holds a call of
+// itself with its own parameters never returns. When the call comes back
+// through other functions, the cycle is reported once, at its first
+// function in source order, or at the `open` default it starts from.
+//
+// The rule is conservative: a call in tail position counts only when
+// nothing before it on its path calls anything, because a tail call does
+// not grow the stack and an effect before it can make the loop a
+// deliberate one. That holds at each function of a cycle.
+func (f *fileRecursion) report() []TypeError {
+	if f == nil {
+		return nil
+	}
+	funcs := slices.Clone(f.order)
+	slices.SortStableFunc(funcs, func(a, b *selfRecursion) int {
+		return cmp.Or(cmp.Compare(a.line, b.line), cmp.Compare(a.col, b.col))
+	})
+	reported := map[*selfRecursion]bool{}
+	var errs []TypeError
+	for _, r := range funcs {
+		if !r.origin {
+			continue
+		}
+		via, ok := r.summary().has(callFact{callee: r, args: identityArgs(len(r.params))})
+		if !ok {
+			continue
+		}
+		cycle := []*selfRecursion{r}
+		for via.through != nil && len(cycle) <= len(funcs) {
+			cycle = append(cycle, via.through)
+			via, _ = via.through.summary().has(via.fact)
+		}
+		// Every function after r in the cycle is certain to run its body
+		// when called. r itself may be an `open` default, which loops only
+		// when its own body is running, so the cycle starts there.
+		first := 0
+		for i, m := range cycle {
+			if r.certain && (m.line < cycle[first].line || m.line == cycle[first].line && m.col < cycle[first].col) {
+				first = i
+			}
+		}
+		cycle = append(cycle[first:], cycle[:first]...)
+		if reported[cycle[0]] {
+			continue
+		}
+		reported[cycle[0]] = true
+		errs = append(errs, cycleError(cycle))
+	}
+	return errs
+}
+
+// cycleError is the error for a cycle of calls that returns to its first
+// function with the arguments it was given.
+func cycleError(cycle []*selfRecursion) TypeError {
+	r := cycle[0]
+	e := TypeError{Line: r.line, Col: r.col, Code: UnconditionalRecursionCode}
+	if len(cycle) == 1 {
+		names := make([]string, len(r.params))
+		for i, p := range r.params {
 			names[i] = p.Name
 		}
-		c.errors = append(c.errors, TypeError{
-			Line: fn.Line,
-			Col:  fn.Col,
-			Message: fmt.Sprintf(
-				"every path through %s calls %s(%s) with the arguments it was given, so it never returns",
-				fn.Name, r.owner, strings.Join(names, ", ")),
-			Code: UnconditionalRecursionCode,
-		})
+		e.Message = fmt.Sprintf(
+			"every path through %s calls %s(%s) with the arguments it was given, so it never returns",
+			r.name, r.owner, strings.Join(names, ", "))
+		return e
 	}
+	var b strings.Builder
+	b.WriteString(r.owner)
+	for i, m := range cycle[1:] {
+		if i > 0 {
+			b.WriteString(", which")
+		}
+		b.WriteString(" calls " + m.owner)
+	}
+	b.WriteString(", which calls " + r.owner + " with the same arguments, so ")
+	if len(cycle) == 2 {
+		b.WriteString("neither returns")
+	} else {
+		b.WriteString("none of them returns")
+	}
+	e.Message = b.String()
+	return e.WithHint("give one of them a path that returns without the call, or change an argument on the way")
 }
 
 // ref is the symbol recorded at a position, followed through import
@@ -152,56 +314,65 @@ func unparen(n ast.Node) ast.Node {
 // isParam reports whether expr is the function's parameter i, either named
 // directly or through a chain of plain bindings (`x = foo`) of it.
 func (r *selfRecursion) isParam(expr ast.Node, i int) bool {
-	if i >= len(r.fn.Params) {
-		return false
-	}
-	p := r.fn.Params[i]
-	if p.Destructure != nil || p.Name == "" || ast.IsDiscardName(p.Name) {
-		return false
-	}
+	return i >= 0 && r.paramIndex(expr) == i
+}
+
+// paramIndex is the index of the function's parameter that expr is, named
+// directly or through a chain of plain bindings of it, or -1.
+func (r *selfRecursion) paramIndex(expr ast.Node) int {
 	for depth := 0; depth < 16; depth++ {
 		id, ok := unparen(expr).(*ast.Ident)
 		if !ok {
-			return false
+			return -1
 		}
 		s := r.ref(id.Line, id.Col)
 		if s == nil {
-			return false
+			return -1
 		}
 		switch s.Kind {
 		case SymbolParam:
-			return s.Node == ast.Node(r.fn) && s.Name == p.Name
+			if s.Node != r.decl {
+				return -1
+			}
+			for i, p := range r.params {
+				if p.Destructure == nil && p.Name != "" && !ast.IsDiscardName(p.Name) && p.Name == s.Name {
+					return i
+				}
+			}
+			return -1
 		case SymbolBinding:
 			b, ok := s.Node.(*ast.Binding)
 			if !ok || b.Name != s.Name || b.Value == nil {
-				return false
+				return -1
 			}
 			expr = b.Value
 		default:
-			return false
+			return -1
 		}
 	}
-	return false
+	return -1
 }
 
 // isSelfCallee reports whether callee names the function being checked:
-// its own name, its owner-qualified name (`Foo.to_string`), or, in an
-// interface impl, the interface-qualified name (`Display.to_string`), which
-// dispatches on the receiver's type back to this impl when the receiver is
-// passed unchanged.
+// its own name, its owner-qualified name (`Foo.to_string`, or `Shape.area`
+// in Shape's default `area`), or, in an interface impl, the
+// interface-qualified name (`Display.to_string`), which dispatches on the
+// receiver's type back to this impl when the receiver is passed unchanged.
 func (r *selfRecursion) isSelfCallee(callee ast.Node) bool {
+	names := func(s *Symbol) bool {
+		return s != nil && (s.Kind == SymbolFunction || s.Kind == SymbolInterfaceMethod) && s.Node == r.decl
+	}
 	switch x := unparen(callee).(type) {
 	case *ast.Ident:
-		s := r.ref(x.Line, x.Col)
-		return s != nil && s.Kind == SymbolFunction && s.Node == ast.Node(r.fn)
+		return names(r.ref(x.Line, x.Col))
 	case *ast.FieldAccess:
 		if x.Field == nil {
 			return false
 		}
-		if s := r.ref(x.Field.Line, x.Field.Col); s != nil && s.Kind == SymbolFunction && s.Node == ast.Node(r.fn) {
+		if names(r.ref(x.Field.Line, x.Field.Col)) {
 			return true
 		}
-		if r.iface == nil || x.Field.Name != r.fn.Name {
+		if r.iface == nil || x.Field.Name != r.name {
 			return false
 		}
 		var line, col int
@@ -250,40 +421,74 @@ func call(n ast.Node) (callee ast.Node, args []ast.Node, ok bool) {
 	return nil, nil, false
 }
 
-// sameArgs reports whether args pass every parameter of the function
-// through unchanged, in its own position or by its own name.
-func (r *selfRecursion) sameArgs(args []ast.Node) bool {
-	if len(args) != len(r.fn.Params) {
-		return false
+// calleeOf is the function of this file a callee names, through the
+// checker's references, or nil.
+func (r *selfRecursion) calleeOf(callee ast.Node) *selfRecursion {
+	if r.isSelfCallee(callee) {
+		return r
 	}
+	var s *Symbol
+	switch x := unparen(callee).(type) {
+	case *ast.Ident:
+		s = r.ref(x.Line, x.Col)
+	case *ast.FieldAccess:
+		if x.Field != nil {
+			s = r.ref(x.Field.Line, x.Field.Col)
+		}
+	}
+	if s == nil || (s.Kind != SymbolFunction && s.Kind != SymbolInterfaceMethod) {
+		return nil
+	}
+	return r.file.funcs[s.Node]
+}
+
+// passedArgs is how args pass r's parameters to callee's: for each of
+// callee's parameters in order, a rune holding the index of the parameter
+// of r it is given, in its own position or by its own name. ok is false
+// when some parameter of callee is given anything else or left to its
+// default.
+func (r *selfRecursion) passedArgs(callee *selfRecursion, args []ast.Node) (string, bool) {
+	if len(args) != len(callee.params) {
+		return "", false
+	}
+	slots := make([]rune, len(args))
 	seen := make([]bool, len(args))
 	for i, a := range args {
 		j := i
 		if na, ok := a.(*ast.NamedArg); ok {
 			j = -1
-			for k, p := range r.fn.Params {
+			for k, p := range callee.params {
 				if p.Name == na.Name {
 					j = k
 				}
 			}
 			if j < 0 {
-				return false
+				return "", false
 			}
 			a = na.Value
 		}
-		if seen[j] || !r.isParam(a, j) {
-			return false
+		k := r.paramIndex(a)
+		if seen[j] || k < 0 {
+			return "", false
 		}
-		seen[j] = true
+		slots[j], seen[j] = rune(k), true
 	}
-	return true
+	return string(slots), true
 }
 
-// isSelfCall reports whether n calls the function being checked with the
-// arguments it was given.
-func (r *selfRecursion) isSelfCall(n ast.Node) bool {
-	callee, args, ok := call(n)
-	return ok && r.isSelfCallee(callee) && r.sameArgs(args)
+// callOfParams is the call n makes when it calls a function of this file
+// passing only r's parameters.
+func (r *selfRecursion) callOfParams(n ast.Node) (callFact, bool) {
+	fn, args, ok := call(n)
+	if !ok {
+		return callFact{}, false
+	}
+	callee := r.calleeOf(fn)
+	if callee == nil {
+		return callFact{}, false
+	}
+	passed, ok := r.passedArgs(callee, args)
+	return callFact{callee: callee, args: passed}, ok
 }
 
 // machineRendered reports whether the function is a std host type's Debug
@@ -293,25 +498,25 @@ func (r *selfRecursion) isSelfCall(n ast.Node) bool {
 // type the witness names as no Nomi body can.
 func (r *selfRecursion) machineRendered() bool {
 	_, host := r.recvDecl.(*ast.ExternType)
-	return host && IsStdlibKey(r.fa.Origin) && r.iface != nil && r.iface.Name == "Debug" && r.fn.Name == "inspect"
+	return host && IsStdlibKey(r.fa.Origin) && r.iface != nil && r.iface.Name == "Debug" && r.name == "inspect"
 }
 
 // renderErrors applies the render rule to a Display `to_string` or Debug
 // `inspect` implementation.
 func (r *selfRecursion) renderErrors() []TypeError {
-	if r.iface == nil || len(r.fn.Params) != 1 {
+	if r.iface == nil || len(r.params) != 1 {
 		return nil
 	}
 	var display bool
 	switch {
-	case r.iface.Name == "Display" && r.fn.Name == "to_string":
+	case r.iface.Name == "Display" && r.name == "to_string":
 		display = true
-	case r.iface.Name == "Debug" && r.fn.Name == "inspect":
+	case r.iface.Name == "Debug" && r.name == "inspect":
 	default:
 		return nil
 	}
-	recv := r.fn.Params[0].Name
-	dispatch := r.iface.Name + "." + r.fn.Name + "(" + recv + ")"
+	recv := r.params[0].Name
+	dispatch := r.iface.Name + "." + r.name + "(" + recv + ")"
 	var errs []TypeError
 	report := func(line, col int, over ast.Node, form string, direct bool) {
 		msg := fmt.Sprintf("%s calls %s, the function being defined, so it never returns", form, dispatch)
@@ -329,7 +534,7 @@ func (r *selfRecursion) renderErrors() []TypeError {
 		}
 		errs = append(errs, e)
 	}
-	WalkNodes(r.fn.Body, func(n ast.Node) {
+	WalkNodes(r.body, func(n ast.Node) {
 		switch x := n.(type) {
 		case *ast.StringInterp:
 			if !display {
@@ -370,7 +575,7 @@ func (r *selfRecursion) renderErrors() []TypeError {
 // Comparable `compare` or Hashable `hash` implementation: comparing its own
 // arguments with the operator that dispatches to it (`a == b` and `a != b`
 // in `equal`, `a < b` and the other orderings in `compare`), or calling it
-// through its interface or its type (`Equatable.equal(a, b)`,
+// through its interface or its type (`Equatable.equal?(a, b)`,
 // `P.hash(p)`) with its own arguments, calls the function being defined
 // with values it was given, which takes the same path again. Like the render
 // rule it applies wherever the comparison appears in the body. Comparing a
@@ -392,26 +597,26 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 	var ops map[string]bool
 	var verb, example string
 	switch {
-	case r.iface.Name == "Equatable" && r.fn.Name == "equal" && len(r.fn.Params) == 2:
+	case r.iface.Name == "Equatable" && r.name == "equal?" && len(r.params) == 2:
 		ops = map[string]bool{"==": true, "!=": true}
 		verb, example = "compare", "%s.field == %s.field"
-	case r.iface.Name == "Comparable" && r.fn.Name == "compare" && len(r.fn.Params) == 2:
+	case r.iface.Name == "Comparable" && r.name == "compare" && len(r.params) == 2:
 		ops = map[string]bool{"<": true, ">": true, "<=": true, ">=": true}
 		verb, example = "compare", "Comparable.compare(%s.field, %s.field)"
-	case r.iface.Name == "Hashable" && r.fn.Name == "hash" && len(r.fn.Params) == 1:
+	case r.iface.Name == "Hashable" && r.name == "hash" && len(r.params) == 1:
 		verb, example = "hash", "Hashable.hash(%s.field)"
 	default:
 		return nil
 	}
-	typeName := strings.TrimSuffix(r.owner, "."+r.fn.Name)
-	names := make([]any, len(r.fn.Params))
-	for i, p := range r.fn.Params {
+	typeName := strings.TrimSuffix(r.owner, "."+r.name)
+	names := make([]any, len(r.params))
+	for i, p := range r.params {
 		names[i] = p.Name
 	}
 	hint := fmt.Sprintf("%s the fields instead (`%s`), or write `derive %s for %s`",
 		verb, fmt.Sprintf(example, names...), r.iface.Name, typeName)
 	isArg := func(n ast.Node) bool {
-		for i := range r.fn.Params {
+		for i := range r.params {
 			if r.isParam(n, i) {
 				return true
 			}
@@ -425,7 +630,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 			Line: line,
 			Col:  col,
 			Message: fmt.Sprintf("%s calls %s's `%s`, the function being defined, with its own arguments, so it calls itself forever",
-				form, typeName, r.fn.Name),
+				form, typeName, r.name),
 			Code: RecursiveProtocolCode,
 		}
 		if sp, ok := spanOf(n); ok && sp.StartLine == line && sp.StartCol == col {
@@ -433,7 +638,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 		}
 		errs = append(errs, e.WithHint(hint))
 	}
-	WalkNodes(r.fn.Body, func(n ast.Node) {
+	WalkNodes(r.body, func(n ast.Node) {
 		switch x := n.(type) {
 		case *ast.Binary:
 			if ops[x.Op] && isArg(x.Left) && isArg(x.Right) {
@@ -444,7 +649,7 @@ func (r *selfRecursion) protocolErrors() []TypeError {
 		switch n.(type) {
 		case *ast.Call, *ast.Binary:
 			callee, args, ok := call(n)
-			if !ok || len(args) != len(r.fn.Params) || !r.isSelfCallee(callee) {
+			if !ok || len(args) != len(r.params) || !r.isSelfCallee(callee) {
 				return
 			}
 			texts := make([]string, len(args))
@@ -515,88 +720,223 @@ func exprText(n ast.Node) string {
 	return "..."
 }
 
-// mustRecurse reports whether every execution of n that does not fault
-// reaches a qualifying self-call before n completes. tail is whether n's
-// value is the function's result; clean is whether nothing before n on the
-// current path may have called anything.
-//
-// A self-call outside tail position always qualifies: each one keeps its
-// caller's frame, so the chain ends in a stack overflow. One in tail position
-// qualifies only on a clean path, where the loop has no effect that could be
-// its purpose.
-func (r *selfRecursion) mustRecurse(n ast.Node, tail, clean bool) bool {
-	if n == nil {
-		return false
+// callFact is a call a function makes on every path: of callee, with
+// callee's parameter j given the caller's parameter args[j] (passedArgs).
+type callFact struct {
+	callee *selfRecursion
+	args   string
+}
+
+// factVia says where a fact came from: a call in the function's own body
+// when through is nil, else the fact `fact` of through's summary, reached
+// by a call of through.
+type factVia struct {
+	through *selfRecursion
+	fact    callFact
+}
+
+// factSet is a set of call facts in the order they were found.
+type factSet struct {
+	order []callFact
+	via   map[callFact]factVia
+}
+
+func (s *factSet) add(f callFact, v factVia) {
+	if _, ok := s.via[f]; ok {
+		return
 	}
-	if r.isSelfCall(n) {
-		return !tail || clean
+	if s.via == nil {
+		s.via = map[callFact]factVia{}
+	}
+	s.via[f] = v
+	s.order = append(s.order, f)
+}
+
+func (s *factSet) has(f callFact) (factVia, bool) {
+	if s == nil {
+		return factVia{}, false
+	}
+	v, ok := s.via[f]
+	return v, ok
+}
+
+// common is the facts of s that t holds too.
+func (s *factSet) common(t *factSet) *factSet {
+	out := &factSet{}
+	for _, f := range s.order {
+		if _, ok := t.via[f]; ok {
+			out.add(f, s.via[f])
+		}
+	}
+	return out
+}
+
+func (s *factSet) addAll(t *factSet) {
+	for _, f := range t.order {
+		s.add(f, t.via[f])
+	}
+}
+
+func identityArgs(n int) string {
+	slots := make([]rune, n)
+	for i := range slots {
+		slots[i] = rune(i)
+	}
+	return string(slots)
+}
+
+// composeArgs is inner, a fact of a callee's in terms of its parameters, in
+// terms of the caller's parameters that outer passes it.
+func composeArgs(outer, inner string) string {
+	o := []rune(outer)
+	in := []rune(inner)
+	for j, k := range in {
+		in[j] = o[k]
+	}
+	return string(in)
+}
+
+type summaryState uint8
+
+const (
+	unsummarized summaryState = iota
+	summarizing
+	summarized
+)
+
+// summary is the calls r makes on every path that pass only its
+// parameters to functions of this file: the calls in its body, and the
+// calls each certain callee's summary makes, in terms of r's parameters.
+// It is computed once. A function whose summary is being computed, because
+// a cycle reached it again, answers with none, so each body is walked once
+// and a cycle is seen from the first of its functions the walk reaches. A
+// summary drops its calls of other functions already summarized: only the
+// function a call names reads a fact about it, from its own summary, and
+// one already summarized never reads another's again. What is left is the
+// calls of the functions still being summarized and of `open` defaults,
+// which no call summarizes, so a chain of calls carries no facts along it.
+func (r *selfRecursion) summary() *factSet {
+	switch r.state {
+	case summarizing:
+		return nil
+	case summarized:
+		return r.facts
+	}
+	r.state = summarizing
+	facts := &factSet{}
+	r.mustCall(r.body, true, true, facts)
+	kept := &factSet{}
+	for _, f := range facts.order {
+		r.file.count()
+		if f.callee == r || f.callee.state != summarized {
+			kept.add(f, facts.via[f])
+		}
+	}
+	r.facts, r.state = kept, summarized
+	return kept
+}
+
+// addCall adds a call of f.callee to facts, and, when that call is certain
+// to run the callee's body, the calls its summary makes.
+func (r *selfRecursion) addCall(f callFact, facts *factSet) {
+	facts.add(f, factVia{})
+	if !f.callee.certain {
+		return
+	}
+	sum := f.callee.summary()
+	if sum == nil {
+		return
+	}
+	for _, g := range sum.order {
+		r.file.count()
+		facts.add(callFact{callee: g.callee, args: composeArgs(f.args, g.args)}, factVia{through: f.callee, fact: g})
+	}
+}
+
+// mustCall adds to facts the calls of this file's functions, passing only
+// r's parameters, that every execution of n that does not fault reaches
+// before n completes. tail is whether n's value is the function's result;
+// clean is whether nothing before n on the current path may have called
+// anything.
+//
+// A call outside tail position always counts: each one keeps its caller's
+// frame, so a chain of them ends in a stack overflow. One in tail position
+// counts only on a clean path, where the loop has no effect that could be
+// its purpose.
+func (r *selfRecursion) mustCall(n ast.Node, tail, clean bool, facts *factSet) {
+	if n == nil {
+		return
+	}
+	r.file.count()
+	if f, ok := r.callOfParams(n); ok {
+		if !tail || clean {
+			r.addCall(f, facts)
+		}
+		return
 	}
 	switch x := n.(type) {
 	case *ast.ExprStmt:
-		return r.mustRecurse(x.Expr, tail, clean)
+		r.mustCall(x.Expr, tail, clean, facts)
 	case *ast.GroupedExpr:
-		return r.mustRecurse(x.Expr, tail, clean)
+		r.mustCall(x.Expr, tail, clean, facts)
 	case *ast.Block:
 		if x == nil {
-			return false
+			return
 		}
 		for i, s := range x.Stmts {
-			if r.mustRecurse(s, tail && i == len(x.Stmts)-1, clean) {
-				return true
-			}
+			r.mustCall(s, tail && i == len(x.Stmts)-1, clean, facts)
 			if r.mayExit(s) {
-				return false
+				return
 			}
 			clean = clean && !r.mayCall(s)
 		}
-		return false
 	case *ast.Binding:
-		return r.mustRecurse(x.Value, false, clean)
+		r.mustCall(x.Value, false, clean, facts)
 	case *ast.PatternBinding:
-		return r.mustRecurse(x.Value, false, clean)
+		r.mustCall(x.Value, false, clean, facts)
 	case *ast.With:
-		return r.mustRecurse(x.Value, false, clean)
+		r.mustCall(x.Value, false, clean, facts)
 	case *ast.Return:
-		return r.mustRecurse(x.Value, true, clean)
+		r.mustCall(x.Value, true, clean, facts)
 	case *ast.TryOp:
-		return r.mustRecurse(x.Expr, false, clean)
+		r.mustCall(x.Expr, false, clean, facts)
 	case *ast.Unwrap:
-		return r.mustRecurse(x.Expr, false, clean)
+		r.mustCall(x.Expr, false, clean, facts)
 	case *ast.Dbg:
-		return r.mustRecurse(x.Expr, false, clean)
+		r.mustCall(x.Expr, false, clean, facts)
 	case *ast.Then:
-		return r.mustRecurse(x.Fn(), false, clean)
+		r.mustCall(x.Fn(), false, clean, facts)
 	case *ast.Tap:
-		return r.mustRecurse(x.Fn(), false, clean)
+		r.mustCall(x.Fn(), false, clean, facts)
 	case *ast.Unary:
-		return r.mustRecurse(x.Right, false, clean)
+		r.mustCall(x.Right, false, clean, facts)
 	case *ast.Is:
-		return r.mustRecurse(x.Value, false, clean)
+		r.mustCall(x.Value, false, clean, facts)
 	case *ast.Ascription:
-		return r.mustRecurse(x.Value, tail, clean)
+		r.mustCall(x.Value, tail, clean, facts)
 	case *ast.FieldAccess:
-		return r.mustRecurse(x.Object, false, clean)
+		r.mustCall(x.Object, false, clean, facts)
 	case *ast.NamedArg:
-		return r.mustRecurse(x.Value, false, clean)
+		r.mustCall(x.Value, false, clean, facts)
 	case *ast.Call:
-		if r.mustRecurse(x.Func, false, clean) {
-			return true
+		r.mustCall(x.Func, false, clean, facts)
+		if r.mayExit(x.Func) {
+			return
 		}
-		return r.mustRecurseSeq(x.Args, clean && !r.mayCall(x.Func))
+		r.mustCallSeq(x.Args, clean && !r.mayCall(x.Func), facts)
 	case *ast.Binary:
 		switch x.Op {
 		case "and", "or":
-			return r.mustRecurse(x.Left, false, clean)
+			r.mustCall(x.Left, false, clean, facts)
+			return
 		case "|>":
-			if r.mustRecurse(x.Left, false, clean) {
-				return true
-			}
+			r.mustCall(x.Left, false, clean, facts)
 			if rc, ok := unparen(x.Right).(*ast.Call); ok && !r.mayExit(x.Left) {
-				return r.mustRecurseSeq(rc.Args, clean && !r.mayCall(x.Left))
+				r.mustCallSeq(rc.Args, clean && !r.mayCall(x.Left), facts)
 			}
-			return false
+			return
 		}
-		return r.mustRecurseSeq([]ast.Node{x.Left, x.Right}, clean)
+		r.mustCallSeq([]ast.Node{x.Left, x.Right}, clean, facts)
 	case *ast.StringInterp:
 		var parts []ast.Node
 		for _, p := range x.Parts {
@@ -604,65 +944,72 @@ func (r *selfRecursion) mustRecurse(n ast.Node, tail, clean bool) bool {
 				parts = append(parts, se.Expr)
 			}
 		}
-		return r.mustRecurseSeq(parts, clean)
+		r.mustCallSeq(parts, clean, facts)
 	case *ast.ListLit:
-		return r.mustRecurseSeq(x.Operands(), clean)
+		r.mustCallSeq(x.Operands(), clean, facts)
 	case *ast.TupleLit:
-		return r.mustRecurseSeq(x.Items, clean)
+		r.mustCallSeq(x.Items, clean, facts)
 	case *ast.If:
 		if x.Else == nil {
-			return false
+			return
 		}
-		if r.mustRecurse(x.Cond, false, clean) {
-			return true
-		}
+		r.mustCall(x.Cond, false, clean, facts)
 		if r.mayExit(x.Cond) {
-			return false
+			return
 		}
 		clean = clean && !r.mayCall(x.Cond)
-		return r.mustRecurse(x.Then, tail, clean) && r.mustRecurse(x.Else, tail, clean)
+		then := &factSet{}
+		r.mustCall(x.Then, tail, clean, then)
+		if len(then.order) == 0 {
+			return
+		}
+		els := &factSet{}
+		r.mustCall(x.Else, tail, clean, els)
+		facts.addAll(then.common(els))
 	case *ast.Case:
 		if len(x.Branches) == 0 {
-			return false
+			return
 		}
-		if r.mustRecurse(x.Value, false, clean) {
-			return true
-		}
+		r.mustCall(x.Value, false, clean, facts)
 		if r.mayExit(x.Value) {
-			return false
+			return
 		}
 		clean = clean && !r.mayCall(x.Value)
 		for _, br := range x.Branches {
 			if br.Guard != nil && (r.mayExit(br.Guard) || r.mayCall(br.Guard)) {
 				if r.mayExit(br.Guard) {
-					return false
+					return
 				}
 				clean = false
 			}
 		}
+		var common *factSet
 		for _, br := range x.Branches {
-			if !r.mustRecurse(br.Body, tail, clean) {
-				return false
+			arm := &factSet{}
+			r.mustCall(br.Body, tail, clean, arm)
+			if common == nil {
+				common = arm
+			} else {
+				common = common.common(arm)
+			}
+			if len(common.order) == 0 {
+				return
 			}
 		}
-		return true
+		facts.addAll(common)
 	}
-	return false
 }
 
-// mustRecurseSeq is mustRecurse over operands evaluated left to right, none
-// in tail position.
-func (r *selfRecursion) mustRecurseSeq(ns []ast.Node, clean bool) bool {
+// mustCallSeq is mustCall over operands evaluated left to right, none in
+// tail position.
+func (r *selfRecursion) mustCallSeq(ns []ast.Node, clean bool, facts *factSet) {
 	for _, n := range ns {
-		if r.mustRecurse(n, false, clean) {
-			return true
-		}
+		r.mustCall(n, false, clean, facts)
 		if r.mayExit(n) {
-			return false
+			return
 		}
 		clean = clean && !r.mayCall(n)
 	}
-	return false
 }
 
 // mayCall over-approximates whether evaluating n may call a function: any
@@ -757,7 +1104,7 @@ func (r *selfRecursion) primitive(n ast.Node) bool {
 }
 
 // mayExit over-approximates whether evaluating n may leave the function
-// early without faulting: a `return`, a `?`, a binding's `else`, and
+// early without faulting: a `return`, a `??`, a binding's `else`, and
 // every node kind not listed. A lambda or nested `fn` exits only itself.
 func (r *selfRecursion) mayExit(n ast.Node) bool {
 	if v, ok := r.exits[n]; ok {

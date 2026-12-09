@@ -13,12 +13,12 @@ import (
 func TestInterfaceValueOrdering_IsACompileError(t *testing.T) {
 	_, err := vmhost.LoadSource("main.nomi", `import std::io
 
-fn less(x: Comparable, y: Comparable) -> Bool
+fn less?(x: Comparable, y: Comparable) -> Bool
     x < y
 end
 
 fn main()
-    io.print(less(1, 2))
+    io.print(less?(1, 2))
 end
 `)
 	if err == nil {
@@ -44,20 +44,20 @@ derive Equatable for P
 
 derive Comparable for P
 
-fn less<T>(x: T, y: T) -> Bool where T: Comparable
+fn less?<T>(x: T, y: T) -> Bool where T: Comparable
     x < y
 end
 
-fn same(x: Equatable, y: Equatable) -> Bool
+fn same?(x: Equatable, y: Equatable) -> Bool
     x == y
 end
 
 fn main()
-    io.print(less(1, 2))
-    io.print(less(P{a: 3}, P{a: 2}))
-    io.print(same(1, 1))
-    io.print(same(1, "1"))
-    io.print(same(P{a: 1}, P{a: 1}))
+    io.print(less?(1, 2))
+    io.print(less?(P{a: 3}, P{a: 2}))
+    io.print(same?(1, 1))
+    io.print(same?(1, "1"))
+    io.print(same?(P{a: 1}, P{a: 1}))
 end
 `)
 	if want := "True\nFalse\nTrue\nFalse\nTrue\n"; got != want {

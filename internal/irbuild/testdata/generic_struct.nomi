@@ -60,15 +60,15 @@ impl Display for Inner
     end
 end
 
-fn no_box(_b: Box<Int>) -> Bool
+fn no_box?(_b: Box<Int>) -> Bool
     False
 end
 
-fn no_pair(_p: Pair<Int, String>) -> Bool
+fn no_pair?(_p: Pair<Int, String>) -> Bool
     False
 end
 
-fn no_twin(_t: Twin) -> Bool
+fn no_twin?(_t: Twin) -> Bool
     False
 end
 
@@ -76,20 +76,20 @@ fn crate_value(c: Crate<Inner>) -> Int
     c.box.item.value
 end
 
-fn no_box_text(_b: Box<String>) -> Bool
+fn no_box_text?(_b: Box<String>) -> Bool
     False
 end
 
-fn no_crate(_c: Crate<Inner>) -> Bool
+fn no_crate?(_c: Crate<Inner>) -> Bool
     False
 end
 
 test "a second instantiation of one template renders as the same Nomi type"
-    assert no_box_text(Box{item: "s"})
+    assert no_box_text?(Box{item: "s"})
 end
 
 test "and a nested instantiation renders as its own declaration"
-    assert no_crate(Crate{
+    assert no_crate?(Crate{
         box: Box{item: Inner{value: 7}},
     })
 end
@@ -111,13 +111,13 @@ end
 
 test "type arguments come from field names and not from field order"
     p = Pair{second: "s", first: 7}
-    assert no_pair(p)
+    assert no_pair?(p)
 end
 
 test "a same-shaped monomorphic twin stays a different type"
-    assert no_box(Box{item: 1})
+    assert no_box?(Box{item: 1})
 end
 
 test "and the twin says so too"
-    assert no_twin(Twin{item: 1})
+    assert no_twin?(Twin{item: 1})
 end

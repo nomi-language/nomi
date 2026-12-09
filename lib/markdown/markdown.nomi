@@ -86,7 +86,7 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             out = render_inlines(out, ist, ist.first, [])
             if ist.first >= 0 and has_next then Builder.push_string(out, "\n") else out
 
-        .Heading{level:} ->
+        .Heading{level:, ..} ->
             out
             |> Builder.push_string("<h${level}>")
             |> render_inline_block(doc, id)
@@ -133,11 +133,11 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             |> write_lines(doc, n.lines)
             |> Builder.push_string("</code></pre>\n")
 
-        .HtmlBlock{closed:} ->
+        .HtmlBlock{closed:, ..} ->
             out = Builder.push_string(out, "<!-- raw HTML omitted -->\n")
             if closed then Builder.push_string(out, "<!-- raw HTML omitted -->\n") else out
 
-        .ListBlock{marker:, start:} ->
+        .ListBlock{marker:, start:, ..} ->
             ordered = marker == 46 or marker == 41
             tag = if ordered then "ol" else "ul"
 
@@ -153,7 +153,7 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             |> render_children(doc, id)
             |> Builder.push_string("</${tag}>\n")
 
-        .ListItem{} ->
+        .ListItem{..} ->
             out = Builder.push_string(out, "<li>")
 
             out =
@@ -241,8 +241,8 @@ fn inline_of(doc: Doc, id: Int) -> Ist
 
     check_box =
         case block.node(doc, n.parent).kind
-            .ListItem{} -> List.first(block.children(doc, n.parent)) == Some(id)
-            _           -> False
+            .ListItem{..} -> List.first(block.children(doc, n.parent)) == Some(id)
+            _             -> False
         end
 
     inline.parse(Lines.of(Iter.reverse(n.lines), doc.src), doc.refs, check_box)
@@ -331,7 +331,7 @@ fn render_inline(out: Builder, ist: Ist, n: inline.INode, escapes: List<Int>) ->
             out = Builder.push_string(out, "<a href=\"")
 
             out =
-                if email and not text.has_prefix_folded(url, 0, "mailto:") then
+                if email and not text.has_prefix_folded?(url, 0, "mailto:") then
                     Builder.push_string(out, "mailto:")
                 else
                     out
@@ -353,17 +353,17 @@ fn render_inline(out: Builder, ist: Ist, n: inline.INode, escapes: List<Int>) ->
                 Builder.push_string(out, "<input disabled=\"\" type=\"checkbox\"> ")
             end
 
-        .Delimiter{start:, length:} ->
+        .Delimiter{start:, length:, ..} ->
             text.write_text(out, buf, start, start + length)
 
-        .Label{start:, stop:} ->
+        .Label{start:, stop:, ..} ->
             text.write_text(out, buf, start, stop)
     end
 end
 
 /// `out` with a link's URL, left out when it is dangerous.
 fn href(out: Builder, url: Bytes) -> Builder
-    if text.is_dangerous_url(url) then
+    if text.dangerous_url?(url) then
         out
     else
         text.write_raw_all(out, url)
@@ -414,7 +414,7 @@ fn alt_text(out: Builder, ist: Ist, id: Int, escapes: List<Int>) -> Builder
             .Code{parts:} ->
                 Iter.reduce(parts, out, fn out, (a, b) -> code_part(out, buf, a, b, escapes))
 
-            .Emphasis{} or .Strike or .Link{} or .Image{} ->
+            .Emphasis{..} or .Strike or .Link{..} or .Image{..} ->
                 alt_text(out, ist, n.first, escapes)
 
             _ ->

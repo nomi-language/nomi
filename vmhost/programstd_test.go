@@ -54,10 +54,10 @@ func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 		"assert sql.transaction(again, fn tx -> Conn.exec(tx, Sql\"DELETE FROM u\")) == Ok(0)\n" +
 		"other = Fake.new()\n" +
 		"sql.close_quietly(other)\n" +
-		"assert Fake.is_closed(other)\n" +
+		"assert Fake.closed?(other)\n" +
 		"third = Fake.new()\n" +
 		"third |> sql.close_quietly()\n" +
-		"assert Fake.is_closed(third)\n" +
+		"assert Fake.closed?(third)\n" +
 		"io.print(\"${Fake.log(fake)} ${Fake.log(again)}\")\n"
 	var out strings.Builder
 	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
@@ -84,7 +84,7 @@ func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 		"fake = Fake.new()\n" +
 		"assert sql.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
 		"sql.close_quietly(fake)\n" +
-		"assert Fake.is_closed(fake)\n" +
+		"assert Fake.closed?(fake)\n" +
 		"io.print(\"${Fake.log(fake)}\")\n"
 	var out strings.Builder
 	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
@@ -127,7 +127,7 @@ func TestProgramStd_AnEditorsImportCallsTheEditedModulesFunctions(t *testing.T) 
 	body := "import std::storage::testing.Memory\n" +
 		"store = Memory.new()\n" +
 		"assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
-		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{})\n" +
+		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{..})\n" +
 		"io.print(\"${Memory.keys(store)}\")\n"
 	var out strings.Builder
 	cases, err := StdlibReference("storage", "import std::io\n"+body, "", &out)

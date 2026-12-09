@@ -171,7 +171,7 @@ func TestEffectFix_NoneForADependencysOwnList(t *testing.T) {
 	if len(fixes) != 0 {
 		t.Errorf("a call over a dependency's own list has fixes %+v; want none", fixes)
 	}
-	if actions := buildParseFixActions(main, fileuri.FromPath(path), nil, fixes, diags); len(actions) != 0 {
+	if actions := buildParseFixActions(main, fileuri.FromPath(path), nil, nil, fixes, diags); len(actions) != 0 {
 		t.Errorf("code actions %+v; want none", actions)
 	}
 }

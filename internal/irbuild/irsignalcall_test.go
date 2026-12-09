@@ -21,7 +21,7 @@ fn skip(x: Int) -> Int
   x * 10
 end
 
-fn decide(x: Int) -> Bool
+fn decide?(x: Int) -> Bool
   if x == 2 then continue
   if x == 5 then break True
   Int.remainder(x, 2) == 1
@@ -46,18 +46,18 @@ end
 
 fn main()
   io.print(Debug.inspect(Iter.map([1, 2, 3, 4, 5], skip) |> Iter.to_list()))
-  io.print(Debug.inspect(Iter.filter([1, 2, 3, 4, 5, 6, 7], decide) |> Iter.to_list()))
-  io.print(Debug.inspect(Iter.take_while([1, 2, 3, 4, 5, 6, 7], decide) |> Iter.to_list()))
-  io.print(Debug.inspect(Iter.drop_while([1, 2, 3, 4, 5, 6], decide) |> Iter.to_list()))
+  io.print(Debug.inspect(Iter.filter([1, 2, 3, 4, 5, 6, 7], decide?) |> Iter.to_list()))
+  io.print(Debug.inspect(Iter.take_while([1, 2, 3, 4, 5, 6, 7], decide?) |> Iter.to_list()))
+  io.print(Debug.inspect(Iter.drop_while([1, 2, 3, 4, 5, 6], decide?) |> Iter.to_list()))
   io.print(Debug.inspect(Iter.flat_map([1, 2, 3, 4, 5], pair) |> Iter.to_list()))
   io.print(Debug.inspect(Iter.iterate(1, grow) |> Iter.to_list()))
   Iter.each([1, 2, 3, 4, 5], show)
-  io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], decide)))
-  io.print(Debug.inspect(Iter.any_match([2, 4, 6, 5, 7], decide)))
-  io.print(Debug.inspect(Iter.all_match([1, 2, 3, 5, 6], decide)))
+  io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], decide?)))
+  io.print(Debug.inspect(Iter.any_match?([2, 4, 6, 5, 7], decide?)))
+  io.print(Debug.inspect(Iter.all_match?([1, 2, 3, 5, 6], decide?)))
   io.print(Debug.inspect(Map.map_values({"a" => 1, "b" => 2, "c" => 3, "d" => 4, "e" => 5}, skip)))
   io.print(Debug.inspect(Map.map_keys({1 => "a", 2 => "b", 3 => "c", 4 => "d", 5 => "e"}, skip)))
-  io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], f: decide)))
+  io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], f: decide?)))
   io.print(Debug.inspect([1, 2, 3, 4, 5] |> Iter.map(skip) |> Iter.to_list()))
 end
 `, "[10, 30]\n[1, 3, 5]\n[1, 3]\n[4, 5, 6]\n[1, 1, 3, 3]\n[1, 2, 4, 8, 16]\neach 1\neach 3\nSome(1)\nTrue\nTrue\n{\"a\" => 10, \"c\" => 30}\n{10 => \"a\", 30 => \"c\"}\nSome(1)\n[10, 30]\n")

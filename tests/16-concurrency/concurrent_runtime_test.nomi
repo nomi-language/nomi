@@ -99,9 +99,9 @@ test "failed task cancels long sibling tasks"
             short = Task.spawn(fn -> short_fail())
             long1 = Task.spawn(fn -> long_sleep())
             long2 = Task.spawn(fn -> long_sleep())
-            result = Task.await(short)?
-            _ = Task.await(long1)?
-            _ = Task.await(long2)?
+            result = Task.await(short)??
+            _ = Task.await(long1)??
+            _ = Task.await(long2)??
             Ok(result)
         end
 
@@ -114,8 +114,8 @@ test "nested concurrent blocks observe parent cancellation"
         concurrent
             short = Task.spawn(fn -> short_fail())
             outer = Task.spawn(fn -> nested_outer_body())
-            first = Task.await(short)?
-            Ok(first + Task.await(outer)?)
+            first = Task.await(short)??
+            Ok(first + Task.await(outer)??)
         end
 
     assert Err(e) = outcome
@@ -180,7 +180,7 @@ end
 //
 // Under `clock Clock.Virtual` the clock only moves when every task is blocked,
 // so elapsed virtual time is a deterministic statement about behavior.
-// These assertions discriminate: replacing the `?` with an
+// These assertions discriminate: replacing the `??` with an
 // `outcome` — so nothing short-circuits and the siblings run to
 // completion — turns the 0 into the sleep's full duration.
 group "sibling cancellation is observable under a virtual clock"
@@ -194,8 +194,8 @@ group "sibling cancellation is observable under a virtual clock"
                 short = Task.spawn(fn -> short_fail())
                 long1 = Task.spawn(fn -> long_sleep())
                 long2 = Task.spawn(fn -> long_sleep())
-                first = Task.await(short)?
-                rest = Task.await(long1)? + Task.await(long2)?
+                first = Task.await(short)??
+                rest = Task.await(long1)?? + Task.await(long2)??
                 Ok(first + rest)
             end
 
@@ -214,8 +214,8 @@ group "sibling cancellation is observable under a virtual clock"
             concurrent
                 short = Task.spawn(fn -> short_fail())
                 outer = Task.spawn(fn -> nested_outer_body())
-                first = Task.await(short)?
-                Ok(first + Task.await(outer)?)
+                first = Task.await(short)??
+                Ok(first + Task.await(outer)??)
             end
 
         elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)

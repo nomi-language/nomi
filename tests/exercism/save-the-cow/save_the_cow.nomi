@@ -50,9 +50,9 @@ impl Game
     /// and a failure with none remaining loses.
     pub fn guess(game: Game, letter: Codepoint) -> Result<Game, Error>
         case game.state
-            .Win                                  -> Err(.AlreadyWon)
-            .Lose                                 -> Err(.AlreadyLost)
-            .Ongoing when is_hidden(game, letter) -> Ok(reveal(game, letter))
+            .Win                                -> Err(.AlreadyWon)
+            .Lose                               -> Err(.AlreadyLost)
+            .Ongoing when hidden?(game, letter) -> Ok(reveal(game, letter))
             .Ongoing when game.remaining_failures == 0 -> Ok({..game, state: .Lose})
             .Ongoing -> Ok({..game, remaining_failures: .. - 1})
         end
@@ -80,14 +80,14 @@ impl Game
 end
 
 /// Whether `letter` is in the word and not yet revealed.
-fn is_hidden(game: Game, letter: Codepoint) -> Bool
+fn hidden?(game: Game, letter: Codepoint) -> Bool
     letter in game.word and not letter in game.revealed
 end
 
 /// `game` with `letter` revealed, won when that reveals the whole word.
 fn reveal(game: Game, letter: Codepoint) -> Game
     revealed = Set.insert(game.revealed, letter)
-    won = Iter.all_match(game.word, &(&1 in revealed))
+    won = Iter.all_match?(game.word, &(&1 in revealed))
 
     {..game, revealed:, state: if won then .Win else .Ongoing}
 end

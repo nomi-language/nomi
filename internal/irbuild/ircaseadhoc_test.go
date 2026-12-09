@@ -4,14 +4,14 @@ import "testing"
 
 func TestIRCaseAdHoc_CompletePrograms(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-fn below(n: Int, limit: Int) -> Bool
+fn below?(n: Int, limit: Int) -> Bool
     io.print(limit)
     n < limit
 end
 fn classify(n: Int) -> String
  case
-     below(n, 0) -> "negative"
-     below(n, 10) -> "small"
+     below?(n, 0) -> "negative"
+     below?(n, 10) -> "small"
      _ -> "large"
  end
 end
@@ -48,12 +48,12 @@ end`, "0\nnegative\n0\n10\nsmall\n0\n10\nlarge\nlow\nhigh\nsmall\nmany\nmedium\n
 
 func TestIRCaseAdHoc_ConditionCursors(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-fn check(flag: Bool = False) -> Bool
+fn check?(flag: Bool = False) -> Bool
     flag
 end
 fn choose(flag: Bool) -> String
  case
-  check() -> "default"
+  check?() -> "default"
   flag -> "flag"
   (1 <
    2) -> "comparison"

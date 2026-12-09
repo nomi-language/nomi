@@ -3,11 +3,11 @@
 //# changed. `jwt.sign` makes a token and `jwt.verify` checks one:
 //#
 //# ```nomi
-//# key = SigningKey.hs256(secret)?
+//# key = SigningKey.hs256(secret)??
 //#
 //# token = jwt.sign({"sub" => Json.String("ada"), "exp" => Json.Int(expires)}, key)
 //#
-//# claims = jwt.verify(token, SigningKey.verifying_key(key))?
+//# claims = jwt.verify(token, SigningKey.verifying_key(key))??
 //# ```
 //#
 //# The algorithms are HS256 (HMAC-SHA256 with a shared secret), RS256,
@@ -131,7 +131,7 @@ impl SigningKey
     //!     == Err("an HS256 secret needs at least 32 bytes, got 5")
     //
     pub fn hs256(secret: Bytes) -> Result<SigningKey, String>
-        checked_secret(secret)?
+        checked_secret(secret)??
         Ok(SigningKey{algorithm: .Hs256, signer: Signer.Hmac(secret)})
     end
 
@@ -154,7 +154,7 @@ impl SigningKey
     //! import std::jwt.SigningKey
     //! import std::signatures.PrivateKey
     //!
-    //! key = SigningKey.eddsa(PrivateKey.generate_ed25519())!
+    //! key = SigningKey.eddsa(PrivateKey.generate_ed25519())!!
     //! assert "${key}" == "SigningKey(EdDSA)"
     //!
     //! assert SigningKey.eddsa(PrivateKey.generate_ecdsa_p256())
@@ -172,7 +172,7 @@ impl SigningKey
     //! import std::jwt.{Algorithm, SigningKey}
     //! import std::signatures.PrivateKey
     //!
-    //! key = SigningKey.with_private(Algorithm.Es384, PrivateKey.generate_ecdsa_p384())!
+    //! key = SigningKey.with_private(Algorithm.Es384, PrivateKey.generate_ecdsa_p384())!!
     //! assert "${key}" == "SigningKey(ES384)"
     //!
     //! assert SigningKey.with_private(Algorithm.Es512, PrivateKey.generate_ecdsa_p384())
@@ -215,7 +215,7 @@ end
 impl VerifyingKey
     /// An HS256 key: HMAC-SHA256 under `secret`, at least 32 bytes.
     pub fn hs256(secret: Bytes) -> Result<VerifyingKey, String>
-        checked_secret(secret)?
+        checked_secret(secret)??
         Ok(VerifyingKey{algorithm: .Hs256, checker: Checker.Hmac(secret)})
     end
 
@@ -326,11 +326,11 @@ end
 //! import std::json.Json
 //! import std::jwt.{self, SigningKey}
 //!
-//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
+//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!!
 //! token = jwt.sign({"sub" => Json.String("ada"), "admin" => Json.Bool(True)}, key)
-//! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
+//! assert String.starts_with?(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //!
-//! claims = jwt.verify(token, SigningKey.verifying_key(key), jwt.Validation{require_expiry: False})!
+//! claims = jwt.verify(token, SigningKey.verifying_key(key), jwt.Validation{require_expiry: False})!!
 //! assert Map.get(claims, "sub") == Some(Json.String("ada"))
 //
 pub fn sign(claims: Map<String, Json>, key: SigningKey) -> NonEmptyString
@@ -346,7 +346,7 @@ pub fn sign(claims: Map<String, Json>, key: SigningKey) -> NonEmptyString
                 // A key signer is made only by `keyed`, whose kind_check
                 // holds the algorithm to a scheme of the key's kind, so the
                 // scheme is there and sign_with does not fail.
-                signatures.sign_with(private, scheme(key.algorithm)!, String.to_bytes(input))!
+                signatures.sign_with(private, scheme(key.algorithm)!!, String.to_bytes(input))!!
         end
 
     "${input}.${base64.encode_url(signature, padded: False)}"
@@ -359,10 +359,10 @@ end
 //! import std::json.{JsonObject, ToJson}
 //! import std::jwt.{self, SigningKey}
 //!
-//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
-//! claims = JsonObject.try_from(ToJson.to_json({uid: 7}))!
+//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!!
+//! claims = JsonObject.try_from(ToJson.to_json({uid: 7}))!!
 //! token = jwt.sign_as(claims, key)
-//! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
+//! assert String.starts_with?(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //
 pub fn sign_as(claims: JsonObject, key: SigningKey) -> NonEmptyString
     sign(JsonObject.fields(claims), key)
@@ -381,13 +381,13 @@ end
 //! // 1300819380.
 //! secret = base64.decode_url(
 //!     "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow"
-//! )!
+//! )!!
 //!
-//! key = VerifyingKey.hs256(secret)!
+//! key = VerifyingKey.hs256(secret)!!
 //! token = "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 //!
 //! before = Validation{issuer: Some("joe"), now: Some(Instant.from_seconds(1_300_819_000))}
-//! claims = jwt.verify(token, key, before)!
+//! claims = jwt.verify(token, key, before)!!
 //! assert Map.get(claims, "http://example.com/is_root") == Some(Json.Bool(True))
 //!
 //! after = Validation{now: Some(Instant.from_seconds(1_300_819_500))}
@@ -405,24 +405,24 @@ pub fn verify(
             _         -> return Err(JwtError.Malformed("a token is three parts joined by `.`"))
         end
 
-    header = object(header_part, "header")?
-    check_header(header, key.algorithm)?
-    signature = decoded(signature_part, "signature")?
+    header = object(header_part, "header")??
+    check_header(header, key.algorithm)??
+    signature = decoded(signature_part, "signature")??
     input = String.to_bytes("${header_part}.${claims_part}")
 
     valid =
         case key.checker
             .Hmac(secret) ->
-                hash.equal_in_constant_time(hash.hmac_sha256(secret, input), signature)
+                hash.equal_in_constant_time?(hash.hmac_sha256(secret, input), signature)
 
             .Key(public) ->
-                signatures.is_valid_with(public, scheme(key.algorithm)!, input, signature)
+                signatures.valid_with?(public, scheme(key.algorithm)!!, input, signature)
         end
 
     if not valid then return Err(JwtError.BadSignature)
 
-    claims = object(claims_part, "claims")?
-    check_claims(claims, validation)?
+    claims = object(claims_part, "claims")??
+    check_claims(claims, validation)??
     Ok(claims)
 end
 
@@ -432,10 +432,10 @@ end
 //! import std::json.Json
 //! import std::jwt.{self, SigningKey, Validation}
 //!
-//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
+//! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!!
 //! token = jwt.sign({"uid" => Json.Int(7), "exp" => Json.Int(2_000_000_000)}, key)
 //! now = Some(Instant.from_seconds(1_900_000_000))
-//! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now:})!
+//! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now:})!!
 //! assert Map.get(claims, "uid") == Some(7)
 //
 pub fn verify_as<T>(
@@ -443,7 +443,7 @@ pub fn verify_as<T>(
     key:        VerifyingKey,
     validation: Validation = Validation{},
 ) -> Result<T, JwtError> where T: FromJson
-    claims = verify(token, key, validation)?
+    claims = verify(token, key, validation)??
     T.from_json(Json.Obj(claims)) |> Result.map_err(fn e -> JwtError.Claims(Display.to_string(e)))
 end
 
@@ -484,12 +484,12 @@ fn kind_check(algorithm: Algorithm, have: KeyKind) -> Result<Unit, String>
 end
 
 fn keyed(algorithm: Algorithm, key: PrivateKey) -> Result<SigningKey, String>
-    kind_check(algorithm, PrivateKey.kind(key))?
+    kind_check(algorithm, PrivateKey.kind(key))??
     Ok(SigningKey{algorithm:, signer: Signer.Key(key)})
 end
 
 fn public_keyed(algorithm: Algorithm, key: PublicKey) -> Result<VerifyingKey, String>
-    kind_check(algorithm, PublicKey.kind(key))?
+    kind_check(algorithm, PublicKey.kind(key))??
     Ok(VerifyingKey{algorithm:, checker: Checker.Key(key)})
 end
 
@@ -500,7 +500,7 @@ end
 
 /// A token part's bytes: unpadded base64url.
 fn decoded(text: String, what: String) -> Result<Bytes, JwtError>
-    if String.contains(text, "=") then
+    if String.contains?(text, "=") then
         Err(JwtError.Malformed("the ${what} is padded with `=`"))
     else
         base64.decode_url(text)
@@ -510,13 +510,13 @@ end
 
 /// A token part that holds a JSON object.
 fn object(text: String, what: String) -> Result<Map<String, Json>, JwtError>
-    data = decoded(text, what)?
+    data = decoded(text, what)??
 
     json =
         case Bytes.to_string(data)
             Ok(utf8) ->
                 Json.decode(utf8)
-                |> Result.map_err(fn e -> JwtError.Malformed("the ${what} is not JSON: ${e}"))?
+                |> Result.map_err(fn e -> JwtError.Malformed("the ${what} is not JSON: ${e}"))??
 
             Err(_) ->
                 return Err(JwtError.Malformed("the ${what} is not UTF-8"))
@@ -529,7 +529,7 @@ fn object(text: String, what: String) -> Result<Map<String, Json>, JwtError>
 end
 
 fn check_header(header: Map<String, Json>, algorithm: Algorithm) -> Result<Unit, JwtError>
-    if Map.get(header, "crit") |> Option.is_some() then
+    if Map.get(header, "crit") |> Option.some?() then
         return Err(
             JwtError.Malformed(
                 "the header names critical extensions (`crit`), which are not supported"
@@ -564,14 +564,14 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
 
     leeway = Duration.as_seconds(validation.leeway)
 
-    case seconds(claims, "exp")?
+    case seconds(claims, "exp")??
         Some(exp) when now - leeway >= exp  -> return Err(JwtError.Expired)
         Some(_)                             -> Unit
         None when validation.require_expiry -> return Err(JwtError.MissingClaim("exp"))
         None                                -> Unit
     end
 
-    case seconds(claims, "nbf")?
+    case seconds(claims, "nbf")??
         Some(nbf) when now + leeway < nbf -> return Err(JwtError.NotYetValid)
         _                                 -> Unit
     end
@@ -585,7 +585,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
     end
 
     case (validation.audience, Map.get(claims, "aud"))
-        (_, None) when validation.audience |> Option.is_some() ->
+        (_, None) when validation.audience |> Option.some?() ->
             Err(JwtError.WrongAudience)
 
         (None, Some(_)) ->
@@ -594,7 +594,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
         (Some(audience), Some(.String(aud))) when aud == audience ->
             Ok(Unit)
 
-        (Some(audience), Some(.Arr(list))) when Iter.any_match(list, fn a ->
+        (Some(audience), Some(.Arr(list))) when Iter.any_match?(list, fn a ->
             a == Json.String(audience)
         end) ->
             Ok(Unit)

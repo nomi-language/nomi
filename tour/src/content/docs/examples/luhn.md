@@ -15,7 +15,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// Reports whether `number` passes the Luhn checksum. Spaces are ignored;
 /// any other non-digit, or fewer than two digits, makes it invalid.
-pub fn is_valid(number: String) -> Bool
+pub fn valid?(number: String) -> Bool
     digits =
         number
         |> String.replace(" ", "")
@@ -78,7 +78,7 @@ test "validates numbers with the Luhn checksum"
         ),
     ]
     |> subtests (description, number, expected), description
-        assert luhn.is_valid(number) == expected
+        assert luhn.valid?(number) == expected
     end
 end
 ```

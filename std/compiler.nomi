@@ -69,7 +69,7 @@ end
 //! )
 //!
 //! assert [diagnostic] = diagnostics
-//! assert String.contains(diagnostic.message, "undefined variable 'missing'")
+//! assert String.contains?(diagnostic.message, "undefined variable 'missing'")
 //
 pub host fn check(source: String) -> List<Diagnostic>
 
@@ -87,7 +87,7 @@ pub host fn check(source: String) -> List<Diagnostic>
 //!     n*2
 //!     end
 //!     """
-//! )?
+//! )??
 //!
 //! assert formatted == "fn double(n: Int) -> Int\n    n * 2\nend\n"
 //! assert Err(_) = compiler.format("fn (")
@@ -116,8 +116,8 @@ pub host fn format(source: String) -> Result<String, String>
 //!     end
 //!     """
 //! )
-//!     Ok(out) -> assert String.contains(out, "41 + 1 = 42")
-//!     Err(e)  -> assert String.contains(e, "unreachable: the program above runs")
+//!     Ok(out) -> assert String.contains?(out, "41 + 1 = 42")
+//!     Err(e)  -> assert String.contains?(e, "unreachable: the program above runs")
 //! end
 //
 pub host fn run(source: String) -> Result<String, String>
@@ -140,7 +140,7 @@ pub host fn run_file(run: RunFile) -> Result<String, String>
 //!       _ = answer
 //!     end
 //!     """
-//! )?
+//! )??
 //!
 //! assert hover.signature == "answer: Int"
 //
@@ -188,7 +188,7 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //! })
 //!
 //! assert [diagnostic] = diagnostics
-//! assert String.contains(diagnostic.message, "no member 'secret'")
+//! assert String.contains?(diagnostic.message, "no member 'secret'")
 //!
 //! assert [unread] = compiler.check_project(Project{
 //!     entry_point: "main",
@@ -197,6 +197,6 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //! })
 //!
 //! assert unread.line == 0
-//! assert String.contains(unread.message, "compiler.Project manifest")
+//! assert String.contains?(unread.message, "compiler.Project manifest")
 //
 pub host fn check_project(project: Project) -> List<Diagnostic>

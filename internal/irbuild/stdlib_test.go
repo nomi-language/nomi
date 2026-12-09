@@ -147,11 +147,11 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		// Three iteration protocol hosts, which count here because a std
 		// signature's function type projects. None is a crossing a program
 		// reaches: each is served by the VM's iteration drivers.
-		"bytes.Bytes.each_while": "served by internal/vm's byte view: `Bytes.each_while(b, f)` lowers as " +
-			"`Iter.each_while` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
-		"strings.String.each_while": "served by internal/vm's grapheme view: `String.each_while(s, f)` lowers " +
-			"as `Iter.each_while` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
-		"iter.from_each": "file-private to std/iter, and its one caller `Iter.from` lowers to the VM's " +
+		"bytes.Bytes.each_while?": "served by internal/vm's byte view: `Bytes.each_while?(b, f)` lowers as " +
+			"`Iter.each_while?` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
+		"strings.String.each_while?": "served by internal/vm's grapheme view: `String.each_while?(s, f)` lowers " +
+			"as `Iter.each_while?` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
+		"iter.from_each?": "file-private to std/iter, and its one caller `Iter.from` lowers to the VM's " +
 			"ir.IterFrom driver (iriterbody.go), so no program reaches the crossing",
 
 		// Hosts over an `Iter`, which count here because a sequence over a
@@ -396,14 +396,14 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 		// Generic receivers. A SimpleType-only receiver read would file these
 		// as `lists.head` / `maps.keys` / `sets.size`.
 		"lists.List.first":      "List",
-		"lists.List.equal":      "List",
+		"lists.List.equal?":     "List",
 		"iter.Iter.map":         "Iter",
 		"maps.Map.keys":         "Map",
 		"sets.Set.size":         "Set",
 		"vectors.Vector.length": "Vector",
 		"ranges.Range.from":     "Range",
-		"option.Option.is_some": "Option",
-		"results.Result.is_ok":  "Result",
+		"option.Option.some?":   "Option",
+		"results.Result.ok?":    "Result",
 		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",
@@ -787,7 +787,7 @@ func TestStdlibRefusalNamesAreDistinct(t *testing.T) {
 		// A std function that lowers, and whose recursion Nomi guarantees to be
 		// constant-stack while a stdlib gen has no trampoline to give it. std
 		// produces none TODAY and the shape is not hypothetical: `random.draw_list`,
-		// `random.pick_weighted`, `random.total_weight` and both `each_while` in
+		// `random.pick_weighted`, `random.total_weight` and both `each_while?` in
 		// std/ranges are tail self-calls masked behind `stdlib generic function`.
 		"stdlib tail-recursive function",
 		"unlowered stdlib function",

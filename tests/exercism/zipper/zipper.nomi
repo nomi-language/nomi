@@ -47,14 +47,14 @@ impl Zipper<T>
     pub fn left(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: left?, path: [.FromLeft{value:, right:}, ..zipper.path]})
+        Some(Zipper{focus: left??, path: [.FromLeft{value:, right:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's right subtree, or `None` when it has none.
     pub fn right(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: right?, path: [.FromRight{value:, left:}, ..zipper.path]})
+        Some(Zipper{focus: right??, path: [.FromRight{value:, left:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's parent, or `None` at the root.

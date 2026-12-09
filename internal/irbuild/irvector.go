@@ -59,7 +59,7 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 	if !args.ok {
 		return nil
 	}
-	if method == "contains" {
+	if method == "contains?" {
 		return bl.seqContainsPlan(t, args, "Vector")
 	}
 	switch method {

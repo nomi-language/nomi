@@ -130,9 +130,9 @@ func TestExpansiveImplMemberIsWithheldFromEachInstance(t *testing.T) {
 	src := "enum Box<T>\n  Full T\n  Empty\nend\n\n" +
 		"impl Box<T>\n" +
 		"  fn gather(_boxes: List<Box<T>>) -> Box<List<T>>\n    Box.Empty\n  end\n\n" +
-		"  fn is_full(b: Box<T>) -> Bool\n    case b\n      .Full(_) -> True\n      .Empty -> False\n    end\n  end\n" +
+		"  fn full?(b: Box<T>) -> Bool\n    case b\n      .Full(_) -> True\n      .Empty -> False\n    end\n  end\n" +
 		"end\n\n" +
-		"fn f(b: Box<Int>) -> Bool\n  Box.is_full(b)\nend\n"
+		"fn f?(b: Box<Int>) -> Bool\n  Box.full?(b)\nend\n"
 	g := lowerableGen(t, src)
 	if n := len(g.genericInstOrder); n != 1 {
 		t.Fatalf("built %d instances, want exactly 1 (Box<Int>): gather's Box<List<T>> must not mint a "+
@@ -143,7 +143,7 @@ func TestExpansiveImplMemberIsWithheldFromEachInstance(t *testing.T) {
 		if gap, ok := d.gaps["gather"]; ok && gap.why == "expansive impl function" {
 			withheld = true
 		}
-		if d.items["is_full"] != nil {
+		if d.items["full?"] != nil {
 			kept = true
 		}
 	}

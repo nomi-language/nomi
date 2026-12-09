@@ -2,7 +2,7 @@
 //#
 //# A `main` that returns `Err(Exit{code: 2, message: "usage: count
 //# <file>"})` prints the message to stderr and exits with status 2. There
-//# is no function that exits on the spot: returning `Exit` through `?` ends
+//# is no function that exits on the spot: returning `Exit` through `??` ends
 //# the program the way returning from `main` does, so `defer`s run and
 //# supervisors drain first.
 //#
@@ -23,8 +23,8 @@
 //# end
 //#
 //# fn main() -> Result<Unit, Error>
-//#     listed = process.output(Command{program: "git", args: ["status", "--short"]})?
-//#     dbg Status.is_success(listed.status)
+//#     listed = process.output(Command{program: "git", args: ["status", "--short"]})??
+//#     dbg Status.success?(listed.status)
 //#     Ok(Unit)
 //# end
 //# ```
@@ -159,11 +159,11 @@ derive Equatable for Status
 
 impl Status
     /// Whether the program exited with code 0.
-    //! assert Status.is_success(Status.Exited{code: 0})
-    //! assert not Status.is_success(Status.Exited{code: 1})
-    //! assert not Status.is_success(Status.Signaled{signal: 9})
+    //! assert Status.success?(Status.Exited{code: 0})
+    //! assert not Status.success?(Status.Exited{code: 1})
+    //! assert not Status.success?(Status.Signaled{signal: 9})
     //
-    pub fn is_success(status: Status) -> Bool
+    pub fn success?(status: Status) -> Bool
         status == Status.Exited{code: 0}
     end
 
@@ -174,7 +174,7 @@ impl Status
     pub fn code(status: Status) -> Option<Int>
         case status
             Status.Exited{code:} -> Some(code)
-            Status.Signaled{}    -> None
+            Status.Signaled{..}  -> None
         end
     end
 end
@@ -268,9 +268,9 @@ derive Equatable for Output
 //! )
 //
 pub fn output(command: Command) -> Result<Output, Error>
-    child = start(command, 2, 2, False)?
+    child = start(command, 2, 2, False)??
     defer Child.kill(child)
-    status = Child.wait(child)?
+    status = Child.wait(child)??
 
     Ok(Output{
         status:,
@@ -293,7 +293,7 @@ end
 //! assert ran.value.output == "built\n"
 //
 pub fn run(command: Command) -> Result<Status, Error>
-    child = start(command, 1, 1, False)?
+    child = start(command, 1, 1, False)??
     defer Child.kill(child)
     Child.wait(child)
 end
@@ -307,17 +307,17 @@ end
 /// `Err` means the program could not be started.
 ///
 /// ```nomi
-/// child = process.spawn(Command{program: "sort"})?
+/// child = process.spawn(Command{program: "sort"})??
 ///
 /// defer Child.kill(child)
 /// ```
 //! import std::process::testing.{self, Answer, Call}
 //!
 //! fn sorted(text: String) -> Result<String, Error>
-//!     child = spawn(Command{program: "sort"})?
+//!     child = spawn(Command{program: "sort"})??
 //!     defer Child.kill(child)
-//!     Writer.write_text(Child.stdin(child), text)?
-//!     _ = Child.wait(child)?
+//!     Writer.write_text(Child.stdin(child), text)??
+//!     _ = Child.wait(child)??
 //!     Reader.read_all_text(Child.stdout(child))
 //! end
 //!
@@ -373,7 +373,7 @@ impl Child
     /// Ends the program's standard input and waits for it to end. A
     /// second wait returns the first's status.
     pub fn wait(child: Child) -> Result<Status, Error>
-        parts = host.wait(child.handle)?
+        parts = host.wait(child.handle)??
 
         case parts
             [1, signal] -> Ok(Status.Signaled{signal:})
@@ -389,7 +389,7 @@ impl Child
     //! import std::process::testing.{self, Answer}
     //!
     //! ran = testing.run([Answer{program: "make"}], fn ->
-    //!     child = spawn(Command{program: "make"})!
+    //!     child = spawn(Command{program: "make"})!!
     //!     defer Child.kill(child)
     //!     Child.id(child)
     //! end)
@@ -406,7 +406,7 @@ impl Child
     //! import std::process::testing.{self, Answer}
     //!
     //! ran = testing.run([Answer{program: "make"}], fn ->
-    //!     child = spawn(Command{program: "make"})!
+    //!     child = spawn(Command{program: "make"})!!
     //!     defer Child.kill(child)
     //!     Child.signal(child, Signal.Hangup)
     //! end)
@@ -437,16 +437,16 @@ impl Child
     /// sends no `Terminate`, the program is killed at once.
     ///
     /// ```nomi
-    /// server = process.spawn(Command{program: "./server", new_group: True})?
+    /// server = process.spawn(Command{program: "./server", new_group: True})??
     ///
     /// defer Child.kill(server)
     ///
-    /// status = Child.stop(server, Duration.seconds(10))?
+    /// status = Child.stop(server, Duration.seconds(10))??
     /// ```
     //! import std::process::testing.{self, Answer}
     //!
     //! ran = testing.run([Answer{program: "server", code: 3}], fn ->
-    //!     child = spawn(Command{program: "server"})!
+    //!     child = spawn(Command{program: "server"})!!
     //!     defer Child.kill(child)
     //!     Child.stop(child, Duration.seconds(5))
     //! end)
@@ -526,7 +526,7 @@ fn start(command: Command, stdout: Int64, stderr: Int64, piped: Bool) -> Result<
         stdout,
         stderr,
         command.new_group,
-    )?
+    )??
 
     Ok(Child{handle:, group: command.new_group})
 end

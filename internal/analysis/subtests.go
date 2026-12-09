@@ -15,12 +15,12 @@ import (
 // boundary to check: the row is theirs.
 //
 // A row is not a function. Every row runs to its end, in order, so `return`,
-// `break`, `continue` and `?` written directly in the body are errors
+// `break`, `continue` and `??` written directly in the body are errors
 // (rejectRowExit); inside a lambda or a nested fn in the body they leave that,
 // as anywhere.
 
 // subtestsRowBoundary is the boundary the checker names for an assertion or a
-// `?` in a `subtests` body: the hover says a failure unwinds to it, and the
+// `??` in a `subtests` body: the hover says a failure unwinds to it, and the
 // IR builder reads it back (internal/irbuild's isSubtestsRowBoundary).
 const subtestsRowBoundary = "subtests row"
 
@@ -195,7 +195,7 @@ func (c *checker) subtestsRowType(rowsTy Type) (Type, bool) {
 	return nil, true
 }
 
-// rejectRowExit reports `return`, `break`, `continue` or `?` written
+// rejectRowExit reports `return`, `break`, `continue` or `??` written
 // directly in a `subtests` body, and says whether it did. Every row runs to
 // its end, so there is nothing for any of them to leave.
 func (c *checker) rejectRowExit(kw string, line, col int) bool {
@@ -210,8 +210,8 @@ func (c *checker) rejectRowExit(kw string, line, col int) bool {
 	case "break", "continue":
 		msg = fmt.Sprintf("`%s` cannot be used in a `subtests` body: every row runs, in order", kw)
 		hint = "choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row`"
-	case "?":
-		msg = "`?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to"
+	case "??":
+		msg = "`??` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to"
 		hint = "assert the shape instead: `assert Ok(value) = expr` binds value or fails the row"
 	default:
 		return false
@@ -290,7 +290,7 @@ func isRowStatement(n ast.Node) bool {
 const (
 	groupRowsListMsg    = "the rows of a `subtests` block in a `group` are a list literal, such as `[\"memory\", \"sqlite\"]`: each row's tests are named and counted when the tests are collected, before anything runs"
 	groupRowLiteralMsg  = "a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them"
-	groupRowTryMsg      = "`?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected"
+	groupRowTryMsg      = "`??` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected"
 	groupRowNameMsg     = "the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [(\"memory\", 1)], (store, workers), store`"
 	groupRowNameTypeMsg = "the name of a `subtests` row must be a String, got %s"
 )
@@ -345,7 +345,7 @@ func (c *checker) checkGroupSubtests(gs *ast.GroupSubtests) {
 	}
 }
 
-// firstTryOp is the first `?` written in n, or nil.
+// firstTryOp is the first `??` written in n, or nil.
 func firstTryOp(n ast.Node) ast.Node {
 	var found ast.Node
 	ast.Inspect(n, func(n ast.Node) bool {

@@ -334,17 +334,17 @@ impl Show for P
     end
 end
 
-fn held(a: Show, b: Show) -> Bool
+fn held?(a: Show, b: Show) -> Bool
     a == b and not (a != b)
 end
 
-fn plain(a: P, b: P) -> Bool
+fn plain?(a: P, b: P) -> Bool
     a == b
 end
 
 fn main()
-    _ = held(P{x: 1}, P{x: 1})
-    _ = plain(P{x: 1}, P{x: 1})
+    _ = held?(P{x: 1}, P{x: 1})
+    _ = plain?(P{x: 1}, P{x: 1})
 end
 `
 	res := lowerIROnly(t, src)
@@ -360,15 +360,15 @@ end
 			}
 		}
 	}
-	if got := shapes["held"]; len(got) != 2 || got[0] != ir.ValIface || got[1] != ir.ValIface {
+	if got := shapes["held?"]; len(got) != 2 || got[0] != ir.ValIface || got[1] != ir.ValIface {
 		t.Errorf("held compares %v, want two interface-value comparisons", got)
 	}
-	if got := shapes["plain"]; len(got) != 1 || got[0] != ir.ValStruct {
+	if got := shapes["plain?"]; len(got) != 1 || got[0] != ir.ValStruct {
 		t.Errorf("plain compares %v, want one struct comparison", got)
 	}
 }
 
-// `Equatable.equal` on two interface values is the one comparison `==` is,
+// `Equatable.equal?` on two interface values is the one comparison `==` is,
 // and `Hashable.hash` on one is one call of the machine's hash of a value,
 // both written out and inside a body instantiated at the interface through
 // an Equatable or Hashable bound.
@@ -387,22 +387,22 @@ impl Show for P
     end
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn bucket<T>(x: T) -> Int where T: Hashable
     Hashable.hash(x)
 end
 
-fn held(a: Show, b: Show) -> Bool
-    Equatable.equal(a, b) and Hashable.hash(a) == Hashable.hash(b)
+fn held?(a: Show, b: Show) -> Bool
+    Equatable.equal?(a, b) and Hashable.hash(a) == Hashable.hash(b)
 end
 
 fn main()
     a: Show = P{x: 1}
-    _ = held(a, a)
-    _ = same(a, a)
+    _ = held?(a, a)
+    _ = same?(a, a)
     _ = bucket(a)
 end
 `
@@ -422,12 +422,12 @@ end
 			}
 		}
 	}
-	if len(compares["held"]) != 1 || hashes["held"] != 2 {
-		t.Errorf("held has %d interface comparisons and %d value hashes, want 1 and 2", len(compares["held"]), hashes["held"])
+	if len(compares["held?"]) != 1 || hashes["held?"] != 2 {
+		t.Errorf("held has %d interface comparisons and %d value hashes, want 1 and 2", len(compares["held?"]), hashes["held?"])
 	}
 	var sameCompares, bucketHashes int
 	for name, cs := range compares {
-		if strings.HasPrefix(name, "same") {
+		if strings.HasPrefix(name, "same?") {
 			sameCompares += len(cs)
 		}
 	}
@@ -437,7 +437,7 @@ end
 		}
 	}
 	if sameCompares != 1 || bucketHashes != 1 {
-		t.Errorf("same<Show> has %d interface comparisons and bucket<Show> %d value hashes, want 1 each (%v %v)", sameCompares, bucketHashes, compares, hashes)
+		t.Errorf("same?<Show> has %d interface comparisons and bucket<Show> %d value hashes, want 1 each (%v %v)", sameCompares, bucketHashes, compares, hashes)
 	}
 }
 

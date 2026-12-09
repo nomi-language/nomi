@@ -22,7 +22,7 @@ end
 /// The game tree `encoded` writes.
 pub fn parse(encoded: String) -> Result<Tree, Error>
     ['(', ..rest] = String.to_codepoints(encoded) else return Err(.TreeMissing)
-    (tree, rest) = node(rest)?
+    (tree, rest) = node(rest)??
     if rest != [] then return Err(.Malformed)
     Ok(tree)
 end
@@ -32,16 +32,16 @@ end
 /// sequence reads the `)` that closes the sequence's tree.
 fn node(text: List<Codepoint>) -> Result<(Tree, List<Codepoint>), Error>
     [';', ..rest] = text else return Err(.TreeWithNoNodes)
-    (properties, rest) = read_properties(rest, {})?
+    (properties, rest) = read_properties(rest, {})??
 
     (children, rest) =
         case rest
             [';', ..] ->
-                (child, rest) = node(rest)?
+                (child, rest) = node(rest)??
                 ([child], rest)
 
             _ ->
-                variations(rest, [])?
+                variations(rest, [])??
         end
 
     Ok((Tree{properties:, children:}, rest))
@@ -55,7 +55,7 @@ fn variations(
 ) -> Result<(List<Tree>, List<Codepoint>), Error>
     case text
         ['(', ..rest] ->
-            (tree, rest) = node(rest)?
+            (tree, rest) = node(rest)??
             variations(rest, found + [tree])
 
         [')', ..rest] ->
@@ -73,16 +73,16 @@ fn read_properties(
 ) -> Result<(Map<String, List<String>>, List<Codepoint>), Error>
     key =
         text
-        |> Iter.take_while(Codepoint.is_letter)
+        |> Iter.take_while(Codepoint.letter?)
         |> Iter.to_list()
         |> String.from_codepoints()
 
     if key == "" then return Ok((found, text))
 
-    if not String.is_upper(key) then return Err(.PropertyMustBeUppercase)
+    if not String.upper?(key) then return Err(.PropertyMustBeUppercase)
 
-    rest = text |> Iter.drop_while(Codepoint.is_letter) |> Iter.to_list()
-    (values, rest) = read_values(rest, [])?
+    rest = text |> Iter.drop_while(Codepoint.letter?) |> Iter.to_list()
+    (values, rest) = read_values(rest, [])??
 
     if values == [] then return Err(.PropertiesWithoutDelimiter)
 
@@ -96,7 +96,7 @@ fn read_values(
 ) -> Result<(List<String>, List<Codepoint>), Error>
     case text
         ['[', ..rest] ->
-            (value, rest) = read_text(rest, "")?
+            (value, rest) = read_text(rest, "")??
             read_values(rest, found + [value])
 
         _ ->
@@ -117,7 +117,7 @@ fn read_text(text: List<Codepoint>, value: String) -> Result<(String, List<Codep
 end
 
 fn plain(c: Codepoint) -> String
-    if c != '\n' and Codepoint.is_whitespace(c) then
+    if c != '\n' and Codepoint.whitespace?(c) then
         " "
     else
         "${c}"

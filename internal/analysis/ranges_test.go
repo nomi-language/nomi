@@ -237,7 +237,7 @@ func TestRanges_ElementsOfASource(t *testing.T) {
 		{"an exclusive range's end", "    Iter.map(0..8, fn i -> a >>> (7 - i)) |> Iter.sum()"},
 		{"a start from a binding", "    k = 2\n    k..n |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a start the range of a parameter", "    p..=n |> Iter.map(fn d -> pos(d)) |> Iter.sum()"},
-		{"Iter.from through take_while", "    if Iter.from(2) |> Iter.take_while(fn d -> d * d <= a) |> Iter.all_match(fn d -> Int.remainder(a, d) != 0) then 1 else 0"},
+		{"Iter.from through take_while", "    if Iter.from(2) |> Iter.take_while(fn d -> d * d <= a) |> Iter.all_match?(fn d -> Int.remainder(a, d) != 0) then 1 else 0"},
 		{"Range.from", "    Range.from(1) |> Iter.take(3) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"Range.naturals", "    Range.naturals() |> Iter.take(3) |> Iter.map(fn i -> nn(i)) |> Iter.sum()"},
 		{"a step down", "    Range.step_by(5..=1, -1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},

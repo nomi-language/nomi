@@ -99,12 +99,12 @@ fn main()
  io.print("[${text("")}]")
 end`, "9\n7\n20\n36\n0\nFalse\n[]\n"},
 		{"short-circuit defaults", `import std::io
-fn mark() -> Bool
+fn mark?() -> Bool
     io.print("unexpected")
     True
 end
 fn main()
- f = fn a = False and mark(), b = True or mark() -> if a then 1 else if b then 2 else 3
+ f = fn a = False and mark?(), b = True or mark?() -> if a then 1 else if b then 2 else 3
  io.print(f())
 end`, "2\n"},
 		{"multiline supplier cursors", `import std::io

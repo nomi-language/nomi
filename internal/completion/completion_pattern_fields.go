@@ -48,7 +48,7 @@ func (r *completionRequest) patternFieldCandidates() []candidate {
 			has[f.Name] = true
 		}
 	}
-	t := r.patternType(h, 1)
+	t := bracedType(r.patternType(h, 1))
 	var out []candidate
 	for i, c := range fieldCandidates(fieldsOf(t), r.declOf(t)) {
 		if has[c.label] {

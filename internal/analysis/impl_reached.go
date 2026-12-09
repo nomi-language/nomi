@@ -89,7 +89,7 @@ func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type, ifaceArgs []Type)
 // of one of its functions whose reference is ref: the concrete receiver
 // the checker chose the impl at (Symbol.DispatchReceiver), else the
 // block's receiver with each of the block's type parameters the type the
-// call instantiated it at (CallTypeArgs): `List<Int>` for `List.equal(xs,
+// call instantiated it at (CallTypeArgs): `List<Int>` for `List.equal?(xs,
 // ys)` over two `List<Int>`, `Int` for `Int.to_string(n)`. A parameter
 // the call does not fix is the block's own, since the call is in the
 // block: `Route<P>` for `check(statics)` in `impl CheckedLiteral<String,
@@ -213,7 +213,7 @@ func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type)
 
 // callInterfaceArgs is the type arguments of the interface instance ref, a
 // call's reference, goes through (Symbol.CallInterface: `Holds<T>` for
-// `Holds.holds(b, x)` with `x: T`), with each type parameter replaced by
+// `Holds.holds?(b, x)` with `x: T`), with each type parameter replaced by
 // what by answers for it (closedTypeArgs). Nil when the call names no
 // instance.
 func callInterfaceArgs(ref *Symbol, by func(*TypeParam_) (Type, bool)) []Type {

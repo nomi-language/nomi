@@ -13,7 +13,7 @@ import (
 
 // "Use a capture" rewrites a lambda as the capture it says (spec §7,
 // *Captures*): `fn s -> s > 50` becomes `&(&1 > 50)`, `fn l
-// -> Set.contains(letters, l)` becomes `&Set.contains(letters, &1)`, `fn
+// -> Set.contains?(letters, l)` becomes `&Set.contains?(letters, &1)`, `fn
 // x -> Point{x: x, y: 0}` becomes `&Point{x: &1, y: 0}`, `fn s ->
 // grade(s.score)` becomes `&grade(&1.score)`, `fn x -> "id ${x}"` becomes
 // `&"id ${&1}"`. "Write as a lambda" is the way back: a capture becomes

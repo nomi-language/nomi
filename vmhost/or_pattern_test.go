@@ -102,7 +102,7 @@ end
 fn field(p: P) -> String
     case p
         P{kind: .Equilateral or .Isosceles, n:} -> "eq ${n}"
-        P{n: 1 or 2} -> "small"
+        P{n: 1 or 2, ..} -> "small"
         _ -> "other"
     end
 end

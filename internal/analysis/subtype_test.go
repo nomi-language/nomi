@@ -12,11 +12,11 @@ import (
 // Subtypes, validated types and `type`s over subtypes (spec §4 *Subtypes*,
 // *Validated types*): what the checker accepts and what it rejects.
 
-const subtypeDeclSource = `fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+const subtypeDeclSource = `fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 
-type Email String when is_email
+type Email String when email?
 
 type UserId PositiveInt
 
@@ -81,7 +81,7 @@ func TestSubtypeDecl_Rejected(t *testing.T) {
 		{"nothing converts into a validated type", "fn f(s: String) -> Email\n    s\nend\n",
 			"return type mismatch: expected Email, got String\nhelp: Email is a new type, which nothing converts to; build one with `Email(...)` from a literal, or check a value with `Email.try_from(...)`"},
 		{"a validated type's call form on a computed value", "fn f(s: String) -> Email\n    Email(s)\nend\n",
-			"Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `is_email`\nhelp: check the value with `Email.try_from(s)`, an `Option<Email>`"},
+			"Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `email?`\nhelp: check the value with `Email.try_from(s)`, an `Option<Email>`"},
 		{"a type over a subtype from a computed Int", "fn f(n: Int) -> UserId\n    UserId(n)\nend\n",
 			"UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one\nhelp: check the value with `UserId.try_from(n)`, an `Option<UserId>`"},
 		{"a type over a subtype converts to nothing", "fn f(u: UserId) -> PositiveInt\n    u\nend\n",

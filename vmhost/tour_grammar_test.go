@@ -1115,7 +1115,7 @@ func readParserTable(t *testing.T, src, name string) []string {
 			out = append(out, "")
 			continue
 		}
-		unquoted, err := strconv.Unquote(m[2])
+		unquoted, err := strconv.Unquote(goQuoted(m[2]))
 		if err != nil {
 			t.Fatalf("%s entry %s in %s/src/parser.c does not unquote: %v", name, m[2], grammarDir, err)
 		}
@@ -1383,4 +1383,26 @@ func (s *queryScanner) stringLiteral() (string, int, error) {
 		s.pos++
 	}
 	return "", line, fmt.Errorf("line %d: unterminated string", line)
+}
+
+// goQuoted is a C string literal from parser.c as a Go one. tree-sitter
+// writes a `?` as the escape `\?`, which C has to keep `??` from starting a
+// trigraph and Go does not have; every other escape it writes is one Go
+// reads the same way.
+func goQuoted(c string) string {
+	var b strings.Builder
+	for i := 0; i < len(c); i++ {
+		if c[i] == '\\' && i+1 < len(c) {
+			if c[i+1] == '?' {
+				b.WriteByte('?')
+			} else {
+				b.WriteByte(c[i])
+				b.WriteByte(c[i+1])
+			}
+			i++
+			continue
+		}
+		b.WriteByte(c[i])
+	}
+	return b.String()
 }

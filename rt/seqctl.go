@@ -3,7 +3,7 @@ package rt
 // `Iter.reduce` whose callback carries a control signal.
 //
 // This is the one place in the push protocol where a Nomi `break` has to
-// become a value: the callback is driven by the source's own `each_while`, so
+// become a value: the callback is driven by the source's own `each_while?`, so
 // the caller has no loop of its own to leave. Only these two functions
 // exist, rather than a control-carrying variant of every terminal.
 //

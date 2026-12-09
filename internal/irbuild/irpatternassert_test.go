@@ -184,7 +184,7 @@ group "sibling cancellation under a virtual clock"
     outcome = concurrent
       short = Task.spawn(fn -> short_fail())
       long = Task.spawn(fn -> long_sleep())
-      first = Task.await(short)?
+      first = Task.await(short)??
       Task.await(long)
       Ok(first)
     end
@@ -199,7 +199,7 @@ group "sibling cancellation under a virtual clock"
   test "a failing pattern over a concurrent block shows its definition"
     outcome = concurrent
       short = Task.spawn(fn -> short_fail())
-      Ok(Task.await(short)?)
+      Ok(Task.await(short)??)
     end
 
     assert Ok(n) = outcome

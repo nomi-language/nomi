@@ -164,7 +164,7 @@ func TestShortCircuitingTerminalsStopTheSource(t *testing.T) {
 		{"any matching the first element", func(s Seq[int64]) any { return SeqAny(fr, s, func(fr *Frame, x int64) bool { return x >= 1 }) }, 1},
 		{"any matching the fourth", func(s Seq[int64]) any { return SeqAny(fr, s, func(fr *Frame, x int64) bool { return x >= 4 }) }, 4},
 		{"all failing at the third", func(s Seq[int64]) any { return SeqAll(fr, s, func(fr *Frame, x int64) bool { return x < 3 }) }, 3},
-		{"is_empty", func(s Seq[int64]) any { return SeqEmpty(fr, s) }, 1},
+		{"empty?", func(s Seq[int64]) any { return SeqEmpty(fr, s) }, 1},
 		{"first", func(s Seq[int64]) any { return SeqFirst(fr, s) }, 1},
 		{"find at the fourth", func(s Seq[int64]) any { return SeqFind(fr, s, func(fr *Frame, x int64) bool { return x == 4 }) }, 4},
 		{"take_while stopping at the fourth", func(s Seq[int64]) any {
@@ -216,7 +216,7 @@ func TestTakeWhileEndsItsOwnStreamRatherThanTheConsumers(t *testing.T) {
 // what it is for, and a property whose only test is "this Bool is true" is the
 // kind that gets simplified away by the next reader — the collapse mutation
 // looks like removing dead bookkeeping. `Iter.concat` is the one consumer that
-// can see it: its whole body is `if Iter.each_while(a, yield) { each_while(b,
+// can see it: its whole body is `if Iter.each_while?(a, yield) { each_while?(b,
 // yield) } else { False }` (std/iter.nomi:437), so a `take_while` that reported
 // its own predicate-stop as "the consumer stopped me" makes concat skip its
 // second source entirely.

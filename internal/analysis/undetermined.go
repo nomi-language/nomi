@@ -40,14 +40,14 @@ import (
 //
 // A call's own result is a value too. A callee whose result is the type
 // argument itself makes a value of it (`fn pick<T>(xs: List<T>) -> T`, so
-// `pick([])` does), and so does a `!` or `?` over a call whose result
-// holds it as the payload: `Vector.get([], 0)!` is a value of the vector's
+// `pick([])` does), and so does a `!!` or `??` over a call whose result
+// holds it as the payload: `Vector.get([], 0)!!` is a value of the vector's
 // element type, where `Vector.get([], 0)` alone is an `Option` that can only
 // be None. A discarded or `dbg`'d value counts as much as a bound one: the
 // builder has no representation for a value of no type, so `_ =
-// Vector.get([], 0)!` is refused as `dbg Iter.sum([])` is. A `!` or `?`
-// whose unsolved payload no queued call carries (`dbg None!`) is reported
-// at the `!` or `?`.
+// Vector.get([], 0)!!` is refused as `dbg Iter.sum([])` is. A `!!` or `??`
+// whose unsolved payload no queued call carries (`dbg None!!`) is reported
+// at the `!!` or `??`.
 //
 // Such a type argument still unsolved once every body in the file is
 // checked is an error. Variables are checked at the end because a later
@@ -81,7 +81,7 @@ func (c *checker) noteUndeterminedCall(callee, at ast.Node, ft *FuncType, subs m
 	})
 }
 
-// unwrappedValue is one `!` or `?`, at, whose value has type ty: the
+// unwrappedValue is one `!!` or `??`, at, whose value has type ty: the
 // payload of the Result or Option it unwraps.
 type unwrappedValue struct {
 	at ast.Node
@@ -89,7 +89,7 @@ type unwrappedValue struct {
 	ty Type
 }
 
-// noteUnwrapped queues the `!` or `?` at, whose value has type ty, for
+// noteUnwrapped queues the `!!` or `??` at, whose value has type ty, for
 // checkUndeterminedTypeArgs.
 func (c *checker) noteUnwrapped(at ast.Node, op string, ty Type) {
 	if at == nil || IsSynthesizedLine(at.LineNum()) {
@@ -136,7 +136,7 @@ func (c *checker) checkUndeterminedTypeArgs() {
 	// unwrapped value left open after one most often follows from it.
 	earlier := len(c.errors) > 0
 	reported := map[*TypeVar]bool{}
-	// unwrappedVars is the unsolved variable each `!` and `?` makes a
+	// unwrappedVars is the unsolved variable each `!!` and `??` makes a
 	// value of.
 	unwrappedVars := map[*TypeVar]bool{}
 	for _, w := range c.unwrapped {
@@ -213,7 +213,7 @@ func (c *checker) checkUndeterminedTypeArgs() {
 
 // resultMakesValueOf reports whether u's own result makes a value of tp,
 // whose solution is the open variable v: the callee returns tp itself and
-// the call's result is still open, or a `!` or `?` unwraps v out of the
+// the call's result is still open, or a `!!` or `??` unwraps v out of the
 // result. The type argument must be one an argument carries, so the error
 // has a place to go.
 //

@@ -283,13 +283,16 @@ func implReceiverBaseName(te ast.TypeExpr) string {
 // impl signatures name it. A type whose parts hold itself at a strictly
 // larger argument (`inner: Option<Nested<List<T>>>` in `struct Nested<T>`)
 // would make that chain endless, and the checker rejects it (polymorphic
-// recursion, internal/analysis's instantiation_cycle.go), so the bounds
-// refuse only what the checker cannot see: an impl of a generic interface
-// at a larger instance of its receiver (`impl Deeper<Box<Box<T>>> for
-// Box<T>`), a cycle through a type whose declaration the checker's walk
-// does not find, or a builder that resolved an impl's signature at the
-// wrong arguments. A same-argument mention (`next: Option<Node<T>>`)
-// re-finds the interned instance and costs nothing.
+// recursion, internal/analysis's instantiation_cycle.go). An impl function
+// whose signature names a larger instance is withheld from its block
+// (expansiveImplItem), so the bounds refuse only what the checker cannot
+// see: impl bodies that each build a larger instance of the other's type
+// and call its impl (`Up.up(Wrap{w: b}, n - 1)` in `impl Up for Box<T>`,
+// `Up.up(Box{t: w}, n - 1)` in `impl Up for Wrap<T>`), a cycle through a
+// type whose declaration the checker's walk does not find, or a builder
+// that resolved an impl's signature at the wrong arguments. A
+// same-argument mention (`next: Option<Node<T>>`) re-finds the interned
+// instance and costs nothing.
 //
 // Both are needed. A chain that grows by one type at each instance
 // (`Box<Box<T>>`) reaches the depth first. One that doubles

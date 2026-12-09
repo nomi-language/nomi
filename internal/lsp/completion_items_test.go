@@ -93,7 +93,7 @@ func TestCompletion_TriggerCharacters(t *testing.T) {
 	}{
 		{"pipe", ">", "fn f(xs: List<Int>) -> Int\n    xs |>" + cursorMark + "\nend\n", true},
 		{"arrow", ">", "fn f(c: Bool) -> Int\n    case c\n        True ->" + cursorMark + "\n    end\nend\n", false},
-		{"comparison", ">", "fn f(n: Int) -> Bool\n    n >" + cursorMark + "\nend\n", false},
+		{"comparison", ">", "fn f?(n: Int) -> Bool\n    n >" + cursorMark + "\nend\n", false},
 		{"struct literal", "{", "struct P\n    x: Int\nend\n\nfn f() -> P\n    P{" + cursorMark + "\nend\n", true},
 		{"struct literal, brace auto-paired", "}", "struct P\n    x: Int\nend\n\nfn f() -> P\n    P{" + cursorMark + "}\nend\n", true},
 		{"struct pattern, brace auto-paired", "}", "struct P\n    x: Int\nend\n\nfn f(p: P) -> Int\n    case p\n        P{" + cursorMark + "} -> 0\n    end\nend\n", true},
@@ -240,7 +240,7 @@ func TestCompletion_TextEditReplacesTheWord(t *testing.T) {
 		{"typed prefix", "fn f() -> Int\n    total = 1\n    tot" + cursorMark + "\nend\n", "total", 4, 7},
 		{"word continues past the cursor", "fn f() -> Int\n    total = 1\n    to" + cursorMark + "tl\nend\n", "total", 4, 8},
 		{"non-ASCII earlier on the line", "fn f() -> String\n    total = \"é\"\n    x = \"ééé\" + tot" + cursorMark + "\nend\n", "total", 16, 19},
-		{"a name before a ?", "fn find(s: String) -> Option<Int>\n    String.to_int(s)\nend\n\nfn f() -> Option<Int>\n    fi" + cursorMark + "nd?\nend\n", "find", 4, 8},
+		{"a name before a ??", "fn find(s: String) -> Option<Int>\n    String.to_int(s)\nend\n\nfn f() -> Option<Int>\n    fi" + cursorMark + "nd??\nend\n", "find", 4, 8},
 		{"after a dot", "fn f(s: String) -> String\n    String.tr" + cursorMark + "\nend\n", "trim", 11, 13},
 	}
 	for _, tt := range tests {

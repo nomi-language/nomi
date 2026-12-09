@@ -1,10 +1,10 @@
-// `?` and the boundary it unwinds to.
+// `??` and the boundary it unwinds to.
 //
-// The interesting half of this fixture is the LAMBDA rows. `?` sends the
+// The interesting half of this fixture is the LAMBDA rows. `??` sends the
 // whole `Err(e)` / `None` value out through an early-return
-// channel, and that channel is caught at the innermost ACTIVATION — so a `?`
+// channel, and that channel is caught at the innermost ACTIVATION — so a `??`
 // inside a lambda unwinds the LAMBDA and the enclosing function keeps running
-// as Nomi's `?` is lambda-scoped. A lowering that hoisted the unwind to the
+// as Nomi's `??` is lambda-scoped. A lowering that hoisted the unwind to the
 // enclosing `fn` would be a well-typed program that prints differently, which
 // is why `through_lambda` and `nested_lambda` both print from OUTSIDE the
 // lambda that failed and then re-label the error they observed. Two observable
@@ -27,52 +27,52 @@ end
 
 // The plain shape: unwrap on `Ok`, propagate on `Err`.
 fn calc(n: Int) -> Result<Int, String>
-    v = parse(n)?
+    v = parse(n)??
 
     Ok(v + 1)
 end
 
 // The boundary's SUCCESS type differs from the operand's.
 fn is_positive(n: Int) -> Result<Bool, String>
-    v = parse(n)?
+    v = parse(n)??
 
     Ok(v > 0)
 end
 
-// Two `?`s in one expression. The left guard has to run before the right
+// Two `??`s in one expression. The left guard has to run before the right
 // operand is evaluated at all, which the second row observes: `parse(-2)` is
 // never reached because `parse(-1)` already unwound.
 fn sum_two(a: Int, b: Int) -> Result<Int, String>
-    Ok(parse(a)? + parse(b)?)
+    Ok(parse(a)?? + parse(b)??)
 end
 
 // `Option` propagates `None`, which carries nothing.
 fn scaled(n: Int) -> Option<Int>
-    v = find(n)?
+    v = find(n)??
 
     Some(v + 1)
 end
 
-// A `?` after a pipe stage: the parser builds `n |> parse()?` as the stage
-// `n |> parse()` and then a `?` stage, and `r?` is the plain form.
+// A `??` after a pipe stage: the parser builds `n |> parse()??` as the stage
+// `n |> parse()` and then a `??` stage, and `r??` is the plain form.
 fn piped(n: Int) -> Result<Int, String>
-    v = n |> parse()?
+    v = n |> parse()??
 
     Ok(v + 100)
 end
 
 fn piped_bare(r: Result<Int, String>) -> Result<Int, String>
-    v = r?
+    v = r??
 
     Ok(v + 1000)
 end
 
-// THE BOUNDARY. `?` unwinds the lambda, so `after the lambda` prints on both
+// THE BOUNDARY. `??` unwinds the lambda, so `after the lambda` prints on both
 // paths and the enclosing function observes the failure as an ordinary value.
 fn through_lambda(n: Int) -> Result<Int, String>
     f =
         fn x: Int ->
-            v = parse(x)?
+            v = parse(x)??
 
             Ok(v + 7)
         end
@@ -86,21 +86,21 @@ fn through_lambda(n: Int) -> Result<Int, String>
     end
 end
 
-// The innermost boundary, and a `?` whose own boundary is not settled when it
+// The innermost boundary, and a `??` whose own boundary is not settled when it
 // is emitted: `outer`'s result is decided by its tail, which comes after its
-// `?`.
+// `??`.
 fn nested_lambda(n: Int) -> Result<Int, String>
     outer =
         fn x: Int ->
             inner =
                 fn y: Int ->
-                    v = parse(y)?
+                    v = parse(y)??
 
                     Ok(v + 1)
                 end
 
             io.print("outer body ran")
-            got = inner(x)?
+            got = inner(x)??
 
             Ok(got * 10)
         end

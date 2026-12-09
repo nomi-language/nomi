@@ -97,7 +97,7 @@ end
 func TestRun_ElselessPatternIfRuns(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-fn side_effect(m: Option<Int>) -> Bool
+fn side_effect?(m: Option<Int>) -> Bool
   result = if Some(n) = m then
     io.print("hit ${n}")
   end
@@ -106,7 +106,7 @@ fn side_effect(m: Option<Int>) -> Bool
 end
 
 fn main()
-  io.print("${side_effect(Some(1))} ${side_effect(None)}")
+  io.print("${side_effect?(Some(1))} ${side_effect?(None)}")
 end
 `)
 	want := "hit 1\nTrue True\n"
@@ -158,7 +158,7 @@ end
 
 impl Hashable for Bad
   fn hash(b: Bad) -> Int
-    b.n / NonZeroInt.try_from(b.n - b.n)!
+    b.n / NonZeroInt.try_from(b.n - b.n)!!
   end
 end
 

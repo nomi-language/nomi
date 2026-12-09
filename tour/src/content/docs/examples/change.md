@@ -30,7 +30,7 @@ pub fn find_fewest_coins(coins: List<Int>, target: Int) -> Result<List<Int>, Err
             Vector.push(table, best(table, coins, amount))
         end)
 
-    Vector.get(fewest, target)!
+    Vector.get(fewest, target)!!
     |> Option.map(Iter.sort)
     |> Option.to_result(.CannotMakeTarget)
 end
@@ -41,7 +41,7 @@ fn best(table: Vector<Option<List<Int>>>, coins: List<Int>, amount: Int) -> Opti
     coins
     |> Iter.filter(&(&1 <= amount))
     |> Iter.flat_map(fn coin ->
-        Vector.get(table, amount - coin)! |> Option.map(fn rest -> [coin, ..rest])
+        Vector.get(table, amount - coin)!! |> Option.map(fn rest -> [coin, ..rest])
     end)
     |> Iter.min_by(Iter.count)
 end

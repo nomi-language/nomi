@@ -53,7 +53,7 @@ test "decimal rounding and shaping functions are explicit"
     assert Decimal.abs(-1.50d) == 1.50d
     assert Decimal.negate(1.50d) == -1.50d
     assert Decimal.sign(-1.50d) == -1
-    assert Decimal.is_zero(0.00d)
+    assert Decimal.zero?(0.00d)
     assert Decimal.min(1.50d, 2d) == 1.50d
     assert Decimal.max(1.50d, 2d) == 2d
 end
@@ -62,7 +62,7 @@ test "decimal conversions are explicit"
     assert 42
         |> Int.to_decimal()
         |> Decimal.to_string()
-        |> String.equal("42")
+        |> String.equal?("42")
 
     assert String.to_decimal("1.50") == Some(1.50d)
     assert String.to_decimal("oops") == None
@@ -90,7 +90,7 @@ test "decimal ranges can be queried and stepped"
     assert 1.0d..=1.3d
         |> Range.step_by(0.1d)
         |> Iter.to_list()
-        |> List.equal([1.0d, 1.1d, 1.2d, 1.3d])
+        |> List.equal?([1.0d, 1.1d, 1.2d, 1.3d])
 end
 
 test "decimal set and map keys are scale insensitive"
@@ -98,7 +98,7 @@ test "decimal set and map keys are scale insensitive"
 
     assert [1.50d, short, 2.00d]
         |> Set.size()
-        |> Int.equal(2)
+        |> Int.equal?(2)
 
     by_price: Map<Decimal, String> = {1.50d => "a", short => "b"}
     stored = by_price |> Map.get(1.500d)
@@ -126,7 +126,7 @@ test "decimal arithmetic rejects mixed numeric types"
         """
         |> compiler.check()
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`+` needs two values of one type, and these are Int and Decimal",
     )
@@ -186,7 +186,7 @@ test "decimal division takes no Int operand"
         """
         |> compiler.check()
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
         "`/` needs two values of one type, and these are Decimal and Int",
     )
@@ -221,7 +221,7 @@ end
 test "a computed divisor goes through NonZeroDecimal.try_from"
     zero = 0d
     assert NonZeroDecimal.try_from(zero) == None
-    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!) == Some(0.125d)
+    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!!) == Some(0.125d)
 end
 
 test "computed ratios go through Ratios.try_from"
@@ -229,7 +229,7 @@ test "computed ratios go through Ratios.try_from"
     assert Ratios.try_from([]) == None
     assert Ratios.try_from([2, -1]) == None
     assert Ratios.try_from([0, 0]) == None
-    assert Decimal.allocate(1d, Ratios.try_from(prices)!, 2) == [0.75d, 0.25d]
+    assert Decimal.allocate(1d, Ratios.try_from(prices)!!, 2) == [0.75d, 0.25d]
 end
 
 test "a number literal beside a decimal or float literal takes its type"

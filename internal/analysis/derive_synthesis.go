@@ -52,7 +52,7 @@ var deriveProtocolHomeModule = func() map[string]string {
 // synthSupportNames is the closed set of names synthesized derive /
 // universal-Debug code may reference beyond the receiver type's own
 // fields and variants: the five protocol interfaces (recursion callees
-// like `Equatable.equal(...)`), the `Ordering` enum (Comparable
+// like `Equatable.equal?(...)`), the `Ordering` enum (Comparable
 // signatures + the qualifier of `Ordering.Less` value/pattern refs), the
 // Bool singletons (Equatable bodies), and the primitive result types.
 // Synthesized code is compiler output — these names resolve through the
@@ -891,7 +891,7 @@ func enumVariantPatternForB(enumName string, v ast.EnumVariant, line, col int) a
 //   - struct:     StructPattern with field-bound names
 //   - embedded:   single positional binding (treat the embedded type as
 //     one payload value the user already has destructure for —
-//     we just pass the whole thing through `Equatable.equal`)
+//     we just pass the whole thing through `Equatable.equal?`)
 func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line, col int) ast.Node {
 	variantTypeExpr := qualifiedTypeExpr(enumName, v.Name, line, col)
 	switch v.Kind {
@@ -937,7 +937,7 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 		}
 	case "embedded":
 		// Treat the embedded type as a single-binding payload; the body
-		// recurses into `Equatable.equal` on the bound value.
+		// recurses into `Equatable.equal?` on the bound value.
 		return &ast.EnumPattern{
 			Variant:    variantTypeExpr,
 			Binding:    positionalBindName(0, suffix),
@@ -2737,7 +2737,7 @@ func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.St
 		body = built(requiredFields())
 	} else {
 		branches := []ast.CaseBranch{{
-			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Line: line, Col: col},
+			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Rest: true, Line: line, Col: col},
 			Body:    built(append(requiredFields(), defaulted...)),
 			Line:    line,
 			Col:     col,

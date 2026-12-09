@@ -42,7 +42,7 @@ export fn win(game: Game) -> Game
 end
 
 export fn divide(a: Int, b: Int) -> Int
-    a / NonZeroInt.try_from(b)!
+    a / NonZeroInt.try_from(b)!!
 end
 `
 
@@ -60,7 +60,7 @@ const wasiTrap = `import std::io
 
 fn main()
     io.print("before")
-    n = 10 / NonZeroInt.try_from(Iter.count([]))!
+    n = 10 / NonZeroInt.try_from(Iter.count([]))!!
     io.print("after ${n}")
 end
 `

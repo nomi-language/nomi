@@ -40,7 +40,7 @@ func TestCompletion_OwnerQualified(t *testing.T) {
 		{
 			"stdlib owner",
 			"fn f(s: String) -> String\n    String." + cursorMark + "\nend\n",
-			[]string{"trim", "uppercase", "length", "contains", "to_string"},
+			[]string{"trim", "uppercase", "length", "contains?", "to_string"},
 			[]string{"x", "if"},
 		},
 		{
@@ -64,7 +64,7 @@ func TestCompletion_OwnerQualified(t *testing.T) {
 		{
 			"interface with owner functions",
 			"fn f(xs: List<Int>) -> Int\n    Iter." + cursorMark + "\nend\n",
-			[]string{"map", "filter", "count", "each_while"},
+			[]string{"map", "filter", "count", "each_while?"},
 			nil,
 		},
 		{

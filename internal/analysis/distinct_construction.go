@@ -231,6 +231,85 @@ func distinctArgMessage(ctor string, dt *DistinctType, argTy Type) string {
 		ctor, ArticleFor(dt.Name), dt.Name, inner, ctor, ArticleFor(inner), inner, formatTypeForError(argTy))
 }
 
+// A `type` over a struct is written with the struct's braces as well as its
+// call form: with `type Admin User`, `Admin{name: "Ada"}` is
+// `Admin(User{name: "Ada"})`, the pattern `Admin{name:, ..}` is
+// `Admin(User{name:, ..})`, and the update `{..admin, name: "x"}` is the
+// update of the User inside, an Admin again. The struct is the one its
+// literal is written as (literalShapeOf), through a type with a rule or over
+// a subtype of the struct. A literal of such a type is checked against its
+// rules as `Ids[1, 2]` is (checkCollectionSubtypeLit).
+
+// DistinctStructOf is the struct whose braces write a value of dt, a
+// `type` over a struct (literalShapeOf), or nil.
+func DistinctStructOf(dt *DistinctType) *StructType {
+	if dt == nil || dt.Subtype || dt.Inner == nil {
+		return nil
+	}
+	st, _ := resolveTypeVar(literalShapeOf(dt)).(*StructType)
+	return st
+}
+
+// checkDistinctStructLit checks `Admin{name: "Ada"}`, a brace literal headed
+// by dt, whose literal is a struct's (literalShapeOf): a `type` over a
+// struct, or a subtype of one, whose value is that type's. It is the
+// struct's literal, its fields checked and the struct recorded as the one it
+// builds (checkStructLitBuilding), and its value is dt's, as
+// `Admin(User{name: "Ada"})` builds it. Its messages name dt. A literal of a
+// type with a rule in its chain is checked against the rules
+// (checkCollectionSubtypeLit). expected is the type the literal's position
+// expects, nil for none.
+func (c *checker) checkDistinctStructLit(n *ast.StructLit, dt *DistinctType, expected Type) Type {
+	line, col := structLitHeadAt(n)
+	t, ok := c.distinctTarget(n.TypeName.TypeString(), dt, line, col, expected)
+	var want, canon *StructType
+	if ok {
+		want, _ = resolveTypeVar(t.inner).(*StructType)
+		canon = canonicalStructForFieldAccess(c, want)
+	}
+	if canon == nil {
+		for _, f := range n.Fields {
+			c.checkNode(f.Value)
+		}
+		return nil
+	}
+	ty := c.checkStructLitBuilding(n, want, canon, dt.Name)
+	if ty == nil {
+		return nil
+	}
+	return c.checkCollectionSubtypeLit(n, c.distinctLiteralType(t.distinct, want, ty))
+}
+
+// refuseDistinctUpdate reports the update n of a value of dt, a `type`
+// over a struct, when it names a field and dt is opaque outside its file,
+// or has a rule in its chain, which an update would not check. It answers
+// whether it did.
+func (c *checker) refuseDistinctUpdate(n *ast.StructLit, dt *DistinctType) bool {
+	if len(n.Fields) == 0 {
+		return false
+	}
+	line, col := n.Fields[0].Line, n.Fields[0].Col
+	if line == 0 {
+		line, col = n.Line, n.Col
+	}
+	refused := false
+	if name, home := c.opaqueOutside(dt); name != "" {
+		c.addError(line, col, opaqueUpdateMessage(n.Fields[0].Name, name, home))
+		refused = true
+	} else if checkedDistinctOf(dt) != nil {
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"an update cannot build %s %s, which is built only through a check of its rule", ArticleFor(dt.Name), dt.Name)}.
+			WithHint(fmt.Sprintf("check the updated value with `%s.try_from(...)`", dt.Name)))
+		refused = true
+	}
+	if refused {
+		for _, f := range n.Fields {
+			c.checkNode(f.Value)
+		}
+	}
+	return refused
+}
+
 func zeroSizedTypeCallMessage(label string) string {
 	return fmt.Sprintf("%s is a zero-sized type and takes no arguments; write %s", label, label)
 }

@@ -49,7 +49,7 @@ fn apply_string(f: (String) -> String, s: String) -> String
     f(s)
 end
 
-fn apply_bool(f: (Bool) -> Bool, b: Bool) -> Bool
+fn apply_bool?(f: (Bool) -> Bool, b: Bool) -> Bool
     f(b)
 end
 
@@ -102,7 +102,7 @@ fn main()
     shout = apply_string(fn s -> s + "!", "hi")
     io.print("string = ${shout}")
 
-    io.print("bool = ${apply_bool(fn b -> not b, True)}")
+    io.print("bool = ${apply_bool?(fn b -> not b, True)}")
 
     told = apply_unit(fn _u -> "got unit", unit_value())
     io.print("unit = ${told}")

@@ -702,7 +702,7 @@ calls](#bold-calls)).
 | `std::http` | `Body.reader`, `Client.new`, `Client.stream`, `Client.with_tls`, `CookieJar.new`, `FormFile.open`, `Request.dump`, `Request.dump_outgoing`, `Request.limit_body`, `Request.parts`, `Response.content`, `Response.dump`, `ReverseProxy.to`, `Tracer.new`, `http.default_client`, `http.fetch`, `http.file_server`, `http.file_server_embedded`, `http.get`, `http.head`, `http.limit_body`, `http.listen`, `http.log_requests`, `http.post`, `http.post_form`, `http.request_id`, `http.reverse_proxy`, `http.serve`, `http.serve_embedded`, `http.serve_file`, `http.serve_here`, `http.stream`, `http.timeout` |
 | `std::http::testing` | `testing.chunks`, `testing.decompressed`, `testing.open_websocket`, `testing.with_server` |
 | `std::instant` | `Instant.now`, `Monotonic.elapsed`, `Monotonic.now` |
-| `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.is_terminal`, `io.lines`, `io.print`, `io.read_line`, `io.stderr`, `io.stdin`, `io.stdout`, `io.write` |
+| `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.lines`, `io.print`, `io.read_line`, `io.stderr`, `io.stdin`, `io.stdout`, `io.terminal?`, `io.write` |
 | `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one`, `jobs.wake` |
 | `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
@@ -713,7 +713,7 @@ calls](#bold-calls)).
 | `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
 | `std::mail::testing` | `Memory.new`, `Memory.send`, `testing.with_smtp_server` |
 | `std::net` | `net.dial`, `net.dial_unix`, `net.inherited_listeners`, `net.listen`, `net.listen_unix`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
-| `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash`, `passwords.verify` |
+| `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash?`, `passwords.verify` |
 | `std::phrase` | `Catalog.load`, `Noun.localize` |
 | `std::process` | `Child.stop`, `process.id`, `process.output`, `process.run`, `process.spawn` |
 | `std::process::testing` | `testing.run` |
@@ -727,7 +727,7 @@ calls](#bold-calls)).
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
 | `std::tasks` | `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.try_await_all`, `Task.within` |
-| `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color` |
+| `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
@@ -779,7 +779,7 @@ dependency handed one needs no `std::fs` in its entry:
 ```nomi
 // main.nomi, whose [effects.self] allows std::fs
 fn main() -> Result<Unit, io.Error>
-    data = fs.open_dir("data")?
+    data = fs.open_dir("data")??
     defer Dir.close(data)
     reports.write_daily(data)
 end
@@ -1557,7 +1557,7 @@ below, one indent in, so its keyword and its `end` share a column:
 
 ```nomi
 misses =
-    if String.contains(game.word, letter) then
+    if String.contains?(game.word, letter) then
         game.misses
     else
         game.misses + 1
@@ -1674,7 +1674,7 @@ that block.
   literals nest three deep, the outermost breaks. A list that holds a
   comment is written one item per line.
 - **Operators.** A long comparison or `and`/`or` chain breaks before each
-  operator, the right operand one indent in. A `?` or `!` sits against
+  operator, the right operand one indent in. A `??` or `!!` sits against
   its expression.
 - **Comments.** A trailing comment is never moved to make room, so it may
   run past 100 columns.
@@ -2226,7 +2226,7 @@ behave.
 
 | Variable | What it does |
 |---|---|
-| `NOMI_COLOR` | `always` colors diagnostics and test reports even into a pipe, and `never` turns color off. When it is unset, `NO_COLOR` or `TERM=dumb` turns color off, `CLICOLOR_FORCE` turns it on, and otherwise color goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
+| `NOMI_COLOR` | `always` colors diagnostics and test reports even into a pipe, and `never` turns color off. When it is unset, `NO_COLOR` or `TERM=dumb` turns color off, `CLICOLOR_FORCE` turns it on, and otherwise color goes only to a terminal. A program's `terminal.supports_color?` follows the same rule. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
 | `NOMI_DEBUG_LOWERING` | `1` adds the compiler's own reason to each "not supported yet" error, for a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |

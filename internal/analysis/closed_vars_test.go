@@ -15,7 +15,7 @@ import (
 // through analysis.Elaborate, and the recorded type itself still displays
 // the variable.
 func TestClosedVariables_IntUnlessABoundRefusesIt(t *testing.T) {
-	fa, errs := checkSourceWithStdlib(`fn present<T>(m: Option<T>) -> Bool
+	fa, errs := checkSourceWithStdlib(`fn present?<T>(m: Option<T>) -> Bool
     case m
         Some(_) -> True
         None -> False
@@ -47,7 +47,7 @@ fn marked<T>(m: Option<T>) -> String where T: Marker
 end
 
 fn main()
-    _ = present(None)
+    _ = present?(None)
     _ = shown(None)
     _ = marked(None)
     _ = Display.to_string(Err("x"))
@@ -57,7 +57,7 @@ end
 		t.Fatalf("the checker rejects the source: %v", errs)
 	}
 	want := map[string]string{
-		"present":   "(Option<Int>) -> Bool",
+		"present?":  "(Option<Int>) -> Bool",
 		"shown":     "(Option<Int>) -> String",
 		"marked":    "(Option<Unit>) -> String",
 		"to_string": "(Result<Int, String>) -> String",

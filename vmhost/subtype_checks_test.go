@@ -38,9 +38,9 @@ subtype Pair List<Int> when fn xs -> List.length(xs) == 2
 
 subtype Weights Map<String, Float> when fn m -> Map.size(m) > 0
 
-subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
 
-subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 
 subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 3
 
@@ -60,7 +60,7 @@ fn per_slot(total: Int, slots: PositiveInt) -> Int
     total / slots
 end
 
-subtype Wide Range<Int> when fn r -> Range.contains(r, 0) and Range.contains(r, 5)
+subtype Wide Range<Int> when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)
 
 fn span(r: Wide) -> Int
     Iter.count(r)
@@ -97,7 +97,7 @@ func TestSubtype_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    io.inspect(String.repeat(\"ab\", -2))\n",
 			"-2 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 		{"    io.inspect(span(1..3))\n",
-			"this Wide literal breaks its rule: `fn r -> Range.contains(r, 0) and Range.contains(r, 5)` is false"},
+			"this Wide literal breaks its rule: `fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)` is false"},
 		{"    io.inspect(Iter.chunks([1, 2], 0) |> Iter.to_list())\n",
 			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    io.inspect(Int.pow(2, -1))\n",
@@ -106,7 +106,7 @@ func TestSubtype_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"70000 is not a Port: `fn port -> port >= 1 and port <= 65535` is false"},
 		{"    io.inspect(Span{low: 5, high: 1})\n",
 			"this Span literal breaks its rule: `fn span -> span.low <= span.high` is false"},
-		{"    io.inspect(Float.equal_within(1.0, 1.0, -1.0))\n",
+		{"    io.inspect(Float.equal_within?(1.0, 1.0, -1.0))\n",
 			"-1.0 is not a NonNegativeFloat: `fn x -> x >= 0.0` is false"},
 		{"    p: Pair = [1, 2, 3]\n    io.inspect(p)\n",
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
@@ -115,11 +115,11 @@ func TestSubtype_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    w: Option<Weights> = Some({})\n    io.inspect(w)\n",
 			"this Weights literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
 		{"    m: Many<String> = []\n    io.inspect(m)\n",
-			"this Many<String> literal breaks its rule: `fn xs -> not Iter.is_empty(xs)` is false"},
+			"this Many<String> literal breaks its rule: `fn xs -> not Iter.empty?(xs)` is false"},
 		{"    a: Ascending<Int> = [2, 1]\n    io.inspect(a)\n",
-			"this Ascending<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+			"this Ascending<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)` is false"},
 		{"    r: Run<Int> = [3, 1]\n    io.inspect(r)\n",
-			"this Run<Int> literal breaks the rule of Ascending<Int>, a supertype of it: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+			"this Run<Int> literal breaks the rule of Ascending<Int>, a supertype of it: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)` is false"},
 		{"    r: Run<Int> = [1, 2, 3, 4]\n    io.inspect(r)\n",
 			"this Run<Int> literal breaks its rule: `fn xs -> List.length(xs) <= 3` is false"},
 		{"    ms: List<Many<PositiveInt>> = [[1], [0]]\n    io.inspect(ms)\n",
@@ -136,12 +136,12 @@ func TestSubtype_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 
 // The prelude's range subtypes check a range literal's bounds against each
 // other when the program is compiled: their rules read the range's parts
-// (Range.start, Range.stop, Range.is_inclusive), which lower for any
+// (Range.start, Range.stop, Range.inclusive?), which lower for any
 // Comparable element, so clamp's ClosedRange and random's BoundedRange are
 // checked at every element type they take.
 func TestSubtype_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
 	nonEmpty := func(elem string) string {
-		return "breaks the rule of NonEmptyRange<" + elem + ">, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"
+		return "breaks the rule of NonEmptyRange<" + elem + ">, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false"
 	}
 	for _, tc := range []struct{ src, want string }{
 		{"fn main()\n    dbg Int.clamp(5, 10..=1)\nend\n",
@@ -151,7 +151,7 @@ func TestSubtype_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
 		{"fn main()\n    dbg String.clamp(\"b\", \"z\"..=\"a\")\nend\n",
 			"this ClosedRange<String> literal " + nonEmpty("String")},
 		{"fn main()\n    dbg Float.clamp(0.5, 0.0..1.0)\nend\n",
-			"this ClosedRange<Float> literal breaks its rule: `fn r -> Range.is_inclusive(r) or not Range.is_bounded(r)` is false"},
+			"this ClosedRange<Float> literal breaks its rule: `fn r -> Range.inclusive?(r) or not Range.bounded?(r)` is false"},
 		{"import std::random.Generator\n\nfn main()\n    _ = Generator.int(6..=1)\nend\n",
 			"this BoundedRange<Int> literal " + nonEmpty("Int")},
 		{"import std::random.Generator\n\nfn main()\n    _ = Generator.int(4..4)\nend\n",
@@ -159,7 +159,7 @@ func TestSubtype_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
 		{"import std::random.Generator\n\nfn main()\n    _ = Generator.float(2.5..1.5)\nend\n",
 			"this FiniteRange literal " + nonEmpty("Float")},
 		{"fn main()\n    r: NonEmptyRange<Int> = 3..3\n    dbg r\nend\n",
-			"this NonEmptyRange<Int> literal breaks its rule: `fn r -> Range.contains(r, Range.start(r))` is false"},
+			"this NonEmptyRange<Int> literal breaks its rule: `fn r -> Range.contains?(r, Range.start(r))` is false"},
 	} {
 		ds := literalDiagnostics(t, tc.src)
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {
@@ -185,12 +185,12 @@ end
 derive Comparable for Version
 
 fn main()
-    io.inspect((Range.start(2..5), Range.stop(2..5), Range.is_inclusive(2..5)))
-    io.inspect((Range.start("a"..="c"), Range.stop(Range.from(4)), Range.is_inclusive(Range.from(4))))
+    io.inspect((Range.start(2..5), Range.stop(2..5), Range.inclusive?(2..5)))
+    io.inspect((Range.start("a"..="c"), Range.stop(Range.from(4)), Range.inclusive?(Range.from(4))))
     v1 = Version{major: 1}
     v3 = Version{major: 3}
     io.inspect(Range.stop(v1..=v3))
-    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!))
+    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!!))
     io.inspect(ClosedRange.try_from(v3..=v1))
     io.inspect((Int.clamp(-4, Range.from(0)), Int.clamp(40, Range.from(0)), Int.clamp(40, 0..=11)))
     io.inspect(ClosedRange.try_from(0.0..=Float.nan()))
@@ -198,7 +198,7 @@ fn main()
     io.inspect(BoundedRange.try_from(Range.from(1)))
     n = 3
     io.inspect(BoundedRange.try_from(n..n))
-    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!), Seed.from_int(1))
+    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!!), Seed.from_int(1))
     io.inspect(x)
     io.inspect(Iter.map([1..=2, 5..9], Range.start) |> Iter.to_list())
 end
@@ -247,8 +247,8 @@ func TestSubtype_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
 // other file's rule.
 func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 	const lib = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
-		"pub subtype Asc<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
-		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n\n" +
+		"pub subtype Asc<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)\n\n" +
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!!\nend\n\n" +
 		"pub fn top<T>(xs: Asc<T>) -> Option<T> where T: Comparable\n    Iter.last(xs)\nend\n"
 	got := runProject(t, map[string]string{"lib.nomi": lib, "main.nomi": "import\n    std::io\n    lib.{first, top}\nend\n\n" +
 		"fn main()\n    io.inspect(first([1, 2]))\n    io.inspect(top([1, 3]))\nend\n"})
@@ -259,7 +259,7 @@ func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 		{"a broken rule", "import lib.first\n\nfn main()\n    dbg first([1])\nend\n",
 			"this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
 		{"a bounded rule", "import lib.top\n\nfn main()\n    dbg top([3, 1])\nend\n",
-			"this Asc<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+			"this Asc<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)` is false"},
 		{"a name of its own", "import lib.first\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 5\n\n" +
 			"fn main()\n    m: Many<Int> = [1, 2, 3, 4, 5, 6]\n    dbg m\n    dbg first([1])\nend\n",
 			"this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
@@ -295,7 +295,7 @@ func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 // run through the local type's `try_from` fails the case.
 func TestSubtype_ALiteralKeepsItsTypesRuleBesideALocalTypeOfItsName(t *testing.T) {
 	const many = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
-		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n"
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!!\nend\n"
 	const code = "pub type Code Int when fn n -> n > 1\n\npub fn f(c: Code) -> Code\n    c\nend\n"
 	const pair = "pub type Pair<T> List<T> when fn xs -> List.length(xs) == 2\n\n" +
 		"pub fn f(p: Pair<Int>) -> Pair<Int>\n    p\nend\n"
@@ -361,21 +361,21 @@ func TestSubtype_ALiteralKeepsItsTypesRuleBesideALocalTypeOfItsName(t *testing.T
 
 func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 	const decls = "import std::io\n\n" +
-		"fn loud(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n" +
-		"fn spin(n: Int) -> Bool\n    if n > 100000000 then True else spin(n + 1)\nend\n\n" +
-		"subtype Noisy Int when loud\n" +
-		"subtype Slow Int when spin\n" +
-		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n" +
+		"fn loud?(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n" +
+		"fn spin?(n: Int) -> Bool\n    if n > 100000000 then True else spin?(n + 1)\nend\n\n" +
+		"subtype Noisy Int when loud?\n" +
+		"subtype Slow Int when spin?\n" +
+		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)!! > 1\n" +
 		"subtype Padded String when fn s -> String.length(String.repeat(s, 2)) < 10\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Noisy.try_from(1))\n",
-			"the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks"},
+			"the rule of Noisy has effects (loud? calls io.print): a rule is a pure function of the value it checks"},
 		{"    p: Padded = \"ab\"\n    io.inspect(p)\n",
 			"the rule of Padded calls a function whose cost grows with its argument (lambda calls strings.String.repeat): a rule must be bounded"},
 		{"    s: Slow = 1\n    io.inspect(s)\n",
-			"1 cannot be checked as a Slow when the program is compiled: its rule `spin` did not finish within 1000000 steps"},
+			"1 cannot be checked as a Slow when the program is compiled: its rule `spin?` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",
-			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)! > 1` failed: "},
+			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)!! > 1` failed: "},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		found := false
@@ -396,10 +396,10 @@ func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 // literal of it is not reported again. A pure one is no error.
 func TestSubtype_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.T) {
 	const src = "import std::io\n\n" +
-		"subtype Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.is_empty(xs)\nend\n\n" +
-		"subtype Sorted<T> List<T> where T: Comparable when fn xs ->\n    io.print(\"sorting\")\n    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\nend\n\n" +
+		"subtype Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.empty?(xs)\nend\n\n" +
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs ->\n    io.print(\"sorting\")\n    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)\nend\n\n" +
 		"subtype Filled<K, V> Map<K, V> when fn m ->\n    io.print(\"filling\")\n    Map.size(m) > 0\nend\n\n" +
-		"subtype Quiet<T> List<T> when fn xs -> not Iter.is_empty(xs)\n\n" +
+		"subtype Quiet<T> List<T> when fn xs -> not Iter.empty?(xs)\n\n" +
 		"subtype Over<T> Quiet<T> when fn xs ->\n    io.print(\"over\")\n    List.length(xs) > 1\nend\n\n"
 	for _, tc := range []struct{ name, body string }{
 		{"no literal or call", "    io.print(\"hi\")\n"},
@@ -445,9 +445,9 @@ func TestSubtype_AGenericRuleIsCheckedThroughEveryImplOfItsBounds(t *testing.T) 
 		"impl Named for Loud\n    fn name(l: Loud) -> String\n        io.print(\"named\")\n        \"${l.n}\"\n    end\nend\n\n"
 	const box = "struct Box<T>\n    v: T\nend\n\n" +
 		"impl<T> Display for Box<T> where T: Display\n    fn to_string(b: Box<T>) -> String\n        io.print(\"boxed\")\n        \"box ${b.v}\"\n    end\nend\n\n"
-	const rules = "subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n" +
-		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
-		"subtype Tagged<T> List<T> where T: Named when fn xs -> Iter.all_match(xs, fn x -> Named.name(x) != \"\")\n\n"
+	const rules = "subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != \"\")\n\n" +
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)\n\n" +
+		"subtype Tagged<T> List<T> where T: Named when fn xs -> Iter.all_match?(xs, fn x -> Named.name(x) != \"\")\n\n"
 	const main = "fn main()\n    io.print(\"hi\")\nend\n"
 	msg := func(name, effect string) string {
 		return "the rule of " + name + " has effects (" + effect + "): a rule is a pure function of the value it checks"
@@ -469,7 +469,7 @@ func TestSubtype_AGenericRuleIsCheckedThroughEveryImplOfItsBounds(t *testing.T) 
 			{28, 43, msg("Shown", "Display.to_string for Box<Int> calls io.print")},
 		}},
 		{"a rule only the program's own type meets the bounds of", decls +
-			"subtype Listed<T> List<T> where T: Named when fn xs ->\n    io.print(\"listing\")\n    Iter.all_match(xs, fn x -> Named.name(x) != \"\")\nend\n\n" + main, []want{
+			"subtype Listed<T> List<T> where T: Named when fn xs ->\n    io.print(\"listing\")\n    Iter.all_match?(xs, fn x -> Named.name(x) != \"\")\nend\n\n" + main, []want{
 			{17, 42, msg("Listed", "lambda calls io.print")},
 		}},
 	} {
@@ -494,11 +494,11 @@ func TestSubtype_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
 		"struct Quiet\n    n: Int\nend\n\n"+
 		"impl Display for Quiet\n    fn to_string(q: Quiet) -> String\n        \"quiet ${q.n}\"\n    end\nend\n\n"+
 		"impl Comparable for Quiet\n    fn compare(a: Quiet, b: Quiet) -> Ordering\n        Int.compare(a.n, b.n)\n    end\nend\n\n"+
-		"subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
-		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n"+
+		"subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)\n\n"+
 		"fn main()\n"+
-		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Option.is_some())\n"+
-		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Option.is_some())\n"+
+		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Option.some?())\n"+
+		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Option.some?())\n"+
 		"    s: Sorted<Int> = [1, 2]\n"+
 		"    io.inspect(s)\n"+
 		"end\n")
@@ -515,21 +515,21 @@ func TestSubtype_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
 }
 
 // A rule may call std's pure parsers and checks: a header parser, a
-// signature parse and String.is_upper are pure, so each rule runs when the
+// signature parse and String.upper? are pure, so each rule runs when the
 // program is compiled. A literal that breaks one is an error naming the
 // rule, and literals that keep them load and run.
 func TestSubtype_ARuleMayCallStdsPureParsers(t *testing.T) {
 	const decls = "import\n    std::http.Cookie\n    std::io\n    std::signatures.PublicKey\nend\n\n" +
-		"subtype CookieHeader String when fn s -> Cookie.parse_header(s) |> Result.is_ok()\n\n" +
-		"subtype PublicPem String when fn s -> PublicKey.from_pem(s) |> Result.is_ok()\n\n" +
-		"subtype Shout String when fn s -> String.is_upper(s)\n\n"
+		"subtype CookieHeader String when fn s -> Cookie.parse_header(s) |> Result.ok?()\n\n" +
+		"subtype PublicPem String when fn s -> PublicKey.from_pem(s) |> Result.ok?()\n\n" +
+		"subtype Shout String when fn s -> String.upper?(s)\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    c: CookieHeader = \"\"\n    io.inspect(c)\n",
-			"\"\" is not a CookieHeader: `fn s -> Cookie.parse_header(s) |> Result.is_ok()` is false"},
+			"\"\" is not a CookieHeader: `fn s -> Cookie.parse_header(s) |> Result.ok?()` is false"},
 		{"    k: PublicPem = \"not a key\"\n    io.inspect(k)\n",
-			"\"not a key\" is not a PublicPem: `fn s -> PublicKey.from_pem(s) |> Result.is_ok()` is false"},
+			"\"not a key\" is not a PublicPem: `fn s -> PublicKey.from_pem(s) |> Result.ok?()` is false"},
 		{"    s: Shout = \"quiet\"\n    io.inspect(s)\n",
-			"\"quiet\" is not a Shout: `fn s -> String.is_upper(s)` is false"},
+			"\"quiet\" is not a Shout: `fn s -> String.upper?(s)` is false"},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {
@@ -621,14 +621,14 @@ end
 func TestSubtype_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-subtype Ratio Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1
+subtype Ratio Int when fn n -> 10 / NonZeroInt.try_from(n)!! > 1
 
 subtype SmallRatio Ratio when fn n -> n < 5
 
 struct Fraction
     top:    Int
     bottom: Int
-    when fn f -> f.top / NonZeroInt.try_from(f.bottom)! < 1
+    when fn f -> f.top / NonZeroInt.try_from(f.bottom)!! < 1
 end
 
 fn main()
@@ -638,7 +638,7 @@ fn main()
     io.inspect(SmallRatio.try_from(3))
     io.inspect(Fraction.try_from({top: 1, bottom: 0}))
     zero = Iter.sum([0])
-    io.inspect(10 / NonZeroInt.try_from(zero)!)
+    io.inspect(10 / NonZeroInt.try_from(zero)!!)
 end
 `)
 	if err != nil {
@@ -729,7 +729,7 @@ func TestSubtype_EveryFormOfLiteralIsChecked(t *testing.T) {
 		"subtype Pos Int when fn n -> n > 0\n\n" +
 		"subtype Long Duration when fn d -> Duration.as_nanos(d) > 1_000_000_000\n\n" +
 		"subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\n" +
-		"subtype Wide Range<Int> when fn r -> Range.contains(r, 0)\n\n" +
+		"subtype Wide Range<Int> when fn r -> Range.contains?(r, 0)\n\n" +
 		"type Few List<Int> when fn xs -> List.length(xs) < 3\n\n" +
 		"type Filled Map<String, Int> when fn m -> Map.size(m) > 0\n\n"
 	for _, tc := range []struct{ body, want string }{
@@ -741,7 +741,7 @@ func TestSubtype_EveryFormOfLiteralIsChecked(t *testing.T) {
 		{"    a: Asc = (2, 1)\n    dbg a\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
 		{"    dbg Asc((2, 1))\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
 		{"    dbg Asc(2, 1)\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
-		{"    dbg Wide(1..3)\n", "this Wide literal breaks its rule: `fn r -> Range.contains(r, 0)` is false"},
+		{"    dbg Wide(1..3)\n", "this Wide literal breaks its rule: `fn r -> Range.contains?(r, 0)` is false"},
 		{"    dbg Few[1, 2, 3]\n", "this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
 		{"    f: Few = [1, 2, 3]\n    dbg f\n", "this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
 		{"    dbg Filled{}\n", "this Filled literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
@@ -761,10 +761,10 @@ func TestSubtype_EveryFormOfLiteralIsChecked(t *testing.T) {
 // not anything builds one, as a subtype's is: its `try_from` is its TryFrom
 // impl's, which the builder names with the interface's arguments.
 func TestSubtype_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
-	const src = "import std::io\n\nfn loud(s: String) -> Bool\n    io.print(\"checking\")\n    String.contains(s, \"@\")\nend\n\n" +
-		"type Email String when loud\n\nfn main()\n    io.print(\"hi\")\nend\n"
+	const src = "import std::io\n\nfn loud?(s: String) -> Bool\n    io.print(\"checking\")\n    String.contains?(s, \"@\")\nend\n\n" +
+		"type Email String when loud?\n\nfn main()\n    io.print(\"hi\")\nend\n"
 	ds := literalDiagnostics(t, src)
-	const want = "the rule of Email has effects (loud calls io.print): a rule is a pure function of the value it checks"
+	const want = "the rule of Email has effects (loud? calls io.print): a rule is a pure function of the value it checks"
 	if len(ds) != 1 || ds[0].Message != want || ds[0].Line != 8 || ds[0].Code != InvalidSubtypeCode {
 		t.Errorf("diagnostics = %v, want one at line 8 reading %q", ds, want)
 	}
@@ -775,13 +775,13 @@ func TestSubtype_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
 // validated type, a validated struct, a generic subtype or a generic
 // validated type.
 func TestSubtype_ARuleWithEffectsIsReportedOnceForEveryKindOfType(t *testing.T) {
-	const decls = "import std::io\n\nfn noisy(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n"
+	const decls = "import std::io\n\nfn noisy?(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n"
 	for _, tc := range []struct{ name, decl, use string }{
-		{"a subtype", "subtype Quiet Int when noisy", "Quiet(6)"},
-		{"a validated type", "type Loud Int when noisy", "Loud(5)"},
-		{"a validated struct", "struct Span\n    low: Int\n    high: Int\n    when fn s -> noisy(s.high - s.low)\nend", "Span{low: 1, high: 2}"},
-		{"a generic subtype", "subtype Many<T> List<T> when fn xs -> noisy(List.length(xs))", "Many([1])"},
-		{"a generic validated type", "type Short<T> List<T> when fn xs -> noisy(List.length(xs))", "Short[1]"},
+		{"a subtype", "subtype Quiet Int when noisy?", "Quiet(6)"},
+		{"a validated type", "type Loud Int when noisy?", "Loud(5)"},
+		{"a validated struct", "struct Span\n    low: Int\n    high: Int\n    when fn s -> noisy?(s.high - s.low)\nend", "Span{low: 1, high: 2}"},
+		{"a generic subtype", "subtype Many<T> List<T> when fn xs -> noisy?(List.length(xs))", "Many([1])"},
+		{"a generic validated type", "type Short<T> List<T> when fn xs -> noisy?(List.length(xs))", "Short[1]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, decls+tc.decl+"\n\nfn main()\n    dbg "+tc.use+"\nend\n")
@@ -801,7 +801,7 @@ func TestSubtype_ARuleWithEffectsIsReportedOnceForEveryKindOfType(t *testing.T) 
 func TestSubtype_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
 	const decls = "import\n    std::int.Int64\n    std::io\nend\n\n" +
 		"struct Score\n    points: Int64\nend\n\n" +
-		"impl Equatable for Score\n    fn equal(a: Score, b: Score) -> Bool\n        io.print(\"compared\")\n        a.points == b.points\n    end\nend\n\n" +
+		"impl Equatable for Score\n    fn equal?(a: Score, b: Score) -> Bool\n        io.print(\"compared\")\n        a.points == b.points\n    end\nend\n\n" +
 		"subtype Small Int when fn n -> n < 10\n\n"
 	p, err := LoadSource("main", decls+"fn main()\n"+
 		"    a: Int64 = 7\n"+
@@ -824,10 +824,10 @@ func TestSubtype_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
 	for _, tc := range []struct{ rule, use, want string }{
 		{"subtype Scored Score when fn s -> s != Score{points: 0}\n\n",
 			"    io.inspect(Scored.try_from(Score{points: 1}))\n",
-			"the rule of Scored has effects (Equatable.equal for Score calls io.print): a rule is a pure function of the value it checks"},
+			"the rule of Scored has effects (Equatable.equal? for Score calls io.print): a rule is a pure function of the value it checks"},
 		{"subtype Unique List<Score> when fn xs -> Iter.count(Iter.to_set(xs)) == List.length(xs)\n\n",
 			"    io.inspect(Unique.try_from([Score{points: 1}]))\n",
-			"the rule of Unique has effects (Equatable.equal for Score calls io.print): a rule is a pure function of the value it checks"},
+			"the rule of Unique has effects (Equatable.equal? for Score calls io.print): a rule is a pure function of the value it checks"},
 	} {
 		ds := literalDiagnostics(t, decls+tc.rule+"fn main()\n"+tc.use+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {

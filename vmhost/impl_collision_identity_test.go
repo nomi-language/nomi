@@ -12,7 +12,7 @@ import (
 // An API's error type converts from two libraries' errors that are each
 // called `Error`: `impl From<a.Error> for Failure` beside `impl From<b.Error>
 // for Failure` are two impls, not a duplicate, and `From.from`, the type's
-// own `Failure.from`, a `?` and a `where T: From<b.Error>` bound each reach
+// own `Failure.from`, a `??` and a `where T: From<b.Error>` bound each reach
 // the impl for the value's own `Error`.
 func TestImplCollision_SameNamedTypeArgumentsRunTheirOwnImpls(t *testing.T) {
 	got := runModule(t, map[string]string{
@@ -50,7 +50,7 @@ fn fail_b() -> Result<Int, b.Error>
 end
 
 fn via(first: Bool) -> Result<Int, Failure>
-    n = if first then fail_a()? else fail_b()?
+    n = if first then fail_a()?? else fail_b()??
     Ok(n)
 end
 
@@ -151,7 +151,7 @@ fn fetch() -> Result<Int, httpish::errors.Error>
 end
 
 fn handler(db: Bool) -> Result<Int, ApiError>
-    n = if db then query()? else fetch()?
+    n = if db then query()?? else fetch()??
     Ok(n)
 end
 
@@ -182,7 +182,7 @@ end
 }
 
 // `impl From<Circle>` beside `impl From<Shape>`, where Shape embeds Circle,
-// are two impls at a call as they are to coherence. Each call form, a `?` and
+// are two impls at a call as they are to coherence. Each call form, a `??` and
 // a `where T: From<Shape>` bound run the impl at the value's own type, and a
 // Circle, which fits both, runs From<Circle>. A Circle where only the Shape
 // impl is written converts into it. `From.from(s)` was refused when the
@@ -252,17 +252,17 @@ fn fail_shape() -> Result<Int, Shape>
 end
 
 fn via_circle() -> Result<Int, Failure>
-    n = fail_circle()?
+    n = fail_circle()??
     Ok(n)
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = fail_shape()??
     Ok(n)
 end
 
 fn widened() -> Result<Int, Wide>
-    n = fail_circle()?
+    n = fail_circle()??
     Ok(n)
 end
 

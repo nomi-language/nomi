@@ -7,8 +7,8 @@ import (
 )
 
 // A call of a subtype's rule (spec §4 *Narrowing*). When a subtype's rule
-// is a function's name, `subtype Email String when is_email`, a call of
-// that function on a binding, `is_email(s)`, is the check `Email.try_from`
+// is a function's name, `subtype Email String when email?`, a call of
+// that function on a binding, `email?(s)`, is the check `Email.try_from`
 // makes of S's own rule, so where it is true the binding is every subtype
 // of its base whose rule is that function and whose parents its type
 // already gives it (ruleCallFacts). The function is the one the call's

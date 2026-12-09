@@ -14,7 +14,7 @@ fn main()
  io.inspect(choose(False))
 end`, "[]\n[1]\n"},
 		{"short-circuit condition and multiline return", `import std::io
-fn check(n: Int) -> Bool
+fn check?(n: Int) -> Bool
     io.print("check")
     n > 0
 end
@@ -23,7 +23,7 @@ fn mark(n: Int) -> Int
     n
 end
 fn choose(n: Int) -> Int
- if n > 0 and check(n) then
+ if n > 0 and check?(n) then
   return mark(
    n,
   )

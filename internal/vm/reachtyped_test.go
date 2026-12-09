@@ -63,7 +63,7 @@ struct Key
 end
 
 impl Equatable for Key
-    fn equal(a: Key, b: Key) -> Bool
+    fn equal?(a: Key, b: Key) -> Bool
         a.n == b.n
     end
 end
@@ -87,7 +87,7 @@ struct Other
 end
 
 impl Equatable for Other
-    fn equal(a: Other, b: Other) -> Bool
+    fn equal?(a: Other, b: Other) -> Bool
         io.print("compared")
         a.n == b.n
     end
@@ -153,13 +153,13 @@ end
 			[]string{"to_string(main.Point)"}, []string{"to_string(main.Loud)"}, nil},
 		{"a key holding a key with hand-written impls",
 			"fn main()\n    m = {Outer{key: Key{n: 1}} => \"one\"}\n    io.print(Map.get(m, Outer{key: Key{n: 1}}) |> Option.with_default(\"none\"))\nend\n",
-			[]string{"equal(main.Key)", "hash(main.Key)"}, []string{"equal(main.Other)", "hash(main.Other)"}, nil},
+			[]string{"equal?(main.Key)", "hash(main.Key)"}, []string{"equal?(main.Other)", "hash(main.Other)"}, nil},
 		{"a tuple key",
 			"fn main()\n    m = {(Key{n: 1}, 2) => \"one\"}\n    io.print(Map.get(m, (Key{n: 1}, 2)) |> Option.with_default(\"none\"))\nend\n",
-			[]string{"equal(main.Key)", "hash(main.Key)"}, []string{"equal(main.Other)", "hash(main.Other)"}, nil},
+			[]string{"equal?(main.Key)", "hash(main.Key)"}, []string{"equal?(main.Other)", "hash(main.Other)"}, nil},
 		{"a key held as an interface",
 			"fn main()\n    xs: List<Equatable> = [Key{n: 1}, Key{n: 1}]\n    io.inspect(xs == [Key{n: 1}])\nend\n",
-			nil, nil, []string{"equal(main.Other)"}},
+			nil, nil, []string{"equal?(main.Other)"}},
 		{"an assertion's row of a type with a hand-written Debug",
 			"fn main() -> Result<Unit, AssertionFailure>\n    assert Shown{n: 1} == Shown{n: 2}\n    Ok(Unit)\nend\n",
 			[]string{"inspect(main.Shown)"}, []string{"inspect(main.Quiet)"}, nil},
@@ -213,7 +213,7 @@ end
 	}
 }
 
-// A test case a `?` ends, or whose group's boot returns `Err`, reports the
+// A test case a `??` ends, or whose group's boot returns `Err`, reports the
 // `Err` under `returned:`, rendered as a `values:` row is (rowText), so the
 // walk from the case reaches the hand-written Debug bodies of the types the
 // `Err`'s payload holds and no others (returnedHeld). Each case runs on its
@@ -282,18 +282,18 @@ fn main()
 end
 
 test "a ? on an Err"
-    _ = fail(Shown{n: 1})?
+    _ = fail(Shown{n: 1})??
     assert True
 end
 
 test "a ? on an Err holding an Option"
-    _ = fail(Some(Shown{n: 2}))?
+    _ = fail(Some(Shown{n: 2}))??
     assert True
 end
 
 test "a ? on a None"
     held: Option<Quiet> = None
-    _ = held?
+    _ = held??
     assert True
 end
 

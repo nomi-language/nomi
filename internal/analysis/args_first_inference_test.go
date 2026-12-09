@@ -115,9 +115,9 @@ end`
 // A range literal's endpoints are its arguments: what both leave open, as
 // two empty lists do, comes from the expected Range's element.
 func TestArgsFirst_RangeEndpointsTakeTheExpectedElement(t *testing.T) {
-	src := `fn demo() -> Bool
+	src := `fn demo?() -> Bool
     c: Range<List<Int>> = []..[]
-    Range.contains(c, [1])
+    Range.contains?(c, [1])
 end`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }

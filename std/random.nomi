@@ -50,15 +50,14 @@ end
 //! import std::random.FiniteRange
 //!
 //! r: FiniteRange = 0.0..=1.0
-//! assert Range.contains(r, 0.5)
+//! assert Range.contains?(r, 0.5)
 //! assert FiniteRange.try_from(Float.negative_infinity()..1.0) == None
 //! assert FiniteRange.try_from(0.0..Float.positive_infinity()) == None
 //! assert FiniteRange.try_from(1.0..0.0) == None
 //! assert FiniteRange.try_from(0.0..1.0) == Some(0.0..1.0)
 //
 pub subtype FiniteRange BoundedRange<Float> when fn r ->
-    Float.is_finite(Range.start(r))
-        and Float.is_finite(Option.with_default(Range.stop(r), Float.nan()))
+    Float.finite?(Range.start(r)) and Float.finite?(Option.with_default(Range.stop(r), Float.nan()))
 end
 
 /// Errors returned when weights cannot make a generator, or when OS entropy is
@@ -151,7 +150,7 @@ end
 /// `Generator.uniform` or `Generator.weighted`, change it with `map` and
 /// `flat_map`, then run it with `Generator.step`. `Generator.weighted`
 /// returns a `Result`, since its weights may come from data: unwrap it with
-/// `?` or `case` before composing.
+/// `??` or `case` before composing.
 pub opaque struct Generator<T>
     run: (Seed) -> (T, Seed)
 end
@@ -188,13 +187,13 @@ impl Generator<T>
     //! (n, _) = Generator.step(Generator.int(-5..=9_223_372_036_854_775_807), Seed.from_int(7))
     //! assert n >= -5
     //! huge = Int.pow(10, 30)
-    //! wide = BoundedRange.try_from(huge..=huge * 2)!
+    //! wide = BoundedRange.try_from(huge..=huge * 2)!!
     //! (big, _) = Generator.step(Generator.int(wide), Seed.from_int(7))
     //! assert big >= huge and big <= huge * 2
     //
     pub fn int(range: BoundedRange<Int>) -> Generator<Int>
         to = BoundedRange.stop(range)
-        unsafe_int(Range.start(range), if Range.is_inclusive(range) then to else to - 1)
+        unsafe_int(Range.start(range), if Range.inclusive?(range) then to else to - 1)
     end
 
     /// Uniform float in `range`, a `FiniteRange`: `1.5..2.5` draws from 1.5
@@ -212,9 +211,9 @@ impl Generator<T>
     //! (same, _) = Generator.step(Generator.float(0.5..=0.5), Seed.from_int(123))
     //! assert same == 0.5
     //! (wide, _) = Generator.step(Generator.float(-1.0e308..1.0e308), Seed.from_int(7))
-    //! assert Float.is_finite(wide)
+    //! assert Float.finite?(wide)
     //! low = 0.25
-    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!), Seed.from_int(7))
+    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!!), Seed.from_int(7))
     //! assert y >= low and y < 1.0
     //
     pub fn float(range: FiniteRange) -> Generator<Float>
@@ -253,7 +252,7 @@ impl Generator<T>
     pub fn uniform<T>(options: NonEmptyList<T>) -> Generator<T>
         all = Iter.to_vector(options)
 
-        unsafe_int(0, Vector.length(all) - 1) |> map(&Vector.get(all, &1)!)
+        unsafe_int(0, Vector.length(all) - 1) |> map(&Vector.get(all, &1)!!)
     end
 
     /// Weighted choice among `options`, a `NonEmptyList`; each option carries
@@ -265,11 +264,11 @@ impl Generator<T>
     //! (choice, _) = Generator.step(gen, Seed.from_int(123))
     //! assert choice == "always"
     //! assert Err(Error.ZeroWeightTotal) = Generator.weighted([(0.0, "never")])
-    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!
+    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!!
     //! assert Err(Error.InvalidWeight{weight: _}) = Generator.weighted([(endless, "all")])
     //
     pub fn weighted<T>(options: NonEmptyList<(NonNegativeFloat, T)>) -> Result<Generator<T>, Error>
-        total = total_weight(options, 0.0)?
+        total = total_weight(options, 0.0)??
         first = NonEmptyList.first(options)
         rest = NonEmptyList.tail(options)
 
@@ -357,7 +356,7 @@ fn unsafe_float(from: Float, to: Float) -> Generator<Float>
 
                 // Finite bounds whose difference overflows (`-1.0e308` to
                 // `1.0e308`) interpolate instead, where no term exceeds a bound.
-                if Float.is_finite(span) then
+                if Float.finite?(span) then
                     (from + f * span, seed)
                 else
                     (from * (1.0 - f) + to * f, seed)
@@ -398,7 +397,7 @@ end
 fn total_weight<T>(items: List<(NonNegativeFloat, T)>, acc: Float) -> Result<Float, Error>
     case items
         [] ->
-            if Float.is_finite(acc) == False then
+            if Float.finite?(acc) == False then
                 Err(Error.InvalidWeight{weight: acc})
             else if acc > 0.0 then
                 Ok(acc)
@@ -407,7 +406,7 @@ fn total_weight<T>(items: List<(NonNegativeFloat, T)>, acc: Float) -> Result<Flo
             end
 
         [(w, _), ..tail] ->
-            if Float.is_finite(w) == False then
+            if Float.finite?(w) == False then
                 Err(Error.InvalidWeight{weight: w})
             else
                 total_weight(tail, acc + w)

@@ -51,7 +51,8 @@ end
 
 // Written fields evaluate in source order and are forced; omitted fields take
 // their defaults afterward; patterns bind in their own order, may rename and
-// may omit fields, and an unmatched variant falls through to a wildcard.
+// may leave fields out with `..`, and an unmatched variant falls through to
+// a wildcard.
 func TestIRStructVariant_OrderDefaultsAndBindings(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn mark(label: String, n: Int) -> Int
@@ -65,14 +66,14 @@ enum Event
 end
 fn describe(e: Event) -> String
   case e
-    Event.Move{tag:, dx: horizontal} -> "${tag}:${horizontal}"
+    Event.Move{tag:, dx: horizontal, ..} -> "${tag}:${horizontal}"
     .Say{text:} -> text
     _ -> "idle"
   end
 end
 fn total(e: Event) -> Int
   case e
-    .Move{dy:, dx:} -> dx + dy
+    .Move{dy:, dx:, ..} -> dx + dy
     _ -> 0
   end
 end

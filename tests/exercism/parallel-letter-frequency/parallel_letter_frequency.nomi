@@ -26,7 +26,7 @@ fn letter_counts(text: String) -> Map<String, Int>
     text
     |> String.lowercase()
     |> String.to_codepoints()
-    |> Iter.filter(Codepoint.is_letter)
+    |> Iter.filter(Codepoint.letter?)
     |> Iter.map(Codepoint.to_string)
     |> Iter.frequencies()
 end

@@ -92,7 +92,7 @@ module.exports = grammar({
     $._same_line_else,
   ],
 
-  word: $ => $.identifier,
+  word: $ => $._name,
 
   conflicts: $ => [
     // `if Some(c) == w then` and `if Some(c) = w then`: a capitalized name
@@ -114,8 +114,8 @@ module.exports = grammar({
     // its expression, so a `.` after a dotted name is the name's next
     // segment or a field read of the test until the token after decides.
     [$.qualified_variant],
-    // `kit.record! Point` at the top level: a qualified keyword is a
-    // keyword declaration's or a field access until the `!` or the name
+    // `kit.record!! Point` at the top level: a qualified keyword is a
+    // keyword declaration's or a field access until the `!!` or the name
     // after it decides.
     [$.keyword_declaration, $._expression],
     // `if P{x:, y:} = p then`: a punned field is a struct literal's field or a
@@ -1338,10 +1338,13 @@ module.exports = grammar({
     anon_struct_field: $ => prec(1, seq($._field_identifier, ':', optional($._expression))),
 
     // A struct literal with no type name, `{x: 1, y: 2}`: the struct its
-    // position expects, or an anonymous struct. A `{` always opens data.
+    // position expects, or an anonymous struct. A `{` always opens data. As
+    // a struct pattern's expression spelling (`Ok({a:, ..}) = r`) it takes
+    // the pattern's trailing `..` after a field; `{..}` alone is
+    // struct_update's bare spread.
     anon_struct: $ => prec(6, seq(
       '{',
-      commaSep1($.anon_struct_field),
+      structPatternFields($, $.anon_struct_field, false),
       '}',
     )),
 
@@ -1600,14 +1603,14 @@ module.exports = grammar({
         '=',
         field('value', $._expression),
       ),
-      // Struct: {name:, age:} = expr  or  {name: n, age: a} = expr. A
+      // Struct: {name:, age:} = expr  or  {name: n, ..} = expr. A
       // punned field, `name:`, binds the field's name. Its fields are an
       // anonymous struct's, a binding or a nested pattern spelled as the
       // expression it looks like, so the struct and the destructure read
       // alike until the `=` decides.
       seq(
         '{',
-        commaSep1($.anon_struct_field),
+        structPatternFields($, $.anon_struct_field, false),
         '}',
         '=',
         field('value', $._expression),
@@ -2090,12 +2093,14 @@ module.exports = grammar({
 
     // A struct pattern, `{x:, y: pat}`, or one that names its type or
     // variant: `Point{x:, y:}`, `Shape.Circle{radius:}`, `.Circle{radius:}`.
+    // A trailing `..` leaves the fields it does not name unmatched:
+    // `User{name:, ..}`, `{..}`.
     struct_pattern: $ => prec(11, choice(
-      seq('{', commaSep1($.pattern_field), '}'),
+      seq('{', structPatternFields($, $.pattern_field, true), '}'),
       $._named_struct_pattern,
     )),
 
-    _named_struct_pattern: $ => seq(field('type', $._struct_name), token.immediate('{'), commaSep($.pattern_field), '}'),
+    _named_struct_pattern: $ => seq(field('type', $._struct_name), token.immediate('{'), optional(structPatternFields($, $.pattern_field, true)), '}'),
 
     // A map pattern, `{"k" => pat}` or `{}`, which matches every map, or one
     // that names a map-distinct type or a map-payload variant:
@@ -2272,14 +2277,16 @@ module.exports = grammar({
     ),
 
     // A struct literal that names its type, with the `{` against the name:
-    // `Point{x: 1, y:}`, `geo.Point{..}`, a struct-shaped variant
-    // `Shape.Circle{radius: 1.0}`, `Circle{..}` or `.Circle{..}`. A punned
-    // field (`Point{x:}`) means `x: x`. The literal with no name is
-    // `anon_struct` (`{x: 1}`).
+    // `Point{x: 1, y:}`, `geo.Point{x: 1, y: 2}`, a struct-shaped variant
+    // `Shape.Circle{radius: 1.0}` or `.Circle{radius: 1.0}`. A punned field
+    // (`Point{x:}`) means `x: x`. The literal with no name is `anon_struct`
+    // (`{x: 1}`). It is also a struct pattern's expression spelling, so it
+    // takes the pattern's trailing `..` (`assert User{name:, ..} = u`), which
+    // the compiler refuses in a literal.
     struct_construction: $ => prec.dynamic(10, prec(10, seq(
       field('type', $._struct_name),
       token.immediate('{'),
-      commaSep(seq(field('field_name', $._field_identifier), ':', optional($._expression))),
+      optional(structPatternFields($, seq(field('field_name', $._field_identifier), ':', optional($._expression)), true)),
       '}',
     ))),
 
@@ -2288,13 +2295,14 @@ module.exports = grammar({
     // `.Obj{..}`, `Json.Obj{..}`. Its first entry's `=>` tells it from a
     // struct literal, whose fields are `name:`; `Name{}` is the struct
     // literal, which the compiler reads as the empty map when Name is a type
-    // over one. The anonymous form takes spreads anywhere among its entries
-    // (`{..base, k => v}`, `{"a" => 1, ..m}`); a `..` with no head
+    // over one. Both forms take spreads anywhere among their entries
+    // (`{..base, k => v}`, `{"a" => 1, ..m}`, `Scores{..m, k => v}`, the
+    // named one for a type over a map); a `..` with no head
     // (`{.., k => v}`) is the map already at the field or key the literal is
     // written at.
     map_construction: $ => prec.dynamic(10, prec(10, choice(
       seq('{', commaSep(choice($.map_update_spread, $.map_entry)), '}'),
-      seq(field('type', $._struct_name), token.immediate('{'), commaSep1($.map_entry), '}'),
+      seq(field('type', $._struct_name), token.immediate('{'), commaSep1(choice($.map_update_spread, $.map_entry)), '}'),
     ))),
 
     // The elements of a list, vector or set literal: expressions and `..`
@@ -2361,18 +2369,20 @@ module.exports = grammar({
       ')',
     ))),
 
-    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
+    // A postfix `!!`, `Map.get(m, k)!!`, `user.nickname!!`: unwraps the
     // Result or Option of the expression it is written against. It binds as
-    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
+    // tightly as a call or a field access, so `a.b!!.c` reads `(a.b)!!.c`.
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
-    bang: _ => token.immediate('!'),
-    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
-    // an Err or a None the enclosing function returns it. It binds as a `!`
-    // does. In a pipe, `x |> f()?` reads the `?` against the stage.
+    bang: _ => token.immediate('!!'),
+    // A postfix `??`, `parse(text)??`: on an Ok or a Some the payload, and on
+    // an Err or a None the enclosing function returns it. It binds as a `!!`
+    // does. In a pipe, `x |> f()??` reads the `??` against the stage. Two in
+    // a row, `x????`, parse as nested; the Go parser refuses them, and
+    // `(x??)??` is how Nomi writes it.
     try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
     lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
-    question: _ => token.immediate('?'),
+    question: _ => token.immediate('??'),
 
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), $._field_identifier)),
@@ -2391,7 +2401,14 @@ module.exports = grammar({
 
     // Identifiers
     _field_identifier: $ => prec(1, $.identifier),
-    identifier: $ => /[a-z_][a-zA-Z0-9_]*/,
+    // A lowercase name, which may end in one `?`, the mark of a function
+    // that returns Bool: `empty?(xs)`, `Int.even?`. The `?` is part of the
+    // name only when another `?` does not follow it, so `found??` is the
+    // name `found` and the operator `??`. The `?` is its own immediate
+    // token: where both are valid the lexer takes the longer `??`, and the
+    // `?` is never read across a space.
+    identifier: $ => seq($._name, optional(token.immediate('?'))),
+    _name: _ => /[a-z_][a-zA-Z0-9_]*/,
     // `&1`, `&2`, ...: a parameter of the capture around it.
     placeholder: $ => /&[1-9][0-9]*/,
 
@@ -2461,6 +2478,16 @@ function commaSep1(rule) {
   // comma list (params, call args, struct/list/map literals, type args, …),
   // and the interpreter's parser accepts it, so the grammar must too.
   return seq(rule, repeat(seq(',', rule)), optional(','));
+}
+
+// The fields of a struct pattern, in either spelling: `x:, y: pat`, which may
+// end in the rest, `..`, the fields the pattern does not name. With `alone`,
+// the rest may also stand by itself, `Point{..}`. The rest is the `..` token,
+// named `pattern_rest`.
+function structPatternFields($, field, alone) {
+  const rest = alias('..', $.pattern_rest);
+  const fields = seq(field, repeat(seq(',', field)), optional(seq(',', rest)), optional(','));
+  return alone ? choice(fields, seq(rest, optional(','))) : fields;
 }
 
 // The statements of a file. A statement ends at a line break

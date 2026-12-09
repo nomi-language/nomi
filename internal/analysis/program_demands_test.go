@@ -41,7 +41,7 @@ end
 
 // faultEdits add the unsupplied demand in a body and take it away.
 var faultEdits = []editStep{
-	replace("body only, an unsupplied demand added", "main", `io.print("start")`, `io.print("equal: ${Equatable.equal(fault.mk("a"), fault.mk("b"))}")`),
+	replace("body only, an unsupplied demand added", "main", `io.print("start")`, `io.print("equal: ${Equatable.equal?(fault.mk("a"), fault.mk("b"))}")`),
 	restore("body only, the demand removed", "main"),
 }
 

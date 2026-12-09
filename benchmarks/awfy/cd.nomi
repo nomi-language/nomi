@@ -162,13 +162,13 @@ end
 
 impl Iter for RedBlackTree<K, V>
     /// The entries in key order.
-    fn each_while(tree: RedBlackTree<K, V>, yield: ((K, V)) -> Bool) -> Bool
+    fn each_while?(tree: RedBlackTree<K, V>, yield: ((K, V)) -> Bool) -> Bool
         case tree
             .Leaf ->
                 True
 
             .Node(_, left, key, value, right) ->
-                each_while(left, yield) and yield((key, value)) and each_while(right, yield)
+                each_while?(left, yield) and yield((key, value)) and each_while?(right, yield)
         end
     end
 end
@@ -240,7 +240,7 @@ fn balance<K, V>(
     end
 end
 
-fn is_black_node<K, V>(tree: RedBlackTree<K, V>) -> Bool
+fn black_node?<K, V>(tree: RedBlackTree<K, V>) -> Bool
     tree is .Node(.Black, _, _, _, _)
 end
 
@@ -252,14 +252,14 @@ fn delete<K, V>(tree: RedBlackTree<K, V>, key: K) -> RedBlackTree<K, V> where K:
         .Node(_, left, k, v, right) ->
             case Comparable.compare(key, k)
                 .Less ->
-                    if is_black_node(left) then
+                    if black_node?(left) then
                         balance_left(delete(left, key), k, v, right)
                     else
                         .Node(.Red, delete(left, key), k, v, right)
                     end
 
                 .Greater ->
-                    if is_black_node(right) then
+                    if black_node?(right) then
                         balance_right(left, k, v, delete(right, key))
                     else
                         .Node(.Red, left, k, v, delete(right, key))
@@ -430,7 +430,7 @@ impl Motion
     end
 end
 
-fn is_in_voxel(voxel: Vector2D, motion: Motion) -> Bool
+fn in_voxel?(voxel: Vector2D, motion: Motion) -> Bool
     if voxel.x > max_x or voxel.x < min_x or voxel.y > max_y or voxel.y < min_y then
         False
     else
@@ -501,7 +501,7 @@ fn recurse(
     next_voxel: Vector2D,
     motion:     Motion,
 ) -> (VoxelMap, RedBlackTree<Vector2D, Bool>)
-    if not is_in_voxel(next_voxel, motion) then
+    if not in_voxel?(next_voxel, motion) then
         (voxel_map, seen)
     else
         case RedBlackTree.put(seen, next_voxel, True)
@@ -602,10 +602,10 @@ impl CollisionDetector
             size = Vector.length(reduced)
 
             Iter.reduce(0..size, collisions, fn collisions, i ->
-                motion1 = Vector.get(reduced, i)!
+                motion1 = Vector.get(reduced, i)!!
 
                 Iter.reduce(i + 1..size, collisions, fn collisions, j ->
-                    motion2 = Vector.get(reduced, j)!
+                    motion2 = Vector.get(reduced, j)!!
 
                     case Motion.find_intersection(motion1, motion2)
                         Some(position) ->
@@ -649,12 +649,12 @@ impl Simulator
             offset = Int.to_float(i) * 3.0
 
             first = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i)!,
+                callsign: Vector.get(simulator.aircraft, i)!!,
                 position: Vector3D{x: time, y: Float.cos(time) * 2.0 + offset, z: 10.0},
             }
 
             second = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i + 1)!,
+                callsign: Vector.get(simulator.aircraft, i + 1)!!,
                 position: Vector3D{x: time, y: Float.sin(time) * 2.0 + offset, z: 10.0},
             }
 
@@ -684,7 +684,7 @@ fn cd(num_aircrafts: Int) -> Int
     actual_collisions
 end
 
-fn verify_result(actual_collisions: Int, num_aircrafts: Int) -> Bool
+fn verify_result?(actual_collisions: Int, num_aircrafts: Int) -> Bool
     case num_aircrafts
         1000 -> actual_collisions == 14484
         500  -> actual_collisions == 14484
@@ -698,5 +698,5 @@ fn verify_result(actual_collisions: Int, num_aircrafts: Int) -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("CD", App.config, fn inner -> verify_result(cd(inner), inner))
+    harness.run("CD", App.config, fn inner -> verify_result?(cd(inner), inner))
 end

@@ -4,7 +4,7 @@ import "testing"
 
 // A qualified interface call answered structurally (analysis.Callee.Form)
 // and the operator or rendering form of the same operation on the same
-// type print the same: `Equatable.equal` and `==` on a tuple, an anonymous
+// type print the same: `Equatable.equal?` and `==` on a tuple, an anonymous
 // struct and a struct with no impl, in a body and through a generic's
 // bound; `Comparable.compare` and `<` on tuples; `Display.to_string` and
 // interpolation of a tuple and a record; `Debug.inspect` and `dbg`'s text
@@ -21,7 +21,7 @@ struct Plain
 end
 
 fn same<T>(a: T, b: T) -> List<Bool> where T: Equatable
-    [Equatable.equal(a, b), a == b]
+    [Equatable.equal?(a, b), a == b]
 end
 
 fn main()
@@ -30,9 +30,9 @@ fn main()
     r = {a: 1, b: "x"}
     p = Plain{x: 1}
     q = Plain{x: 2}
-    io.print("${Equatable.equal(t, u)} ${t == u}")
-    io.print("${Equatable.equal(r, r)} ${r == r}")
-    io.print("${Equatable.equal(p, q)} ${p == q}")
+    io.print("${Equatable.equal?(t, u)} ${t == u}")
+    io.print("${Equatable.equal?(r, r)} ${r == r}")
+    io.print("${Equatable.equal?(p, q)} ${p == q}")
     io.print("${Comparable.compare(t, u) == Ordering.Less} ${t < u}")
     io.print("${Display.to_string(t)} ${t}")
     io.print("${Display.to_string(r)} ${r}")

@@ -10,8 +10,8 @@ import (
 // A derived Equatable writes no function: two values compare by their
 // shape, as `==` compares a type with no impl, each part through its own
 // impl. Every way a program asks for the equality answers the same: `==`
-// and `!=`, `Equatable.equal`, `T.equal` called and named as a value, a
-// bound, an interface value, `in`, `List.contains`, a Set's elements, a
+// and `!=`, `Equatable.equal?`, `T.equal?` called and named as a value, a
+// bound, an interface value, `in`, `List.contains?`, a Set's elements, a
 // Map's keys and `Iter.to_set`. The values hold a part with a written
 // impl (Name, case-insensitive), a NaN Float (equal to itself), a Decimal
 // at two scales (equal), an enum's variants and payloads, a distinct, a
@@ -24,7 +24,7 @@ struct Name
 end
 
 impl Equatable for Name
-    fn equal(a: Name, b: Name) -> Bool
+    fn equal?(a: Name, b: Name) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
     end
 end
@@ -84,15 +84,15 @@ impl Labeled for Spot
     end
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b
 end
 
 fn row(a: Spot, b: Spot) -> String
-    f = Spot.equal
+    f = Spot.equal?
     la: Labeled = a
     lb: Labeled = b
-    "${a == b} ${a != b} ${Equatable.equal(a, b)} ${Spot.equal(a, b)} ${f(a, b)} ${same(a, b)} ${la == lb} ${a in [b]} ${List.contains([b], a)} ${Set.size(Set[a, b])} ${Map.size({a => 1, b => 2})} ${Iter.to_set([a, b]) |> Set.size()}"
+    "${a == b} ${a != b} ${Equatable.equal?(a, b)} ${Spot.equal?(a, b)} ${f(a, b)} ${same?(a, b)} ${la == lb} ${a in [b]} ${List.contains?([b], a)} ${Set.size(Set[a, b])} ${Map.size({a => 1, b => 2})} ${Iter.to_set([a, b]) |> Set.size()}"
 end
 
 fn main()
@@ -104,11 +104,11 @@ fn main()
     io.print(row(base, Spot{name: Name{text: "a"}, at: 1.0, cost: 2d, tag: Tag.Plain}))
     io.print(row(Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: "x"})}, Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: "X"})}))
     io.print(row(base, Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Measured(1.0)}))
-    io.print("${Alias(Name{text: "a"}) == Alias(Name{text: "A"})} ${Alias.equal(Alias(Name{text: "a"}), Alias(Name{text: "b"}))}")
-    io.print("${Cell{item: Name{text: "a"}, n: 1} == Cell{item: Name{text: "A"}, n: 1}} ${Cell.equal(Cell{item: 1, n: 1}, Cell{item: 2, n: 1})} ${same(Cell{item: "x", n: 2}, Cell{item: "x", n: 2})}")
-    io.print("${Done == Done} ${Done.equal(Done, Done)}")
+    io.print("${Alias(Name{text: "a"}) == Alias(Name{text: "A"})} ${Alias.equal?(Alias(Name{text: "a"}), Alias(Name{text: "b"}))}")
+    io.print("${Cell{item: Name{text: "a"}, n: 1} == Cell{item: Name{text: "A"}, n: 1}} ${Cell.equal?(Cell{item: 1, n: 1}, Cell{item: 2, n: 1})} ${same?(Cell{item: "x", n: 2}, Cell{item: "x", n: 2})}")
+    io.print("${Done == Done} ${Done.equal?(Done, Done)}")
     c: Shape = Circle{r: 1}
-    io.print("${c == Circle{r: 1}} ${Shape.equal(c, Shape.Dot)} ${[c] == [Circle{r: 1}]} ${Set.size(Set[c, Circle{r: 1}, Shape.Dot])}")
+    io.print("${c == Circle{r: 1}} ${Shape.equal?(c, Shape.Dot)} ${[c] == [Circle{r: 1}]} ${Set.size(Set[c, Circle{r: 1}, Shape.Dot])}")
 end
 `)
 	want := `True False True True True True True True True 1 1 1
@@ -127,7 +127,7 @@ True False True 2
 	}
 }
 
-// `T.to_string(x)` and `T.equal(a, b)` on a generic type whose derived
+// `T.to_string(x)` and `T.equal?(a, b)` on a generic type whose derived
 // impl's bound the argument does not meet report the missing impl once, at
 // the call, as the interface-qualified call does: the type-qualified
 // demand names the interface's declaration, so the demand it carries to
@@ -136,7 +136,7 @@ True False True 2
 func TestDerivedImpls_ATypeQualifiedCallReportsAMissingImplOnce(t *testing.T) {
 	for _, c := range []struct{ derive, call, want string }{
 		{"Display", "_ = Box.to_string(Box{v: Plain{n: 1}})", "no impl of `Display` for `Plain` (required by the call `Box.to_string`)"},
-		{"Equatable", "_ = Box.equal(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})", "no impl of `Equatable` for `Op` (required by the call `Box.equal`)"},
+		{"Equatable", "_ = Box.equal?(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})", "no impl of `Equatable` for `Op` (required by the call `Box.equal?`)"},
 	} {
 		src := "struct Box<T>\n    v: T\nend\n\nderive " + c.derive + " for Box\n\n" +
 			"struct Plain\n    n: Int\nend\n\nstruct Op\n    f: (Int) -> Int\nend\n\n" +

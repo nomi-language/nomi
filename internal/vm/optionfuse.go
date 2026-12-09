@@ -12,7 +12,7 @@ import (
 
 // A fused Option: a call that answers an Option or a Result whose every use
 // takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
-// arms, `Vector.get(v, i)?`, `case String.to_int(s)` or `(v, next) =
+// arms, `Vector.get(v, i)??`, `case String.to_int(s)` or `(v, next) =
 // parse(data, i)!`. The compiler keeps the value as registers instead of a
 // record: the payload of a Some or an Ok in a register of the payload's
 // bank (a word for an Int, a string for a Bytes; the temporary's own
@@ -22,7 +22,7 @@ import (
 // and a word register holding 1 for a Some or an Ok and 0 otherwise. The
 // variant tests read the word (opTagIs), the payload read moves the
 // payload's register (opProjM), or a tuple payload's components into a
-// split tuple's (opTryM's test, then moves), and `?` leaves only on a 0
+// split tuple's (opTryM's test, then moves), and `??` leaves only on a 0
 // (opTryM). A Some or an Ok is then no allocation at all, and neither is
 // its payload.
 //
@@ -56,7 +56,7 @@ import (
 // takes it, a copy, a test of another enum) keeps the record: the compiler
 // fuses a temporary only when every use is one of these. A None or an
 // Err in the reference register is the record it is, so a payload read of
-// an Err and `?` run their handlers over it and report what they reported.
+// an Err and `??` run their handlers over it and report what they reported.
 //
 // Anything that reads the temporary boxed (a stopped frame's variables, an
 // assertion's trace, a handler) gets the Option rebuilt (frame.readPacked).
@@ -149,7 +149,7 @@ func carriesParts(ty *ir.ValType) bool {
 }
 
 // fuseOptions picks the calls whose Option the function keeps in registers
-// (valueGroups, whose uses are the variant tests, the payload reads and `?`)
+// (valueGroups, whose uses are the variant tests, the payload reads and `??`)
 // and gives each a word register for its tag. It runs after
 // assignRegisters, so the tags take the registers after every temporary's.
 // A crossing fuses when it can answer in parts; a call of a Nomi function
@@ -250,7 +250,7 @@ func (cp *compiler) fuseOptions() {
 }
 
 // fuseTake is the fused Option in takes apart: a variant test's subject, a
-// payload read's, the operand of a `?`, the Option or Result a default is
+// payload read's, the operand of a `??`, the Option or Result a default is
 // taken from (defaultTake), or the operand of a call compiled into this
 // code whose parameter its callee only takes apart (takenApart), when the
 // call passes it once.

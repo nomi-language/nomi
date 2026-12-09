@@ -18,7 +18,7 @@ func TestNamedCallback_FunctionValuesRun(t *testing.T) {
   a + b
 end
 
-pub fn is_small(n: Int) -> Bool
+pub fn small?(n: Int) -> Bool
   n < 3
 end
 `,
@@ -47,7 +47,7 @@ fn longer(a: String, b: String) -> String
   if String.length(b) > String.length(a) then b else a
 end
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
   Int.remainder(n, 2) == 0
 end
 
@@ -58,13 +58,13 @@ test "a top-level fn as a reduction"
 end
 
 test "a top-level fn as an adapter"
-  assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
+  assert Iter.filter([1, 2, 3, 4], even?) |> Iter.to_list() == [2, 4]
 end
 
 test "an imported fn"
   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
-  assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
+  assert Iter.filter([1, 2, 3, 4], util.small?) |> Iter.to_list() == [1, 2]
 end
 
 test "an owner-qualified impl fn"
@@ -91,14 +91,14 @@ fn skip_odd(n: Int) -> Int
   n * 10
 end
 
-fn keep_until_big(n: Int) -> Bool
+fn keep_until_big?(n: Int) -> Bool
   if n > 3 then
     break
   end
   Int.remainder(n, 2) == 0
 end
 
-fn below_five(n: Int) -> Bool
+fn below_five?(n: Int) -> Bool
   if n >= 5 then
     break False
   end
@@ -142,11 +142,11 @@ test "map skips with continue"
 end
 
 test "filter stops with a bare break"
-  assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
+  assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big?) |> Iter.to_list() == [2]
 end
 
 test "take_while stops with break False"
-  assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
+  assert Iter.take_while([1, 2, 7, 3], below_five?) |> Iter.to_list() == [1, 2]
 end
 
 test "reduce continues and breaks with the accumulator"
@@ -279,7 +279,7 @@ impl Date
     Date{year:, month:, day:}
   end
 
-  fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool
+  fn same?(a: Date, b: Date, strict: Bool = True) -> Bool
     a.year == b.year and (not strict or a.day == b.day)
   end
 end
@@ -296,7 +296,7 @@ end
 test "a failing named call reports the written arguments"
   y = 2026
   d = 4
-  assert Date.is_same(Date.new(y, day: d), Date.new(y), strict: True)
+  assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
 end
 `
 	out := irTestBodyVM(t, src, 3)

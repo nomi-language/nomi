@@ -41,7 +41,7 @@ fn main()
     [1, 2, 3] |> Iter.each(fn n -> if n > 1 then io.inspect(n))
 
     io.inspect(in_range(4))
-    io.inspect(Result.is_err(in_range(40)))
+    io.inspect(Result.err?(in_range(40)))
     noted(-1)
     noted(1)
 end

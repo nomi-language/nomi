@@ -45,7 +45,7 @@ fn emit(s: Int, x: Int) -> (Int, Int)
     (s + x, x)
 end
 
-fn big(x: Int) -> Bool
+fn big?(x: Int) -> Bool
     if x < 0 then continue
     x > 1
 end
@@ -97,7 +97,7 @@ func TestIterSensitiveCall_AdmitsTheCallbackItself(t *testing.T) {
 fn main()
     _ = Iter.map([1, 2], skip) |> Iter.to_list()
     _ = [1, 2] |> Iter.map(skip) |> Iter.to_list()
-    _ = Iter.filter([1, 2], big) |> Iter.to_list()
+    _ = Iter.filter([1, 2], big?) |> Iter.to_list()
     _ = Iter.find([1, 2], f: big)
     _ = Iter.iterate(1, step) |> Iter.take(2) |> Iter.to_list()
     _ = Iter.reduce([1, 2], 0, keep)
@@ -133,7 +133,7 @@ func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 	}{
 		{"the whole body of a map lambda", "_ = Iter.map([1], fn x -> skip(x)) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"the whole body of a capture", "_ = Iter.map([1], &skip(&1)) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"the whole body of a find lambda", "_ = Iter.find([1], f: fn x -> big(x))", "big", cont, "Iter.find(xs, big)", true},
+		{"the whole body of a find lambda", "_ = Iter.find([1], f: fn x -> big?(x))", "big?", cont, "Iter.find(xs, big?)", true},
 		{"the whole body of an iterate lambda", "_ = Iter.iterate(1, fn n -> step(n)) |> Iter.take(2) |> Iter.to_list()", "step", "`break`", "Iter.iterate(seed, step)", true},
 		{"the whole body of a reduce lambda", "_ = Iter.reduce([1], 0, fn acc, x -> keep(acc, x))", "keep", cont, reduceKeep, true},
 		{"the whole body of a scan lambda", "_ = Iter.scan([1], 0, fn acc, x -> keep(acc, x)) |> Iter.to_list()", "keep", cont, "Iter.scan(xs, <start>, keep)", true},
@@ -183,7 +183,7 @@ func TestIterSensitiveCall_SuggestsAShapeThatFits(t *testing.T) {
 		{"_ = Iter.reduce([1], 0, fn t, x -> t + skip(x))", "skip", "`break` and `continue`", "Iter.map(xs, skip)"},
 		// An Int-answering helper in a filter cannot be its predicate.
 		{"_ = Iter.filter([1], fn x -> skip(x) > 0) |> Iter.to_list()", "skip", "`break` and `continue`", "Iter.map(xs, skip)"},
-		{"_ = Iter.filter([1], fn x -> big(x)) |> Iter.to_list()", "big", "`continue`", "Iter.filter(xs, big)"},
+		{"_ = Iter.filter([1], fn x -> big?(x)) |> Iter.to_list()", "big?", "`continue`", "Iter.filter(xs, big?)"},
 		// A two-parameter helper in a map's callback is a fold's.
 		{"_ = Iter.map([1], fn x -> keep(0, x)) |> Iter.to_list()", "keep", "`continue`", "Iter.reduce(xs, <start>, keep)"},
 		// A loop's step answers its state.

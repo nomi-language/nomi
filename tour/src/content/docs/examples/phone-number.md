@@ -31,9 +31,9 @@ end
 pub fn clean(phrase: String) -> Result<String, Error>
     codepoints = String.to_codepoints(phrase)
 
-    if Iter.any_match(codepoints, Codepoint.is_letter) then return Err(.Letters)
+    if Iter.any_match?(codepoints, Codepoint.letter?) then return Err(.Letters)
 
-    if not Iter.all_match(codepoints, fn cp -> Codepoint.is_digit(cp) or is_separator(cp)) then
+    if not Iter.all_match?(codepoints, fn cp -> Codepoint.digit?(cp) or separator?(cp)) then
         return Err(.Punctuation)
     end
 
@@ -42,7 +42,7 @@ pub fn clean(phrase: String) -> Result<String, Error>
         |> Iter.map(Codepoint.to_digit)
         |> Option.values()
         |> Iter.to_list()
-        |> national()?
+        |> national()??
 
     case digits
         [0, ..]          -> Err(.AreaCodeStartsWithZero)
@@ -66,7 +66,7 @@ fn national(digits: List<Int>) -> Result<List<Int>, Error>
     end
 end
 
-fn is_separator(cp: Codepoint) -> Bool
+fn separator?(cp: Codepoint) -> Bool
     cp is (' ' or '(' or ')' or '-' or '.' or '+')
 end
 
@@ -141,5 +141,5 @@ test result: ok. 18 passed, 0 failed
 - The checks run in the order the canonical errors imply: letters, then punctuation, then digit count, then the area and exchange codes.
 - Digits become a `List<Int>`, so the area and exchange rules are list patterns (`[_, _, _, 0, ..]`) rather than string slicing.
 - `national` uses a `case` with `when` guards on the count, so the eleven-digit `[1, ..rest]` pattern can sit among them.
-- The work is per codepoint: `Codepoint.is_letter` finds letters, `Codepoint.is_digit` and `is_separator` find punctuation, and `Codepoint.to_digit` with `Option.values` keeps the digits as `Int`s in one stage. `is_letter` is Unicode, so `é` is a letter here, not punctuation; `is_digit` is ASCII only, so a full-width `１` is punctuation.
-- `is_separator` is one `or` pattern of the six separators and a `_` arm.
+- The work is per codepoint: `Codepoint.letter?` finds letters, `Codepoint.digit?` and `separator?` find punctuation, and `Codepoint.to_digit` with `Option.values` keeps the digits as `Int`s in one stage. `letter?` is Unicode, so `é` is a letter here, not punctuation; `digit?` is ASCII only, so a full-width `１` is punctuation.
+- `separator?` is one `or` pattern of the six separators and a `_` arm.

@@ -16,7 +16,7 @@ struct Outer
 end
 fn main()
     r = 1..5
-    io.inspect(Outer{p: [Point{x: if Range.contains(r, 3) then 1 else 0}]})
+    io.inspect(Outer{p: [Point{x: if Range.contains?(r, 3) then 1 else 0}]})
 end
 `, "Outer{p: [Point{x: 1}], hooks: {}}\n")
 }
@@ -25,11 +25,11 @@ func TestIRRange_NaNOrdering(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
   nan = 0.0 / 0.0
-  io.print(Range.contains(nan..=nan, nan))
-  io.print(Range.contains(0.0..=nan, nan))
-  io.print(Range.contains(0.0..nan, nan))
-  io.print(Range.contains(nan..=1.0, 0.0))
-  io.print(Range.contains(-0.0..=0.0, 0.0))
+  io.print(Range.contains?(nan..=nan, nan))
+  io.print(Range.contains?(0.0..=nan, nan))
+  io.print(Range.contains?(0.0..nan, nan))
+  io.print(Range.contains?(nan..=1.0, 0.0))
+  io.print(Range.contains?(-0.0..=0.0, 0.0))
 end
 `, "False\nFalse\nFalse\nFalse\nTrue\n")
 }
@@ -45,9 +45,9 @@ fn mark_range(r: Range<Int>) -> Range<Int>
     r
 end
 fn main()
-  io.print(Range.contains(mark_range(mark(1)..=mark(5)), mark(3)))
+  io.print(Range.contains?(mark_range(mark(1)..=mark(5)), mark(3)))
   r = mark(2)..mark(8)
-  r |> Range.contains(mark(8)) |> io.print()
+  r |> Range.contains?(mark(8)) |> io.print()
 end
 `, "1\n5\nrange\n3\nTrue\n2\n8\n8\nFalse\n")
 }
@@ -58,14 +58,14 @@ fn interval() -> Range<Int>
     1..=5
 end
 fn main()
-  io.print(Range.contains("a".."m", "h"))
-  io.print(Range.contains(0.0..=1.0, 1.0))
-  io.print(Range.contains(1..5, 5))
-  io.print(Range.contains(interval(), 5))
-  io.print(Range.contains(5..1, 3))
-  io.print(Range.is_bounded(interval()))
+  io.print(Range.contains?("a".."m", "h"))
+  io.print(Range.contains?(0.0..=1.0, 1.0))
+  io.print(Range.contains?(1..5, 5))
+  io.print(Range.contains?(interval(), 5))
+  io.print(Range.contains?(5..1, 3))
+  io.print(Range.bounded?(interval()))
   r = interval()
-  inside = fn n: Int -> Range.contains(r, n)
+  inside = fn n: Int -> Range.contains?(r, n)
   io.print(inside(0))
   io.print(inside(3))
 end

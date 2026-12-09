@@ -8,9 +8,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A qualified call of an operator interface's function (`Equatable.equal(a,
+// A qualified call of an operator interface's function (`Equatable.equal?(a,
 // b)`, `Int.add(a, b)`, `Hashable.hash(x)`, `Comparable.compare(a, b)`,
-// `Point.equal(p, q)`) is lowered by one switch on the checker's record
+// `Point.equal?(p, q)`) is lowered by one switch on the checker's record
 // of how the call is answered (analysis.Callee.Form, at the instance's
 // types: calleeAt), interfaceCall:
 //
@@ -18,7 +18,7 @@ import (
 //     operator record the call's record is: operatorUseOfCall), as the
 //     operator the impl is: `==` (equality), an arithmetic, bitwise or
 //     shift operator (arithmetic), `~~~` (bitwiseNot), each with the
-//     call's record carried onto it. `a == b` and `Equatable.equal(a, b)`
+//     call's record carried onto it. `a == b` and `Equatable.equal?(a, b)`
 //     end in one arm. Any other impl is the call of it the record names,
 //     which the routes after the switch plan (recordedCallPlan).
 //   - by shape: Equatable's as `==` by shape (equality), Hashable's as the
@@ -57,7 +57,7 @@ type operatorIface struct {
 // (Comparable's min, a default) is no operator's.
 var operatorIfaces = func() map[analysis.StdFunc]operatorIface {
 	out := map[analysis.StdFunc]operatorIface{
-		stdEquatable.Func("equal"):    {iface: stdEquatable, family: familyEquality, op: "=="},
+		stdEquatable.Func("equal?"):   {iface: stdEquatable, family: familyEquality, op: "=="},
 		stdHashable.Func("hash"):      {iface: stdHashable},
 		stdComparable.Func("compare"): {iface: stdComparable},
 	}
@@ -174,7 +174,7 @@ func heldAsStd(t analysis.Type, iface analysis.StdType) bool {
 // function is, carrying use, the call's record as the operator's
 // (operatorUseOfCall), onto the operator it writes: `==` as the written
 // operator is lowered (compare), its operands with it, so the two
-// operands are made one kind as `==`'s are (`Option.equal(Some(circle),
+// operands are made one kind as `==`'s are (`Option.equal?(Some(circle),
 // Some(shape))` widens the Circle into Shape); `~~~` to bitwiseNot and
 // any other to arithmetic at its machine operation (oi.arith), over the
 // call's lowered operands: Remainder's remainder, which no operator

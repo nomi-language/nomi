@@ -35,7 +35,7 @@ fn tagged(prefix: String) -> String
     "${prefix} ${App.label}"
 end
 
-fn has_deadline() -> Bool
+fn has_deadline?() -> Bool
     Context.deadline(App.context) is Some(_)
 end
 
@@ -182,18 +182,18 @@ end
 		{"the Context field and its deadline", `
 fn bounded_reader() -> () -> Bool
     with App.context = bounded()
-    fn -> has_deadline()
+    fn -> has_deadline?()
 end
 
 fn main()
     read = bounded_reader()
     io.print(read())
-    io.print(has_deadline())
+    io.print(has_deadline?())
 end
 `, "True\nFalse\n"},
 		{"a deadline in force at the call still bounds the closure", `
 fn main()
-    read = fn -> has_deadline()
+    read = fn -> has_deadline?()
     with App.context = bounded()
     io.print(read())
 end
@@ -216,9 +216,9 @@ end
 		{"a supervised task drops the deadline its body kept", `
 fn main()
     with App.context = bounded()
-    task = Supervisor.spawn(App.workers, fn -> io.print("supervised ${has_deadline()} ${label()}"))
+    task = Supervisor.spawn(App.workers, fn -> io.print("supervised ${has_deadline?()} ${label()}"))
     Task.await(task)
-    io.print("main ${has_deadline()}")
+    io.print("main ${has_deadline?()}")
 end
 `, "supervised False base\nmain True\n"},
 	} {
@@ -292,8 +292,8 @@ struct Labels
 end
 
 impl Iter<String> for Labels
-    fn each_while(labels: Labels, yield: (String) -> Bool) -> Bool
-        labels.items |> Iter.each_while(fn i -> yield("${i} ${App.label}"))
+    fn each_while?(labels: Labels, yield: (String) -> Bool) -> Bool
+        labels.items |> Iter.each_while?(fn i -> yield("${i} ${App.label}"))
     end
 end
 

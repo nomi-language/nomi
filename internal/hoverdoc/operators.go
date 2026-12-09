@@ -172,7 +172,7 @@ func (s *shapeSearch) renderOperator(b *ast.Binary) string {
 			add("IEEE: `nan <= nan` is `False`.")
 		}
 	case "membership":
-		add("Whether the collection holds the value: `Contains.contains(c, x)`, with the value evaluated first.")
+		add("Whether the collection holds the value: `Contains.contains?(c, x)`, with the value evaluated first.")
 		if _, isMap := analysis.ResolveTypeVar(s.fa.ExprTypes[b.Right]).(*analysis.MapType); isMap {
 			add("A map holds its keys.")
 		}

@@ -5,12 +5,12 @@
 //# `tls.listen`, `tls.client`, `tls.server`).
 //#
 //# ```nomi
-//# certificate = Certificate.load("cert.pem", "key.pem")?
+//# certificate = Certificate.load("cert.pem", "key.pem")??
 //#
 //# listener = http.listen(Server{
 //#     address: ":8443",
 //#     tls:     Some(ServerConfig{certificates: [certificate]}),
-//# })?
+//# })??
 //# ```
 //#
 //# A config's defaults are the system's trusted roots, TLS 1.2 or later, and
@@ -195,7 +195,7 @@ end
 /// ("no well-defined expiration"). Compare one with `Instant.now()`:
 ///
 /// ```nomi
-/// expired = Instant.is_before(info.not_after, Instant.now())
+/// expired = Instant.before?(info.not_after, Instant.now())
 /// ```
 pub struct CertificateInfo
     subject:    String
@@ -216,8 +216,8 @@ impl CertificateInfo
                     subject:,
                     issuer:,
                     serial:,
-                    not_before: Instant.from_nanos(String.to_int(before)!),
-                    not_after:  Instant.from_nanos(String.to_int(after)!),
+                    not_before: Instant.from_nanos(String.to_int(before)!!),
+                    not_after:  Instant.from_nanos(String.to_int(after)!!),
                     dns_names:,
                 }
 
@@ -244,14 +244,14 @@ impl Certificate
     /// A certificate from PEM text: `cert` holds the chain, leaf first, and
     /// `key` its private key, which must match the leaf.
     pub fn from_pem(cert: String, key: String) -> Result<Certificate, Error>
-        handle = http_host.certificate_from_pem(cert, key) |> Result.map_err(Error.from_parts)?
+        handle = http_host.certificate_from_pem(cert, key) |> Result.map_err(Error.from_parts)??
         Ok(Certificate{handle:})
     end
 
     /// A certificate from PEM files, read as `from_pem` reads the text.
     pub fn load(cert_path: String, key_path: String) -> Result<Certificate, Error>
         handle =
-            http_host.certificate_load(cert_path, key_path) |> Result.map_err(Error.from_parts)?
+            http_host.certificate_load(cert_path, key_path) |> Result.map_err(Error.from_parts)??
 
         Ok(Certificate{handle:})
     end
@@ -274,7 +274,7 @@ derive Equatable for CipherSuite
 
 impl CipherSuite
     /// The suites std::tls implements that have no known weakness.
-    //! assert Iter.any_match(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
+    //! assert Iter.any_match?(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
     //
     pub fn secure() -> List<CipherSuite>
         http_host.cipher_suites(False) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()
@@ -432,7 +432,7 @@ impl ClientHello
 
     /// Whether the client can use `certificate`: its key, signature and
     /// curves are ones the client offered.
-    pub fn supports(hello: ClientHello, certificate: Certificate) -> Bool
+    pub fn supports?(hello: ClientHello, certificate: Certificate) -> Bool
         http_host.hello_supports(hello.handle, certificate.handle) == ""
     end
 end
@@ -474,9 +474,9 @@ impl ClientConfig
                 |> Option.with_default(0),
 
                 Option.with_default(config.cipher_suites, []),
-                Option.is_some(config.cipher_suites),
+                Option.some?(config.cipher_suites),
                 curve_names(config.curves),
-                Option.is_some(config.curves),
+                Option.some?(config.curves),
                 config.session_tickets,
                 config.session_cache,
                 case config.renegotiation
@@ -488,11 +488,11 @@ impl ClientConfig
                 fn _ -> None,
                 False,
                 verify_hook(config.verify),
-                Option.is_some(config.verify),
+                Option.some?(config.verify),
                 Option.with_default(config.key_log, io.stderr),
-                Option.is_some(config.key_log),
+                Option.some?(config.key_log),
             )
-            |> Result.map_err(Error.from_parts)?
+            |> Result.map_err(Error.from_parts)??
 
         Ok(with_certificates(made, config.certificates))
     end
@@ -518,9 +518,9 @@ impl ServerConfig
                 |> Option.with_default(0),
 
                 Option.with_default(config.cipher_suites, []),
-                Option.is_some(config.cipher_suites),
+                Option.some?(config.cipher_suites),
                 curve_names(config.curves),
-                Option.is_some(config.curves),
+                Option.some?(config.curves),
                 config.session_tickets,
                 0,
                 0,
@@ -534,13 +534,13 @@ impl ServerConfig
                     None ->
                         fn _ -> None
                 end,
-                Option.is_some(config.certificate_for),
+                Option.some?(config.certificate_for),
                 verify_hook(config.verify),
-                Option.is_some(config.verify),
+                Option.some?(config.verify),
                 Option.with_default(config.key_log, io.stderr),
-                Option.is_some(config.key_log),
+                Option.some?(config.key_log),
             )
-            |> Result.map_err(Error.from_parts)?
+            |> Result.map_err(Error.from_parts)??
 
         Ok(with_certificates(made, config.certificates))
     end
@@ -726,7 +726,7 @@ pub fn dial(
     config:  ClientConfig = ClientConfig{},
     options: net.DialOptions = net.DialOptions{},
 ) -> Result<Connection, net.Error>
-    host = ClientConfig.host(config) |> Result.map_err(net.Error.of_tls)?
+    host = ClientConfig.host(config) |> Result.map_err(net.Error.of_tls)??
 
     handle =
         http_host.tls_dial(
@@ -736,7 +736,7 @@ pub fn dial(
             Option.with_default(options.local_address, ""),
             host,
         )
-        |> Result.map_err(net.Error.from_parts)?
+        |> Result.map_err(net.Error.from_parts)??
 
     Ok(Connection.of_handle(handle))
 end
@@ -744,30 +744,30 @@ end
 /// A TLS client over an open connection, as STARTTLS starts one. Use the
 /// result, not `conn`, from here on.
 pub fn client(conn: Connection, config: ClientConfig) -> Result<Connection, net.Error>
-    host = ClientConfig.host(config) |> Result.map_err(net.Error.of_tls)?
+    host = ClientConfig.host(config) |> Result.map_err(net.Error.of_tls)??
 
     handle =
         http_host.tls_client(Connection.handle_of(conn), host)
-        |> Result.map_err(net.Error.from_parts)?
+        |> Result.map_err(net.Error.from_parts)??
 
     Ok(Connection.of_handle(handle))
 end
 
 /// The server side of `client`.
 pub fn server(conn: Connection, config: ServerConfig) -> Result<Connection, net.Error>
-    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)?
+    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)??
 
     handle =
         http_host.tls_server(Connection.handle_of(conn), host)
-        |> Result.map_err(net.Error.from_parts)?
+        |> Result.map_err(net.Error.from_parts)??
 
     Ok(Connection.of_handle(handle))
 end
 
 /// A TCP listener whose connections are TLS servers with `config`.
 pub fn listen(address: String, config: ServerConfig) -> Result<net.Listener, net.Error>
-    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)?
-    handle = http_host.tls_listen(address, host) |> Result.map_err(net.Error.from_parts)?
+    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)??
+    handle = http_host.tls_listen(address, host) |> Result.map_err(net.Error.from_parts)??
     Ok(net.Listener.of_handle(handle))
 end
 
@@ -784,7 +784,7 @@ pub fn wrap_listener(
     listener: net.Listener,
     config:   ServerConfig,
 ) -> Result<net.Listener, net.Error>
-    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)?
+    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)??
     Ok(net.Listener.of_handle(http_host.tls_wrap_listener(net.Listener.handle_of(listener), host)))
 end
 
@@ -822,7 +822,7 @@ pub fn export_keying_material(
         Connection.handle_of(conn),
         label,
         Option.with_default(context, Bytes.from_list([])),
-        Option.is_some(context),
+        Option.some?(context),
         length,
     )
 end

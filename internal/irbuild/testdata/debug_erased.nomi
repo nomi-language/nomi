@@ -71,7 +71,7 @@ fn erased_iface(value: Tagged) -> String
     Debug.inspect(value)
 end
 
-fn no_rev(_r: Rev) -> Bool
+fn no_rev?(_r: Rev) -> Bool
     False
 end
 
@@ -113,5 +113,5 @@ end
 test "the values row is a different renderer from Debug"
     r = Rev{zeta: 1, alpha: 2}
 
-    assert no_rev(r)
+    assert no_rev?(r)
 end

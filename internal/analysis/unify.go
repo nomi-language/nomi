@@ -28,7 +28,7 @@ func UnifyWith(a, b Type, subs map[*TypeParam_]Type) error {
 // parallel slice of file-local + stdlib interface type-argument templates
 // ([type][iface]→template), used by `unifyInterfaceAgainstConcrete` to bind any
 // generic interface's type parameters from a concrete receiver (Iter's
-// element type is one ordinary entry — its `T` solves from `each_while`'s
+// element type is one ordinary entry — its `T` solves from `each_while?`'s
 // declared `yield: (T) -> Bool` parameter like every other interface).
 func UnifyWithImpls(a, b Type, subs map[*TypeParam_]Type, impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs) error {
 	return unifyFull(a, b, subs, impls, implTypeArgs)

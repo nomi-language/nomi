@@ -14,7 +14,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // `std/calendar.nomi` and `std/random.nomi` each declare their own
 // `pub enum Error` and carry `derive Equatable for Error`. Keyed by bare name,
 // `Impls["Error"]["Equatable"]` is true for ANY type called `Error`, so
-// `Equatable.equal` over a user's own `Error` with no impl type-checks.
+// `Equatable.equal?` over a user's own `Error` with no impl type-checks.
 //
 // Two identical programs, differing only in the type's name:
 //

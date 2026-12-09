@@ -4,11 +4,11 @@ description: What carries over from Rust to Nomi, what differs, and the same pro
 ---
 
 Much of Rust carries over: enums with payloads, exhaustive matching,
-`Option`-style and `Result` values with a postfix `?`, interfaces with
-`impl` blocks, generics with bounds, `derive`, and blocks that are
-expressions. What differs most: every value is immutable, so values are
-shared freely and there are no ownership rules, borrows, lifetimes or
-`mut`, and functions are called through their owner rather than as methods.
+`Option`-style and `Result` values passed up by a postfix operator, interfaces
+with `impl` blocks, generics with bounds, `derive`, and blocks that are
+expressions. What differs most: every value is immutable, so values are shared
+freely and there are no ownership rules, borrows, lifetimes or `mut`, and
+functions are called through their owner rather than as methods.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
@@ -36,9 +36,11 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `v.iter().map(f).collect()` | `xs \|> Iter.map(f) \|> Iter.to_list()` |
 | `match x { A => .. }` | `case x`, arms such as `A -> ..` one per line, then `end`; guards are written `when` |
 | `Point { x: 1 }` | `Point{x: 1}` |
+| `Point { x, .. }` in a pattern | `Point{x:, ..}`: as in Rust, a struct pattern names every field or ends in `..` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]`, a list, or a vector where one is expected (`Vector[1, 2]` where nothing says which), `{"a" => 1}` |
-| `Option<T>`, `.unwrap()` | `Option<T>`, a postfix `!` |
-| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `?` applies it. There is no `Into`, and `?` converts once, never through a chain of impls. |
+| `parse(s)?` | `parse(s)??` |
+| `Option<T>`, `.unwrap()` | `Option<T>`, a postfix `!!` |
+| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `??` applies it. There is no `Into`, and `??` converts once, never through a chain of impls. |
 | `.unwrap_or(x)`, `.or(other)`, `.or_else(f)` | `Option.with_default(m, x)`, `Option.otherwise(m, other)`, `Option.or_else(m, f)` |
 | serde's `Option<Option<T>>` for a key missing or `null` | `Presence<Option<T>>`: `Absent`, `Present(None)` or `Present(Some(v))` |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
@@ -47,6 +49,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `format!("{x}")` | `"${x}"` |
 | `dec!(1.50)` from the `rust_decimal` crate | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `todo!("parse")` | `todo "parse"` |
+| `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 | `tokio::spawn` | `Task.spawn` inside a `concurrent` ... `end` block |
 | `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `Task.within(d, f)`, `Task.race([..])`: both cancel what did not finish |
 | `#[test] fn t()` | `test "name"` ... `end` |
@@ -139,7 +142,7 @@ fn parse_square(text: String) -> Result<Shape, String>
     side =
         String.trim(text)
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> Option.to_result("not a number: ${text}")??
 
     Ok(.Square{side:})
 end

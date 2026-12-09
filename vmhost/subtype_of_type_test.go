@@ -192,7 +192,7 @@ func TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		ids     = "this FewIds<Int> literal breaks its rule: `fn Ids(xs) -> List.length(xs) < 3` is false"
 		tight   = "this Tight literal breaks its rule: `fn Ordered(a, b) -> b - a < 3` is false"
 		ordered = "this Tight literal breaks the rule of Ordered, a supertype of it: `fn p -> p.first <= p.second` is false"
-		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>: TwoLots is a subtype of Lots, which wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false"
+		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>: TwoLots is a subtype of Lots, which wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false"
 	)
 	for _, tc := range []struct{ name, body, want string }{
 		{"a scalar type's call form where the subtype is expected", "    a: Admin = UserId(50)\n    dbg a\n", admin},

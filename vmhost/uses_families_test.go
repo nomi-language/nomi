@@ -27,9 +27,9 @@ func TestUsesFamilies_PicksTheRunnerByWhatTheProgramReaches(t *testing.T) {
 		{"std/url alone", "import std::io\nimport std::url.Url\n\nfn main()\n    io.inspect(Url.parse(\"http://a/b\"))\nend\n", false, nil},
 		{"a client request", "import std::io\nimport std::http\nimport std::url.Url\n\nfn main()\n    io.inspect(http.get(Url\"http://a/b\"))\nend\n", false, []string{"net"}},
 		{"std/http imported, never reached", "import std::io\nimport std::http\nimport std::url.Url\n\nfn unused()\n    io.inspect(http.get(Url\"http://a/b\"))\nend\n\nfn main()\n    io.print(\"hi\")\nend\n", false, nil},
-		{"a request only an export makes", "import std::http\nimport std::url.Url\n\nexport fn fetch() -> Bool\n    Result.is_ok(http.get(Url\"http://a/b\"))\nend\n\nfn main() end\n", true, []string{"net"}},
-		{"a module compiled", "import std::hex\nimport std::io\nimport std::wasm\n\nfn main()\n    io.print(\"${Result.is_ok(wasm.compile(hex.decode(" + adder + ")!))}\")\nend\n", false, []string{"wasm"}},
-		{"std/wasm imported, never reached", "import std::io\nimport std::wasm\n\nfn unused(m: wasm.Module) -> Bool\n    Result.is_ok(wasm.instantiate(m))\nend\n\nfn main()\n    io.print(\"hi\")\nend\n", false, nil},
+		{"a request only an export makes", "import std::http\nimport std::url.Url\n\nexport fn fetch?() -> Bool\n    Result.ok?(http.get(Url\"http://a/b\"))\nend\n\nfn main() end\n", true, []string{"net"}},
+		{"a module compiled", "import std::hex\nimport std::io\nimport std::wasm\n\nfn main()\n    io.print(\"${Result.ok?(wasm.compile(hex.decode(" + adder + ")!!))}\")\nend\n", false, []string{"wasm"}},
+		{"std/wasm imported, never reached", "import std::io\nimport std::wasm\n\nfn unused?(m: wasm.Module) -> Bool\n    Result.ok?(wasm.instantiate(m))\nend\n\nfn main()\n    io.print(\"hi\")\nend\n", false, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "main.nomi")

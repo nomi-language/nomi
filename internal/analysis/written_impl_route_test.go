@@ -34,7 +34,7 @@ struct Measure<P>
 end
 
 impl Equatable for Measure<P> where P: Unit2
-    fn equal(a: Measure<P>, b: Measure<P>) -> Bool
+    fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
         a.amount == b.amount
     end
 end
@@ -63,7 +63,7 @@ impl Debug for Measure<P> where P: Unit2
     end
 end
 
-fn same<T>(x: T) -> Bool where T: Equatable
+fn same?<T>(x: T) -> Bool where T: Equatable
     x == x
 end
 
@@ -71,7 +71,7 @@ fn shown(x: Display) -> String
     Display.to_string(x)
 end
 
-fn equals(x: Equatable) -> Bool
+fn equals?(x: Equatable) -> Bool
     x == x
 end
 
@@ -101,7 +101,7 @@ var writtenImplRoutes = []struct{ expr, refused string }{
 	{"Comparable.compare(m, m)", "no impl of `Unit2` for `Bare` (required by the call `Comparable.compare`) | `Measure<P>`'s `Comparable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"Hashable.hash(m)", "no impl of `Unit2` for `Bare` (required by the call `Hashable.hash`) | `Measure<P>`'s `Hashable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"Hashable.hash([m])", "no impl of `Unit2` for `Bare` (required by the call `Hashable.hash`) | `Measure<P>`'s `Hashable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
-	{"Equatable.equal(([m], 1), ([m], 1))", "no impl of `Unit2` for `Bare` (required by the call `Equatable.equal`) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+	{"Equatable.equal?(([m], 1), ([m], 1))", "no impl of `Unit2` for `Bare` (required by the call `Equatable.equal?`) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"{m => 1}", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"{[m] => 1}", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"{(m, 1) => 1}", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
@@ -116,12 +116,12 @@ var writtenImplRoutes = []struct{ expr, refused string }{
 	{"dbg Some(m)", "no impl of `Unit2` for `Bare` (required via call site) | `Measure<P>`'s `Debug` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"dbg {m => 1}", "no impl of `Unit2` for `Bare` (required via call site) | `Measure<P>`'s `Debug` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"m |> dbg", "no impl of `Unit2` for `Bare` (required via call site) | `Measure<P>`'s `Debug` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
-	{"same(m)", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
-	{"same([m])", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
-	{"same(([m], 1))", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+	{"same?(m)", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+	{"same?([m])", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+	{"same?(([m], 1))", "no impl of `Unit2` for `Bare` (required by a `where` bound) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"shown(m)", "no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 	{"shown([m])", "no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`) | `Measure<P>`'s `Display` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
-	{"equals(m)", "no impl of `Unit2` for `Bare` (required by parameter `x` of `equals`) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
+	{"equals?(m)", "no impl of `Unit2` for `Bare` (required by parameter `x` of `equals?`) | `Measure<P>`'s `Equatable` impl requires `P: Unit2` | write an `impl Unit2 for Bare` block"},
 }
 
 // Every route that reaches a written impl asks its where clause, and only

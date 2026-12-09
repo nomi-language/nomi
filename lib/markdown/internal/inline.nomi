@@ -100,11 +100,11 @@ end
 
 /// The node `id`.
 fn get(st: Ist, id: Int) -> INode
-    Vector.get(st.nodes, id)!
+    Vector.get(st.nodes, id)!!
 end
 
 fn put(st: Ist, id: Int, n: INode) -> Ist
-    {..st, nodes: Vector.set(st.nodes, id, n)!}
+    {..st, nodes: Vector.set(st.nodes, id, n)!!}
 end
 
 fn set_kind(st: Ist, id: Int, kind: Inline) -> Ist
@@ -218,7 +218,7 @@ end
 fn scan(st: Ist, line: LineEnd, i: Int, text_start: Int, split: Int) -> Ist
     p = line.s + i
     if i >= line.length then return end_line(st, line, p, text_start, split)
-    c = Bytes.uint8_at(st.buf, p)!
+    c = Bytes.uint8_at(st.buf, p)!!
 
     // A letter, a digit or a byte of a multibyte character starts nothing
     // past the start of a line, and ends an escape: the scan passes the
@@ -243,12 +243,12 @@ fn scan(st: Ist, line: LineEnd, i: Int, text_start: Int, split: Int) -> Ist
 
     // Most spaces start nothing: linkify, the one parser they try, can
     // tell from two bytes.
-    if c == 32 and i > 0 and linkify_cannot(st, p) then
+    if c == 32 and i > 0 and linkify_cannot?(st, p) then
         return pass_words(if st.escaped then {..st, escaped: False} else st, line, p, text_start)
     end
 
-    is_space = text.is_space(c) and c != 13
-    is_punct = text.is_punct(c)
+    is_space = text.space?(c) and c != 13
+    is_punct = text.punct?(c)
     tries = (is_punct and not st.escaped) or is_space or i == 0
     trigger = if is_space or (i == 0 and not is_punct) then 32 else c
 
@@ -261,7 +261,7 @@ fn scan(st: Ist, line: LineEnd, i: Int, text_start: Int, split: Int) -> Ist
 
     split = if rejected and i != 0 then p else split
 
-    if tries and not rejected and triggers(trigger) then
+    if tries and not rejected and triggers?(trigger) then
         st = move_to(st, p)
         st = if i != 0 then append_text(st, text_start, p) else st
         text_start = if i != 0 then p else text_start
@@ -294,7 +294,7 @@ fn pass_words(st: Ist, line: LineEnd, p: Int, text_start: Int) -> Ist
     q = run_end(st, line, p, text.word_or_space_stops)
 
     if q > p + 1
-        and (st.labels != [] or (st.next_sign > q + 65 and not url_after_space(st, p, q))) then
+        and (st.labels != [] or (st.next_sign > q + 65 and not url_after_space?(st, p, q))) then
         run = Bytes.slice(st.buf, p, q)
 
         split =
@@ -310,12 +310,12 @@ fn pass_words(st: Ist, line: LineEnd, p: Int, text_start: Int) -> Ist
 end
 
 /// Whether a space from `p` up to `q` comes before what may start a URL.
-fn url_after_space(st: Ist, p: Int, q: Int) -> Bool
+fn url_after_space?(st: Ist, p: Int, q: Int) -> Bool
     run = Bytes.slice(st.buf, p, q + 4)
-    Iter.any_match(url_starts, fn start -> Bytes.contains_bytes(run, start))
+    Iter.any_match?(url_starts, fn start -> Bytes.contains_bytes?(run, start))
 end
 
-/// A space and what `may_be_url` takes for the start of a URL.
+/// A space and what `may_be_url?` takes for the start of a URL.
 once url_starts: List<Bytes> =
     [" http", " ftp:", " www."] |> Iter.map(String.to_bytes) |> Iter.to_list()
 
@@ -348,7 +348,7 @@ fn end_line(st: Ist, line: LineEnd, p: Int, text_start: Int, split: Int) -> Ist
 end
 
 /// Whether some inline parser starts at `c`.
-fn triggers(c: Int) -> Bool
+fn triggers?(c: Int) -> Bool
     case c
         // [ ! ] ` < * _ ~ space (
         91 or 33 or 93 or 96 or 60 or 42 or 95 or 126 or 32 or 40 -> True
@@ -409,16 +409,16 @@ end
 // Delimiters.
 fn delimiter(st: Ist, strike: Bool) -> (Ist, Bool)
     before = Cursor.before(st.c, st.lines)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!!
     c = at(st, s)
     j = text.skip_byte(st.lines.buf, s, e, c)
     count = j - s
     if strike and (count > 2 or before == 126) then return (st, False)
     after = if j != e then text.rune_at(st.lines.buf, j) else 32
-    before_punct = text.is_punct_rune(before)
-    before_space = text.is_space_rune(before)
-    after_punct = text.is_punct_rune(after)
-    after_space = text.is_space_rune(after)
+    before_punct = text.punct_rune?(before)
+    before_space = text.space_rune?(before)
+    after_punct = text.punct_rune?(after)
+    after_space = text.space_rune?(after)
     left = not after_space and (not after_punct or before_space or before_punct)
     right = not before_space and (not before_punct or after_space or after_punct)
     can_open = if c == 95 then left and (not right or before_punct) else left
@@ -467,7 +467,7 @@ fn remove_delimiter(st: Ist, id: Int) -> Ist
 
     kind =
         case n.kind
-            .Delimiter{start:, length:} ->
+            .Delimiter{start:, length:, ..} ->
                 Inline.Text{start:, stop: start + length, soft: False, hard: False}
 
             other ->
@@ -661,7 +661,7 @@ end
 /// inside it opened, so a nest of labels costs constant work per label.
 fn nest_in(st: Ist, id: Int) -> Ist
     case get(st, id).kind
-        .Label{start:, stop:, image:, links:} ->
+        .Label{start:, stop:, image:, links:, ..} ->
             set_kind(st, id, .Label{start:, stop:, image:, links:, nested: True})
 
         _ ->
@@ -678,8 +678,11 @@ end
 
 fn label_to_text(st: Ist, id: Int) -> Ist
     case get(st, id).kind
-        .Label{start:, stop:} -> set_kind(st, id, .Text{start:, stop:, soft: False, hard: False})
-        _                     -> st
+        .Label{start:, stop:, ..} ->
+            set_kind(st, id, .Text{start:, stop:, soft: False, hard: False})
+
+        _ ->
+            st
     end
 end
 
@@ -870,7 +873,7 @@ fn reference_link(st: Ist, label: Int) -> (Ist, Bool, Bool)
             st = {..st, c:}
 
             named =
-                if text.is_blank(st.lines.buf, a, b) then
+                if text.blank?(st.lines.buf, a, b) then
                     label_definition(st, label, open_at - 1)
                 else
                     definition(st, Bytes.slice(st.lines.buf, a, b))
@@ -888,20 +891,20 @@ fn check_box(st: Ist) -> (Ist, Bool)
     if not st.check_box or st.first >= 0 then return (st, False)
     p = st.c.pos
     mark = at(st, p + 1)
-    is_mark = re_space(mark) or mark == 120 or mark == 88
+    is_mark = re_space?(mark) or mark == 120 or mark == 88
     if not is_mark or at(st, p + 2) != 93 then return (st, False)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!!
     stop = re_spaces_end(st, p + 3, e)
     (st, _) = append(st, .CheckBox{checked: mark == 120 or mark == 88})
     (advance(st, stop - s), True)
 end
 
-fn re_space(c: Int) -> Bool
+fn re_space?(c: Int) -> Bool
     c == 9 or c == 10 or c == 12 or c == 13 or c == 32
 end
 
 fn re_spaces_end(st: Ist, i: Int, e: Int) -> Int
-    if i < e and re_space(at(st, i)) then re_spaces_end(st, i + 1, e) else i
+    if i < e and re_space?(at(st, i)) then re_spaces_end(st, i + 1, e) else i
 end
 
 // Code spans.
@@ -910,7 +913,7 @@ fn code_span(st: Ist) -> (Ist, Bool)
     e = Lines.stop(st.lines, st.c.line)
     opener = text.skip_byte(st.buf, s, e, 96) - s
     after = s + opener
-    ticks = st.ticks |> Option.or_else(fn -> Some(tick_runs(st.buf, 0, {})))!
+    ticks = st.ticks |> Option.or_else(fn -> Some(tick_runs(st.buf, 0, {})))!!
     runs = Map.get(ticks, opener) |> Option.with_default([]) |> runs_from(after)
     st = {..st, ticks: Some(Map.put(ticks, opener, runs))}
 
@@ -959,15 +962,15 @@ end
 /// A code span's parts with one space or line feed taken from each end,
 /// when both ends have one and the span is not all spaces.
 fn trim_code(st: Ist, parts: List<(Int, Int)>) -> List<(Int, Int)>
-    blank = Iter.all_match(parts, fn (a, b) -> text.is_blank(st.lines.buf, a, b))
+    blank = Iter.all_match?(parts, fn (a, b) -> text.blank?(st.lines.buf, a, b))
     if blank or parts == [] then return parts
     (fa, fb) = NonEmptyList.first(parts)
     (la, lb) = NonEmptyList.last(parts)
 
     trims = fb > fa
-        and space_or_newline(at(st, fa))
+        and space_or_newline?(at(st, fa))
         and lb > la
-        and space_or_newline(at(st, lb - 1))
+        and space_or_newline?(at(st, lb - 1))
 
     if not trims then return parts
     n = List.length(parts)
@@ -982,13 +985,13 @@ fn trim_code(st: Ist, parts: List<(Int, Int)>) -> List<(Int, Int)>
     |> Iter.to_list()
 end
 
-fn space_or_newline(c: Int) -> Bool
+fn space_or_newline?(c: Int) -> Bool
     c == 32 or c == 10
 end
 
 // Autolinks.
 fn autolink(st: Ist) -> (Ist, Bool)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!!
     email = email_end(st, s + 1, e)
 
     (stop, is_email) =
@@ -1003,7 +1006,7 @@ fn autolink(st: Ist) -> (Ist, Bool)
     (advance(st, stop + 1 - s), True)
 end
 
-fn email_local(c: Int) -> Bool
+fn email_local?(c: Int) -> Bool
     case c
         // ! # $ % & ' * + - . / = ? ^ _ ` { | } ~
         33 or
@@ -1029,7 +1032,7 @@ fn email_local(c: Int) -> Bool
             True
 
         _ ->
-            text.is_alnum(c)
+            text.alnum?(c)
     end
 end
 
@@ -1046,7 +1049,7 @@ fn email_end(st: Ist, from: Int, e: Int) -> Int
 end
 
 fn local_end(st: Ist, i: Int, limit: Int) -> Int
-    if i < limit and email_local(at(st, i)) then local_end(st, i + 1, limit) else i
+    if i < limit and email_local?(at(st, i)) then local_end(st, i + 1, limit) else i
 end
 
 /// The end of goldmark's email domain expression from `i`, held before
@@ -1069,13 +1072,13 @@ end
 /// The end of one domain label from `i`: an ASCII letter or digit, then up
 /// to 62 more letters, digits and hyphens ending in a letter or digit.
 fn domain_label_end(st: Ist, i: Int, limit: Int) -> Int
-    if i >= limit or not text.is_alnum(at(st, i)) then return -1
+    if i >= limit or not text.alnum?(at(st, i)) then return -1
     run = hyphen_run_end(st, i + 1, Int.min(limit, i + 63))
     last_alnum(st, i + 1, run)
 end
 
 fn hyphen_run_end(st: Ist, i: Int, limit: Int) -> Int
-    if i < limit and (text.is_alnum(at(st, i)) or at(st, i) == 45) then
+    if i < limit and (text.alnum?(at(st, i)) or at(st, i) == 45) then
         hyphen_run_end(st, i + 1, limit)
     else
         i
@@ -1085,7 +1088,7 @@ end
 fn last_alnum(st: Ist, from: Int, i: Int) -> Int
     if i <= from then return from
 
-    if text.is_alnum(at(st, i - 1)) then
+    if text.alnum?(at(st, i - 1)) then
         i
     else
         last_alnum(st, from, i - 1)
@@ -1096,20 +1099,20 @@ end
 /// 2 to 32 characters, `:`, then anything but spaces, controls, `<` and
 /// `>`: goldmark's `FindURLIndex`.
 fn url_end(st: Ist, from: Int, e: Int) -> Int
-    if from >= e or not is_letter(at(st, from)) then return -1
+    if from >= e or not letter?(at(st, from)) then return -1
     i = scheme_end(st, from + 1, e)
     if i == from + 1 or i - from > 33 or i >= e or at(st, i) != 58 then return -1
     url_rest_end(st, i + 1, e)
 end
 
-fn is_letter(c: Int) -> Bool
+fn letter?(c: Int) -> Bool
     (c >= 97 and c <= 122) or (c >= 65 and c <= 90)
 end
 
 fn scheme_end(st: Ist, i: Int, e: Int) -> Int
     c = at(st, i)
 
-    if i < e and (text.is_alnum(c) or c == 43 or c == 45 or c == 46) then
+    if i < e and (text.alnum?(c) or c == 43 or c == 45 or c == 46) then
         scheme_end(st, i + 1, e)
     else
         i
@@ -1123,27 +1126,27 @@ end
 
 // Raw HTML.
 fn raw_html(st: Ist) -> (Ist, Bool)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!!
     c1 = at(st, s + 1)
     c2 = at(st, s + 2)
 
     case
-        e - s > 1 and text.is_alnum(c1) ->
+        e - s > 1 and text.alnum?(c1) ->
             html_tag(st, open_tag_end(st, s + 1))
 
-        e - s > 2 and c1 == 47 and text.is_alnum(c2) ->
+        e - s > 2 and c1 == 47 and text.alnum?(c2) ->
             html_tag(st, close_tag_end(st, s + 2))
 
-        starts_with(st, s, "<!--") ->
+        starts_with?(st, s, "<!--") ->
             comment(st, s)
 
-        starts_with(st, s, "<?") ->
+        starts_with?(st, s, "<?") ->
             until(st, s, "?>", st.pi_failed, fn st, at -> {..st, pi_failed: at})
 
         e - s > 2 and c1 == 33 and c2 >= 65 and c2 <= 90 ->
             until(st, s, ">", st.decl_failed, fn st, at -> {..st, decl_failed: at})
 
-        starts_with(st, s, "<![CDATA[") ->
+        starts_with?(st, s, "<![CDATA[") ->
             until(st, s, "]]>", st.cdata_failed, fn st, at -> {..st, cdata_failed: at})
 
         _ ->
@@ -1151,8 +1154,8 @@ fn raw_html(st: Ist) -> (Ist, Bool)
     end
 end
 
-fn starts_with(st: Ist, i: Int, prefix: String) -> Bool
-    Bytes.starts_with(Bytes.slice(st.lines.buf, i, Lines.limit(st.lines)), String.to_bytes(prefix))
+fn starts_with?(st: Ist, i: Int, prefix: String) -> Bool
+    Bytes.starts_with?(Bytes.slice(st.lines.buf, i, Lines.limit(st.lines)), String.to_bytes(prefix))
 end
 
 fn html_tag(st: Ist, stop: Int) -> (Ist, Bool)
@@ -1162,8 +1165,8 @@ fn html_tag(st: Ist, stop: Int) -> (Ist, Bool)
 end
 
 fn comment(st: Ist, s: Int) -> (Ist, Bool)
-    if starts_with(st, s, "<!-->") then return html_tag(st, s + 5)
-    if starts_with(st, s, "<!--->") then return html_tag(st, s + 6)
+    if starts_with?(st, s, "<!-->") then return html_tag(st, s + 5)
+    if starts_with?(st, s, "<!--->") then return html_tag(st, s + 6)
     if s < st.comment_failed then return (st, False)
 
     case Bytes.index_of(st.lines.buf, String.to_bytes("-->"), from: s + 4)
@@ -1184,7 +1187,7 @@ end
 /// Where an open tag whose name starts at `i` ends, or -1: goldmark's
 /// open tag expression.
 fn open_tag_end(st: Ist, i: Int) -> Int
-    if not is_letter(at(st, i)) then return -1
+    if not letter?(at(st, i)) then return -1
     k = tag_name_end(st, i + 1)
     a = attributes_end(st, k)
     w = tag_spaces_end(st, a)
@@ -1193,14 +1196,14 @@ fn open_tag_end(st: Ist, i: Int) -> Int
 end
 
 fn close_tag_end(st: Ist, i: Int) -> Int
-    if not is_letter(at(st, i)) then return -1
+    if not letter?(at(st, i)) then return -1
     w = tag_spaces_end(st, tag_name_end(st, i + 1))
     if at(st, w) == 62 then w + 1 else -1
 end
 
 fn tag_name_end(st: Ist, i: Int) -> Int
     c = at(st, i)
-    if text.is_alnum(c) or c == 45 then tag_name_end(st, i + 1) else i
+    if text.alnum?(c) or c == 45 then tag_name_end(st, i + 1) else i
 end
 
 /// The end of the spaces, tabs and line breaks from `i`, as the open tag
@@ -1215,18 +1218,18 @@ fn tag_spaces_end(st: Ist, i: Int) -> Int
     end
 end
 
-fn is_attribute_space(c: Int) -> Bool
+fn attribute_space?(c: Int) -> Bool
     c == 13 or c == 10 or c == 32 or c == 9
 end
 
 fn attribute_spaces_end(st: Ist, i: Int) -> Int
-    if is_attribute_space(at(st, i)) then attribute_spaces_end(st, i + 1) else i
+    if attribute_space?(at(st, i)) then attribute_spaces_end(st, i + 1) else i
 end
 
 fn attributes_end(st: Ist, k: Int) -> Int
     w = attribute_spaces_end(st, k)
     c = at(st, w)
-    if w == k or not (is_letter(c) or c == 95 or c == 58) then return k
+    if w == k or not (letter?(c) or c == 95 or c == 58) then return k
     n = attribute_name_end(st, w + 1)
     attributes_end(st, attribute_value_end(st, n))
 end
@@ -1234,7 +1237,7 @@ end
 fn attribute_name_end(st: Ist, i: Int) -> Int
     c = at(st, i)
 
-    if text.is_alnum(c) or c == 58 or c == 46 or c == 95 or c == 45 then
+    if text.alnum?(c) or c == 58 or c == 46 or c == 95 or c == 45 then
         attribute_name_end(st, i + 1)
     else
         i
@@ -1248,7 +1251,7 @@ fn attribute_value_end(st: Ist, n: Int) -> Int
     c = at(st, w)
 
     if c == 39 or c == 34 then
-        case Bytes.index_of_byte(st.lines.buf, Int.to_byte(c)!, from: w + 1)
+        case Bytes.index_of_byte(st.lines.buf, Int.to_byte(c)!!, from: w + 1)
             Some(q) -> q + 1
             None    -> n
         end
@@ -1267,7 +1270,7 @@ end
 // Bare URLs and email addresses.
 fn linkify(st: Ist) -> (Ist, Bool)
     if st.labels != [] then return (st, False)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!!
     c = at(st, s)
     consumes = if c == 32 or c == 42 or c == 95 or c == 126 or c == 40 then 1 else 0
     start = s + consumes
@@ -1279,14 +1282,14 @@ fn linkify(st: Ist) -> (Ist, Bool)
 
     // w
     (stop, www) =
-        if url < 0 and first == 119 and starts_with(st, start, "www.") then
+        if url < 0 and first == 119 and starts_with?(st, start, "www.") then
             (www_url_end(st, start, e), True)
         else
             (url, False)
         end
 
     if stop >= 0 then return linked(st, s, consumes, start, stop, False, www)
-    if not email_local(first) then return (st, False)
+    if not email_local?(first) then return (st, False)
     st = if st.next_sign < start then {..st, next_sign: next_sign(st, start)} else st
     if st.next_sign >= e or st.next_sign > start + 64 then return (st, False)
 
@@ -1305,22 +1308,22 @@ fn linkify_rejects(st: Ist, p: Int) -> (Ist, Bool)
     c = at(st, p)
     start = if c == 32 or c == 42 or c == 95 or c == 126 or c == 40 then p + 1 else p
     first = at(st, start)
-    if may_be_url(st, start) then return (st, False)
+    if may_be_url?(st, start) then return (st, False)
     st = if st.next_sign < start then {..st, next_sign: next_sign(st, start)} else st
-    (st, st.next_sign > start + 64 or not email_local(first))
+    (st, st.next_sign > start + 64 or not email_local?(first))
 end
 
 /// Whether `linkify_rejects` would reject at `p` with the state as it is,
 /// without a new search for the next `@`: False when it cannot tell.
-fn linkify_cannot(st: Ist, p: Int) -> Bool
+fn linkify_cannot?(st: Ist, p: Int) -> Bool
     if st.labels != [] then return True
     first = at(st, p + 1)
-    if st.next_sign < p + 1 or may_be_url(st, p + 1) then return False
-    st.next_sign > p + 65 or not email_local(first)
+    if st.next_sign < p + 1 or may_be_url?(st, p + 1) then return False
+    st.next_sign > p + 65 or not email_local?(first)
 end
 
 /// Whether a URL linkify takes may start at `i`: `http`, `ftp:` or `www.`.
-fn may_be_url(st: Ist, i: Int) -> Bool
+fn may_be_url?(st: Ist, i: Int) -> Bool
     case at(st, i)
         // h
         104 -> at(st, i + 1) == 116 and at(st, i + 2) == 116 and at(st, i + 3) == 112
@@ -1356,11 +1359,11 @@ end
 /// The end of a bare email address at `start`, as goldmark's linkify
 /// takes one, or None.
 fn bare_email(st: Ist, start: Int, e: Int) -> Option<Int>
-    if start < e and text.is_punct(at(st, start)) then return None
+    if start < e and text.punct?(at(st, start)) then return None
     stop = email_end(st, start, e)
     if stop < 0 then return None
-    sign = Bytes.index_of_byte(st.lines.buf, 64, from: start)!
-    if not Iter.any_match(sign..(stop - 1), fn i -> at(st, i) == 46) then return None
+    sign = Bytes.index_of_byte(st.lines.buf, 64, from: start)!!
+    if not Iter.any_match?(sign..(stop - 1), fn i -> at(st, i) == 46) then return None
     stop = if at(st, stop - 1) == 46 then stop - 1 else stop
 
     if stop < e and (at(st, stop) == 45 or at(st, stop) == 95) then
@@ -1412,18 +1415,18 @@ fn trim_loop(st: Ist, start: Int, i: Int, opening: Int, closing: Int) -> Int
 end
 
 fn entity_name_start(st: Ist, start: Int, j: Int) -> Int
-    if j > start and text.is_alnum(at(st, j)) then entity_name_start(st, start, j - 1) else j
+    if j > start and text.alnum?(at(st, j)) then entity_name_start(st, start, j - 1) else j
 end
 
-fn domain_char(c: Int) -> Bool
+fn domain_char?(c: Int) -> Bool
     case c
         // - @ : % . _ + ~ # =
         45 or 64 or 58 or 37 or 46 or 95 or 43 or 126 or 35 or 61 -> True
-        _ -> text.is_alnum(c)
+        _ -> text.alnum?(c)
     end
 end
 
-fn path_char(c: Int, dollar: Bool) -> Bool
+fn path_char?(c: Int, dollar: Bool) -> Bool
     case c
         // - @ : % _ + . ~ # ! ? & / = ( ) ; , ' " > ^ { } [ ] `
         45 or
@@ -1459,7 +1462,7 @@ fn path_char(c: Int, dollar: Bool) -> Bool
             dollar
 
         _ ->
-            text.is_alnum(c)
+            text.alnum?(c)
     end
 end
 
@@ -1467,10 +1470,10 @@ end
 fn web_url_end(st: Ist, start: Int, e: Int) -> Int
     after =
         case
-            starts_with(st, start, "http://")  -> start + 7
-            starts_with(st, start, "https://") -> start + 8
-            starts_with(st, start, "ftp://")   -> start + 6
-            _                                  -> -1
+            starts_with?(st, start, "http://")  -> start + 7
+            starts_with?(st, start, "https://") -> start + 8
+            starts_with?(st, start, "ftp://")   -> start + 6
+            _                                   -> -1
         end
 
     if after < 0 then return -1
@@ -1478,8 +1481,8 @@ fn web_url_end(st: Ist, start: Int, e: Int) -> Int
     if q < 0 then return -1
 
     q =
-        if at(st, q) == 58 and text.is_digit(at(st, q + 1)) then
-            text.scan_while(st.lines.buf, q + 1, e, text.is_digit)
+        if at(st, q) == 58 and text.digit?(at(st, q + 1)) then
+            text.scan_while(st.lines.buf, q + 1, e, text.digit?)
         else
             q
         end
@@ -1497,20 +1500,20 @@ end
 /// the longest run of host characters that a dot and a small letter
 /// follow.
 fn host_end(st: Ist, from: Int, e: Int) -> Int
-    run = text.scan_while(st.lines.buf, from, Int.min(e, from + 256), domain_char)
+    run = text.scan_while(st.lines.buf, from, Int.min(e, from + 256), domain_char?)
     dot = last_dot(st, from, run)
     if dot < 0 then return -1
-    text.scan_while(st.lines.buf, dot + 1, e, is_small)
+    text.scan_while(st.lines.buf, dot + 1, e, small?)
 end
 
-fn is_small(c: Int) -> Bool
+fn small?(c: Int) -> Bool
     c >= 97 and c <= 122
 end
 
 fn last_dot(st: Ist, from: Int, k: Int) -> Int
     if k <= from then return -1
 
-    if at(st, k) == 46 and is_small(at(st, k + 1)) then
+    if at(st, k) == 46 and small?(at(st, k + 1)) then
         k
     else
         last_dot(st, from, k - 1)
@@ -1523,5 +1526,5 @@ fn path_end(st: Ist, q: Int, e: Int, dollar: Bool) -> Int
 end
 
 fn scan_path(st: Ist, i: Int, e: Int, dollar: Bool) -> Int
-    if i < e and path_char(at(st, i), dollar) then scan_path(st, i + 1, e, dollar) else i
+    if i < e and path_char?(at(st, i), dollar) then scan_path(st, i + 1, e, dollar) else i
 end

@@ -33,9 +33,9 @@
 //# end
 //#
 //# fn main() -> Result<Unit, io.Error>
-//#     fs.write_text("notes.txt", "milk\n")?
-//#     fs.write_text("notes.txt", "eggs\n", mode: .Append)?
-//#     io.print(fs.read_text("notes.txt")?)
+//#     fs.write_text("notes.txt", "milk\n")??
+//#     fs.write_text("notes.txt", "eggs\n", mode: .Append)??
+//#     io.print(fs.read_text("notes.txt")??)
 //#     Ok(Unit)
 //# end
 //# ```
@@ -244,7 +244,7 @@ end
 /// The whole file at `path`, as bytes.
 ///
 /// ```nomi
-/// data = fs.read("photo.png")?
+/// data = fs.read("photo.png")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -285,7 +285,7 @@ end
 /// and an atomic write keeps the old file's.
 ///
 /// ```nomi
-/// fs.write("out.bin", data)?
+/// fs.write("out.bin", data)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -303,7 +303,7 @@ end
 /// Writes `text` to `path` as UTF-8, as `fs.write` writes bytes.
 ///
 /// ```nomi
-/// fs.write_text("log.txt", "started\n", mode: .Append)?
+/// fs.write_text("log.txt", "started\n", mode: .Append)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -330,7 +330,7 @@ end
 /// the last item.
 ///
 /// ```nomi
-/// names = Result.collect(fs.lines("names.txt"))?
+/// names = Result.collect(fs.lines("names.txt"))??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -377,14 +377,14 @@ struct Lines
 end
 
 impl Iter<Result<String, Error>> for Lines
-    fn each_while(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool
+    fn each_while?(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool
         case Dir.open(lines.reach(), lines.path)
             Err(e) ->
                 yield(Err(e))
 
             Ok(r) ->
                 defer Reader.close_quietly(r)
-                Iter.each_while(Reader.lines(r), yield)
+                Iter.each_while?(Reader.lines(r), yield)
         end
     end
 end
@@ -396,14 +396,14 @@ struct Chunks
 end
 
 impl Iter<Result<Bytes, Error>> for Chunks
-    fn each_while(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool
+    fn each_while?(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool
         case Dir.open(chunks.reach(), chunks.path)
             Err(e) ->
                 yield(Err(e))
 
             Ok(r) ->
                 defer Reader.close_quietly(r)
-                Iter.each_while(Reader.chunks(r, size: chunks.size), yield)
+                Iter.each_while?(Reader.chunks(r, size: chunks.size), yield)
         end
     end
 end
@@ -412,14 +412,14 @@ end
 /// next line, so the file is closed however the function ends.
 ///
 /// ```nomi
-/// r = fs.open("notes.txt")?
+/// r = fs.open("notes.txt")??
 ///
 /// defer Reader.close_quietly(r)
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! fn first_line(path: String) -> Result<Option<String>, Error>
-//!     r = open(path)?
+//!     r = open(path)??
 //!     defer Reader.close_quietly(r)
 //!     Reader.read_line(r)
 //! end
@@ -438,7 +438,7 @@ end
 /// `Writer.close`.
 ///
 /// Defer `Writer.discard` on the next line, and end the success path with
-/// `Writer.close(w)?`, which commits the write and reports a failed close.
+/// `Writer.close(w)??`, which commits the write and reports a failed close.
 /// When the function leaves any other way, an `Err` or a trap, the deferred
 /// discard gives the writer up. With `ReplaceAtomically` it drops the
 /// temporary file, and the old file is left as it was. With any other mode
@@ -447,22 +447,22 @@ end
 ///
 /// ```nomi
 /// fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
-///     w = fs.create(path, mode: .ReplaceAtomically)?
+///     w = fs.create(path, mode: .ReplaceAtomically)??
 ///     defer Writer.discard(w)
 ///
-///     Writer.write_lines(w, rows)?
-///     Writer.close(w)?
+///     Writer.write_lines(w, rows)??
+///     Writer.close(w)??
 ///     Ok(Unit)
 /// end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! fn save(path: String, rows: List<String>, fail: Bool) -> Result<Unit, Error>
-//!     w = create(path, mode: WriteMode.ReplaceAtomically)?
+//!     w = create(path, mode: WriteMode.ReplaceAtomically)??
 //!     defer Writer.discard(w)
-//!     Writer.write_lines(w, rows)?
+//!     Writer.write_lines(w, rows)??
 //!     if fail then return Err(Error.TimedOut)
-//!     Writer.close(w)?
+//!     Writer.close(w)??
 //!     Ok(Unit)
 //! end
 //!
@@ -482,7 +482,7 @@ end
 //! assert failed.open == []
 //!
 //! appended = testing.run(Sandbox{files: {"log.txt" => "a\n"}}, fn ->
-//!     w = create("log.txt", mode: WriteMode.Append)?
+//!     w = create("log.txt", mode: WriteMode.Append)??
 //!     defer Writer.discard(w)
 //!     _ = Writer.write_text(w, "b\n")
 //!     Writer.discard(w)
@@ -513,15 +513,15 @@ derive Equatable for Access
 /// A `File` on `path` for reads and writes at a position (`io.File`):
 /// `File.read_at`, `File.write_at`, `File.seek`. A write reaches the file
 /// as it is made, so there is nothing to give up: defer `File.close_quietly`
-/// on the next line, and end the success path with `File.close(f)?` when a
+/// on the next line, and end the success path with `File.close(f)??` when a
 /// failed close should be reported.
 ///
 /// ```nomi
 /// fn patch_header(db: String, header: Bytes) -> Result<Unit, io.Error>
-///     f = fs.open_file(db, access: .ReadWrite)?
+///     f = fs.open_file(db, access: .ReadWrite)??
 ///     defer File.close_quietly(f)
 ///
-///     File.write_at(f, 0, header)?
+///     File.write_at(f, 0, header)??
 ///     File.close(f)
 /// end
 /// ```
@@ -537,17 +537,17 @@ derive Equatable for Access
 //! assert ran.value == [Err(Error.NotFound{path: "none.bin"}), Err(Error.IsADirectory{path: "."})]
 //!
 //! edited = testing.run(Sandbox{files: {"a.txt" => "abcdef"}}, fn ->
-//!     f = open_file("a.txt", access: Access.ReadWrite)?
+//!     f = open_file("a.txt", access: Access.ReadWrite)??
 //!     defer File.close_quietly(f)
-//!     head = File.read(f, max: 2)?
-//!     tail = File.read_at(f, 4, max: 8)?
-//!     File.write(f, String.to_bytes("XY"))?
-//!     File.write_at(f, 8, String.to_bytes("!"))?
-//!     at = File.position(f)?
-//!     size = File.size(f)?
-//!     File.seek(f, 0)?
-//!     whole = File.read(f)?
-//!     File.truncate(f, 3)?
+//!     head = File.read(f, max: 2)??
+//!     tail = File.read_at(f, 4, max: 8)??
+//!     File.write(f, String.to_bytes("XY"))??
+//!     File.write_at(f, 8, String.to_bytes("!"))??
+//!     at = File.position(f)??
+//!     size = File.size(f)??
+//!     File.seek(f, 0)??
+//!     whole = File.read(f)??
+//!     File.truncate(f, 3)??
 //!     Ok((head, tail, at, size, whole))
 //! end)
 //!
@@ -565,7 +565,7 @@ derive Equatable for Access
 //! assert edited.open == []
 //!
 //! read_only = testing.run(Sandbox{files: {"a.txt" => "a"}}, fn ->
-//!     f = open_file("a.txt")?
+//!     f = open_file("a.txt")??
 //!     defer File.close_quietly(f)
 //!     File.write(f, String.to_bytes("b"))
 //! end)
@@ -574,9 +574,9 @@ derive Equatable for Access
 //! assert read_only.open == []
 //!
 //! patched = testing.run(Sandbox{files: {"db" => "v1-data"}}, fn ->
-//!     f = open_file("db", access: Access.ReadWrite)?
+//!     f = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(f)
-//!     File.write_at(f, 0, String.to_bytes("v2"))?
+//!     File.write_at(f, 0, String.to_bytes("v2"))??
 //!     File.close(f)
 //! end)
 //!
@@ -585,9 +585,9 @@ derive Equatable for Access
 //! assert patched.open == []
 //!
 //! fn save(data: String) -> Result<Unit, Error>
-//!     f = open_file("db", access: Access.ReadWrite)?
+//!     f = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(f)
-//!     File.write_at(f, 0, String.to_bytes(data))?
+//!     File.write_at(f, 0, String.to_bytes(data))??
 //!     File.sync(f)
 //! end
 //!
@@ -607,9 +607,9 @@ derive Equatable for Access
 //! assert failed.open == []
 //!
 //! logged = testing.run(Sandbox{files: {"log" => "a"}}, fn ->
-//!     f = open_file("log", access: Access.ReadWrite)?
+//!     f = open_file("log", access: Access.ReadWrite)??
 //!     defer File.close_quietly(f)
-//!     File.write_at(f, 1, String.to_bytes("b"))?
+//!     File.write_at(f, 1, String.to_bytes("b"))??
 //!     File.sync_data(f)
 //! end)
 //!
@@ -672,18 +672,18 @@ derive Equatable for LockAttempt
 /// nothing outside it.
 ///
 /// ```nomi
-/// fs.lock(f, .Exclusive, timeout: Duration.seconds(5))?
+/// fs.lock(f, .Exclusive, timeout: Duration.seconds(5))??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
-//!     a = open_file("db", access: Access.ReadWrite)?
+//!     a = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(a)
-//!     b = open_file("db", access: Access.ReadWrite)?
+//!     b = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(b)
-//!     lock(a, LockMode.Exclusive)?
+//!     lock(a, LockMode.Exclusive)??
 //!     waited = lock(b, LockMode.Shared, timeout: Duration.milliseconds(10))
-//!     unlock(a)?
+//!     unlock(a)??
 //!     Ok((waited, lock(b, LockMode.Shared)))
 //! end)
 //!
@@ -697,7 +697,7 @@ pub fn lock(
     length:  Option<PositiveInt> = None,
     timeout: Duration = Duration.seconds(5),
 ) -> Result<Unit, Error>
-    if host.lock(f, lock_code(mode), start, length_code(length), timeout)? then
+    if host.lock(f, lock_code(mode), start, length_code(length), timeout)?? then
         Ok(Unit)
     else
         Err(Error.TimedOut)
@@ -709,7 +709,7 @@ end
 /// or another, and nothing changed.
 ///
 /// ```nomi
-/// case fs.try_lock(f, .Exclusive)?
+/// case fs.try_lock(f, .Exclusive)??
 ///     .Acquired -> write_page(f)
 ///     .Busy     -> Err(Busy)
 /// end
@@ -717,16 +717,16 @@ end
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
-//!     a = open_file("db", access: Access.ReadWrite)?
+//!     a = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(a)
-//!     b = open_file("db", access: Access.ReadWrite)?
+//!     b = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(b)
 //!
 //!     Ok([
-//!         try_lock(a, LockMode.Exclusive, length: Some(100))?,
-//!         try_lock(b, LockMode.Shared)?,
-//!         try_lock(b, LockMode.Exclusive, start: 100)?,
-//!         try_lock(a, LockMode.Shared, start: 50, length: Some(100))?,
+//!         try_lock(a, LockMode.Exclusive, length: Some(100))??,
+//!         try_lock(b, LockMode.Shared)??,
+//!         try_lock(b, LockMode.Exclusive, start: 100)??,
+//!         try_lock(a, LockMode.Shared, start: 50, length: Some(100))??,
 //!     ])
 //! end)
 //!
@@ -739,7 +739,7 @@ pub fn try_lock(
     start:  NonNegativeInt = 0,
     length: Option<PositiveInt> = None,
 ) -> Result<LockAttempt, Error>
-    if host.lock(f, lock_code(mode), start, length_code(length), Duration.nanoseconds(0))? then
+    if host.lock(f, lock_code(mode), start, length_code(length), Duration.nanoseconds(0))?? then
         Ok(LockAttempt.Acquired)
     else
         Ok(LockAttempt.Busy)
@@ -753,21 +753,21 @@ end
 /// exactly one that was locked (`fs.lock`).
 ///
 /// ```nomi
-/// fs.unlock(f)?
+/// fs.unlock(f)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
-//!     a = open_file("db", access: Access.ReadWrite)?
+//!     a = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(a)
-//!     b = open_file("db", access: Access.ReadWrite)?
+//!     b = open_file("db", access: Access.ReadWrite)??
 //!     defer File.close_quietly(b)
-//!     lock(a, LockMode.Exclusive)?
-//!     unlock(a, length: Some(10))?
-//!     freed = try_lock(b, LockMode.Exclusive, length: Some(10))?
-//!     kept = try_lock(b, LockMode.Exclusive, start: 10)?
-//!     File.close(a)?
-//!     Ok((freed, kept, try_lock(b, LockMode.Exclusive, start: 10)?))
+//!     lock(a, LockMode.Exclusive)??
+//!     unlock(a, length: Some(10))??
+//!     freed = try_lock(b, LockMode.Exclusive, length: Some(10))??
+//!     kept = try_lock(b, LockMode.Exclusive, start: 10)??
+//!     File.close(a)??
+//!     Ok((freed, kept, try_lock(b, LockMode.Exclusive, start: 10)??))
 //! end)
 //!
 //! assert ran.value == Ok((LockAttempt.Acquired, LockAttempt.Busy, LockAttempt.Acquired))
@@ -777,7 +777,7 @@ pub fn unlock(
     start:  NonNegativeInt = 0,
     length: Option<PositiveInt> = None,
 ) -> Result<Unit, Error>
-    _ = host.lock(f, 0, start, length_code(length), Duration.nanoseconds(0))?
+    _ = host.lock(f, 0, start, length_code(length), Duration.nanoseconds(0))??
     Ok(Unit)
 end
 
@@ -836,7 +836,7 @@ end
 //! assert ran.value == Ok([Ok("<p>"), Err(escaped)])
 //
 pub fn within<T>(dir: String, body: () -> Result<T, Error>) -> Result<T, Error>
-    confined = Dir.subdir(Dir{files: host.here()}, dir)?
+    confined = Dir.subdir(Dir{files: host.here()}, dir)??
     defer Dir.close(confined)
     value = host.run_in(confined.files, body)
     value
@@ -850,7 +850,7 @@ end
 /// each bad sequence.
 ///
 /// ```nomi
-/// entries = fs.list("photos")?
+/// entries = fs.list("photos")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -871,7 +871,7 @@ end
 /// The entries of the directory `dir` under `at`, each decoded, or why the
 /// directory cannot be listed.
 fn listed(at: Dir, dir: String) -> Result<List<Result<Entry, Error>>, Error>
-    coded = host.list(at.files, dir)?
+    coded = host.list(at.files, dir)??
 
     Ok(
         coded
@@ -885,7 +885,7 @@ end
 fn decoded(dir: String, coded: String) -> Result<Entry, Error>
     joined =
         fn name: String ->
-            if String.ends_with(dir, "/") then
+            if String.ends_with?(dir, "/") then
                 "${dir}${name}"
             else
                 "${dir}/${name}"
@@ -954,21 +954,21 @@ struct Walk
 end
 
 impl Iter<Result<Entry, Error>> for Walk
-    fn each_while(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
-        walk_dir(w.reach(), w.root, w.depth, yield)
+    fn each_while?(w: Walk, yield: (Result<Entry, Error>) -> Bool) -> Bool
+        walk_dir?(w.reach(), w.root, w.depth, yield)
     end
 end
 
 /// Hands each entry under dir to yield, as `walk` orders them, until it
 /// stops.
-fn walk_dir(at: Dir, dir: String, depth: Int, yield: (Result<Entry, Error>) -> Bool) -> Bool
+fn walk_dir?(at: Dir, dir: String, depth: Int, yield: (Result<Entry, Error>) -> Bool) -> Bool
     case listed(at, dir)
         Err(e)      -> yield(Err(e))
-        Ok(entries) -> walk_entries(at, entries, depth, yield)
+        Ok(entries) -> walk_entries?(at, entries, depth, yield)
     end
 end
 
-fn walk_entries(
+fn walk_entries?(
     at:      Dir,
     entries: List<Result<Entry, Error>>,
     depth:   Int,
@@ -982,17 +982,17 @@ fn walk_entries(
             if not yield(Ok(entry)) then
                 False
             else if entry.kind == Kind.Directory and depth != 0 then
-                if walk_dir(at, entry.path, depth - 1, yield) then
-                    walk_entries(at, rest, depth, yield)
+                if walk_dir?(at, entry.path, depth - 1, yield) then
+                    walk_entries?(at, rest, depth, yield)
                 else
                     False
                 end
             else
-                walk_entries(at, rest, depth, yield)
+                walk_entries?(at, rest, depth, yield)
             end
 
         [Err(e), ..rest] ->
-            if yield(Err(e)) then walk_entries(at, rest, depth, yield) else False
+            if yield(Err(e)) then walk_entries?(at, rest, depth, yield) else False
     end
 end
 
@@ -1000,14 +1000,14 @@ end
 /// of characters, `?` any one and `[abc]` one of a set; a `**` name
 /// matches any number of directories, none included. A name that starts
 /// with `.` matches only a pattern name that starts with `.`. This is
-/// `path.matches`'s rule, applied to the paths `fs.walk` finds under the
+/// `path.matches?`'s rule, applied to the paths `fs.walk` finds under the
 /// longest part of the pattern with no wildcard, so a symlink matches as
 /// itself and is not followed. A pattern with no `**` is matched no deeper
 /// than it reaches. A pattern with no wildcard returns the path when
 /// something is there. Nothing under a missing directory is `Ok([])`.
 ///
 /// ```nomi
-/// sources = fs.glob("src/**/*.nomi")?
+/// sources = fs.glob("src/**/*.nomi")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1039,7 +1039,7 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
     (fixed, rest) = glob_split(names, [])
 
     base =
-        case (fixed, String.starts_with(pattern, "/"))
+        case (fixed, String.starts_with?(pattern, "/"))
             ([], _)      -> ""
             ([""], True) -> "/"
             _            -> String.join(fixed, "/")
@@ -1055,7 +1055,7 @@ fn globbed(at: Dir, pattern: String) -> Result<List<String>, Error>
 
         _ ->
             depth =
-                if Iter.contains(rest, "**") then
+                if Iter.contains?(rest, "**") then
                     -1
                 else
                     Iter.count(rest) - 1
@@ -1087,7 +1087,7 @@ fn glob_split(names: List<String>, fixed: List<String>) -> (List<String>, List<S
             (fixed, [])
 
         [name, ..rest] ->
-            if is_wild(name) then
+            if wild?(name) then
                 (fixed, names)
             else
                 glob_split(rest, fixed + [name])
@@ -1095,8 +1095,8 @@ fn glob_split(names: List<String>, fixed: List<String>) -> (List<String>, List<S
     end
 end
 
-fn is_wild(name: String) -> Bool
-    String.contains(name, "*") or String.contains(name, "?") or String.contains(name, "[")
+fn wild?(name: String) -> Bool
+    String.contains?(name, "*") or String.contains?(name, "?") or String.contains?(name, "[")
 end
 
 /// The paths of the walk that match pattern, written as the pattern writes
@@ -1114,7 +1114,7 @@ fn walk_matches(w: Walk, base: String, pattern: String) -> Result<List<String>, 
     end)
     |> Iter.filter(fn item ->
         case item
-            Ok(p)  -> path.matches(pattern, p)
+            Ok(p)  -> path.matches?(pattern, p)
             Err(_) -> True
         end
     end)
@@ -1128,7 +1128,7 @@ end
 /// either way.
 ///
 /// ```nomi
-/// fs.create_dir("out/2026", parents: True)?
+/// fs.create_dir("out/2026", parents: True)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1151,7 +1151,7 @@ end
 /// holds.
 ///
 /// ```nomi
-/// fs.remove("old.txt")?
+/// fs.remove("old.txt")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1174,7 +1174,7 @@ end
 /// Nothing at the path is `Ok`.
 ///
 /// ```nomi
-/// fs.remove_all("build")?
+/// fs.remove_all("build")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1209,7 +1209,7 @@ end
 /// moved, rather than what it points to.
 ///
 /// ```nomi
-/// fs.rename("draft.txt", "final.txt")?
+/// fs.rename("draft.txt", "final.txt")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1238,9 +1238,9 @@ end
 /// returns. In memory there is nothing to make durable.
 ///
 /// ```nomi
-/// fs.rename("orders.tmp", "orders")?
+/// fs.rename("orders.tmp", "orders")??
 ///
-/// fs.sync_dir(".")?
+/// fs.sync_dir(".")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1264,7 +1264,7 @@ end
 /// at `from` is read through.
 ///
 /// ```nomi
-/// fs.copy("config.toml", "config.toml.bak")?
+/// fs.copy("config.toml", "config.toml.bak")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1280,12 +1280,12 @@ end
 /// file system's, exactly, whatever its year.
 ///
 /// ```nomi
-/// size = (fs.metadata("big.bin")?).size
+/// size = (fs.metadata("big.bin")??).size
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => "four"}}, fn ->
-//!     m = metadata("a.txt")?
+//!     m = metadata("a.txt")??
 //!     Ok((m.kind, m.size))
 //! end)
 //!
@@ -1300,13 +1300,13 @@ end
 /// target's length in bytes.
 ///
 /// ```nomi
-/// is_link = (fs.link_metadata("current")?).kind == .Symlink
+/// is_link = (fs.link_metadata("current")??).kind == .Symlink
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => "four"}, links: {"b" => "a.txt"}}, fn ->
-//!     followed = metadata("b")?
-//!     link = link_metadata("b")?
+//!     followed = metadata("b")??
+//!     link = link_metadata("b")??
 //!     Ok((followed.kind, followed.size, link.kind, link.size))
 //! end)
 //!
@@ -1364,12 +1364,12 @@ end
 /// exist. Something already at `path` is `AlreadyExists`.
 ///
 /// ```nomi
-/// fs.create_symlink("current", target: "releases/2026-10")?
+/// fs.create_symlink("current", target: "releases/2026-10")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"releases/v2/app" => "v2"}}, fn ->
-//!     create_symlink("current", target: "releases/v2")?
+//!     create_symlink("current", target: "releases/v2")??
 //!     Ok((read_text("current/app"), create_symlink("current", target: "x")))
 //! end)
 //!
@@ -1383,7 +1383,7 @@ end
 /// is not a symlink is `Other` with the code `EINVAL`.
 ///
 /// ```nomi
-/// release = fs.read_link("current")?
+/// release = fs.read_link("current")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1412,13 +1412,13 @@ end
 /// `fs.metadata`, but nothing is refused for them.
 ///
 /// ```nomi
-/// fs.set_mode("deploy.sh", 0o755)?
+/// fs.set_mode("deploy.sh", 0o755)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"run.sh" => ""}}, fn ->
-//!     set_mode("run.sh", 0o755)?
-//!     Ok((metadata("run.sh")?).mode)
+//!     set_mode("run.sh", 0o755)??
+//!     Ok((metadata("run.sh")??).mode)
 //! end)
 //!
 //! assert ran.value == Ok(0o755)
@@ -1436,15 +1436,15 @@ end
 /// Windows keeps none.
 ///
 /// ```nomi
-/// fs.set_times("out/notes.txt", modified: Some(entry.modified))?
+/// fs.set_times("out/notes.txt", modified: Some(entry.modified))??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! stamp = Instant.from_seconds(1_700_000_000)
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => ""}}, fn ->
-//!     set_times("a.txt", modified: Some(stamp), accessed: Some(stamp))?
-//!     m = metadata("a.txt")?
+//!     set_times("a.txt", modified: Some(stamp), accessed: Some(stamp))??
+//!     m = metadata("a.txt")??
 //!     Ok((m.modified, m.accessed))
 //! end)
 //!
@@ -1465,13 +1465,13 @@ end
 /// it.
 ///
 /// ```nomi
-/// fs.touch("build/.stamp")?
+/// fs.touch("build/.stamp")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{}, fn ->
-//!     touch("stamp")?
-//!     Ok((metadata("stamp")?).size)
+//!     touch("stamp")??
+//!     Ok((metadata("stamp")??).size)
 //! end)
 //!
 //! assert ran.value == Ok(0)
@@ -1492,14 +1492,14 @@ end
 /// `fs.rename` answers.
 ///
 /// ```nomi
-/// fs.create_link("backup/2026/photo.jpg", target: "backup/2025/photo.jpg")?
+/// fs.create_link("backup/2026/photo.jpg", target: "backup/2025/photo.jpg")??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => "a"}}, fn ->
-//!     create_link("b.txt", target: "a.txt")?
-//!     write_text("b.txt", "b")?
-//!     Ok((read_text("a.txt")?, (metadata("a.txt")?).links, same_file("a.txt", "b.txt")?))
+//!     create_link("b.txt", target: "a.txt")??
+//!     write_text("b.txt", "b")??
+//!     Ok((read_text("a.txt")??, (metadata("a.txt")??).links, same_file("a.txt", "b.txt")??))
 //! end)
 //!
 //! assert ran.value == Ok(("b", Some(2), True))
@@ -1520,13 +1520,13 @@ end
 /// it.
 ///
 /// ```nomi
-/// fs.set_owner("srv/data", user_id: 1000, group_id: 1000)?
+/// fs.set_owner("srv/data", user_id: 1000, group_id: 1000)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => ""}}, fn ->
-//!     set_owner("a.txt", user_id: 1000, group_id: 100)?
-//!     Ok((metadata("a.txt")?).owner)
+//!     set_owner("a.txt", user_id: 1000, group_id: 100)??
+//!     Ok((metadata("a.txt")??).owner)
 //! end)
 //!
 //! assert ran.value == Ok(Some(Owner{user_id: 1000, group_id: 100}))
@@ -1540,13 +1540,13 @@ end
 /// symlink gets the owner as `fs.set_owner` gives it.
 ///
 /// ```nomi
-/// fs.set_link_owner("current", user_id: 0, group_id: 0)?
+/// fs.set_link_owner("current", user_id: 0, group_id: 0)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => ""}, links: {"l" => "a.txt"}}, fn ->
-//!     set_link_owner("l", user_id: 7, group_id: 7)?
-//!     Ok(((link_metadata("l")?).owner, (metadata("l")?).owner))
+//!     set_link_owner("l", user_id: 7, group_id: 7)??
+//!     Ok(((link_metadata("l")??).owner, (metadata("l")??).owner))
 //! end)
 //!
 //! assert ran.value == Ok((Some(Owner{user_id: 7, group_id: 7}), None))
@@ -1594,7 +1594,7 @@ end
 /// so in a wasip1 module it is `Unsupported`.
 ///
 /// ```nomi
-/// room = (fs.disk_usage(".")?).available
+/// room = (fs.disk_usage(".")??).available
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1611,7 +1611,7 @@ end
 /// missing file is `NotFound`.
 ///
 /// ```nomi
-/// fs.truncate("log.txt", 0)?
+/// fs.truncate("log.txt", 0)??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1629,13 +1629,13 @@ end
 /// neither.
 ///
 /// ```nomi
-/// if fs.same_file(source, dest)? then return Ok(Unit)
+/// if fs.same_file(source, dest)?? then return Ok(Unit)
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"a.txt" => "a"}, links: {"l" => "a.txt"}}, fn ->
-//!     copy("a.txt", "c.txt")?
-//!     Ok((same_file("a.txt", "l")?, same_file("a.txt", "c.txt")?))
+//!     copy("a.txt", "c.txt")??
+//!     Ok((same_file("a.txt", "l")??, same_file("a.txt", "c.txt")??))
 //! end)
 //!
 //! assert ran.value == Ok((True, False))
@@ -1657,7 +1657,7 @@ end
 /// (`PermissionDenied`) is not absence: only `NotFound` is `Ok(False)`.
 ///
 /// ```nomi
-/// if fs.exists("config.toml")? then ...
+/// if fs.exists("config.toml")?? then ...
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1699,16 +1699,16 @@ end
 /// directory)"})`.
 ///
 /// ```nomi
-/// dir = fs.make_temp_dir()?
+/// dir = fs.make_temp_dir()??
 ///
 /// defer fs.remove_all_quietly(dir)
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! fn scratch() -> Result<String, Error>
-//!     dir = make_temp_dir()?
+//!     dir = make_temp_dir()??
 //!     defer remove_all_quietly(dir)
-//!     write_text("${dir}/x.txt", "x")?
+//!     write_text("${dir}/x.txt", "x")??
 //!     read_text("${dir}/x.txt")
 //! end
 //!
@@ -1727,7 +1727,7 @@ end
 /// every task means.
 ///
 /// ```nomi
-/// here = fs.current_dir()?
+/// here = fs.current_dir()??
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
@@ -1749,13 +1749,13 @@ end
 /// ```nomi
 /// fn boot(startup: Startup) -> Result<App, io.Error>
 ///     dir = Map.get(startup.env, "DATA_DIR") |> Option.with_default("data")
-///     Ok(App{data: fs.open_dir(dir)?})
+///     Ok(App{data: fs.open_dir(dir)??})
 /// end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
 //! ran = testing.run(Sandbox{files: {"site/index.html" => "<p>"}}, fn ->
-//!     site = open_dir("site")?
+//!     site = open_dir("site")??
 //!     defer Dir.close(site)
 //!     Dir.read_text(site, "index.html")
 //! end)
@@ -1804,7 +1804,7 @@ end
 //! data = testing.dir(Sandbox{files: {"secret.txt" => "s", "site/index.html" => "<p>"}})
 //! defer Dir.close(data)
 //!
-//! site = Dir.subdir(data, "site")!
+//! site = Dir.subdir(data, "site")!!
 //! defer Dir.close(site)
 //!
 //! escaped =
@@ -1924,7 +1924,7 @@ impl Dir
     //! defer Dir.close(d)
     //!
     //! fn first_line(d: Dir) -> Result<Option<String>, Error>
-    //!     r = Dir.open(d, "a.txt")?
+    //!     r = Dir.open(d, "a.txt")??
     //!     defer Reader.close_quietly(r)
     //!     Reader.read_line(r)
     //! end
@@ -1937,17 +1937,17 @@ impl Dir
 
     /// A writer over the file at `path` under `dir`, as `fs.create` makes
     /// it. Defer `Writer.discard` on the next line, and end the success path
-    /// with `Writer.close(w)?`.
+    /// with `Writer.close(w)??`.
     //! import std::fs::testing.{self, Sandbox}
     //!
     //! d = testing.dir(Sandbox{})
     //! defer Dir.close(d)
     //!
     //! fn save(d: Dir, rows: List<String>) -> Result<Unit, Error>
-    //!     w = Dir.create(d, "out.txt", mode: WriteMode.ReplaceAtomically)?
+    //!     w = Dir.create(d, "out.txt", mode: WriteMode.ReplaceAtomically)??
     //!     defer Writer.discard(w)
-    //!     Writer.write_lines(w, rows)?
-    //!     Writer.close(w)?
+    //!     Writer.write_lines(w, rows)??
+    //!     Writer.close(w)??
     //!     Ok(Unit)
     //! end
     //!
@@ -1967,11 +1967,11 @@ impl Dir
     //! defer Dir.close(d)
     //!
     //! fn patch(d: Dir) -> Result<Unit, Error>
-    //!     f = Dir.open_file(d, "db", access: Access.ReadWrite)?
+    //!     f = Dir.open_file(d, "db", access: Access.ReadWrite)??
     //!     defer File.close_quietly(f)
-    //!     lock(f, LockMode.Exclusive)?
-    //!     File.write_at(f, 0, String.to_bytes("v2"))?
-    //!     File.sync(f)?
+    //!     lock(f, LockMode.Exclusive)??
+    //!     File.write_at(f, 0, String.to_bytes("v2"))??
+    //!     File.sync(f)??
     //!     File.close(f)
     //! end
     //!
@@ -2130,7 +2130,7 @@ impl Dir
     //! assert Result.map(Dir.metadata(d, "a.txt"), fn m -> (m.kind, m.size)) == Ok((Kind.File, 4))
     //
     pub fn metadata(dir: Dir, path: String) -> Result<Metadata, Error>
-        fields = host.metadata(dir.files, path)?
+        fields = host.metadata(dir.files, path)??
         metadata_of(path, fields)
     end
 
@@ -2143,7 +2143,7 @@ impl Dir
     //! assert Result.map(Dir.link_metadata(d, "b"), fn m -> m.kind) == Ok(Kind.Symlink)
     //
     pub fn link_metadata(dir: Dir, path: String) -> Result<Metadata, Error>
-        fields = host.link_metadata(dir.files, path)?
+        fields = host.link_metadata(dir.files, path)??
         metadata_of(path, fields)
     end
 
@@ -2278,7 +2278,7 @@ impl Dir
     //! assert Result.map(Dir.disk_usage(d, "."), fn u -> u.total) == Ok(1024 * 1024 * 1024)
     //
     pub fn disk_usage(dir: Dir, path: String) -> Result<DiskUsage, Error>
-        case host.disk_usage(dir.files, path)?
+        case host.disk_usage(dir.files, path)??
             [total, free, available] -> Ok(DiskUsage{total:, free:, available:})
             _                        -> Err(Error.Other{operation: "statfs", path:, code: "EINVAL"})
         end
@@ -2294,9 +2294,9 @@ impl Dir
     //! assert Dir.read_text(d, "a.txt") == Ok("ab")
     //
     pub fn truncate(dir: Dir, path: String, length: NonNegativeInt) -> Result<Unit, Error>
-        f = Dir.open_file(dir, path, access: Access.ReadWrite)?
+        f = Dir.open_file(dir, path, access: Access.ReadWrite)??
         defer File.close_quietly(f)
-        File.truncate(f, length)?
+        File.truncate(f, length)??
         File.close(f)
     end
 
@@ -2309,8 +2309,8 @@ impl Dir
     //! assert Dir.same_file(d, "a.txt", "b.txt") == Ok(False)
     //
     pub fn same_file(dir: Dir, a: String, b: String) -> Result<Bool, Error>
-        first = Dir.metadata(dir, a)?
-        second = Dir.metadata(dir, b)?
+        first = Dir.metadata(dir, a)??
+        second = Dir.metadata(dir, b)??
 
         case (first.device, first.inode, second.device, second.inode)
             (Some(d1), Some(i1), Some(d2), Some(i2)) ->
@@ -2350,9 +2350,9 @@ impl Dir
     //! defer Dir.close(d)
     //!
     //! fn scratch(d: Dir) -> Result<String, Error>
-    //!     name = Dir.make_temp_dir(d)?
+    //!     name = Dir.make_temp_dir(d)??
     //!     defer Dir.remove_all_quietly(d, name)
-    //!     Dir.write_text(d, "${name}/x.txt", "x")?
+    //!     Dir.write_text(d, "${name}/x.txt", "x")??
     //!     Dir.read_text(d, "${name}/x.txt")
     //! end
     //!
@@ -2372,13 +2372,13 @@ impl Dir
     //! defer Dir.close(d)
     //!
     //! fn spill(d: Dir) -> Result<Int, Error>
-    //!     name = Dir.make_temp_file(d)?
-    //!     f = Dir.open_file(d, name, access: Access.ReadWrite)?
+    //!     name = Dir.make_temp_file(d)??
+    //!     f = Dir.open_file(d, name, access: Access.ReadWrite)??
     //!     defer File.close_quietly(f)
-    //!     File.write(f, String.to_bytes("rows"))?
-    //!     size = File.size(f)?
-    //!     File.close(f)?
-    //!     Dir.remove(d, name)?
+    //!     File.write(f, String.to_bytes("rows"))??
+    //!     size = File.size(f)??
+    //!     File.close(f)??
+    //!     Dir.remove(d, name)??
     //!     Ok(size)
     //! end
     //!
@@ -2396,14 +2396,14 @@ impl Dir
     //! d = testing.dir(Sandbox{files: {"a/b.txt" => "b"}})
     //! defer Dir.close(d)
     //!
-    //! a = Dir.subdir(d, "a")!
+    //! a = Dir.subdir(d, "a")!!
     //! defer Dir.close(a)
     //!
     //! assert Dir.read_text(a, "b.txt") == Ok("b")
     //! assert Result.map(Dir.subdir(d, "none"), Dir.close) == Err(Error.NotFound{path: "none"})
     //
     pub fn subdir(dir: Dir, path: String) -> Result<Dir, Error>
-        Ok(Dir{files: host.within(dir.files, path)?})
+        Ok(Dir{files: host.within(dir.files, path)??})
     end
 
     /// Lets go of the directory. A call through the `Dir` after is
@@ -2432,7 +2432,7 @@ impl Dir
         supervisor: Supervisor,
         options:    WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
-        first = watching(dir, path, options)?
+        first = watching(dir, path, options)??
         events = Channel.buffered<Event>(1024)
         stop = Channel.buffered<Unit>(1)
         Sender.close_on_drain(stop.sender)
@@ -2440,7 +2440,7 @@ impl Dir
         _ = Supervisor.spawn(supervisor, fn ->
             defer Sender.close(events.sender)
             defer Sender.close(stop.sender)
-            watch_loop(first, stop.receiver, fn found -> offer(found, events))
+            watch_loop(first, stop.receiver, fn found -> offer?(found, events))
         end)
 
         Ok(Watcher{events: events.receiver, stop: stop.sender})
@@ -2461,7 +2461,7 @@ impl Dir
         options: WatchOptions = WatchOptions{},
         handler: (Event) -> Unit,
     ) -> Result<Unit, Error>
-        first = watching(dir, path, options)?
+        first = watching(dir, path, options)??
         stop = Channel.buffered<Unit>(1)
         Sender.close_on_drain(stop.sender)
         defer Sender.close(stop.sender)
@@ -2529,7 +2529,7 @@ end
 /// under `Restart.Temporary` or `Restart.Transient`.
 ///
 /// ```nomi
-/// watcher = fs.watch("config", App.watchers)?
+/// watcher = fs.watch("config", App.watchers)??
 ///
 /// _ = Supervisor.spawn(App.watchers, fn ->
 ///     Iter.loop(Unit, fn _ ->
@@ -2628,7 +2628,7 @@ end
 /// entry gone between its listing and its read is left out. Anything else
 /// that cannot be read fails the whole snapshot.
 fn snapshot(at: Dir, root: String, options: WatchOptions) -> Result<Map<String, Stamp>, Error>
-    top = Dir.metadata(at, root)?
+    top = Dir.metadata(at, root)??
 
     if top.kind != Kind.Directory then return Ok({root => stamp_of(top, options.attributes)})
 
@@ -2691,7 +2691,7 @@ end
 
 /// The watcher of `root` under `at`, with what is there now.
 fn watching(at: Dir, root: String, options: WatchOptions) -> Result<Watching, Error>
-    found = snapshot(at, root, options)?
+    found = snapshot(at, root, options)??
     Ok(Watching{at:, root:, options:, seen: found, reported: found, settling: {}, lost: False})
 end
 
@@ -2725,11 +2725,11 @@ end
 //!     steps:   List<() -> Result<Unit, Error>>,
 //! ) -> List<List<Event>>
 //!     ran = testing.run(sandbox, fn ->
-//!         first = watching(Dir{files: host.here()}, root, options)!
+//!         first = watching(Dir{files: host.here()}, root, options)!!
 //!
 //!         (_, found) = Iter.map_reduce(steps, (first, 1), fn (w, n), step ->
 //!             _ = step()
-//!             (next, events) = poll(w, Instant.from_seconds(n))!
+//!             (next, events) = poll(w, Instant.from_seconds(n))!!
 //!             ((next, n + 1), events)
 //!         end)
 //!
@@ -2774,7 +2774,7 @@ end
 //!     WatchOptions{},
 //!     [
 //!         fn ->
-//!             write_text("d/b.txt", "b")?
+//!             write_text("d/b.txt", "b")??
 //!             remove("d/b.txt")
 //!         end,
 //!     ],
@@ -2783,7 +2783,7 @@ end
 //! // A directory's own entries, or its whole tree.
 //! make_sub =
 //!     fn ->
-//!         create_dir("d/sub")?
+//!         create_dir("d/sub")??
 //!         write_text("d/sub/x.txt", "x")
 //!     end
 //!
@@ -2832,7 +2832,7 @@ end
 //!     fn -> remove_all("d"),
 //!     quiet,
 //!     fn ->
-//!         create_dir("d")?
+//!         create_dir("d")??
 //!         write_text("d/c.txt", "c")
 //!     end,
 //!     fn -> write_text("d/c.txt", "cc"),
@@ -2865,12 +2865,12 @@ end
 //!     files: {"secret.txt" => "s", "site/a.txt" => "a"},
 //!     links: {"site/s" => "../secret.txt"},
 //! }, fn ->
-//!     site = Dir.subdir(Dir{files: host.here()}, "site")!
+//!     site = Dir.subdir(Dir{files: host.here()}, "site")!!
 //!     defer Dir.close(site)
-//!     first = watching(site, ".", WatchOptions{recursive: True})!
+//!     first = watching(site, ".", WatchOptions{recursive: True})!!
 //!     _ = write_text("secret.txt", "a longer secret")
 //!     _ = Dir.write_text(site, "a.txt", "aa")
-//!     (_, found) = poll(first, Instant.from_seconds(1))!
+//!     (_, found) = poll(first, Instant.from_seconds(1))!!
 //!     outside = watching(site, "s", WatchOptions{})
 //!     Dir.close(site)
 //!     (found, poll(first, Instant.from_seconds(2)), outside)
@@ -2893,11 +2893,11 @@ end
 //!     files = 1..=n |> Iter.map(fn i -> ("d/sub/f${i}.txt", "x")) |> Iter.to_map()
 //!
 //!     ran = testing.run(Sandbox{files:}, fn ->
-//!         first = watching(Dir{files: host.here()}, "d", WatchOptions{recursive: True})!
-//!         _ = poll(first, Instant.from_seconds(1))!
+//!         first = watching(Dir{files: host.here()}, "d", WatchOptions{recursive: True})!!
+//!         _ = poll(first, Instant.from_seconds(1))!!
 //!     end)
 //!
-//!     count = fn op: String -> Iter.count_by(ran.log, fn line -> String.starts_with(line, "${op} "))
+//!     count = fn op: String -> Iter.count_by(ran.log, fn line -> String.starts_with?(line, "${op} "))
 //!     (count("metadata"), count("link_metadata"), count("list"))
 //! end
 //!
@@ -2949,7 +2949,7 @@ fn settled(w: Watching, found: Map<String, Stamp>, now: Instant) -> (Watching, L
     end)
 
     (due, waiting) = Iter.partition(settling, fn (_, at) ->
-        not Instant.is_before(now, at + w.options.settle)
+        not Instant.before?(now, at + w.options.settle)
     end)
 
     events =
@@ -2959,7 +2959,7 @@ fn settled(w: Watching, found: Map<String, Stamp>, now: Instant) -> (Watching, L
         |> Iter.sort_by(event_order)
 
     reported =
-        if Iter.is_empty(waiting) then
+        if Iter.empty?(waiting) then
             found
         else
             Iter.reduce(due, w.reported, fn reported, (p, _) ->
@@ -3009,15 +3009,15 @@ end
 //! ch = Channel.buffered<Event>(2)
 //! many = ["a", "b", "c", "d"] |> Iter.map(fn p -> Event.Created{path: p}) |> Iter.to_list()
 //!
-//! assert offer(many, ch)
+//! assert offer?(many, ch)
 //! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) == Ok(Some(Event.Rescan))
 //! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) is Err(_)
 //!
-//! assert offer([Event.Created{path: "a"}], ch)
+//! assert offer?([Event.Created{path: "a"}], ch)
 //! Sender.close(ch.sender)
-//! refute offer([Event.Created{path: "b"}], ch)
+//! refute offer?([Event.Created{path: "b"}], ch)
 //
-fn offer(found: List<Event>, events: Channel<Event>) -> Bool
+fn offer?(found: List<Event>, events: Channel<Event>) -> Bool
     case found
         [] ->
             True
@@ -3030,7 +3030,7 @@ fn offer(found: List<Event>, events: Channel<Event>) -> Bool
 
             case sent
                 Some(True) ->
-                    offer(rest, events)
+                    offer?(rest, events)
 
                 Some(False) ->
                     False

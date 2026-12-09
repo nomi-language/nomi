@@ -42,7 +42,7 @@ fn chat(request: Request) -> Response
 end
 
 fn main()
-    certificate = Certificate.load("CERT", "KEY")!
+    certificate = Certificate.load("CERT", "KEY")!!
 
     app =
         chat
@@ -52,7 +52,7 @@ fn main()
         |> http.security_headers()
         |> http.log_requests(Logger.discard())
 
-    listener = http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})!
+    listener = http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})!!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, app, App.web))
 
     options = ConnectOptions{
@@ -61,7 +61,7 @@ fn main()
         tls: ClientConfig{roots: Roots.Files(["CERT"]), server_name: Some("localhost")},
     }
 
-    ws = websocket.connect(Url.parse("wss://${Listener.address(listener)}/chat")!, options)!
+    ws = websocket.connect(Url.parse("wss://${Listener.address(listener)}/chat")!!, options)!!
     io.print("protocol ${WebSocket.protocol(ws)}")
     // Past the timeout middleware's 500 ms the connection lives on. The
     // handler must answer the upgrade within them, and on a busy machine
@@ -73,10 +73,10 @@ fn main()
     io.print("echoed twice ${first} ${second}")
     _ = WebSocket.close(ws)
     io.print("after close ${WebSocket.receive(ws) == Ok(None)}")
-    io.print("send after close ${WebSocket.send_text(ws, "late") |> Result.is_err()}")
+    io.print("send after close ${WebSocket.send_text(ws, "late") |> Result.err?()}")
 
-    plain = websocket.connect(Url.parse("ws://${Listener.address(listener)}/chat")!)
-    io.print("plain to a TLS server ${plain |> Result.is_err()}")
+    plain = websocket.connect(Url.parse("ws://${Listener.address(listener)}/chat")!!)
+    io.print("plain to a TLS server ${plain |> Result.err?()}")
     Listener.shutdown(listener)
 end
 `

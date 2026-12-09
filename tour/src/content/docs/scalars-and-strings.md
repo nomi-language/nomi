@@ -135,14 +135,14 @@ dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
 
 [`Float`](/reference/float/) is fast but not exact. It stores numbers in
 binary, so `0.1 + 0.2` is not quite `0.3`. To compare a computed Float, give
-the difference you accept: `Float.equal_within(0.1 + 0.2, 0.3, 1e-9)` is
+the difference you accept: `Float.equal_within?(0.1 + 0.2, 0.3, 1e-9)` is
 `True`. The tolerance is a
 [`NonNegativeFloat`](/validated-types-and-subtypes/#subtypes), so a negative
 literal there fails to compile.
 
 A `Float` follows IEEE 754, so dividing by zero doesn't stop the program:
 `1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
-[`Float.is_nan`](/reference/float/#floatis_nan) detects.
+[`Float.nan?`](/reference/float/#floatnan-q) detects.
 
 [`Decimal`](/reference/decimal/) stores numbers in base 10 and adds them
 exactly. Use it when a rounding error would be a bug, as with money. A
@@ -364,11 +364,11 @@ dbg line 6:
 -->
 
 To classify a codepoint, ask `Codepoint`:
-[`is_letter`](/reference/code_points/#codepointis_letter),
-[`is_punctuation`](/reference/code_points/#codepointis_punctuation),
-[`is_whitespace`](/reference/code_points/#codepointis_whitespace) and the
+[`letter?`](/reference/code_points/#codepointletter-q),
+[`punctuation?`](/reference/code_points/#codepointpunctuation-q),
+[`whitespace?`](/reference/code_points/#codepointwhitespace-q) and the
 other categories beside them follow Unicode, so `é` and `ж` are letters and
-`«` is punctuation. [`is_digit`](/reference/code_points/#codepointis_digit)
+`«` is punctuation. [`digit?`](/reference/code_points/#codepointdigit-q)
 and [`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII
 `0` to `9`, which is what a phone number or a checksum means.
 
@@ -378,7 +378,7 @@ fn main()
 
     text
     |> String.to_codepoints()
-    |> Iter.filter(Codepoint.is_letter)
+    |> Iter.filter(Codepoint.letter?)
     |> Iter.map(Codepoint.to_string)
     |> String.join()
     |> dbg
@@ -395,7 +395,7 @@ end
 dbg line 9:
   text
   |> String.to_codepoints()
-  |> Iter.filter(Codepoint.is_letter)
+  |> Iter.filter(Codepoint.letter?)
   |> Iter.map(Codepoint.to_string)
   |> String.join()
   = "Tél"
@@ -607,8 +607,8 @@ as ``Regex`\d+` ``, so its backslashes stay as written. The compiler checks
 the pattern, so `Regex"["` is an error before the program runs
 ([Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time) explains how).
 
-`String.split`, `String.contains`, `String.starts_with`,
-`String.ends_with`, `String.replace`, `String.find` and `String.find_all`
+`String.split`, `String.contains?`, `String.starts_with?`,
+`String.ends_with?`, `String.replace`, `String.find` and `String.find_all`
 take a [`Matcher`](/reference/matcher/) for the text to look for: a plain
 `String` or a `Regex`. `String.find` returns the first match and
 `String.find_all` every one. `String.captures` returns the text each group in
@@ -625,7 +625,7 @@ fn main()
     text = "Order 1042 shipped 2026-10-25, order 977 on 2026-10-26"
     date = Regex`(\d{4})-(\d{2})-(\d{2})`
 
-    dbg String.contains(text, date)
+    dbg String.contains?(text, date)
     dbg String.find(text, Regex`\d+`)
     dbg String.find_all(text, date)
     dbg String.captures(text, date)
@@ -637,7 +637,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 7: String.contains(text, date) = True
+dbg line 7: String.contains?(text, date) = True
 dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
 dbg line 10: String.captures(text, date) = Some(("2026", "10", "25"))
@@ -651,7 +651,7 @@ dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order
 as `Regex"\\d+"`, is checked the same way, but inside double quotes a
 backslash starts an escape, so the pattern's `\d` is written `\\d`. A
 pattern with a `${...}` slot is compiled when the program runs, so it is a
-`Result` that you unwrap with `?` or `case`.
+`Result` that you unwrap with `??` or `case`.
 
 ## See it in action
 

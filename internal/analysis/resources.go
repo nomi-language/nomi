@@ -41,7 +41,7 @@ const DiscardedResourceCode = "discarded-resource"
 // then leaves the `defer`'s block.
 const EscapedReleaseCode = "released-value-escapes"
 
-// ErrorExitLeakCode tags the error at a `?` or an error `return` that leaves
+// ErrorExitLeakCode tags the error at a `??` or an error `return` that leaves
 // a resource unreleased: acquired before it, handed on or released only
 // after it.
 const ErrorExitLeakCode = "leaks-on-error"
@@ -333,9 +333,9 @@ type releaseBody struct {
 	// tails holds the blocks whose value is the body's result: the body,
 	// and the branches of an `if`, `case` or block that ends one.
 	tails map[*ast.Block]bool
-	// propagates says a `?` can leave the body, so a commit is written
-	// `Writer.close(w)?`; in a body whose result is neither a Result nor an
-	// Option it is written with `!`.
+	// propagates says a `??` can leave the body, so a commit is written
+	// `Writer.close(w)??`; in a body whose result is neither a Result nor an
+	// Option it is written with `!!`.
 	propagates bool
 	// dropped holds the blocks whose value nothing takes: a statement's,
 	// and the body's when its result is Unit or it is a test's.
@@ -387,7 +387,7 @@ func (c *checker) checkReleases(body *ast.Block, result Type, test, dropped, boo
 	c.checkDeferredEscapes(rb)
 }
 
-// propagatesInto reports whether a `?` can leave a body whose result is t.
+// propagatesInto reports whether a `??` can leave a body whose result is t.
 func propagatesInto(t Type) bool {
 	t = resolveTypeVar(t)
 	return isStdType(t, stdResultType) || isStdType(t, stdOptionType)
@@ -571,7 +571,7 @@ func (c *checker) patternAcquisitions(pattern ast.Node) []*acquisition {
 	return out
 }
 
-// isAcquisition reports whether e acquires: after its `?`, `!` and
+// isAcquisition reports whether e acquires: after its `??`, `!!` and
 // parentheses, a call (or a pipe into one) whose result is a value of a
 // Release type, or a Result holding one, that names no value of a Release
 // type outside a lambda. A call given one returns a view of it that the
@@ -640,7 +640,7 @@ func isStreamType(t Type) bool {
 	return p.Origin == "std/io"
 }
 
-// stripResultOps takes the `?`, `!` and parentheses off e.
+// stripResultOps takes the `??`, `!!` and parentheses off e.
 func stripResultOps(e ast.Node) ast.Node {
 	for {
 		switch v := e.(type) {
@@ -657,7 +657,7 @@ func stripResultOps(e ast.Node) ast.Node {
 			}
 			e = v.Expr
 		case *ast.Binary:
-			// `x |> f()?` is the pipe `x |> f()` and then a `?` stage.
+			// `x |> f()??` is the pipe `x |> f()` and then a `??` stage.
 			switch r := v.Right.(type) {
 			case *ast.TryOp:
 				if r.Expr == nil && v.Op == "|>" {
@@ -803,7 +803,7 @@ func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
 	}
 }
 
-// checkErrorExits reports the first error exit, a `?` or a `return` of
+// checkErrorExits reports the first error exit, a `??` or a `return` of
 // `Err` or `None`, that leaves the body between a's binding and the
 // statement releaseAt that defers its release (-1 for none), or the
 // statement that hands it on, whichever comes first. plain says the release
@@ -847,7 +847,7 @@ func (c *checker) checkErrorExits(rb *releaseBody, a *acquisition, releaseAt int
 	}
 }
 
-// firstErrorExit is the position of the first `?` or `return` of `Err` or
+// firstErrorExit is the position of the first `??` or `return` of `Err` or
 // `None` in n outside a lambda or a nested function, and what it does as
 // the leak message words it.
 func (c *checker) firstErrorExit(n ast.Node) (int, int, string) {
@@ -860,7 +860,7 @@ func (c *checker) firstErrorExit(n ast.Node) (int, int, string) {
 		case *ast.Lambda, *ast.FuncDef:
 			return false
 		case *ast.TryOp:
-			line, col, what = v.Line, v.Col, "this `?` returns an error"
+			line, col, what = v.Line, v.Col, "this `??` returns an error"
 		case *ast.Return:
 			if c.isFailureValue(v) {
 				line, col, what = v.Line, v.Col, "this `return` runs"
@@ -967,7 +967,7 @@ func (c *checker) yields(n ast.Node, sym *Symbol) bool {
 }
 
 // checkDiscarded reports s, the i-th statement of b, when it acquires a
-// value and drops it: `_ = fs.open(p)?`, or an acquiring call whose value
+// value and drops it: `_ = fs.open(p)??`, or an acquiring call whose value
 // is a statement's that nothing takes.
 func (c *checker) checkDiscarded(rb *releaseBody, b *ast.Block, i int, s ast.Node) {
 	var value ast.Node
@@ -1533,9 +1533,9 @@ func (f *pathFlow) containsCommit(n ast.Node) bool {
 
 // commitText is the commit a path is missing, as the body writes it.
 func (f *pathFlow) commitText() string {
-	suffix := "!"
+	suffix := "!!"
 	if f.rb.propagates {
-		suffix = "?"
+		suffix = "??"
 	}
 	return fmt.Sprintf("%s(%s)%s", f.a.kind.commit, f.a.name, suffix)
 }

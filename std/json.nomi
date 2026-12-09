@@ -66,7 +66,7 @@ end
 /// `JsonObject.fields` reads its keys and values back.
 //! import std::json.JsonObject
 //!
-//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!
+//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!!
 //! assert JsonObject.fields(object) == {"id" => Json.Int(7)}
 //! assert JsonObject.try_from(Json.Int(7)) == None
 //
@@ -100,7 +100,7 @@ impl Json
     //! assert Json.decode("123456789012345678901234567890")
     //!     == Result.Ok(Json.Int(123_456_789_012_345_678_901_234_567_890))
     //!
-    //! assert Result.is_err(Json.decode("{"))
+    //! assert Result.err?(Json.decode("{"))
     //
     pub host fn decode(source: String) -> Result<Json, Json.DecodeError>
 
@@ -386,7 +386,7 @@ pub fn tagged_entry(
     case json
         Json.Obj(fields) ->
             case Iter.to_list(fields)
-                [(key, value)] when Iter.contains(tags, key) ->
+                [(key, value)] when Iter.contains?(tags, key) ->
                     Ok((key, value))
 
                 [] ->

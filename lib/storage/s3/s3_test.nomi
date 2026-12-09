@@ -127,7 +127,7 @@ test "the PUT object example signs a key with a dollar and a body"
         "\n",
     )
 
-    assert String.ends_with(
+    assert String.ends_with?(
         s3.string_to_sign("20130524T000000Z", "us-east-1", canonical),
         "9e0e90d9c76de8fa5b200d8c849cd5b8dc7a3be3951ddb7f6a76b4158342019d",
     )
@@ -178,7 +178,7 @@ fn ok_answer(_request: Request) -> Result<Response, http.Error>
 end
 
 fn store_of(c: Config) -> Store
-    s3.store(c)!
+    s3.store(c)!!
 end
 
 test "a put sends a signed PUT to the path-style URL with its headers"
@@ -201,10 +201,10 @@ test "a put sends a signed PUT to the path-style URL with its headers"
         == Some(hash.sha256_hex(String.to_bytes("jpeg")))
 
     assert Some(authorization) = Headers.get(request.headers, "Authorization")
-    assert String.contains(authorization, "Credential=minio/")
-    assert String.contains(authorization, "/us-east-1/s3/aws4_request")
+    assert String.contains?(authorization, "Credential=minio/")
+    assert String.contains?(authorization, "/us-east-1/s3/aws4_request")
 
-    assert String.contains(
+    assert String.contains?(
         authorization,
         "SignedHeaders=cache-control;content-type;host;x-amz-acl;x-amz-content-sha256;x-amz-date,",
     )
@@ -220,7 +220,7 @@ test "the signed host keeps the endpoint's port"
         empty_hash(),
     )
 
-    assert String.contains(canonical, "\nhost:localhost:9000\n")
+    assert String.contains?(canonical, "\nhost:localhost:9000\n")
 end
 
 test "virtual-host addressing puts the bucket in the host"
@@ -229,7 +229,7 @@ test "virtual-host addressing puts the bucket in the host"
     assert [request] = ran.requests
     assert "${request.url}" == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
 
-    assert "${Store.url(store_of(c), "a/b.txt")!}"
+    assert "${Store.url(store_of(c), "a/b.txt")!!}"
         == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
 end
 
@@ -282,8 +282,8 @@ end
 
 test "a public base is where url points"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
-    assert "${Store.url(store_of(c), "a/b.jpg")!}" == "https://cdn.example.com/a/b.jpg"
-    assert "${Store.url(store_of(config()), "a/b.jpg")!}" == "http://localhost:9000/photos/a/b.jpg"
+    assert "${Store.url(store_of(c), "a/b.jpg")!!}" == "https://cdn.example.com/a/b.jpg"
+    assert "${Store.url(store_of(config()), "a/b.jpg")!!}" == "http://localhost:9000/photos/a/b.jpg"
 end
 
 test "an invalid key is refused before anything is sent"
@@ -291,8 +291,8 @@ test "an invalid key is refused before anything is sent"
         Store.put(store_of(config()), "../x", String.to_bytes(""), "text/plain")
     end)
 
-    assert ran.value is Err(.InvalidKey{})
-    assert Iter.is_empty(ran.requests)
+    assert ran.value is Err(.InvalidKey{..})
+    assert Iter.empty?(ran.requests)
 end
 
 // An S3 error document.
@@ -381,11 +381,11 @@ test "network failures are Unavailable and a bad certificate is not"
 
     assert failing(
         http.Error.Connect{address: "localhost:9000", reason: "refused"}
-    ) is Err(.Unavailable{})
+    ) is Err(.Unavailable{..})
 
-    assert failing(http.Error.Timeout{during: "reading"}) is Err(.Unavailable{})
-    assert failing(http.Error.Tls{reason: "unknown authority"}) is Err(.Backend{code: "Tls"})
-    assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge"})
+    assert failing(http.Error.Timeout{during: "reading"}) is Err(.Unavailable{..})
+    assert failing(http.Error.Tls{reason: "unknown authority"}) is Err(.Backend{code: "Tls", ..})
+    assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge", ..})
 end
 
 // A sender that fails with `first` for its first `failures` requests and
@@ -395,7 +395,7 @@ fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error>
     _ = Sender.send(calls.sender, 0)
 
     fn _request ->
-        n = Receiver.receive(calls.receiver)!
+        n = Receiver.receive(calls.receiver)!!
         _ = Sender.send(calls.sender, n + 1)
         status = if n < failures then first else 200
 
@@ -428,14 +428,14 @@ group "retries"
 
     test "a 403 is not tried again"
         ran = http_testing.run(flaky(5, 403), fn -> Store.delete(store_of(config()), "a.txt"))
-        assert ran.value is Err(.Denied{})
+        assert ran.value is Err(.Denied{..})
         assert Iter.count(ran.requests) == 1
     end
 
     test "retries of 0 calls once"
         c = {..config(), retries: 0}
         ran = http_testing.run(flaky(5, 500), fn -> Store.delete(store_of(c), "a.txt"))
-        assert ran.value is Err(.Unavailable{})
+        assert ran.value is Err(.Unavailable{..})
         assert Iter.count(ran.requests) == 1
     end
 end
@@ -463,39 +463,44 @@ test "a config that cannot work is refused"
         },
     ]
     |> subtests c
-        assert s3.store(c) is Err(.Backend{code: "InvalidConfig"})
+        assert s3.store(c) is Err(.Backend{code: "InvalidConfig", ..})
     end
 end
 
 test "a config's secret key never shows"
     c = config()
-    assert String.contains(Debug.inspect(c), "secret_key: Secret(<hidden>)")
-    refute String.contains(Debug.inspect(c), "minio123")
+    assert String.contains?(Debug.inspect(c), "secret_key: Secret(<hidden>)")
+    refute String.contains?(Debug.inspect(c), "minio123")
 
     assert Err(failure) = testing.check([c] == [])
     report = AssertionFailure.format(failure)
-    assert String.contains(report, "secret_key: Secret(<hidden>)")
-    refute String.contains(report, "minio123")
+    assert String.contains?(report, "secret_key: Secret(<hidden>)")
+    refute String.contains?(report, "minio123")
 end
 
 test "presigned URLs are on the endpoint and bounded to 7 days"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
     assert Ok(get) = s3.presign_get(c, "a/b.jpg", Duration.minutes(5))
 
-    assert String.starts_with(
+    assert String.starts_with?(
         "${get}",
         "http://localhost:9000/photos/a/b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&",
     )
 
-    assert String.contains("${get}", "&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=")
+    assert String.contains?(
+        "${get}",
+        "&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=",
+    )
+
     assert Ok(put) = s3.presign_put(c, "a/b.jpg", "image/jpeg", Duration.hours(1))
-    assert String.contains("${put}", "&X-Amz-SignedHeaders=content-type%3Bhost&")
+    assert String.contains?("${put}", "&X-Amz-SignedHeaders=content-type%3Bhost&")
 
     assert s3.presign_get(c, "a/b.jpg", Duration.hours(24 * 8)) is Err(.Backend{
         code: "InvalidConfig",
+        ..,
     })
 
-    assert s3.presign_get(c, "../b", Duration.minutes(5)) is Err(.InvalidKey{})
+    assert s3.presign_get(c, "../b", Duration.minutes(5)) is Err(.InvalidKey{..})
 end
 
 // A fake S3 server over a Memory store: path-style requests, one bucket
@@ -583,7 +588,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             Ok(response) ->
                 Ok(response)
 
-            Err(.NotFound{}) ->
+            Err(.NotFound{..}) ->
                 Ok(Response{status: Status.not_found, body: error_body("NoSuchKey", "no key")})
 
             Err(e) ->
@@ -616,7 +621,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
         |> Option.with_default(1000),
     }
 
-    listing = Store.list(memory, options)!
+    listing = Store.list(memory, options)!!
     inner = fn key: String -> String.drop(key, String.length(within))
     field = fn name: String, value: String -> Node.Element(Element.new(name, [Node.Text(value)]))
 
@@ -630,7 +635,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
                         field("Key", inner(e.key)),
                         field(
                             "LastModified",
-                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))!}",
+                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))!!}",
                         ),
                         field("Size", "${e.size}"),
                     ],
@@ -662,7 +667,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
 
     Response{
         headers: Headers[("Content-Type", "application/xml")],
-        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
+        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!!),
     }
 end
 
@@ -724,7 +729,7 @@ end
 test "a listing that is not S3's XML is an InvalidResponse"
     answer = fn _request: Request -> Ok(Response{body: Body.Text("<ListBucketResult><Contents/>")})
     ran = http_testing.run(answer, fn -> Store.list(store_of(config()), ListOptions{}))
-    assert ran.value is Err(.Backend{code: "InvalidResponse"})
+    assert ran.value is Err(.Backend{code: "InvalidResponse", ..})
 end
 
 test "the store passes the conformance suite against a fake server"
@@ -733,7 +738,7 @@ test "the store passes the conformance suite against a fake server"
 
     open =
         fn ->
-            n = Receiver.receive(buckets.receiver)!
+            n = Receiver.receive(buckets.receiver)!!
             _ = Sender.send(buckets.sender, n + 1)
             s3.store({..config(), bucket: "bucket${n}"})
         end
@@ -759,12 +764,12 @@ test "a key is sent and signed with each byte outside A-Z a-z 0-9 - _ . ~ escape
         hash.sha256_hex(data),
     )
 
-    assert String.starts_with(canonical, "PUT\n${escaped}\n\n")
+    assert String.starts_with?(canonical, "PUT\n${escaped}\n\n")
 end
 
 test "a public URL escapes each segment of the key"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
-    u = Store.url(store_of(c), "a(1) b/50%.jpg")!
+    u = Store.url(store_of(c), "a(1) b/50%.jpg")!!
     assert u.path == "/a(1) b/50%.jpg"
     assert "${u}" == "https://cdn.example.com/a%281%29%20b/50%25.jpg"
 end

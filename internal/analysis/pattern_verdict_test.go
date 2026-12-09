@@ -97,7 +97,7 @@ fn h(p: Point) -> Int
     x + y
 end
 
-fn k(p: Point) -> Bool
+fn k?(p: Point) -> Bool
     p is Point{x: 1, y: _}
 end
 `

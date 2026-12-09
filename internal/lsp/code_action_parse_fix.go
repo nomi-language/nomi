@@ -23,6 +23,12 @@ import (
 // The checker builds each of those where it builds the error, so the
 // language server has no code per fix.
 //
+// A fix that renames a declaration (parser.Fix's Rename: a function that
+// returns Bool named without its `?`, or a name with a `?` it may not have)
+// is offered as the workspace rename of that declaration, from rename, so
+// every use is renamed with it. With rename nil, or a rename that finds no
+// symbol, it is the fix's own edit.
+//
 // A fix whose edits are in another file (parser.Fix's Path) edits that
 // file, read with read, which may be nil when no fix of errs has a Path:
 // the edit to nomi.toml that allows a call its [effects] lists do not
@@ -31,7 +37,7 @@ import (
 // of a manifest's error a document it stops shows. It widens
 // what the program may reach, or changes another package's build, so it
 // is never the preferred fix.
-func buildParseFixActions(content, uri string, read func(protocol.DocumentUri) (string, bool), errs []parser.ParseError, diags []protocol.Diagnostic) []protocol.CodeAction {
+func buildParseFixActions(content, uri string, read func(protocol.DocumentUri) (string, bool), rename func(analysis.Pos, string) *protocol.WorkspaceEdit, errs []parser.ParseError, diags []protocol.Diagnostic) []protocol.CodeAction {
 	var lines *lineIndex
 	var actions []protocol.CodeAction
 	for _, d := range diags {
@@ -80,17 +86,24 @@ func buildParseFixActions(content, uri string, read func(protocol.DocumentUri) (
 		default:
 			continue
 		}
+		edit := &protocol.WorkspaceEdit{
+			Changes: map[protocol.DocumentUri][]protocol.TextEdit{
+				target: edits,
+			},
+		}
+		if e.Fix.Rename && rename != nil && len(e.Fix.Edits) == 1 {
+			start := e.Fix.Edits[0].Start
+			if all := rename(analysis.Pos{Line: start.Line, Col: start.Col}, e.Fix.Edits[0].Text); all != nil {
+				edit = all
+			}
+		}
 		kind := protocol.CodeActionKindQuickFix
 		actions = append(actions, protocol.CodeAction{
 			Title:       title,
 			Kind:        &kind,
 			Diagnostics: []protocol.Diagnostic{d},
 			IsPreferred: &preferred,
-			Edit: &protocol.WorkspaceEdit{
-				Changes: map[protocol.DocumentUri][]protocol.TextEdit{
-					target: edits,
-				},
-			},
+			Edit:        edit,
 		})
 	}
 	return actions

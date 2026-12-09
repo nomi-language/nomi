@@ -810,7 +810,7 @@ pre.nomi-tour {
   display: flex;
   align-items: center;
   width: 100%;
-  margin: 1em 0 1.75em;
+  margin: 2em 0 1.75em;
   padding: 0;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 8px;
@@ -837,7 +837,7 @@ pre.nomi-tour {
 .nomi-edit-file {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.45em 1em;
+  padding: 0.85em 1em;
   border-bottom: 2px solid transparent;
   color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
   font-size: 0.82em;
@@ -894,6 +894,64 @@ pre.nomi-tour {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
+/* At a step that carries its program, the open editor's bar offers it
+   (offerStep in tour-client.mjs): a small Stuck? before the icon buttons,
+   and under the bar a row that asks before Replace puts the step's
+   program in the editor. */
+/* Stuck? sits at the left of the bar, after the file's name or tabs, away
+   from the keys hint's mark and the icon buttons at the right. It is drawn
+   as the page's links are, so it reads as something to press and not as
+   part of the file's name. */
+.nomi-stuck {
+  flex: none;
+  align-self: center;
+  margin-left: 0.6em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sl-color-text-accent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.nomi-stuck:hover {
+  text-decoration-thickness: 2px;
+}
+.nomi-stuck-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.9em;
+  padding: 0.45em 1em;
+  border-top: 1px solid var(--sl-color-hairline);
+  background: var(--tour-out-bg);
+  color: var(--tour-fg);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.78em;
+}
+.nomi-stuck-choices {
+  display: inline-flex;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+.nomi-stuck-row button {
+  padding: 0.15em 0.7em;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 6px;
+  background: var(--tour-bg);
+  color: var(--tour-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.nomi-stuck-row button:hover {
+  border-color: var(--sl-color-accent);
+}
+.nomi-stuck[hidden],
+.nomi-stuck-row[hidden] {
+  display: none;
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */
@@ -945,12 +1003,15 @@ pre.nomi-tour {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* The mark is the size and color of the icon buttons after it. */
 .nomi-tab-hint-mark {
-  display: inline-block;
-  width: 1.5em;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  vertical-align: middle;
+  color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
   cursor: help;
 }
 @container (min-width: 37em) {

@@ -14,9 +14,9 @@ import (
 // one receiver. The impls of an interface for a receiver either all name
 // distinct type arguments, or there is exactly one, which may be generic in
 // them (checkImplInstantiations). A call picks one statically, from the
-// types of its arguments: every call form, `String.contains(s, x)`,
-// `Contains.contains(s, x)`, a pipe stage, an operator and a bound a generic
-// call solves, asks selectImpl, and so does a `?` that converts its error
+// types of its arguments: every call form, `String.contains?(s, x)`,
+// `Contains.contains?(s, x)`, a pipe stage, an operator and a bound a generic
+// call solves, asks selectImpl, and so does a `??` that converts its error
 // (applyTryFrom). Two impls are one instantiation when their type arguments
 // are identical (sameTypeArgs), as coherence decides it, so `From<Circle>`
 // and `From<Shape>` for a Shape that embeds Circle are two candidates. An
@@ -398,7 +398,7 @@ func noImplMessage(callee string, recv Type, cands []implCandidate, argTys []Typ
 
 // multiImplCallee is the generic interface function a call's callee names
 // when its receiver may implement that interface at several type arguments:
-// `Contains.contains` (interface-qualified) or `String.contains`
+// `Contains.contains?` (interface-qualified) or `String.contains?`
 // (type-qualified). qualifier is the receiver type a type-qualified callee
 // names, nil when the argument must say.
 func (c *checker) multiImplCallee(fn ast.Node) (iface *InterfaceType, m *MethodSig, qualifier string, ok bool) {
@@ -567,7 +567,7 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 			argNodes[slot] = n.Args[i]
 		}
 	}
-	// A partial application (`Holds.holds(b, &1)` where a `(String) ->
+	// A partial application (`Holds.holds?(b, &1)` where a `(String) ->
 	// Bool` is expected): each placeholder takes the expected function's
 	// parameter of its number, and the call's result is that function's.
 	var partial *FuncType

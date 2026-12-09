@@ -5,14 +5,14 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// `?` — Nomi's error propagation over the two prelude enums.
+// `??` — Nomi's error propagation over the two prelude enums.
 //
-// # What `?` does, which is not "return early on Err"
+// # What `??` does, which is not "return early on Err"
 //
-// `?` evaluates the operand, unwraps `Ok(v)` / `Some(v)` to `v`, and for
+// `??` evaluates the operand, unwraps `Ok(v)` / `Some(v)` to `v`, and for
 // `Err(e)` / `None` returns the WHOLE variant value from the innermost
 // ACTIVATION — the same exit `return` and a failing `assert` take. A lambda is
-// an activation, so `?` unwinds to the enclosing LAMBDA and not to the
+// an activation, so `??` unwinds to the enclosing LAMBDA and not to the
 // enclosing `fn`. Nomi has no non-local return, so there is no third
 // possibility.
 //
@@ -29,8 +29,8 @@ import (
 //
 // # The type of the propagated value
 //
-// `?` propagates the operand's own `Err(e)` value, so the propagated value
-// must have the boundary's return type. The one exception is a `?` the
+// `??` propagates the operand's own `Err(e)` value, so the propagated value
+// must have the boundary's return type. The one exception is a `??` the
 // checker converts through the boundary error type's `From` impl, which
 // propagates `Err(F.from(e))` (tryfrom.go). Otherwise:
 //
@@ -38,7 +38,7 @@ import (
 //	fn b() -> Int                 { v = r()?; v }       // r(): Result<Int, Int>
 //	_ = fn x: Int -> { v = parse(x)?; v }                 // lambda result Int
 //
-// `analysis.checkTryBoundary` rejects all three at the `?`, naming both
+// `analysis.checkTryBoundary` rejects all three at the `??`, naming both
 // types, and spec §11 states the rule as three clauses. This arm is a FENCE:
 // if any of the three ever reaches here, refusing by name is still better than
 // lowering a graph that is right by coincidence. The synthetic rows for it
@@ -46,26 +46,26 @@ import (
 //
 // The boundary a `fn` propagates into is its declared result, known before the
 // body is lowered. A LAMBDA declares nothing, and neither does a `concurrent`
-// block: its kind settles after its body. So tryValue keeps each such `?` as
+// block: its kind settles after its body. So tryValue keeps each such `??` as
 // an irPendingTry, and settleConcurrentTries checks it against the settled
 // kind (irretainedtry.go).
 //
 // # Four boundaries, and the classification is the CHECKER's
 //
-// A `?` can sit in exactly four boundaries, and the checker already names
+// A `??` can sit in exactly four boundaries, and the checker already names
 // which: it maintains `tryBoundary` for its own diagnostics and stamps the
-// answer on the `?`'s hover symbol — `"fn <name>"`, `"lambda"`,
+// answer on the `??`'s hover symbol — `"fn <name>"`, `"lambda"`,
 // `"concurrent"`, `"test \"<name>\""`. This file reads that back rather than
 // re-deriving it (inferred.go's doctrine, applied to a fact the front end
 // already settled), because the builder's own flags get one of the four wrong:
-// `g.inTest` is true for a `?` inside a `concurrent` block inside a test
-// body, and that `?` unwinds the BLOCK, not the test. The test-body arm
+// `g.inTest` is true for a `??` inside a `concurrent` block inside a test
+// body, and that `??` unwinds the BLOCK, not the test. The test-body arm
 // returns out of the lowered test function, so reading `g.inTest` as "the
-// boundary is the test" would end the case at a `?` that only unwinds the
+// boundary is the test" would end the case at a `??` that only unwinds the
 // block.
 //
 // The two views are cross-checked on the `test` bit, against `g.inTest`. A
-// disagreement is refused at the `?`'s own position, so a drift between
+// disagreement is refused at the `??`'s own position, so a drift between
 // them can never be a wrong answer.
 //
 // Three of the four lower; one is refused:
@@ -82,7 +82,7 @@ import (
 //     returned:
 //     Err("negative -1")
 //
-//     — an rt.EarlyReturnFailure, carrying the `?`'s own line, the
+//     — an rt.EarlyReturnFailure, carrying the `??`'s own line, the
 //     expression as the FORMATTER renders it, and the propagated variant as
 //     Debug renders it. No boundary type is involved: a test body
 //     declares no result (gen.testDecl sets g.result to kindInvalid), so
@@ -93,27 +93,27 @@ import (
 //     only ever fires while probing a subtree that is already lost; it exists
 //     so the report says WHY instead of blaming the enclosing test.
 //
-// # A `?` stage needs no separate lowering, but it does need its own TEXT
+// # A `??` stage needs no separate lowering, but it does need its own TEXT
 //
-// The PARSER builds `x |> f()?` as the pipe `x |> f()` and then a `?` stage
+// The PARSER builds `x |> f()??` as the pipe `x |> f()` and then a `??` stage
 // (internal/parser/parser.go's peelQuestions): a `TryOp` with a nil `Expr`
 // whose operand is the pipe's LEFT side, and the only thing pipe.go has to do
 // is say so.
 //
-// The two forms differ in their rendered text. A `?` stage renders the whole
-// `*ast.Binary` into its EarlyReturnFailure (`-1 |> parse()?`) where `E?`
-// renders the `*ast.TryOp` (`parse(-1)?`), and a test body's report reads
+// The two forms differ in their rendered text. A `??` stage renders the whole
+// `*ast.Binary` into its EarlyReturnFailure (`-1 |> parse()??`) where `E??`
+// renders the `*ast.TryOp` (`parse(-1)??`), and a test body's report reads
 // that text. So tryOp takes the node to RENDER separately from the node that
 // carries the position: pipe.go passes the binary, native.go passes the
-// TryOp. The formatter writes the `?` stage against its stage, so the pipe
-// renders back as `-1 |> parse()?`; TestIRTestBody_TryEndsTheCaseEarly is the
+// TryOp. The formatter writes the `??` stage against its stage, so the pipe
+// renders back as `-1 |> parse()??`; TestIRTestBody_TryEndsTheCaseEarly is the
 // pin, and it is a pin on literal text rather than on a comparison, because a
 // comparison of two silences passes.
 
-// recordedTryBoundary is the boundary the checker stamped on this `?`.
+// recordedTryBoundary is the boundary the checker stamped on this `??`.
 //
-// fa.References keyed by the `?`'s own position, which is where both forms
-// register: checkTryOp for `E?`, and checkBinary's pipe branch for a `?`
+// fa.References keyed by the `??`'s own position, which is where both forms
+// register: checkTryOp for `E??`, and checkBinary's pipe branch for a `??`
 // stage.
 func (g *gen) recordedTryBoundary(t *ast.TryOp) (string, bool) {
 	if g.fa == nil {

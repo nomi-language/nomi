@@ -48,13 +48,13 @@ test "enum struct variants expose fields and defaults"
 
     result =
         case err
-            Error.HttpError{retryable: True} -> "retry"
-            Error.HttpError{message:}        -> message
-            Error.Timeout                    -> "timeout"
-            Error.ConnectionRefused          -> "refused"
+            Error.HttpError{retryable: True, ..} -> "retry"
+            Error.HttpError{message:, ..}        -> message
+            Error.Timeout                        -> "timeout"
+            Error.ConnectionRefused              -> "refused"
         end
 
-    assert Error.HttpError{status: 404, retryable: False} = err
+    assert Error.HttpError{status: 404, retryable: False, ..} = err
     assert result == "not found"
 end
 

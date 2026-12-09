@@ -16,7 +16,7 @@ import (
 // the same value reached through user generic functions at new type
 // arguments, lambdas, named functions, nested functions, constructors and
 // partial applications as callbacks, pipes and `then` stages, blocks, `if`
-// and `case`, `?`, and values wrapped in Some, Ok, tuples, lists, a
+// and `case`, `??`, and values wrapped in Some, Ok, tuples, lists, a
 // generic struct, a generic enum and a distinct type, and functions held in
 // tuples and boxes and called through the field chain that reads them. A
 // program's types sit at file level or inside the body that uses them, and
@@ -353,7 +353,7 @@ func (g *gen) use(t *gt, v gvar, depth int, sc []gvar) string {
 			func() string { return "Display.to_string(" + n + ")" })
 	case t.k == "Bool" && g.equatable(v.t) && !hasFn(v.t):
 		add(func() string { return n + " == " + n },
-			func() string { return "same(" + n + ", " + n + ")" })
+			func() string { return "same?(" + n + ", " + n + ")" })
 	case t.k == "Int" && v.t.k == "List":
 		add(func() string { return "Iter.count(" + n + ")" },
 			func() string { return n + " |> Iter.count()" })
@@ -369,9 +369,9 @@ func (g *gen) use(t *gt, v gvar, depth int, sc []gvar) string {
 			return "case " + n + "\n.Circle(r) -> r\n.Square(s) -> s * s\n.Dot -> 0\nend"
 		})
 	case t.k == "Bool" && v.t.k == "Option":
-		add(func() string { return "Option.is_some(" + n + ")" })
+		add(func() string { return "Option.some?(" + n + ")" })
 	case t.k == "Bool" && v.t.k == "Result":
-		add(func() string { return "Result.is_ok(" + n + ")" })
+		add(func() string { return "Result.ok?(" + n + ")" })
 	}
 	switch v.t.k {
 	case "Tuple":
@@ -571,6 +571,9 @@ func (g *gen) lambda(u, t *gt, depth int, sc []gvar, annotate bool) string {
 // answers its name.
 func (g *gen) namedCallback(u, t *gt, depth int) string {
 	name := g.fresh("cb")
+	if t.k == "Bool" {
+		name += "?"
+	}
 	x := g.fresh("x")
 	body := g.use(t, gvar{x, u}, depth, []gvar{{x, u}})
 	g.helpers = append(g.helpers, fmt.Sprintf("fn %s(%s: %s) -> %s\n%s\nend", name, x, u, t, body))
@@ -744,7 +747,7 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 		},
 		func() string {
 			f, v := g.fresh("attempt"), g.fresh("t")
-			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = ok(" + g.expr(t, d, sc) + ")?\nOk(" + v + ")\nend\n" +
+			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = ok(" + g.expr(t, d, sc) + ")??\nOk(" + v + ")\nend\n" +
 				"case " + f + "()\nOk(r) -> r\nErr(_) -> " + g.expr(t, d, sc) + "\nend\nend"
 		},
 	)
@@ -790,16 +793,16 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 	case "Bool":
 		add(
 			func() string { u := g.eqType(); return paren(lit(u)) + " == " + paren(lit(u)) },
-			func() string { u := g.eqType(); return "same(" + g.expr(u, d, sc) + ", " + g.expr(u, d, sc) + ")" },
-			func() string { return "Option.is_some(Some(" + g.expr(g.typ(1), d, sc) + "))" },
+			func() string { u := g.eqType(); return "same?(" + g.expr(u, d, sc) + ", " + g.expr(u, d, sc) + ")" },
+			func() string { return "Option.some?(Some(" + g.expr(g.typ(1), d, sc) + "))" },
 			func() string {
 				u := g.typ(1)
-				return "Iter.any_match([" + lit(u) + "], " + g.callback(u, tBool, d, sc, false) + ")"
+				return "Iter.any_match?([" + lit(u) + "], " + g.callback(u, tBool, d, sc, false) + ")"
 			},
 			func() string { u := g.eqType(); return "not " + paren(lit(u)) + " == " + paren(lit(u)) },
 			func() string {
 				u := g.typ(1)
-				return "[" + lit(u) + "] |> not Iter.any_match(" + g.callback(u, tBool, d, sc, false) + ")"
+				return "[" + lit(u) + "] |> not Iter.any_match?(" + g.callback(u, tBool, d, sc, false) + ")"
 			},
 			func() string { return paren(g.expr(tShape, d, sc)) + " is .Circle(_)" },
 			func() string { return "not " + paren(g.expr(tShape, d, sc)) + " is (.Square(_) or .Dot)" },
@@ -958,7 +961,7 @@ fn tally<T>(xs: Iter<T>) -> Int
 Iter.count(xs)
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
 a == b
 end
 
@@ -1161,7 +1164,7 @@ func (g *gen) leafDistinctBlock() string {
 
 // divergingBlock is a statement block holding an `Iter.loop`, or an
 // Iter.map, filter, each, reduce (seeded by its lambda or by `from:`), find,
-// any_match, all_match, drop_while or flat_map callback or a Map.map_values one, or an
+// any_match?, all_match?, drop_while or flat_map callback or a Map.map_values one, or an
 // iter-sensitive helper passed as one, whose tail `case` or `if`
 // leaves in every arm: by `break`, `break v`, `continue` and `return v`, in
 // bare arms and block arms, with a `case` nested in an arm, and as a binding
@@ -1261,6 +1264,7 @@ func (g *gen) divergingBlock(sc []gvar) string {
 				arms("di", limit, []string{"break", "break di + 7"}[r.Intn(2)], "return di + 1")+"end")
 			return "begin\n" + name + " = Iter.loop(0, " + helper + ")\nio.inspect(" + name + ")\nend\n"
 		case 2:
+			helper += "?"
 			declare("dx: Int", "Bool\ncase dx\n"+
 				arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1")+"end")
 			cb := []string{helper, "f: " + helper}[r.Intn(2)]
@@ -1273,12 +1277,12 @@ func (g *gen) divergingBlock(sc []gvar) string {
 		}
 		return "begin\n" + name + " = Iter.map(" + xs + ", " + helper + ") |> Iter.to_list()\nio.inspect(" + name + ")\nend\n"
 	case 7:
-		// The other callback positions: find, any_match, all_match, drop_while,
+		// The other callback positions: find, any_match?, all_match?, drop_while,
 		// flat_map and Map.map_values.
 		pred := "fn dx -> case dx\n" + arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1") + "end"
 		switch r.Intn(6) {
 		case 0, 1, 2:
-			op := []string{"find", "any_match", "all_match"}[r.Intn(3)]
+			op := []string{"find", "any_match?", "all_match?"}[r.Intn(3)]
 			return "begin\n" + name + " = Iter." + op + "(" + xs + ", " + pred + ")\nio.inspect(" + name + ")\nend\n"
 		case 3:
 			return "begin\n" + name + " = Iter.drop_while(" + xs + ", " + pred + ") |> Iter.to_list()\nio.inspect(" + name + ")\nend\n"
@@ -1502,7 +1506,7 @@ const genIterDecls = `struct ItPair
 end
 
 impl Iter for ItPair
-    fn each_while(p: ItPair, yield: (Int) -> Bool) -> Bool
+    fn each_while?(p: ItPair, yield: (Int) -> Bool) -> Bool
         if yield(p.a) then yield(p.b) else False
     end
 
@@ -1625,9 +1629,9 @@ func (g *gen) iterBlock() string {
 		fmt.Fprintf(&out, "io.print(Range.to_string(%d..%d))\n", a, a+b)
 		fmt.Fprintf(&out, "io.print(Range.inspect(%d..=%d))\n", a, a+b)
 		fmt.Fprintf(&out, "io.inspect(Range.known_count(%d..%d))\n", a, a+b)
-		fmt.Fprintf(&out, "io.inspect(Range.each_while(%d..=%d, fn n -> n < %d))\n", a, a+b, a+k)
+		fmt.Fprintf(&out, "io.inspect(Range.each_while?(%d..=%d, fn n -> n < %d))\n", a, a+b, a+k)
 		fmt.Fprintf(&out, "io.inspect(Iter.to_set([%d..%d, %d..%d]))\n", a, b, a, b)
-		fmt.Fprintf(&out, "io.inspect(Range.contains(False..=True, %s))\n", g.boolLitFrom(r))
+		fmt.Fprintf(&out, "io.inspect(Range.contains?(False..=True, %s))\n", g.boolLitFrom(r))
 	case 6:
 		fmt.Fprintf(&out, "%s = Iter.loop(fn x: Int -> x, fn g ->\nif g(0) > %d then break g\nfn x: Int -> g(x) + 1\nend)\nio.inspect(%s(%d))\n", name("il"), k, name("il"), a)
 	case 7:
@@ -1785,7 +1789,7 @@ func (g *gen) callBlock() string {
 	case 9:
 		// testing.check, an intrinsic with no body, as a value.
 		fmt.Fprintf(&out, "%s: (Bool) -> Result<Bool, testing.AssertionFailure> = testing.check\n", name("cck"))
-		fmt.Fprintf(&out, "io.print(Result.is_ok(%s(%d > 1)))\n", name("cck"), n)
+		fmt.Fprintf(&out, "io.print(Result.ok?(%s(%d > 1)))\n", name("cck"), n)
 	case 8:
 		// A function with a default named as a value: its full parameter
 		// list.
@@ -1847,7 +1851,7 @@ func (g *gen) callBlock() string {
 // engineering reasons alone: an `and` or `or` whose right operand leaves (a
 // block ending in `return`, `break` or `continue`, a `case` or `if` every
 // arm of which leaves, in parentheses, under `not` or as a call's argument,
-// a failing `?`), a nested fn's destructuring parameter, and a
+// a failing `??`), a nested fn's destructuring parameter, and a
 // `Struct.update` patch that is a value rather than a literal, and a
 // partial whose open slot has a computed default, and a Context value keyed
 // by a std type with an rt Go type, list patterns over `[]` and of a suffix
@@ -1924,9 +1928,13 @@ func (g *gen) leaveBlock() string {
 	case 0:
 		res := []string{"Bool", "Int", "String"}[r.Intn(3)]
 		answer := map[string]string{"Bool": "b", "Int": "if b then 1 else 2", "String": `"${b}"`}[res]
-		fmt.Fprintf(&out, "fn %s(x: Int) -> %s\nb = x > %d %s %s\n%s\nend\n", name("lf"), res, n, op, leaving(res), answer)
-		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lf"), n+r.Intn(3)-1)
-		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lf"), r.Intn(7)-1)
+		lf := name("lf")
+		if res == "Bool" {
+			lf += "?"
+		}
+		fmt.Fprintf(&out, "fn %s(x: Int) -> %s\nb = x > %d %s %s\n%s\nend\n", lf, res, n, op, leaving(res), answer)
+		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", lf, n+r.Intn(3)-1)
+		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", lf, r.Intn(7)-1)
 	case 1:
 		// A chain whose last operand leaves.
 		fmt.Fprintf(&out, "fn %s(x: Int, y: Bool) -> String\nb = x > %d %s y %s %s\n\"${b}\"\nend\n",
@@ -1938,9 +1946,9 @@ func (g *gen) leaveBlock() string {
 			name("lm"), n+1, n+2+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("lm"))
 	case 3:
-		// A `?` that fails as the right operand.
+		// A `??` that fails as the right operand.
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif Int.remainder(x, 2) == 0 then Ok(x) else Err(\"odd ${x}\")\nend\n", name("lh"))
-		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)? > 0)\nend\n", name("lt"), n, op, name("lh"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)?? > 0)\nend\n", name("lt"), n, op, name("lh"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lt"), r.Intn(7)-1)
 	default:
 		// A nested fn's destructuring parameter.
@@ -1954,7 +1962,7 @@ func (g *gen) leaveBlock() string {
 // holdBlock writes a block over values a container or a variant holds:
 // a variant whose payload has one value (Unit, a marker), a Range in an
 // Option, a map of Iters, ChannelClosed inspected, a record hashed,
-// `Equatable.equal` over tuples through a bound, and a partial that leaves
+// `Equatable.equal?` over tuples through a bound, and a partial that leaves
 // a defaulted slot open, passed through a generic call.
 // boundedBlockStart and boundedBlockEnd fence a block whose loops,
 // ranges, spreads and recursion are bounded by construction (erasedBlock,
@@ -2013,9 +2021,9 @@ func (g *gen) holdBlock() string {
 		if g.local {
 			break
 		}
-		g.helpers = append(g.helpers, fmt.Sprintf("fn %s<T>(a: T, b: T) -> Bool where T: Equatable\nEquatable.equal(a, b)\nend", name("heq")))
-		fmt.Fprintf(&out, "io.inspect(%s((%d, \"x\"), (%d, \"x\")))\n", name("heq"), n, n+r.Intn(2))
-		fmt.Fprintf(&out, "io.inspect(Equatable.equal({a: %d}, {a: %d}))\n", n, n+r.Intn(2))
+		g.helpers = append(g.helpers, fmt.Sprintf("fn %s<T>(a: T, b: T) -> Bool where T: Equatable\nEquatable.equal?(a, b)\nend", name("heq")+"?"))
+		fmt.Fprintf(&out, "io.inspect(%s((%d, \"x\"), (%d, \"x\")))\n", name("heq")+"?", n, n+r.Intn(2))
+		fmt.Fprintf(&out, "io.inspect(Equatable.equal?({a: %d}, {a: %d}))\n", n, n+r.Intn(2))
 	default:
 		fmt.Fprintf(&out, "fn %s(a: Int, b: Int = %d) -> Int\na * 10 + b\nend\n", name("hd"), n)
 		fmt.Fprintf(&out, "%s = &%s(&1, b: &2)\n", name("hp"), name("hd"))
@@ -2029,7 +2037,7 @@ func (g *gen) holdBlock() string {
 
 // deferBlock writes a block whose lambdas and `Iter.loop` callbacks hold
 // `defer`s, each run when its invocation or iteration ends (by its end,
-// `return`, `break`, `continue` or `?`), or, at file level, an `equal`
+// `return`, `break`, `continue` or `??`), or, at file level, an `equal`
 // that compares fields of its own type with `==`.
 func (g *gen) deferBlock() string {
 	r := g.dfr
@@ -2049,7 +2057,7 @@ func (g *gen) deferBlock() string {
 		fmt.Fprintf(&out, "%s = [%d, %d, %d, %d]\n|> Iter.filter(fn x ->\ndefer io.print(\"seen\")\nif x == %d then\ncontinue\nend\nif x > %d then\nbreak\nend\nTrue\nend)\n|> Iter.to_list()\n", name("df"), n, n+1, n+2, n+3, n+1, n+2)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("df"))
 	case 3:
-		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = checked?\nOk(v + 1)\nend\n", name("dr"), n)
+		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = checked??\nOk(v + 1)\nend\n", name("dr"), n)
 		fmt.Fprintf(&out, "%s: Result<Int, String> = %s(%d)\n", name("dv"), name("dr"), n+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("dv"))
 	case 4:
@@ -2059,7 +2067,7 @@ func (g *gen) deferBlock() string {
 			break
 		}
 		g.helpers = append(g.helpers, fmt.Sprintf("enum %s\nLeaf\nNode(%s, Int)\nend\n\n"+
-			"impl Equatable for %s\nfn equal(a: %s, b: %s) -> Bool\ncase (a, b)\n(.Leaf, .Leaf) -> True\n(.Node(l, x), .Node(r, y)) -> x == y and l == r\n_ -> False\nend\nend\nend",
+			"impl Equatable for %s\nfn equal?(a: %s, b: %s) -> Bool\ncase (a, b)\n(.Leaf, .Leaf) -> True\n(.Node(l, x), .Node(r, y)) -> x == y and l == r\n_ -> False\nend\nend\nend",
 			name("Tr"), name("Tr"), name("Tr"), name("Tr"), name("Tr")))
 		leaf := name("Tr") + ".Leaf"
 		node := func(k int) string { return fmt.Sprintf("%s.Node(%s.Node(%s, %d), 1)", name("Tr"), name("Tr"), leaf, k) }

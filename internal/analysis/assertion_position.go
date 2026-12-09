@@ -15,7 +15,7 @@ import (
 // value, the head of a pipe. Those are errors at the keyword.
 //
 // The positions other rules already report are left to them: an operand of
-// `!` or of a binary operator (rejectAssertionOperand), the right of `|>`
+// `!!` or of a binary operator (rejectAssertionOperand), the right of `|>`
 // (`must be placed at the head of the pipeline`), and a default or `once`
 // initializer, which has no function to exit (rejectExitlessExit).
 func (c *checker) rejectValueAssertions(nodes []ast.Node) {

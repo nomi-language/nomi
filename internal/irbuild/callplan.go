@@ -534,7 +534,7 @@ func (g *gen) rewrittenCallOf(t *ast.Call, args, params int) *analysis.ResolvedC
 
 // respelledCallOf is the record of a copy of t the builder writes with
 // another owner, one a type parameter or a turbofish stands for (`Map` for
-// `C` in `C.contains(c, x)`): t's record, qualified with q, the new
+// `C` in `C.contains?(c, x)`): t's record, qualified with q, the new
 // owner's qualifier. The callee the call reaches and the placement stay
 // the checker's. t's own record when q is the zero Qualifier (an owner no
 // std module declares), and nil when t has none.

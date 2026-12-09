@@ -17,7 +17,7 @@ func TestRun_SetupValuesTestsBind(t *testing.T) {
 	const name = "main_test.nomi"
 	p, err := vmhost.LoadSource(name, `import std::io
 
-fn flag() -> Bool
+fn flag?() -> Bool
   False
 end
 
@@ -71,7 +71,7 @@ end
 
 group "failing tail"
   setup begin
-    assert flag()
+    assert flag?()
   end
 
   test "never runs its body", v
@@ -82,10 +82,10 @@ end
 
 group "returning"
   setup begin
-    if flag() then
+    if flag?() then
       return False
     end
-    refute flag()
+    refute flag?()
   end
 
   test "binds the refuted value", v
@@ -95,7 +95,7 @@ end
 
 group "returning unit"
   setup begin
-    if flag() then
+    if flag?() then
       return
     end
     io.print("setup d")
@@ -128,7 +128,7 @@ end
 		!strings.Contains(out, "ok main_test.nomi :: statement / binds\n  setup c\n") ||
 		!strings.Contains(out, "ok main_test.nomi :: returning unit / binds unit\n  setup d\n") ||
 		strings.Contains(out, "BLOCKED") || strings.Contains(out, "unreachable") ||
-		!strings.Contains(out, "FAIL main_test.nomi :: failing tail / never runs its body\n  line 57: assertion failed\n    assert flag()\n") ||
+		!strings.Contains(out, "FAIL main_test.nomi :: failing tail / never runs its body\n  line 57: assertion failed\n    assert flag?()\n") ||
 		!strings.Contains(out, "9 passed, 1 failed") {
 		t.Fatalf("want every setup to run, nine passing cases and the failing tail:\n%s", out)
 	}

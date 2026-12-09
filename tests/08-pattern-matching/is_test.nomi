@@ -49,8 +49,8 @@ test "literals, string prefixes and nesting"
     assert Ok(Some(2)) is Ok(Some(_))
     refute Ok(None) is Ok(Some(_))
     order = Order{id: 1, state: State.Shipped(4)}
-    assert order is Order{state: .Shipped(_)}
-    refute order is Order{state: .Open}
+    assert order is Order{state: .Shipped(_), ..}
+    refute order is Order{state: .Open, ..}
     assert (1, "a") is (_, "a")
 end
 
@@ -157,7 +157,7 @@ test "a pattern that always matches is an error"
 
     assert Err(message) = result
 
-    assert String.contains(
+    assert String.contains?(
         message,
         "`_` matches every value of type Int, so this test is always True",
     )

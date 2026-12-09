@@ -1736,7 +1736,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // (ast.EvaluatedOperands, which the checker reads too: analysis, leaves),
 // as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
 // { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
-// source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
+// source, a `??`'s operand, a string's hole or `dbg`'s operand. n may be a
 // statement, whose operands are its value's: a binding, a destructure, an
 // assertion, a `defer` or a `with`. Nothing that reads the region's value
 // can run, so the builder lowers prefix, the operands evaluated before the
@@ -2815,23 +2815,32 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}
-		if k == want {
-			return v, want, true
-		}
-		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
-			return v, want, true
-		}
-		// A value whose coercion the checker recorded at a part of it,
-		// not at value itself, enters the interface here as any value
-		// entering a position of it does.
-		v, _, ok = bl.convertTo(value, v, k, want)
-		if !ok {
-			return ir.NoTemp, kindInvalid, false
-		}
-		return v, want, true
+		return bl.annotateLowered(value, v, k, want)
 	}
 	v, k, _, ok := bl.lowerWant(value, want)
 	return v, k, ok
+}
+
+// annotateLowered converts v, value already lowered at kind k, to want, the
+// kind of the type an annotation wrote for it. A value entering an
+// interface takes the coercion the checker recorded at value (boxed where
+// its runtime type does not name its impl); any other value, or one whose
+// coercion the checker recorded at a part of it, converts as a value
+// entering a position of want does.
+func (bl *irScalarBuilder) annotateLowered(value ast.Node, v ir.Temp, k, want kind) (ir.Temp, kind, bool) {
+	if k == want {
+		return v, want, true
+	}
+	if irHeldKind(want) {
+		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
+			return v, want, true
+		}
+	}
+	v, _, ok := bl.convertTo(value, v, k, want)
+	if !ok {
+		return ir.NoTemp, kindInvalid, false
+	}
+	return v, want, true
 }
 
 func isContinueNode(n ast.Node) bool {

@@ -57,8 +57,8 @@ func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 	for _, h := range rt.StdHandleTypes() {
 		t.Run(h.Name, func(t *testing.T) {
 			typ := h.Name + generic[h.Name]
-			body := "fn same(a: " + typ + ", b: " + typ + ") -> Bool\n    a == b\nend\n\n" +
-				"fn both(a: List<" + typ + ">) -> Bool\n    a == a\nend\n"
+			body := "fn same?(a: " + typ + ", b: " + typ + ") -> Bool\n    a == b\nend\n\n" +
+				"fn both?(a: List<" + typ + ">) -> Bool\n    a == a\nend\n"
 			src := "import " + strings.ReplaceAll(h.Origin, "/", "::") + "." + h.Name + "\n\n" + body
 			_, errs := checkSourceWithStdlib(src)
 			for _, e := range errs {
@@ -115,7 +115,7 @@ func TestHandleEquality_AdmitsATypeWithItsOwnImpl(t *testing.T) {
 end
 
 impl Equatable for Job
-    fn equal(a: Job, b: Job) -> Bool
+    fn equal?(a: Job, b: Job) -> Bool
         a.id == b.id
     end
 end

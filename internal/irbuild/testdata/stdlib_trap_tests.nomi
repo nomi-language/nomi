@@ -18,7 +18,7 @@ test "a stdlib trap through a program function"
 end
 
 test "a lambda the stdlib runs"
-    quotients = [5, 0] |> Iter.map(&(10 / NonZeroInt.try_from(&1)!)) |> Iter.to_list()
+    quotients = [5, 0] |> Iter.map(&(10 / NonZeroInt.try_from(&1)!!)) |> Iter.to_list()
     assert quotients == []
 end
 

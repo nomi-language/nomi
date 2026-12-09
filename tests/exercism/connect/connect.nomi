@@ -24,11 +24,11 @@ pub fn winner(board: List<String>) -> Option<Player>
         |> Iter.map(fn line -> line |> String.trim() |> String.split(" ") |> Iter.to_list())
         |> Iter.to_list()
 
-    Iter.find([.X, .O], &connects(rows, &1))
+    Iter.find([.X, .O], &connects?(rows, &1))
 end
 
 /// Whether `player`'s stones join their two sides of the board.
-fn connects(rows: List<List<String>>, player: Player) -> Bool
+fn connects?(rows: List<List<String>>, player: Player) -> Bool
     stones =
         rows
         |> Iter.with_index()
@@ -57,7 +57,7 @@ fn connects(rows: List<List<String>>, player: Player) -> Bool
         end
 
     starts = stones |> Iter.filter(is_start) |> Iter.to_list()
-    reaches(stones, starts, Iter.to_set(starts), is_goal)
+    reaches?(stones, starts, Iter.to_set(starts), is_goal)
 end
 
 fn stone(player: Player) -> String
@@ -70,7 +70,7 @@ end
 /// Whether a path through `stones` leads from a cell of `frontier` to a
 /// cell where `is_goal` holds, without stepping on a cell of `seen` again.
 /// A depth-first search: the newest cells found are tried first.
-fn reaches(
+fn reaches?(
     stones:   Set<Cell>,
     frontier: List<Cell>,
     seen:     Set<Cell>,
@@ -91,6 +91,6 @@ fn reaches(
                 |> Iter.filter(fn n -> n in stones and not n in seen)
                 |> Iter.to_list()
 
-            reaches(stones, [..next, ..rest], Set.union(seen, Iter.to_set(next)), is_goal)
+            reaches?(stones, [..next, ..rest], Set.union(seen, Iter.to_set(next)), is_goal)
     end
 end

@@ -91,8 +91,8 @@ fn main()
   outcome = concurrent
     short = Task.spawn(fn -> short_fail())
     long = Task.spawn(fn -> long_sleep())
-    n = Task.await(short)?
-    _ = Task.await(long)?
+    n = Task.await(short)??
+    _ = Task.await(long)??
     Ok(n)
   end
 
@@ -103,7 +103,7 @@ end
   std::tasks.Task
 end
 
-fn is_active(id: Int) -> Bool
+fn active?(id: Int) -> Bool
   id != 2
 end
 
@@ -114,7 +114,7 @@ end
 fn main()
   results = concurrent
     [3, 2, 1]
-    |> Iter.filter(is_active)
+    |> Iter.filter(active?)
     |> Task.spawn_all(fetch_user, max_running: 8)
     |> Task.await_all()
   end
@@ -215,8 +215,8 @@ fn main()
   found = concurrent
     a = Task.spawn(fn -> half(10))
     b = Task.spawn(fn -> half(7))
-    x = Task.await(a)?
-    y = Task.await(b)?
+    x = Task.await(a)??
+    y = Task.await(b)??
     Some(x + y)
   end
   dbg found
@@ -324,8 +324,8 @@ end
 func TestIRConcurrency_TryAndLoopInsideTheBlockRun(t *testing.T) {
 	// A try inside a task body leaves the task's lambda, whose boundary it
 	// is.
-	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = Some(2)?\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\n"+
-		"fn missing() -> Option<Int>\n    None\nend\nfn none() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = missing()?\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\nfn main()\n io.print(run())\n io.print(none())\nend\n", "2\n0\n")
+	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = Some(2)??\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\n"+
+		"fn missing() -> Option<Int>\n    None\nend\nfn none() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = missing()??\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\nfn main()\n io.print(run())\n io.print(none())\nend\n", "2\n0\n")
 	// An Iter.loop inside the block runs, as one inside any lambda does.
 	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nconcurrent\n t = Task.spawn(fn -> 1)\n n0 = Task.await(t)\n Iter.loop(n0, fn n ->\n if n > 3 then break n * 10\n n + 1\n end)\n end\nend\nfn main()\n io.print(run())\nend\n", "40\n")
 }

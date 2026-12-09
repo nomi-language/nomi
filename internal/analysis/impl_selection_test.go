@@ -19,7 +19,7 @@ import (
 // holdsBox is a user interface with three instantiations for one user type.
 const holdsBox = `
 pub interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 pub enum Color
@@ -33,25 +33,25 @@ pub struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end
 
 impl Holds<Color> for Box
-    fn holds(b: Box, x: Color) -> Bool
+    fn holds?(b: Box, x: Color) -> Bool
         b.n == 0 and x == .Red
     end
 end
 
-fn via<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn via?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 `
 
@@ -91,12 +91,12 @@ func TestImplSelection_EveryCallFormChoosesByTheArgument(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, holdsBox+`
 fn main()
     b = Box{n: 1, s: "a"}
-    direct: Bool = Box.holds(b, 1)
-    qualified: Bool = Holds.holds(b, "a")
-    variant: Bool = Box.holds(b, Color.Red)
-    piped: Bool = b |> Box.holds("b")
-    bounded: Bool = via(b, 2)
-    partial: (String) -> Bool = &Holds.holds(b, &1)
+    direct: Bool = Box.holds?(b, 1)
+    qualified: Bool = Holds.holds?(b, "a")
+    variant: Bool = Box.holds?(b, Color.Red)
+    piped: Bool = b |> Box.holds?("b")
+    bounded: Bool = via?(b, 2)
+    partial: (String) -> Bool = &Holds.holds?(b, &1)
     _ok = direct and qualified and not variant and not piped and not bounded and not partial("z")
 end
 `, nil)
@@ -138,8 +138,8 @@ end
 
 func TestImplSelection_AnUndeterminedArgumentIsAnError(t *testing.T) {
 	for name, call := range map[string]string{
-		"variant":     "Box.holds(b, .Red)",
-		"placeholder": "&Holds.holds(b, &1)",
+		"variant":     "Box.holds?(b, .Red)",
+		"placeholder": "&Holds.holds?(b, &1)",
 	} {
 		t.Run(name, func(t *testing.T) {
 			errs := buildProjectExpectingErrors(t, holdsBox+`
@@ -148,7 +148,7 @@ fn main()
     _x = `+call+`
 end
 `, nil)
-			expectRejected(t, errs, "`Holds.holds` for `Box` has impls at `Int`, `String` and `Color`; the argument's type does not choose one: annotate it")
+			expectRejected(t, errs, "`Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`; the argument's type does not choose one: annotate it")
 		})
 	}
 }
@@ -157,17 +157,17 @@ func TestImplSelection_NoImplTakesTheArgument(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, holdsBox+`
 fn main()
     b = Box{n: 1, s: "a"}
-    _x = Box.holds(b, 1.5)
+    _x = Box.holds?(b, 1.5)
 end
 `, nil)
-	expectRejected(t, errs, "`Holds.holds` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float`")
+	expectRejected(t, errs, "`Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float`")
 }
 
 func TestImplSelection_ABoundTheCallLeavesOpenIsAnError(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, holdsBox+`
 fn main()
     b = Box{n: 1, s: "a"}
-    _x = via(b, .Red)
+    _x = via?(b, .Red)
 end
 `, nil)
 	expectRejected(t, errs, "`Box` implements `Holds` at `Int`, `String` and `Color`, and the call's arguments do not choose one")
@@ -261,7 +261,7 @@ end
 func TestImplSelection_AGenericImplBesideAConcreteOneOverlaps(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
 pub interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 pub struct Wrap<T>
@@ -269,13 +269,13 @@ pub struct Wrap<T>
 end
 
 impl Holds<T> for Wrap<T> where T: Equatable
-    fn holds(b: Wrap<T>, x: T) -> Bool
+    fn holds?(b: Wrap<T>, x: T) -> Bool
         b.v == x
     end
 end
 
 impl Holds<Int> for Wrap<T>
-    fn holds(b: Wrap<T>, x: Int) -> Bool
+    fn holds?(b: Wrap<T>, x: Int) -> Bool
         x == 0
     end
 end
@@ -288,7 +288,7 @@ fn main() end
 func TestImplSelection_TheSameArgumentsTwiceAreADuplicate(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
 pub interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 pub struct Box
@@ -296,13 +296,13 @@ pub struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n != x
     end
 end
@@ -315,7 +315,7 @@ fn main() end
 func TestImplSelection_SeveralImplsEachWriteTheirArguments(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
 pub interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 pub struct Box
@@ -323,13 +323,13 @@ pub struct Box
 end
 
 impl Holds for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         x == ""
     end
 end
@@ -346,23 +346,23 @@ func TestImplSelection_OrphanRulePerInstantiation(t *testing.T) {
 	t.Run("own interface at a std receiver", func(t *testing.T) {
 		errs := buildProjectExpectingErrors(t, `
 pub interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 impl Holds<Int> for String
-    fn holds(b: String, x: Int) -> Bool
+    fn holds?(b: String, x: Int) -> Bool
         String.length(b) == x
     end
 end
 
 impl Holds<Bool> for String
-    fn holds(b: String, x: Bool) -> Bool
+    fn holds?(b: String, x: Bool) -> Bool
         x
     end
 end
 
 fn main()
-    _ok = String.holds("ab", 2) and Holds.holds("", True)
+    _ok = String.holds?("ab", 2) and Holds.holds?("", True)
 end
 `, nil)
 		expectSelectionClean(t, errs)
@@ -377,8 +377,8 @@ end
 			"go.mod":    "module tags\n\ngo 1.27.0\n",
 			"main.nomi": `
 impl Contains<Int> for String
-    fn contains(c: String, x: Int) -> Bool
-        String.contains(c, Int.to_string(x))
+    fn contains?(c: String, x: Int) -> Bool
+        String.contains?(c, Int.to_string(x))
     end
 end
 
@@ -413,7 +413,7 @@ func TestImplSelection_AnArgumentFromAnotherFile(t *testing.T) {
 import shapes.{Circle, Square}
 
 pub interface Fits<T>
-    fn fits(b: self, x: T) -> Bool
+    fn fits?(b: self, x: T) -> Bool
 end
 
 pub struct Hole
@@ -421,20 +421,20 @@ pub struct Hole
 end
 
 impl Fits<Circle> for Hole
-    fn fits(b: Hole, x: Circle) -> Bool
+    fn fits?(b: Hole, x: Circle) -> Bool
         x.r * 2 <= b.size
     end
 end
 
 impl Fits<Square> for Hole
-    fn fits(b: Hole, x: Square) -> Bool
+    fn fits?(b: Hole, x: Square) -> Bool
         x.side <= b.size
     end
 end
 
 fn main()
     h = Hole{size: 4}
-    _ok = Hole.fits(h, Circle{r: 2}) and not Fits.fits(h, Square{side: 5})
+    _ok = Hole.fits?(h, Circle{r: 2}) and not Fits.fits?(h, Square{side: 5})
 end
 `, map[string]string{"shapes": `
 pub struct Circle
@@ -532,12 +532,12 @@ end
 func TestImplSelection_AnEmbeddedTypeAndItsEnumEachTakeTheirOwnImpl(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, circleShape+`
 fn via_circle() -> Result<Int, Failure>
-    n = fail_circle()?
+    n = fail_circle()??
     Ok(n)
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = fail_shape()??
     Ok(n)
 end
 
@@ -563,7 +563,7 @@ end
 }
 
 // A Shape may hold another variant, so it is not a Circle: with only
-// `impl From<Circle>`, a `?` on a Shape error is the mismatch, and the help
+// `impl From<Circle>`, a `??` on a Shape error is the mismatch, and the help
 // wraps it in no variant whose payload is a Circle.
 func TestImplSelection_AnEnumDoesNotTakeItsEmbeddedTypesImpl(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
@@ -591,7 +591,7 @@ fn fail_shape() -> Result<Int, Shape>
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = fail_shape()??
     Ok(n)
 end
 
@@ -599,7 +599,7 @@ fn main()
     _ = via_shape()
 end
 `, nil)
-	expectRejected(t, errs, "`?` error type mismatch: expected Failure, got Shape")
+	expectRejected(t, errs, "`??` error type mismatch: expected Failure, got Shape")
 	for _, e := range errs {
 		if strings.Contains(diagText(e), "Failure.FromCircle") {
 			t.Errorf("the help wraps a Shape in a Circle's variant: %s", diagText(e))
@@ -634,9 +634,9 @@ end
 // each by its file (distinctTypeTexts). These printed `From<Error>` for both.
 func TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
-		{"a `?` beside the impl the boundary has",
-			"fn via_b() -> Result<Int, Failure>\n    n = fail_b()?\n    Ok(n)\nend\n\nfn main()\n    _ = via_b()\nend\n",
-			"`?` error type mismatch: expected Failure, got b.Error (the enclosing function returns Result<Int, Failure>); write `impl From<b.Error> for Failure` and the `?` converts the error"},
+		{"a `??` beside the impl the boundary has",
+			"fn via_b() -> Result<Int, Failure>\n    n = fail_b()??\n    Ok(n)\nend\n\nfn main()\n    _ = via_b()\nend\n",
+			"`??` error type mismatch: expected Failure, got b.Error (the enclosing function returns Result<Int, Failure>); write `impl From<b.Error> for Failure` and the `??` converts the error"},
 		{"a bound beside the impl the type has",
 			"fn convert<T>(e: b.Error) -> T where T: From<b.Error>\n    T.from(e)\nend\n\nfn main()\n    f: Failure = convert(b.Error{code: 7})\n    _ = f\nend\n",
 			"Failure does not implement From<b.Error> (required by `where T: From<b.Error>`)\nhelp: `Failure` implements `From<a.Error>`"},

@@ -264,7 +264,7 @@ func TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled(
 		{"an empty literal of a std subtype of a map", "    m: NonEmptyMap<String, Int> = NonEmptyMap{}\n    dbg m\n",
 			"this NonEmptyMap<String, Int> literal breaks its rule: `fn m -> Map.size(m) > 0` is false", InvalidSubtypeCode},
 		{"an empty literal of a std subtype of a list", "    xs: NonEmptyList<Int> = NonEmptyList[]\n    dbg xs\n",
-			"this NonEmptyList<Int> literal breaks its rule: `fn list -> not Iter.is_empty(list)` is false", InvalidSubtypeCode},
+			"this NonEmptyList<Int> literal breaks its rule: `fn list -> not Iter.empty?(list)` is false", InvalidSubtypeCode},
 		{"an element of the instance expected", "    s: Short<PositiveInt> = Short[1, 0]\n    dbg s\n",
 			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false", InvalidSubtypeCode},
 		{"an argument", "    dbg count(Short[1, 2, 3, 4])\n",

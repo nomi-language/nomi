@@ -14,15 +14,15 @@ import (
 // conversions follow its parents' variance, and joins carry its type
 // arguments.
 
-const genericSubtypeDecls = `subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+const genericSubtypeDecls = `subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
 
-subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 
 subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn _ -> True
 
 subtype IntPair List<Int> when fn xs -> List.length(xs) == 2
 
-subtype Takers<T> List<(T) -> Int> when fn fs -> not Iter.is_empty(fs)
+subtype Takers<T> List<(T) -> Int> when fn fs -> not Iter.empty?(fs)
 
 interface Shape
     fn area(shape: self) -> Float
@@ -69,11 +69,11 @@ func TestGenericSubtype_Accepted(t *testing.T) {
 		{"a join with the base", "fn f(c: Bool, r: Many<Int>, xs: List<Int>) -> List<Int>\n    if c then r else xs\nend\n"},
 		{"a literal argument solves the parameter", "fn main()\n    _ = many([1, 2])\nend\n"},
 		{"a fixed argument", "fn main()\n    p: IntPair = [1, 2]\n    _ = p\nend\n"},
-		{"an inherent function of its own type parameters", "impl Many<T>\n    fn head<T>(xs: Many<T>) -> T\n        List.first(xs)!\n    end\nend\n"},
+		{"an inherent function of its own type parameters", "impl Many<T>\n    fn head<T>(xs: Many<T>) -> T\n        List.first(xs)!!\n    end\nend\n"},
 		{"a std NonEmptyList", "fn f(xs: NonEmptyList<Int>) -> Int\n    NonEmptyList.first(xs) + NonEmptyList.max(xs)\nend\n"},
 		{"a std NonEmptyList passes as a List", "fn f(xs: NonEmptyList<Circle>) -> Int\n    plain(xs)\nend\n"},
 		{"a std NonEmptyMap's values", "fn f(m: NonEmptyMap<String, Int>) -> Int\n    NonEmptyList.max(NonEmptyMap.values(m))\nend\n"},
-		{"a comparison with a literal of computed elements", "fn f(xs: List<NonEmptyList<Int>>, n: Int) -> Bool\n    xs == [[n], [1, n]]\nend\n"},
+		{"a comparison with a literal of computed elements", "fn f?(xs: List<NonEmptyList<Int>>, n: Int) -> Bool\n    xs == [[n], [1, n]]\nend\n"},
 		{"a std group is a NonEmptyList", "fn f(xs: List<String>) -> Map<Int, String>\n    Iter.group_by(xs, String.length) |> Map.map_values(&NonEmptyList.first(&1))\nend\n"},
 		{"a std chunk is a NonEmptyList", "fn f(xs: List<Int>) -> List<Int>\n    Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()\nend\n"},
 		{"a std non-empty list literal of computed elements", "fn f(a: Int, b: Int) -> NonEmptyList<Int>\n    [a, b]\nend\n"},
@@ -148,7 +148,7 @@ func TestGenericSubtype_Rejected(t *testing.T) {
 // first primitive witness its bounds admit (SubtypeRuleChecks).
 func TestGenericSubtype_RuleChecksTryTheBoundsFirst(t *testing.T) {
 	const decls = `interface Ordered
-    fn before(a: self, b: self) -> Bool
+    fn before?(a: self, b: self) -> Bool
 end
 
 struct Rank
@@ -156,18 +156,18 @@ struct Rank
 end
 
 impl Ordered for Rank
-    fn before(a: Rank, b: Rank) -> Bool
+    fn before?(a: Rank, b: Rank) -> Bool
         a.n < b.n
     end
 end
 
-subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
 
-subtype Keyed<T> List<T> where T: Display and Hashable when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+subtype Keyed<T> List<T> where T: Display and Hashable when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
 
-subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 
-subtype InOrder<T> List<T> where T: Ordered when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> Ordered.before(a, b))
+subtype InOrder<T> List<T> where T: Ordered when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> Ordered.before?(a, b))
 
 subtype Pairs<K, V> Map<K, V> when fn m -> Map.size(m) > 0
 

@@ -13,7 +13,7 @@ fn mark(n: Int) -> Int
     return n
 end
 fn main()
-  io.inspect(Instant.is_before(
+  io.inspect(Instant.before?(
     Instant.from_seconds(mark(1)),
     Instant.from_seconds(mark(2) + 3)
   ))
@@ -69,15 +69,15 @@ func TestIRStdMethodCall_SubtypesAndConversions(t *testing.T) {
 	verifyLambdaProgram(t, `import
     std::io std::duration.Duration std::instant.Instant
 end
-fn present(v: Option<PositiveInt>) -> Bool
+fn present?(v: Option<PositiveInt>) -> Bool
     case v
         Some(_) -> True
         None -> False
     end
 end
 fn main()
-  io.inspect(present(PositiveInt.try_from(5)))
-  io.inspect(present(PositiveInt.try_from(0)))
+  io.inspect(present?(PositiveInt.try_from(5)))
+  io.inspect(present?(PositiveInt.try_from(0)))
   io.print(Duration.as_hours(Duration.hours(3)))
   io.print(Instant.to_seconds(Instant.from_seconds(42)))
 end

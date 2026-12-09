@@ -150,9 +150,22 @@ Stage{width: 400, height: 300}
 Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
-Make the circle bigger: change `40` to `80`.
+Make the circle bigger: change `40` to `80`. This step carries its
+program, so the editor's bar offers Stuck? here, which puts that program in
+the editor.
 
 <!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    picture.circle(80) |> picture.fill(.Yellow) |> canvas.show()
+end
+```
 
 Now paint it red: change `.Yellow` to `.Red`.
 

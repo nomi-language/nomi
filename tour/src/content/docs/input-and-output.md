@@ -57,8 +57,8 @@ stopped:
 import std::io.{self, Error, Writer}
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    report(io.stdout, 3)??
+    report(io.stderr, 0)??
     Ok(Unit)
 end
 
@@ -95,7 +95,7 @@ end
 
 // The lines of standard input that are not blank, until it ends.
 fn count_lines(count: Int) -> Result<Int, io.Error>
-    case io.read_line()?
+    case io.read_line()??
         Some("") -> count_lines(count)
         Some(_)  -> count_lines(count + 1)
         None     -> Ok(count)
@@ -178,7 +178,7 @@ A `boot` that returns an `Exit` ends the program the same way, before `main`
 runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
-`?` from deep in the program if needed, ends the program as returning from
+`??` from deep in the program if needed, ends the program as returning from
 `main` does: deferred calls run and supervised tasks finish first.
 
 ## Running other programs
@@ -190,7 +190,7 @@ not expanded. `process.output` runs the command to its end and returns an
 `Output`: its `status`, and the bytes it wrote to `stdout` and `stderr`.
 
 A program that runs and fails is not an error. Its exit code is in the
-status, and `Status.is_success` says whether it was 0. An `Err` means the
+status, and `Status.success?` says whether it was 0. An `Err` means the
 program could not be started at all, such as `NotFound` when nothing on the
 `PATH` has its name:
 
@@ -217,10 +217,10 @@ end
 /// repository.
 fn current_branch() -> Result<Option<String>, io.Error>
     command = Command{program: "git", args: ["branch", "--show-current"]}
-    out = process.output(command)?
+    out = process.output(command)??
 
-    if Status.is_success(out.status) then
-        Ok(Some(String.trim(Bytes.to_string(out.stdout)!)))
+    if Status.success?(out.status) then
+        Ok(Some(String.trim(Bytes.to_string(out.stdout)!!)))
     else
         Ok(None)
     end
@@ -246,18 +246,18 @@ running when the function ends.
 
 ## The terminal
 
-`io.is_terminal(.Stdout)` says whether a person is watching the output
+`io.terminal?(.Stdout)` says whether a person is watching the output
 rather than a pipe or a file, which decides whether to draw a progress bar.
 [`std::terminal`](/reference/terminal/) has the rest for interactive
 programs: the window's size, a password read without echo, and raw mode, in
 which each key reaches the program as it is pressed:
 
 ```nomi
-raw = terminal.raw_mode()?
+raw = terminal.raw_mode()??
 
 defer RawMode.restore(raw)
 
-case terminal.read_key()?
+case terminal.read_key()??
     .Char('q') -> Ok(Unit)
     key        -> handle(key)
 end

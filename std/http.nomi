@@ -3,12 +3,12 @@
 //# `http.stream` returns a `StreamedResponse`, its body still arriving,
 //# for `defer StreamedResponse.close(response)` to close. A status is never
 //# an error: a 404 is a `Response` whose `status` a program checks with
-//# `Status.is_success`.
+//# `Status.success?`.
 //#
 //# ```nomi
-//# response = http.get(Url"https://api.example.com/users")?
+//# response = http.get(Url"https://api.example.com/users")??
 //#
-//# if Status.is_success(response.status) then dbg Response.text(response)?
+//# if Status.success?(response.status) then dbg Response.text(response)??
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
@@ -222,7 +222,7 @@ impl Status
     //! import std::http.Status
     //!
     //! assert Status.from_code(404) == Ok(Status.not_found)
-    //! assert Status.from_code(42) |> Result.is_err()
+    //! assert Status.from_code(42) |> Result.err?()
     //
     pub fn from_code(code: Int) -> Result<Status, Error>
         if code < 100 or code > 999 then
@@ -262,32 +262,32 @@ impl Status
     end
 
     /// 1xx.
-    pub fn is_informational(status: Status) -> Bool
+    pub fn informational?(status: Status) -> Bool
         Status.code(status) / 100 == 1
     end
 
     /// 2xx.
     //! import std::http.Status
     //!
-    //! assert Status.is_success(Status.no_content)
-    //! assert not Status.is_success(Status.found)
+    //! assert Status.success?(Status.no_content)
+    //! assert not Status.success?(Status.found)
     //
-    pub fn is_success(status: Status) -> Bool
+    pub fn success?(status: Status) -> Bool
         Status.code(status) / 100 == 2
     end
 
     /// 3xx.
-    pub fn is_redirect(status: Status) -> Bool
+    pub fn redirect?(status: Status) -> Bool
         Status.code(status) / 100 == 3
     end
 
     /// 4xx.
-    pub fn is_client_error(status: Status) -> Bool
+    pub fn client_error?(status: Status) -> Bool
         Status.code(status) / 100 == 4
     end
 
     /// 5xx.
-    pub fn is_server_error(status: Status) -> Bool
+    pub fn server_error?(status: Status) -> Bool
         Status.code(status) / 100 == 5
     end
 end
@@ -340,7 +340,7 @@ impl Headers
     end
 
     /// Whether `name` has a value.
-    pub fn has(headers: Headers, name: String) -> Bool
+    pub fn has?(headers: Headers, name: String) -> Bool
         Headers.values(headers, name) != []
     end
 
@@ -352,7 +352,7 @@ impl Headers
     //! assert Headers.set(h, "a", "9") == Headers[("A", "9"), ("B", "2")]
     //
     pub fn set(headers: Headers, name: String, value: String) -> Headers
-        if not Headers.has(headers, name) then return Headers.add(headers, name, value)
+        if not Headers.has?(headers, name) then return Headers.add(headers, name, value)
         Headers(fields) = headers
         key = Headers.canonical_key(name)
 
@@ -498,13 +498,13 @@ impl FormPart
     //! import std::http.FormPart
     //!
     //! encoded = FormPart.encode([FormPart.Field{name: "a", value: "1"}])
-    //! assert String.starts_with(encoded.content_type, "multipart/form-data; boundary=")
+    //! assert String.starts_with?(encoded.content_type, "multipart/form-data; boundary=")
     //
     pub fn encode(parts: List<FormPart>) -> {content_type: String, body: Bytes}
         flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
 
         case http_host.encode_multipart(flat)
-            [content_type, body] -> {content_type: Bytes.to_string(content_type)!, body:}
+            [content_type, body] -> {content_type: Bytes.to_string(content_type)!!, body:}
             _                    -> {content_type: "multipart/form-data", body: String.to_bytes("")}
         end
     end
@@ -663,10 +663,10 @@ impl Protocol
     /// Whether the version is `major.minor` or later.
     //! import std::http.Protocol
     //!
-    //! assert Protocol.is_at_least(Protocol{major: 2, minor: 0}, 1, 1)
-    //! assert not Protocol.is_at_least(Protocol{major: 1, minor: 0}, 1, 1)
+    //! assert Protocol.at_least?(Protocol{major: 2, minor: 0}, 1, 1)
+    //! assert not Protocol.at_least?(Protocol{major: 1, minor: 0}, 1, 1)
     //
-    pub fn is_at_least(protocol: Protocol, major: Int, minor: Int) -> Bool
+    pub fn at_least?(protocol: Protocol, major: Int, minor: Int) -> Bool
         protocol.major > major or protocol.major == major and protocol.minor >= minor
     end
 
@@ -747,7 +747,7 @@ impl Request
     //! assert Request.form(r) == Ok(Query[("a", "1"), ("b", "2")])
     //
     pub fn form(request: Request) -> Result<Query, Error>
-        Query(posted) = Request.post_form(request)?
+        Query(posted) = Request.post_form(request)??
         Query(query) = Url.query_values(request.url)
         Ok(Query([..posted, ..query]))
     end
@@ -766,12 +766,12 @@ impl Request
     //!             ..testing.request(Method.Post, "/"),
     //!             headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
     //!             body: Body.Stream(
-    //!                 Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!)}")
+    //!                 Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!!)}")
     //!             ),
     //!         }
     //!     end
     //!
-    //! assert Request.post_form(Request.limit_body(posted(8), 8)) |> Result.is_ok()
+    //! assert Request.post_form(Request.limit_body(posted(8), 8)) |> Result.ok?()
     //!
     //! assert Request.post_form(Request.limit_body(posted(9), 8)) == Err(Error.BodyTooLarge{limit: 8})
     //!
@@ -791,11 +791,11 @@ impl Request
 
         if not posts or media != "application/x-www-form-urlencoded" then return Ok(Query[])
         max = Option.with_default(request.body_limit, max_form_body)
-        data = read_capped(request.body, max, request.body_limit)?
+        data = read_capped(request.body, max, request.body_limit)??
 
         text =
             Bytes.to_string(data)
-            |> Result.map_err(fn _ -> Error.Form{reason: "the form is not UTF-8"})?
+            |> Result.map_err(fn _ -> Error.Form{reason: "the form is not UTF-8"})??
 
         Query.parse(text) |> Result.map_err(fn e -> Error.Form{reason: e.reason})
     end
@@ -832,7 +832,7 @@ impl Request
     //!         overhead = Bytes.length(FormPart.encode([file("")]).body)
     //!
     //!         encoded = FormPart.encode(
-    //!             [file(String.repeat("x", NonNegativeInt.try_from(size - overhead)!))]
+    //!             [file(String.repeat("x", NonNegativeInt.try_from(size - overhead)!!))]
     //!         )
     //!
     //!         {
@@ -842,8 +842,8 @@ impl Request
     //!         }
     //!     end
     //!
-    //! assert Request.multipart_form(upload(1000)) |> Result.is_ok()
-    //! assert Request.multipart_form(Request.limit_body(upload(1000), 1000)) |> Result.is_ok()
+    //! assert Request.multipart_form(upload(1000)) |> Result.ok?()
+    //! assert Request.multipart_form(Request.limit_body(upload(1000), 1000)) |> Result.ok?()
     //!
     //! assert Request.multipart_form(Request.limit_body(upload(1000), 999))
     //!     == Err(Error.BodyTooLarge{limit: 999})
@@ -851,11 +851,11 @@ impl Request
     pub fn multipart_form(request: Request) -> Result<MultipartForm, Error>
         content_type = Headers.get(request.headers, "Content-Type") |> Option.with_default("")
         max = Option.with_default(request.body_limit, max_multipart_body)
-        data = read_capped(request.body, max, request.body_limit)?
+        data = read_capped(request.body, max, request.body_limit)??
 
         flat =
             http_host.parse_multipart(content_type, data)
-            |> Result.map_err(fn reason -> Error.Form{reason:})?
+            |> Result.map_err(fn reason -> Error.Form{reason:})??
 
         Ok(multipart_of(flat, MultipartForm{}))
     end
@@ -876,14 +876,14 @@ impl Request
     //!     body:    Body.Multipart(parts),
     //! }
     //!
-    //! file = Request.form_file(request, "doc")!
+    //! file = Request.form_file(request, "doc")!!
     //! assert file.filename == "a.txt"
     //! assert file.size == 3
     //! assert Request.form_value(request, "note") == Some("hi")
     //! assert Request.form_file(request, "nope") == Err(Error.MissingFile{field: "nope"})
     //
     pub fn form_file(request: Request, field: String) -> Result<FormFile, Error>
-        form = Request.multipart_form(request)?
+        form = Request.multipart_form(request)??
 
         Map.get(form.files, field)
         |> Option.flat_map(List.first)
@@ -893,7 +893,7 @@ impl Request
     /// The whole body as text. It reads at most 10 MB, or the request's
     /// `body_limit`, as `post_form` does, and returns `Error.BodyTooLarge`
     /// past that; a body that is not UTF-8 is `Error.MalformedBody`, which a
-    /// handler's `?` answers with a 400. It reads the body, which a request
+    /// handler's `??` answers with a 400. It reads the body, which a request
     /// can do once.
     //! import std::http.{Body, Method, Request}
     //! import std::http::testing
@@ -910,7 +910,7 @@ impl Request
     //
     pub fn text(request: Request) -> Result<String, Error>
         max = Option.with_default(request.body_limit, max_form_body)
-        data = read_capped(request.body, max, request.body_limit)?
+        data = read_capped(request.body, max, request.body_limit)??
 
         Bytes.to_string(data)
         |> Result.map_err(fn _ -> Error.MalformedBody{reason: "the body is not UTF-8 text"})
@@ -919,7 +919,7 @@ impl Request
     /// The body read as JSON into a `T`: `Request.text`, then
     /// `Json.decode_as`. Text that is not JSON, or JSON that is not a `T`, is
     /// `Error.MalformedBody`, so a handler that returns `Result<_,
-    /// http.Error>` answers it with a 400 through `?`. It does not check the
+    /// http.Error>` answers it with a 400 through `??`. It does not check the
     /// `Content-Type`. Give `T` with a binding's annotation or as
     /// `Request.json_as<T>(request)`.
     //! import std::http.{Body, Method, Request, Response, Status}
@@ -930,14 +930,14 @@ impl Request
     //! read: Result<Map<String, String>, Error> = Request.json_as(posted(`{"title": "milk"}`))
     //! assert read == Ok({"title" => "milk"})
     //!
-    //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.is_err()
+    //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.err?()
     //!
     //! todo = Request.json_as<{title: String, order: Option<Int>}>(posted(`{"title": "milk"}`))
     //! assert todo == Ok({title: "milk", order: None})
     //!
     //! create =
     //!     fn request: Request ->
-    //!         fields = Request.json_as<Map<String, String>>(request)?
+    //!         fields = Request.json_as<Map<String, String>>(request)??
     //!         Ok(Response{status: Status.created, body: Body.Text("${Map.get(fields, "title")}")})
     //!     end
     //!
@@ -949,7 +949,7 @@ impl Request
     //!     == Ok("malformed body: title: expected String, got int\n")
     //
     pub fn json_as<T>(request: Request) -> Result<T, Error> where T: FromJson
-        text = Request.text(request)?
+        text = Request.text(request)??
 
         Json.decode_as<T>(text)
         |> Result.map_err(fn e -> Error.MalformedBody{reason: "${e}"})
@@ -1095,14 +1095,14 @@ impl Request
     //! import std::io.Reader
     //!
     //! r = Reader.from_text("POST /a?b=1 HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhi")
-    //! request = Request.read(r)!
+    //! request = Request.read(r)!!
     //! assert request.method == Method.Post
     //! assert request.url.path == "/a"
     //! assert Body.read_all(request.body) == Ok(String.to_bytes("hi"))
     //
     pub fn read(r: Reader) -> Result<Request, Error>
         message =
-            http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason:})?
+            http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason:})??
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
 
@@ -1114,7 +1114,7 @@ impl Request
 
         url =
             Url.parse(target)
-            |> Result.map_err(fn e -> Error.InvalidUrl{url: target, reason: "${e}"})?
+            |> Result.map_err(fn e -> Error.InvalidUrl{url: target, reason: "${e}"})??
 
         Ok(Request{
             method: Method.parse(method),
@@ -1137,7 +1137,7 @@ impl Request
     /// Writes the request to `w` as a client sends it, naming its path and
     /// query, or with `proxy` as a proxy is sent it, naming the whole URL.
     pub fn write_to(request: Request, w: Writer, proxy = False) -> Result<Unit, Error>
-        _ = wire_request(if proxy then 1 else 0, request, w)?
+        _ = wire_request(if proxy then 1 else 0, request, w)??
         Ok(Unit)
     end
 
@@ -1147,8 +1147,8 @@ impl Request
     //! import std::http.{Request, Method}
     //! import std::url.Url
     //!
-    //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!})!
-    //! assert String.starts_with(dumped, "GET /a HTTP/1.1")
+    //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!!})!!
+    //! assert String.starts_with?(dumped, "GET /a HTTP/1.1")
     //
     pub fn dump(request: Request, body = True) -> Result<String, Error>
         wire_request(if body then 2 else 3, request, io.stderr)
@@ -1170,11 +1170,11 @@ impl Request
         boundary =
             String.split(content_type, ";")
             |> Iter.map(String.trim)
-            |> Iter.find(fn p -> String.starts_with(p, "boundary="))
+            |> Iter.find(fn p -> String.starts_with?(p, "boundary="))
             |> Option.map(fn p -> String.drop(p, 9) |> String.replace("\"", ""))
 
         case boundary
-            Some(b) when String.starts_with(content_type, "multipart/") ->
+            Some(b) when String.starts_with?(content_type, "multipart/") ->
                 Ok(multipart_parts(Body.reader(request.body), b))
 
             _ ->
@@ -1232,7 +1232,7 @@ impl Response
     pub fn read(r: Reader, request: Request) -> Result<Response, Error>
         message =
             http_host.wire_read_response(r, Method.text(request.method))
-            |> Result.map_err(fn reason -> Error.Protocol{reason:})?
+            |> Result.map_err(fn reason -> Error.Protocol{reason:})??
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
 
@@ -1266,10 +1266,10 @@ impl Response
     //! import std::io.Writer
     //!
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
-    //! assert String.starts_with(Bytes.to_string(wire)!, "HTTP/1.1 200 OK")
+    //! assert String.starts_with?(Bytes.to_string(wire)!!, "HTTP/1.1 200 OK")
     //
     pub fn write_to(response: Response, w: Writer) -> Result<Unit, Error>
-        _ = wire_response(0, response, w)?
+        _ = wire_response(0, response, w)??
         Ok(Unit)
     end
 
@@ -1324,10 +1324,10 @@ impl Response
     //!
     //! page = Html.text("a < b")
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
-    //! sent = Bytes.to_string(wire)!
-    //! assert String.contains(sent, "Content-Type: text/html; charset=utf-8")
-    //! assert String.contains(sent, "Content-Length: 8")
-    //! assert String.ends_with(sent, "a &lt; b")
+    //! sent = Bytes.to_string(wire)!!
+    //! assert String.contains?(sent, "Content-Type: text/html; charset=utf-8")
+    //! assert String.contains?(sent, "Content-Length: 8")
+    //! assert String.ends_with?(sent, "a &lt; b")
     //
     pub fn html(page: Html) -> Response
         Response{body: Body.Html(page)}
@@ -1498,7 +1498,7 @@ impl Response
         Headers(pairs) = headers
 
         added = Iter.reduce(pairs, response.headers, fn acc, (name, text) ->
-            if Headers.has(response.headers, name) then
+            if Headers.has?(response.headers, name) then
                 acc
             else
                 Headers.add(acc, name, text)
@@ -1510,7 +1510,7 @@ impl Response
 
     /// The whole body as text.
     pub fn text(response: Response) -> Result<String, Error>
-        Body.read_all(response.body)?
+        Body.read_all(response.body)??
         |> Bytes.to_string()
         |> Result.map_err(fn _ -> Error.Protocol{reason: "the body is not UTF-8 text"})
     end
@@ -1530,10 +1530,10 @@ impl Response
     //! r = Response{body: Body.Text(`{"id": 7}`)}
     //! assert Response.json_as<Map<String, Int>>(r) == Ok({"id" => 7})
     //! assert Response.json_as<Json>(r) == Ok(Json.Obj{"id" => Json.Int(7)})
-    //! assert Response.json_as<List<Int>>(r) |> Result.is_err()
+    //! assert Response.json_as<List<Int>>(r) |> Result.err?()
     //
     pub fn json_as<T>(response: Response) -> Result<T, Error> where T: FromJson
-        text = Response.text(response)?
+        text = Response.text(response)??
 
         Json.decode_as<T>(text)
         |> Result.map_err(fn e -> Error.Protocol{reason: "the body is not JSON: ${e}"})
@@ -1562,7 +1562,7 @@ end
 /// A value a handler may return: every place std::http takes a
 /// handler takes a `Handler`, a `(Request) -> ToResponse`, and calls
 /// `to_response` once on what it returns. A handler with several steps
-/// that can fail returns `Result<Response, AppError>` and uses `?`, and
+/// that can fail returns `Result<Response, AppError>` and uses `??`, and
 /// the program's error type implements `ToResponse` to render itself, as
 /// axum's `IntoResponse` does.
 ///
@@ -1583,7 +1583,7 @@ end
 //!             None    -> Err(Response.error(Status.bad_request, "not a number"))
 //!         end
 //!     end),
-//! ])!
+//! ])!!
 //!
 //! answer = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
 //! assert Response.text(answer("/plain")) == Ok("plain")
@@ -1631,7 +1631,7 @@ impl ToResponse for Result<T, E> where T: ToResponse, E: ToResponse
 end
 
 /// An error as a handler's answer, so a handler that returns
-/// `Result<Response, http.Error>` passes a failure up with `?`. A request
+/// `Result<Response, http.Error>` passes a failure up with `??`. A request
 /// the handler could not read is the client's fault and gets a 4xx whose
 /// body says why: 413 for `BodyTooLarge`, 403 for `CrossOrigin`, and 400 for
 /// `MalformedBody`, `Form`, `MissingFile` and `Body`. A request the handler
@@ -1723,7 +1723,7 @@ derive Equatable for Error
 
 impl Error
     /// Whether the error is a timeout: `Error.Timeout`.
-    pub fn is_timeout(error: Error) -> Bool
+    pub fn timeout?(error: Error) -> Bool
         case error
             .Timeout{during: _} -> True
             _                   -> False
@@ -2072,7 +2072,7 @@ impl Client
             Option.with_default(t.read_buffer_size, 0),
             t.force_http2,
             protocol_flags(t.protocols),
-            Option.is_some(t.protocols),
+            Option.some?(t.protocols),
             http2_numbers(t.http2),
             http2_flags(t.http2),
             flat(t.proxy_connect_headers),
@@ -2092,9 +2092,9 @@ impl Client
                 None ->
                     fn _, _, _ -> ""
             end,
-            Option.is_some(t.on_proxy_connect),
+            Option.some?(t.on_proxy_connect),
             Option.with_default(t.http2.on_error_count, ignore_text),
-            Option.is_some(t.http2.on_error_count),
+            Option.some?(t.http2.on_error_count),
         )
 
         handle =
@@ -2113,11 +2113,11 @@ impl Client
     /// key that does not parse.
     //! import std::tls.{ClientConfig, Roots}
     //!
-    //! assert Client.new() |> Client.with_tls(ClientConfig{roots: Roots.Pem("none")}) |> Result.is_err()
-    //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.is_ok()
+    //! assert Client.new() |> Client.with_tls(ClientConfig{roots: Roots.Pem("none")}) |> Result.err?()
+    //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.ok?()
     //
     pub fn with_tls(client: Client, config: tls.ClientConfig) -> Result<Client, tls.Error>
-        host = tls.ClientConfig.host(config)?
+        host = tls.ClientConfig.host(config)??
         Ok({..client, handle: http_host.with_tls(client.handle, host)})
     end
 
@@ -2134,8 +2134,8 @@ impl Client
     //!     (Client.get(small, server.url), Client.get(server.client, server.url))
     //! end)
     //!
-    //! assert Result.is_err(limited)
-    //! assert Result.is_ok(whole)
+    //! assert Result.err?(limited)
+    //! assert Result.ok?(whole)
     //
     pub fn with_max_body(client: Client, max_body: Option<NonNegativeInt>) -> Client
         {..client, options: {.., max_body:}}
@@ -2147,7 +2147,7 @@ impl Client
         if Some(answer) = faked then return answer
         Client{handle:, options:} = client
         if Some(round_trip) = options.round_trip then return round_trip(request)
-        exchange = send_following(handle, request, False, options.max_body, options.redirects, [])?
+        exchange = send_following(handle, request, False, options.max_body, options.redirects, [])??
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
     end
 
@@ -2165,7 +2165,7 @@ impl Client
             return Result.map(round_trip(request), StreamedResponse.of)
         end
 
-        exchange = send_following(handle, request, True, None, options.redirects, [])?
+        exchange = send_following(handle, request, True, None, options.redirects, [])??
         head = response_of(exchange, Body.Empty)
 
         Ok(StreamedResponse{
@@ -2222,7 +2222,7 @@ end
 /// `StreamedResponse.close` on the next line.
 ///
 /// ```nomi
-/// response = http.stream(Request{url:})?
+/// response = http.stream(Request{url:})??
 ///
 /// defer StreamedResponse.close(response)
 /// ```
@@ -2231,7 +2231,7 @@ end
 //! import std::url.Url
 //!
 //! fn first_line(url: Url) -> Result<Option<String>, Error>
-//!     response = stream(Request{url:})?
+//!     response = stream(Request{url:})??
 //!     defer StreamedResponse.close(response)
 //!     Reader.read_line(response.body) |> Result.map_err(fn e -> Error.Body{error: e})
 //! end
@@ -2338,7 +2338,7 @@ fn typed(headers: Headers, body: Body) -> Headers
 
     case content_type
         Some(t) ->
-            if Headers.has(headers, "Content-Type") then
+            if Headers.has?(headers, "Content-Type") then
                 headers
             else
                 Headers.add(headers, "Content-Type", t)
@@ -2366,7 +2366,7 @@ fn send_following(
     redirects: Redirects,
     via:       List<Request>,
 ) -> Result<http_host.Exchange, Error>
-    exchange = send(handle, request, stream, max_body)?
+    exchange = send(handle, request, stream, max_body)??
 
     decide =
         case redirects
@@ -2375,7 +2375,7 @@ fn send_following(
         end
 
     following =
-        case redirected(request, response_of(exchange, Body.Empty))?
+        case redirected(request, response_of(exchange, Body.Empty))??
             Some(next) -> next
             None       -> return Ok(exchange)
         end
@@ -2404,7 +2404,7 @@ end
 /// changes. `None` for any other response, as for one with no `Location`.
 fn redirected(request: Request, response: Response) -> Result<Option<Request>, Error>
     target =
-        case Response.location(response)?
+        case Response.location(response)??
             Some(url) -> url
             None      -> return Ok(None)
         end
@@ -2477,8 +2477,8 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response
         url: Url.parse(http_host.final_url(exchange)) |> Result.to_option(),
         content_length: if length < 0 then None else Some(length),
         transfer_encoding: http_host.transfer_encoding(exchange),
-        close: http_host.closes(exchange),
-        uncompressed: http_host.uncompressed(exchange),
+        close: http_host.closes?(exchange),
+        uncompressed: http_host.uncompressed?(exchange),
         tls: http_host.exchange_tls(exchange) |> Option.map(tls.ConnectionState.of_parts),
     }
 end
@@ -2616,23 +2616,23 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     limits,
                     flags,
                     protocol_flags(server.protocols),
-                    Option.is_some(server.protocols),
+                    Option.some?(server.protocols),
                     http2_numbers(server.http2),
                     http2_flags(server.http2),
                     on_state,
-                    Option.is_some(server.on_connection_state),
+                    Option.some?(server.on_connection_state),
                     on_error,
-                    Option.is_some(server.on_error),
+                    Option.some?(server.on_error),
                     on_shutdown,
-                    Option.is_some(server.on_shutdown),
+                    Option.some?(server.on_shutdown),
                     on_count,
-                    Option.is_some(server.http2.on_error_count),
+                    Option.some?(server.http2.on_error_count),
                 )
 
             Some(config) ->
                 host =
                     tls.ServerConfig.host(config)
-                    |> Result.map_err(fn e -> Error.Tls{reason: "${e}"})?
+                    |> Result.map_err(fn e -> Error.Tls{reason: "${e}"})??
 
                 http_host.listen_tls(
                     server.address,
@@ -2641,21 +2641,21 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     limits,
                     flags,
                     protocol_flags(server.protocols),
-                    Option.is_some(server.protocols),
+                    Option.some?(server.protocols),
                     http2_numbers(server.http2),
                     http2_flags(server.http2),
                     on_state,
-                    Option.is_some(server.on_connection_state),
+                    Option.some?(server.on_connection_state),
                     on_error,
-                    Option.is_some(server.on_error),
+                    Option.some?(server.on_error),
                     on_shutdown,
-                    Option.is_some(server.on_shutdown),
+                    Option.some?(server.on_shutdown),
                     on_count,
-                    Option.is_some(server.http2.on_error_count),
+                    Option.some?(server.http2.on_error_count),
                     host,
                 )
         end
-        |> Result.map_err(Error.from_parts)?
+        |> Result.map_err(Error.from_parts)??
 
     Ok(Listener{handle:, server:})
 end
@@ -2701,7 +2701,7 @@ private struct ServerHold
 end
 
 fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) -> Unit
-    if http_host.answered_already(incoming) then return Unit
+    if http_host.answered_already?(incoming) then return Unit
     defer http_host.finish(incoming, [])
 
     timeout = listener.server.request_timeout |> Option.map(wait_nanos) |> Option.with_default(-1)
@@ -2739,13 +2739,13 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Result<Request,
 
     Ok(Request{
         method: Method.parse(method),
-        url: served_url(target_url(method, target)?, host, local_address, connection is Some(_)),
+        url: served_url(target_url(method, target)??, host, local_address, connection is Some(_)),
         headers: Headers(pairs(http_host.in_headers(incoming))),
         body: Body.Stream(http_host.in_body(incoming)),
         host: Some(host),
         content_length: if length < 0 then None else Some(length),
         transfer_encoding: http_host.in_transfer_encoding(incoming),
-        close: http_host.in_close(incoming),
+        close: http_host.in_close?(incoming),
         protocol: Protocol{major:, minor:},
         remote_address: http_host.in_remote(incoming),
         request_uri: target,
@@ -2761,7 +2761,7 @@ end
 // could not read, so this reads every target that reaches a handler; and a
 // target is never read as a URL with a fragment or, for `//a/b`, a host.
 fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
-    if method == "CONNECT" and not String.starts_with(target, "/") then
+    if method == "CONNECT" and not String.starts_with?(target, "/") then
         Url.parse_request_uri("http://${target}") |> Result.map(&{..&1, scheme: ""})
     else
         Url.parse_request_uri(target)
@@ -2773,7 +2773,7 @@ end
 /// reached when it sent none. A target that is already absolute (a proxy's
 /// request) and `OPTIONS *` stay as they came.
 fn served_url(target: Url, host: String, local_address: String, secure: Bool) -> Url
-    if target.host != "" or not String.starts_with(target.path, "/") then return target
+    if target.host != "" or not String.starts_with?(target.path, "/") then return target
 
     {
         ..target,
@@ -2896,10 +2896,10 @@ end
 /// error at the literal. A pattern built at run time goes through
 /// `Route.parse`.
 //! assert "${Route"GET /users/{id}"}" == "GET /users/{id}"
-//! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.is_err()
-//! assert Route.parse<{rest: String}>("/files/{rest...}/more") |> Result.is_err()
-//! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
-//! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.is_ok()
+//! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.err?()
+//! assert Route.parse<{rest: String}>("/files/{rest...}/more") |> Result.err?()
+//! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.err?()
+//! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.ok?()
 //
 pub opaque type Route<P = Unit> String
 
@@ -2913,28 +2913,28 @@ impl Route<P>
     /// one in capitals; a near miss names the method it is close
     /// to.
     //! assert Route.parse("POST /orders") == Ok(Route"POST /orders")
-    //! assert Err(Error.Pattern{reason:}) = Route.parse<Unit>("GET users")
-    //! assert String.contains(reason, "/")
+    //! assert Err(Error.Pattern{reason:, ..}) = Route.parse<Unit>("GET users")
+    //! assert String.contains?(reason, "/")
     //!
     //! assert Route.parse<Unit>("GETX /complete-profile") == Err(Error.Pattern{
     //!         pattern: "GETX /complete-profile",
     //!         reason:  "unknown method `GETX`; did you mean `GET`?",
     //!     })
     //!
-    //! assert Err(Error.Pattern{reason: lower}) = Route.parse<Unit>("get /orders")
+    //! assert Err(Error.Pattern{reason: lower, ..}) = Route.parse<Unit>("get /orders")
     //! assert lower == "unknown method `get`; did you mean `GET`?"
     //!
-    //! assert Err(Error.Pattern{reason: webdav}) = Route.parse<Unit>("PROPFIND /files")
+    //! assert Err(Error.Pattern{reason: webdav, ..}) = Route.parse<Unit>("PROPFIND /files")
     //! assert webdav == "unknown method `PROPFIND`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other"
     //!
-    //! assert Err(Error.Pattern{reason: closing}) = Route.parse<Unit>("GET /complete-profile/token}")
+    //! assert Err(Error.Pattern{reason: closing, ..}) = Route.parse<Unit>("GET /complete-profile/token}")
     //! assert closing == "a `}` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Err(Error.Pattern{reason: opening}) = Route.parse<Unit>("/files/v{n}")
+    //! assert Err(Error.Pattern{reason: opening, ..}) = Route.parse<Unit>("/files/v{n}")
     //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Route.parse<{id: Int}>("GET /items/{id}") |> Result.is_ok()
-    //! assert Err(Error.Pattern{reason: fields}) = Route.parse<{id: Int}>("GET /items/{key}")
+    //! assert Route.parse<{id: Int}>("GET /items/{id}") |> Result.ok?()
+    //! assert Err(Error.Pattern{reason: fields, ..}) = Route.parse<{id: Int}>("GET /items/{key}")
     //! assert fields == "the pattern's wildcards are {key}, and the parameters' fields are id"
     //
     pub fn parse<P>(text: String) -> Result<Route<P>, Error> where P: ParseFields
@@ -2953,18 +2953,18 @@ impl Route<P>
     //! import std::http.{Body, Method, Request, Response, Route, Router}
     //! import std::http::testing
     //!
-    //! propfind = Route.with_method<{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!
+    //! propfind = Route.with_method<{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!!
     //! assert "${propfind}" == "PROPFIND /files/{name}"
     //!
-    //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!
+    //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!!
     //!
     //! answer = Router.serve(router, testing.request(Method.Other("PROPFIND"), "/files/a.txt"))
     //! assert Response.text(answer) == Ok("a.txt")
     //!
     //! assert Route.with_method<Unit>(Method.Get, "/a") == Ok(Route"GET /a")
-    //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.is_err()
-    //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.is_err()
-    //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
+    //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.err?()
+    //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.err?()
+    //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.err?()
     //
     pub fn with_method<P>(
         method: Method,
@@ -2975,7 +2975,7 @@ impl Route<P>
 
         if name == "" then
             Err(Error.Pattern{pattern: text, reason: "the method is empty"})
-        else if String.contains(name, " ") or String.contains(name, "\t") then
+        else if String.contains?(name, " ") or String.contains?(name, "\t") then
             Err(Error.Pattern{pattern: text, reason: "the method `${name}` has a space"})
         else
             case brace_or_mux_reason(text)
@@ -3029,7 +3029,7 @@ impl Route<P>
                 end
             end)
 
-        Url.parse(String.join(Iter.to_list(filled), "/"))!
+        Url.parse(String.join(Iter.to_list(filled), "/"))!!
     end
 
     /// The router entry that sends a request the route matches to
@@ -3052,7 +3052,7 @@ impl Route<P>
     //!
     //! router = Router.new(
     //!     [Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id + 1}")})]
-    //! )!
+    //! )!!
     //!
     //! answer = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
     //! assert Response.text(answer("/items/7")) == Ok("item 8")
@@ -3101,18 +3101,18 @@ fn method_rule(text: String) -> Option<String>
     spaced = String.replace(text, "\t", " ")
     word = String.split(spaced, " ") |> NonEmptyList.first()
 
-    if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") then
+    if not String.contains?(spaced, " ") or word == "" or String.contains?(word, "/") then
         None
-    else if Iter.any_match(route_methods(), &(&1 == word)) then
+    else if Iter.any_match?(route_methods(), &(&1 == word)) then
         None
     else
         upper = String.uppercase(word)
 
         guess =
-            if Iter.any_match(route_methods(), &(&1 == upper)) then
+            if Iter.any_match?(route_methods(), &(&1 == upper)) then
                 Some(upper)
             else
-                Iter.find(route_methods(), &one_edit_apart(upper, &1))
+                Iter.find(route_methods(), &one_edit_apart?(upper, &1))
             end
 
         case guess
@@ -3128,7 +3128,7 @@ fn method_rule(text: String) -> Option<String>
 end
 
 /// Whether one insertion, deletion or substitution turns `a` into `b`.
-fn one_edit_apart(a: String, b: String) -> Bool
+fn one_edit_apart?(a: String, b: String) -> Bool
     la = String.length(a)
     lb = String.length(b)
 
@@ -3138,9 +3138,9 @@ fn one_edit_apart(a: String, b: String) -> Bool
 
         Iter.count(differ) == 1
     else if la == lb + 1 then
-        Iter.any_match(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
+        Iter.any_match?(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
     else if lb == la + 1 then
-        one_edit_apart(b, a)
+        one_edit_apart?(b, a)
     else
         False
     end
@@ -3166,11 +3166,11 @@ end
 fn brace_in_segment(segment: String, in_path: Bool) -> Option<String>
     opening = String.find_all(segment, "{") |> Iter.count()
     closing = String.find_all(segment, "}") |> Iter.count()
-    wildcard = in_path and String.starts_with(segment, "{") and String.ends_with(segment, "}")
+    wildcard = in_path and String.starts_with?(segment, "{") and String.ends_with?(segment, "}")
 
     if opening == 0 and closing == 0 or wildcard and opening == 1 and closing == 1 then
         None
-    else if opening > 1 or opening == 1 and not (in_path and String.starts_with(segment, "{")) then
+    else if opening > 1 or opening == 1 and not (in_path and String.starts_with?(segment, "{")) then
         Some(stray_brace("{"))
     else if closing > 0 then
         Some(stray_brace("}"))
@@ -3240,7 +3240,7 @@ fn route_path(text: String) -> String
 
     after_method =
         case String.split(spaced, " ")
-            [word, ..rest] when rest != [] and not String.contains(word, "/") ->
+            [word, ..rest] when rest != [] and not String.contains?(word, "/") ->
                 String.join(rest, " ") |> String.trim()
 
             _ ->
@@ -3256,8 +3256,8 @@ end
 /// A path segment's wildcard name, and whether it is a `{name...}` one,
 /// when the segment is a wildcard; `{$}` is none.
 fn wildcard_of(segment: String) -> Option<(String, Bool)>
-    if not String.starts_with(segment, "{")
-        or not String.ends_with(segment, "}")
+    if not String.starts_with?(segment, "{")
+        or not String.ends_with?(segment, "}")
         or segment == "{$}" then
         None
     else
@@ -3298,7 +3298,9 @@ end
 fn param_fields(spelling: String) -> Option<List<(String, String)>>
     if spelling == "Unit" then return Some([])
 
-    if not String.starts_with(spelling, "{") or not String.ends_with(spelling, "}") then return None
+    if not String.starts_with?(spelling, "{") or not String.ends_with?(spelling, "}") then
+        return None
+    end
 
     body = String.slice(spelling, 1, String.length(spelling) - 1)
 
@@ -3379,7 +3381,7 @@ fn params_error(text: String, params: String) -> Option<LiteralError>
 
                 None ->
                     Iter.find_map(fields, fn (f, _) ->
-                        if Iter.any_match(wildcards, fn (name, _, _) -> name == f) then
+                        if Iter.any_match?(wildcards, fn (name, _, _) -> name == f) then
                             None
                         else
                             Some(
@@ -3428,7 +3430,7 @@ impl CheckedLiteral<String, Route<P>> for Route<P>
     end
 
     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
-        check(statics)?
+        check(statics)??
 
         case (statics, arguments)
             ([text], [params]) ->
@@ -3475,9 +3477,9 @@ end
 //!     Route.to_with("GET /users/{id}", fn _, p -> Response{body: Body.Text("user ${p.id}")}),
 //!     Route.to("/files/", fn r -> Response{body: Body.Text(r.url.path)}),
 //!     Route.to_with("/raw/{path...}", fn r, _ -> Response{
-//!         body: Body.Text(Request.path_value(r, "path")!),
+//!         body: Body.Text(Request.path_value(r, "path")!!),
 //!     }),
-//! ])!
+//! ])!!
 //!
 //! user = Router.serve(router, testing.request(Method.Get, "/users/7"))
 //! assert Response.text(user) == Ok("user 7")
@@ -3507,11 +3509,11 @@ impl Router
     //!     [Route.to_with("/a/{x}", fn _, _ -> Response{}), Route.to_with("/a/{y}", fn _, _ -> Response{})]
     //! )
     //!
-    //! assert Result.is_err(conflict)
+    //! assert Result.err?(conflict)
     //
     pub fn new(routes: List<Entry>) -> Result<Router, Error>
         patterns = routes |> Iter.map(fn e -> e.pattern) |> Iter.to_list()
-        mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
+        mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)??
         Ok(Router{mux:, handlers: routes |> Iter.map(fn e -> e.serve) |> Iter.to_list()})
     end
 
@@ -3663,7 +3665,7 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response
     fn request ->
         rewritten =
             case request.url.query
-                Some(q) when String.contains(q, ";") ->
+                Some(q) when String.contains?(q, ";") ->
                     {..request, url: {.., query: Some(String.replace(q, ";", "&"))}}
 
                 _ ->
@@ -3730,8 +3732,8 @@ end
 //! import std::http.Origin
 //!
 //! assert "${Origin"HTTPS://App.Example.com:8443"}" == "https://app.example.com:8443"
-//! assert Origin.parse("https://app.example.com/") |> Result.is_err()
-//! assert Origin.parse("app.example.com") |> Result.is_err()
+//! assert Origin.parse("https://app.example.com/") |> Result.err?()
+//! assert Origin.parse("app.example.com") |> Result.err?()
 //
 pub opaque type Origin String
 
@@ -3745,7 +3747,7 @@ impl Origin
     //!
     //! assert Origin.parse("http://localhost:5173") == Ok(Origin"http://localhost:5173")
     //! assert Err(Error.InvalidUrl{url: _, reason:}) = Origin.parse("https://a.example?x=1")
-    //! assert String.contains(reason, "scheme://host")
+    //! assert String.contains?(reason, "scheme://host")
     //
     pub fn parse(text: String) -> Result<Origin, Error>
         refused = Err(Error.InvalidUrl{url: text, reason: "an origin is scheme://host[:port]"})
@@ -3821,7 +3823,7 @@ impl CrossOrigin
     //! }
     //!
     //! assert CrossOrigin.check(CrossOrigin{}, from("same-origin")) == Ok(Unit)
-    //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.is_err()
+    //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.err?()
     //!
     //! trusting = CrossOrigin{trusted_origins: [Origin"https://evil.example"]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
@@ -3868,9 +3870,9 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
         |> Iter.to_list()
 
     fn request ->
-        bypassed = Iter.any_match(bypass, fn built ->
+        bypassed = Iter.any_match?(bypass, fn built ->
             case built
-                Ok(router) -> Router.find(router, request) |> Option.is_some()
+                Ok(router) -> Router.find(router, request) |> Option.some?()
                 Err(_)     -> False
             end
         end)
@@ -3928,7 +3930,7 @@ end
 //!
 //! admin = [Route.to("GET /admin/users", users)]
 //! routes = [Route.to("GET /", home)] + http.wrap_routes(admin, require_token)
-//! router = Router.new(routes)!
+//! router = Router.new(routes)!!
 //!
 //! assert Router.serve(router, testing.request(Method.Get, "/")).status == Status.ok
 //!
@@ -4038,7 +4040,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response
         allowed =
             case origin
                 Some(o) ->
-                    options.any_origin or Iter.any_match(options.origins, fn a -> "${a}" == o)
+                    options.any_origin or Iter.any_match?(options.origins, fn a -> "${a}" == o)
 
                 None ->
                     False
@@ -4046,7 +4048,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response
 
         preflight = request.method == Method.Options
             and origin != None
-            and Headers.has(request.headers, "Access-Control-Request-Method")
+            and Headers.has?(request.headers, "Access-Control-Request-Method")
 
         if preflight then
             vary = Headers[
@@ -4108,7 +4110,7 @@ fn cors_origin(headers: Headers, options: Cors, origin: String) -> Headers
 end
 
 fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers
-    if Iter.is_empty(values) then
+    if Iter.empty?(values) then
         headers
     else
         Headers.set(headers, name, String.join(values, ", "))
@@ -4135,13 +4137,13 @@ end
 //!     app({..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! end)
 //!
-//! record = List.first(got.records)!
+//! record = List.first(got.records)!!
 //! assert record.message == "request"
-//! assert List.contains(record.fields, log.string("method", "POST"))
-//! assert List.contains(record.fields, log.string("path", "/items"))
-//! assert List.contains(record.fields, log.int("status", 201))
-//! assert List.contains(record.fields, log.int("bytes", 5))
-//! assert List.contains(record.fields, log.string("request_id", "req-7"))
+//! assert List.contains?(record.fields, log.string("method", "POST"))
+//! assert List.contains?(record.fields, log.string("path", "/items"))
+//! assert List.contains?(record.fields, log.int("status", 201))
+//! assert List.contains?(record.fields, log.int("bytes", 5))
+//! assert List.contains?(record.fields, log.string("request_id", "req-7"))
 //
 pub fn log_requests(handler: Handler, logger: Logger) -> (Request) -> Response
     fn request ->
@@ -4280,11 +4282,11 @@ end
 //! import std::http.{self, Body, Method, Request, Response}
 //! import std::http::testing
 //!
-//! echo = fn r: Request -> Response{body: Body.Text(Headers.get(r.headers, "X-Request-Id")!)}
+//! echo = fn r: Request -> Response{body: Body.Text(Headers.get(r.headers, "X-Request-Id")!!)}
 //! app = echo |> http.request_id()
 //!
 //! made = app(testing.request(Method.Get, "/"))
-//! id = Headers.get(made.headers, "X-Request-Id")!
+//! id = Headers.get(made.headers, "X-Request-Id")!!
 //! assert String.length(id) == 36
 //! assert Response.text(made) == Ok(id)
 //!
@@ -4308,7 +4310,7 @@ pub fn request_id(
         incoming =
             if trust_incoming then
                 Headers.get(request.headers, header)
-                |> Option.filter(is_request_id)
+                |> Option.filter(request_id?)
             else
                 None
             end
@@ -4330,17 +4332,17 @@ pub fn request_id(
     end
 end
 
-fn is_request_id(text: String) -> Bool
+fn request_id?(text: String) -> Bool
     codes = String.to_codepoints(text) |> Iter.map(Codepoint.to_int) |> Iter.to_list()
     count = Iter.count(codes)
 
     count >= 1
         and count <= 128
-        and Iter.all_match(codes, fn c ->
+        and Iter.all_match?(codes, fn c ->
             (c >= 48 and c <= 57)
                 or (c >= 65 and c <= 90)
                 or (c >= 97 and c <= 122)
-                or List.contains([45, 95, 46, 58, 43, 47, 61], c)
+                or List.contains?([45, 95, 46, 58, 43, 47, 61], c)
         end)
 end
 
@@ -4391,7 +4393,7 @@ end
 //! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
 //! assert Headers.get(zipped.headers, "Content-Type") == Some("text/plain; charset=utf-8")
 //! assert Headers.get(zipped.headers, "Vary") == Some("Accept-Encoding")
-//! assert Bytes.length(Response.bytes(zipped)!) < 100
+//! assert Bytes.length(Response.bytes(zipped)!!) < 100
 //! assert testing.decompressed(zipped) == Ok(String.to_bytes(page))
 //!
 //! plain = app(asking("gzip;q=0, identity"))
@@ -4414,16 +4416,16 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
-        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "no-transform"))
+        |> Iter.any_match?(fn v -> String.contains?(String.lowercase(v), "no-transform"))
 
     skip = code == 204
         or code == 206
         or code == 304
         or request.method == Method.Head
-        or Headers.has(response.headers, "Content-Encoding")
-        or Headers.has(response.headers, "Content-Range")
+        or Headers.has?(response.headers, "Content-Encoding")
+        or Headers.has?(response.headers, "Content-Range")
         or no_transform
-        or not Iter.contains(accepted_codings(request), "gzip")
+        or not Iter.contains?(accepted_codings(request), "gzip")
 
     if skip then return varied
 
@@ -4444,7 +4446,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             varied
 
         .Stream(r) ->
-            if Headers.has(headers, "Content-Type") and compressible(headers) then
+            if Headers.has?(headers, "Content-Type") and compressible?(headers) then
                 gzip_response(
                     varied,
                     headers,
@@ -4455,7 +4457,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             end
 
         .Produce(produce) ->
-            if Headers.has(headers, "Content-Type") and compressible(headers) then
+            if Headers.has?(headers, "Content-Type") and compressible?(headers) then
                 body = Body.Produce(fn w ->
                     gz = compression.writer(.Gzip, w, gzip_level(options.level))
                     produced = produce(gz)
@@ -4472,13 +4474,13 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
             data = Body.bytes_of(other)
 
             sniffed =
-                if Headers.has(headers, "Content-Type") then
+                if Headers.has?(headers, "Content-Type") then
                     headers
                 else
                     Headers.set(headers, "Content-Type", detect_content_type(data))
                 end
 
-            if Bytes.length(data) < options.min_size or not compressible(sniffed) then
+            if Bytes.length(data) < options.min_size or not compressible?(sniffed) then
                 varied
             else
                 gzip_response(
@@ -4504,7 +4506,7 @@ fn gzip_response(response: Response, headers: Headers, body: Body) -> Response
     weak =
         Headers.values(headers, "ETag")
         |> Iter.map(fn tag ->
-            if String.starts_with(tag, "\"") then "W/${tag}" else tag
+            if String.starts_with?(tag, "\"") then "W/${tag}" else tag
         end)
         |> Iter.to_list()
 
@@ -4522,7 +4524,7 @@ end
 
 /// Whether the `Content-Type` in `headers` names a type gzip shrinks: not
 /// one compressed already.
-fn compressible(headers: Headers) -> Bool
+fn compressible?(headers: Headers) -> Bool
     media =
         Headers.get(headers, "Content-Type")
         |> Option.with_default("")
@@ -4547,11 +4549,11 @@ fn compressible(headers: Headers) -> Bool
         "font/woff2",
     ]
 
-    media_class = Iter.any_match(["image/", "audio/", "video/"], fn p ->
-        String.starts_with(media, p)
+    media_class = Iter.any_match?(["image/", "audio/", "video/"], fn p ->
+        String.starts_with?(media, p)
     end)
 
-    not (media_class and media != "image/svg+xml") and not List.contains(packed, media)
+    not (media_class and media != "image/svg+xml") and not List.contains?(packed, media)
 end
 
 /// `headers` with `name` in `Vary`, unless it is there or `Vary` is `*`.
@@ -4562,7 +4564,7 @@ fn vary_on(headers: Headers, name: String) -> Headers
         |> Iter.map(fn t -> String.lowercase(String.trim(t)))
         |> Iter.to_list()
 
-    if Iter.any_match(listed, fn t -> t == "*" or t == String.lowercase(name)) then
+    if Iter.any_match?(listed, fn t -> t == "*" or t == String.lowercase(name)) then
         headers
     else
         Headers.add(headers, "Vary", name)
@@ -4577,7 +4579,7 @@ end
 /// `Request.basic_auth`. Send it only over HTTPS: the password crosses in
 /// every request, encoded but not encrypted.
 ///
-/// Write `check` with `hash.equal_in_constant_time`, never `==`, which
+/// Write `check` with `hash.equal_in_constant_time?`, never `==`, which
 /// returns at the first byte that differs and so tells an attacker by its
 /// timing how much of a guess was right. Comparing SHA-256 digests keeps
 /// the lengths equal, so the time depends on neither, and checking both
@@ -4591,7 +4593,7 @@ end
 //!
 //! same =
 //!     fn given: String, expected: String ->
-//!         hash.equal_in_constant_time(
+//!         hash.equal_in_constant_time?(
 //!             hash.sha256(String.to_bytes(given)),
 //!             hash.sha256(String.to_bytes(expected)),
 //!         )
@@ -4604,7 +4606,7 @@ end
 //!         user_ok and password_ok
 //!     end
 //!
-//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!.first}")}
+//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!!.first}")}
 //! app = hello |> http.basic_auth("admin", admin_only)
 //! visit = testing.request(Method.Get, "/admin")
 //!
@@ -4659,10 +4661,10 @@ end
 //! router = Router.new([
 //!     Route.to("POST /posts", fn _ -> Response{body: Body.Text("created")}),
 //!     Route.to_with("PATCH /posts/{id}", fn r, _ -> Response{
-//!         body: Body.Text("titled ${Request.form_value(r, "title")!}"),
+//!         body: Body.Text("titled ${Request.form_value(r, "title")!!}"),
 //!     }),
 //!     Route.to_with("DELETE /posts/{id}", fn _, _ -> Response{body: Body.Text("deleted")}),
-//! ])!
+//! ])!!
 //!
 //! app = Router.handler(router) |> http.method_override()
 //!
@@ -4756,7 +4758,7 @@ end
 pub fn serve_file(request: Request, file: String) -> Response
     asked = request.url.path
 
-    if String.ends_with(asked, "/index.html") then
+    if String.ends_with?(asked, "/index.html") then
         return Response.redirect(request, "./", Status.moved_permanently)
     end
 
@@ -4764,7 +4766,7 @@ pub fn serve_file(request: Request, file: String) -> Response
         Ok(meta) ->
             case meta.kind
                 fs.Kind.Directory ->
-                    if not String.ends_with(asked, "/") then
+                    if not String.ends_with?(asked, "/") then
                         Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
                     else
                         directory(request, file)
@@ -4793,7 +4795,7 @@ end
 /// The page a request for `asked` tries when nothing is at `file`:
 /// `file.html`, when `asked` ends in no `/` and `file` not in `.html`.
 fn html_page(asked: String, file: String) -> Option<String>
-    if String.ends_with(asked, "/") or String.ends_with(file, ".html") then
+    if String.ends_with?(asked, "/") or String.ends_with?(file, ".html") then
         None
     else
         Some("${file}.html")
@@ -4843,7 +4845,7 @@ end
 /// With `single_page`, a request for a page route that names no file,
 /// directory or `.html` page gets `root`'s `index.html`,
 /// status 200, so a single-page app whose client-side router owns
-/// `/settings` loads at that URL (`is_page_route`). A file that exists is
+/// `/settings` loads at that URL (`page_route?`). A file that exists is
 /// served whatever its name, and a request for a missing asset is still a
 /// 404.
 //! import std::fs::testing as fs_testing
@@ -4868,8 +4870,8 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response
         file = path.join(root, path.clean(rooted(request.url.path)))
 
         if single_page
-            and is_page_route(request)
-            and fs.metadata(file) is Err(io.Error.NotFound{})
+            and page_route?(request)
+            and fs.metadata(file) is Err(io.Error.NotFound{..})
             and disk_page(request.url.path, file) is None then
             serve_file(request, path.join(root, "index.html"))
         else
@@ -4892,7 +4894,7 @@ end
 /// The file's SHA-256, which the compiler took when it read the file, is
 /// its strong `ETag`, so a request whose `If-None-Match` names it is a 304
 /// with no body. A file whose path in `files` matches one of the
-/// `immutable` patterns (std::path's `matches`: `assets/**` for every
+/// `immutable` patterns (std::path's `matches?`: `assets/**` for every
 /// file under Vite's `assets`, `*-*.js` for hashed scripts at the root) is
 /// sent with `Cache-Control: public, max-age=31536000, immutable`. Match
 /// only files that have their contents' hash in their names, as a bundler
@@ -4932,7 +4934,7 @@ end
 //! assert Response.text(zipped) == Ok("zipped")
 //!
 //! home = serve_embedded(testing.request(Method.Get, "/"), files, ".")
-//! etag = Headers.get(home.headers, "ETag")!
+//! etag = Headers.get(home.headers, "ETag")!!
 //! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 //!
 //! again = testing.request(Method.Get, "/")
@@ -4966,7 +4968,7 @@ pub fn serve_embedded(
 ) -> Response
     asked = request.url.path
 
-    if String.ends_with(asked, "/index.html") then
+    if String.ends_with?(asked, "/index.html") then
         return Response.redirect(request, "./", Status.moved_permanently)
     end
 
@@ -4974,12 +4976,12 @@ pub fn serve_embedded(
         Ok(meta) ->
             case meta.kind
                 fs.Kind.Directory ->
-                    if not String.ends_with(asked, "/") then
+                    if not String.ends_with?(asked, "/") then
                         Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
                     else
                         index = path.join(file, "index.html")
 
-                        if Files.exists(files, index) then
+                        if Files.exists?(files, index) then
                             embedded_file(request, files, index, immutable)
                         else
                             Response.not_found()
@@ -5008,7 +5010,7 @@ end
 /// embed site `static`
 ///
 /// fn static_files() -> (Request) -> Response
-///     http.file_server_embedded(Files.sub(site, "static")!)
+///     http.file_server_embedded(Files.sub(site, "static")!!)
 /// end
 /// ```
 ///
@@ -5024,7 +5026,7 @@ end
 ///
 /// fn frontend() -> (Request) -> Response
 ///     http.file_server_embedded(
-///         Files.sub(web, "web/dist")!,
+///         Files.sub(web, "web/dist")!!,
 ///         single_page: True,
 ///         immutable:   ["assets/**"],
 ///     )
@@ -5075,8 +5077,8 @@ pub fn file_server_embedded(
         file = String.drop(path.clean(rooted(request.url.path)), 1)
 
         if single_page
-            and is_page_route(request)
-            and not Files.exists(files, file)
+            and page_route?(request)
+            and not Files.exists?(files, file)
             and embedded_page(request.url.path, files, file) is None then
             embedded_file(request, files, "index.html", immutable)
         else
@@ -5102,36 +5104,36 @@ end
 //!     end
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
-//! assert is_page_route(asked(Method.Get, "/settings/profile", html))
-//! assert is_page_route(asked(Method.Get, "/users/jane.doe", html))
-//! refute is_page_route(asked(Method.Get, "/assets/app.js", "*/*"))
-//! refute is_page_route(asked(Method.Post, "/settings", html))
-//! refute is_page_route(asked(Method.Get, "/api/users", "application/json"))
-//! refute is_page_route(asked(Method.Get, "/api/users", "*/*"))
+//! assert page_route?(asked(Method.Get, "/settings/profile", html))
+//! assert page_route?(asked(Method.Get, "/users/jane.doe", html))
+//! refute page_route?(asked(Method.Get, "/assets/app.js", "*/*"))
+//! refute page_route?(asked(Method.Post, "/settings", html))
+//! refute page_route?(asked(Method.Get, "/api/users", "application/json"))
+//! refute page_route?(asked(Method.Get, "/api/users", "*/*"))
 //
-pub fn is_page_route(request: Request) -> Bool
+pub fn page_route?(request: Request) -> Bool
     takes_html =
         Headers.values(request.headers, "Accept")
-        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "text/html"))
+        |> Iter.any_match?(fn v -> String.contains?(String.lowercase(v), "text/html"))
 
     (request.method == Method.Get or request.method == Method.Head) and takes_html
 end
 
 /// Whether `file` is one an `immutable` entry `pattern` covers: a glob
-/// (`path.matches`), or with no wildcard the file itself or every file
+/// (`path.matches?`), or with no wildcard the file itself or every file
 /// under the directory it names.
-fn immutable_match(pattern: String, file: String) -> Bool
-    if Iter.any_match(["*", "?", "["], fn w -> String.contains(pattern, w)) then
-        path.matches(pattern, file)
+fn immutable_match?(pattern: String, file: String) -> Bool
+    if Iter.any_match?(["*", "?", "["], fn w -> String.contains?(pattern, w)) then
+        path.matches?(pattern, file)
     else
         named = path.clean(pattern)
-        file == named or String.starts_with(file, "${named}/")
+        file == named or String.starts_with?(file, "${named}/")
     end
 end
 
 /// `asked` with a leading `/`.
 fn rooted(asked: String) -> String
-    if String.starts_with(asked, "/") then
+    if String.starts_with?(asked, "/") then
         asked
     else
         "/${asked}"
@@ -5144,19 +5146,19 @@ end
 fn embedded_file(request: Request, files: Files, file: String, immutable: List<String>) -> Response
     siblings =
         [("br", "${file}.br"), ("gzip", "${file}.gz")]
-        |> Iter.filter(fn (_, sibling) -> Files.exists(files, sibling))
+        |> Iter.filter(fn (_, sibling) -> Files.exists?(files, sibling))
         |> Iter.to_list()
 
     codings = accepted_codings(request)
 
     (sent, coding) =
         siblings
-        |> Iter.find(fn (c, _) -> Iter.contains(codings, c))
+        |> Iter.find(fn (c, _) -> Iter.contains?(codings, c))
         |> Option.map(fn (coding, sibling) -> (sibling, Some(coding)))
         |> Option.with_default((file, None))
 
     cache =
-        if Iter.any_match(immutable, fn pattern -> immutable_match(pattern, file)) then
+        if Iter.any_match?(immutable, fn pattern -> immutable_match?(pattern, file)) then
             "public, max-age=31536000, immutable"
         else
             "no-cache"
@@ -5167,7 +5169,7 @@ fn embedded_file(request: Request, files: Files, file: String, immutable: List<S
             sum = Files.sum(files, sent) |> Result.with_default("")
 
             vary =
-                if Iter.is_empty(siblings) then
+                if Iter.empty?(siblings) then
                     []
                 else
                     [("Vary", "Accept-Encoding")]
@@ -5199,7 +5201,7 @@ fn accepted_codings(request: Request) -> List<String>
     |> Iter.flat_map(fn v -> String.split(v, ","))
     |> Iter.reject(fn item ->
         Iter.drop(String.split(item, ";"), 1)
-        |> Iter.any_match(fn p ->
+        |> Iter.any_match?(fn p ->
             case String.strip_prefix(String.trim(p), "q=")
                 Some(q) -> String.replace(q, "0", "") == "" or String.replace(q, "0", "") == "."
                 None    -> False
@@ -5345,7 +5347,7 @@ impl Cookie
     /// token or a value a cookie cannot hold is an `Err`.
     //! import std::http.Cookie
     //!
-    //! names = Cookie.parse_header("a=1; b=2")! |> Iter.map(fn c -> c.name) |> Iter.to_list()
+    //! names = Cookie.parse_header("a=1; b=2")!! |> Iter.map(fn c -> c.name) |> Iter.to_list()
     //! assert names == ["a", "b"]
     //
     pub fn parse_header(text: String) -> Result<List<Cookie>, Error>
@@ -5358,7 +5360,7 @@ impl Cookie
     /// its attributes, with its `expires` in UTC whatever zone the date names.
     //! import std::http.{Cookie, MaxAge}
     //!
-    //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!
+    //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!!
     //! assert c.path == Some("/")
     //! assert c.max_age == MaxAge.Seconds(60)
     //! assert c.secure
@@ -5641,7 +5643,7 @@ impl ProxyRequest
 end
 
 fn join_paths(a: String, b: String) -> String
-    case (String.ends_with(a, "/"), String.starts_with(b, "/"))
+    case (String.ends_with?(a, "/"), String.starts_with?(b, "/"))
         (True, True)   -> a + String.drop(b, 1)
         (False, False) -> "${a}/${b}"
         _              -> a + b
@@ -5709,7 +5711,7 @@ end
 fn forwarded_headers(headers: Headers) -> Headers
     kept = without_hop_headers(headers)
 
-    if Headers.has(kept, "User-Agent") then
+    if Headers.has?(kept, "User-Agent") then
         kept
     else
         Headers.set(kept, "User-Agent", "")
@@ -5773,14 +5775,14 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
     if Some(answer) = faked then return answer
     Client{handle:, options: client_options} = options.client
     if Some(round_trip) = client_options.round_trip then return round_trip(outgoing)
-    exchange = send(handle, outgoing, True, None)?
+    exchange = send(handle, outgoing, True, None)??
     reader = http_host.body_reader(exchange)
     head = response_of(exchange, Body.Empty)
 
     content_type = Headers.get(head.headers, "Content-Type") |> Option.with_default("")
 
-    streaming = Option.is_none(head.content_length)
-        or String.starts_with(content_type, "text/event-stream")
+    streaming = Option.none?(head.content_length)
+        or String.starts_with?(content_type, "text/event-stream")
 
     every =
         case options.flush_interval
@@ -5804,12 +5806,12 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
 end
 
 fn pump(r: Reader, w: Writer, every: Option<Duration>, flushed: Instant) -> Result<Unit, io.Error>
-    case Reader.read(r)?
+    case Reader.read(r)??
         None ->
             Writer.flush(w)
 
         Some(chunk) ->
-            Writer.write(w, chunk)?
+            Writer.write(w, chunk)??
             now = Instant.now()
 
             due =
@@ -5822,7 +5824,7 @@ fn pump(r: Reader, w: Writer, every: Option<Duration>, flushed: Instant) -> Resu
                 end
 
             if due then
-                Writer.flush(w)?
+                Writer.flush(w)??
                 pump(r, w, every, now)
             else
                 pump(r, w, every, flushed)
@@ -5973,7 +5975,7 @@ fn wire_length(text: String) -> Option<Int>
 end
 
 fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error>
-    data = Body.read_all(request.body)?
+    data = Body.read_all(request.body)??
 
     http_host.wire_request(
         op,
@@ -5992,7 +5994,7 @@ fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error>
 end
 
 fn wire_response(op: Int, response: Response, w: Writer) -> Result<String, Error>
-    data = Body.read_all(response.body)?
+    data = Body.read_all(response.body)??
 
     http_host.wire_response(
         op,
@@ -6125,11 +6127,11 @@ pub fn read_multipart_form(
     boundary: String,
     max:      Int = 33_554_432,
 ) -> Result<MultipartForm, Error>
-    data = read_capped(Body.Stream(r), max, None)?
+    data = read_capped(Body.Stream(r), max, None)??
 
     flat =
         http_host.parse_multipart("multipart/form-data; boundary=${boundary}", data)
-        |> Result.map_err(fn reason -> Error.Form{reason:})?
+        |> Result.map_err(fn reason -> Error.Form{reason:})??
 
     Ok(multipart_of(flat, MultipartForm{}))
 end

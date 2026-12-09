@@ -120,7 +120,7 @@ fn narrowed(value: Len) -> Meters
     end
 end
 
-fn is_meters(l: Len) -> Bool
+fn meters?(l: Len) -> Bool
     l is Len.Meters(_)
 end
 `

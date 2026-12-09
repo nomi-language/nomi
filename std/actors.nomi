@@ -37,9 +37,9 @@
 //#
 //# _ = Actor.cast(account, .Deposit(50))
 //#
-//# paid = Actor.call(account, fn reply -> .Withdraw{amount: 20, reply:})?
+//# paid = Actor.call(account, fn reply -> .Withdraw{amount: 20, reply:})??
 //#
-//# left = Actor.call(account, fn reply -> .Balance{reply:})?
+//# left = Actor.call(account, fn reply -> .Balance{reply:})??
 //# ```
 //#
 //# Messages are handled in the order they are sent. A handler that traps
@@ -68,9 +68,9 @@
 //#
 //# _ = Agent.update(ids, fn n -> n + 10)
 //#
-//# id = Agent.get_and_update(ids, fn n -> (n, n + 1))?
+//# id = Agent.get_and_update(ids, fn n -> (n, n + 1))??
 //#
-//# next = Agent.get(ids, fn n -> n)?
+//# next = Agent.get(ids, fn n -> n)??
 //# ```
 //#
 //# Use an `Agent` when every message is a change to one value. Use an

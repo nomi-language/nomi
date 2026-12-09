@@ -145,7 +145,7 @@ fn loop_subject(limit: Int) -> Result<Unit, AssertionFailure>
     Ok(Unit)
 end
 
-fn has(c: Context, t: Type<TraceId>) -> Bool
+fn has?(c: Context, t: Type<TraceId>) -> Bool
     Context.value(c, t) != None
 end
 
@@ -219,13 +219,13 @@ end
 test "a Type witness is a row"
     c = Context.with_value(Context.root(), TraceId("x"))
     t = witness()
-    assert has(c, t)
+    assert has?(c, t)
     assert Context.value(Context.root(), t) == None
-    assert Err(failure) = testing.check(has(Context.root(), t))
+    assert Err(failure) = testing.check(has?(Context.root(), t))
 
     assert AssertionFailure.format(failure) == """
         line 224: check failed
-          check has(Context.root(), t)
+          check has?(Context.root(), t)
           values:
             Context.root()
               = <context>
@@ -265,18 +265,18 @@ test "an assertion binding and a pattern may rebind a name"
 end
 
 test "a pipe binding whose stage holds a pipe records its spine"
-    ok = [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
+    ok = [1, 2] |> Iter.any_match?(fn x: Int -> x |> double() > 10)
     assert Err(failure) = testing.check(ok)
 
     assert AssertionFailure.format(failure) == """
         line 269: check failed
           check ok
           defined as:
-            [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
+            [1, 2] |> Iter.any_match?(fn x: Int -> x |> double() > 10)
           pipeline values:
             [1, 2]
               = [1, 2]
-            [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
+            [1, 2] |> Iter.any_match?(fn x: Int -> x |> double() > 10)
               = False
         """
 end

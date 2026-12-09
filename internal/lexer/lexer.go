@@ -277,7 +277,7 @@ func (l *lexer) scanNewline() {
 // with: `==`, `!=`, `<`, `<=`, `>`, `>=`, `<<<`, `>>>`, `&&&`, `|||`, `^^^`,
 // `and`, `or`, `is` or `in`. Such a line
 // continues the expression on the line above, as one starting with `|>`
-// does. `-` and `!` start expressions too, so a line starting with one
+// does. `-` and `!!` start expressions too, so a line starting with one
 // keeps its line break.
 func startsContinuationOperator(rest string) bool {
 	switch {
@@ -1305,6 +1305,20 @@ func ContextualWords() []string {
 	return append([]string(nil), contextualWords...)
 }
 
+// NameEnd is where the name whose word is src[start:end] ends. A name that
+// does not start with an uppercase letter takes one `?` after its word,
+// the name of a function that returns Bool (`empty?`), when the character
+// after the `?` is not another `?`: `found??` is `found` and then the try
+// operator. The lexer reads names by it, and so does anything else that
+// finds a name's extent in text.
+func NameEnd(src string, start, end int) int {
+	if start < end && end < len(src) && src[end] == '?' && !unicode.IsUpper(rune(src[start])) &&
+		(end+1 >= len(src) || src[end+1] != '?') {
+		return end + 1
+	}
+	return end
+}
+
 func (l *lexer) scanIdentifier() {
 	startLine, startCol := l.line, l.col
 	start := l.pos
@@ -1318,6 +1332,11 @@ func (l *lexer) scanIdentifier() {
 		tt := reservedWords[i].tok
 		l.tokens = append(l.tokens, token.Token{Type: tt, Lexeme: lexeme, Line: startLine, Col: startCol})
 		return
+	}
+
+	if NameEnd(l.source, start, l.pos) > l.pos {
+		l.advance()
+		lexeme = l.source[start:l.pos]
 	}
 
 	// Bare "_" is UNDERSCORE, but "_foo" etc. remain IDENT
@@ -1421,10 +1440,23 @@ func (l *lexer) scanOperatorOrDelimiter() {
 				Problem: token.CaptureBodyProblem})
 		}
 	case '?':
-		l.advance()
-		l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "?", Line: startLine, Col: startCol})
+		// `??` propagates a failure. A lone `?` is no operator: it is an
+		// ILLEGAL token whose Problem the parser reports.
+		if l.peekAt(1) == '?' {
+			l.advanceN(2)
+			l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "??", Line: startLine, Col: startCol})
+		} else {
+			l.advance()
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "?", Line: startLine, Col: startCol,
+				Problem: "`?` is not an operator: to propagate a failure, write `??`"})
+		}
 	case '!':
-		if l.peekAt(1) == '=' {
+		// `!!` unwraps, and is taken before `!=`: `x!!= y` is `x!!` and
+		// then `=`. A lone `!` is the token the parser diagnoses.
+		if l.peekAt(1) == '!' {
+			l.advanceN(2)
+			l.tokens = append(l.tokens, token.Token{Type: token.BANGBANG, Lexeme: "!!", Line: startLine, Col: startCol})
+		} else if l.peekAt(1) == '=' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.BANGEQ, Lexeme: "!=", Line: startLine, Col: startCol})
@@ -1649,7 +1681,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.END,
-		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANG,
+		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANGBANG, token.BANG,
 		token.ASSERT, token.REFUTE, token.DBG,
 		token.UNDERSCORE, token.PLACEHOLDER:
 		return true

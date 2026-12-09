@@ -19,11 +19,11 @@ subtype Port Int when fn port -> port >= 1 and port <= 65535
 subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 subtype Odd Int when fn n -> Int.remainder(n, 2) == 1
 
-fn is_name(s: String) -> Bool
+fn name?(s: String) -> Bool
     String.length(s) > 1
 end
 
-subtype Name String when is_name
+subtype Name String when name?
 
 struct Span
     low:  Int
@@ -79,13 +79,13 @@ func TestSubtype_Accepted(t *testing.T) {
 		{"inside a container", "fn f(ps: List<Positive>) -> List<Float>\n    ps\nend\n"},
 		{"into an interface as the base", "fn f(p: Port) -> String\n    d: Display = p\n    \"${d}\"\nend\n"},
 		{"arithmetic is the base's", "fn f(p: Positive) -> Float\n    p + 1.0\nend\n"},
-		{"a comparison with a literal", "fn f(p: Port) -> Bool\n    p == 80 or p < 1024\nend\n"},
+		{"a comparison with a literal", "fn f?(p: Port) -> Bool\n    p == 80 or p < 1024\nend\n"},
 		{"a literal pattern", "fn f(p: Port) -> String\n    case p\n        80 -> \"http\"\n        _ -> \"other\"\n    end\nend\n"},
 		{"try_from", "fn f(n: Int) -> Option<Port>\n    Port.try_from(n)\nend\n"},
 		{"try_from up a chain", "fn f(x: Float) -> Option<Positive>\n    Positive.try_from(x)\nend\n"},
 		{"unchecked in the declaring file", "fn f(n: Int) -> Port\n    Port.unchecked(n)\nend\n"},
 		{"its pattern binds the subtype", "fn f(p: Positive) -> Positive\n    Positive(x) = p\n    x\nend\n"},
-		{"an inherent function", "impl Port\n    fn is_privileged(port: Port) -> Bool\n        port < 1024\n    end\nend\n"},
+		{"an inherent function", "impl Port\n    fn privileged?(port: Port) -> Bool\n        port < 1024\n    end\nend\n"},
 		{"a struct literal of literals", "fn main()\n    _ = Span{low: 1, high: 2}\nend\n"},
 		{"a struct try_from", "fn f(a: Int, b: Int) -> Option<Span>\n    Span.try_from({low: a, high: b})\nend\n"},
 		{"a join at the written type", "fn f(c: Bool, p: Port) -> Int\n    if c then p else 5\nend\n"},

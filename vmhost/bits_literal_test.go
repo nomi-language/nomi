@@ -15,7 +15,7 @@ func TestBitsLiteral_IsTheParsedPattern(t *testing.T) {
 		"end\n\n" +
 		"once lead: FieldBits = Bits\"110a_aaaa\"\n\n" +
 		"fn main()\n" +
-		"    io.print(Bits.matches(lead, 0b1100_0011))\n" +
+		"    io.print(Bits.matches?(lead, 0b1100_0011))\n" +
 		"    io.print(Debug.inspect(Bits.field(lead, 0b1100_0011)))\n" +
 		"    io.print(Debug.inspect(lead))\n" +
 		"end\n"

@@ -16,13 +16,13 @@ end
 //# key as `Absent` and a `null` as `Present(None)`, and an `Absent` field is
 //# left out when the struct is written.
 //#
-//# Its owner functions are named after `Option`'s: test it with `is_present`
-//# and `is_absent`, transform the value with `map`, merge it over what is
+//# Its owner functions are named after `Option`'s: test it with `present?`
+//# and `absent?`, transform the value with `map`, merge it over what is
 //# already there with `with_default`, fall back to another layer of input
 //# with `otherwise`, and turn it into an `Option` with `to_option`, or a
-//# `Presence<Option<T>>` into one with `flatten`. `?` and `!`
+//# `Presence<Option<T>>` into one with `flatten`. `??` and `!!`
 //# do not take a `Presence`, since `Absent` is no failure; where it is one,
-//# write `Presence.to_option(p)?`.
+//# write `Presence.to_option(p)??`.
 
 /// Whether an input gave a value: `Present(value)`, or `Absent` when it
 /// said nothing about it.
@@ -46,11 +46,11 @@ end
 
 impl Presence<T>
     /// Returns True when the value is Present.
-    //! assert Presence.is_present(Presence.Present(3))
+    //! assert Presence.present?(Presence.Present(3))
     //! absent: Presence<Int> = Presence.Absent
-    //! refute Presence.is_present(absent)
+    //! refute Presence.present?(absent)
     //
-    pub fn is_present<T>(presence: Presence<T>) -> Bool
+    pub fn present?<T>(presence: Presence<T>) -> Bool
         case presence
             .Present(_) -> True
             .Absent     -> False
@@ -58,11 +58,11 @@ impl Presence<T>
     end
 
     /// Returns True when the value is Absent.
-    //! refute Presence.is_absent(Presence.Present(3))
+    //! refute Presence.absent?(Presence.Present(3))
     //! absent: Presence<Int> = Presence.Absent
-    //! assert Presence.is_absent(absent)
+    //! assert Presence.absent?(absent)
     //
-    pub fn is_absent<T>(presence: Presence<T>) -> Bool
+    pub fn absent?<T>(presence: Presence<T>) -> Bool
         case presence
             .Present(_) -> False
             .Absent     -> True
@@ -116,7 +116,7 @@ impl Presence<T>
     end
 
     /// Converts Presence to Option: Present(v) becomes Some(v), and Absent
-    /// becomes None. Where absence is a failure, `Presence.to_option(p)?`
+    /// becomes None. Where absence is a failure, `Presence.to_option(p)??`
     /// propagates it.
     //! assert Presence.to_option(Presence.Present(3)) == Option.Some(3)
     //! absent: Presence<Int> = Presence.Absent

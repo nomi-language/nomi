@@ -43,7 +43,7 @@ func TestCompletion_DotVariantUsesTheExpectedEnum(t *testing.T) {
 		{"pipe stage argument", "fn f() -> Int\n    3 |> mix(." + cursorMark + ")\nend\n"},
 		{"annotated binding", "fn f() -> Int\n    x: Color = ." + cursorMark + "\n    1\nend\n"},
 		{"struct literal field", "fn f() -> Brush\n    Brush{color: ." + cursorMark + ", width: 1}\nend\n"},
-		{"equality", "fn f(c: Color) -> Bool\n    c == ." + cursorMark + "\nend\n"},
+		{"equality", "fn f?(c: Color) -> Bool\n    c == ." + cursorMark + "\nend\n"},
 		{"case arm pattern", "fn f(c: Color) -> Int\n    case c\n        ." + cursorMark + "\n    end\nend\n"},
 		{"case arm body", "fn f(s: Size) -> Color\n    case s\n        .Small -> ." + cursorMark + "\n        .Large -> .Green\n    end\nend\n"},
 		{"if branch", "fn f(b: Bool) -> Color\n    if b then\n        ." + cursorMark + "\n    else\n        .Green\n    end\nend\n"},

@@ -35,14 +35,14 @@ fn main()
     // `Map.get` returns an `Option`, and `==` on a prelude enum is a separate gap
     // (prelude.go) rather than this fixture's subject, so the payload is read
     // with `case`. Reading it is also the stronger assertion: it distinguishes
-    // Some("a") from Some("b"), which a bare `is_some` would not.
-    nan_hit = found(Map.get(nankey, 0.0 / 0.0), "nan")
-    get_hit = found_int(Map.get(single, "a"), 1)
-    get_miss = found_int(Map.get(single, "z"), 1)
+    // Some("a") from Some("b"), which a bare `some?` would not.
+    nan_hit = found?(Map.get(nankey, 0.0 / 0.0), "nan")
+    get_hit = found_int?(Map.get(single, "a"), 1)
+    get_miss = found_int?(Map.get(single, "z"), 1)
     // A List key is exercised through `get` rather than through the
     // rendering, because retrieval is the property that matters: it is what
     // proves the key was hashed and compared STRUCTURALLY.
-    list_hit = found(Map.get(listkey, [1, 2]), "a")
+    list_hit = found?(Map.get(listkey, [1, 2]), "a")
 
     io.print("pairs   ${pairs}")
     io.print("dup     ${dup}")
@@ -61,14 +61,14 @@ fn main()
     io.print("empty   ${Map.size(Iter.to_map([(1, 2)])) == 1}")
 end
 
-fn found(got: Option<String>, want: String) -> Bool
+fn found?(got: Option<String>, want: String) -> Bool
     case got
         .Some(v) -> v == want
         .None    -> False
     end
 end
 
-fn found_int(got: Option<Int>, want: Int) -> Bool
+fn found_int?(got: Option<Int>, want: Int) -> Bool
     case got
         .Some(v) -> v == want
         .None    -> False

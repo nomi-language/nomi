@@ -37,7 +37,7 @@ typealias Pairs (Int, Int)
 
 subtype Small Int when fn n -> n < 10
 
-subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 interface Sized
     fn size(x: self) -> Int

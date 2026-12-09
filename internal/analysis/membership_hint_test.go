@@ -9,15 +9,16 @@ import (
 // test (`has_key`, `includes`) is the usual no-member error, with a help
 // line naming `in`.
 func TestCheck_MembershipMemberNamesIn(t *testing.T) {
-	const mapKey = "test a key with `k in m` (it calls `Map.contains(m, k)`); `Map.get(m, k)` gives its value as an `Option`"
+	const mapKey = "test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`"
 	cases := []struct {
 		body, want, hint string
 	}{
 		{"  m = {\"a\" => 1}\n  _ = Map.has_key(m, \"a\")\n", "type 'Map' has no member 'has_key'", mapKey},
 		{"  m = {\"a\" => 1}\n  _ = Map.contains_key(m, \"a\")\n", "type 'Map' has no member 'contains_key'", mapKey},
 		{"  m = {\"a\" => 1}\n  _ = Map.has_value(m, 1)\n", "type 'Map' has no member 'has_value'", "test a value with `v in Map.values(m)`; `k in m` tests a key"},
-		{"  s = Set[\"a\"]\n  _ = Set.has(s, \"a\")\n", "type 'Set' has no member 'has'", "test membership with `x in s` (it calls `Set.contains(s, x)`)"},
-		{"  _ = List.includes([1], 1)\n", "type 'List' has no member 'includes'", "test membership with `x in list` (it calls `List.contains(list, x)`)"},
+		{"  m = {\"a\" => 1}\n  _ = Map.has_value?(m, 1)\n", "type 'Map' has no member 'has_value?'", "test a value with `v in Map.values(m)`; `k in m` tests a key"},
+		{"  s = Set[\"a\"]\n  _ = Set.has?(s, \"a\")\n", "type 'Set' has no member 'has?'", "test membership with `x in s` (it calls `Set.contains?(s, x)`)"},
+		{"  _ = List.includes([1], 1)\n", "type 'List' has no member 'includes'", "test membership with `x in list` (it calls `List.contains?(list, x)`)"},
 		{"  m = {\"a\" => 1}\n  _ = m.has_key(\"a\")\n", "Map<String, Int> has no field 'has_key'", mapKey},
 	}
 	for _, c := range cases {

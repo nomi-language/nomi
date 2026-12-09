@@ -210,7 +210,7 @@ test "an arm after a guarded arm knows nothing of it"
         """
     )
 
-    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+    assert String.contains?(error, "expected NonEmptyList<T>, got List<Int>")
 end
 
 test "a pattern that takes some values that hold something proves nothing where it fails"
@@ -225,7 +225,7 @@ test "a pattern that takes some values that hold something proves nothing where 
         """
     )
 
-    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+    assert String.contains?(error, "expected NonEmptyList<T>, got List<Int>")
 end
 
 test "a subject that is no binding is not narrowed"
@@ -244,7 +244,7 @@ test "a subject that is no binding is not narrowed"
         """
     )
 
-    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+    assert String.contains?(error, "expected NonEmptyList<T>, got List<Int>")
 end
 
 test "a name the pattern binds keeps its type"
@@ -259,7 +259,7 @@ test "a name the pattern binds keeps its type"
         """
     )
 
-    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+    assert String.contains?(error, "expected NonEmptyList<T>, got List<Int>")
 end
 
 test "a name with no pattern of its own is not narrowed"
@@ -274,5 +274,5 @@ test "a name with no pattern of its own is not narrowed"
         """
     )
 
-    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+    assert String.contains?(error, "expected NonEmptyList<T>, got List<Int>")
 end

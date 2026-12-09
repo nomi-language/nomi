@@ -102,24 +102,24 @@ derive Equatable for Status
 /// `.down.sql` one, which golang-migrate and others pair with each `.up.sql`
 /// and which this runner never applies. sqlkit reads a migrations
 /// directory by the same rule.
-//! assert migrate.is_migration_file("000001_init.up.sql")
-//! assert migrate.is_migration_file("20261019120000_users.sql")
-//! assert not migrate.is_migration_file("000001_init.down.sql")
-//! assert not migrate.is_migration_file("notes.md")
+//! assert migrate.migration_file?("000001_init.up.sql")
+//! assert migrate.migration_file?("20261019120000_users.sql")
+//! assert not migrate.migration_file?("000001_init.down.sql")
+//! assert not migrate.migration_file?("notes.md")
 //
-pub fn is_migration_file(name: String) -> Bool
-    String.ends_with(name, ".sql") and not String.ends_with(name, ".down.sql")
+pub fn migration_file?(name: String) -> Bool
+    String.ends_with?(name, ".sql") and not String.ends_with?(name, ".down.sql")
 end
 
-/// The migrations in `dir`: its files `is_migration_file` accepts, in name
+/// The migrations in `dir`: its files `migration_file?` accepts, in name
 /// order, with their text. Subdirectories are not read. A directory that
 /// does not exist is `Err(.Read)`, not an empty list, so a program started
 /// in the wrong directory fails rather than migrating nothing.
 pub fn read(dir: String) -> Result<List<Migration>, Error>
-    entries = fs.list(dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})?
+    entries = fs.list(dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})??
 
     entries
-    |> Iter.filter(fn e -> e.kind == Kind.File and is_migration_file(e.name))
+    |> Iter.filter(fn e -> e.kind == Kind.File and migration_file?(e.name))
     |> Iter.map(fn e -> e.path)
     |> Iter.sort()
     |> Iter.map(fn path ->
@@ -144,10 +144,10 @@ end
 /// ```
 pub fn read_from(files: Files, dir: String) -> Result<List<Migration>, Error>
     entries =
-        Files.list(files, dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})?
+        Files.list(files, dir) |> Result.map_err(fn e -> Error.Read{path: dir, message: "${e}"})??
 
     entries
-    |> Iter.filter(fn e -> e.kind == Kind.File and is_migration_file(e.name))
+    |> Iter.filter(fn e -> e.kind == Kind.File and migration_file?(e.name))
     |> Iter.map(fn e -> e.path)
     |> Iter.sort()
     |> Iter.map(fn path ->
@@ -161,14 +161,14 @@ end
 /// Read the migrations in `dir` and apply the ones `conn`'s database has
 /// not run (`read`, then `apply`). Returns the versions it ran, in order.
 pub fn up(conn: Conn, dir: String) -> Result<List<String>, Error>
-    migrations = read(dir)?
+    migrations = read(dir)??
     apply(conn, migrations)
 end
 
 /// `up` over the directory `dir` of embedded `files` (`read_from`, then
 /// `apply`).
 pub fn up_from(conn: Conn, files: Files, dir: String) -> Result<List<String>, Error>
-    migrations = read_from(files, dir)?
+    migrations = read_from(files, dir)??
     apply(conn, migrations)
 end
 
@@ -183,7 +183,7 @@ end
 /// after are not. A statement Postgres refuses inside a transaction
 /// (`CREATE INDEX CONCURRENTLY`) cannot be a migration.
 pub fn apply(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
-    tx = Conn.begin_transaction(conn) |> Result.map_err(database)?
+    tx = Conn.begin_transaction(conn) |> Result.map_err(database)??
 
     pending =
         case prepare(tx, migrations)
@@ -196,7 +196,7 @@ pub fn apply(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Er
         end
 
     (ran, failure) = run(tx, pending, [])
-    Conn.commit(tx) |> Result.map_err(database)?
+    Conn.commit(tx) |> Result.map_err(database)??
 
     case failure
         Some(e) -> Err(e)
@@ -208,7 +208,7 @@ end
 /// lock and creates nothing: a database with no `nomi_migrations` has
 /// every migration pending.
 pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
-    recorded = if table_exists(conn, "nomi_migrations")? then records(conn)? else {}
+    recorded = if table_exists(conn, "nomi_migrations")?? then records(conn)?? else {}
 
     paths =
         fn keep: (Migration) -> Bool ->
@@ -220,7 +220,7 @@ pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
     Ok(
         Status{
             applied: paths(fn m -> Map.get(recorded, version_of(m)) == Some(checksum.of(m.sql))),
-            pending: paths(fn m -> Option.is_none(Map.get(recorded, version_of(m)))),
+            pending: paths(fn m -> Option.none?(Map.get(recorded, version_of(m)))),
             changed: paths(fn m ->
                 case Map.get(recorded, version_of(m))
                     Some(sum) -> sum != checksum.of(m.sql)
@@ -249,11 +249,11 @@ end
 /// own `force` resolves); a version with no migration of that number; a
 /// migration with no leading number.
 pub fn adopt_golang_migrate(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
-    tx = Conn.begin_transaction(conn) |> Result.map_err(database)?
+    tx = Conn.begin_transaction(conn) |> Result.map_err(database)??
 
     case adopted(tx, migrations)
         Ok(versions) ->
-            Conn.commit(tx) |> Result.map_err(database)?
+            Conn.commit(tx) |> Result.map_err(database)??
             Ok(versions)
 
         Err(e) ->
@@ -263,9 +263,9 @@ pub fn adopt_golang_migrate(conn: Conn, migrations: List<Migration>) -> Result<L
 end
 
 fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
-    lock(tx)?
+    lock(tx)??
 
-    if not table_exists(tx, "schema_migrations")? then
+    if not table_exists(tx, "schema_migrations")?? then
         return Err(
             Error.Adopt{
                 message: "no `schema_migrations` table: there is no golang-migrate state to adopt",
@@ -275,7 +275,7 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
 
     rows =
         Conn.query(tx, Sql"SELECT version, dirty FROM schema_migrations")
-        |> Result.map_err(database)?
+        |> Result.map_err(database)??
 
     (version, dirty) =
         case rows
@@ -283,8 +283,8 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
                 return Ok([])
 
             [row, ..] ->
-                v = Row.get<Int>(row, "version") |> Result.map_err(database)?
-                d = Row.get<Bool>(row, "dirty") |> Result.map_err(database)?
+                v = Row.get<Int>(row, "version") |> Result.map_err(database)??
+                d = Row.get<Bool>(row, "dirty") |> Result.map_err(database)??
                 (v, d)
         end
 
@@ -299,9 +299,9 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
     numbered =
         migrations
         |> Iter.map(fn m -> number_of(m) |> Result.map(fn n -> (n, m)))
-        |> Result.collect()?
+        |> Result.collect()??
 
-    if not (numbered |> Iter.any_match(fn (n, _) -> n == version)) then
+    if not (numbered |> Iter.any_match?(fn (n, _) -> n == version)) then
         return Err(
             Error.Adopt{
                 message: "golang-migrate is at version ${version}, and no migration has that number",
@@ -309,12 +309,12 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
         )
     end
 
-    recorded = records(tx)?
+    recorded = records(tx)??
 
     adopt =
         numbered
         |> Iter.filter(fn (n, m) ->
-            n <= version and Option.is_none(Map.get(recorded, version_of(m)))
+            n <= version and Option.none?(Map.get(recorded, version_of(m)))
         end)
         |> Iter.map(fn (_, m) -> m)
         |> Iter.to_list()
@@ -350,8 +350,8 @@ end
 
 // The pending migrations, after the lock, the table and the checksums.
 fn prepare(tx: Conn, migrations: List<Migration>) -> Result<List<Migration>, Error>
-    lock(tx)?
-    recorded = records(tx)?
+    lock(tx)??
+    recorded = records(tx)??
 
     changed = Iter.find(migrations, fn m ->
         case Map.get(recorded, version_of(m))
@@ -367,7 +367,7 @@ fn prepare(tx: Conn, migrations: List<Migration>) -> Result<List<Migration>, Err
 
     Ok(
         migrations
-        |> Iter.filter(fn m -> Option.is_none(Map.get(recorded, version_of(m))))
+        |> Iter.filter(fn m -> Option.none?(Map.get(recorded, version_of(m))))
         |> Iter.to_list()
     )
 end
@@ -388,16 +388,16 @@ fn lock(tx: Conn) -> Result<Unit, Error>
         .Postgres ->
             _ =
                 Conn.exec(tx, Sql"SELECT pg_advisory_xact_lock(${lock_key})")
-                |> Result.map_err(database)?
+                |> Result.map_err(database)??
 
             create_table(tx)
 
         .Sqlite ->
-            create_table(tx)?
+            create_table(tx)??
 
             _ =
                 Conn.exec(tx, Sql"DELETE FROM nomi_migrations WHERE 1 = 0")
-                |> Result.map_err(database)?
+                |> Result.map_err(database)??
 
             Ok(Unit)
 
@@ -412,7 +412,7 @@ fn create_table(conn: Conn) -> Result<Unit, Error>
             conn,
             Sql"CREATE TABLE IF NOT EXISTS nomi_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
         )
-        |> Result.map_err(database)?
+        |> Result.map_err(database)??
 
     Ok(Unit)
 end
@@ -421,17 +421,17 @@ end
 fn records(conn: Conn) -> Result<Map<String, String>, Error>
     rows =
         Conn.query(conn, Sql"SELECT version, checksum FROM nomi_migrations")
-        |> Result.map_err(database)?
+        |> Result.map_err(database)??
 
     pairs =
         rows
         |> Iter.map(fn row ->
-            version = Row.get<String>(row, "version")?
-            sum = Row.get<String>(row, "checksum")?
+            version = Row.get<String>(row, "version")??
+            sum = Row.get<String>(row, "checksum")??
             Ok((version, sum))
         end)
         |> Result.collect()
-        |> Result.map_err(database)?
+        |> Result.map_err(database)??
 
     Ok(
         pairs
@@ -450,7 +450,7 @@ fn table_exists(conn: Conn, name: String) -> Result<Bool, Error>
                 Sql"SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ${name}"
         end
 
-    rows = Conn.query(conn, statement) |> Result.map_err(database)?
+    rows = Conn.query(conn, statement) |> Result.map_err(database)??
 
     case rows
         [row, ..] -> Row.get<Int>(row, "n") |> Result.map(fn n -> n > 0) |> Result.map_err(database)
@@ -470,12 +470,12 @@ fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, 
             sum = checksum.of(first.sql)
 
             done = sql.transaction(tx, fn sp ->
-                _ = Conn.exec(sp, Statement{parts: [first.sql], params: []})?
+                _ = Conn.exec(sp, Statement{parts: [first.sql], params: []})??
 
                 _ = Conn.exec(
                     sp,
                     Sql"INSERT INTO nomi_migrations (version, checksum) VALUES (${version}, ${sum})",
-                )?
+                )??
 
                 Ok(Unit)
             end)

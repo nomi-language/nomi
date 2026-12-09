@@ -83,9 +83,9 @@ func TestSubtypeMeet_AWrittenSubtypeStillChecksTheLiteral(t *testing.T) {
 	const notPositive = "0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"
 	for _, tc := range []struct{ body, want, code string }{
 		{"    v: NonEmptyList<String> = if c then [] else xs\n    io.inspect(v)\n",
-			"this NonEmptyList<String> literal breaks its rule: `fn list -> not Iter.is_empty(list)` is false", InvalidSubtypeCode},
+			"this NonEmptyList<String> literal breaks its rule: `fn list -> not Iter.empty?(list)` is false", InvalidSubtypeCode},
 		{"    v: NonEmptyList<String> = case c\n        True -> xs\n        False -> []\n    end\n    io.inspect(v)\n",
-			"this NonEmptyList<String> literal breaks its rule: `fn list -> not Iter.is_empty(list)` is false", InvalidSubtypeCode},
+			"this NonEmptyList<String> literal breaks its rule: `fn list -> not Iter.empty?(list)` is false", InvalidSubtypeCode},
 		{"    v: List<PositiveInt> = [..ps, 0]\n    io.inspect(v)\n", notPositive, InvalidSubtypeCode},
 		{"    v: List<PositiveInt> = [0, ..ps]\n    io.inspect(v)\n", notPositive, InvalidSubtypeCode},
 		{"    v: Map<String, PositiveInt> = {..mps, \"b\" => 0}\n    io.inspect(v)\n", notPositive, InvalidSubtypeCode},

@@ -48,25 +48,25 @@ func wantImplOf(t *testing.T, what string, c analysis.Callee, recv string) *ast.
 	return b
 }
 
-// A membership test `x in c` is the call `Contains.contains(c, x)`, and its
+// A membership test `x in c` is the call `Contains.contains?(c, x)`, and its
 // record is that call's: Contains's impl for the collection's type, in a
 // generic body too (`List<T>`, as `Display.to_string(xs)` there records
 // List's Display impl), which an instance reads at its own types.
 func TestCallee_MembershipIsACallOfContains(t *testing.T) {
-	fa, errs := checkEntry(t, `fn has(xs: List<Int>) -> Bool
+	fa, errs := checkEntry(t, `fn has?(xs: List<Int>) -> Bool
     3 in xs
 end
 
-fn has_written(xs: List<Int>) -> Bool
-    Contains.contains(xs, 3)
+fn has_written?(xs: List<Int>) -> Bool
+    Contains.contains?(xs, 3)
 end
 
-fn holds<T>(xs: List<T>, x: T) -> Bool where T: Equatable
+fn holds?<T>(xs: List<T>, x: T) -> Bool where T: Equatable
     x in xs
 end
 
-fn holds_int(xs: List<Int>) -> Bool
-    holds(xs, 3)
+fn holds_int?(xs: List<Int>) -> Bool
+    holds?(xs, 3)
 end
 `)
 	if len(errs) > 0 {
@@ -76,10 +76,10 @@ end
 	in, written := byLine[2], byLine[6]
 	wantImplOf(t, "3 in xs", in, "List<T>")
 	if in.Decl != written.Decl || in.Impl != written.Impl || in.For.String() != written.For.String() {
-		t.Errorf("`3 in xs` records %+v, want the record of Contains.contains(xs, 3): %+v", in, written)
+		t.Errorf("`3 in xs` records %+v, want the record of Contains.contains?(xs, 3): %+v", in, written)
 	}
-	if in.Qualifier.Kind != analysis.QualInterface || in.Method != "contains" {
-		t.Errorf("`3 in xs`: qualifier %+v method %q, want Contains.contains", in.Qualifier, in.Method)
+	if in.Qualifier.Kind != analysis.QualInterface || in.Method != "contains?" {
+		t.Errorf("`3 in xs`: qualifier %+v method %q, want Contains.contains?", in.Qualifier, in.Method)
 	}
 	// In a generic body the collection's type holds T, so each instance
 	// answers which impl the call reaches, as `xs == ys` there is.
@@ -292,15 +292,15 @@ end
 
 // A call through a type parameter of an interface a type implements at
 // several type arguments reaches, at an instance, the block of the
-// interface instance the call goes through: `C.holds(c, x)` under
-// `C: Holds<T>`, and `Holds.holds(b, x)` in a default of `Holds<T>`, at
+// interface instance the call goes through: `C.holds?(c, x)` under
+// `C: Holds<T>`, and `Holds.holds?(b, x)` in a default of `Holds<T>`, at
 // T = Int and at T = String.
 func TestCalleeAt_SeveralBlocksAtTheCallsInterfaceInstance(t *testing.T) {
 	fa, errs := checkEntry(t, `interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 
-    fn holds_none(b: self, xs: List<T>) -> Bool
-        Iter.all_match(xs, fn x -> not Holds.holds(b, x))
+    fn holds_none?(b: self, xs: List<T>) -> Bool
+        Iter.all_match?(xs, fn x -> not Holds.holds?(b, x))
     end
 end
 
@@ -310,19 +310,19 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end
 
-fn holds_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn holds_by?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 `)
 	if len(errs) > 0 {
@@ -330,7 +330,7 @@ end
 	}
 	holds := map[int]analysis.Callee{}
 	for n, rc := range fa.Calls {
-		if call, ok := n.(*ast.Call); ok && rc.Callee.Method == "holds" {
+		if call, ok := n.(*ast.Call); ok && rc.Callee.Method == "holds?" {
 			holds[call.Line] = rc.Callee
 		}
 	}
@@ -340,7 +340,7 @@ end
 		typ  analysis.Type
 		want string
 	}{{"Int", analysis.TypeInt, "Int"}, {"String", analysis.TypeString, "String"}} {
-		for what, c := range map[string]analysis.Callee{"Holds.holds in the default": holds[5], "C.holds": holds[27]} {
+		for what, c := range map[string]analysis.Callee{"Holds.holds? in the default": holds[5], "C.holds?": holds[27]} {
 			if c.Kind != analysis.CalleeInterface {
 				t.Fatalf("%s: %+v, want Holds's function", what, c)
 			}

@@ -27,7 +27,7 @@ struct Own
 end
 
 impl Equatable for Own
-    fn equal(a: Own, b: Own) -> Bool
+    fn equal?(a: Own, b: Own) -> Bool
         True
     end
 end
@@ -43,7 +43,7 @@ fn tuple_hash(t: (Int, String)) -> Int
 end
 
 fn tuple_equal(t: (Int, String)) -> List<Bool>
-    [Equatable.equal(t, t), t == t]
+    [Equatable.equal?(t, t), t == t]
 end
 
 fn tuple_compare(t: (Int, String)) -> Ordering
@@ -67,19 +67,19 @@ fn record_json(r: {a: Int, b: String}) -> Json
 end
 
 fn record_equal(r: {a: Int, b: String}) -> List<Bool>
-    [Equatable.equal(r, r), r == r]
+    [Equatable.equal?(r, r), r == r]
 end
 
-fn list_equal(xs: List<Int>) -> Bool
-    Equatable.equal(xs, xs)
+fn list_equal?(xs: List<Int>) -> Bool
+    Equatable.equal?(xs, xs)
 end
 
-fn scalar_equal(n: Int) -> Bool
-    Equatable.equal(n, n)
+fn scalar_equal?(n: Int) -> Bool
+    Equatable.equal?(n, n)
 end
 
 fn own_equal(o: Own) -> List<Bool>
-    [Equatable.equal(o, o), o == o]
+    [Equatable.equal?(o, o), o == o]
 end
 
 fn own_hash(o: Own) -> Int
@@ -87,7 +87,7 @@ fn own_hash(o: Own) -> Int
 end
 
 fn plain_equal(p: Plain) -> List<Bool>
-    [Equatable.equal(p, p), p == p]
+    [Equatable.equal?(p, p), p == p]
 end
 
 fn plain_hash(p: Plain) -> Int
@@ -102,12 +102,12 @@ fn hashed<T>(x: T) -> Int where T: Hashable
     Hashable.hash(x)
 end
 
-fn equal_at<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn equal_at?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn uses(p: Plain, o: Own) -> (List<Int>, Bool)
-    ([hashed((1, "a")), hashed(p), hashed(o)], equal_at(p, p))
+    ([hashed((1, "a")), hashed(p), hashed(o)], equal_at?(p, p))
 end
 `)
 	if len(errs) > 0 {
@@ -140,26 +140,26 @@ end
 		return c
 	}
 	form(24, "Hashable.hash of a tuple", analysis.OperatorStructural)
-	form(28, "Equatable.equal of a tuple", analysis.OperatorStructural)
+	form(28, "Equatable.equal? of a tuple", analysis.OperatorStructural)
 	form(32, "Comparable.compare of a tuple", analysis.OperatorStructural)
 	form(36, "Debug.inspect of a tuple", analysis.OperatorStructural)
 	form(40, "Display.to_string of a tuple", analysis.OperatorStructural)
 	form(44, "Hashable.hash of a record", analysis.OperatorStructural)
 	form(48, "ToJson.to_json of a record", analysis.OperatorStructural)
-	form(52, "Equatable.equal of a record", analysis.OperatorStructural)
-	if c := form(56, "Equatable.equal of a List", analysis.OperatorByImpl); c.Impl == nil {
-		t.Errorf("Equatable.equal of a List: no block")
+	form(52, "Equatable.equal? of a record", analysis.OperatorStructural)
+	if c := form(56, "Equatable.equal? of a List", analysis.OperatorByImpl); c.Impl == nil {
+		t.Errorf("Equatable.equal? of a List: no block")
 	}
-	form(60, "Equatable.equal of an Int", analysis.OperatorByImpl)
-	if c := form(64, "Equatable.equal of a type with an impl", analysis.OperatorByImpl); c.Impl == nil {
-		t.Errorf("Equatable.equal of a type with an impl: no block")
+	form(60, "Equatable.equal? of an Int", analysis.OperatorByImpl)
+	if c := form(64, "Equatable.equal? of a type with an impl", analysis.OperatorByImpl); c.Impl == nil {
+		t.Errorf("Equatable.equal? of a type with an impl: no block")
 	}
 	form(68, "Hashable.hash of a type with an impl", analysis.OperatorByImpl)
-	form(72, "Equatable.equal of a type with no impl", analysis.OperatorStructural)
+	form(72, "Equatable.equal? of a type with no impl", analysis.OperatorStructural)
 	form(76, "Hashable.hash of a type with no impl", analysis.OperatorStructural)
 	form(80, "Display.to_string of an interface value", analysis.OperatorDispatched)
 	hashed := form(84, "Hashable.hash through a type parameter", analysis.OperatorPerInstance)
-	equalAt := form(88, "Equatable.equal through a type parameter", analysis.OperatorPerInstance)
+	equalAt := form(88, "Equatable.equal? through a type parameter", analysis.OperatorPerInstance)
 
 	// The generic bodies at the instances `uses` makes.
 	at := func(c analysis.Callee, ty analysis.Type) analysis.Callee {
@@ -199,7 +199,7 @@ end
 		{"Hashable.hash at a tuple", at(hashed, tupleT), analysis.OperatorStructural},
 		{"Hashable.hash at a type with no impl", at(hashed, plainT), analysis.OperatorStructural},
 		{"Hashable.hash at a type with an impl", at(hashed, ownT), analysis.OperatorByImpl},
-		{"Equatable.equal at a type with no impl", at(equalAt, plainT), analysis.OperatorStructural},
+		{"Equatable.equal? at a type with no impl", at(equalAt, plainT), analysis.OperatorStructural},
 	} {
 		if c.got.Form != c.want {
 			t.Errorf("%s: Form %d, want %d", c.what, c.got.Form, c.want)

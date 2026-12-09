@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
 )
 
 // A variant with no payload is a value, so calling it is an error at the
@@ -43,6 +45,90 @@ end
 		"13:7 variant Shape.Circle carries no data; write Shape.Circle without parentheses",
 		"14:7 variant Shape.Dot carries no data; write Shape.Dot without parentheses",
 		"15:20 variant None carries no data; write None without parentheses",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A variant with no payload written with braces after it, as a struct-shaped
+// variant is, is the same error with braces, in every spelling of its head:
+// qualified, dot-leading and a bare prelude variant, empty or with a field.
+// Each carries NoDataVariantCode and the variant as written, as the call
+// form's error does.
+func TestBareVariantBraces_IsAnErrorAtTheLiteral(t *testing.T) {
+	errs := checkWithStdlib(`
+enum Shape
+  Circle {radius: Int}
+  Dot
+end
+
+fn main()
+  _ = Shape.Dot{}
+  s: Shape = .Dot{}
+  _ = s
+  _ = Shape.Dot{radius: 1}
+  m: Option<Int> = None{}
+  _ = m
+  _ = Shape.Dot()
+  _ = Shape.Circle{radius: 1}
+end
+`)
+	var got []string
+	for _, e := range errs {
+		if e.Code != analysis.NoDataVariantCode || len(e.Args) != 1 {
+			t.Errorf("%d:%d %s: code %q args %q, want %q and the variant", e.Line, e.Col, e.Message, e.Code, e.Args, analysis.NoDataVariantCode)
+		}
+		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message))
+	}
+	want := []string{
+		"8:7 variant Shape.Dot carries no data; write Shape.Dot without braces",
+		"9:14 variant .Dot carries no data; write .Dot without braces",
+		"11:7 variant Shape.Dot carries no data; write Shape.Dot without braces",
+		"12:20 variant None carries no data; write None without braces",
+		"14:7 variant Shape.Dot carries no data; write Shape.Dot without parentheses",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A variant with a payload that is not struct-shaped (a positional payload,
+// a struct as one positional payload, an embedded distinct) has no brace
+// form, so a brace literal of it is an error whose help names its call
+// form. A struct-shaped variant, inline or embedded, keeps its brace form.
+func TestPayloadVariantBraces_IsAnErrorAtTheLiteral(t *testing.T) {
+	errs := checkWithStdlib(`
+struct Point
+  x: Int
+end
+
+type Id Int
+
+enum Shape
+  Seg Int
+  Wrap Point
+  embeds Id
+  embeds Point
+  Rect {w: Int}
+end
+
+fn main()
+  _ = Shape.Seg{}
+  _ = Shape.Wrap{x: 1}
+  _ = Shape.Id{}
+  _ = Shape.Point{x: 1}
+  _ = Shape.Rect{w: 1}
+end
+`)
+	var got []string
+	for _, e := range errs {
+		got = append(got, fmt.Sprintf("%d:%d %s (%s)", e.Line, e.Col, e.Message, strings.Join(e.Hints, "; ")))
+	}
+	want := []string{
+		"17:7 `Shape.Seg` is a variant with a payload, not a struct, so a struct literal cannot build it (write `Shape.Seg(...)`)",
+		"18:7 `Shape.Wrap` is a variant with a payload, not a struct, so a struct literal cannot build it (write `Shape.Wrap(...)`)",
+		"19:7 `Shape.Id` is a variant with a payload, not a struct, so a struct literal cannot build it (write `Shape.Id(...)`)",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

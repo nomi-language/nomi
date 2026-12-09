@@ -26,8 +26,8 @@ end
 embed site ` + "`small.txt big.bin`" + `
 
 fn main()
-  io.print(Files.metadata(site, "big.bin")!.size)
-  io.print(Files.read_text(site, "small.txt")!)
+  io.print(Files.metadata(site, "big.bin")!!.size)
+  io.print(Files.read_text(site, "small.txt")!!)
 end
 `
 
@@ -164,10 +164,10 @@ end
 embed site ` + "`small.txt big.bin`" + `
 
 fn main()
-  data = Files.read(site, "big.bin")!
+  data = Files.read(site, "big.bin")!!
   io.print(Bytes.length(data))
   io.print([0, 4095, 4096, 16383, 16384, 65536, Bytes.length(data) - 1] |> Iter.map(fn i -> Bytes.get(data, i)) |> Iter.to_list())
-  io.print(Files.read_text(site, "small.txt")!)
+  io.print(Files.read_text(site, "small.txt")!!)
 end
 `
 

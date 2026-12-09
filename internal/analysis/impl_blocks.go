@@ -31,7 +31,7 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 	var found *ast.ImplBlock
 	for _, cand := range fa.implCandidates(t, iface, origin) {
 		if ifaceArgs != nil && !sameTypeArgs(cand.args, ifaceArgs) {
-			// `Holds.holds(b, x)` at a Box that implements Holds<Int>
+			// `Holds.holds?(b, x)` at a Box that implements Holds<Int>
 			// and Holds<String>: the block of the call's instance.
 			continue
 		}

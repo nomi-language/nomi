@@ -412,7 +412,15 @@
 // (containsForeignTypeParam). A
 // generic distinct type's named literal builds that instance the same way
 // (distinctTarget, given the type the literal's position expects), the
-// empty map `Kvs{}` among them.
+// empty map `Kvs{}` among them. A named literal of a type over a
+// collection that holds a spread is the unnamed literal where that
+// instance is expected (spreadHeadTarget), so `Ids[..xs, 3]` is checked,
+// validated and lowered as `ids: Ids = [..xs, 3]`. In a literal that
+// builds such a type, named or expected, a spread whose head is a value of
+// the type itself contributes the collection it wraps; the checker
+// records the head (ownTypeSpread, OwnTypeSpreads), the IR builder
+// projects it, and TestElaborationGate fails on such a spread with no
+// record.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
@@ -467,13 +475,13 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, TypeExprTypes,
 // ExpectedTypes, References with each reference's CallType and DispatchImpl,
-// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers, the type each enum and distinct type declaration builds), and returns each place a record is
+// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `??` markers, the type each enum and distinct type declaration builds), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
 // declaration's own. A type the checker instantiates from a declaration
 // keeps the declaration's Origin, and a type it makes for std's `Result`
-// with no declaration in hand (a `?` operand's expected type) names
+// with no declaration in hand (a `??` operand's expected type) names
 // std/results, so no struct, enum, distinct type or interface an
 // expression's type or expected type holds is OriginUnresolved, and the
 // builder finds every declaration by identity. Derive-synthesized bodies and the functions a
@@ -667,7 +675,7 @@
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
 // an inherited default reached through a type) records, on its reference, the interface instance it goes through
-// (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds(c,
+// (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds?(c,
 // x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
 // the interface at the type arguments its signature is instantiated at,
 // recorded once the file's bodies are checked. Where a type implements a
@@ -723,7 +731,7 @@
 // std::random.{Generator as Iter}`) does not: which callbacks may `break`
 // and `continue` (iterCallbackSlots, read from the record), and, while the
 // call is still being checked, a stateless `Iter.loop`, an `Iter.loop` that
-// never returns, `Iter.is_empty`'s narrowing and the element ranges a
+// never returns, `Iter.empty?`'s narrowing and the element ranges a
 // callback takes (stdFuncNamed, the declaration behind the reference at the
 // callee's name, which needs the program's std files:
 // Program.reachedFiles). A loop that never returns is recorded on the
@@ -746,7 +754,7 @@
 // `Route.to` and `Set.add`. A rule about a checked type asks whether it is
 // std's by its nominal identity (isStdType: origin and name, or a type the
 // checker builds for it with no declaration at hand), never by its name
-// alone: a `?` over a Result, an Option's payload, a Bool, a Vector, Iter,
+// alone: a `??` over a Result, an Option's payload, a Bool, a Vector, Iter,
 // Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
 // in a program's files, but `Localize` is not: a program's own interface
 // of that name is no phrase placeholder's. StdRuleTypes lists the types
@@ -771,7 +779,7 @@
 // written (operatorUseOf), an operator at an instance (OperatorUseAt),
 // and a call at the types it is checked with or at an instance's
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
-// all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// all ask interfaceUse, so `a == b` and `Equatable.equal?(a, b)` agree.
 // The arithmetic and bitwise interfaces are one table (operatorInterfaces,
 // checker.go), a row each with its operator, its function and the verb its
 // errors use. Remainder's row has no operator: its function is reached
@@ -883,7 +891,7 @@
 // interface's function called by name (`Add.add(a, b)`, which its
 // operands type, finishOperatorInterfaceCall) its left operand's type,
 // recorded as its `self` (recordCallSelf); for an impl's function named
-// by its type (`Int.to_string(n)`, `List.equal(xs, ys)`) or a block the
+// by its type (`Int.to_string(n)`, `List.equal?(xs, ys)`) or a block the
 // checker selected, the block's receiver at the call's type arguments
 // (implReceiverAt); for a call no argument is the receiver of
 // (`Int.from_missing()`) the type that qualifies it (qualifierType). An
@@ -918,7 +926,7 @@
 // a generic type in its own block. An interface's function, a generic
 // interface's as any other, is generic in its `self` (interfaceMethodFuncType):
 // a call solves `self` from its arguments, or from where its result goes,
-// to the type the call is for (`List<T>` in `Contains.contains(xs, x)`),
+// to the type the call is for (`List<T>` in `Contains.contains?(xs, x)`),
 // which every `self` in the signature then is, and solves a generic
 // interface's own parameters from that type's impl, bound or interface
 // value, as a bound projects them, as soon as `self` is solved
@@ -927,7 +935,7 @@
 // one of its defaults (`compare(b, a)` in Comparable's `min`) is for the
 // default's `self`, which an instance of the default binds, recorded as
 // the reference's `self` type argument (recordCallSelf). A membership test
-// `x in c` is the call `Contains.contains(c, x)` (in.go,
+// `x in c` is the call `Contains.contains?(c, x)` (in.go,
 // FileAnalysis.Memberships), recorded as that written call is, except
 // that the test checks its collection as an operand: one with no impl of
 // Contains is the test's error at the collection, and the demand of one
@@ -976,7 +984,7 @@
 // what a call of a record's impl function reaches, which the builder
 // calls it by, a rendering's and an operator's alike. The error a typed literal is refused with, E of a fixed
 // literal's handler's `Result<T, E>` or a checked literal's check's
-// LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
+// LiteralError (TypedLiteral.Failure), and the error a `!!` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays). DisplayOf answers that
 // record for any type, which the builder asks for a value it renders by
@@ -1029,7 +1037,7 @@
 // whose block the record names (implCandidates, or the type's one impl
 // of Iter where a where clause bounds it inside a generic body), or a
 // type parameter bounded by Iter, which each instance resolves. A
-// receiver of `Iter.each_while` or `Iter.known_count` has one too. A value
+// receiver of `Iter.each_while?` or `Iter.known_count` has one too. A value
 // of type `Iter<T>` is a sequence already and has none. The IR builder
 // builds each view from its record (internal/irbuild, iterview.go).
 //
@@ -1271,7 +1279,7 @@
 // import of `Err as Fail` fails and a program enum's `Err` does not.
 //
 // collectAcquisitions walks the body for bindings whose name has a Release
-// type and whose value, without its `?`, `!` and parentheses, is an
+// type and whose value, without its `??`, `!!` and parentheses, is an
 // acquiring call or pipe (acquired): its type is a Release type or a
 // `Result` holding one, it contains no identifier or field access of a
 // Release type outside a lambda, and it is no constructor call. A `Reader`
@@ -1300,7 +1308,7 @@
 //     call of the release or the commit. The fix inserts the release
 //     before a return that starts its line.
 //   - `leaks-on-error` (checkErrorExits): in a body that can propagate, the
-//     first `?` or `return` of `Err` or `None` (firstErrorExit, outside
+//     first `??` or `return` of `Err` or `None` (firstErrorExit, outside
 //     lambdas) in the statements between the binding and the first `defer`
 //     or `defer on error` taking the name, or, with neither, the first
 //     statement that hands it on (handsOnIn, or the last one yielding it).
@@ -1430,7 +1438,15 @@
 // message names that a reader of the code needs, in the order the code's
 // constant documents (the field's name). Fix is the edit that repairs it
 // (parser.Fix), built where the error is built, by the code that knows
-// what the source should say.
+// what the source should say. A Fix marked Rename replaces a
+// declaration's name, and the language server applies it to every use:
+// the two errors of a name and its `?` (MissingQuestionMarkCode,
+// StrayQuestionMarkCode, predicate_names.go) carry one. A name ends in `?`
+// only when it holds a Bool or a function that returns Bool: the type
+// builder holds a function's name to it both ways, beside a function
+// type's other checks, and the checker holds each value the file declares
+// to it once the file's types are settled (checkValueNames), where a
+// value's `?` is allowed and never required.
 //
 // Nothing recognizes a diagnostic by its message. The language server's
 // quick fixes read Code and Args, or offer the Fix as it is; a later pass
@@ -1464,8 +1480,8 @@
 // `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
 // recorded during the check, and FileHints reads them as hints, for the
 // language server and `nomi check --hints` alike. The last carries a fix
-// when a `!` unwraps the call: it names the subtype's function and
-// drops the `!`. The counterpart is the subtype's function of the same
+// when a `!!` unwraps the call: it names the subtype's function and
+// drops the `!!`. The counterpart is the subtype's function of the same
 // name and arity whose result is no Option, so `Iter.reduce`, which takes
 // a seed `NonEmptyList.reduce` does not, has none.
 //
@@ -1627,7 +1643,11 @@
 // collection named in front of a bracket or brace pattern, `Short[a, ..]`
 // or `Scores{k => v}`, and a subtype of a struct named in front of a brace
 // pattern, `Right{x:, y:}`, is the same pattern over the unnamed one, with
-// the same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// the same record (subtypePatternHead, checkSubtypeHead). A `type` over a
+// struct named in front of a brace pattern, `Admin{name:, ..}`, is the
+// struct's pattern over the struct it wraps (checkStructPattern), which the
+// coverage matrix opens as the struct (specializePattern), and a spread
+// update of one builds the same type (checkStructUpdateLit). Every pattern but a
 // name, `_`, `as`, `or` and a subtype's own takes the value apart, and
 // takes a value of a subtype apart as its base's: checkPattern checks it
 // against the base (SubtypeBase), the coverage matrix splits a column of
@@ -1925,7 +1945,7 @@
 // A condition narrows a parameter or local binding in the code it guards
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
-// `Iter.is_empty`, comparisons with a literal that says whether the
+// `Iter.empty?`, comparisons with a literal that says whether the
 // binding is empty, `x is P`, which is what P proves of x
 // (patternFacts), and a call of a function that is a subtype's rule,
 // which proves each subtype with that rule whose parents the binding's
@@ -2127,9 +2147,13 @@
 //     `Shape.Dot` where a Round is, and each as the argument of the call
 //     form. A struct literal headed by the subtype's own name,
 //     `Right{x: 1}`, is the unnamed one where the subtype is expected
-//     (checkStructLit), as `Short[x]` is. The struct the literal
-//     builds is recorded for the IR builder (TargetStructs), since its
-//     checked type is the subtype. A subtype of a validated struct is
+//     (checkStructLit), as `Short[x]` is. A struct literal headed by a
+//     `type` over a struct, `Admin{name: "Ada"}` for `type Admin User`,
+//     builds the struct with its checks, the messages naming Admin, and
+//     then the type over it, as `Ids[1]` does (checkDistinctStructLit).
+//     In both the struct the literal builds is recorded for the IR
+//     builder (TargetStructs), since its checked type is the subtype or
+//     the `type`. A subtype of a validated struct is
 //     checked against the struct's rule first (literalChecks), by a call
 //     of the struct's `try_from` on the record of the literal's fields
 //     (subtypeCheckCall), where the subtype's own check reads the

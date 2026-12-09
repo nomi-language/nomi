@@ -97,7 +97,7 @@ fn main()
 end
 `,
 		`interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 struct Box
@@ -106,19 +106,19 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(b: Box, x: String) -> Bool
+    fn holds?(b: Box, x: String) -> Bool
         b.s == x
     end
 end
 
 fn main()
-    dbg Holds.holds(Box{n: 1, s: "a"}, 1)
+    dbg Holds.holds?(Box{n: 1, s: "a"}, 1)
 end
 `,
 		`struct Bag

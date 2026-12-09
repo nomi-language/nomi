@@ -14,8 +14,8 @@ import (
 //
 // The consumer decides, when the pipeline is built (lendsItems). It must be
 // a stage whose element goes no further than its callback (map, reduce,
-// scan, map_reduce, flat_map, each, any_match, all_match, each_while) or
-// a terminal that keeps only the parts (to_map, count, is_empty), and the
+// scan, map_reduce, flat_map, each, any_match?, all_match?, each_while?) or
+// a terminal that keeps only the parts (to_map, count, empty?), and the
 // callback must read its element only through tuple projections
 // (borrowsParam): a body that returns the tuple, stores it, captures it,
 // matches on it or passes it on keeps a tuple of its own. A debug machine

@@ -55,7 +55,7 @@ import "strconv"
 // `ProjElem` and `ProjSuffix` read past the front of a list, which is in
 // bounds only because an `ir.Match` list-length test already passed;
 // `ProjPayload` has the same property, where the tag is
-// established by a pattern match, a `?` or an attach. The IR expresses the
+// established by a pattern match, a `??` or an attach. The IR expresses the
 // dependency by ORDER, which is what a linear representation is for.
 type ProjKind uint8
 
@@ -75,7 +75,7 @@ const (
 	ProjSlot
 	// ProjPayload reads one payload of a known enum variant by index. `Sym` is
 	// the enum and `Text` the variant: the subject's tag is already known,
-	// because a pattern match or a `?` has established it. Owner:
+	// because a pattern match or a `??` has established it. Owner:
 	// variantPayload.
 	ProjPayload
 	// ProjEnumField reads a field NAME off an enum value WITHOUT knowing the

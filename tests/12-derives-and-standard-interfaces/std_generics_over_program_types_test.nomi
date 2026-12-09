@@ -1,5 +1,5 @@
 // std's generic functions over a program's types and interface values: the
-// program's Equatable decides `Iter.contains`, its Comparable `List.compare`
+// program's Equatable decides `Iter.contains?`, its Comparable `List.compare`
 // over tuples, and Debug renders an interface value or a std marker anywhere.
 import std::channels.ChannelClosed
 
@@ -9,7 +9,7 @@ struct Loose
 end
 
 impl Equatable for Loose
-    fn equal(a: Loose, b: Loose) -> Bool
+    fn equal?(a: Loose, b: Loose) -> Bool
         a.id == b.id
     end
 end
@@ -23,9 +23,9 @@ derive Equatable for Pt
 type Mk
 
 test "Iter.contains compares with the program's Equatable"
-    assert Iter.contains([Loose{id: 1, note: "a"}], Loose{id: 1, note: "b"})
-    refute Iter.contains([Loose{id: 1, note: "a"}], Loose{id: 2, note: "a"})
-    assert Iter.contains([Pt{x: 1}], Pt{x: 1})
+    assert Iter.contains?([Loose{id: 1, note: "a"}], Loose{id: 1, note: "b"})
+    refute Iter.contains?([Loose{id: 1, note: "a"}], Loose{id: 2, note: "a"})
+    assert Iter.contains?([Pt{x: 1}], Pt{x: 1})
 end
 
 test "Debug of a tuple holding an interface value or a marker"
@@ -39,10 +39,10 @@ end
 test "an interface value inside a tuple entering a Map or a default"
     t = ((1 as Display), 2)
     m: Map<String, (Display, Int)> = {}
-    assert Display.to_string(Map.get(Map.put(m, "k", t), "k")!.first) == "1"
+    assert Display.to_string(Map.get(Map.put(m, "k", t), "k")!!.first) == "1"
     assert Display.to_string(Option.with_default(None, t).first) == "1"
     seeds = Iter.iterate((7 as Display), fn x -> x) |> Iter.take(1) |> Iter.to_list()
-    assert Display.to_string(List.first(seeds)!) == "7"
+    assert Display.to_string(List.first(seeds)!!) == "7"
 end
 
 struct Rev
@@ -62,8 +62,8 @@ test "List.compare over tuples holding a program's Comparable"
     refute [(1, Rev{n: 1})] < [(1, Rev{n: 2})]
     assert List.compare([(1, Rev{n: 1})], [(2, Rev{n: 9})]) == .Less
     r = [(1, Rev{n: 5})]..[(1, Rev{n: 1})]
-    assert Range.contains(r, [(1, Rev{n: 3})])
-    refute Range.contains(r, [(1, Rev{n: 7})])
+    assert Range.contains?(r, [(1, Rev{n: 3})])
+    refute Range.contains?(r, [(1, Rev{n: 7})])
 
     sorted = [
         [(2, Rev{n: 1})],

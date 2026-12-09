@@ -60,6 +60,6 @@ func TestCompletion_PatternPositionOffersVariants(t *testing.T) {
 }
 
 func TestCompletion_PredicateNamePrefix(t *testing.T) {
-	src := "fn is_empty(s: String) -> Bool\n  s == \"\"\nend\n\nfn f()\n  is_empty‸\nend\n"
-	labelsInclude(t, complete(t, src), "is_empty")
+	src := "fn empty?(s: String) -> Bool\n  s == \"\"\nend\n\nfn f()\n  empty?‸\nend\n"
+	labelsInclude(t, complete(t, src), "empty?")
 }

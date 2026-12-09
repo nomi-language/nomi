@@ -5,7 +5,7 @@ package mcp
 // declares.
 var explanations = map[string]string{
 	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`subtype Port Int when fn p -> p >= 1`, " +
-		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
+		"`type Email String when email?`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
 	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
@@ -17,7 +17,7 @@ var explanations = map[string]string{
 		"`Short<T>` in the body of `fn empty<T>`, in the rule of a generic type, or as the default of a generic struct's field. The parameter " +
 		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `try_from`, " +
 		"which checks the rule when the program runs and answers an `Option`: `Short.try_from([])`. In a rule, take the value apart or compare " +
-		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.is_empty(xs)`, or for a subtype `fn s -> s != []`. " +
+		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.empty?(xs)`, or for a subtype `fn s -> s != []`. " +
 		"A literal whose type arguments are fixed, `Short<Int>` in a generic function, is checked as anywhere.",
 	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
 		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
@@ -131,7 +131,7 @@ var explanations = map[string]string{
 	"released-value-escapes": "A `defer` releases a resource when its block ends, but the value (or a value holding it) " +
 		"leaves that block: as the block's value, in a `return`, inside a struct or constructor, or captured by a lambda. " +
 		"It would be used after it is closed. Defer the release where the value is finally used, or hand it on without deferring it here.",
-	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `?` " +
+	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `??` " +
 		"or an error `return` between the acquisition and the hand-on leaves without releasing it. Write `defer on error` " +
 		"with its release right after the binding (`defer on error sql.close_quietly(conn)`), which runs only if the function fails, " +
 		"or move an existing `defer` up to right after the binding.",
@@ -139,12 +139,12 @@ var explanations = map[string]string{
 		"(returns it, or stores it in what it returns), but this path returns normally without handing it on or releasing it. " +
 		"A `defer on error` does not run here, since the return is not a failure. Call the release on this path before the return " +
 		"(`Reader.close_quietly(r)` before `return Ok(None)`). A plain `defer` would release the value on the paths that hand it on too.",
-	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `?` or a `return` of `Err` or `None`, " +
+	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `??` or a `return` of `Err` or `None`, " +
 		"and this function returns a type that carries no failure, so only a trap would run it. Write `defer`.",
 	"discarded-resource": "A call acquires a resource and the value is dropped (bound to `_` or left unused), so nothing " +
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
-		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
+		"deferred discard throws the output away. Call `Writer.close(w)??` before each success return; error exits need nothing.",
 	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file: " +
 		"no other file sees it, a test file beside it included, so a test of it is a `test` block in the same file. Drop `private` " +
 		"so every file of the package sees it, write `pub` so every package does, or move the code into the declaring file.",
@@ -172,7 +172,8 @@ var explanations = map[string]string{
 	"unreachable-code": "A statement follows one that always leaves its block (`return`, a trap, a loop that never breaks), " +
 		"so it never runs. Remove it or move it before the exit.",
 	"unconditional-recursion": "Every path through the function calls the function itself with its own parameters " +
-		"before it can return, so a call never ends. Add a case that returns without recursing, or change the arguments.",
+		"before it can return, directly or through other functions that pass them back (`ping` calls `pong`, which " +
+		"calls `ping`), so a call never ends. Add a case that returns without recursing, or change the arguments.",
 	"polymorphic-recursion": "A generic function calls itself, or a generic type holds itself, at a type argument built from " +
 		"its own type parameter (`grow(Box{inner: x})` inside `fn grow<T>`, `inner: Option<Nested<List<T>>>` inside " +
 		"`struct Nested<T>`), directly or through other declarations. Each generic function and type has an instance per type " +
@@ -188,7 +189,7 @@ var explanations = map[string]string{
 		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
-		"A path that leaves the block early, by `?`, `return`, `break` or `continue`, needs nothing: the block cancels " +
+		"A path that leaves the block early, by `??`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
 		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
@@ -221,7 +222,7 @@ var explanations = map[string]string{
 		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
 		"bound has such a function: an interface type meets no `Comparable` bound. " +
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
-		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
+		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less?<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
 		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
 		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
@@ -240,12 +241,22 @@ var explanations = map[string]string{
 	"enum-field-not-in-every-variant": "A field is read off a value typed as an enum (`s.w`), and some variant of the enum " +
 		"has no such field, so a value of that variant would have nothing to read. The message names the variants that lack it. " +
 		"Match the value with `case` and read the field in the arms whose variants have it, or give every variant the field.",
+	"partial-struct-pattern": "A struct pattern leaves out a field of the struct or variant it matches. A struct pattern " +
+		"names every field, so a field added later is seen at each pattern. Name the field (`email: _` matches it without " +
+		"binding it), or end the pattern with `..` to leave the rest untested: `User{name:, ..}`. A variant pattern that " +
+		"names no field ends in `..`: `.NotFound{..}`.",
+	"variant-pattern-needs-payload": "A pattern writes a variant that carries data by its name alone (`Err`, `.Circle`). " +
+		"A bare variant name matches only a variant with no data, such as `None`. Write the payload: `Err(_)` or `Err(message)` " +
+		"for a variant with a payload, `.Circle{..}` or `.Circle{radius:}` for a variant with fields.",
 	"non-exhaustive-case": "A `case` has no arm for some value of its subject. Add an arm for each value the message names, " +
 		"or a `_` arm that takes the rest. A guarded arm does not count toward coverage.",
 	"bare-pipe-stage": "A pipe stage is a name without parentheses (`3 |> double`). A stage is a call that the pipe fills at " +
 		"its first argument, and a bare name is a function reference. Write the call: `3 |> double()`.",
 	"lambda-pipe-stage": "A lambda stands where a pipe stage is expected (`x |> fn v -> v + 1`). A lambda is not a stage; " +
 		"`then` applies one to the piped value: `x |> then fn v -> v + 1`.",
+	"variant-carries-no-data": "A variant declared with no payload is written with parentheses or braces after it " +
+		"(`Shape.Dot()`, `Shape.Dot{}`), as a constructor is. Such a variant is a value, not a constructor: write its name " +
+		"alone, `Shape.Dot`.",
 	"useless-return": "A bare `return` is the last statement of its body, where the body ends anyway. Remove it. " +
 		"If the function is not written yet, write `todo`.",
 	"missing-translation": "A `phrase` or a `noun` has no entry in the catalog of a locale the project lists. " +
@@ -254,4 +265,14 @@ var explanations = map[string]string{
 		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
+	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +
+		"that returns Bool ends in `?`, and the `?` is part of the name, written wherever the function is named: `fn empty?(xs: List<Int>) " +
+		"-> Bool` is called as `empty?(xs)` and `List.empty?(xs)`. Rename it, `is_empty` to `empty?` and `has_key` to `has_key?`; the fix " +
+		"renames every use too. An import alias of such a function keeps the `?`. An impl's function has its interface's name, so the " +
+		"error is at the interface.",
+	"stray-question-mark": "A name ends in `?` and holds neither a `Bool` nor a function that returns `Bool`: a function with another " +
+		"result type, a parameter, a binding, a field or a `once` of another type (an `Option<Bool>`, a subtype of Bool and a type " +
+		"parameter count as other types), a module, or an import alias of a name without one. A Bool value may end in `?` " +
+		"(`near? = a > b`), and a function that returns Bool must. Remove it; the fix renames every use too. A `?` after a value is " +
+		"not an operator: to propagate a failure, write `value??`.",
 }

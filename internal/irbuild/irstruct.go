@@ -714,7 +714,19 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if k.tag != tagNamed || k.def == nil {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		return bl.structMakeOf(t, k.def)
+		v, sk, mobile, ok := bl.structMakeOf(t, k.def)
+		if d := bl.g.literalDistinct(t); ok && d != nil {
+			// `Admin{name: "Ada"}` with `type Admin User`: the checker
+			// typed the literal as the type over the struct it builds,
+			// which wraps it, as `Admin(User{name: "Ada"})` does.
+			if sk != d.inner {
+				// The checker records the struct such a literal builds
+				// as the one the type wraps (checkDistinctStructLit).
+				panic("irbuild: a struct literal of kind " + sk.nomi() + " that builds a type over " + d.inner.nomi())
+			}
+			return bl.distinctWrap(t, v, mobile, d)
+		}
+		return v, sk, mobile, ok
 	}
 	if t.TypeName == nil {
 		return bl.recordMake(t)

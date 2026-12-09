@@ -96,6 +96,46 @@ has.
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    [sky(), draw(-100, 50, 100%)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(x: Float, y: Float, size: Float) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(size)
+    |> picture.move(x, y)
+end
+```
+
 Press **Run**: the picture is the same, because nothing uses `Ship` yet.
 
 ### Making one
@@ -148,31 +188,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. `main` draws the ship once, where its fields say, so the
-ship stands where it stood before.
-
-The three numbers are now one value. It can have one name, go into a
-function as one input, and come back from a function as one result. A
-ship that later needs a fourth number gets it in one place, the struct.
-
-## Change it
-
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes in `main`, and press **Run** after each.
-
-1. Change `x: -100` to `x: 100`. The ship moves to the right side.
-2. Change `size: 100%` to `size: 200%`. The ship is twice as big.
-3. Add a second ship. Under the line that makes `ship`, write
-   `small = Ship{x: -120, y: -60, size: 50%}`. Then add `draw(small)` to
-   the list, after `draw(ship)`. One `draw` function draws both.
-4. Take `, size: 50%` out of the second ship. The message says
-   `missing field 'size' of Ship`: every ship needs all three fields.
-5. Leave it out, and in the struct change `size: Float` to
-   `size: Float = 100%`. The program runs again, and the second ship is
-   size 100%. The value after `=` is a **default**: a ship that gives no
-   size gets that one.
-
-```nomi-run
+```nomi-step
 import
     std::canvas
     std::picture
@@ -213,22 +229,76 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -100.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
--->
+
+Press **Run**. `main` draws the ship once, where its fields say, so the
+ship stands where it stood before.
+
+The three numbers are now one value. It can have one name, go into a
+function as one input, and come back from a function as one result. A
+ship that later needs a fourth number gets it in one place, the struct.
+
+## Change it
+
+Make these changes to your program in `main`, and press **Run** after each.
+
+1. Change `x: -100` to `x: 100`. The ship moves to the right side.
+2. Change `size: 100%` to `size: 200%`. The ship is twice as big.
+3. Add a second ship. Under the line that makes `ship`, write
+   `small = Ship{x: -120, y: -60, size: 50%}`. Then add `draw(small)` to
+   the list, after `draw(ship)`. One `draw` function draws both.
+4. Take `, size: 50%` out of the second ship. The message says
+   `missing field 'size' of Ship`: every ship needs all three fields.
+5. Leave it out, and in the struct change `size: Float` to
+   `size: Float = 100%`. The program runs again, and the second ship is
+   size 100%. The value after `=` is a **default**: a ship that gives no
+   size gets that one.
+6. Press **Stuck?** in the bar of your program and choose **Replace**.
+   Your program is back as it was before these changes, ready for the
+   next part.
+
+<!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    ship = Ship{x: -100, y: 50, size: 100%}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(ship: Ship) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(ship.size)
+    |> picture.move(ship.x, ship.y)
+end
+```
 
 ## A changed copy
 
@@ -274,67 +344,8 @@ dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
 
 ## A ship that flies
 
-A changed copy and a tick make a ship that moves. Start from the still
-ship, the program of [Change it](#change-it) without your changes, in the
-editor below.
-
-```nomi-run build
-import
-    std::canvas
-    std::picture
-end
-
-struct Ship
-    x:    Float
-    y:    Float
-    size: Float
-end
-
-fn main()
-    ship = Ship{x: -100, y: 50, size: 100%}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
-end
-
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-
-fn draw(ship: Ship) -> picture.Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.scale(ship.size)
-    |> picture.move(ship.x, ship.y)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -100.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
--->
+A changed copy and a tick make a ship that moves. Go on with your
+program, the still ship.
 
 A new function, `scene`, makes the picture from a tick. Add it below
 `main`:
@@ -373,6 +384,57 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+struct Ship
+    x:    Float
+    y:    Float
+    size: Float
+end
+
+fn main()
+    canvas.show(scene(250))
+end
+
+fn scene(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(500)
+        |> Int.to_float()
+
+    home = Ship{x: 0, y: 50, size: 100%}
+    ship = {..home, x: time - 250}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(ship: Ship) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.scale(ship.size)
+    |> picture.move(ship.x, ship.y)
+end
+```
+
 Press **Run**. At tick 250, `time - 250` is 0, so the ship is in the
 middle. Change `250` to `400` and press **Run**: the ship is at 150, on the
 right. At tick 0 it is at -250, past the left edge, out of sight.
@@ -391,14 +453,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. The ship comes in on the left and crosses the canvas, and
-the button becomes **Pause**. `time - 250` runs from -250 to 249 and
-starts again, so the ship comes back in on the left.
-
-Your program should now match this one. If yours does not run, go on with
-this one. Press **Play**.
-
-```nomi-run
+```nomi-step
 import
     std::canvas
     std::picture
@@ -448,36 +503,10 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -250.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Save
-Move{x: -220.0, y: 50.0}
-Save
-Scale{factor: 1.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
-Restore
-Restore
--->
+
+Press **Run**. The ship comes in on the left and crosses the canvas, and
+the button becomes **Pause**. `time - 250` runs from -250 to 249 and
+starts again, so the ship comes back in on the left.
 
 ## Your turn
 

@@ -6,7 +6,7 @@
 //# ```nomi
 //# import std::xml.{self, Element}
 //#
-//# doc = xml.decode("<feed><title>News</title></feed>")?
+//# doc = xml.decode("<feed><title>News</title></feed>")??
 //#
 //# title = Element.child_text(doc, "title")
 //# ```
@@ -140,7 +140,7 @@ impl Element
     end
 
     /// The child elements, in order.
-    //! doc = decode("<a>x<b/><!-- c --><d/></a>")!
+    //! doc = decode("<a>x<b/><!-- c --><d/></a>")!!
     //! assert Element.elements(doc) |> Iter.map(fn e -> e.name.local) |> Iter.to_list() == ["b", "d"]
     //
     pub fn elements(element: Element) -> List<Element>
@@ -156,17 +156,17 @@ impl Element
 
     /// The first child element named `local`, in the namespace `space`, or
     /// in any namespace when `space` is `None`.
-    //! doc = decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")!
+    //! doc = decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")!!
     //! assert Element.child(doc, "k") |> Option.map(&Element.text(&1)) == Some("1")
     //! assert Element.child(doc, "k", space: Some("urn:y")) == None
     //
     pub fn child(element: Element, local: String, space: Option<String> = None) -> Option<Element>
-        Element.elements(element) |> Iter.find(fn e -> named(e.name, local, space))
+        Element.elements(element) |> Iter.find(fn e -> named?(e.name, local, space))
     end
 
     /// Every child element named `local`, in the namespace `space`, or in
     /// any namespace when `space` is `None`.
-    //! doc = decode("<r><k>1</k><j/><k>2</k></r>")!
+    //! doc = decode("<r><k>1</k><j/><k>2</k></r>")!!
     //!
     //! assert Element.children_named(doc, "k") |> Iter.map(&Element.text(&1)) |> Iter.to_list() == [
     //!     "1",
@@ -179,13 +179,13 @@ impl Element
         space:   Option<String> = None,
     ) -> List<Element>
         Element.elements(element)
-        |> Iter.filter(fn e -> named(e.name, local, space))
+        |> Iter.filter(fn e -> named?(e.name, local, space))
         |> Iter.to_list()
     end
 
     /// The text of the first child element named `local`, as
     /// `Element.text` reads it.
-    //! doc = decode("<Error><Code>NoSuchKey</Code></Error>")!
+    //! doc = decode("<Error><Code>NoSuchKey</Code></Error>")!!
     //! assert Element.child_text(doc, "Code") == Some("NoSuchKey")
     //! assert Element.child_text(doc, "Message") == None
     //
@@ -199,7 +199,7 @@ impl Element
 
     /// All the text in the element and the elements in it, in document
     /// order, with no comment or instruction.
-    //! doc = decode("<p>a <b>bold</b> <![CDATA[<raw>]]>&amp; more<!-- no --></p>")!
+    //! doc = decode("<p>a <b>bold</b> <![CDATA[<raw>]]>&amp; more<!-- no --></p>")!!
     //! assert Element.text(doc) == "a bold <raw>& more"
     //
     pub fn text(element: Element) -> String
@@ -216,7 +216,7 @@ impl Element
 
     /// The value of the attribute named `local` in the namespace `space`,
     /// which is `""`, none, for an attribute written with no prefix.
-    //! doc = decode("<a id='7' xmlns:x='urn:x' x:id='8'/>")!
+    //! doc = decode("<a id='7' xmlns:x='urn:x' x:id='8'/>")!!
     //! assert Element.attribute(doc, "id") == Some("7")
     //! assert Element.attribute(doc, "id", space: "urn:x") == Some("8")
     //! assert Element.attribute(doc, "name") == None
@@ -228,7 +228,7 @@ impl Element
     end
 end
 
-fn named(name: Name, local: String, space: Option<String>) -> Bool
+fn named?(name: Name, local: String, space: Option<String>) -> Bool
     name.local == local
         and case space
             Some(s) -> name.space == s
@@ -303,7 +303,7 @@ end
 //!       <Contents><Key>a&amp;b.jpg</Key><Size>42</Size></Contents>
 //!     </ListBucketResult>
 //!     """
-//! )!
+//! )!!
 //!
 //! assert doc.name == Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"}
 //!
@@ -356,7 +356,7 @@ end
 //! assert read(Reader.from_text("<a>1</a>")) == Ok(Element.new("a", [Node.Text("1")]))
 //
 pub fn read(reader: Reader, allow_doctype = False) -> Result<Element, Error>
-    tokens(reader, allow_doctype:) |> Result.collect()? |> root_of()
+    tokens(reader, allow_doctype:) |> Result.collect()?? |> root_of()
 end
 
 /// Each token left in `reader`, read as the iterator runs, so a large
@@ -388,14 +388,14 @@ struct TokenIter
 end
 
 impl Iter<Result<Token, Error>> for TokenIter
-    fn each_while(iter: TokenIter, yield: (Result<Token, Error>) -> Bool) -> Bool
-        each_token(iter.tokens, yield)
+    fn each_while?(iter: TokenIter, yield: (Result<Token, Error>) -> Bool) -> Bool
+        each_token?(iter.tokens, yield)
     end
 end
 
-fn each_token(tokens: host.Tokens, yield: (Result<Token, Error>) -> Bool) -> Bool
+fn each_token?(tokens: host.Tokens, yield: (Result<Token, Error>) -> Bool) -> Bool
     case next_token(tokens)
-        Ok(Some(token)) -> if yield(Ok(token)) then each_token(tokens, yield) else False
+        Ok(Some(token)) -> if yield(Ok(token)) then each_token?(tokens, yield) else False
         Ok(None)        -> True
         Err(e)          -> yield(Err(e))
     end
@@ -522,7 +522,7 @@ fn children_of(
             (child, after) = children_of(rest, Element{name:, attributes:, namespaces:}, [])
             children_of(after, element, [Node.Element(child), ..reversed])
 
-        [.End{}, ..rest] ->
+        [.End{..}, ..rest] ->
             ({..element, children: Iter.reverse(reversed)}, rest)
 
         [.Text(text), ..rest] ->
@@ -589,7 +589,7 @@ end
 //!
 //! assert encode(a) == Ok("<a xmlns=\"urn:x\" q=\"1 &lt; 2 &amp; &quot;3&quot;\">&lt;&amp;&gt;</a>")
 //!
-//! assert decode(encode(a)!) == Ok({
+//! assert decode(encode(a)!!) == Ok({
 //!         ..a,
 //!         namespaces: [Namespace{prefix: "", uri: "urn:x"}],
 //!     })
@@ -597,7 +597,7 @@ end
 //! assert encode(Element.new("a b")) == Err(Error.Invalid{message: "\"a b\" is not an XML name"})
 //
 pub fn encode(root: Element, options: WriteOptions = WriteOptions{}) -> Result<String, Error>
-    body = element_text(root, {"xml" => xml_namespace()}, options, 0, False)?
+    body = element_text(root, {"xml" => xml_namespace()}, options, 0, False)??
 
     if options.declaration then
         Ok("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${body}")
@@ -616,7 +616,7 @@ pub fn write(
     root:    Element,
     options: WriteOptions = WriteOptions{},
 ) -> Result<Unit, Error>
-    text = encode(root, options)?
+    text = encode(root, options)??
     Writer.write_text(w, text) |> Result.map_err(fn e -> Error.Io{error: e})
 end
 
@@ -625,11 +625,11 @@ fn invalid(message: String) -> Result<Unit, Error>
 end
 
 fn check_name(name: Name) -> Result<Unit, Error>
-    if not host.is_name(name.local) then
+    if not host.name?(name.local) then
         return invalid("${Debug.inspect(name.local)} is not an XML name")
     end
 
-    if name.prefix != "" and not host.is_name(name.prefix) then
+    if name.prefix != "" and not host.name?(name.prefix) then
         return invalid("${Debug.inspect(name.prefix)} is not an XML name")
     end
 
@@ -660,7 +660,7 @@ fn bind(scope: Scope, prefix: String, uri: String) -> Result<Scope, Error>
         return Ok(scope)
     end
 
-    if Iter.any_match(scope.declared, fn n -> n.prefix == prefix) then
+    if Iter.any_match?(scope.declared, fn n -> n.prefix == prefix) then
         return Err(
             Error.Invalid{
                 message: "the prefix ${Debug.inspect(prefix)} is bound to two namespaces on one element",
@@ -711,7 +711,7 @@ fn element_text(
     depth:    NonNegativeInt,
     inline:   Bool,
 ) -> Result<String, Error>
-    check_name(element.name)?
+    check_name(element.name)??
 
     declared = Iter.reduce(element.namespaces, Ok(Scope{bindings:, declared: []}), fn state, n ->
         case state
@@ -719,7 +719,7 @@ fn element_text(
                 break Err(e)
 
             Ok(scope) ->
-                if n.prefix != "" and not host.is_name(n.prefix) then
+                if n.prefix != "" and not host.name?(n.prefix) then
                     break Err(
                         Error.Invalid{message: "${Debug.inspect(n.prefix)} is not an XML name"}
                     )
@@ -739,9 +739,9 @@ fn element_text(
 
                 bind(scope, n.prefix, n.uri)
         end
-    end)?
+    end)??
 
-    scope = bind(declared, element.name.prefix, element.name.space)?
+    scope = bind(declared, element.name.prefix, element.name.space)??
 
     (scope, attributes) = Iter.reduce(element.attributes, Ok((scope, [])), fn state, a ->
         case state
@@ -754,7 +754,7 @@ fn element_text(
                     Err(e)            -> break Err(e)
                 end
         end
-    end)?
+    end)??
 
     expanded =
         element.attributes |> Iter.map(fn a -> (a.name.space, a.name.local)) |> Iter.to_list()
@@ -781,7 +781,7 @@ fn element_text(
 
     if element.children == [] then return Ok("${open}/>")
 
-    mixed = Iter.any_match(element.children, fn node ->
+    mixed = Iter.any_match?(element.children, fn node ->
         case node
             .Text(t) -> String.trim(t) != ""
             _        -> False
@@ -809,7 +809,7 @@ fn element_text(
                     Err(e)   -> break Err(e)
                 end
         end
-    end)?
+    end)??
 
     inner =
         if indented then
@@ -839,7 +839,7 @@ fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String),
             return Err(Error.Invalid{message: "${name} has a prefix and no namespace"})
         end
 
-        if not host.is_name(name.local) then
+        if not host.name?(name.local) then
             return Err(Error.Invalid{message: "${Debug.inspect(name.local)} is not an XML name"})
         end
 
@@ -847,13 +847,13 @@ fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String),
     else
         prefix = attribute_prefix(scope, name)
         written = Name{local: name.local, space: name.space, prefix:}
-        check_name(written)?
+        check_name(written)??
 
         bound =
             if prefix == "xml" then
                 scope
             else
-                bind(scope, prefix, name.space)?
+                bind(scope, prefix, name.space)??
             end
 
         Ok((bound, " ${written}=\"${value}\""))
@@ -875,20 +875,20 @@ fn node_text(
             Ok(host.escape_text(t))
 
         .Comment(c) ->
-            if String.contains(c, "--") or String.ends_with(c, "-") then
+            if String.contains?(c, "--") or String.ends_with?(c, "-") then
                 Err(Error.Invalid{message: "a comment cannot hold -- or end with -"})
             else
                 Ok("<!--${c}-->")
             end
 
         .Instruction{target:, data:} ->
-            if not host.is_name(target) or String.lowercase(target) == "xml" then
+            if not host.name?(target) or String.lowercase(target) == "xml" then
                 Err(
                     Error.Invalid{
                         message: "${Debug.inspect(target)} cannot be an instruction's target",
                     }
                 )
-            else if String.contains(data, "?>") then
+            else if String.contains?(data, "?>") then
                 Err(Error.Invalid{message: "an instruction cannot hold ?>"})
             else if data == "" then
                 Ok("<?${target}?>")

@@ -104,7 +104,7 @@ fn format_change(change: Money, style: Style) -> String
         Money.format(change, Style.locale(style), display: .Narrow, sign: Style.sign(style))
         |> String.replace("\u{a0}", " ")
 
-    if String.ends_with(amount, ")") then
+    if String.ends_with?(amount, ")") then
         amount
     else
         "${amount} "

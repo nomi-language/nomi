@@ -27,7 +27,7 @@ end
 
 subtype Tight Span when fn s -> s.high - s.low < 3
 
-subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 type Short<T> List<T> when fn xs -> List.length(xs) < 3
 

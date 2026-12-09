@@ -22,7 +22,7 @@ fn main()
   _ = List.first(begin end)
   _ = Map.size(1.5)
   _ = first_or(3, 1)
-  _ = Option.is_some(4)
+  _ = Option.some?(4)
   _ = Set.size(Set[1])
   _ = first_or([1], 2)
   _ = List.first(1..3 |> Iter.to_list())
@@ -37,7 +37,7 @@ end
 		"9:18 argument 1: expected List<T>, got Unit",
 		"10:16 argument 1: expected Map<K, V>, got Float",
 		"11:16 argument 1: expected List<T>, got Int",
-		"12:22 argument 1: expected Option<T>, got Int",
+		"12:20 argument 1: expected Option<T>, got Int",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -61,7 +61,7 @@ end
 
 fn main()
   _ = Vector.get("", 0)
-  _ = Vector.get(1, 0)!
+  _ = Vector.get(1, 0)!!
   _ = Task.await(1)
   _ = Vector.length([1])
   _ = List.first(Vector[1])

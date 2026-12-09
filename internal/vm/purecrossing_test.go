@@ -60,7 +60,7 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		// A Context's values and deadline are read from the value passed.
 		"Context.value", "Context.with_value", "context.Context.root", "context.Context.with_deadline",
 		// Parsers and checks over their operands.
-		"strings.String.is_upper", "signatures/host.public_from_pem", "http/host.parse_cookie",
+		"strings.String.upper?", "signatures/host.public_from_pem", "http/host.parse_cookie",
 		// A seeded generator's draw is a function of the seed.
 		"random.between_state",
 		// Pure, though each call's cost follows an operand's value.
@@ -139,7 +139,7 @@ func TestSeededCrossing_ReadsTheDeclarations(t *testing.T) {
 			t.Errorf("%s does not count as seeded", name)
 		}
 	}
-	for _, name := range []string{"Map.put", "Set.insert", "List.contains", "strings.String.repeat", "hash.digest_by", "hash.Hasher.update", "checksum.crc32_update"} {
+	for _, name := range []string{"Map.put", "Set.insert", "List.contains?", "strings.String.repeat", "hash.digest_by", "hash.Hasher.update", "checksum.crc32_update"} {
 		if m.seededCrossing(name) {
 			t.Errorf("%s counts as seeded", name)
 		}

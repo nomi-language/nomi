@@ -38,12 +38,12 @@ impl Vector<T>
 
     /// Returns the element at zero-based `index`, or None when the index is
     /// outside the vector. Use it when the index comes from data and may miss;
-    /// for an index that must exist, `Vector.get(vector, index)!` returns the
+    /// for an index that must exist, `Vector.get(vector, index)!!` returns the
     /// element and traps on any other index.
     //! assert Vector.get(["a", "b"], 1) == Some("b")
     //! assert Vector.get(["a", "b"], 9) == None
     //! assert Vector.get(["a", "b"], -1) == None
-    //! assert Vector.get(["a", "b"], 1)! == "b"
+    //! assert Vector.get(["a", "b"], 1)!! == "b"
     //
     pub host fn get<T>(vector: Vector<T>, index: Int) -> Option<T>
 
@@ -64,7 +64,7 @@ impl Vector<T>
     /// holds `item`, so it is a NonEmptyVector.
     //! assert Vector.set(["a", "b"], 1, "z") == Some(["a", "z"])
     //! assert Vector.set(["a", "b"], 2, "z") == None
-    //! assert Vector.set(["a", "b"], 0, "z")! == ["z", "b"]
+    //! assert Vector.set(["a", "b"], 0, "z")!! == ["z", "b"]
     //
     pub host fn set<T>(vector: Vector<T>, index: Int, item: T) -> Option<NonEmptyVector<T>>
 
@@ -125,10 +125,10 @@ impl Vector<T>
     /// None when the index is outside the vector. The first or the last
     /// element is removed in O(1), as a slice; any other in O(n), as the
     /// elements are copied. For an index the code knows is in range,
-    /// `Vector.remove_at(vector, index)!` returns the vector and traps on any
+    /// `Vector.remove_at(vector, index)!!` returns the vector and traps on any
     /// other index.
     //! assert Vector.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
-    //! assert Vector.remove_at(["a", "b", "c"], 0)! == ["b", "c"]
+    //! assert Vector.remove_at(["a", "b", "c"], 0)!! == ["b", "c"]
     //! assert Vector.remove_at(["a", "b", "c"], 3) == None
     //
     pub fn remove_at<T>(vector: Vector<T>, index: Int) -> Option<Vector<T>>
@@ -141,7 +141,7 @@ end
 impl Iter for Vector<T>
     // Host-side: a Vector is a window over a persistent trie, so the push loop
     // walks it a leaf at a time with no per-element view to rebuild.
-    host fn each_while(vector: Vector<T>, yield: (T) -> Bool) -> Bool
+    host fn each_while?(vector: Vector<T>, yield: (T) -> Bool) -> Bool
 
     fn known_count(vector: Vector<T>) -> Option<Int>
         Some(length(vector))
@@ -152,12 +152,12 @@ impl Contains for Vector<T> where T: Equatable
     /// True if an element of the vector is `==` to `x`. A linear scan that
     /// the runtime runs, comparing each element as `==` does; convert to a
     /// `Set` for repeated lookups.
-    //! assert Vector.contains(Vector[1, 2, 3], 2)
-    //! refute Vector.contains(Vector[1, 2, 3], 9)
+    //! assert Vector.contains?(Vector[1, 2, 3], 2)
+    //! refute Vector.contains?(Vector[1, 2, 3], 9)
     //! empty: Vector<Int> = []
-    //! refute Vector.contains(empty, 1)
+    //! refute Vector.contains?(empty, 1)
     //
-    host fn contains(c: Vector<T>, x: T) -> Bool
+    host fn contains?(c: Vector<T>, x: T) -> Bool
 end
 
 impl Add<Vector<T>, Vector<T>> for Vector<T>
@@ -209,7 +209,7 @@ impl Equatable for Vector<T>
     /// Whether the two vectors hold equal elements in the same order. The
     /// machine compares them element by element, so the elements need
     /// equality of their own.
-    host fn equal(a: Vector<T>, b: Vector<T>) -> Bool
+    host fn equal?(a: Vector<T>, b: Vector<T>) -> Bool
 end
 
 impl Hashable for Vector<T> where T: Hashable
@@ -272,14 +272,14 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.first([4, 5]) == 4
     //
     pub fn first<T>(vector: NonEmptyVector<T>) -> T
-        Vector.get(vector, 0)!
+        Vector.get(vector, 0)!!
     end
 
     /// The last element.
     //! assert NonEmptyVector.last([4, 5]) == 5
     //
     pub fn last<T>(vector: NonEmptyVector<T>) -> T
-        Vector.get(vector, Vector.length(vector) - 1)!
+        Vector.get(vector, Vector.length(vector) - 1)!!
     end
 
     /// The first `n` elements, or all of them when there are fewer; at least
@@ -310,28 +310,28 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.max([3, 9, 4]) == 9
     //
     pub fn max<T>(vector: NonEmptyVector<T>) -> T where T: Comparable
-        Iter.max(vector)!
+        Iter.max(vector)!!
     end
 
     /// The smallest element; the first of several equal ones.
     //! assert NonEmptyVector.min([3, 9, 4]) == 3
     //
     pub fn min<T>(vector: NonEmptyVector<T>) -> T where T: Comparable
-        Iter.min(vector)!
+        Iter.min(vector)!!
     end
 
     /// The element whose key is largest; the first of several equal ones.
     //! assert NonEmptyVector.max_by(["bb", "a", "ccc"], String.length) == "ccc"
     //
     pub fn max_by<T, K>(vector: NonEmptyVector<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.max_by(vector, key)!
+        Iter.max_by(vector, key)!!
     end
 
     /// The element whose key is smallest; the first of several equal ones.
     //! assert NonEmptyVector.min_by(["bb", "a", "ccc"], String.length) == "a"
     //
     pub fn min_by<T, K>(vector: NonEmptyVector<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.min_by(vector, key)!
+        Iter.min_by(vector, key)!!
     end
 
     /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
@@ -339,7 +339,7 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.mean([2, 4]) == 3.0
     //
     pub fn mean<T, R>(vector: NonEmptyVector<T>) -> R where T: Averageable<R>
-        Iter.mean(vector)!
+        Iter.mean(vector)!!
     end
 
     /// The arithmetic mean of `key` of each element, rounded as
@@ -347,7 +347,7 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.mean_by(["ab", "c"], String.length) == 1.5
     //
     pub fn mean_by<T, N, R>(vector: NonEmptyVector<T>, key: (T) -> N) -> R where N: Averageable<R>
-        Iter.mean_by(vector, key)!
+        Iter.mean_by(vector, key)!!
     end
 
     /// The last element and the vector without it, which may be empty:
@@ -356,7 +356,7 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.pop(["a"]) == ("a", Vector[])
     //
     pub fn pop<T>(vector: NonEmptyVector<T>) -> (T, Vector<T>)
-        Vector.pop(vector)!
+        Vector.pop(vector)!!
     end
 
     /// Combines the elements left to right with `f`, starting from the
@@ -487,7 +487,7 @@ impl NonEmptyVector<T>
         vector: NonEmptyVector<T>,
         key_fn: (T) -> K,
     ) -> NonEmptyMap<K, NonEmptyList<T>>
-        NonEmptyMap.try_from(Iter.group_by(vector, key_fn))!
+        NonEmptyMap.try_from(Iter.group_by(vector, key_fn))!!
     end
 
     /// How often each element occurs, as `Iter.frequencies` counts; a
@@ -495,14 +495,14 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.frequencies(["a", "b", "a"]) == {"a" => 2, "b" => 1}
     //
     pub fn frequencies<T>(vector: NonEmptyVector<T>) -> NonEmptyMap<T, PositiveInt>
-        NonEmptyMap.try_from(Iter.frequencies(vector))!
+        NonEmptyMap.try_from(Iter.frequencies(vector))!!
     end
 
     /// The elements as a NonEmptyList, in order.
     //! assert NonEmptyVector.to_list([1, 2]) == [1, 2]
     //
     pub fn to_list<T>(vector: NonEmptyVector<T>) -> NonEmptyList<T>
-        NonEmptyList.try_from(Iter.to_list(vector))!
+        NonEmptyList.try_from(Iter.to_list(vector))!!
     end
 
     /// The distinct elements as a NonEmptySet, in the order each first
@@ -510,7 +510,7 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.to_set([2, 1, 2]) == Set[2, 1]
     //
     pub fn to_set<T>(vector: NonEmptyVector<T>) -> NonEmptySet<T>
-        NonEmptySet.try_from(Iter.to_set(vector))!
+        NonEmptySet.try_from(Iter.to_set(vector))!!
     end
 
     /// The elements of `a`, then those of `b`, which may be empty. The

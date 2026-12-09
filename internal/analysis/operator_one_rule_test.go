@@ -27,9 +27,9 @@ type oneRuleFamily struct {
 }
 
 var oneRuleFamilies = map[string]oneRuleFamily{
-	"==": {op: "==", call: "Equatable.equal", bound: "P: Equatable",
+	"==": {op: "==", call: "Equatable.equal?", bound: "P: Equatable",
 		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Bool" }},
-	"!=": {op: "!=", call: "Equatable.equal", bound: "P: Equatable",
+	"!=": {op: "!=", call: "Equatable.equal?", bound: "P: Equatable",
 		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Bool" }},
 	"<": {op: "<", call: "Comparable.compare", bound: "P: Comparable",
 		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Ordering" }},
@@ -72,7 +72,7 @@ struct PI
 end
 
 impl Equatable for PI
-    fn equal(a: PI, b: PI) -> Bool
+    fn equal?(a: PI, b: PI) -> Bool
         a.n == b.n
     end
 end
@@ -164,18 +164,26 @@ func oneRuleSource(f oneRuleFamily, s oneRuleShape) string {
 	if f.result(t, r, o) == "Bool" {
 		gresult = "Bool"
 	}
-	header := "fn generic<P>"
+	// A function that returns Bool is named with a `?`.
+	named := func(name, result string) string {
+		if result == "Bool" {
+			return name + "?"
+		}
+		return name
+	}
+	generic := named("generic", gresult)
+	header := "fn " + generic + "<P>"
 	if strings.Contains(f.bound, "R") || strings.Contains(f.bound, "O") {
-		header = "fn generic<P, R, O>"
+		header = "fn " + generic + "<P, R, O>"
 	}
 	if f.unary {
-		header = "fn generic<P, O>"
+		header = "fn " + generic + "<P, O>"
 	}
 	if !strings.Contains(f.bound, "R") && !f.unary {
 		gparams = "a: P, b: P"
 	}
 	return fmt.Sprintf(`%s
-fn written(%s) -> %s
+fn %s(%s) -> %s
     %s
 end
 
@@ -183,17 +191,17 @@ end
     %s
 end
 
-fn instance(%s) -> %s
-    generic(%s)
-end
-
-fn called(%s) -> %s
+fn %s(%s) -> %s
     %s(%s)
 end
-`, oneRuleDecls, params, f.result(t, r, o), expr,
+
+fn %s(%s) -> %s
+    %s(%s)
+end
+`, oneRuleDecls, named("written", f.result(t, r, o)), params, f.result(t, r, o), expr,
 		header, gparams, gresult, f.bound, expr,
-		params, f.result(t, r, o), args,
-		params, f.called(t, r, o), f.call, args)
+		named("instance", f.result(t, r, o)), params, f.result(t, r, o), generic, args,
+		named("called", f.called(t, r, o)), params, f.called(t, r, o), f.call, args)
 }
 
 // The one rule (interfaceUse): an operator written at a type, the same
@@ -239,10 +247,11 @@ func TestOperatorForm_OneRuleWhereverAsked(t *testing.T) {
 	t.Logf("%d rows agree", len(rows))
 }
 
-// oneRuleFunc is the module-level function name declares.
+// oneRuleFunc is the module-level function named name, or name with the
+// `?` of a function that returns Bool.
 func oneRuleFunc(nodes []ast.Node, name string) *ast.FuncDef {
 	for _, n := range nodes {
-		if fd, ok := n.(*ast.FuncDef); ok && fd.Name == name {
+		if fd, ok := n.(*ast.FuncDef); ok && (fd.Name == name || fd.Name == name+"?") {
 			return fd
 		}
 	}
@@ -398,7 +407,7 @@ func TestOperatorUseAt_NarrowsByTheInterfacesArguments(t *testing.T) {
 // the two as interface values, on either side (spec §12 *Interface
 // values*): the record is OperatorDispatched whichever operand is the
 // interface value, as the builder lowers it. The one-rule table cannot
-// ask these: `Equatable.equal` is not called on an interface value, and a
+// ask these: `Equatable.equal?` is not called on an interface value, and a
 // generic body's two operands have one type. An ordering operator there
 // is an error.
 func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
@@ -412,7 +421,7 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 	for i, c := range concretes {
 		for j, op := range []string{"==", "!="} {
 			for k, order := range []string{"a %s b", "b %s a"} {
-				fn := fmt.Sprintf("f%d_%d_%d", i, j, k)
+				fn := fmt.Sprintf("f%d_%d_%d?", i, j, k)
 				expr := fmt.Sprintf(order, op)
 				fmt.Fprintf(&src, "\nfn %s(a: Equatable, b: %s) -> Bool\n    %s\nend\n", fn, c.t, expr)
 				rows = append(rows, row{fmt.Sprintf("%s with a: Equatable, b: %s", expr, c.name), fn})
@@ -439,7 +448,7 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 	}
 	t.Logf("%d rows dispatched", len(rows))
 
-	ordering := oneRuleDecls + "\nfn f(a: Equatable, b: Int) -> Bool\n    b < a\nend\n"
+	ordering := oneRuleDecls + "\nfn f?(a: Equatable, b: Int) -> Bool\n    b < a\nend\n"
 	nodes, _ = parser.ParseWithRecovery(lexer.Lex(ordering))
 	fa, _, _ = analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...))
@@ -471,26 +480,26 @@ end
 
 // Shape's Equatable is written below.
 
-fn left(c: Circle, s: Shape) -> Bool
+fn left?(c: Circle, s: Shape) -> Bool
     c == s
 end
 
-fn right(c: Circle, s: Shape) -> Bool
+fn right?(c: Circle, s: Shape) -> Bool
     s != c
 end
 
-fn both(a: Circle, b: Circle) -> Bool
+fn both?(a: Circle, b: Circle) -> Bool
     a == b
 end
 
 impl Equatable for Circle
-    fn equal(a: Circle, b: Circle) -> Bool
+    fn equal?(a: Circle, b: Circle) -> Bool
         a.radius == b.radius
     end
 end
 
 impl Equatable for Shape
-    fn equal(a: Shape, b: Shape) -> Bool
+    fn equal?(a: Shape, b: Shape) -> Bool
         Debug.inspect(a) == Debug.inspect(b)
     end
 end

@@ -79,17 +79,17 @@ end
 func TestTailCall_MutualIndirectAndDispatchedCallsRunInConstantStack(t *testing.T) {
 	out, err := runDepth(t, `import std::io
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
   case n
     0 -> True
-    _ -> is_odd(n - 1)
+    _ -> odd?(n - 1)
   end
 end
 
-fn is_odd(n: Int) -> Bool
+fn odd?(n: Int) -> Bool
   case n
     0 -> False
-    _ -> is_even(n - 1)
+    _ -> even?(n - 1)
   end
 end
 
@@ -120,7 +120,7 @@ impl Stepper for Down
 end
 
 fn main()
-  io.print(is_even(1000001))
+  io.print(even?(1000001))
   io.print(bounce(1000000, 0))
   io.print(via(fn x -> x - 1, 1000000))
   io.print(Stepper.step(Down{by: 1}, 1000000))
@@ -196,7 +196,7 @@ func TestTailCall_AFaultInADeepLoopReportsItsLine(t *testing.T) {
 
 fn spin(n: Int) -> Int
   if n == 0 then
-    10 / NonZeroInt.try_from(n)!
+    10 / NonZeroInt.try_from(n)!!
   else
     spin(n - 1)
   end
@@ -208,7 +208,7 @@ fn main()
 end
 `)
 	if err == nil {
-		t.Fatalf("the `!` on None did not fault; output %q", out)
+		t.Fatalf("the `!!` on None did not fault; output %q", out)
 	}
 	if want := "line 5: `NonZeroInt.try_from(n)` found nothing"; err.Error() != want {
 		t.Fatalf("failure %q, want %q", err.Error(), want)

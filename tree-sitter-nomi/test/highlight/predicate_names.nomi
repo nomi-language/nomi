@@ -1,0 +1,42 @@
+// A function that returns Bool is named with a `?`, which is part of its
+// name wherever the name is written; a `??` after a name is the operator.
+// The caret lines below each line name the highlight of the token they
+// point at.
+import std::path.{absolute?}
+//                ^^^^^^^^^ function
+
+pub fn at_wall?(x: Int) -> Bool
+//     ^^^^^^^^ function.definition
+    x > 10
+end
+
+pub fn walls?(xs: List<Int>) -> Bool
+    Iter.all_match?(xs, at_wall?) and not absolute?("a")
+    //   ^^^^^^^^^^ function.call
+    //                  ^^^^^^^^ variable
+    //                                    ^^^^^^^^^ function.call
+end
+
+pub fn any_some?(xs: List<Option<Int>>) -> Bool
+    Iter.any_match?(xs, Option.some?)
+    //                         ^^^^^ function
+end
+
+pub fn first(xs: List<Int>) -> Option<Int>
+    found = List.first(xs)??
+    //    ^ operator
+    //                    ^^ keyword
+    Some(found)
+end
+
+pub fn plus_one(found: Option<Int>) -> Option<Int>
+    n = found??
+    //  ^^^^^ variable
+    //       ^^ keyword
+    Some(n + 1)
+end
+
+pub fn has_a?(text: String) -> Bool
+    String.contains?(text, "a")
+    //     ^^^^^^^^^ function.call
+end

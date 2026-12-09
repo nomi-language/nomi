@@ -260,6 +260,19 @@ func fieldsOf(t analysis.Type) []analysis.FieldDef {
 	return nil
 }
 
+// bracedType is the type whose fields a brace literal or pattern of t
+// names: t, or for a `type` over a struct the struct it wraps
+// (analysis.DistinctStructOf), so `Admin{‸` offers User's fields while
+// `admin.‸` offers none.
+func bracedType(t analysis.Type) analysis.Type {
+	if dt, ok := analysis.ResolveTypeVar(t).(*analysis.DistinctType); ok {
+		if st := analysis.DistinctStructOf(dt); st != nil {
+			return st
+		}
+	}
+	return t
+}
+
 // readFieldsOf lists what `x.‸` reads from a value of type t: fieldsOf, and
 // for a tuple or a named tuple its items under their ordinal names
 // (`first`, `second`, ...), each typed as its item.

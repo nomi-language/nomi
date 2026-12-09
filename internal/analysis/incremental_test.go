@@ -33,7 +33,7 @@ import (
 // catalogs, dispatch, application types) and to a sample of the
 // multi-file corpus directories, every one under NOMI_CORPUS_WALKS=full
 // (about a minute). TestIncrementalMatchesFullForATryFromImpl adds and removes
-// the `From` impl a `?` in another file converts through.
+// the `From` impl a `??` in another file converts through.
 // TestIncrementalHarnessCatchesAStaleResult proves a stale
 // recheck fails it. FuzzIncrementalMatchesFull (incremental_fuzz_test.go)
 // mutates a project file and edits it the same way, and
@@ -499,7 +499,7 @@ fn main()
     item = model.make("anvil", model.default_weight)
     io.print(view.show(item))
     io.print(NonEmptyList.first(model.sizes))
-    io.print("${util.clamp(-1)} ${model.heavy(item)} ${palette.name()}")
+    io.print("${util.clamp(-1)} ${model.heavy?(item)} ${palette.name()}")
 end
 `,
 		"util": `pub fn clamp(n: Int) -> Int
@@ -522,7 +522,7 @@ pub fn make(name: String, weight: Int) -> Item
     Item{name:, weight: util.clamp(weight)}
 end
 
-pub fn heavy(item: Item) -> Bool
+pub fn heavy?(item: Item) -> Bool
     item.weight > 10
 end
 
@@ -566,8 +566,8 @@ var layeredEdits = []editStep{
 	replace("body only, the new parameter used", "util", "if n < 0 then 0 else n", "if n < low then low else n"),
 	replace("signature breaks its callers [dependents]", "util", "pub fn clamp(n: Int, low: Int = 0) -> Int", "pub fn clamp(n: String, low: Int = 0) -> Int"),
 	restore("signature back [dependents]", "util"),
-	appendText("public declaration added [dependents]", "model", "\npub fn light(item: Item) -> Bool\n    item.weight < 2\nend\n"),
-	replace("body only, the new declaration used", "main", "${model.heavy(item)}", "${model.heavy(item)} ${model.light(item)}"),
+	appendText("public declaration added [dependents]", "model", "\npub fn light?(item: Item) -> Bool\n    item.weight < 2\nend\n"),
+	replace("body only, the new declaration used", "main", "${model.heavy?(item)}", "${model.heavy?(item)} ${model.light?(item)}"),
 	restore("body only, the new declaration's use removed", "main"),
 	restore("public declaration removed [dependents]", "model"),
 	appendText("impl added in the leaf", "util", "\nimpl Display for Span\n    fn to_string(value: Span) -> String\n        \"${value.from}..${value.to}\"\n    end\nend\n"),
@@ -630,7 +630,7 @@ end
 fn main()
     r = Rate{per_unit: 4d}
     io.print(Decimal.to_string(2.5d * r))
-    io.print(Bool.to_string(String.contains("x4", r)))
+    io.print(Bool.to_string(String.contains?("x4", r)))
 end
 `,
 		"rate": `pub struct Rate
@@ -644,8 +644,8 @@ impl Multiply<Rate, Decimal> for Decimal
 end
 
 impl Contains<Rate> for String
-    fn contains(c: String, x: Rate) -> Bool
-        String.contains(c, Decimal.to_string(x.per_unit))
+    fn contains?(c: String, x: Rate) -> Bool
+        String.contains?(c, Decimal.to_string(x.per_unit))
     end
 end
 `,
@@ -662,11 +662,11 @@ var rateEdits = []editStep{
 		"impl Multiply<Decimal, Rate> for Decimal\n    fn multiply(lhs: Decimal, rhs: Decimal) -> Rate\n        Rate{per_unit: lhs * rhs}"),
 	restore("impl header back", "rate"),
 	replace("impl removed", "rate",
-		"impl Contains<Rate> for String\n    fn contains(c: String, x: Rate) -> Bool\n        String.contains(c, Decimal.to_string(x.per_unit))\n    end\nend\n", ""),
+		"impl Contains<Rate> for String\n    fn contains?(c: String, x: Rate) -> Bool\n        String.contains?(c, Decimal.to_string(x.per_unit))\n    end\nend\n", ""),
 	restore("impl back", "rate"),
 	replace("impl header names no local type", "rate",
-		"impl Contains<Rate> for String\n    fn contains(c: String, x: Rate) -> Bool\n        String.contains(c, Decimal.to_string(x.per_unit))",
-		"impl Contains<Decimal> for String\n    fn contains(c: String, x: Decimal) -> Bool\n        String.contains(c, Decimal.to_string(x))"),
+		"impl Contains<Rate> for String\n    fn contains?(c: String, x: Rate) -> Bool\n        String.contains?(c, Decimal.to_string(x.per_unit))",
+		"impl Contains<Decimal> for String\n    fn contains?(c: String, x: Decimal) -> Bool\n        String.contains?(c, Decimal.to_string(x))"),
 	// The program's orphan-impl error is about rate, and moves with it.
 	replace("body only, the orphan impl below moves", "rate", "        lhs * rhs.per_unit\n", "        per = rhs.per_unit\n        lhs * per\n"),
 	restore("impl header and body back", "rate"),

@@ -50,8 +50,31 @@ func TestMarkedFences(t *testing.T) {
 	if !reflect.DeepEqual(before, []int{1}) {
 		t.Errorf("before = %v, want [1]", before)
 	}
-	if len(blocks) != 2 || !reflect.DeepEqual(blocks[0].EditHere, []int{12}) || !reflect.DeepEqual(blocks[1].EditHere, []int{18}) {
+	if len(blocks) != 2 || !reflect.DeepEqual(blocks[0].EditHere, []Marker{{Line: 12}}) || !reflect.DeepEqual(blocks[1].EditHere, []Marker{{Line: 18}}) {
 		t.Errorf("blocks = %+v, want the build block with the marker at 12 and the text block with the one at 18", blocks)
+	}
+}
+
+// A ```nomi-step fence is its marker's when only blank lines come between
+// them, and no marker's after anything else.
+func TestMarkedFences_AStepFenceFollowsItsMarker(t *testing.T) {
+	md := "```nomi-run build\nx\n```\n\n<!-- edit here -->\n\n\n```nomi-step\ny\n```\n\n<!-- edit here -->\ntext\n```nomi-step\nz\n```\n<!-- edit here -->\n```text\nw\n```\n"
+	blocks, _ := MarkedFences(md)
+	if len(blocks) != 4 {
+		t.Fatalf("%d blocks, want 4: %+v", len(blocks), blocks)
+	}
+	markers := blocks[0].EditHere
+	if len(markers) != 1 || markers[0].Line != 5 || markers[0].Step == nil {
+		t.Fatalf("the build block's markers = %+v, want the one at 5 with its step", markers)
+	}
+	if s := markers[0].Step; s.Lang != StepLang || s.Line != 8 || s.Code != "y" {
+		t.Errorf("the marker at 5 has the step %+v, want the ```nomi-step at 8 holding y", *s)
+	}
+	if m := blocks[1].EditHere; len(m) != 1 || m[0].Line != 12 || m[0].Step != nil {
+		t.Errorf("the step's markers = %+v, want the one at 12, which text keeps from the step after it", m)
+	}
+	if m := blocks[2].EditHere; len(m) != 1 || m[0].Line != 17 || m[0].Step != nil {
+		t.Errorf("the second step's markers = %+v, want the one at 17, whose fence is no step", m)
 	}
 }
 

@@ -34,8 +34,8 @@ fn made<T>(n: Int) -> T where T: Zero
     T.zero(n)
 end
 
-fn has<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn has?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 
 test "an interface-qualified call reaches each container's impl"
@@ -49,12 +49,12 @@ test "an interface-qualified call reaches each container's impl"
 end
 
 test "a generic interface implemented for a container at several type arguments"
-    assert Holds.holds([1, 2], 2)
-    assert Holds.holds(Some(4), "4")
-    assert Holds.holds(Vector[5, 6], 6)
-    assert Holds.holds(Vector[5, 6], "5")
-    refute Vector.holds(Vector[5], "6")
-    assert has(Vector[7], 7)
+    assert Holds.holds?([1, 2], 2)
+    assert Holds.holds?(Some(4), "4")
+    assert Holds.holds?(Vector[5, 6], 6)
+    assert Holds.holds?(Vector[5, 6], "5")
+    refute Vector.holds?(Vector[5], "6")
+    assert has?(Vector[7], 7)
 end
 
 test "a type-qualified call"
@@ -79,9 +79,9 @@ end
 test "a call through a bound"
     assert shown([10, 11]) == "[i10 i11]!"
     assert shown(Some(Vector[12])) == "some Vector[i12]!"
-    assert has([1, 2], 2)
-    refute has(["a"], "b")
-    assert has(Some(4), "4")
+    assert has?([1, 2], 2)
+    refute has?(["a"], "b")
+    assert has?(Some(4), "4")
 end
 
 test "a receiverless function, by turbofish, result type and bound"

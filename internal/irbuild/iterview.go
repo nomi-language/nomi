@@ -20,9 +20,9 @@ import (
 // element rebuilt at a wider type, a function value forwarding its
 // parameters, each result of a `flat_map` callback); a source below the
 // top of the expression's type (a field of a `Box<Vector<Int>>` entering a
-// `Box<Iter<Display>>`, the error of a `?`); a spread's part; and the
-// receiver of a call its own type names (`Range.each_while`,
-// `String.each_while`).
+// `Box<Iter<Display>>`, the error of a `??`); a spread's part; and the
+// receiver of a call its own type names (`Range.each_while?`,
+// `String.each_while?`).
 
 // viewSeq is the domain of a source that is a sequence already: a value
 // of type `Iter<T>`, which has no view of its own.
@@ -73,11 +73,11 @@ func (g *gen) iterViewAt(n ast.Node) *analysis.IterView {
 // blocks; every other source's kind names its one walk. No record is
 // written for a sequence, which is itself; for a value in an adapter's body
 // (unwritten), a stand-in for a parameter or the receiver of a call its
-// own type names (`Range.each_while(r, f)`, at nil), which have no
+// own type names (`Range.each_while?(r, f)`, at nil), which have no
 // expression of their own; or for an expression whose own type is no
 // source and holds one below its top, which the node is only the position
 // of (`open(b)` for a `b: Box<Vector<Int>>` at a `Box<Iter<Display>>`, the
-// `?` of a `Result<Int, Vector<Int>>` whose boundary's error is an
+// `??` of a `Result<Int, Vector<Int>>` whose boundary's error is an
 // `Iter<Display>`).
 func (bl *irScalarBuilder) viewSourceAt(at ast.Node, sk kind) (viewSource, bool) {
 	if sk.tag != tagSeq && !bl.unwritten {

@@ -504,7 +504,7 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 // one through the prelude could not qualify it and `impl Equatable for Int`
 // keyed as bare `Int` while std/int's own keyed as `int.Int` — two groups,
 // no duplicate diagnostic, and a user impl that silently took std's
-// dispatch slot for `Equatable.equal` while `==` stayed structural.
+// dispatch slot for `Equatable.equal?` while `==` stayed structural.
 // `Bool` escaped that because the prelude imports `bool.Bool.{self, ...}`
 // and `Bool` is an *EnumType, which does carry an Origin; that asymmetry is
 // what the probe measured.
@@ -917,7 +917,7 @@ func stdlibOnlyImplIndex(filesByKey map[string]*FileAnalysis, own *implTables, o
 	PopulateTypeMethodIdentities(idx, filesByKey)
 	PopulateEnumDecls(idx, filesByKey)
 	// And the conformance table's identity key, for the fourth time on the
-	// same precondition: without it `Equatable.equal` on a value whose type
+	// same precondition: without it `Equatable.equal?` on a value whose type
 	// is a user's own `Error` is judged satisfied by std/calendar's
 	// `derive Equatable for Error`. See missing_impl_identity.go.
 	PopulateImplsByIdentity(idx, filesByKey)

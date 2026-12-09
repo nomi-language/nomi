@@ -45,7 +45,7 @@ pub fn evaluate(instructions: List<String>) -> Result<List<Int>, Error>
         |> Iter.map(String.lowercase)
         |> Iter.to_list()
 
-    stack = run([], builtins, tokens)?
+    stack = run([], builtins, tokens)??
 
     stack
     |> Iter.reverse()
@@ -63,7 +63,7 @@ fn run(
             Ok(stack)
 
         [":", name, ..rest] ->
-            if String.to_int(name) |> Option.is_some() then return Err(.IllegalOperation)
+            if String.to_int(name) |> Option.some?() then return Err(.IllegalOperation)
 
             body = rest |> Iter.take_while(&(&1 != ";")) |> Iter.to_list()
             after = rest |> Iter.drop(Iter.count(body) + 1) |> Iter.to_list()
@@ -71,7 +71,7 @@ fn run(
             ops =
                 body
                 |> Iter.map(&resolve(words, &1))
-                |> Result.collect()?
+                |> Result.collect()??
 
             run(
                 stack,
@@ -87,8 +87,8 @@ fn run(
             )
 
         [word, ..rest] ->
-            ops = resolve(words, word)?
-            stack = execute(stack, ops)?
+            ops = resolve(words, word)??
+            stack = execute(stack, ops)??
             run(stack, words, rest)
     end
 end
@@ -104,7 +104,7 @@ end
 fn execute(stack: List<Int>, ops: List<Op>) -> Result<List<Int>, Error>
     case ops
         []           -> Ok(stack)
-        [op, ..rest] -> execute(apply(stack, op)?, rest)
+        [op, ..rest] -> execute(apply(stack, op)??, rest)
     end
 end
 

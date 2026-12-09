@@ -317,13 +317,11 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
 		for _, f := range n.Fields {
-			// Spec §2 *Naming Conventions* again, and the TYPE half of the same gap the literal
-			// path had: a parameter or binding annotated
-			// `{is_ok: Int, ok_PRED: Int}` reaches the IR builder without ever
-			// involving an anon struct LITERAL, so checking only the literal
-			// would leave the same collision reachable by a second route.
-			// Shares isSnakeCase with checker.requireSnakeCase rather than
-			// restating the predicate.
+			// Spec §2 *Naming Conventions* again, for the type: a parameter
+			// or binding annotated `{userName: Int}` involves no anon struct
+			// literal, so checkStructLit's check of the literal does not
+			// reach it. The case rule is checker.requireSnakeCase's, and the
+			// `?` is valueNameError's once the field's type is resolved.
 			if !isSnakeCase(f.Name) {
 				return nil, TypeError{Line: f.Line, Col: f.Col, Message: fmt.Sprintf("anon struct field name %q must be snake_case", f.Name)}
 			}
@@ -334,6 +332,9 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 			ty, err := resolveTypeExpr(f.TypeAnnotation, reg, typeParams, fa, declared)
 			if err != nil {
 				return nil, err
+			}
+			if e, bad := valueNameError(f.Name, f.Line, f.Col, "anon struct field name", ty); bad {
+				return nil, e
 			}
 			fields = append(fields, FieldDef{Name: f.Name, Type: ty, Line: f.Line, Col: f.Col, File: typeFieldFile(fa, f.Line)})
 			if fa != nil && fa.References != nil && f.Line > 0 {

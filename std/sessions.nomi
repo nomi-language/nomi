@@ -26,9 +26,9 @@
 //# The key comes from a secret the app holds, read in `boot`:
 //#
 //# ```nomi
-//# secret = Map.get(startup.env, "SESSION_SECRET") |> Option.to_result("SESSION_SECRET is not set")?
+//# secret = Map.get(startup.env, "SESSION_SECRET") |> Option.to_result("SESSION_SECRET is not set")??
 //#
-//# store = CookieStore{key: SessionKey.derive(secret)?}
+//# store = CookieStore{key: SessionKey.derive(secret)??}
 //# ```
 //#
 //# ## Cross-site request forgery
@@ -83,7 +83,7 @@ impl SessionKey
     /// guess.
     //! import std::sessions.SessionKey
     //!
-    //! assert SessionKey.derive("6Zb0mXbJ4f0rS2sQm0JzRj1tYk8H3v9c") |> Result.is_ok()
+    //! assert SessionKey.derive("6Zb0mXbJ4f0rS2sQm0JzRj1tYk8H3v9c") |> Result.ok?()
     //! assert SessionKey.derive("hunter2") == Err("a session secret needs at least 32 bytes, got 7")
     //
     pub fn derive(secret: String) -> Result<SessionKey, String>
@@ -107,8 +107,8 @@ impl Debug for SessionKey
     //! import std::assertions.AssertionFailure
     //! import std::testing
     //!
-    //! key = SessionKey.derive("a test secret of 32 bytes or more")!
-    //! other = SessionKey.derive("another secret of 32 bytes or more")!
+    //! key = SessionKey.derive("a test secret of 32 bytes or more")!!
+    //! other = SessionKey.derive("another secret of 32 bytes or more")!!
     //! store = CookieStore{key:, previous_keys: [other]}
     //!
     //! assert Debug.inspect(key) == "SessionKey(<hidden>)"
@@ -119,12 +119,12 @@ impl Debug for SessionKey
     //! assert Err(failure) = testing.check([store] == [])
     //! report = AssertionFailure.format(failure)
     //!
-    //! assert String.contains(
+    //! assert String.contains?(
     //!     report,
     //!     "[CookieStore{domain: None, idle_timeout: None, key: SessionKey(<hidden>),",
     //! )
     //!
-    //! refute String.contains(report, "<<")
+    //! refute String.contains?(report, "<<")
     //
     fn inspect(SessionKey) -> String
         "SessionKey(<hidden>)"
@@ -192,7 +192,7 @@ impl Session<T>
     /// handler is given.
     //! import std::sessions.{CookieStore, Session, SessionKey}
     //!
-    //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
+    //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!}
     //! session: Session<Int> = Session.new(store) |> Session.set(7)
     //! assert session.value == Some(7)
     //
@@ -240,7 +240,7 @@ end
 //! import std::http::testing
 //! import std::sessions.{self, CookieStore, Session, SessionKey}
 //!
-//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
+//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!}
 //!
 //! count =
 //!     fn _: Request, session: Session<Int> ->
@@ -252,7 +252,7 @@ end
 //! first = app(testing.request(Method.Get, "/"))
 //! assert Response.text(first) == Ok("1")
 //!
-//! cookie = List.first(Response.cookies(first))!
+//! cookie = List.first(Response.cookies(first))!!
 //! assert cookie.http_only and cookie.secure
 //!
 //! again = Request.add_cookie(testing.request(Method.Get, "/"), cookie)
@@ -265,11 +265,11 @@ pub fn with_session<T>(handler: (Request, Session<T>) -> ToResponse, store: Cook
         (session, stale) = read<T>(request, store)
         response = ToResponse.to_response(handler(request, session))
 
-        if writes(response, store.name) then
+        if writes?(response, store.name) then
             response
         else if stale then
             replace_cookie(response, removal(store))
-        else if not Iter.is_empty(session.flash) or idle_due(session) then
+        else if not Iter.empty?(session.flash) or idle_due?(session) then
             write(response, session)
         else
             response
@@ -285,11 +285,11 @@ end
 //! import std::http.Response
 //! import std::sessions.{self, CookieStore, Session, SessionKey}
 //!
-//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!, secure: False}
+//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!, secure: False}
 //! session: Session<String> = Session.new(store)
 //!
 //! saved = sessions.write(Response{}, Session.set(session, "ada"))
-//! cookie = List.first(Response.cookies(saved))!
+//! cookie = List.first(Response.cookies(saved))!!
 //! assert cookie.name == "session" and cookie.path == Some("/") and not cookie.secure
 //!
 //! cleared = sessions.write(Response{}, Session.clear(session))
@@ -309,7 +309,7 @@ pub fn write<T>(response: Response, session: Session<T>) -> Response where T: To
             None       -> left
         end
 
-    if (session.value == None and Iter.is_empty(state.outgoing)) or lifetime <= 0 then
+    if (session.value == None and Iter.empty?(state.outgoing)) or lifetime <= 0 then
         return replace_cookie(response, removal(store))
     end
 
@@ -371,9 +371,9 @@ fn empty<T>(store: CookieStore, at: Int) -> Session<T>
 end
 
 fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> where T: FromJson
-    sealed = base64.decode_url(text) |> Result.to_option()?
-    plain = unseal(store, sealed)?
-    decoded = Bytes.to_string(plain) |> Result.to_option()?
+    sealed = base64.decode_url(text) |> Result.to_option()??
+    plain = unseal(store, sealed)??
+    decoded = Bytes.to_string(plain) |> Result.to_option()??
 
     fields =
         case Json.decode(decoded)
@@ -381,9 +381,9 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> wher
             _               -> return None
         end
 
-    created = int_field(fields, "c")?
-    seen = int_field(fields, "s")?
-    flash = strings_field(fields, "f")?
+    created = int_field(fields, "c")??
+    seen = int_field(fields, "s")??
+    flash = strings_field(fields, "f")??
 
     if at >= created + Duration.as_seconds(store.max_age) then return None
 
@@ -395,7 +395,7 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> wher
             Some(json) ->
                 Some(
                     T.from_json(json)
-                    |> Result.to_option()?
+                    |> Result.to_option()??
                 )
 
             None ->
@@ -441,15 +441,15 @@ end
 
 // Whether a session read under an idle timeout is due to be written again,
 // to move its last-seen time: a minute after it last was.
-fn idle_due<T>(session: Session<T>) -> Bool
+fn idle_due?<T>(session: Session<T>) -> Bool
     session.value != None
         and session.state.store.idle_timeout != None
         and session.state.now - session.state.seen >= 60
 end
 
 // Whether `response` already sets the cookie `name`.
-fn writes(response: Response, name: String) -> Bool
-    Response.cookies(response) |> Iter.any_match(fn c -> c.name == name)
+fn writes?(response: Response, name: String) -> Bool
+    Response.cookies(response) |> Iter.any_match?(fn c -> c.name == name)
 end
 
 // `response` with `cookie` in place of any `Set-Cookie` of its name.

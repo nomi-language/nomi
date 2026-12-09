@@ -48,8 +48,8 @@ pub fn gamestate(board: List<String>) -> Result<State, Error>
 
     xs = marks(cells, 'X')
     os = marks(cells, 'O')
-    x_won = has_won(cells, 'X')
-    o_won = has_won(cells, 'O')
+    x_won = has_won?(cells, 'X')
+    o_won = has_won?(cells, 'O')
 
     case
         os > xs     -> Err(.OStarted)
@@ -67,6 +67,6 @@ fn marks(cells: Vector<Codepoint>, mark: Codepoint) -> Int
 end
 
 /// Whether `mark` fills one of the lines.
-fn has_won(cells: Vector<Codepoint>, mark: Codepoint) -> Bool
-    Iter.any_match(lines, fn line -> Iter.all_match(line, &(Vector.get(cells, &1)! == mark)))
+fn has_won?(cells: Vector<Codepoint>, mark: Codepoint) -> Bool
+    Iter.any_match?(lines, fn line -> Iter.all_match?(line, &(Vector.get(cells, &1)!! == mark)))
 end

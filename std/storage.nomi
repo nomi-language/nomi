@@ -7,7 +7,7 @@
 //# ```nomi
 //# fn save_avatar(user_id: Int, data: Bytes) -> Result<Url, storage.Error>
 //#     key = "avatars/${user_id}.png"
-//#     Store.put(App.store, key, data, "image/png")?
+//#     Store.put(App.store, key, data, "image/png")??
 //#     Store.url(App.store, key)
 //# end
 //# ```
@@ -21,7 +21,7 @@
 //# ```nomi
 //# store =
 //#     if production then
-//#         s3.store(config)?
+//#         s3.store(config)??
 //#     else
 //#         storage.local("tmp/files", public_base: Some(Url"/files/"))
 //#     end
@@ -56,9 +56,9 @@
 //# pages to the end:
 //#
 //# ```nomi
-//# page = Store.list(App.store, ListOptions{prefix: "avatars/", delimiter: "/"})?
+//# page = Store.list(App.store, ListOptions{prefix: "avatars/", delimiter: "/"})??
 //#
-//# everything = storage.list_all(App.store, prefix: "avatars/")?
+//# everything = storage.list_all(App.store, prefix: "avatars/")??
 //# ```
 //#
 //# Objects move whole, as `Bytes`; there is no streaming or multipart
@@ -222,7 +222,7 @@ derive Debug for Listing
 //!
 //! store: Store = Memory.new()
 //! assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
-//! assert Store.get(store, "notes/a.txt")!.data == String.to_bytes("hi")
+//! assert Store.get(store, "notes/a.txt")!!.data == String.to_bytes("hi")
 //! assert Store.exists(store, "notes/b.txt") == Ok(False)
 //
 pub interface Store
@@ -244,7 +244,7 @@ pub interface Store
 
     /// Whether an object has the key.
     fn exists(store: self, key: String) -> Result<Bool, Error>
-        info(store, key) |> Result.map(Option.is_some)
+        info(store, key) |> Result.map(Option.some?)
     end
 end
 
@@ -262,10 +262,10 @@ end
 //!         reason: "segment .. starts with a dot",
 //!     })
 //!
-//! assert check_key("a//b") is Err(.InvalidKey{})
-//! assert check_key("a\\b") is Err(.InvalidKey{})
-//! assert check_key("a\nb") is Err(.InvalidKey{})
-//! assert check_key("") is Err(.InvalidKey{})
+//! assert check_key("a//b") is Err(.InvalidKey{..})
+//! assert check_key("a\\b") is Err(.InvalidKey{..})
+//! assert check_key("a\nb") is Err(.InvalidKey{..})
+//! assert check_key("") is Err(.InvalidKey{..})
 //
 pub fn check_key(key: String) -> Result<Unit, Error>
     bad = fn reason: String -> Err(Error.InvalidKey{key:, reason:})
@@ -273,22 +273,22 @@ pub fn check_key(key: String) -> Result<Unit, Error>
     size = byte_length(key)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
 
-    if Some(c) = Iter.find(String.to_codepoints(key), is_control) then
+    if Some(c) = Iter.find(String.to_codepoints(key), control?) then
         return bad("it holds the control character ${String.to_literal("${c}")}")
     end
 
-    if String.contains(key, "\\") then
+    if String.contains?(key, "\\") then
         return bad("it holds \\, which a file system may read as a separator")
     end
 
     segments = String.split(key, "/")
-    if Iter.any_match(segments, fn s -> s == "") then return bad("it has an empty segment")
+    if Iter.any_match?(segments, fn s -> s == "") then return bad("it has an empty segment")
 
     if Some(long) = Iter.find(segments, fn s -> byte_length(s) > 255) then
         return bad("a segment is ${byte_length(long)} bytes, over 255")
     end
 
-    if Some(dotted) = Iter.find(segments, fn s -> String.starts_with(s, ".")) then
+    if Some(dotted) = Iter.find(segments, fn s -> String.starts_with?(s, ".")) then
         return bad("segment ${dotted} starts with a dot")
     end
 
@@ -300,18 +300,18 @@ end
 /// with `/` or stop inside a segment.
 //! assert check_prefix("") == Ok(Unit)
 //! assert check_prefix("avatars/") == Ok(Unit)
-//! assert check_prefix("a\\b") is Err(.InvalidKey{})
+//! assert check_prefix("a\\b") is Err(.InvalidKey{..})
 //
 pub fn check_prefix(prefix: String) -> Result<Unit, Error>
     bad = fn reason: String -> Err(Error.InvalidKey{key: prefix, reason:})
     size = byte_length(prefix)
     if size > 1024 then return bad("it is ${size} bytes, over 1024")
 
-    if Some(c) = Iter.find(String.to_codepoints(prefix), is_control) then
+    if Some(c) = Iter.find(String.to_codepoints(prefix), control?) then
         return bad("it holds the control character ${String.to_literal("${c}")}")
     end
 
-    if String.contains(prefix, "\\") then return bad("it holds \\, which no key holds")
+    if String.contains?(prefix, "\\") then return bad("it holds \\, which no key holds")
     Ok(Unit)
 end
 
@@ -345,7 +345,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
 
     items =
         entries
-        |> Iter.filter(fn e -> String.starts_with(e.key, options.prefix))
+        |> Iter.filter(fn e -> String.starts_with?(e.key, options.prefix))
         |> Iter.sort_by(fn e -> e.key)
         |> Iter.map(fn e ->
             case folded(e.key, options)
@@ -404,7 +404,7 @@ end
 //! store = Memory.new()
 //! _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
 //! _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
-//! all = list_all(store, prefix: "a/", delimiter: "/", page_size: 1)!
+//! all = list_all(store, prefix: "a/", delimiter: "/", page_size: 1)!!
 //! assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
 //! assert all.prefixes == ["a/2/"]
 //! assert all.next == None
@@ -419,7 +419,7 @@ pub fn list_all(
 end
 
 fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, Error>
-    listed = Store.list(store, options)?
+    listed = Store.list(store, options)??
 
     all = Listing{
         objects:  done.objects + listed.objects,
@@ -440,7 +440,7 @@ fn byte_length(text: String) -> Int
 end
 
 // C0 controls, DEL and C1 controls.
-fn is_control(c: Codepoint) -> Bool
+fn control?(c: Codepoint) -> Bool
     n = Codepoint.to_int(c)
     n < 0x20 or n >= 0x7f and n <= 0x9f
 end
@@ -463,8 +463,8 @@ end
 /// is stored as written.
 //! assert check_content_type("image/jpeg") == Ok(Unit)
 //! assert check_content_type("text/html; charset=utf-8") == Ok(Unit)
-//! assert check_content_type("") is Err(.InvalidContentType{})
-//! assert check_content_type("text/plain\r\nX-Evil: 1") is Err(.InvalidContentType{})
+//! assert check_content_type("") is Err(.InvalidContentType{..})
+//! assert check_content_type("text/plain\r\nX-Evil: 1") is Err(.InvalidContentType{..})
 //
 pub fn check_content_type(content_type: String) -> Result<Unit, Error>
     printable = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
@@ -472,7 +472,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error>
 
     if length == 0
         or length > 255
-        or Iter.any_match(content_type, fn c -> not String.contains(printable, c)) then
+        or Iter.any_match?(content_type, fn c -> not String.contains?(printable, c)) then
         Err(Error.InvalidContentType{content_type:})
     else
         Ok(Unit)
@@ -524,8 +524,8 @@ end
 //!
 //! ran = testing.run(testing.Sandbox{}, fn ->
 //!     store = local("files", public_base: Some(Url"/files/"))
-//!     Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain")?
-//!     Ok((Store.get(store, "a/b.txt")?.info.content_type, "${Store.url(store, "a/b.txt")?}"))
+//!     Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain")??
+//!     Ok((Store.get(store, "a/b.txt")??.info.content_type, "${Store.url(store, "a/b.txt")??}"))
 //! end)
 //!
 //! assert ran.value == Ok(("text/plain", "/files/a/b.txt"))
@@ -569,9 +569,9 @@ end
 //! fn on_disk(
 //!     check: (Dir) -> List<storage_testing.Broken>,
 //! ) -> Result<List<storage_testing.Broken>, io.Error>
-//!     path = fs.make_temp_dir()?
+//!     path = fs.make_temp_dir()??
 //!     defer fs.remove_all_quietly(path)
-//!     root = fs.open_dir(path)?
+//!     root = fs.open_dir(path)??
 //!     defer Dir.close(root)
 //!     Ok(check(root))
 //! end
@@ -657,38 +657,38 @@ impl Local
         data:  () -> Result<Bytes, Error>,
     ) -> Result<String, Error>
         case Local.read_text(local, Local.type_path(local, key))
-            Ok(text)              -> Ok(text)
-            Err(.NotFound{})      -> data() |> Result.map(http.detect_content_type)
-            Err(.NotADirectory{}) -> data() |> Result.map(http.detect_content_type)
-            Err(.IsADirectory{})  -> data() |> Result.map(http.detect_content_type)
-            Err(e)                -> Err(from_io(key, e))
+            Ok(text)                -> Ok(text)
+            Err(.NotFound{..})      -> data() |> Result.map(http.detect_content_type)
+            Err(.NotADirectory{..}) -> data() |> Result.map(http.detect_content_type)
+            Err(.IsADirectory{..})  -> data() |> Result.map(http.detect_content_type)
+            Err(e)                  -> Err(from_io(key, e))
         end
     end
 end
 
 impl Store for Local
     fn put(local: Local, key: String, data: Bytes, content_type: String) -> Result<Unit, Error>
-        check_key(key)?
-        check_content_type(content_type)?
+        check_key(key)??
+        check_content_type(content_type)??
         object = Local.object_path(local, key)
         type_file = Local.type_path(local, key)
-        make_parent(local, key, object)?
-        make_parent(local, key, type_file)?
+        make_parent(local, key, object)??
+        make_parent(local, key, type_file)??
 
         Local.write(local, type_file, String.to_bytes(content_type))
-        |> Result.map_err(fn e -> from_io(key, e))?
+        |> Result.map_err(fn e -> from_io(key, e))??
 
         Local.write(local, object, data)
         |> Result.map_err(fn e -> from_io(key, e))
     end
 
     fn get(local: Local, key: String) -> Result<Object, Error>
-        check_key(key)?
+        check_key(key)??
         object = Local.object_path(local, key)
-        meta = Local.metadata(local, object) |> Result.map_err(fn e -> missing(key, e))?
+        meta = Local.metadata(local, object) |> Result.map_err(fn e -> missing(key, e))??
         if meta.kind != Kind.File then return Err(Error.NotFound{key:})
-        data = Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))?
-        content_type = Local.content_type(local, key, fn -> Ok(data))?
+        data = Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))??
+        content_type = Local.content_type(local, key, fn -> Ok(data))??
 
         Ok(
             Object{
@@ -699,14 +699,14 @@ impl Store for Local
     end
 
     fn info(local: Local, key: String) -> Result<Option<Info>, Error>
-        check_key(key)?
+        check_key(key)??
         object = Local.object_path(local, key)
 
         case Local.metadata(local, object)
             Ok(meta) when meta.kind == Kind.File ->
                 content_type = Local.content_type(local, key, fn ->
                     Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))
-                end)?
+                end)??
 
                 Ok(Some(Info{size: meta.size, content_type:, modified: meta.modified}))
 
@@ -715,14 +715,14 @@ impl Store for Local
 
             Err(e) ->
                 case missing(key, e)
-                    .NotFound{} -> Ok(None)
-                    other       -> Err(other)
+                    .NotFound{..} -> Ok(None)
+                    other         -> Err(other)
                 end
         end
     end
 
     fn delete(local: Local, key: String) -> Result<Unit, Error>
-        check_key(key)?
+        check_key(key)??
         object = Local.object_path(local, key)
 
         is_file =
@@ -732,12 +732,12 @@ impl Store for Local
 
                 Err(e) ->
                     case missing(key, e)
-                        .NotFound{} -> False
-                        other       -> return Err(other)
+                        .NotFound{..} -> False
+                        other         -> return Err(other)
                     end
             end
 
-        if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))?
+        if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))??
 
         case Local.remove(local, Local.type_path(local, key))
             Ok(_) ->
@@ -745,14 +745,14 @@ impl Store for Local
 
             Err(e) ->
                 case missing(key, e)
-                    .NotFound{} -> Ok(Unit)
-                    other       -> Err(other)
+                    .NotFound{..} -> Ok(Unit)
+                    other         -> Err(other)
                 end
         end
     end
 
     fn url(local: Local, key: String) -> Result<Url, Error>
-        check_key(key)?
+        check_key(key)??
 
         case local.public_base
             Some(base) -> Ok(join_key(base, key))
@@ -761,10 +761,10 @@ impl Store for Local
     end
 
     fn list(local: Local, options: ListOptions) -> Result<Listing, Error>
-        check_prefix(options.prefix)?
+        check_prefix(options.prefix)??
 
         base =
-            if String.ends_with(local.root, "/") then
+            if String.ends_with?(local.root, "/") then
                 local.root
             else
                 "${local.root}/"
@@ -787,7 +787,7 @@ impl Store for Local
                         Err(from_io(options.prefix, e))
                 end
             end)
-            |> Result.collect()?
+            |> Result.collect()??
 
         Ok(page(Option.values(entries), options))
     end
@@ -803,10 +803,10 @@ fn local_entry(
     prefix: String,
 ) -> Result<Option<Entry>, Error>
     segments = String.split(String.drop(file, String.length(base)), "/")
-    if Iter.any_match(segments, fn s -> String.starts_with(s, ".")) then return Ok(None)
+    if Iter.any_match?(segments, fn s -> String.starts_with?(s, ".")) then return Ok(None)
     key = segments |> Iter.map(key_segment) |> String.join("/")
-    if not String.starts_with(key, prefix) then return Ok(None)
-    meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))?
+    if not String.starts_with?(key, prefix) then return Ok(None)
+    meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))??
     Ok(Some(Entry{key:, size: meta.size, modified: meta.modified}))
 end
 
@@ -843,14 +843,14 @@ end
 fn file_name(segment: String) -> String
     codepoints = String.to_codepoints(segment)
     last = Iter.count(codepoints) - 1
-    device = is_device_name(segment)
+    device = device_name?(segment)
 
     codepoints
     |> Iter.with_index()
     |> Iter.map(fn (i, c) ->
         text = "${c}"
 
-        escaped = String.contains("%<>:\"|?*", c)
+        escaped = String.contains?("%<>:\"|?*", c)
             or i == last and (c == '.' or c == ' ')
             or i == 0 and device
 
@@ -861,13 +861,13 @@ end
 
 // Whether Windows keeps `segment` for a device: its part before the first
 // `.`, in any case, is CON, PRN, AUX, NUL, or COM or LPT and a digit.
-fn is_device_name(segment: String) -> Bool
+fn device_name?(segment: String) -> Bool
     stem = String.split(segment, ".") |> NonEmptyList.first() |> String.uppercase()
 
-    Iter.contains(["CON", "PRN", "AUX", "NUL"], stem)
+    Iter.contains?(["CON", "PRN", "AUX", "NUL"], stem)
         or String.length(stem) == 4
-            and (String.starts_with(stem, "COM") or String.starts_with(stem, "LPT"))
-            and String.contains("0123456789", String.drop(stem, 3))
+            and (String.starts_with?(stem, "COM") or String.starts_with?(stem, "LPT"))
+            and String.contains?("0123456789", String.drop(stem, 3))
 end
 
 // Create the directories above the file at `file`, which holds `key`.
@@ -882,41 +882,41 @@ end
 // directory where a file was asked for, means no object has the key.
 fn missing(key: String, error: io.Error) -> Error
     case error
-        .NotADirectory{} -> Error.NotFound{key:}
-        .IsADirectory{}  -> Error.NotFound{key:}
-        _                -> from_io(key, error)
+        .NotADirectory{..} -> Error.NotFound{key:}
+        .IsADirectory{..}  -> Error.NotFound{key:}
+        _                  -> from_io(key, error)
     end
 end
 
 fn from_io(key: String, error: io.Error) -> Error
     case error
-        .NotFound{}         -> Error.NotFound{key:}
-        .PermissionDenied{} -> Error.Denied{message: "${error}"}
-        _                   -> Error.Backend{code: io_code(error), message: "${error}"}
+        .NotFound{..}         -> Error.NotFound{key:}
+        .PermissionDenied{..} -> Error.Denied{message: "${error}"}
+        _                     -> Error.Backend{code: io_code(error), message: "${error}"}
     end
 end
 
 fn io_code(error: io.Error) -> String
     case error
-        .NotFound{}          -> "NotFound"
-        .AlreadyExists{}     -> "AlreadyExists"
-        .PermissionDenied{}  -> "PermissionDenied"
-        .NotADirectory{}     -> "NotADirectory"
-        .IsADirectory{}      -> "IsADirectory"
-        .DirectoryNotEmpty{} -> "DirectoryNotEmpty"
-        .InvalidPath{}       -> "InvalidPath"
-        .InvalidText{}       -> "InvalidText"
-        .Corrupt{}           -> "Corrupt"
-        .Truncated{}         -> "Truncated"
-        .NoSpace{}           -> "NoSpace"
-        .ReadOnly{}          -> "ReadOnly"
-        .TooManyOpen         -> "TooManyOpen"
-        .Closed              -> "Closed"
-        .BrokenPipe          -> "BrokenPipe"
-        .Reset{}             -> "Reset"
-        .TimedOut            -> "TimedOut"
-        .Unsupported{}       -> "Unsupported"
-        .Other{}             -> "Other"
+        .NotFound{..}          -> "NotFound"
+        .AlreadyExists{..}     -> "AlreadyExists"
+        .PermissionDenied{..}  -> "PermissionDenied"
+        .NotADirectory{..}     -> "NotADirectory"
+        .IsADirectory{..}      -> "IsADirectory"
+        .DirectoryNotEmpty{..} -> "DirectoryNotEmpty"
+        .InvalidPath{..}       -> "InvalidPath"
+        .InvalidText{..}       -> "InvalidText"
+        .Corrupt{..}           -> "Corrupt"
+        .Truncated{..}         -> "Truncated"
+        .NoSpace{..}           -> "NoSpace"
+        .ReadOnly{..}          -> "ReadOnly"
+        .TooManyOpen           -> "TooManyOpen"
+        .Closed                -> "Closed"
+        .BrokenPipe            -> "BrokenPipe"
+        .Reset{..}             -> "Reset"
+        .TimedOut              -> "TimedOut"
+        .Unsupported{..}       -> "Unsupported"
+        .Other{..}             -> "Other"
     end
 end
 
@@ -964,7 +964,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
 
                 typed = response.status == Status.ok
                     or response.status == Status.partial_content
-                        and not String.starts_with(
+                        and not String.starts_with?(
                             Headers.get(response.headers, "Content-Type")
                             |> Option.with_default(""),
 
@@ -982,16 +982,16 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
 
             Err(error) ->
                 case error
-                    .NotFound{} ->
+                    .NotFound{..} ->
                         Response.error(Status.not_found, "404 page not found")
 
-                    .InvalidKey{} ->
+                    .InvalidKey{..} ->
                         Response.error(Status.not_found, "404 page not found")
 
-                    .Denied{} ->
+                    .Denied{..} ->
                         Response.error(Status.forbidden, "forbidden")
 
-                    .Unavailable{} ->
+                    .Unavailable{..} ->
                         Response.error(Status.service_unavailable, "service unavailable")
 
                     _ ->

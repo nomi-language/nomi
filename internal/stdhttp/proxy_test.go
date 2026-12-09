@@ -25,11 +25,11 @@ import std::io
 import std::url.Url
 
 fn main()
-    proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND/base")!))
+    proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND/base")!!))
     testing.with_server(proxy, tls: True, fn server ->
-        request = Request{url: Url.resolve_text(server.url, "/items?x=1")!, headers: Headers.set(Headers[], "Keep-Alive", "5")}
-        response = Client.fetch(server.client, request)!
-        io.print("${server.url.scheme} ${Response.text(response)!} ${Headers.get(response.headers, "Connection")}")
+        request = Request{url: Url.resolve_text(server.url, "/items?x=1")!!, headers: Headers.set(Headers[], "Keep-Alive", "5")}
+        response = Client.fetch(server.client, request)!!
+        io.print("${server.url.scheme} ${Response.text(response)!!} ${Headers.get(response.headers, "Connection")}")
         io.print("cert ${server.certificate |> Option.map(fn c -> c.dns_names)}")
     end)
 end
@@ -69,39 +69,39 @@ import std::io.{self, Reader}
 import std::url.Url
 
 fn main()
-    proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND")!))
+    proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND")!!))
     testing.with_server(proxy, fn server ->
-        response = Client.stream(server.client, Request{url: server.url})!
+        response = Client.stream(server.client, Request{url: server.url})!!
         defer StreamedResponse.close(response)
 
         body = response.body
         line = Reader.read_line(body)
         io.print("first ${line}")
-        _ = http.get(Url.parse("UNBLOCK")!)
+        _ = http.get(Url.parse("UNBLOCK")!!)
         io.print("second ${Reader.read_line(body)}")
     end)
 
-    broken = http.reverse_proxy({..ReverseProxy.to(Url.parse("http://127.0.0.1:1")!), on_error_log: Some(fn text: String -> io.print("logged ${String.contains(text, "refused")}"))})
+    broken = http.reverse_proxy({..ReverseProxy.to(Url.parse("http://127.0.0.1:1")!!), on_error_log: Some(fn text: String -> io.print("logged ${String.contains?(text, "refused")}"))})
     testing.with_server(broken, fn server ->
         io.print("broken ${Client.get(server.client, server.url) |> Result.map(fn r -> r.status)}")
     end)
 
     testing.with_server(fn r -> Response{body: http.Body.Text("v${r.protocol.major}")}, http2: True, fn server ->
-        io.print("h2c ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
+        io.print("h2c ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!!)}")
     end)
 
     testing.with_server(fn r -> Response{body: http.Body.Text("v${r.protocol.major}")}, tls: True, http2: True, fn server ->
-        io.print("h2 ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
+        io.print("h2 ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!!)}")
         TestServer.close_client_connections(server)
         // The client still pools the connection the server just closed; a
         // request on it races the client noticing, so drop it first and
         // the next request dials a new one.
         Client.close_idle(server.client)
-        io.print("after close ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
+        io.print("after close ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!!)}")
     end)
 
     testing.with_server(fn r -> Response{body: http.Body.Text("v${r.protocol.major}")}, tls: True, fn server ->
-        io.print("h1 ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
+        io.print("h1 ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!!)}")
     end)
 end
 `, "UNBLOCK", unblock.URL), "BACKEND", backend.URL))

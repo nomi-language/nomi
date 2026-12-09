@@ -15,10 +15,10 @@ end
 host fn generate(curve: Int64) -> Bytes
 
 /// Whether `data` is a private key on `curve`.
-host fn private_is_valid(curve: Int64, data: Bytes) -> Bool
+host fn private_is_valid?(curve: Int64, data: Bytes) -> Bool
 
 /// Whether `data` is a public key on `curve`.
-host fn public_is_valid(curve: Int64, data: Bytes) -> Bool
+host fn public_is_valid?(curve: Int64, data: Bytes) -> Bool
 
 /// The public key of the private key `private` on `curve`.
 host fn public_of(curve: Int64, private: Bytes) -> Bytes

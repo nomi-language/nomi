@@ -31,7 +31,7 @@ func Generate(curveNumber int64) []byte {
 	return key.Bytes()
 }
 
-// PrivateIsValid is `std::key_exchange::host.private_is_valid`: whether
+// PrivateIsValid is `std::key_exchange::host.private_is_valid?`: whether
 // data is a private key on the curve. Any 32 bytes are an X25519 key; a
 // NIST curve's is its order's length, not zero and below the order.
 func PrivateIsValid(curveNumber int64, data []byte) bool {
@@ -39,7 +39,7 @@ func PrivateIsValid(curveNumber int64, data []byte) bool {
 	return err == nil
 }
 
-// PublicIsValid is `std::key_exchange::host.public_is_valid`: whether data
+// PublicIsValid is `std::key_exchange::host.public_is_valid?`: whether data
 // is a public key on the curve. Any 32 bytes are an X25519 key; a NIST
 // curve's is an uncompressed SEC 1 point on the curve, not the point at
 // infinity.

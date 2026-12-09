@@ -295,7 +295,7 @@ var lineBreakInputs = []parityInput{
 	{"paren after a name", "fn main()\n    x = f\n    (2)\nend\n"},
 	{"paren after a call", "fn main()\n    x = f(1)\n    (2)\nend\n"},
 	{"tuple after a destructure", "fn main()\n    (a, b) = f()\n    (a, b)\nend\n"},
-	{"tuple destructure after an unwrap", "fn main()\n    x = f()!\n    (a, b) = x\nend\n"},
+	{"tuple destructure after an unwrap", "fn main()\n    x = f()!!\n    (a, b) = x\nend\n"},
 	{"lambda tuple parameter and annotations", "fn main()\n    f = fn (a, b) -> a\n    g = fn p: (Int, Int) -> p.first\n    h = fn p: (Int, Int) -> p.second\n    k = fn q: (Int) -> Int -> q(1)\n    m = fn r: ((Int, Int)) -> Int, x -> r((x, x))\nend\n"},
 	{"bracket after a type name", "fn main()\n    x = Foo\n    [1, 2]\nend\n"},
 	{"bracket after a variant", "fn main()\n    x = .None\n    [1]\nend\n"},

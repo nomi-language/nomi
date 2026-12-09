@@ -7,7 +7,7 @@ import (
 )
 
 // `not` is a keyword, a word on its own: `nothing` and `not_null` are names.
-// A `!` stays its own token, for the postfix unwrap and for the parser's
+// A `!!` stays its own token, for the postfix unwrap and for the parser's
 // error that names `not`.
 func TestNotKeyword(t *testing.T) {
 	assertTokens(t, "not x and not_null or nothing", []token.Token{
@@ -19,8 +19,8 @@ func TestNotKeyword(t *testing.T) {
 		{Type: token.IDENT, Lexeme: "nothing"},
 		{Type: token.EOF},
 	})
-	// `is` is a keyword too, and `is_empty` a name.
-	assertTokens(t, "x is Some(_) and is_empty", []token.Token{
+	// `is` is a keyword too, and `empty?` a name.
+	assertTokens(t, "x is Some(_) and empty?", []token.Token{
 		{Type: token.IDENT, Lexeme: "x"},
 		{Type: token.IS, Lexeme: "is"},
 		{Type: token.TYPE_IDENT, Lexeme: "Some"},
@@ -28,7 +28,7 @@ func TestNotKeyword(t *testing.T) {
 		{Type: token.UNDERSCORE, Lexeme: "_"},
 		{Type: token.RPAREN, Lexeme: ")"},
 		{Type: token.AND, Lexeme: "and"},
-		{Type: token.IDENT, Lexeme: "is_empty"},
+		{Type: token.IDENT, Lexeme: "empty?"},
 		{Type: token.EOF},
 	})
 	assertTokens(t, "!x", []token.Token{

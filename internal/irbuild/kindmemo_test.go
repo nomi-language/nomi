@@ -18,8 +18,8 @@ const kindMemoHTTPProgram = `import
 end
 
 fn greeting(name: String) -> Result<String, http.Error>
-    response = http.get(Url"https://api.example.com/greet/${name}")?
-    if not Status.is_success(response.status) then return Ok("no greeting: ${response.status}")
+    response = http.get(Url"https://api.example.com/greet/${name}")??
+    if not Status.success?(response.status) then return Ok("no greeting: ${response.status}")
     Response.text(response)
 end
 

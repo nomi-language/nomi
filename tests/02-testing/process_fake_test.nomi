@@ -10,7 +10,7 @@ import
 end
 
 fn current_branch() -> Result<String, io.Error>
-    out = process.output(Command{program: "git", args: ["branch", "--show-current"]})?
+    out = process.output(Command{program: "git", args: ["branch", "--show-current"]})??
 
     case Bytes.to_string(out.stdout)
         Ok(text) -> Ok(String.trim(text))
@@ -115,7 +115,7 @@ end
 
 test "spawn streams the answer and records what the caller wrote"
     ran = testing.run([Answer{program: "sort", stdout: "a\nb\n"}], fn ->
-        child = process.spawn(Command{program: "sort"})?
+        child = process.spawn(Command{program: "sort"})??
         defer Child.kill(child)
 
         _ = Writer.write_text(Child.stdin(child), "b\n")

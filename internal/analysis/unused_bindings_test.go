@@ -305,7 +305,7 @@ end
 // whose help says to write `==`: neither the parameter it hides nor the name
 // the pattern binds is reported as unread first.
 func TestUnusedBindings_AComparisonWrittenAsAPatternReportsOnlyItsHelp(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex("fn f(n: Int) -> Bool\n    if n = 1 then True else False\nend\n"))
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex("fn f?(n: Int) -> Bool\n    if n = 1 then True else False\nend\n"))
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	errs := append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)

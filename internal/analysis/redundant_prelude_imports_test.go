@@ -128,7 +128,7 @@ func TestRedundantPreludeImport_LoadBearingImportsExempt(t *testing.T) {
 		// Ordering's variants are deliberately not preluded.
 		name: "variant drill-through",
 		src: "import std::comparable.Ordering.{Less}\n\n" +
-			"fn f(o: Ordering) -> Bool\n  case o\n    Less -> True\n    _ -> False\n  end\nend\n",
+			"fn f?(o: Ordering) -> Bool\n  case o\n    Less -> True\n    _ -> False\n  end\nend\n",
 	}, {
 		// Literal/Fragment are deliberately excluded from the prelude.
 		name: "deliberately non-preluded types",

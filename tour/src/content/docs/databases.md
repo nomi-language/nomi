@@ -53,23 +53,23 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = sqlite.memory()?
+    db = sqlite.memory()??
     defer sql.close_quietly(db)
 
-    _ = Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")?
-    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")?
-    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")?
+    _ = Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")??
+    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")??
+    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")??
 
-    rows = Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")?
-    lines = rows |> Iter.map(note_line) |> Result.collect()?
+    rows = Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")??
+    lines = rows |> Iter.map(note_line) |> Result.collect()??
     Iter.each(lines, io.print)
     Ok(Unit)
 end
 
 // One note as a line of text.
 fn note_line(row: Row) -> Result<String, Error>
-    id = Row.get<Int>(row, "id")?
-    body = Row.get<String>(row, "body")?
+    id = Row.get<Int>(row, "id")??
+    body = Row.get<String>(row, "body")??
     Ok("${id}: ${body}")
 end
 
@@ -89,7 +89,7 @@ sqlite = { dir = "tour_packages/sqlite" }
 - `sqlite.memory` opens a new, empty database in memory, and
   `sqlite.open("notes.db")` opens a file. `defer sql.close_quietly(db)` on
   the next line closes it however `main` ends. For a file, end the success
-  path with `Conn.close(db)?` to hear about a close that fails.
+  path with `Conn.close(db)??` to hear about a close that fails.
 - A `Conn` is a connection. It comes from [`std::sql`](/reference/sql/),
   which holds the types every database library shares. `Conn.exec` runs a
   statement that changes data and returns how many rows it changed.
@@ -166,7 +166,7 @@ end
 /// Orders, filtered by only what the caller asked for.
 fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) -> Statement
     by_status =
-        if Iter.is_empty(statuses) then
+        if Iter.empty?(statuses) then
             None
         else
             Some(Sql"status IN " + Statement.values(statuses))
@@ -212,7 +212,7 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = sqlite.memory()?
+    db = sqlite.memory()??
     defer sql.close_quietly(db)
 
     _ = Conn.exec(
@@ -223,15 +223,15 @@ fn main() -> Result<Unit, Error>
             balance INTEGER NOT NULL CHECK (balance >= 0)
         )
         """,
-    )?
+    )??
 
-    _ = Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")?
+    _ = Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")??
 
     dbg transfer(db, "ada", "bob", 30)
     dbg transfer(db, "ada", "bob", 30)
 
-    rows = Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")?
-    lines = rows |> Iter.map(balance_line) |> Result.collect()?
+    rows = Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")??
+    lines = rows |> Iter.map(balance_line) |> Result.collect()??
     Iter.each(lines, io.print)
     Ok(Unit)
 end
@@ -242,16 +242,16 @@ fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Err
     debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
 
     sql.transaction(db, fn tx ->
-        _ = Conn.exec(tx, credit)?
-        _ = Conn.exec(tx, debit)?
+        _ = Conn.exec(tx, credit)??
+        _ = Conn.exec(tx, debit)??
         Ok(Unit)
     end)
 end
 
 // One account and its balance as a line of text.
 fn balance_line(row: Row) -> Result<String, Error>
-    name = Row.get<String>(row, "name")?
-    balance = Row.get<Int>(row, "balance")?
+    name = Row.get<String>(row, "name")??
+    balance = Row.get<Int>(row, "balance")??
     Ok("${name}: ${balance}")
 end
 
@@ -467,17 +467,17 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = sqlite.memory()?
+    db = sqlite.memory()??
     defer sql.close_quietly(db)
 
-    sqlkit.migrate(db, schema.migrations)?
+    sqlkit.migrate(db, schema.migrations)??
 
-    user_id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
-    order_id = queries.insert_order(db, user_id, 12.50d)?
-    changed = queries.set_status(db, order_id, .Paid)?
+    user_id = queries.insert_user(db, "ada@example.com", Some("Ada"))??
+    order_id = queries.insert_order(db, user_id, 12.50d)??
+    changed = queries.set_status(db, order_id, .Paid)??
     io.print("order ${order_id} is paid (${changed.rows} row changed)")
 
-    Some(user) = queries.user_by_email(db, "ada@example.com")? else
+    Some(user) = queries.user_by_email(db, "ada@example.com")?? else
         None ->
             io.print("no user with that email")
             return Ok(Unit)
@@ -486,8 +486,8 @@ fn main() -> Result<Unit, Error>
     name = Option.with_default(user.name, "no name")
     io.print("user ${user.id}: ${user.email} (${name})")
 
-    _ = queries.insert_user(db, "grace@example.com", None)?
-    counts = queries.order_counts(db)?
+    _ = queries.insert_user(db, "grace@example.com", None)??
+    counts = queries.order_counts(db)??
 
     Iter.each(counts, fn c ->
         last = c.last_order |> Option.map(&"${&1}") |> Option.with_default("none")
@@ -509,28 +509,28 @@ end
 group "the shop"
     // Each test gets a fresh in-memory database with the shop's schema.
     setup begin
-        db = sqlite.memory()?
+        db = sqlite.memory()??
         defer sql.close_quietly(db)
-        sqlkit.migrate(db, schema.migrations)?
+        sqlkit.migrate(db, schema.migrations)??
         db
     end
 
     test "a user reads back as its row", db
-        id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
+        id = queries.insert_user(db, "ada@example.com", Some("Ada"))??
 
-        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(
+        assert Some(User{id: read_id, email:, name:, ..}) = queries.user_by_email(
             db,
             "ada@example.com",
-        )?
+        )??
 
         assert read_id == id
         assert email == "ada@example.com"
         assert name == Some("Ada")
-        assert queries.user_by_email(db, "nobody@example.com")? == None
+        assert queries.user_by_email(db, "nobody@example.com")?? == None
     end
 
     test "a second user with the same email breaks the unique constraint", db
-        _ = queries.insert_user(db, "ada@example.com", None)?
+        _ = queries.insert_user(db, "ada@example.com", None)??
 
         assert queries.insert_user(db, "ada@example.com", None) == Err(
             sql.Error.Constraint{
@@ -614,10 +614,10 @@ fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Erro
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(User{
-            id:         runtime.int("user_by_email", row, 0)?,
-            email:      runtime.text("user_by_email", row, 1)?,
-            name:       runtime.text_null("user_by_email", row, 2)?,
-            created_at: runtime.timestamptz("user_by_email", row, 3)?,
+            id:         runtime.int("user_by_email", row, 0)??,
+            email:      runtime.text("user_by_email", row, 1)??,
+            name:       runtime.text_null("user_by_email", row, 2)??,
+            created_at: runtime.timestamptz("user_by_email", row, 3)??,
         }))
 end
 
@@ -666,9 +666,9 @@ fn order_counts(conn: sql.Conn) -> Result<List<{
     )
 
     runtime.list(conn, "order_counts", statement, fn row -> Ok({
-            email:      runtime.text<String>("order_counts", row, 0)?,
-            last_order: runtime.value_null<Int>("order_counts", row, 1)?,
-            orders:     runtime.value<Int>("order_counts", row, 2)?,
+            email:      runtime.text<String>("order_counts", row, 0)??,
+            last_order: runtime.value_null<Int>("order_counts", row, 1)??,
+            orders:     runtime.value<Int>("order_counts", row, 2)??,
         }))
 end
 
@@ -837,9 +837,9 @@ migrates, and keeps it in an app field, so code reads it as `App.db`:
 
 ```nomi
 fn boot(Startup) -> Result<App, Error>
-    db = sqlite.open("shop.db")?
+    db = sqlite.open("shop.db")??
     defer sql.close_quietly(db)
-    sqlkit.migrate(db, schema.migrations)?
+    sqlkit.migrate(db, schema.migrations)??
     Ok(App{db:})
 end
 ```
@@ -853,7 +853,7 @@ returns, so the connection stays open while the program runs.
 The [sqlkit manual](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#readme)
 covers what the chapter leaves out:
 
-- every result type and the rows each expects, and the `!`, `?` and `: T`
+- every result type and the rows each expects, and the `!!`, `??` and `: T`
   column marks;
 - what `generate` checks and the errors it reports, at the SQL's file, line
   and column, before it writes anything;

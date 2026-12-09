@@ -25,7 +25,7 @@ end
 
 pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
 where T: Display
-    text = fs.read_text(path)?
+    text = fs.read_text(path)??
     Ok("${tag}: ${text}")
 end
 `
@@ -93,12 +93,12 @@ func TestEffectRoots_ABoundFreeGenericACallInstantiatesIsDetermined(t *testing.T
 end
 
 pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
-    text = fs.read_text(path)?
+    text = fs.read_text(path)??
     Ok((tag, text))
 end
 
 test "a missing file is an error"
-    assert Result.is_err(read_tagged(1, "/nonexistent"))
+    assert Result.err?(read_tagged(1, "/nonexistent"))
 end
 `
 	got, _ := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", src))

@@ -36,17 +36,17 @@ pub fn kind((a, b, c): (Float, Float, Float)) -> Option<Kind>
 end
 
 /// All three sides are equal.
-pub fn is_equilateral(sides: (Float, Float, Float)) -> Bool
+pub fn equilateral?(sides: (Float, Float, Float)) -> Bool
     kind(sides) == Some(.Equilateral)
 end
 
 /// At least two sides are equal, so every equilateral triangle is isosceles.
-pub fn is_isosceles(sides: (Float, Float, Float)) -> Bool
+pub fn isosceles?(sides: (Float, Float, Float)) -> Bool
     kind(sides) is Some(.Equilateral or .Isosceles)
 end
 
 /// No two sides are equal.
-pub fn is_scalene(sides: (Float, Float, Float)) -> Bool
+pub fn scalene?(sides: (Float, Float, Float)) -> Bool
     kind(sides) == Some(.Scalene)
 end
 
@@ -62,7 +62,7 @@ test "equilateral triangle"
         ("sides may be floats",              (0.5, 0.5, 0.5), True),
     ]
     |> subtests (description, sides, expected), description
-        assert triangle.is_equilateral(sides) == expected
+        assert triangle.equilateral?(sides) == expected
     end
 end
 
@@ -79,7 +79,7 @@ test "isosceles triangle"
         ("sides may be floats",                      (0.5, 0.4, 0.5), True),
     ]
     |> subtests (description, sides, expected), description
-        assert triangle.is_isosceles(sides) == expected
+        assert triangle.isosceles?(sides) == expected
     end
 end
 
@@ -94,7 +94,7 @@ test "scalene triangle"
         ("sides may be floats",                 (0.5, 0.4, 0.6), True),
     ]
     |> subtests (description, sides, expected), description
-        assert triangle.is_scalene(sides) == expected
+        assert triangle.scalene?(sides) == expected
     end
 end
 ```
@@ -111,4 +111,4 @@ test result: ok. 21 passed, 0 failed
 - `kind` answers `Option<Kind>` over a `Kind` enum, `None` for a non-triangle; the three canonical predicates are thin wrappers over it.
 - The kind comes from the size of the set of sides (1, 2 or 3 distinct lengths) rather than pairwise comparisons.
 - Each canonical group is a test named by the group's description, holding one `subtests` table; a `group` block is for shared `clock`, `boot` or `setup`, which none needs.
-- `is_isosceles` is `kind(sides) is Some(.Equilateral or .Isosceles)`: the `or` sits inside the payload, so one test says both kinds count.
+- `isosceles?` is `kind(sides) is Some(.Equilateral or .Isosceles)`: the `or` sits inside the payload, so one test says both kinds count.

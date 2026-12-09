@@ -20,7 +20,7 @@ func TestFormat_LambdaDiscardBodyKeepsItsLine(t *testing.T) {
 			"    |> then fn u -> u\n" +
 			"end\n",
 		"a pipe in the value": "fn main()\n" +
-			"    f = fn i: Int -> _ = check(i) |> Result.is_ok()\n" +
+			"    f = fn i: Int -> _ = check(i) |> Result.ok?()\n" +
 			"    f(1)\n" +
 			"end\n",
 		"below the arrow": "fn main()\n" +

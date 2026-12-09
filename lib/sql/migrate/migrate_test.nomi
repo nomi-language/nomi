@@ -19,7 +19,7 @@ end
 fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error>)>
     opens: List<(String, () -> Result<Conn, sql.Error>)> = [
         ("sqlite",   fn -> sqlite.memory()),
-        ("postgres", fn -> postgres.connect(postgres.scratch()?)),
+        ("postgres", fn -> postgres.connect(postgres.scratch()??)),
     ]
 
     opens
@@ -52,7 +52,7 @@ end
 fn recorded(db: Conn) -> Result<List<String>, Error>
     rows =
         Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
-        |> Result.map_err(db_error)?
+        |> Result.map_err(db_error)??
 
     rows
     |> Iter.map(fn row -> Row.get<String>(row, "version"))
@@ -62,7 +62,7 @@ end
 
 fn count(db: Conn, table: String) -> Result<Int, Error>
     statement = Statement{parts: ["SELECT count(*) AS n FROM ${table}"], params: []}
-    rows = Conn.query(db, statement) |> Result.map_err(db_error)?
+    rows = Conn.query(db, statement) |> Result.map_err(db_error)??
 
     case rows
         [row, ..] -> Row.get<Int>(row, "n") |> Result.map_err(db_error)
@@ -86,15 +86,15 @@ once seed: Migration = m(
 )
 
 test "read lists a directory's migrations in name order, without down files or subdirectories"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
-    fs.write_text("${dir}/000002_orders.up.sql", "B")?
-    fs.write_text("${dir}/000001_users.up.sql", "A")?
-    fs.write_text("${dir}/000001_users.down.sql", "DROP TABLE users")?
-    fs.write_text("${dir}/README.md", "notes")?
-    fs.create_dir("${dir}/old")?
-    fs.write_text("${dir}/old/9.sql", "S")?
+    fs.write_text("${dir}/000002_orders.up.sql", "B")??
+    fs.write_text("${dir}/000001_users.up.sql", "A")??
+    fs.write_text("${dir}/000001_users.down.sql", "DROP TABLE users")??
+    fs.write_text("${dir}/README.md", "notes")??
+    fs.create_dir("${dir}/old")??
+    fs.write_text("${dir}/old/9.sql", "S")??
 
     got =
         migrate.read(dir)
@@ -132,13 +132,16 @@ test "read_from lists an embedded directory's migrations in name order, without 
 end
 
 test "read_from refuses a directory the embedded files do not hold"
-    assert migrate.read_from(fixtures, "db/migrations") is Err(Error.Read{path: "db/migrations"})
+    assert migrate.read_from(fixtures, "db/migrations") is Err(Error.Read{
+        path: "db/migrations",
+        ..,
+    })
 end
 
 test "up_from applies the embedded migrations"
     answers = on_each(fn db ->
-        ran = migrate.up_from(db, fixtures, "testdata/migrations")?
-        again = migrate.up_from(db, fixtures, "testdata/migrations")?
+        ran = migrate.up_from(db, fixtures, "testdata/migrations")??
+        again = migrate.up_from(db, fixtures, "testdata/migrations")??
         Ok((ran, again))
     end)
 
@@ -147,17 +150,17 @@ end
 
 test "apply runs each migration once, in order, and records it with its checksum"
     answers = on_each(fn db ->
-        first = migrate.apply(db, [users, orders, seed])?
-        again = migrate.apply(db, [users, orders, seed])?
+        first = migrate.apply(db, [users, orders, seed])??
+        again = migrate.apply(db, [users, orders, seed])??
 
         sums =
             Conn.query(db, Sql"SELECT version, checksum FROM nomi_migrations ORDER BY version")
-            |> Result.map_err(db_error)?
+            |> Result.map_err(db_error)??
             |> Iter.map(fn row -> Row.get<String>(row, "checksum"))
             |> Result.collect()
-            |> Result.map_err(db_error)?
+            |> Result.map_err(db_error)??
 
-        Ok((first, again, sums, count(db, "users")?))
+        Ok((first, again, sums, count(db, "users")??))
     end)
 
     assert answers == both(
@@ -174,10 +177,10 @@ end
 
 test "a migration whose text changed is refused before anything runs"
     answers = on_each(fn db ->
-        _ = migrate.apply(db, [users, orders])?
+        _ = migrate.apply(db, [users, orders])??
         edited = {..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
         refused = migrate.apply(db, [edited, orders, seed])
-        Ok((refused, recorded(db)?, count(db, "users")?))
+        Ok((refused, recorded(db)??, count(db, "users")??))
     end)
 
     assert answers == both(
@@ -202,8 +205,8 @@ test "a failing migration keeps the ones before it and leaves itself and the res
                 Ok(ran)                            -> "ran ${ran}"
             end
 
-        after_failure = recorded(db)?
-        fixed = migrate.apply(db, [users, orders, seed])?
+        after_failure = recorded(db)??
+        fixed = migrate.apply(db, [users, orders, seed])??
         Ok((failed, after_failure, fixed))
     end)
 
@@ -215,10 +218,10 @@ test "status sorts the migrations by where they stand, and creates nothing"
     edited = {..orders, sql: "CREATE TABLE orders (id INTEGER PRIMARY KEY)"}
 
     answers = on_each(fn db ->
-        fresh = migrate.status(db, [users, orders])?
-        still_fresh = migrate.status(db, [users, orders])?
-        _ = migrate.apply(db, [users, orders])?
-        later = migrate.status(db, [edited, seed])?
+        fresh = migrate.status(db, [users, orders])??
+        still_fresh = migrate.status(db, [users, orders])??
+        _ = migrate.apply(db, [users, orders])??
+        later = migrate.status(db, [edited, seed])??
         Ok((fresh == still_fresh, fresh, later))
     end)
 
@@ -250,14 +253,14 @@ fn golang_migrate_at(db: Conn, version: Int, dirty: Bool) -> Result<Unit, Error>
             db,
             Sql"CREATE TABLE schema_migrations (version BIGINT NOT NULL PRIMARY KEY, dirty BOOLEAN NOT NULL)",
         )
-        |> Result.map_err(db_error)?
+        |> Result.map_err(db_error)??
 
     _ =
         Conn.exec(
             db,
             Sql"INSERT INTO schema_migrations (version, dirty) VALUES (${version}, ${dirty})",
         )
-        |> Result.map_err(db_error)?
+        |> Result.map_err(db_error)??
 
     Ok(Unit)
 end
@@ -273,17 +276,17 @@ test "adopting golang-migrate's state records its migrations without running the
         // What golang-migrate left: the first two applied.
         _ =
             Conn.exec(db, Sql"CREATE TABLE users (id INTEGER PRIMARY KEY)")
-            |> Result.map_err(db_error)?
+            |> Result.map_err(db_error)??
 
         _ =
             Conn.exec(db, Sql"CREATE TABLE orders (id INTEGER PRIMARY KEY)")
-            |> Result.map_err(db_error)?
+            |> Result.map_err(db_error)??
 
-        golang_migrate_at(db, 2, False)?
+        golang_migrate_at(db, 2, False)??
 
-        adopted = migrate.adopt_golang_migrate(db, [g1, g2, g3])?
-        again = migrate.adopt_golang_migrate(db, [g1, g2, g3])?
-        ran = migrate.apply(db, [g1, g2, g3])?
+        adopted = migrate.adopt_golang_migrate(db, [g1, g2, g3])??
+        again = migrate.adopt_golang_migrate(db, [g1, g2, g3])??
+        ran = migrate.apply(db, [g1, g2, g3])??
         Ok((adopted, again, ran))
     end)
 
@@ -302,17 +305,17 @@ end
 
 test "adoption refuses a dirty version, a version with no file, and a database golang-migrate never ran"
     answers = on_each(fn db ->
-        none = adopt_refusal(db, [g1])?
-        golang_migrate_at(db, 2, True)?
-        dirty = adopt_refusal(db, [g1, g2])?
+        none = adopt_refusal(db, [g1])??
+        golang_migrate_at(db, 2, True)??
+        dirty = adopt_refusal(db, [g1, g2])??
 
         _ =
             Conn.exec(db, Sql"UPDATE schema_migrations SET version = 5, dirty = ${False}")
-            |> Result.map_err(db_error)?
+            |> Result.map_err(db_error)??
 
-        unknown = adopt_refusal(db, [g1, g2])?
+        unknown = adopt_refusal(db, [g1, g2])??
         // A refusal rolls back, so nothing was recorded.
-        left = migrate.status(db, [g1, g2])?
+        left = migrate.status(db, [g1, g2])??
         Ok((none, dirty, unknown, left.applied))
     end)
 
@@ -330,13 +333,13 @@ end
 
 // Opens its own connection to url, applies, and closes.
 fn apply_at(url: String, migrations: List<Migration>) -> Result<List<String>, Error>
-    db = postgres.connect(url) |> Result.map_err(db_error)?
+    db = postgres.connect(url) |> Result.map_err(db_error)??
     defer sql.close_quietly(db)
     migrate.apply(db, migrations)
 end
 
 test "two processes that migrate one Postgres database at once run each migration once"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
 
     slow = [
         m("1_slow.sql", "SELECT pg_sleep(0.3); CREATE TABLE t (n INTEGER)"),
@@ -351,7 +354,7 @@ test "two processes that migrate one Postgres database at once run each migratio
         end
 
     // One run did both; the other waited for its lock and found nothing to do.
-    assert runs |> Iter.all_match(fn r -> Result.is_ok(r))
+    assert runs |> Iter.all_match?(fn r -> Result.ok?(r))
 
     ran =
         runs
@@ -361,7 +364,7 @@ test "two processes that migrate one Postgres database at once run each migratio
 
     assert ran == [0, 2]
 
-    db = postgres.connect(url)?
+    db = postgres.connect(url)??
     defer sql.close_quietly(db)
     assert count(db, "t") == Ok(1)
 end

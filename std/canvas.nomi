@@ -23,7 +23,7 @@
 //# end
 //#
 //# fn grow(radius: Float, input: Input) -> Float
-//#     if Set.contains(input.keys, .Space) then radius + 1 else radius
+//#     if Set.contains?(input.keys, .Space) then radius + 1 else radius
 //# end
 //#
 //# fn view(radius: Float) -> Picture
@@ -76,8 +76,8 @@ derive Debug for Stage
 /// the digits above them. `Other` holds the browser's `KeyboardEvent.code`
 /// for a key this enum does not name: `.Other("F1")`, `.Other("Numpad5")`.
 //! held: Set<Key> = [.ArrowLeft, .Space]
-//! assert Set.contains(held, .Space)
-//! refute Set.contains(held, .ArrowRight)
+//! assert Set.contains?(held, .Space)
+//! refute Set.contains?(held, .ArrowRight)
 //
 pub enum Key
     ArrowLeft
@@ -288,8 +288,8 @@ once keys_by_code: Map<String, Key> =
 /// `pointer_down` is whether its main button is held, and
 /// `pointer_pressed` whether it went down since the tick before.
 //! jumping = {..idle, keys: [.Space]}
-//! assert Set.contains(jumping.keys, .Space)
-//! refute Set.contains(jumping.keys, .W)
+//! assert Set.contains?(jumping.keys, .Space)
+//! refute Set.contains?(jumping.keys, .W)
 //
 pub struct Input
     keys:            Set<Key>
@@ -354,7 +354,7 @@ end
 ///
 /// ```nomi
 /// fn grow(radius: Float, input: Input) -> Float
-///     if Set.contains(input.keys, .Space) then radius + 1 else radius
+///     if Set.contains?(input.keys, .Space) then radius + 1 else radius
 /// end
 ///
 /// fn main()
@@ -430,7 +430,7 @@ fn step_codes(step: Step) -> List<Int>
         .Line{x:, y:, color:, thickness:} ->
             [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
 
-        .Text{fill:, outline:} ->
+        .Text{fill:, outline:, ..} ->
             [10, ..paint_codes(fill), ..outline_codes(outline)]
 
         // A polygon's points cross as their count and then each x and y.
@@ -446,8 +446,8 @@ end
 
 fn step_words(step: Step) -> List<String>
     case step
-        .Text{words:} -> [words]
-        _             -> []
+        .Text{words:, ..} -> [words]
+        _                 -> []
     end
 end
 
@@ -466,7 +466,7 @@ end
 test "idle is the input with nothing held"
     input = {..idle, keys: [.ArrowRight]}
 
-    assert Set.contains(input.keys, .ArrowRight)
+    assert Set.contains?(input.keys, .ArrowRight)
     refute idle.pointer_down or idle.pointer_pressed
     assert input != idle
     assert {..input, keys: []} == idle

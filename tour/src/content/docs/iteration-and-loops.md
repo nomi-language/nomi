@@ -169,12 +169,12 @@ it.
 
 - Only these functions' callbacks take `break` and `continue`: `Iter.map`,
   `scan`, `filter`, `take_while`, `drop_while`, `flat_map`, `iterate`,
-  `reduce`, `map_reduce`, `each`, `find`, `any_match`, `all_match`,
+  `reduce`, `map_reduce`, `each`, `find`, `any_match?`, `all_match?`,
   `Iter.loop`, `Map.map_values` and `Map.map_keys`. In any other lambda
   they are an error.
 - `continue` takes no value. To carry a new value forward, make it the
   callback's result.
-- A bare `break` in `find`, `any_match` and `all_match` returns `None`,
+- A bare `break` in `find`, `any_match?` and `all_match?` returns `None`,
   `False` and `True`.
 - A `defer` in a callback runs at the end of each round, before the next
   one starts.
@@ -310,7 +310,7 @@ In a callback, `return value` makes `value` the result for this element, and
 the iteration moves on to the next one. Here `map` puts 300 where 30 would
 have gone. A bare `return` gives `Unit`.
 
-`?` follows the same rule. Inside a lambda, a `?` that fails returns from
+`??` follows the same rule. Inside a lambda, a `??` that fails returns from
 the lambda.
 
 A lambda can't return from the function it is written in. To stop a whole
@@ -377,7 +377,7 @@ choice. Recursion is for steps that `Iter` doesn't describe well.
   or any arm of a `case` in tail position, the last stage of a pipe, the
   operand of `return`, and the right side of `and` and `or`.
 - A call inside a lambda is in the lambda's tail position, not the outer
-  function's. A default and the operand of `?` are never in tail position.
+  function's. A default and the operand of `??` are never in tail position.
 - A pending `defer` cancels a tail call, so recursion that defers each
   round keeps a frame per round.
 - Each task has its own 100,000-call limit.
@@ -394,12 +394,12 @@ Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimizat
 Iteration is built from three pieces:
 
 - **The [`Iter` interface](/reference/iter/#interface-iter).** A type
-  implements one function, `each_while`, which hands each element to a
+  implements one function, `each_while?`, which hands each element to a
   callback until the callback returns `False`. Then every `Iter` function
   (`map`, `filter`, `reduce`, `take_while`, `find`, `count` and the rest)
   works on that type. Two more functions are optional. A type that knows how
   many elements it has can say so with `known_count`. A type that never ends
-  can say so with `is_infinite`, and then `Iter.to_list`, `Iter.count` and the
+  can say so with `infinite?`, and then `Iter.to_list`, `Iter.count` and the
   other functions that need every element stop with an error instead of
   running forever.
 - **[`Iter.loop`](/reference/iter/#iterloop)**, for any loop with its own

@@ -16,23 +16,23 @@ end
 // it, and a queue over a pool of connections to it, so tasks that claim at
 // once use connections of their own.
 fn fresh(table: String = "nomi_jobs") -> Result<(Conn, Queue, String), sql.Error>
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer on error sql.close_quietly(db)
-    pgjobs.install(db, table:)?
-    Ok((db, pgjobs.queue(db, url, table:)?, url))
+    pgjobs.install(db, table:)??
+    Ok((db, pgjobs.queue(db, url, table:)??, url))
 end
 
 fn count(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error>
-    rows = Conn.query(db, statement)?
-    Row.get<Int>(Iter.first(rows)!, "n")
+    rows = Conn.query(db, statement)??
+    Row.get<Int>(Iter.first(rows)!!, "n")
 end
 
 once noop = Job.new("noop", fn _: Int -> Ok(Unit))
 
 test "the queue passes std/jobs/testing's conformance suite"
     broken = testing.conformance(fn ->
-        (db, queue, _) = fresh()?
+        (db, queue, _) = fresh()??
         Ok(Opened{queue:, conn: db})
     end)
 
@@ -40,20 +40,20 @@ test "the queue passes std/jobs/testing's conformance suite"
 end
 
 test "install is idempotent"
-    (db, _, _) = fresh()?
+    (db, _, _) = fresh()??
     assert pgjobs.install(db) == Ok(Unit)
 end
 
 test "a queue keeps its jobs in the table it names"
-    (db, queue, _) = fresh(table: "other_jobs")?
-    _ = jobs.enqueue(queue, db, noop, 1)?
+    (db, queue, _) = fresh(table: "other_jobs")??
+    _ = jobs.enqueue(queue, db, noop, 1)??
     assert count(db, Sql"SELECT count(*) AS n FROM other_jobs") == Ok(1)
-    assert Result.is_err(Conn.query(db, Sql"SELECT count(*) AS n FROM nomi_jobs"))
+    assert Result.err?(Conn.query(db, Sql"SELECT count(*) AS n FROM nomi_jobs"))
 end
 
 test "an enqueue notifies the table's channel at commit, not before"
-    (db, queue, url) = fresh()?
-    listener = postgres.listen(url, "nomi_jobs")?
+    (db, queue, url) = fresh()??
+    listener = postgres.listen(url, "nomi_jobs")??
     defer close_quietly(listener)
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
@@ -62,7 +62,7 @@ test "an enqueue notifies the table's channel at commit, not before"
             forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
 
             result = sql.transaction(db, fn tx ->
-                _ = jobs.enqueue(queue, tx, noop, 1)?
+                _ = jobs.enqueue(queue, tx, noop, 1)??
                 before = Receiver.receive_within(heard.receiver, Duration.milliseconds(200))
                 Ok(before)
             end)
@@ -79,47 +79,55 @@ test "an enqueue notifies the table's channel at commit, not before"
 end
 
 test "stuck lists jobs no worker has claimed"
-    (db, queue, _) = fresh()?
-    id = jobs.enqueue(queue, db, noop, 1)?
-    _ = Conn.exec(db, Sql"UPDATE nomi_jobs SET run_at = now() - interval '1 hour'")?
-    stuck = pgjobs.stuck(db, Duration.minutes(10))?
+    (db, queue, _) = fresh()??
+    id = jobs.enqueue(queue, db, noop, 1)??
+    _ = Conn.exec(db, Sql"UPDATE nomi_jobs SET run_at = now() - interval '1 hour'")??
+    stuck = pgjobs.stuck(db, Duration.minutes(10))??
     assert Iter.map(stuck, &(&1.id)) |> Iter.to_list() == [id.id]
     assert pgjobs.stuck(db, Duration.hours(2)) == Ok([])
 end
 
 test "prune deletes finished jobs older than the retention"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    pgjobs.install(db)?
-    queue = pgjobs.queue(db, url, retention: Duration.seconds(0))?
-    _ = jobs.enqueue(queue, db, noop, 1)?
-    _ = jobs.enqueue(queue, db, noop, 2)?
-    claimed = Iter.first(Queue.claim(queue, "w1", ["default"], ["noop"], 1, Duration.minutes(1))?)!
+    pgjobs.install(db)??
+    queue = pgjobs.queue(db, url, retention: Duration.seconds(0))??
+    _ = jobs.enqueue(queue, db, noop, 1)??
+    _ = jobs.enqueue(queue, db, noop, 2)??
+
+    claimed = Iter.first(
+        Queue.claim(queue, "w1", ["default"], ["noop"], 1, Duration.minutes(1))??
+    )!!
+
     assert Queue.settle(queue, "w1", claimed, Settle.Completed) == Ok(True)
 
     _ = Conn.exec(
         db,
         Sql"UPDATE nomi_jobs SET finished_at = now() - interval '1 second' WHERE state = 'completed'",
-    )?
+    )??
 
     assert Queue.prune(queue) == Ok(1)
     assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
 end
 
 test "a failure is kept on the row with its attempt"
-    (db, queue, _) = fresh()?
-    _ = jobs.enqueue(queue, db, noop, 1)?
-    claimed = Iter.first(Queue.claim(queue, "w1", ["default"], ["noop"], 1, Duration.minutes(1))?)!
-    settle = jobs.settle_for(claimed, Err(Failure.Retry("boom")), postgres_now(db)?)
+    (db, queue, _) = fresh()??
+    _ = jobs.enqueue(queue, db, noop, 1)??
+
+    claimed = Iter.first(
+        Queue.claim(queue, "w1", ["default"], ["noop"], 1, Duration.minutes(1))??
+    )!!
+
+    settle = jobs.settle_for(claimed, Err(Failure.Retry("boom")), postgres_now(db)??)
     assert Queue.settle(queue, "w1", claimed, settle) == Ok(True)
 
     rows = Conn.query(
         db,
         Sql"SELECT errors->0->>'error' AS error, (errors->0->>'attempt')::int AS attempt FROM nomi_jobs",
-    )?
+    )??
 
-    row = Iter.first(rows)!
+    row = Iter.first(rows)!!
     assert Row.get<String>(row, "error") == Ok("boom")
     assert Row.get<Int>(row, "attempt") == Ok(1)
 end
@@ -148,7 +156,7 @@ fn old_table(db: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Error>
         INSERT INTO nomi_jobs (kind, args, max_attempts) VALUES ('noop', '1', 20);
         """
 
-    _ = Conn.exec(db, script(create, table))?
+    _ = Conn.exec(db, script(create, table))??
     Ok(Unit)
 end
 
@@ -159,7 +167,7 @@ fn script(text: String, table: String) -> sql.Statement
 end
 
 fn file_script(path: String, table: String = "nomi_jobs") -> sql.Statement
-    script(fs.read_text(path)!, table)
+    script(fs.read_text(path)!!, table)
 end
 
 fn queue_error(result: Result<Queue, sql.Error>) -> String
@@ -170,10 +178,10 @@ fn queue_error(result: Result<Queue, sql.Error>) -> String
 end
 
 test "a queue over a table made from an earlier schema.sql names what it lacks"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    old_table(db)?
+    old_table(db)??
 
     assert queue_error(
         pgjobs.queue(db, url)
@@ -181,11 +189,11 @@ test "a queue over a table made from an earlier schema.sql names what it lacks"
 end
 
 test "a queue names the table it names when that table is behind"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    old_table(db, table: "app_jobs")?
-    _ = Conn.exec(db, Sql"ALTER TABLE app_jobs ADD COLUMN priority integer NOT NULL DEFAULT 0")?
+    old_table(db, table: "app_jobs")??
+    _ = Conn.exec(db, Sql"ALTER TABLE app_jobs ADD COLUMN priority integer NOT NULL DEFAULT 0")??
 
     assert queue_error(
         pgjobs.queue(db, url, table: "app_jobs")
@@ -193,7 +201,7 @@ test "a queue names the table it names when that table is behind"
 end
 
 test "a queue over a missing table says how to create it"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
 
@@ -203,21 +211,21 @@ test "a queue over a missing table says how to create it"
 end
 
 test "a queue over a bad table name is an error"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    assert Result.is_err(pgjobs.queue(db, url, table: "Jobs; DROP"))
+    assert Result.err?(pgjobs.queue(db, url, table: "Jobs; DROP"))
 end
 
 test "install brings a table made from an earlier schema.sql up to date"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    old_table(db)?
-    pgjobs.install(db)?
-    queue = pgjobs.queue(db, url)?
-    _ = jobs.enqueue(queue, db, noop, 2, priority: Some(1))?
-    claimed = Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))?
+    old_table(db)??
+    pgjobs.install(db)??
+    queue = pgjobs.queue(db, url)??
+    _ = jobs.enqueue(queue, db, noop, 2, priority: Some(1))??
+    claimed = Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))??
     assert Iter.map(claimed, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(1)]
 
     assert count(db, Sql"SELECT count(*) AS n FROM pg_indexes WHERE indexname = 'nomi_jobs_due'")
@@ -225,35 +233,35 @@ test "install brings a table made from an earlier schema.sql up to date"
 end
 
 test "schema_upgrade.sql as a migration brings an earlier table up to date"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    old_table(db, table: "app_jobs")?
-    _ = Conn.exec(db, file_script("schema_upgrade.sql", table: "app_jobs"))?
-    queue = pgjobs.queue(db, url, table: "app_jobs")?
-    _ = jobs.enqueue(queue, db, noop, 2, priority: Some(1))?
-    claimed = Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))?
+    old_table(db, table: "app_jobs")??
+    _ = Conn.exec(db, file_script("schema_upgrade.sql", table: "app_jobs"))??
+    queue = pgjobs.queue(db, url, table: "app_jobs")??
+    _ = jobs.enqueue(queue, db, noop, 2, priority: Some(1))??
+    claimed = Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))??
     assert Iter.map(claimed, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(1)]
 end
 
 test "a table made from schema.sql, then schema_upgrade.sql, makes a queue"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, file_script("schema.sql"))?
-    _ = Conn.exec(db, file_script("schema_upgrade.sql"))?
-    queue = pgjobs.queue(db, url)?
-    _ = jobs.enqueue(queue, db, noop, 1)?
+    _ = Conn.exec(db, file_script("schema.sql"))??
+    _ = Conn.exec(db, file_script("schema_upgrade.sql"))??
+    queue = pgjobs.queue(db, url)??
+    _ = jobs.enqueue(queue, db, noop, 1)??
     assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
 end
 
 test "a table made from schema.sql under another name makes a queue of that name"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, file_script("schema.sql", table: "app_jobs"))?
-    queue = pgjobs.queue(db, url, table: "app_jobs")?
-    _ = jobs.enqueue(queue, db, noop, 1)?
+    _ = Conn.exec(db, file_script("schema.sql", table: "app_jobs"))??
+    queue = pgjobs.queue(db, url, table: "app_jobs")??
+    _ = jobs.enqueue(queue, db, noop, 1)??
     assert count(db, Sql"SELECT count(*) AS n FROM app_jobs") == Ok(1)
 end
 
@@ -266,8 +274,8 @@ fn nine() -> Instant
 end
 
 test "two schedulers on their own connections enqueue each tick once"
-    (db, queue, _) = fresh()?
-    _ = jobs.enqueue_due(queue, hourly(), nine())?
+    (db, queue, _) = fresh()??
+    _ = jobs.enqueue_due(queue, hourly(), nine())??
 
     answers =
         concurrent
@@ -276,7 +284,7 @@ test "two schedulers on their own connections enqueue each tick once"
             Task.await(first) + Task.await(second)
         end
 
-    assert Iter.all_match(answers, &Result.is_ok(&1))
+    assert Iter.all_match?(answers, &Result.ok?(&1))
     assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
     assert count(db, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
 end
@@ -290,11 +298,11 @@ fn step_hours(queue: Queue, hours: Int) -> List<Result<Option<jobs.Enqueued>, sq
 end
 
 test "a scheduler down across several ticks enqueues one job, for the latest"
-    (db, queue, _) = fresh()?
-    _ = jobs.enqueue_due(queue, hourly(), nine())?
-    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(210))?
-    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(220))?
-    rows = Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")?
+    (db, queue, _) = fresh()??
+    _ = jobs.enqueue_due(queue, hourly(), nine())??
+    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(210))??
+    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(220))??
+    rows = Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")??
 
     assert Iter.map(rows, &Row.get<Instant>(&1, "run_at")) |> Iter.to_list() == [
         Ok(nine() + Duration.hours(3)),
@@ -304,15 +312,15 @@ test "a scheduler down across several ticks enqueues one job, for the latest"
 end
 
 test "a repeated 01:30 in New York is enqueued once across the fall change"
-    (db, queue, _) = fresh()?
-    nightly = Schedule.cron("nightly", Cron"30 1 * * *", noop, 0, zone: "America/New_York")!
+    (db, queue, _) = fresh()??
+    nightly = Schedule.cron("nightly", Cron"30 1 * * *", noop, 0, zone: "America/New_York")!!
     from = Anchored.to_instant(DateTime"2026-11-01T00:00:00-04:00[America/New_York]")
 
     Iter.each(0..=30, fn step ->
         _ = jobs.enqueue_due(queue, nightly, from + Duration.minutes(10) * step)
     end)
 
-    rows = Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")?
+    rows = Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")??
 
     assert Iter.map(rows, &Row.get<Instant>(&1, "run_at")) |> Iter.to_list() == [
         Ok(Anchored.to_instant(DateTime"2026-11-01T01:30:00-04:00[America/New_York]")),
@@ -320,16 +328,16 @@ test "a repeated 01:30 in New York is enqueued once across the fall change"
 end
 
 test "a schedule keeps its ticks in the table the queue names"
-    (db, queue, _) = fresh(table: "other_jobs")?
-    _ = jobs.enqueue_due(queue, hourly(), nine())?
-    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.hours(1))?
+    (db, queue, _) = fresh(table: "other_jobs")??
+    _ = jobs.enqueue_due(queue, hourly(), nine())??
+    _ = jobs.enqueue_due(queue, hourly(), nine() + Duration.hours(1))??
     assert count(db, Sql"SELECT count(*) AS n FROM other_jobs_schedules") == Ok(1)
     assert count(db, Sql"SELECT count(*) AS n FROM other_jobs") == Ok(1)
 end
 
 fn postgres_now(db: Conn) -> Result<Instant, sql.Error>
-    rows = Conn.query(db, Sql"SELECT now() AS at")?
-    Row.get(Iter.first(rows)!, "at")
+    rows = Conn.query(db, Sql"SELECT now() AS at")??
+    Row.get(Iter.first(rows)!!, "at")
 end
 
 fn close_quietly(listener: Listener)

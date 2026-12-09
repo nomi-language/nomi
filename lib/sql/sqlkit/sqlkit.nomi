@@ -77,7 +77,7 @@ impl Rows<T>
         end)
 
         Sender.close(state.sender)
-        ran?
+        ran??
 
         case Receiver.receive(state.receiver)
             Some(result) -> result

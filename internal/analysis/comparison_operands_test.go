@@ -77,7 +77,7 @@ func TestComparisonOperand_UnknownVariant_NamesTheOperandsEnum(t *testing.T) {
     Withdrawal
 end
 
-fn is_refund(k: Kind) -> Bool
+fn refund?(k: Kind) -> Bool
     b: Bool = k == .Refund
     b
 end
@@ -101,7 +101,7 @@ func TestComparisonOperand_OrderingSettlesAnEmptyLiteral(t *testing.T) {
 		{"equality", "(1, []) == (1, [2])"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn f() -> Bool\n    " + tc.expr + "\nend\n")
+			_, errs := checkSourceWithStdlib("fn f?() -> Bool\n    " + tc.expr + "\nend\n")
 			expectNoStdlibErrors(t, errs)
 		})
 	}
@@ -111,7 +111,7 @@ func TestComparisonOperand_OrderingSettlesAnEmptyLiteral(t *testing.T) {
 		{"Int and Float", "List.length(xs) < 1.0", "comparison type mismatch: Int vs Float"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn f(xs: List<Int>, ys: List<String>) -> Bool\n    _ = (xs, ys)\n    " + tc.expr + "\nend\n")
+			_, errs := checkSourceWithStdlib("fn f?(xs: List<Int>, ys: List<String>) -> Bool\n    _ = (xs, ys)\n    " + tc.expr + "\nend\n")
 			expectStdlibError(t, errs, tc.want)
 		})
 	}

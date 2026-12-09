@@ -250,7 +250,7 @@ impl Money
     //! assert Money.multiply_by(Money"999 JPY", 0.08d) == Money"80 JPY"
     //! assert Money.multiply_by(Money"-10.05 EUR", 0.5d) == Money"-5.02 EUR"
     //!
-    //! rate = Float.to_decimal(0.0825, 4, RoundingMode.HalfEven)?
+    //! rate = Float.to_decimal(0.0825, 4, RoundingMode.HalfEven)??
     //! assert Money.multiply_by(Money"40.00 USD", rate) == Money"3.30 USD"
     //
     pub fn multiply_by(
@@ -288,16 +288,16 @@ impl Money
     end
 
     /// Whether the amount is zero, at any scale and in any currency.
-    //! assert Money.is_zero(Money"0.00 EUR")
-    //! refute Money.is_zero(Money"0.01 EUR")
+    //! assert Money.zero?(Money"0.00 EUR")
+    //! refute Money.zero?(Money"0.01 EUR")
     //
-    pub fn is_zero(money: Money) -> Bool
-        Decimal.is_zero(money.amount)
+    pub fn zero?(money: Money) -> Bool
+        Decimal.zero?(money.amount)
     end
 
     /// The lesser of two amounts in one currency (ties return `a`): what a
     /// refund is capped at. Amounts in two currencies are
-    /// `Err(CurrencyMismatch)`; write `!` after it where the currencies are
+    /// `Err(CurrencyMismatch)`; write `!!` after it where the currencies are
     /// known to match.
     //! assert Money.min(Money"12.50 EUR", Money"20 EUR") == Ok(Money"12.50 EUR")
     //!
@@ -305,24 +305,24 @@ impl Money
     //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
     //
     pub fn min(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        Money.same(a, b)?
+        Money.same(a, b)??
         Ok(if a.amount <= b.amount then a else b)
     end
 
     /// The greater of two amounts in one currency (ties return `a`): a
     /// minimum charge. Amounts in two currencies are
     /// `Err(CurrencyMismatch)`, as for `Money.min`.
-    //! assert Money.max(Money"0.30 EUR", Money"0.50 EUR")! == Money"0.50 EUR"
+    //! assert Money.max(Money"0.30 EUR", Money"0.50 EUR")!! == Money"0.50 EUR"
     //
     pub fn max(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        Money.same(a, b)?
+        Money.same(a, b)??
         Ok(if a.amount >= b.amount then a else b)
     end
 
     /// The sum of two amounts in one currency, exact, or
     /// `Err(CurrencyMismatch)` for amounts in two currencies. Money has no
-    /// `+`, since a sum of two currencies has no answer; write `?` after it
-    /// to pass the mismatch on, or `!` where the currencies are known to
+    /// `+`, since a sum of two currencies has no answer; write `??` after it
+    /// to pass the mismatch on, or `!!` where the currencies are known to
     /// match.
     //! assert Money.add(Money"12.50 EUR", Money"0.75 EUR") == Ok(Money"13.25 EUR")
     //!
@@ -330,17 +330,17 @@ impl Money
     //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
     //
     pub fn add(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        Money.same(a, b)?
+        Money.same(a, b)??
         Ok(Money{amount: a.amount + b.amount, currency: a.currency})
     end
 
     /// `a` less `b`, exact, or `Err(CurrencyMismatch)` for amounts in two
     /// currencies, as for `Money.add`.
     //! assert Money.subtract(Money"12.50 EUR", Money"20 EUR") == Ok(Money"-7.50 EUR")
-    //! assert Money.subtract(Money"1 EUR", Money"1 USD") |> Result.is_err()
+    //! assert Money.subtract(Money"1 EUR", Money"1 USD") |> Result.err?()
     //
     pub fn subtract(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        Money.same(a, b)?
+        Money.same(a, b)??
         Ok(Money{amount: a.amount - b.amount, currency: a.currency})
     end
 
@@ -438,7 +438,7 @@ impl Money
         currency: Currency,
         lenient:  Bool = False,
     ) -> Result<Money, NumberParseError>
-        amount = format.parse(text, locale, currency, lenient)?
+        amount = format.parse(text, locale, currency, lenient)??
         Ok(Money{amount:, currency:})
     end
 
@@ -548,7 +548,7 @@ impl Literal for Money
     //! assert Decimal.scale(Money"12.5 EUR".amount) == 1
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error>
-        interpolated = Iter.any_match(fragments, fn frag ->
+        interpolated = Iter.any_match?(fragments, fn frag ->
             case frag
                 .Static(_)  -> False
                 .Dynamic(_) -> True
@@ -578,7 +578,7 @@ impl Display for Money
     fn to_string(money: Money) -> String
         currency = money.currency
 
-        if Currency.is_iso(currency) then
+        if Currency.iso?(currency) then
             "${money.amount} ${currency}"
         else
             "${money.amount} ${currency}:${Currency.minor_digits(currency)}"

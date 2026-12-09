@@ -122,7 +122,7 @@ type shapeOp struct {
 // gets (ir.Render at RenderDebug, rt.DebugText), and Display's to_string
 // a derived Display's (ir.Render at RenderDisplay, rt.DisplayShapeText).
 var shapeOps = map[[2]string]shapeOp{
-	{"Equatable", "equal"}: {2, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
+	{"Equatable", "equal?"}: {2, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {
 		return ir.NewCompare(pos, f.NewTemp(), ir.OpEq, ir.ValIface, args[0], args[1])
 	}},
 	{"Hashable", "hash"}: {1, func(f *ir.Func, pos ir.Pos, args []ir.Temp) ir.Instr {

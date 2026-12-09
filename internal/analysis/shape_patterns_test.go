@@ -81,7 +81,7 @@ func TestSetPatternsCheck(t *testing.T) {
     case s
         [who, ..] -> 1
         _ -> 0
-    end`, "an element of a set pattern is a constant the set contains, not a place to bind: `who` would bind a name; `..who` binds the other elements, and a guard tests a value in scope (`when Set.contains(s, who)`)")
+    end`, "an element of a set pattern is a constant the set contains, not a place to bind: `who` would bind a name; `..who` binds the other elements, and a guard tests a value in scope (`when Set.contains?(s, who)`)")
 	wantShapePatternError(t, `    case s
         ["admin", ..] -> 1
         [] -> 0

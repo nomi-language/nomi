@@ -280,12 +280,24 @@ fn bindings(pair: (Int, Int), user: User, m: Map<String, Int>) -> Int
     (a, b) = pair
     // <- type
     //   ^ type
-    {name:, geo:} = user
+    {name:, geo:, ..} = user
     // <- type
-    //          ^ type
+    //            ^ operator
+    //              ^ type
     {"k" => v} = m else return 0
     //       ^ type
     a + b + v + String.length(name) + String.length(geo.city)
+end
+
+fn rest_patterns(Point{x:, ..}, s: Shape) -> Int
+    //                     ^ operator
+    //                       ^ type
+    case s
+        .Rect{w:, ..} -> w + x
+        //        ^ operator
+        //          ^ type
+        _ -> x
+    end
 end
 
 fn nested_bindings(nested: ((Int, Int), Int), p: Point) -> Int

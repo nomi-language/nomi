@@ -57,7 +57,7 @@ fn search(
                 |> Iter.reject(&(&1 in seen))
                 |> Iter.to_set()
 
-            if Iter.is_empty(next) then
+            if Iter.empty?(next) then
                 Err(.Impossible)
             else
                 search(Iter.to_list(next), Set.union(seen, next), moves + 1, sizes, goal)

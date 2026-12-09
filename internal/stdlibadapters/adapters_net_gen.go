@@ -212,12 +212,12 @@ func (b *bound) fn361Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn362Regs is signatures/host.is_valid over slots.
+// fn362Regs is signatures/host.valid? over slots.
 func (b *bound) fn362Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	a1, err := hostadapt.SlotSigned[int64](s, 1, "int64")
 	if err != nil {
-		return false, hostadapt.Param("signatures/host.is_valid", 1, "signatures/host.is_valid", "scheme", err)
+		return false, hostadapt.Param("signatures/host.valid?", 1, "signatures/host.valid?", "scheme", err)
 	}
 	a2 := rt.Bytes(rt.Bytes(s.S[2]))
 	a3 := rt.Bytes(rt.Bytes(s.S[3]))
@@ -631,22 +631,22 @@ func (b *bound) fn862Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn864Regs is http/host.closes over slots.
+// fn864Regs is http/host.closes? over slots.
 func (b *bound) fn864Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in848(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.closes", 0, "http/host.closes", "exchange", err)
+		return false, hostadapt.Param("http/host.closes?", 0, "http/host.closes?", "exchange", err)
 	}
 	r0 := stdhttp.Closes(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
 	return true, nil
 }
 
-// fn865Regs is http/host.uncompressed over slots.
+// fn865Regs is http/host.uncompressed? over slots.
 func (b *bound) fn865Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in848(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.uncompressed", 0, "http/host.uncompressed", "exchange", err)
+		return false, hostadapt.Param("http/host.uncompressed?", 0, "http/host.uncompressed?", "exchange", err)
 	}
 	r0 := stdhttp.Uncompressed(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -1333,11 +1333,11 @@ func (b *bound) fn937Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn939Regs is http/host.conn_multipath over slots.
+// fn939Regs is http/host.conn_multipath? over slots.
 func (b *bound) fn939Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in931(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.conn_multipath", 0, "http/host.conn_multipath", "conn", err)
+		return false, hostadapt.Param("http/host.conn_multipath?", 0, "http/host.conn_multipath?", "conn", err)
 	}
 	r0 := stdhttp.ConnMultipath(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -2340,7 +2340,7 @@ func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1054Regs is http/host.ws_valid_key over slots.
+// fn1054Regs is http/host.ws_valid_key? over slots.
 func (b *bound) fn1054Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := string(s.S[0])
 	r0 := stdhttp.WsValidKey(a0)
@@ -2915,11 +2915,11 @@ func (b *bound) fn1112Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1114Regs is http/host.in_close over slots.
+// fn1114Regs is http/host.in_close? over slots.
 func (b *bound) fn1114Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in1002(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.in_close", 0, "http/host.in_close", "incoming", err)
+		return false, hostadapt.Param("http/host.in_close?", 0, "http/host.in_close?", "incoming", err)
 	}
 	r0 := stdhttp.InClose(a0)
 	s.W[0] = rt.BoolWord(bool(r0))
@@ -3084,11 +3084,11 @@ func (b *bound) fn1128Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1130Regs is http/host.answered_already over slots.
+// fn1130Regs is http/host.answered_already? over slots.
 func (b *bound) fn1130Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in1002(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("http/host.answered_already", 0, "http/host.answered_already", "incoming", err)
+		return false, hostadapt.Param("http/host.answered_already?", 0, "http/host.answered_already?", "incoming", err)
 	}
 	r0 := stdhttp.Answered(a0)
 	s.W[0] = rt.BoolWord(bool(r0))

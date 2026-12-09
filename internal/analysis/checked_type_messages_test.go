@@ -38,7 +38,7 @@ func TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive(t *testing.T) {
 	for _, tc := range []struct{ name, decl, rule string }{
 		{"Percent", "type Percent Int when fn n -> n >= 0 and n <= 100", "fn n -> n >= 0 and n <= 100"},
 		{"Few", "type Few List<Int> when fn xs -> List.length(xs) < 3", "fn xs -> List.length(xs) < 3"},
-		{"Loud", "type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)", "fn xs -> not Iter.is_empty(xs)"},
+		{"Loud", "type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)", "fn xs -> not Iter.empty?(xs)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "import std::json.{FromJson}\n\n" + tc.decl + "\n\nderive FromJson for " + tc.name + "\n"
@@ -74,7 +74,7 @@ type Percent Int when fn n -> n <= 100
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
-        n = FromJson.from_json<Int>(json)?
+        n = FromJson.from_json<Int>(json)??
         case Percent.try_from(n)
             Some(p) -> Ok(p)
             None    -> Err(js.shape_error_root("Percent", json))

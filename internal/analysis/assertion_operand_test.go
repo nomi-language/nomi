@@ -56,8 +56,8 @@ func TestAssertionAsValue_IsRejected(t *testing.T) {
 		{"refute subject", "assert refute not x", "refute", 10,
 			"remove the outer `assert`: it would check the value this `refute` passes on, not a condition"},
 		{"pattern assertion value", "assert True = assert x", "assert", 17, ""},
-		{"call argument", "assert id(assert x)", "assert", 13, ""},
-		{"call statement", "id(assert x)", "assert", 6, ""},
+		{"call argument", "assert id?(assert x)", "assert", 14, ""},
+		{"call statement", "id?(assert x)", "assert", 7, ""},
 		{"list element", "xs = [assert x]\n  assert xs == [True]", "assert", 9, ""},
 		{"tuple element", "t = (assert x, 1)\n  assert t == (True, 1)", "assert", 8, ""},
 		{"variant payload", "m = Some(refute not x)\n  assert m", "refute", 12, ""},
@@ -65,10 +65,10 @@ func TestAssertionAsValue_IsRejected(t *testing.T) {
 		{"if condition", "assert if assert x then True else False", "assert", 13, ""},
 		{"case scrutinee", "assert case assert x\n    True -> True\n    False -> False\n  end", "assert", 15, ""},
 		{"returned value", "return assert x", "assert", 10, ""},
-		{"pipe head", "ok = (assert x) |> id()\n  assert ok", "assert", 9, ""},
+		{"pipe head", "ok = (assert x) |> id?()\n  assert ok", "assert", 9, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn id(b: Bool) -> Bool\n  b\nend\n\ntest \"x\"\n  x = True\n  " + tc.stmt + "\nend\n"
+			src := "fn id?(b: Bool) -> Bool\n  b\nend\n\ntest \"x\"\n  x = True\n  " + tc.stmt + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			errs = withoutUnusedBindingErrors(errs)
 			if len(errs) == 0 {
@@ -100,13 +100,13 @@ func TestAssertionAsValue_StatementPositions(t *testing.T) {
 	for _, stmt := range []string{
 		"assert x",
 		"refute not x",
-		"assert x |> id()",
-		"ok = assert x |> id()\n  assert ok",
+		"assert x |> id?()",
+		"ok = assert x |> id?()\n  assert ok",
 		"ok = refute not x\n  refute ok",
 		"assert True = x",
-		"case id(x)\n    True -> assert x\n    False -> refute x\n  end",
+		"case id?(x)\n    True -> assert x\n    False -> refute x\n  end",
 	} {
-		src := "fn id(b: Bool) -> Bool\n  b\nend\n\ntest \"x\"\n  x = True\n  " + stmt + "\nend\n"
+		src := "fn id?(b: Bool) -> Bool\n  b\nend\n\ntest \"x\"\n  x = True\n  " + stmt + "\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}

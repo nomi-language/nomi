@@ -86,7 +86,7 @@ test "middleware leaves the upgrade working"
 
     response = stacked(echo, Logger.discard())(asking)
     assert response.status == Status.switching_protocols
-    refute Headers.has(response.headers, "Content-Encoding")
+    refute Headers.has?(response.headers, "Content-Encoding")
     assert Headers.get(response.headers, "X-Content-Type-Options") == Some("nosniff")
 
     got = log_testing.run(fn logger: Logger ->
@@ -98,8 +98,8 @@ test "middleware leaves the upgrade working"
 
     assert Ok(echoed) = got.value
     assert echoed == Ok(Some(Message.Text("longer than the body limit")))
-    record = List.first(got.records)!
-    assert List.contains(record.fields, log.int("status", 101))
+    record = List.first(got.records)!!
+    assert List.contains?(record.fields, log.int("status", 101))
 end
 
 test "a message over the limit closes the connection with 1009"
@@ -117,7 +117,7 @@ test "a message over the limit closes the connection with 1009"
     end)
 
     assert Ok(Err(Error.Closed{code: 1009, reason:})) = got
-    assert String.contains(reason, "over 8 bytes")
+    assert String.contains?(reason, "over 8 bytes")
 end
 
 test "an idle connection is closed with 1001"

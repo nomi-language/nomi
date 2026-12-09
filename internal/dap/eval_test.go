@@ -91,7 +91,7 @@ func TestSession_AnExpressionReadsTheAppFieldsInForce(t *testing.T) {
 	for range 2 {
 		thread := h.stopped()
 		top := h.stack(thread)[0]
-		got = append(got, h.eval(top, "watch", "App.limit + n")["result"], h.eval(top, "hover", "over(n)")["result"])
+		got = append(got, h.eval(top, "watch", "App.limit + n")["result"], h.eval(top, "hover", "over?(n)")["result"])
 		h.do("continue", thread)
 	}
 	h.wait("terminated")
@@ -153,8 +153,8 @@ func TestSession_ConditionsHitCountsAndLogpoints(t *testing.T) {
 	frames = h.stack(thread)
 	h.eval(frames[0], "watch", "i")
 	h.breakWith("eval.nomi",
-		map[string]any{"line": 29, "logMessage": "{label} {{i}} is {i}, doubled {i * 2}, over zero {i / NonZeroInt.try_from(i - i)!}"},
-		map[string]any{"line": 33, "hitCondition": ">= 1", "condition": "10 / NonZeroInt.try_from(p.x - 3)! > 0"},
+		map[string]any{"line": 29, "logMessage": "{label} {{i}} is {i}, doubled {i * 2}, over zero {i / NonZeroInt.try_from(i - i)!!}"},
+		map[string]any{"line": 33, "hitCondition": ">= 1", "condition": "10 / NonZeroInt.try_from(p.x - 3)!! > 0"},
 	)
 	h.do("continue", thread)
 	h.stopped()

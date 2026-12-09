@@ -3,11 +3,11 @@
 //# `Socket` sends to any address and receives from any sender:
 //#
 //# ```nomi
-//# socket = udp.bind("127.0.0.1:0")?
+//# socket = udp.bind("127.0.0.1:0")??
 //#
 //# _ = Socket.send_to(socket, String.to_bytes("ping"), Address.Ip{host: "127.0.0.1", port: 8125})
 //#
-//# (data, from) = Socket.receive(socket)?
+//# (data, from) = Socket.receive(socket)??
 //#
 //# Socket.close(socket)
 //# ```
@@ -89,12 +89,12 @@ impl Socket
     /// Sends `data` as one datagram to `to`, an address of the socket's
     /// own family. A UDP datagram longer than the path allows fails with
     /// `Error.Other`.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.send_to(socket, String.to_bytes("hi"), Socket.local_address(socket)) == Ok(Unit)
     //! assert Socket.receive(socket) |> Result.map(.first) == Ok(String.to_bytes("hi"))
     //!
     //! elsewhere = Socket.send_to(socket, String.to_bytes("hi"), Address.Unix{path: "/tmp/x.sock"})
-    //! assert Result.is_err(elsewhere)
+    //! assert Result.err?(elsewhere)
     //! Socket.close(socket)
     //
     pub fn send_to(socket: Socket, data: Bytes, to: Address) -> Result<Unit, Error>
@@ -118,7 +118,7 @@ impl Socket
     /// dropped. `Error.Closed`
     /// once the socket is closed or the calling task is stopped;
     /// `Error.Timeout` past a read deadline.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! here = Socket.local_address(socket)
     //! _ = Socket.send_to(socket, String.to_bytes("a longer datagram"), here)
     //! assert Err(Error.Truncated{address: _, max: 4}) = Socket.receive(socket, max: 4)
@@ -183,7 +183,7 @@ impl Socket
     /// How many bytes of datagrams the system holds before they are
     /// received (`SO_RCVBUF`). It may differ from what `set_read_buffer`
     /// asked: Linux doubles it.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_read_buffer(socket, 65_536) == Ok(Unit)
     //! assert Socket.read_buffer(socket) |> Result.map(fn n -> n >= 65_536) == Ok(True)
     //! assert Socket.write_buffer(socket) |> Result.map(fn n -> n > 0) == Ok(True)
@@ -201,7 +201,7 @@ impl Socket
 
     /// Whether the socket may send to a broadcast address
     /// (`SO_BROADCAST`). A UDP socket starts with it on.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_broadcast(socket, False) == Ok(Unit)
     //! assert Socket.broadcast(socket) == Ok(False)
     //! assert Socket.set_broadcast(socket, True) == Ok(Unit)
@@ -218,7 +218,7 @@ impl Socket
 
     /// How many hops a unicast datagram may take: an IPv4 socket's TTL,
     /// an IPv6 one's hop limit.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_ttl(socket, 7) == Ok(Unit)
     //! assert Socket.ttl(socket) == Ok(7)
     //! Socket.close(socket)
@@ -233,7 +233,7 @@ impl Socket
 
     /// How many hops a multicast datagram may take; the system starts at 1,
     /// the local network.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_multicast_ttl(socket, 4) == Ok(Unit)
     //! assert Socket.multicast_ttl(socket) == Ok(4)
     //! Socket.close(socket)
@@ -249,7 +249,7 @@ impl Socket
     /// Whether the multicast datagrams the socket sends come back to the
     /// sockets of this host that joined the group; the system starts with
     /// it on.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_multicast_loopback(socket, False) == Ok(Unit)
     //! assert Socket.multicast_loopback(socket) == Ok(False)
     //! Socket.close(socket)
@@ -265,9 +265,9 @@ impl Socket
     /// Sends the socket's multicast datagrams out of the network interface
     /// named (`"en0"`), or the one the system picks for `None`, as it does
     /// until this is set.
-    //! socket = udp.bind("127.0.0.1:0")!
+    //! socket = udp.bind("127.0.0.1:0")!!
     //! assert Socket.set_multicast_interface(socket, None) == Ok(Unit)
-    //! assert Socket.set_multicast_interface(socket, Some("no-such-interface")) |> Result.is_err()
+    //! assert Socket.set_multicast_interface(socket, Some("no-such-interface")) |> Result.err?()
     //! Socket.close(socket)
     //
     pub fn set_multicast_interface(
@@ -331,7 +331,7 @@ fn opened(handle: Result<http_host.Conn, List<String>>) -> Result<Socket, Error>
         Socket{
             conn: Connection.of_handle(
                 handle
-                |> Result.map_err(Error.from_parts)?
+                |> Result.map_err(Error.from_parts)??
             ),
         }
     )
@@ -358,7 +358,7 @@ end
 
 /// A UDP socket connected to `address`, `host:port`: `Socket.send` sends
 /// there, and it receives only what that peer sends.
-//! socket = udp.dial("127.0.0.1:9")!
+//! socket = udp.dial("127.0.0.1:9")!!
 //! assert Socket.remote_address(socket) == Some(Address.Ip{host: "127.0.0.1", port: 9})
 //! Socket.close(socket)
 //
@@ -375,7 +375,7 @@ end
 //! import std::fs
 //! import std::path
 //!
-//! dir = fs.make_temp_dir()!
+//! dir = fs.make_temp_dir()!!
 //! defer fs.remove_all_quietly(dir)
 //!
 //! a_path = path.join(dir, "a.sock")
@@ -383,7 +383,7 @@ end
 //!
 //! case udp.bind_unix(a_path)
 //!     Ok(a) ->
-//!         b = udp.bind_unix(b_path)!
+//!         b = udp.bind_unix(b_path)!!
 //!         _ = Socket.send_to(a, String.to_bytes("ready"), Address.Unix{path: b_path})
 //!         assert Socket.receive(b) == Ok((String.to_bytes("ready"), Address.Unix{path: a_path}))
 //!         assert Err(Error.AddressInUse{address: b_path}) = udp.bind_unix(b_path)

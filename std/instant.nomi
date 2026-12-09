@@ -32,7 +32,7 @@ end
 ///
 /// `+` and `-` move an Instant by a `Duration`, and `-` between two
 /// Instants is the `Duration` from the right one to the left one.
-/// `Instant.is_before` compares two, and `==` tells whether they are the
+/// `Instant.before?` compares two, and `==` tells whether they are the
 /// same nanosecond.
 ///
 /// The count is an `Int` of any size, as a `Duration`'s is, so every one
@@ -45,7 +45,7 @@ end
 //! later = start + Duration.minutes(90)
 //!
 //! assert later - start == Duration.minutes(90)
-//! assert Instant.is_before(start, later)
+//! assert Instant.before?(start, later)
 //! assert Instant.to_seconds(later) == 1_700_005_400
 //
 pub opaque type Instant Int
@@ -112,11 +112,11 @@ impl Instant
 
     /// Whether `a` is earlier than `b`. Two equal Instants are not before
     /// each other.
-    //! assert Instant.is_before(Instant.from_seconds(10), Instant.from_seconds(15))
-    //! refute Instant.is_before(Instant.from_seconds(15), Instant.from_seconds(10))
-    //! refute Instant.is_before(Instant.from_seconds(10), Instant.from_seconds(10))
+    //! assert Instant.before?(Instant.from_seconds(10), Instant.from_seconds(15))
+    //! refute Instant.before?(Instant.from_seconds(15), Instant.from_seconds(10))
+    //! refute Instant.before?(Instant.from_seconds(10), Instant.from_seconds(10))
     //
-    pub fn is_before(Instant(a), Instant(b)) -> Bool
+    pub fn before?(Instant(a), Instant(b)) -> Bool
         a < b
     end
 end

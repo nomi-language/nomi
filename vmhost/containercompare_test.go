@@ -54,7 +54,7 @@ fn main()
   io.inspect(Bool.compare(False, True))
   io.inspect(Hashable.hash(True) == Hashable.hash(1 == 1))
   io.inspect(List.hash([[1]]) == Hashable.hash([[1]]))
-  io.inspect(Set.equal(Set[1, 2], Set[2, 1]))
+  io.inspect(Set.equal?(Set[1, 2], Set[2, 1]))
   io.inspect(Hashable.hash(Set[1, 2]) == Hashable.hash(Set[2, 1]))
   io.inspect(Iter.sort([True, False, True]))
 end

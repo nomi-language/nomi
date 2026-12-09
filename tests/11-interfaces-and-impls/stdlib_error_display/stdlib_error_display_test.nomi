@@ -20,7 +20,7 @@ end
 // A weight is a NonNegativeFloat, so the one a weight can be and still be
 // refused is an infinite one.
 fn endless() -> NonNegativeFloat
-    NonNegativeFloat.try_from(Float.positive_infinity())!
+    NonNegativeFloat.try_from(Float.positive_infinity())!!
 end
 
 test "a struct-shaped stdlib error variant renders"

@@ -19,7 +19,7 @@
 //     struct and generic functions, derives (Equatable, Hashable,
 //     Comparable, Display, ToJson), an inherent impl block, impls of
 //     interfaces declared in other files, an unannotated `once` that other
-//     files read, `case`, `?`, pipes and Iter chains;
+//     files read, `case`, `??`, pipes and Iter chains;
 //   - where two units import each other, types that refer to each other
 //     across the two files: one's Link holds the other's Nodes, and a
 //     Node's parent is a Link;
@@ -443,7 +443,7 @@ func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 			return key, orig
 		}
 		u := p.units[key]
-		return key, orig + fmt.Sprintf("\nimpl Kind%[1]d\n    pub fn first(kind: Kind%[1]d) -> Bool\n        kind == .Plain\n    end\nend\n\nimpl Kind%[1]d\n    pub fn second(kind: Kind%[1]d) -> Bool\n        kind != .Plain\n    end\nend\n", u.i)
+		return key, orig + fmt.Sprintf("\nimpl Kind%[1]d\n    pub fn first?(kind: Kind%[1]d) -> Bool\n        kind == .Plain\n    end\nend\n\nimpl Kind%[1]d\n    pub fn second?(kind: Kind%[1]d) -> Bool\n        kind != .Plain\n    end\nend\n", u.i)
 	case BodyEntry:
 		return key, strings.Replace(orig, "total = 0\n", fmt.Sprintf("total = %d\n", 1+n%2), 1)
 	case TypoLeaf:
@@ -508,7 +508,7 @@ impl Money
     end
 
     /// Whether the amount is zero.
-    pub fn is_zero(m: Money) -> Bool
+    pub fn zero?(m: Money) -> Bool
         m.cents == 0
     end
 end
@@ -847,8 +847,8 @@ end
 
 /// n doubled twice over.
 pub fn doubled%[1]d(n: Int) -> Result<Int, String>
-    a = checked%[1]d(n)?
-    b = checked%[1]d(a)?
+    a = checked%[1]d(n)??
+    b = checked%[1]d(a)??
     Ok(a + b)
 end
 

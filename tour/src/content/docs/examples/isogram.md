@@ -15,19 +15,19 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// Whether no letter appears in `phrase` more than once, ignoring case.
 /// Spaces, hyphens and other non-letters may repeat.
-pub fn is_isogram(phrase: String) -> Bool
+pub fn isogram?(phrase: String) -> Bool
     letters =
         phrase
         |> String.fold_case()
         |> String.to_codepoints()
-        |> Iter.filter(Codepoint.is_letter)
+        |> Iter.filter(Codepoint.letter?)
         |> Iter.to_list()
 
     letters |> Iter.to_set() |> Set.size() == Iter.count(letters)
 end
 
 // FILE: isogram_test.nomi
-import isogram.is_isogram
+import isogram.isogram?
 
 test "isograms"
     [
@@ -51,7 +51,7 @@ test "isograms"
         ("word with duplicated character and with two hyphens", "up-to-date",              False),
     ]
     |> subtests (description, phrase, expected), description
-        assert is_isogram(phrase) == expected
+        assert isogram?(phrase) == expected
     end
 end
 ```
@@ -64,7 +64,7 @@ test result: ok. 14 passed, 0 failed
 
 - The letters are the case-folded phrase's codepoints (`String.fold_case`,
   which is for comparing, rather than `String.lowercase`) filtered by
-  `Codepoint.is_letter`, which keeps every Unicode letter and drops everything
+  `Codepoint.letter?`, which keeps every Unicode letter and drops everything
   else. `String.find_all(Regex`\pL`)` keeps the same codepoints in one stage
   instead of three, but a reader has to know `\pL`, and the filter says
   "keep the letters" in words. Filtering out `" "` and `"-"` by hand matches

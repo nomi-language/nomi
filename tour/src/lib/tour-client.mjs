@@ -14,7 +14,8 @@
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
 //              block's widget moves to the place of each "Open here" button
-//              the reader presses (bringBuild). A reference example that
+//              the reader presses (bringBuild), and at a step that carries
+//              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
@@ -1628,6 +1629,12 @@ const FORMAT_ICON =
   '<path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const FORMAT_LABEL = "Format the code (Shift+Alt+F)";
 
+// A question mark in a ring: the keys hint's mark, drawn as the buttons
+// beside it are.
+const HINT_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
+  '<path d="M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12M6.3 6.5a1.75 1.75 0 1 1 2.65 1.5c-.6.36-.95.75-.95 1.35M8 11.5v.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.";
 
 // attachControls adds the widget's controls to host: for a ```nomi-run
@@ -2744,7 +2751,7 @@ function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
   // content leaves spans alone. It sits in the editor's header before the
   // controls, and shows its sentence where the header has room for it and
-  // a "?" that shows the sentence in the page's tooltip where it has not
+  // a mark that shows the sentence in the page's tooltip where it has not
   // (tour.css).
   const hint = document.createElement("span");
   hint.className = "nomi-tab-hint";
@@ -2756,7 +2763,7 @@ function tabHint(main) {
   const mark = document.createElement("span");
   mark.className = "nomi-tab-hint-mark";
   mark.setAttribute("aria-hidden", "true");
-  mark.textContent = "?";
+  mark.innerHTML = HINT_ICON;
   // The page's own tooltip, at once: a title attribute waits a second or
   // more before the browser shows it.
   mark.addEventListener("mouseenter", () => {
@@ -2790,11 +2797,18 @@ function tabKeys(ta, hint) {
     }
     if (ev.key !== "Tab") return;
     ev.preventDefault();
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(e);
-    ta.selectionStart = ta.selectionEnd = s + 4;
-    ta.dispatchEvent(new Event("input"));
+    typeText(ta, ta.selectionStart, ta.selectionEnd, "    ");
   });
+}
+
+// typeText replaces ta's text from start to end with text, the caret at the
+// inserted text's end (or its start, caret "start"), and tells ta's
+// listeners with an input event, so the editor paints, analyzes and runs
+// the change as it does one the reader typed: Tab's indent, a completion
+// the browser's own editing cannot insert, and a step's program (offerStep).
+function typeText(ta, start, end, text, caret = "end") {
+  ta.setRangeText(text, start, end, caret);
+  ta.dispatchEvent(new Event("input"));
 }
 
 // --- per-block wiring ---
@@ -3308,6 +3322,7 @@ async function enhanceBlock(pre) {
   const hl = widget.querySelector(".nomi-hl");
   const ta = widget.querySelector(".nomi-src");
   ta.value = source;
+  ta.dataset.file = SINGLE_FILE;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
   const seed = frameSeed(pre);
@@ -3825,10 +3840,7 @@ function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
     } finally {
       accepting = false;
     }
-    if (!inserted) {
-      ta.setRangeText(insert, start, end, "end");
-      ta.dispatchEvent(new Event("input"));
-    }
+    if (!inserted) typeText(ta, start, end, insert);
   };
 
   function onScroll(ev) {
@@ -3958,6 +3970,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     // later would scroll the textarea and the page to it.
     ta.setSelectionRange(0, 0);
     ta.setAttribute("aria-label", file.name);
+    ta.dataset.file = file.name;
     const readOnly = readOnlyReason(file, lang, readOnlyGlobs);
     if (readOnly) {
       ta.readOnly = true;
@@ -4796,6 +4809,7 @@ async function bringBuild(to) {
   to.prepend(widget);
   for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
   nameBuild(places, widget);
+  offerStep(widget, to);
   restoreScroll();
   scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
   const top = to.getBoundingClientRect().top;
@@ -4813,6 +4827,83 @@ async function bringBuild(to) {
 function nameBuild(places, block) {
   const name = block.querySelector(".nomi-path, .nomi-tab[aria-selected='true']")?.textContent || SINGLE_FILE;
   for (const p of places) p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").textContent = name;
+}
+// A marker's place may keep the block's program after that step, a hidden
+// div[data-nomi-step] (rehype-shiki.mjs's stepAfter). While the widget is
+// in such a place its bar shows Stuck?, after the file's name or tabs, and in
+// any other place it hides it. Stuck? opens a row under the bar that asks
+// whether to replace the reader's program with the step's: Keep mine,
+// Escape or moving the widget closes it and changes nothing, and Replace
+// types each of the step's files into the editor of its name (typeText),
+// closes it and focuses the editor. offerStep makes the button and the
+// row the first time the widget moves, and points them at place's step.
+const STUCK_LABEL = "Stuck?";
+const STUCK_PROMPT = "Replace your program with this step's?";
+function offerStep(widget, place) {
+  widget.stepOffer ??= stepOffer(widget);
+  widget.stepOffer.at(place.querySelector(":scope > [data-nomi-step]")?.textContent ?? null);
+}
+function stepOffer(widget) {
+  const bar = widget.querySelector(".nomi-bar");
+  const make = (tag, className, label) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = label;
+    if (tag === "button") el.type = "button";
+    return el;
+  };
+  const stuck = make("button", "nomi-stuck", STUCK_LABEL);
+  const row = make("div", "nomi-stuck-row", "");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", STUCK_PROMPT);
+  const replace = make("button", "nomi-stuck-replace", "Replace");
+  const keep = make("button", "nomi-stuck-keep", "Keep mine");
+  // The two buttons are one item of the row, so a narrow bar puts them
+  // both under the question and never one beside it and one below.
+  const choices = make("span", "nomi-stuck-choices", "");
+  choices.append(replace, keep);
+  row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), choices);
+  bar.append(stuck);
+  bar.after(row);
+  let step = null;
+  const close = () => {
+    row.hidden = true;
+    stuck.setAttribute("aria-expanded", "false");
+  };
+  stuck.addEventListener("click", () => {
+    row.hidden = false;
+    stuck.setAttribute("aria-expanded", "true");
+    replace.focus({ preventScroll: true });
+  });
+  keep.addEventListener("click", () => {
+    close();
+    stuck.focus({ preventScroll: true });
+  });
+  const escape = (ev) => {
+    if (ev.key !== "Escape" || row.hidden) return;
+    ev.preventDefault();
+    claimEscape();
+    close();
+    stuck.focus({ preventScroll: true });
+  };
+  row.addEventListener("keydown", escape);
+  stuck.addEventListener("keydown", escape);
+  replace.addEventListener("click", () => {
+    close();
+    const files = splitFiles(step) ?? [{ name: SINGLE_FILE, body: step }];
+    for (const ta of widget.querySelectorAll("textarea.nomi-src")) {
+      const file = files.find((f) => f.name === ta.dataset.file);
+      if (file && !file.base64 && file.body !== ta.value) typeText(ta, 0, ta.value.length, file.body, "start");
+    }
+    editorOf(widget)?.focus({ preventScroll: true });
+  });
+  return {
+    at(text) {
+      step = text;
+      close();
+      stuck.hidden = text === null;
+    },
+  };
 }
 for (const place of document.querySelectorAll(".nomi-edit-place")) {
   const button = place.querySelector(":scope > .nomi-edit-here");
@@ -4841,6 +4932,41 @@ const io = new IntersectionObserver(
 document
   .querySelectorAll("pre > code.language-nomi, pre > code.language-nomi-run, pre > code.language-nomi-test")
   .forEach((code) => io.observe(code.closest(".nomi-interactive.is-static") ?? code.parentElement));
+
+// --- a link to a heading stays on it ---
+// A page opened at a heading (/book/round-and-round/#a-clock), or a link to
+// one followed within the page, has the browser put that heading at the
+// top. Blocks above it then become widgets, some taller than the code they
+// replace, and in a browser that does not hold its place as the page above
+// grows the heading moves down and out of sight. So while the reader has
+// touched nothing, each change of the page's height puts the heading back
+// where the browser put it. The first key, wheel, touch or press ends that.
+// A page the browser came back to, or loaded again, is left where the
+// browser restored it.
+function holdHeading() {
+  let held = null;
+  const hold = () => {
+    let id = location.hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {}
+    held = id ? document.getElementById(id) : null;
+  };
+  const settle = () => {
+    if (!held?.isConnected) return;
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const off = held.getBoundingClientRect().top - pad;
+    if (Math.abs(off) >= 1) scrollBy({ top: off, behavior: "instant" });
+  };
+  if (typeof ResizeObserver !== "function") return;
+  new ResizeObserver(settle).observe(document.body);
+  for (const kind of ["keydown", "wheel", "touchstart", "pointerdown"]) {
+    addEventListener(kind, () => (held = null), { capture: true, passive: true });
+  }
+  addEventListener("hashchange", hold);
+  if (performance.getEntriesByType("navigation")[0]?.type === "navigate") hold();
+}
+holdHeading();
 
 // --- the Examples intro's filter (generated by cmd/nomi-docgen/examples.go) ---
 // The page ships the selects hidden and the whole table, so without this

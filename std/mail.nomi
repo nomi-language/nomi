@@ -5,8 +5,8 @@
 //# ```nomi
 //# fn send_login_link(email: String, link: Url) -> Result<Unit, mail.Error>
 //#     message = Message{
-//#         from:    Address.parse("Updates <no-reply@example.com>")?,
-//#         to:      [Address.new(email)?],
+//#         from:    Address.parse("Updates <no-reply@example.com>")??,
+//#         to:      [Address.new(email)??],
 //#         subject: "Your login link",
 //#         text:    Some("Open ${link} to log in."),
 //#         html:    Some(Html"<p><a href='${link}'>Log in</a></p>"),
@@ -111,7 +111,7 @@ derive Equatable for Attachment
 /// A mailbox: an address and an optional display name, checked when it is
 /// made. The address is ASCII: a dot-atom before the `@` and host-name
 /// labels after it.
-//! a = Address.parse("Ada Lovelace <ada@example.com>")?
+//! a = Address.parse("Ada Lovelace <ada@example.com>")??
 //! assert Address.email(a) == "ada@example.com"
 //! assert Address.name(a) == Some("Ada Lovelace")
 //! assert "${a}" == "Ada Lovelace <ada@example.com>"
@@ -126,16 +126,16 @@ derive Equatable for Address
 impl Address
     /// The address `email`, with `name` shown beside it when it is not
     /// empty, or `Err(.InvalidAddress)` saying what is wrong with `email`.
-    //! assert Result.is_ok(Address.new("a.b+tag@mail.example.com", name: "Ana"))
-    //! assert Result.is_ok(Address.new("dev@localhost"))
+    //! assert Result.ok?(Address.new("a.b+tag@mail.example.com", name: "Ana"))
+    //! assert Result.ok?(Address.new("dev@localhost"))
     //!
     //! assert Address.new("no at sign")
     //!     == Err(Error.InvalidAddress{address: "no at sign", reason: "it has no @"})
     //!
-    //! assert Result.is_err(Address.new("a..b@example.com"))
-    //! assert Result.is_err(Address.new("a@-example.com"))
-    //! assert Result.is_err(Address.new("ö@example.com"))
-    //! assert Result.is_err(Address.new("a@example.com>\r\nBcc: x@y.z"))
+    //! assert Result.err?(Address.new("a..b@example.com"))
+    //! assert Result.err?(Address.new("a@-example.com"))
+    //! assert Result.err?(Address.new("ö@example.com"))
+    //! assert Result.err?(Address.new("a@example.com>\r\nBcc: x@y.z"))
     //
     pub fn new(email: String, name: String = "") -> Result<Address, Error>
         case email_problem(email)
@@ -147,9 +147,9 @@ impl Address
     /// An address as a person writes it: `ada@example.com`,
     /// `Ada <ada@example.com>` or `"Lovelace, Ada" <ada@example.com>`.
     /// Text of none of these forms is `Err(.InvalidAddress)`.
-    //! assert Address.name(Address.parse("\"Lovelace, Ada\" <n@x.org>")?) == Some("Lovelace, Ada")
-    //! assert Address.name(Address.parse("  n@x.org ")?) == None
-    //! assert Result.is_err(Address.parse("Ada n@x.org>"))
+    //! assert Address.name(Address.parse("\"Lovelace, Ada\" <n@x.org>")??) == Some("Lovelace, Ada")
+    //! assert Address.name(Address.parse("  n@x.org ")??) == None
+    //! assert Result.err?(Address.parse("Ada n@x.org>"))
     //
     pub fn parse(text: String) -> Result<Address, Error>
         trimmed = String.trim(text)
@@ -253,14 +253,14 @@ fn code_of(g: String) -> Int
     end
 end
 
-fn is_letter_or_digit(c: Int) -> Bool
+fn letter_or_digit?(c: Int) -> Bool
     (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
 end
 
 // RFC 5322's atext: what an atom and a dot-atom are made of.
-fn is_atext(g: String) -> Bool
+fn atext?(g: String) -> Bool
     c = code_of(g)
-    is_letter_or_digit(c) or String.contains("!#$%&'*+-/=?^_`{|}~", g)
+    letter_or_digit?(c) or String.contains?("!#$%&'*+-/=?^_`{|}~", g)
 end
 
 fn email_problem(email: String) -> Result<Unit, String>
@@ -268,7 +268,7 @@ fn email_problem(email: String) -> Result<Unit, String>
 
     case String.split(email, "@")
         [local, domain] ->
-            local_problem(local)?
+            local_problem(local)??
             domain_problem(domain)
 
         [_] ->
@@ -284,10 +284,10 @@ fn local_problem(local: String) -> Result<Unit, String>
         Err("nothing comes before the @")
     else if byte_length(local) > 64 then
         Err("the part before the @ is longer than 64 bytes")
-    else if Iter.any_match(String.split(local, "."), fn atom -> atom == "") then
+    else if Iter.any_match?(String.split(local, "."), fn atom -> atom == "") then
         Err("the part before the @ starts or ends with a dot, or has two together")
     else
-        case Iter.find(local, fn g -> not (g == "." or is_atext(g)))
+        case Iter.find(local, fn g -> not (g == "." or atext?(g)))
             Some(g) -> Err("the part before the @ holds ${String.to_literal(g)}")
             None    -> Ok(Unit)
         end
@@ -303,10 +303,10 @@ fn domain_problem(domain: String) -> Result<Unit, String>
             Some("the domain starts or ends with a dot, or has two together")
         else if byte_length(label) > 63 then
             Some("the domain has a label longer than 63 bytes")
-        else if String.starts_with(label, "-") or String.ends_with(label, "-") then
+        else if String.starts_with?(label, "-") or String.ends_with?(label, "-") then
             Some("a domain label starts or ends with a hyphen")
         else
-            Iter.find(label, fn g -> not (g == "-" or is_letter_or_digit(code_of(g))))
+            Iter.find(label, fn g -> not (g == "-" or letter_or_digit?(code_of(g))))
             |> Option.map(fn g -> "the domain holds ${String.to_literal(g)}")
         end
     end)
@@ -346,11 +346,11 @@ impl Error
     /// Whether sending again later may succeed: a network failure or a
     /// 4xx reply. A job that sends mail can return `Failure.Retry` for these
     /// and `Failure.Discard` for the rest.
-    //! assert Error.is_temporary(Error.Rejected{command: "RCPT TO", code: 421, reply: "busy"})
-    //! refute Error.is_temporary(Error.Rejected{command: "RCPT TO", code: 550, reply: "no such user"})
-    //! assert Error.is_temporary(Error.Network{reason: "reset"})
+    //! assert Error.temporary?(Error.Rejected{command: "RCPT TO", code: 421, reply: "busy"})
+    //! refute Error.temporary?(Error.Rejected{command: "RCPT TO", code: 550, reply: "no such user"})
+    //! assert Error.temporary?(Error.Network{reason: "reset"})
     //
-    pub fn is_temporary(error: Error) -> Bool
+    pub fn temporary?(error: Error) -> Bool
         case error
             .Network{reason: _}                    -> True
             .Rejected{command: _, code:, reply: _} -> code >= 400 and code < 500
@@ -446,12 +446,12 @@ end
 //! import std::mail::testing.{SmtpServer, with_smtp_server}
 //!
 //! message = Message{
-//!     from: Address.new("a@example.com")?,
-//!     to:   [Address.new("b@example.com")?],
+//!     from: Address.new("a@example.com")??,
+//!     to:   [Address.new("b@example.com")??],
 //!     text: Some("hi"),
 //! }
 //!
-//! rejected = {..message, to: [Address.new("reject-me@example.com")?]}
+//! rejected = {..message, to: [Address.new("reject-me@example.com")??]}
 //! credentials = Credentials{username: "u", password: Secret.new("p")}
 //!
 //! answers = with_smtp_server(fn server ->
@@ -499,7 +499,7 @@ end
 
 impl Mailer for Smtp
     fn send(smtp: Smtp, message: Message) -> Result<Unit, Error>
-        data = render(message)?
+        data = render(message)??
         deliver(smtp.config, message.from.email, recipients(message), data)
     end
 end
@@ -515,7 +515,7 @@ pub fn deliver(
 ) -> Result<Unit, Error>
     if config.security == Security.Off
         and config.credentials is Some(_)
-        and not is_loopback(config.host) then
+        and not loopback?(config.host) then
         return Err(cleartext_credentials(config.host))
     end
 
@@ -528,7 +528,7 @@ pub fn deliver(
             _    -> net.dial(address, options)
         end
 
-    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
+    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})??
     defer Connection.close(conn)
     session = Session{conn:, timeout: config.timeout, encrypted: config.security == Security.Tls}
     converse(config, session, from, recipients, data)
@@ -559,22 +559,22 @@ fn converse(
     recipients: List<String>,
     data:       String,
 ) -> Result<Unit, Error>
-    expect(plain, read_reply(plain)?, [220], "the greeting")?
-    extensions = hello(plain, config)?
-    (session, extensions) = secure(plain, extensions, config)?
-    authenticate(session, extensions, config)?
-    expect(session, command(session, "MAIL FROM:<${from}>")?, [250], "MAIL FROM")?
+    expect(plain, read_reply(plain)??, [220], "the greeting")??
+    extensions = hello(plain, config)??
+    (session, extensions) = secure(plain, extensions, config)??
+    authenticate(session, extensions, config)??
+    expect(session, command(session, "MAIL FROM:<${from}>")??, [250], "MAIL FROM")??
 
     _ =
         recipients
         |> Iter.map(fn to ->
-            expect(session, command(session, "RCPT TO:<${to}>")?, [250, 251], "RCPT TO <${to}>")
+            expect(session, command(session, "RCPT TO:<${to}>")??, [250, 251], "RCPT TO <${to}>")
         end)
-        |> Result.collect()?
+        |> Result.collect()??
 
-    expect(session, command(session, "DATA")?, [354], "DATA")?
-    write(session, "${dot_stuffed(data)}.\r\n")?
-    expect(session, read_reply(session)?, [250], "the message")?
+    expect(session, command(session, "DATA")??, [354], "DATA")??
+    write(session, "${dot_stuffed(data)}.\r\n")??
+    expect(session, read_reply(session)??, [250], "the message")??
     _ = command(session, "QUIT")
     Ok(Unit)
 end
@@ -585,11 +585,11 @@ fn dot_stuffed(data: String) -> String
     stuffed =
         String.split(data, "\r\n")
         |> Iter.map(fn line ->
-            if String.starts_with(line, ".") then ".${line}" else line
+            if String.starts_with?(line, ".") then ".${line}" else line
         end)
         |> String.join("\r\n")
 
-    if String.ends_with(stuffed, "\r\n") then
+    if String.ends_with?(stuffed, "\r\n") then
         stuffed
     else
         "${stuffed}\r\n"
@@ -598,7 +598,7 @@ end
 
 // The server's extensions after EHLO, upper-cased, or none after HELO.
 fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
-    reply = command(session, "EHLO ${config.hello}")?
+    reply = command(session, "EHLO ${config.hello}")??
 
     if reply.code == 250 then
         Ok(
@@ -608,10 +608,10 @@ fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
             |> Iter.to_list()
         )
     else if reply.code >= 500 then
-        expect(session, command(session, "HELO ${config.hello}")?, [250], "HELO")?
+        expect(session, command(session, "HELO ${config.hello}")??, [250], "HELO")??
         Ok([])
     else
-        expect(session, reply, [250], "EHLO")?
+        expect(session, reply, [250], "EHLO")??
         Ok([])
     end
 end
@@ -622,17 +622,17 @@ fn secure(
     config:     SmtpConfig,
 ) -> Result<(Session, List<String>), Error>
     wants = config.security == Security.StartTls or config.security == Security.StartTlsIfOffered
-    offered = Iter.any_match(extensions, fn e -> e == "STARTTLS")
+    offered = Iter.any_match?(extensions, fn e -> e == "STARTTLS")
 
     if wants and offered then
-        expect(session, command(session, "STARTTLS")?, [220], "STARTTLS")?
+        expect(session, command(session, "STARTTLS")??, [220], "STARTTLS")??
 
         conn =
             tls.client(session.conn, tls_config(config))
-            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
+            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})??
 
         upgraded = Session{conn:, timeout: session.timeout, encrypted: True}
-        Ok((upgraded, hello(upgraded, config)?))
+        Ok((upgraded, hello(upgraded, config)??))
     else if config.security == Security.StartTls then
         Err(Error.Protocol{
             reason: "${config.host} does not offer STARTTLS, and the config requires it (Security.StartTls)",
@@ -646,8 +646,8 @@ fn cleartext_credentials(host: String) -> Error
     Error.Protocol{reason: "refusing to send credentials to ${host} over a connection without TLS"}
 end
 
-fn is_loopback(host: String) -> Bool
-    host == "localhost" or host == "::1" or String.starts_with(host, "127.")
+fn loopback?(host: String) -> Bool
+    host == "localhost" or host == "::1" or String.starts_with?(host, "127.")
 end
 
 fn authenticate(
@@ -661,7 +661,7 @@ fn authenticate(
             Some(c) -> c
         end
 
-    if not session.encrypted and not is_loopback(config.host) then
+    if not session.encrypted and not loopback?(config.host) then
         return Err(cleartext_credentials(config.host))
     end
 
@@ -673,19 +673,19 @@ fn authenticate(
     user = String.to_bytes(credentials.username)
     password = String.to_bytes(Secret.expose(credentials.password))
 
-    if Iter.contains(mechanisms, "PLAIN") then
+    if Iter.contains?(mechanisms, "PLAIN") then
         zero = Bytes.from_list([0])
         token = base64.encode(Bytes.concat(zero, Bytes.concat(user, Bytes.concat(zero, password))))
-        expect(session, command(session, "AUTH PLAIN ${token}")?, [235], "AUTH PLAIN")?
+        expect(session, command(session, "AUTH PLAIN ${token}")??, [235], "AUTH PLAIN")??
         Ok(Unit)
-    else if Iter.contains(mechanisms, "LOGIN") then
-        expect(session, command(session, "AUTH LOGIN")?, [334], "AUTH LOGIN")?
-        expect(session, command(session, base64.encode(user))?, [334], "AUTH LOGIN")?
-        expect(session, command(session, base64.encode(password))?, [235], "AUTH LOGIN")?
+    else if Iter.contains?(mechanisms, "LOGIN") then
+        expect(session, command(session, "AUTH LOGIN")??, [334], "AUTH LOGIN")??
+        expect(session, command(session, base64.encode(user))??, [334], "AUTH LOGIN")??
+        expect(session, command(session, base64.encode(password))??, [235], "AUTH LOGIN")??
         Ok(Unit)
     else
         offered =
-            if Iter.is_empty(mechanisms) then
+            if Iter.empty?(mechanisms) then
                 "none"
             else
                 String.join(mechanisms, " ")
@@ -700,7 +700,7 @@ end
 // The reply when its code is one of `codes`; otherwise QUIT is sent, as
 // far as it goes, and the reply is the error.
 fn expect(session: Session, reply: Reply, codes: List<Int>, what: String) -> Result<Unit, Error>
-    if Iter.contains(codes, reply.code) then
+    if Iter.contains?(codes, reply.code) then
         Ok(Unit)
     else
         _ = write(session, "QUIT\r\n")
@@ -709,7 +709,7 @@ fn expect(session: Session, reply: Reply, codes: List<Int>, what: String) -> Res
 end
 
 fn command(session: Session, line: String) -> Result<Reply, Error>
-    write(session, "${line}\r\n")?
+    write(session, "${line}\r\n")??
     read_reply(session)
 end
 
@@ -781,34 +781,34 @@ fn invalid(reason: String) -> Result<Unit, Error>
 end
 
 fn check_message(message: Message) -> Result<Unit, Error>
-    if Iter.is_empty(message.to) and Iter.is_empty(message.cc) and Iter.is_empty(message.bcc) then
+    if Iter.empty?(message.to) and Iter.empty?(message.cc) and Iter.empty?(message.bcc) then
         return invalid("it has no recipient in to, cc or bcc")
     end
 
-    if message.text == None and message.html == None and Iter.is_empty(message.attachments) then
+    if message.text == None and message.html == None and Iter.empty?(message.attachments) then
         return invalid("it has no text, HTML or attachment")
     end
 
     _ =
         message.headers
         |> Iter.map(fn (name, value) -> check_header(name, value))
-        |> Result.collect()?
+        |> Result.collect()??
 
-    _ = message.attachments |> Iter.map(check_attachment) |> Result.collect()?
+    _ = message.attachments |> Iter.map(check_attachment) |> Result.collect()??
     Ok(Unit)
 end
 
 fn check_header(name: String, value: String) -> Result<Unit, Error>
     if name == "" then
         invalid("a header has an empty name")
-    else if Iter.any_match(name, fn g ->
+    else if Iter.any_match?(name, fn g ->
         c = code_of(g)
         c < 33 or c > 126 or g == ":"
     end) then
         invalid("the header name ${String.to_literal(name)} holds a character a name cannot")
-    else if Iter.contains(reserved_headers(), String.lowercase(name)) then
+    else if Iter.contains?(reserved_headers(), String.lowercase(name)) then
         invalid("the header ${name} is written from the message's fields, not its headers")
-    else if Iter.any_match(value, is_control) then
+    else if Iter.any_match?(value, control?) then
         invalid("the ${name} header's value holds a line break or another control character")
     else
         Ok(Unit)
@@ -816,16 +816,16 @@ fn check_header(name: String, value: String) -> Result<Unit, Error>
 end
 
 // A grapheme that holds a control character other than tab.
-fn is_control(g: String) -> Bool
+fn control?(g: String) -> Bool
     String.to_codepoints(g)
-    |> Iter.any_match(fn cp ->
+    |> Iter.any_match?(fn cp ->
         c = Codepoint.to_int(cp)
         (c < 32 and c != 9) or c == 127
     end)
 end
 
-fn is_token_char(g: String) -> Bool
-    is_letter_or_digit(code_of(g)) or String.contains("!#$&-^_.+", g)
+fn token_char?(g: String) -> Bool
+    letter_or_digit?(code_of(g)) or String.contains?("!#$&-^_.+", g)
 end
 
 fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
@@ -839,7 +839,7 @@ fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
         )
     end
 
-    if Iter.any_match(name, is_control) then
+    if Iter.any_match?(name, control?) then
         return invalid(
             "the attachment filename ${String.to_literal(name)} holds a control character"
         )
@@ -848,8 +848,8 @@ fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
     case String.split(attachment.content_type, "/")
         [kind, sub] when kind != ""
             and sub != ""
-            and Iter.all_match(kind, is_token_char)
-            and Iter.all_match(sub, is_token_char) ->
+            and Iter.all_match?(kind, token_char?)
+            and Iter.all_match?(sub, token_char?) ->
             Ok(Unit)
 
         _ ->
@@ -870,15 +870,15 @@ end
 //! import std::instant.Instant
 //!
 //! message = Message{
-//!     from:    Address.new("a@example.com", name: "Ana")?,
-//!     to:      [Address.new("b@example.com")?],
-//!     bcc:     [Address.new("c@example.com")?],
+//!     from:    Address.new("a@example.com", name: "Ana")??,
+//!     to:      [Address.new("b@example.com")??],
+//!     bcc:     [Address.new("c@example.com")??],
 //!     subject: "Hello",
 //!     text:    Some("Hi B.\n"),
 //!     html:    Some(Html"<p>Hi B.</p>"),
 //! }
 //!
-//! text = render(message, message_id: Some("<1@example.com>"), date: Some(Instant.from_seconds(0)))?
+//! text = render(message, message_id: Some("<1@example.com>"), date: Some(Instant.from_seconds(0)))??
 //!
 //! assert text == String.join([
 //!         "Date: Thu, 01 Jan 1970 00:00:00 +0000",
@@ -909,7 +909,7 @@ pub fn render(
     message_id: Option<String> = None,
     date:       Option<Instant> = None,
 ) -> Result<String, Error>
-    check_message(message)?
+    check_message(message)??
 
     id =
         case message_id
@@ -968,9 +968,9 @@ fn content(message: Message) -> (List<String>, String)
     attachments = message.attachments |> Iter.map(attachment_part) |> Iter.to_list()
 
     case main
-        Some(part) when Iter.is_empty(attachments) -> part
+        Some(part) when Iter.empty?(attachments) -> part
         Some(part) -> multipart("mixed", List.concat([part], attachments))
-        None       -> multipart("mixed", attachments)
+        None -> multipart("mixed", attachments)
     end
 end
 
@@ -992,7 +992,7 @@ fn attachment_part(attachment: Attachment) -> (List<String>, String)
     name = attachment.filename
 
     (type_line, disposition) =
-        if Iter.all_match(name, fn g ->
+        if Iter.all_match?(name, fn g ->
             c = code_of(g)
             c >= 32 and c <= 126 and g != "\"" and g != "\\"
         end) then
@@ -1014,7 +1014,7 @@ end
 fn percent_encode(text: String) -> String
     text
     |> Iter.flat_map(fn g ->
-        if is_letter_or_digit(code_of(g)) or String.contains("!#$&+-.^_`|~", g) then
+        if letter_or_digit?(code_of(g)) or String.contains?("!#$&+-.^_`|~", g) then
             [g]
         else
             byte_tokens(g, "%")
@@ -1071,11 +1071,14 @@ end
 
 // Printable ASCII with no `=?` (which a reader would take for an encoded
 // word) and no word too long to fold.
-fn is_plain(text: String) -> Bool
-    Iter.all_match(text, fn g ->
+fn plain?(text: String) -> Bool
+    Iter.all_match?(text, fn g ->
         c = code_of(g)
         c >= 32 and c <= 126
-    end) and not String.contains(text, "=?") and Iter.all_match(String.split(text, " "), fn word ->
+    end) and not String.contains?(text, "=?") and Iter.all_match?(String.split(
+        text,
+        " ",
+    ), fn word ->
         String.length(word) <= 900
     end)
 end
@@ -1100,7 +1103,7 @@ end
 
 // An unstructured header: the subject, or a message's own header.
 fn text_header(name: String, value: String) -> String
-    if is_plain(value) then
+    if plain?(value) then
         fold("${name}: ${value}")
     else
         "${name}: ${String.join(encoded_words(value), "\r\n ")}"
@@ -1108,7 +1111,7 @@ fn text_header(name: String, value: String) -> String
 end
 
 fn optional_addresses(name: String, addresses: List<Address>) -> List<String>
-    if Iter.is_empty(addresses) then
+    if Iter.empty?(addresses) then
         []
     else
         [address_header(name, addresses)]
@@ -1128,10 +1131,10 @@ fn mailbox(address: Address) -> String
         if name == "" then
             ""
         else if String.trim(name) == name
-            and not String.contains(name, "  ")
-            and Iter.all_match(name, fn g -> g == " " or is_atext(g)) then
+            and not String.contains?(name, "  ")
+            and Iter.all_match?(name, fn g -> g == " " or atext?(g)) then
             name
-        else if is_plain(name) then
+        else if plain?(name) then
             "\"${String.replace(String.replace(name, "\\", "\\\\"), "\"", "\\\"")}\""
         else
             String.join(encoded_words(name), " ")
@@ -1180,7 +1183,7 @@ pub fn recipients(message: Message) -> List<String>
     Iter.concat(message.to, Iter.concat(message.cc, message.bcc))
     |> Iter.map(fn a -> a.email)
     |> Iter.reduce([], fn seen, email ->
-        if Iter.contains(seen, email) then
+        if Iter.contains?(seen, email) then
             seen
         else
             List.concat(seen, [email])

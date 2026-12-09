@@ -2,12 +2,12 @@ test "iter constructors produce lazy values that can be bounded"
     assert Iter.from(0)
         |> Iter.take(5)
         |> Iter.to_list()
-        |> List.equal([0, 1, 2, 3, 4])
+        |> List.equal?([0, 1, 2, 3, 4])
 
     assert Iter.iterate(1, &(&1 * 2))
         |> Iter.take(6)
         |> Iter.to_list()
-        |> List.equal([1, 2, 4, 8, 16, 32])
+        |> List.equal?([1, 2, 4, 8, 16, 32])
 
     repeated =
         Iter.repeat("ab")
@@ -24,9 +24,9 @@ test "iter terminals inspect positions and size"
     assert Iter.first(xs) == Some(1)
     assert Iter.last(xs) == Some(5)
     assert Iter.count(xs) == 5
-    assert Iter.is_empty([])
-    refute Iter.is_empty(xs)
-    refute Iter.is_empty(xs)
+    assert Iter.empty?([])
+    refute Iter.empty?(xs)
+    refute Iter.empty?(xs)
 end
 
 test "lazy adapters fuse over bounded infinite sources"
@@ -35,35 +35,35 @@ test "lazy adapters fuse over bounded infinite sources"
         |> Iter.filter(&(&1 > 4))
         |> Iter.take(3)
         |> Iter.to_list()
-        |> List.equal([6, 8, 10])
+        |> List.equal?([6, 8, 10])
 end
 
 test "drop take and while adapters preserve order"
     assert [1, 2, 3, 4, 5]
         |> Iter.drop(2)
         |> Iter.to_list()
-        |> List.equal([3, 4, 5])
+        |> List.equal?([3, 4, 5])
 
     assert Iter.from(0)
         |> Iter.drop_while(&(&1 < 3))
         |> Iter.take_while(&(&1 < 8))
         |> Iter.to_list()
-        |> List.equal([3, 4, 5, 6, 7])
+        |> List.equal?([3, 4, 5, 6, 7])
 
     assert [1, 2, 3, 4, 5]
         |> Iter.take(3)
         |> Iter.to_list()
-        |> List.equal([1, 2, 3])
+        |> List.equal?([1, 2, 3])
 
     assert [1, 2, 3, 4, 1]
         |> Iter.take_while(&(&1 < 3))
         |> Iter.to_list()
-        |> List.equal([1, 2])
+        |> List.equal?([1, 2])
 
     assert [1, 2, 3, 4, 1]
         |> Iter.drop_while(&(&1 < 3))
         |> Iter.to_list()
-        |> List.equal([3, 4, 1])
+        |> List.equal?([3, 4, 1])
 end
 
 test "cycle concat and with_index materialize expected sequences"
@@ -71,46 +71,46 @@ test "cycle concat and with_index materialize expected sequences"
         |> Iter.cycle()
         |> Iter.take(7)
         |> Iter.to_list()
-        |> List.equal([1, 2, 3, 1, 2, 3, 1])
+        |> List.equal?([1, 2, 3, 1, 2, 3, 1])
 
     assert [1, 2]
         |> Iter.concat([3, 4])
         |> Iter.to_list()
-        |> List.equal([1, 2, 3, 4])
+        |> List.equal?([1, 2, 3, 4])
 
     assert ["a", "b", "c"]
         |> Iter.with_index()
         |> Iter.to_list()
-        |> List.equal([(0, "a"), (1, "b"), (2, "c")])
+        |> List.equal?([(0, "a"), (1, "b"), (2, "c")])
 end
 
 test "zip pairs values and stops at the shorter input"
     assert [1, 2, 3]
         |> Iter.zip(["x", "y", "z"])
         |> Iter.to_list()
-        |> List.equal([(1, "x"), (2, "y"), (3, "z")])
+        |> List.equal?([(1, "x"), (2, "y"), (3, "z")])
 
     assert [1, 2, 3]
         |> Iter.zip(["a", "b"])
         |> Iter.to_list()
-        |> List.equal([(1, "a"), (2, "b")])
+        |> List.equal?([(1, "a"), (2, "b")])
 end
 
 test "iter mapping filtering flat mapping and reducing work over lists"
     assert [1, 2, 3]
         |> Iter.map(&(&1 * 2))
         |> Iter.to_list()
-        |> List.equal([2, 4, 6])
+        |> List.equal?([2, 4, 6])
 
     assert [1, 2, 3, 4, 5]
         |> Iter.filter(&(&1 > 3))
         |> Iter.to_list()
-        |> List.equal([4, 5])
+        |> List.equal?([4, 5])
 
     assert [1, 2, 3]
         |> Iter.flat_map(fn x -> [x, x * 10])
         |> Iter.to_list()
-        |> List.equal([1, 10, 2, 20, 3, 30])
+        |> List.equal?([1, 10, 2, 20, 3, 30])
 
     total =
         [1, 2, 3, 4]
@@ -127,42 +127,42 @@ test "iter search predicates short circuit"
     assert found == Some(101)
 
     assert Iter.from(0)
-        |> Iter.any_match(&(&1 == 50))
+        |> Iter.any_match?(&(&1 == 50))
 
     assert [2, 4, 6]
-        |> Iter.all_match(fn x -> Int.remainder(x, 2) == 0)
+        |> Iter.all_match?(fn x -> Int.remainder(x, 2) == 0)
 
     refute [2, 3, 4]
-        |> Iter.all_match(fn x -> Int.remainder(x, 2) == 0)
+        |> Iter.all_match?(fn x -> Int.remainder(x, 2) == 0)
 end
 
 test "iter flattening yields each inner element in order"
     assert [[1, 2], [3, 4]]
         |> Iter.flatten()
         |> Iter.to_list()
-        |> List.equal([1, 2, 3, 4])
+        |> List.equal?([1, 2, 3, 4])
 end
 
 test "iter chunking groups adjacent values"
     assert [1, 2, 3, 4, 5]
         |> Iter.chunks(2)
         |> Iter.to_list()
-        |> List.equal([[1, 2], [3, 4], [5]])
+        |> List.equal?([[1, 2], [3, 4], [5]])
 
     assert []
         |> Iter.chunks(2)
         |> Iter.to_list()
-        |> List.equal([])
+        |> List.equal?([])
 
     assert [1, 1, 2, 2, 1, 3]
         |> Iter.chunk_by(fn x -> x)
         |> Iter.to_list()
-        |> List.equal([[1, 1], [2, 2], [1], [3]])
+        |> List.equal?([[1, 1], [2, 2], [1], [3]])
 
     assert ["ant", "ape", "bee", "bat", "cat"]
-        |> Iter.chunk_by(&String.contains(&1, "a"))
+        |> Iter.chunk_by(&String.contains?(&1, "a"))
         |> Iter.to_list()
-        |> List.equal([["ant", "ape"], ["bee"], ["bat", "cat"]])
+        |> List.equal?([["ant", "ape"], ["bee"], ["bat", "cat"]])
 end
 
 test "iter materializers collect to maps strings and sorted lists"
@@ -232,7 +232,7 @@ test "iterators are replayable values"
     assert Iter.to_list(x) == [3, 4, 5]
 end
 
-/// A tree, so `each_while` has to walk a shape no built-in source has: the
+/// A tree, so `each_while?` has to walk a shape no built-in source has: the
 /// implementor drives its own recursion and threads the consumer's stop
 /// decision back out through it.
 enum Tree
@@ -241,14 +241,14 @@ enum Tree
 end
 
 impl Iter for Tree
-    fn each_while(t: Tree, yield: (Int) -> Bool) -> Bool
+    fn each_while?(t: Tree, yield: (Int) -> Bool) -> Bool
         case t
             .Leaf ->
                 True
 
             .Node(left, value, right) ->
-                if each_while(left, yield) then
-                    if yield(value) then each_while(right, yield) else False
+                if each_while?(left, yield) then
+                    if yield(value) then each_while?(right, yield) else False
                 else
                     False
                 end
@@ -269,11 +269,11 @@ test "a custom type implements Iter by pushing its own elements"
     assert Iter.count(tree) == 5
     assert Iter.find(tree, &(&1 > 3)) == Some(4)
 
-    // `each_while` reports which side ended the walk: True when the source ran
+    // `each_while?` reports which side ended the walk: True when the source ran
     // out, False when the consumer refused another element.
-    assert Iter.each_while(tree, fn _x -> True)
-    refute Iter.each_while(tree, &(&1 < 3))
-    assert Iter.each_while(Tree.Leaf, fn _x -> False)
+    assert Iter.each_while?(tree, fn _x -> True)
+    refute Iter.each_while?(tree, &(&1 < 3))
+    assert Iter.each_while?(Tree.Leaf, fn _x -> False)
 end
 
 test "zip advances two unbounded sources in lockstep"
@@ -284,7 +284,7 @@ test "zip advances two unbounded sources in lockstep"
         |> Iter.zip(Iter.iterate(1, &(&1 * 2)))
         |> Iter.take(4)
         |> Iter.to_list()
-        |> List.equal([(0, 1), (1, 2), (2, 4), (3, 8)])
+        |> List.equal?([(0, 1), (1, 2), (2, 4), (3, 8)])
 
     // Stopping after one pair must not strand the pulled side.
     assert Iter.zip(Iter.from(0), Iter.from(100)) |> Iter.first() == Some((0, 100))
@@ -293,12 +293,12 @@ test "zip advances two unbounded sources in lockstep"
     assert Iter.from(0)
         |> Iter.zip(["a", "b"])
         |> Iter.to_list()
-        |> List.equal([(0, "a"), (1, "b")])
+        |> List.equal?([(0, "a"), (1, "b")])
 end
 
 test "a range pushes a long run without exhausting the stack"
     // Range walks itself by recursing per element, so a long drive is only
-    // stack-safe because the recursive `each_while` call is in tail position.
+    // stack-safe because the recursive `each_while?` call is in tail position.
     assert Iter.count(1..=200_000) == 200_000
 
     assert 1..=200_000

@@ -112,15 +112,15 @@ end
 fn close_all(files: Files)
     table = take(files)
     defer put(files, {..table, opened: {}})
-    Iter.each(table.opened, fn (_, entry) -> closed(entry))
+    Iter.each(table.opened, fn (_, entry) -> closed?(entry))
 
     if files.place.owned then
         Iter.each(Option.values([files.place.dir, files.place.temp]), Dir.close)
     end
 end
 
-fn closed(entry: Opened) -> Bool
-    shut = File.close(entry.file) |> Result.is_ok()
+fn closed?(entry: Opened) -> Bool
+    shut = File.close(entry.file) |> Result.ok?()
 
     if entry.temporary then
         _ = Dir.remove(entry.dir, entry.path)
@@ -144,7 +144,7 @@ fn imports(files: Files) -> List<Import>
         answering("close", [.I32], [.I32], fn _, args ->
             case args
                 [.I32(fd)] ->
-                    done = remove(files, fd) |> Option.map(closed) |> Option.with_default(False)
+                    done = remove(files, fd) |> Option.map(closed?) |> Option.with_default(False)
                     [.I32(if done then 0 else -1)]
 
                 _ ->
@@ -175,7 +175,7 @@ fn imports(files: Files) -> List<Import>
                     [
                         .I32(
                             on_file(files, fd, fn f ->
-                                File.truncate(f.file, NonNegativeInt.try_from(size)?)
+                                File.truncate(f.file, NonNegativeInt.try_from(size)??)
                                 |> Result.to_option()
                             end)
                         ),
@@ -378,7 +378,7 @@ fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
                 Ok(file) ->
                     add(files, Opened{file:, dir: d, path: p, temporary: deleted})
 
-                Err(Error.PermissionDenied{}) when access != Access.Read ->
+                Err(Error.PermissionDenied{..}) when access != Access.Read ->
                     case Dir.open_file(d, p, access: Access.Read)
                         Ok(file) -> -add(files, Opened{file:, dir: d, path: p, temporary: deleted})
                         Err(_)   -> 0
@@ -419,8 +419,8 @@ end
 /// `fd` names at `offset`: 0, or -1 for a failure.
 fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
     on_file(files, fd, fn f ->
-        data = Memory.read(memory, at, amount) |> Result.to_option()?
-        position = NonNegativeInt.try_from(offset)?
+        data = Memory.read(memory, at, amount) |> Result.to_option()??
+        position = NonNegativeInt.try_from(offset)??
         File.write_at(f.file, position, data) |> Result.to_option()
     end)
 end
@@ -438,7 +438,7 @@ fn sync(f: Opened, how: Int) -> Option<Unit>
             File.sync_data(f.file)
         end
 
-    _ = synced |> Result.to_option()?
+    _ = synced |> Result.to_option()??
 
     if (how &&& 2) != 0 then
         Dir.sync_dir(
@@ -621,7 +621,7 @@ fn delete(files: Files, memory: Memory, at: Int, length: Int, sync_dir: Bool) ->
     case (files.place.dir, name(memory, at, length))
         (Some(d), Some(p)) ->
             case Dir.remove(d, p)
-                Err(Error.NotFound{}) ->
+                Err(Error.NotFound{..}) ->
                     1
 
                 Err(_) ->

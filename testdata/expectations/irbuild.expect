@@ -11,14 +11,14 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 389
+records 401
 declared-cases 0
-failing 90
-C assert_subject_test.nomi@cbda3e84c0be00e0
+failing 95
+C assert_subject_test.nomi@c74c8e88a8205df1
 E 1
 N 0
-H ea2c94caa8bd40549f69c92bb1b116486d19f399da9728a7d095656772c86cfc
-S -- assert_subject_test.nomi 1121 --
+H fe4b3483780ad8615917b1b80b4dffdf96d9aa2494631b39117caa543d6d1e7b
+S -- assert_subject_test.nomi 1124 --
 S
 S import
 S   std::assertions.AssertionFailure
@@ -37,7 +37,82 @@ S   Ok(n)
 S end
 S
 S fn checked(xs: List<Int>) -> Result<Bool, AssertionFailure>
-S   held = testing.check(xs |> Iter.any_match(fn x -> x > 2))?
+S   held = testing.check(xs |> Iter.any_match?(fn x -> x > 2))??
+S   Ok(held)
+S end
+S
+S test "an assert in an ordinary fn is its Err"
+S   assert Ok(3) = ensure_small(3)
+S   assert Err(failure) = ensure_small(12)
+S   assert failure.reason == "assertion failed"
+S   assert failure.expression == "n < limit"
+S end
+S
+S test "a failing assert in an ordinary fn reports through the caller"
+S   assert Ok(12) = ensure_small(12)
+S end
+S
+S test "a check over a pipe inside an ordinary fn"
+S   assert checked([1, 2, 3]) == Ok(True)
+S   assert Err(failure) = checked([1, 2])
+S   assert failure.keyword == "check"
+S end
+S
+S test "a failing piped check reports its pipeline"
+S   result = testing.check(
+S     [1, 2]
+S     |> Iter.any_match?(fn x -> x > 2)
+S   )
+S   assert result == Ok(True)
+S end
+S
+S test "a failing shape assertion shows the value"
+S   refute find(1)
+S end
+S
+S
+T ok <dir>/assert_subject_test.nomi :: an assert in an ordinary fn is its Err
+T FAIL <dir>/assert_subject_test.nomi :: a failing assert in an ordinary fn reports through the caller
+T   line 31: pattern did not match
+T     assert Ok(12) = ensure_small(12)
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "n < limit", keyword: "assert", line: 13, reason: "assertion failed", subtests: [], values: [AssertionValue{expression: "n", pipeline: [], value: "12"}, AssertionValue{expression: "limit", pipeline: [], value: "10"}]})
+T ok <dir>/assert_subject_test.nomi :: a check over a pipe inside an ordinary fn
+T FAIL <dir>/assert_subject_test.nomi :: a failing piped check reports its pipeline
+T   line 45: assertion failed
+T     assert result == Ok(True)
+T     values:
+T       result
+T         = Err(AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]\n|> Iter.any_match?(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [AssertionValue{expression: "[1, 2]\n|> Iter.any_match?(fn x -> x > 2)", pipeline: [AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, AssertionPipelineStage{expression: "[1, 2]\n|> Iter.any_match?(fn x -> x > 2)", value: "False"}], value: "False"}]})
+T FAIL <dir>/assert_subject_test.nomi :: a failing shape assertion shows the value
+T   line 49: refute failed
+T     refute find(1)
+T     actual: Some("Ada")
+T test result: FAILED. 2 passed, 3 failed
+T
+C assert_subject_test.nomi@e49a08874016b17a
+E 1
+N 0
+H ed03a60695d38250ee5285ee38aa47a911a1412047e0c341945ee0664b615866
+S -- assert_subject_test.nomi 1122 --
+S
+S import
+S   std::assertions.AssertionFailure
+S   std::testing
+S end
+S
+S fn find(n: Int) -> Option<String>
+S   if n == 1 then Some("Ada") else None
+S end
+S
+S fn ensure_small(n: Int) -> Result<Int, AssertionFailure>
+S   limit = 10
+S   assert n < limit
+S   assert find(1)
+S   Ok(n)
+S end
+S
+S fn checked(xs: List<Int>) -> Result<Bool, AssertionFailure>
+S   held = testing.check(xs |> Iter.any_match(fn x -> x > 2))??
 S   Ok(held)
 S end
 S
@@ -71,23 +146,48 @@ S   refute find(1)
 S end
 S
 S
-T ok <dir>/assert_subject_test.nomi :: an assert in an ordinary fn is its Err
-T FAIL <dir>/assert_subject_test.nomi :: a failing assert in an ordinary fn reports through the caller
-T   line 31: pattern did not match
-T     assert Ok(12) = ensure_small(12)
-T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "n < limit", keyword: "assert", line: 13, reason: "assertion failed", subtests: [], values: [AssertionValue{expression: "n", pipeline: [], value: "12"}, AssertionValue{expression: "limit", pipeline: [], value: "10"}]})
-T ok <dir>/assert_subject_test.nomi :: a check over a pipe inside an ordinary fn
-T FAIL <dir>/assert_subject_test.nomi :: a failing piped check reports its pipeline
-T   line 45: assertion failed
-T     assert result == Ok(True)
-T     values:
-T       result
-T         = Err(AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [AssertionValue{expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", pipeline: [AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, AssertionPipelineStage{expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", value: "False"}], value: "False"}]})
-T FAIL <dir>/assert_subject_test.nomi :: a failing shape assertion shows the value
-T   line 49: refute failed
-T     refute find(1)
-T     actual: Some("Ada")
-T test result: FAILED. 2 passed, 3 failed
+T FAIL <dir>/assert_subject_test.nomi
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/assert_subject_test.nomi:19:35
+T    |
+T 19 |   held = testing.check(xs |> Iter.any_match(fn x -> x > 2))??
+T    |                                   ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter x
+T   --> <dir>/assert_subject_test.nomi:19:48
+T    |
+T 19 |   held = testing.check(xs |> Iter.any_match(fn x -> x > 2))??
+T    |                                                ^
+T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: return type mismatch: expected Result<Bool, AssertionFailure>, got Result<Unit, _>
+T   --> <dir>/assert_subject_test.nomi:20:3
+T    |
+T 20 |   Ok(held)
+T    |   ^^^^^^^^
+T    = note: the return type is declared here: <dir>/assert_subject_test.nomi:18:30
+T
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/assert_subject_test.nomi:43:13
+T    |
+T 43 |     |> Iter.any_match(fn x -> x > 2)
+T    |             ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter x
+T   --> <dir>/assert_subject_test.nomi:43:26
+T    |
+T 43 |     |> Iter.any_match(fn x -> x > 2)
+T    |                          ^
+T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: argument 1: expected Unit, got Bool
+T   --> <dir>/assert_subject_test.nomi:45:23
+T    |
+T 45 |   assert result == Ok(True)
+T    |                       ^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C boot_test.nomi@a87df27b7d07fec2
 E 0
@@ -306,6 +406,24 @@ T FAIL <dir>/control_test.nomi :: traps
 T   todo reached at <dir>/control_test.nomi:11
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@0d673ac9883c1662
+E 1
+N 0
+H 2e037bd77fd32e71fc1ccaaa10c953b2055ac4bf1740051d899984bdc0098940
+S -- control_test.nomi 102 --
+S import std::testing
+S
+S test "a try over a check"
+S   passed = testing.check(1 == 2)??
+S   assert passed
+S end
+S
+S
+T FAIL <dir>/control_test.nomi :: a try over a check
+T   line 4: check failed
+T     check 1 == 2
+T test result: FAILED. 0 passed, 1 failed
+T
 C control_test.nomi@15890d571c7191cf
 E 0
 N 0
@@ -473,6 +591,103 @@ T       NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s))
 T         = ["a", "bb"]
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@288008abd5e6f827
+E 0
+N 0
+H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+S -- control_test.nomi 1493 --
+S import std::io
+S
+S fn skip_odd(n: Int) -> Int
+S   if Int.remainder(n, 2) == 1 then
+S     continue
+S   end
+S   n * 10
+S end
+S
+S fn keep_until_big?(n: Int) -> Bool
+S   if n > 3 then
+S     break
+S   end
+S   Int.remainder(n, 2) == 0
+S end
+S
+S fn below_five?(n: Int) -> Bool
+S   if n >= 5 then
+S     break False
+S   end
+S   True
+S end
+S
+S fn sum_small(total: Int, n: Int) -> Int
+S   if n < 0 then
+S     continue
+S   end
+S   if total > 10 then
+S     break total
+S   end
+S   total + n
+S end
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int
+S   if n == 0 then
+S     break
+S   end
+S   total + n
+S end
+S
+S fn show_until_three(n: Int) -> Unit
+S   if n == 3 then
+S     break
+S   end
+S   io.print("each ${n}")
+S end
+S
+S fn double_until(n: Int) -> Int
+S   if n > 20 then
+S     break
+S   end
+S   n * 2
+S end
+S
+S test "map skips with continue"
+S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
+S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
+S end
+S
+S test "filter stops with a bare break"
+S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big?) |> Iter.to_list() == [2]
+S end
+S
+S test "take_while stops with break False"
+S   assert Iter.take_while([1, 2, 7, 3], below_five?) |> Iter.to_list() == [1, 2]
+S end
+S
+S test "reduce continues and breaks with the accumulator"
+S   assert Iter.reduce([1, -5, 2, 3, 20, 4], 0, sum_small) == 26
+S   assert Iter.reduce([1, 2, 0, 4], 0, stop_at_zero) == 3
+S end
+S
+S test "each stops"
+S   Iter.each([1, 2, 3, 4], show_until_three)
+S   assert True
+S end
+S
+S test "iterate stops"
+S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
+S end
+S
+S
+T ok <dir>/control_test.nomi :: map skips with continue
+T ok <dir>/control_test.nomi :: filter stops with a bare break
+T ok <dir>/control_test.nomi :: take_while stops with break False
+T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
+T ok <dir>/control_test.nomi :: each stops
+T   each 1
+T   each 2
+T ok <dir>/control_test.nomi :: iterate stops
+T test result: ok. 6 passed, 0 failed
+T
 C control_test.nomi@2bc1f725d06b0884
 E 1
 N 0
@@ -548,63 +763,6 @@ T   left with no
 T ok <dir>/control_test.nomi :: a subject's operand that leaves
 T   operand left
 T test result: FAILED. 3 passed, 1 failed
-T
-C control_test.nomi@3027523200454d2f
-E 1
-N 0
-H 95266222659b0b622bf4164b66ae6e640f933cea2922dcbb325f1c9c215ed0f6
-S -- control_test.nomi 565 --
-S fn parse(n: Int) -> Result<Int, String>
-S   if n < 0 then
-S     Err("negative")
-S   else
-S     Ok(n)
-S   end
-S end
-S
-S fn half(n: Int) -> Option<Int>
-S   if n % 2 == 0 then
-S     Some(n / 2)
-S   else
-S     None
-S   end
-S end
-S
-S test "an Ok passes through"
-S   v = parse(3)?
-S   assert v == 3
-S end
-S
-S test "an Err ends the case"
-S   v = parse(-1)?
-S   assert v == 1
-S end
-S
-S test "a None ends the case"
-S   h = half(3)?
-S   assert h == 1
-S end
-S
-S test "a piped try"
-S   v = -1 |> parse()?
-S   assert v == 0
-S end
-S
-S test "a try after an assertion that passed"
-S   assert 1 == 1
-S   _ = half(4)?
-S   _ = half(5)?
-S   assert 2 == 3
-S end
-S
-S
-T --- stderr ---
-T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
-T   --> <dir>/control_test.nomi:10:8
-T    |
-T 10 |   if n % 2 == 0 then
-T    |        ^
-T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
 C control_test.nomi@3762838aab89050c
 E 0
@@ -776,6 +934,37 @@ S
 T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
 T test result: ok. 1 passed, 0 failed
 T
+C control_test.nomi@496d134d64409634
+E 1
+N 0
+H f0d9ef8d31455385fd4f04313a20795c7177c7458e4c23f95dfbddb0c466a711
+S -- control_test.nomi 237 --
+S import std::calendar.Date
+S
+S test "formats parsed date"
+S   d = Date.parse("2026-05-04")??
+S
+S   assert Date.to_string(d) == "2026-05-04"
+S end
+S
+S test "a wrong date"
+S   d = Date.parse("2026-05-04")??
+S
+S   assert Date.to_string(d) == "2026-05-05"
+S end
+S
+S
+T ok <dir>/control_test.nomi :: formats parsed date
+T FAIL <dir>/control_test.nomi :: a wrong date
+T   line 12: assertion failed
+T     assert Date.to_string(d) == "2026-05-05"
+T     values:
+T       d
+T         = 2026-05-04
+T       Date.to_string(d)
+T         = "2026-05-04"
+T test result: FAILED. 1 passed, 1 failed
+T
 C control_test.nomi@4e84a88e12d046d3
 E 1
 N 0
@@ -849,9 +1038,9 @@ T   extra
 T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@5a8d4fba457104a3
-E 0
+E 1
 N 0
-H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+H e6b694ab4a6517a0860f0253b1808fa9292ae591b7f4fa4611880e4880c2d8c2
 S -- control_test.nomi 1489 --
 S import std::io
 S
@@ -935,15 +1124,21 @@ S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
 S end
 S
 S
-T ok <dir>/control_test.nomi :: map skips with continue
-T ok <dir>/control_test.nomi :: filter stops with a bare break
-T ok <dir>/control_test.nomi :: take_while stops with break False
-T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
-T ok <dir>/control_test.nomi :: each stops
-T   each 1
-T   each 2
-T ok <dir>/control_test.nomi :: iterate stops
-T test result: ok. 6 passed, 0 failed
+T FAIL <dir>/control_test.nomi
+T error: a function that returns Bool is named with a `?`: `keep_until_big` is `keep_until_big?`
+T   --> <dir>/control_test.nomi:10:4
+T    |
+T 10 | fn keep_until_big(n: Int) -> Bool
+T    |    ^^^^^^^^^^^^^^
+T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: a function that returns Bool is named with a `?`: `below_five` is `below_five?`
+T   --> <dir>/control_test.nomi:17:4
+T    |
+T 17 | fn below_five(n: Int) -> Bool
+T    |    ^^^^^^^^^^
+T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@7970f23ad61cc154
 E 1
@@ -1101,9 +1296,9 @@ T         = 77
 T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@84045075b8092c73
-E 0
+E 1
 N 0
-H ee4a90d2df0f3243cda5f128a9fb25414e73c0dbee8ff2c632043df0061e6380
+H ad0bcd242298f3c15895b273ede35e6b0f792ca0b96582ae6d0685c623bea772
 S -- control_test.nomi 293 --
 S import std::testing
 S
@@ -1125,9 +1320,14 @@ S     assert testing.check(True)
 S end
 S
 S
-T ok <dir>/control_test.nomi :: a local named testing
-T ok <dir>/control_test.nomi :: std's testing once the local is out of scope
-T test result: ok. 2 passed, 0 failed
+T FAIL <dir>/control_test.nomi
+T error: a function that returns Bool is named with a `?`: `yes` is `yes?`
+T  --> <dir>/control_test.nomi:7:4
+T   |
+T 7 | fn yes(_b: Bool) -> Bool
+T   |    ^^^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@8793e47d54f1510e
 E 1
@@ -1353,6 +1553,78 @@ T ok <dir>/control_test.nomi :: map skips through parentheses
 T ok <dir>/control_test.nomi :: reduce stops through parentheses
 T test result: ok. 2 passed, 0 failed
 T
+C control_test.nomi@a8534eedfc2d7041
+E 1
+N 0
+H c13f3a673c80f3bf83e1c28caf68b376d3a576affe698752bda536e51d3553c6
+S -- control_test.nomi 585 --
+S fn parse(n: Int) -> Result<Int, String>
+S   if n < 0 then
+S     Err("negative")
+S   else
+S     Ok(n)
+S   end
+S end
+S
+S fn half(n: Int) -> Option<Int>
+S   if Int.remainder(n, 2) == 0 then
+S     Some(n / 2)
+S   else
+S     None
+S   end
+S end
+S
+S test "an Ok passes through"
+S   v = parse(3)??
+S   assert v == 3
+S end
+S
+S test "an Err ends the case"
+S   v = parse(-1)??
+S   assert v == 1
+S end
+S
+S test "a None ends the case"
+S   h = half(3)??
+S   assert h == 1
+S end
+S
+S test "a piped try"
+S   v = -1 |> parse()??
+S   assert v == 0
+S end
+S
+S test "a try after an assertion that passed"
+S   assert 1 == 1
+S   _ = half(4)??
+S   _ = half(5)??
+S   assert 2 == 3
+S end
+S
+S
+T ok <dir>/control_test.nomi :: an Ok passes through
+T FAIL <dir>/control_test.nomi :: an Err ends the case
+T   line 23: test returned early
+T     parse(-1)??
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a None ends the case
+T   line 28: test returned early
+T     half(3)??
+T     returned:
+T       None
+T FAIL <dir>/control_test.nomi :: a piped try
+T   line 33: test returned early
+T     -1 |> parse()??
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
+T   line 40: test returned early
+T     half(5)??
+T     returned:
+T       None
+T test result: FAILED. 1 passed, 4 failed
+T
 C control_test.nomi@aeeaaaf1e6fa366c
 E 0
 N 0
@@ -1387,23 +1659,60 @@ S
 T ok <dir>/control_test.nomi :: a default calls a sibling bare
 T test result: ok. 1 passed, 0 failed
 T
-C control_test.nomi@b28f6e392ee71101
+C control_test.nomi@afae4addd8b7bddd
 E 1
 N 0
-H 2e037bd77fd32e71fc1ccaaa10c953b2055ac4bf1740051d899984bdc0098940
-S -- control_test.nomi 101 --
-S import std::testing
+H e8f6bc9c09252c5811c28cb9b6504cc63bb9287a2d07721a145658fce1d31ef4
+S -- control_test.nomi 659 --
+S struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S end
 S
-S test "a try over a check"
-S   passed = testing.check(1 == 2)?
-S   assert passed
+S impl Date
+S   fn new(year: Int, month: Int = 1, day: Int = 1) -> Date
+S     Date{year:, month:, day:}
+S   end
+S
+S   fn same?(a: Date, b: Date, strict: Bool = True) -> Bool
+S     a.year == b.year and (not strict or a.day == b.day)
+S   end
+S end
+S
+S test "an omitted default in an assertion subject"
+S   assert Date.new(2026).month == 1
+S end
+S
+S test "a named argument past an omitted default"
+S   assert Date.new(2026, day: 5).day == 5
+S   assert Date.new(2026, day: 5).month == 1
+S end
+S
+S test "a failing named call reports the written arguments"
+S   y = 2026
+S   d = 4
+S   assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
 S end
 S
 S
-T FAIL <dir>/control_test.nomi :: a try over a check
-T   line 4: check failed
-T     check 1 == 2
-T test result: FAILED. 0 passed, 1 failed
+T ok <dir>/control_test.nomi :: an omitted default in an assertion subject
+T ok <dir>/control_test.nomi :: a named argument past an omitted default
+T FAIL <dir>/control_test.nomi :: a failing named call reports the written arguments
+T   line 29: assertion failed
+T     assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
+T     values:
+T       y
+T         = 2026
+T       d
+T         = 4
+T       y
+T         = 2026
+T       Date.new(y, day: d)
+T         = Date{day: 4, month: 1, year: 2026}
+T       Date.new(y)
+T         = Date{day: 1, month: 1, year: 2026}
+T test result: FAILED. 2 passed, 1 failed
 T
 C control_test.nomi@c58310b9073b637c
 E 1
@@ -1491,6 +1800,61 @@ T       p.q.f(2)
 T         = 102
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@d4254cc29ce7b5df
+E 1
+N 0
+H 23b2a6c3d2a58c87e1ed02b3e81b953066399eb403c6032e39efb6d63f089147
+S -- control_test.nomi 350 --
+S import std::io
+S
+S test "two ranges compared"
+S   assert 1..4 == 1..5
+S end
+S
+S test "an unbounded range"
+S   assert Iter.known_count(Range.from(3)) == Some(1)
+S end
+S
+S test "a float interval"
+S   assert Range.contains?(0.5..1.5, 2.0)
+S end
+S
+S test "debug keeps the range syntax"
+S   io.inspect(1..4)
+S   io.inspect([1..=2, 3..4])
+S   assert Debug.inspect(1..=3) == "1..=3"
+S end
+S
+S
+T FAIL <dir>/control_test.nomi :: two ranges compared
+T   line 4: assertion failed
+T     assert 1..4 == 1..5
+T     values:
+T       1..4
+T         = Range{inclusive: False, start: 1, stop: Some(4)}
+T       1..5
+T         = Range{inclusive: False, start: 1, stop: Some(5)}
+T FAIL <dir>/control_test.nomi :: an unbounded range
+T   line 8: assertion failed
+T     assert Iter.known_count(Range.from(3)) == Some(1)
+T     values:
+T       Range.from(3)
+T         = Range{inclusive: False, start: 3, stop: None}
+T       Iter.known_count(Range.from(3))
+T         = None
+T FAIL <dir>/control_test.nomi :: a float interval
+T   line 12: assertion failed
+T     assert Range.contains?(0.5..1.5, 2.0)
+T     values:
+T       0.5..1.5
+T         = Range{inclusive: False, start: 0.5, stop: Some(1.5)}
+T       2.0
+T         = 2.0
+T ok <dir>/control_test.nomi :: debug keeps the range syntax
+T   1..4
+T   [1..=2, 3..4]
+T test result: FAILED. 1 passed, 3 failed
+T
 C control_test.nomi@dc592e32cd4d3562
 E 1
 N 0
@@ -1523,109 +1887,6 @@ T         = Range{inclusive: True, start: 1, stop: Some(5)}
 T       Iter.count(r)
 T         = 5
 T test result: FAILED. 0 passed, 2 failed
-T
-C control_test.nomi@de91421c50d56f47
-E 1
-N 0
-H f0d9ef8d31455385fd4f04313a20795c7177c7458e4c23f95dfbddb0c466a711
-S -- control_test.nomi 235 --
-S import std::calendar.Date
-S
-S test "formats parsed date"
-S   d = Date.parse("2026-05-04")?
-S
-S   assert Date.to_string(d) == "2026-05-04"
-S end
-S
-S test "a wrong date"
-S   d = Date.parse("2026-05-04")?
-S
-S   assert Date.to_string(d) == "2026-05-05"
-S end
-S
-S
-T ok <dir>/control_test.nomi :: formats parsed date
-T FAIL <dir>/control_test.nomi :: a wrong date
-T   line 12: assertion failed
-T     assert Date.to_string(d) == "2026-05-05"
-T     values:
-T       d
-T         = 2026-05-04
-T       Date.to_string(d)
-T         = "2026-05-04"
-T test result: FAILED. 1 passed, 1 failed
-T
-C control_test.nomi@ea4509455b3b4c4f
-E 1
-N 0
-H c4f2f94733af0c6eb690195c5b13282cf3483e9a3263a80f99fdd58849d282ab
-S -- control_test.nomi 579 --
-S fn parse(n: Int) -> Result<Int, String>
-S   if n < 0 then
-S     Err("negative")
-S   else
-S     Ok(n)
-S   end
-S end
-S
-S fn half(n: Int) -> Option<Int>
-S   if Int.remainder(n, 2) == 0 then
-S     Some(n / 2)
-S   else
-S     None
-S   end
-S end
-S
-S test "an Ok passes through"
-S   v = parse(3)?
-S   assert v == 3
-S end
-S
-S test "an Err ends the case"
-S   v = parse(-1)?
-S   assert v == 1
-S end
-S
-S test "a None ends the case"
-S   h = half(3)?
-S   assert h == 1
-S end
-S
-S test "a piped try"
-S   v = -1 |> parse()?
-S   assert v == 0
-S end
-S
-S test "a try after an assertion that passed"
-S   assert 1 == 1
-S   _ = half(4)?
-S   _ = half(5)?
-S   assert 2 == 3
-S end
-S
-S
-T ok <dir>/control_test.nomi :: an Ok passes through
-T FAIL <dir>/control_test.nomi :: an Err ends the case
-T   line 23: test returned early
-T     parse(-1)?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a None ends the case
-T   line 28: test returned early
-T     half(3)?
-T     returned:
-T       None
-T FAIL <dir>/control_test.nomi :: a piped try
-T   line 33: test returned early
-T     -1 |> parse()?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
-T   line 40: test returned early
-T     half(5)?
-T     returned:
-T       None
-T test result: FAILED. 1 passed, 4 failed
 T
 C control_test.nomi@ef5a064016279d67
 E 0
@@ -1839,7 +2100,7 @@ T
 C control_test.nomi@fc2cbecfc37f6ce9
 E 1
 N 0
-H 638a2ffa333404aabcb983cdcd009787156b22ea4f75672d11b5f7c90dfaf7d6
+H b0591d4d684ee26ce69004b2c8888796f3241fd46f3a6e9052430ac15bfa8e7f
 S -- control_test.nomi 349 --
 S import std::io
 S
@@ -1862,34 +2123,14 @@ S   assert Debug.inspect(1..=3) == "1..=3"
 S end
 S
 S
-T FAIL <dir>/control_test.nomi :: two ranges compared
-T   line 4: assertion failed
-T     assert 1..4 == 1..5
-T     values:
-T       1..4
-T         = Range{inclusive: False, start: 1, stop: Some(4)}
-T       1..5
-T         = Range{inclusive: False, start: 1, stop: Some(5)}
-T FAIL <dir>/control_test.nomi :: an unbounded range
-T   line 8: assertion failed
-T     assert Iter.known_count(Range.from(3)) == Some(1)
-T     values:
-T       Range.from(3)
-T         = Range{inclusive: False, start: 3, stop: None}
-T       Iter.known_count(Range.from(3))
-T         = None
-T FAIL <dir>/control_test.nomi :: a float interval
-T   line 12: assertion failed
-T     assert Range.contains(0.5..1.5, 2.0)
-T     values:
-T       0.5..1.5
-T         = Range{inclusive: False, start: 0.5, stop: Some(1.5)}
-T       2.0
-T         = 2.0
-T ok <dir>/control_test.nomi :: debug keeps the range syntax
-T   1..4
-T   [1..=2, 3..4]
-T test result: FAILED. 1 passed, 3 failed
+T FAIL <dir>/control_test.nomi
+T error: type 'Range' has no member 'contains'
+T   --> <dir>/control_test.nomi:12:16
+T    |
+T 12 |   assert Range.contains(0.5..1.5, 2.0)
+T    |                ^^^^^^^^
+T    = help: did you mean `Range.contains?`?
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@fdfb687acf162859
 E 1
@@ -2092,10 +2333,39 @@ T       word
 T         = "three"
 T test result: FAILED. 3 passed, 7 failed
 T
+C control_test.nomi@fe482ab82684f8fe
+E 0
+N 0
+H ee4a90d2df0f3243cda5f128a9fb25414e73c0dbee8ff2c632043df0061e6380
+S -- control_test.nomi 295 --
+S import std::testing
+S
+S struct Checker
+S     check: (Bool) -> Bool
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S     True
+S end
+S
+S test "a local named testing"
+S     testing = Checker{check: yes?}
+S     assert testing.check(False)
+S end
+S
+S test "std's testing once the local is out of scope"
+S     assert testing.check(True)
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a local named testing
+T ok <dir>/control_test.nomi :: std's testing once the local is out of scope
+T test result: ok. 2 passed, 0 failed
+T
 C control_test.nomi@fe4dafd42607b020
 E 1
 N 0
-H 68e35fc5bebc8e576cca6266b1f5734b3edb68ebd5b5b2857b980e886c0d3d6d
+H 610664c3d80ce5284e8b9d713ab932e52384d485051b143eb3c248a462922651
 S -- control_test.nomi 663 --
 S struct Date
 S   year: Int
@@ -2129,23 +2399,14 @@ S   assert Date.is_same(Date.new(y, day: d), Date.new(y), strict: True)
 S end
 S
 S
-T ok <dir>/control_test.nomi :: an omitted default in an assertion subject
-T ok <dir>/control_test.nomi :: a named argument past an omitted default
-T FAIL <dir>/control_test.nomi :: a failing named call reports the written arguments
-T   line 29: assertion failed
-T     assert Date.is_same(Date.new(y, day: d), Date.new(y), strict: True)
-T     values:
-T       y
-T         = 2026
-T       d
-T         = 4
-T       y
-T         = 2026
-T       Date.new(y, day: d)
-T         = Date{day: 4, month: 1, year: 2026}
-T       Date.new(y)
-T         = Date{day: 1, month: 1, year: 2026}
-T test result: FAILED. 2 passed, 1 failed
+T FAIL <dir>/control_test.nomi
+T error: a function that returns Bool is named with a `?`: `is_same` is `is_same?`
+T   --> <dir>/control_test.nomi:12:6
+T    |
+T 12 |   fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool
+T    |      ^^^^^^^
+T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T test result: FAILED. 0 passed, 1 failed
 T
 C dbg_host_test.nomi@9c60c9dbaf95faff
 E 0
@@ -2173,9 +2434,9 @@ T   dbg line 10: Json.to_dynamic(Json.String("four")) = "four"
 T test result: ok. 1 passed, 0 failed
 T
 C entry.nomi@22df1faa396ec0c0
-E 0
+E 1
 N 0
-H 810c5fde28a51f84e7ac3c618d5b15ffe13c7a324c960b28ff29044d13d36dea
+H b502da4647e9e261c121d39f5ae576175eb140e32f3eb809b5fc2df5f174177f
 S -- entry.nomi 1067 --
 S import std::io
 S import std::matcher.Matcher
@@ -2203,6 +2464,70 @@ S fn main()
 S     c: Contains<Int> = [1, 2, 3]
 S     io.print(Bool.to_string(2 in c))
 S     io.print(Bool.to_string(Contains.contains(c, 9)))
+S     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, Set[3]])))
+S     keys: Contains<String> = {"a" => 1}
+S     io.print(Bool.to_string("a" in keys))
+S     re = Regex`a+`
+S     ms: List<Matcher> = ["n", re]
+S     io.print(String.join(found(ms, "banaana"), ","))
+S     m: Matcher = re
+S     io.print(String.join(Matcher.split_in(m, "baaxaay"), "|"))
+S     h: Hashable = [1, 2]
+S     same: Hashable = [1, 2]
+S     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
+S end
+S
+S
+T --- stderr ---
+T error: impl 'Contains' for 'Bag': function 'contains' is not part of the interface
+T   --> <dir>/entry.nomi:10:8
+T    |
+T 10 |     fn contains(c: Bag, x: Int) -> Bool
+T    |        ^^^^^^^^
+T
+T error: impl 'Contains' for 'Bag': missing function 'contains?' required by interface 'Contains'
+T  --> <dir>/entry.nomi:9:1
+T   |
+T 9 | impl Contains<Int> for Bag
+T   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+T error: type 'Contains' has no member 'contains'
+T   --> <dir>/entry.nomi:26:38
+T    |
+T 26 |     io.print(Bool.to_string(Contains.contains(c, 9)))
+T    |                                      ^^^^^^^^
+T
+C entry.nomi@3393110c065b7546
+E 0
+N 0
+H 810c5fde28a51f84e7ac3c618d5b15ffe13c7a324c960b28ff29044d13d36dea
+S -- entry.nomi 1069 --
+S import std::io
+S import std::matcher.Matcher
+S import std::regex.Regex
+S
+S struct Bag
+S     n: Int
+S end
+S
+S impl Contains<Int> for Bag
+S     fn contains?(c: Bag, x: Int) -> Bool
+S         x <= c.n
+S     end
+S end
+S
+S fn holders(x: Int, cs: List<Contains<Int>>) -> Int
+S     cs |> Iter.filter(fn c -> x in c) |> Iter.count()
+S end
+S
+S fn found(ms: List<Matcher>, text: String) -> List<String>
+S     ms |> Iter.map(&(Matcher.find_in(&1, text) |> Option.with_default("-"))) |> Iter.to_list()
+S end
+S
+S fn main()
+S     c: Contains<Int> = [1, 2, 3]
+S     io.print(Bool.to_string(2 in c))
+S     io.print(Bool.to_string(Contains.contains?(c, 9)))
 S     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, Set[3]])))
 S     keys: Contains<String> = {"a" => 1}
 S     io.print(Bool.to_string("a" in keys))
@@ -2264,7 +2589,7 @@ T
 C group_test.nomi@0ab75a3911fa8627
 E 1
 N 0
-H f6809736d0b4ad6a6351284cae346b0cb9b5020e717379f8793ed6aac2fd7ac6
+H 8ea67d7692a6624f76519eea27303b2fd79741cca1c29259e611d255788536f1
 S -- group_test.nomi 298 --
 S pub struct App
 S   context: Context
@@ -2290,66 +2615,12 @@ S   end
 S end
 S
 S
-T FAIL <dir>/group_test.nomi :: group / never reaches its body
-T   line 11: `NonZeroInt.try_from(zero())` found nothing
-T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@0c05a911d4606d0a
-E 1
-N 0
-H 5082f9d0dd5c676d3cf7d0dc6d46c97262c3de684ef5225566a0fccea70c8a9a
-S -- group_test.nomi 893 --
-S import
-S   std::instant.Instant
-S   std::duration.Duration
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S group "virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = long
-S       Ok(Task.await(short)?)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S     failed: Result<Int, String> = Err("boom")
-S
-S     assert outcome == failed
-S     assert elapsed == 0
-S   end
-S
-S   test "time passes in the bubble"
-S     before = Instant.now()
-S     timer.sleep(Duration.seconds(7))
-S     assert Instant.to_seconds(Instant.now()) - Instant.to_seconds(before) == 7
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: Task bound to 'long' is never awaited or canceled: line 26 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
-T   --> <dir>/group_test.nomi:25:7
+T --- stderr ---
+T error: `!` is not an operator: to unwrap, write `!!`
+T   --> <dir>/group_test.nomi:11:70
 T    |
-T 25 |       long = Task.spawn(fn -> long_sleep())
-T    |       ^^^^
-T test result: FAILED. 0 passed, 1 failed
+T 11 |   Ok(App{context: Context.root(), n: 10 / NonZeroInt.try_from(zero())!})
+T    |                                                                      ^
 T
 C group_test.nomi@0ce4ca007fba0a22
 E 0
@@ -2402,6 +2673,39 @@ T ok <dir>/group_test.nomi :: overridden / reads the setup's override
 T ok <dir>/group_test.nomi :: overridden / reads its own override
 T test result: ok. 3 passed, 0 failed
 T
+C group_test.nomi@2bf63f472a54a6f1
+E 1
+N 0
+H f6809736d0b4ad6a6351284cae346b0cb9b5020e717379f8793ed6aac2fd7ac6
+S -- group_test.nomi 299 --
+S pub struct App
+S   context: Context
+S   n: Int
+S end
+S
+S fn zero() -> Int
+S   0
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{context: Context.root(), n: 10 / NonZeroInt.try_from(zero())!!})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot()
+S
+S   test "never reaches its body"
+S     assert App.n == 10
+S   end
+S end
+S
+S
+T FAIL <dir>/group_test.nomi :: group / never reaches its body
+T   line 11: `NonZeroInt.try_from(zero())` found nothing
+T test result: FAILED. 0 passed, 1 failed
+T
 C group_test.nomi@5b33bb4d3009e43a
 E 1
 N 0
@@ -2449,258 +2753,6 @@ T         = "booted"
 T       word
 T         = "one"
 T test result: FAILED. 0 passed, 2 failed
-T
-C group_test.nomi@5c98c1a97d68eeef
-E 0
-N 0
-H 9fb3004f92c0c9f46e3113d502f2bcaa2b914ec2bfb95e62d939d76edf503bd4
-S -- counter_app.nomi 6208 --
-S //# A single long-lived worker owning mutable state, driven by messages.
-S //#
-S //# This is the shape you reach for when several callers need to share
-S //# state that has to change: instead of guarding it, give it to one task
-S //# and talk to that task. Nothing else can reach the state, and one task
-S //# handles one message at a time, so there is nothing to guard.
-S //#
-S //# **The server is a value started by a helper.** `start()` builds
-S //# the inbox, the group, and the worker, and hands back the one field the
-S //# app's config struct stores. Callers touch neither a channel nor a group.
-S //#
-S //# Owning its group is what lets the server declare `Restart.Permanent`
-S //# — a worker meant to run until something stops it has failed if it
-S //# returns on its own. A group shared with one-shot work could not say
-S //# that, since for that work returning is exactly the point.
-S //#
-S //# The state lives in `Iter.loop`'s accumulator, inside the task. That is
-S //# what makes it private: a binding inside a running task is not
-S //# reachable from anywhere else, so "who else might be writing this?" has
-S //# one answer, and it is nobody.
-S
-S import
-S     std::channels.{Channel, Receiver, Sender}
-S     std::duration.Duration
-S     std::io
-S     std::supervisors.{Backoff, Restart, Supervisor}
-S end
-S
-S /// What callers can ask the worker to do.
-S ///
-S /// `Increment` is fire-and-forget. `Get` needs an answer, so it carries
-S /// the channel to answer on — a request wanting a reply brings its own
-S /// return address, since a channel only goes one way.
-S pub enum Request
-S     Increment Int
-S     Get {reply: Channel<Int>}
-S     Explode
-S end
-S
-S /// A running counter. Holding one is how you address the worker; the
-S /// channel inside is an implementation detail callers never see.
-S pub struct Counter
-S     inbox: Channel<Request>
-S end
-S
-S /// Create the inbox, the group, and the worker. One call, and the
-S /// caller stores one field.
-S ///
-S /// Creating the group here is legal because `boot` calls this — the
-S /// rule is that groups are created *during* boot, not that the call is
-S /// written inside it. Calling `start()` from anywhere boot does not reach is a
-S /// compile error.
-S ///
-S /// Owning its own group is what lets the server set
-S /// `Restart.Permanent`. A shared group cannot: permanence says
-S /// returning is a failure, which is right for this worker and wrong for
-S /// the one-shot work that would sit beside it.
-S fn start() -> Counter
-S     inbox = Channel.buffered<Request>(16)
-S
-S     // The group handle is not kept. Every group is registered with the
-S     // runtime when it is created, and shutdown drains all of them, so
-S     // holding one only matters if you want to `Supervisor.flush` on it —
-S     // which for a permanent worker you cannot do anyway, since it never
-S     // finishes.
-S     _ =
-S         Supervisor.new(
-S             shutdown_timeout: Duration.seconds(5),
-S             max_running:      1,
-S             restart:          Restart.Permanent,
-S             backoff: Backoff.Exponential{
-S                 max_restarts: 3,
-S                 max_elapsed:  Duration.minutes(5),
-S             },
-S         )
-S         |> Supervisor.spawn(fn -> serve(inbox))
-S
-S     Counter{inbox:}
-S end
-S
-S /// The worker. Runs until its inbox closes or shutdown cancels it.
-S ///
-S /// `count` is the state. It is an ordinary loop accumulator, so each
-S /// branch returns the next value: updating the state and returning from
-S /// the handler are the same act, and there is no way to forget one.
-S ///
-S /// What serializes the work is that exactly one of these runs per
-S /// inbox — not the group's `max_running`, which is about how much of
-S /// the group's whole workload runs at once.
-S fn serve(inbox: Channel<Request>) -> Unit
-S     _final = Iter.loop(0, fn count ->
-S         case Receiver.receive(inbox.receiver)
-S             Some(Request.Increment(n)) ->
-S                 count + n
-S
-S             Some(Request.Get{reply:}) ->
-S                 // Best-effort: a caller that gave up is not worth crashing over.
-S                 _ = Sender.send(reply.sender, count)
-S                 count
-S
-S             // Stands in for a handler with a bug in it.
-S             Some(Request.Explode) ->
-S                 divisor = NonZeroInt.try_from(0)!
-S                 count / divisor
-S
-S             // The inbox closed and drained: no more work is coming.
-S             None ->
-S                 break count
-S         end
-S     end)
-S
-S     Unit
-S end
-S
-S /// Fire-and-forget: returns as soon as the message is queued.
-S pub fn increment(counter: Counter, n: Int) -> Unit
-S     case Sender.send(counter.inbox.sender, Request.Increment(n))
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S /// Ask and wait. The reply channel is made per call, so two callers in
-S /// flight can never take each other's answer.
-S ///
-S /// Capacity 1 so the worker never blocks handing the reply back, even
-S /// if this caller has already given up and stopped listening.
-S pub fn get(counter: Counter) -> Int
-S     reply = Channel.buffered<Int>(1)
-S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
-S
-S     case Receiver.receive(reply.receiver)
-S         Some(v) -> v
-S         None    -> 0
-S     end
-S end
-S
-S pub fn explode(counter: Counter) -> Unit
-S     case Sender.send(counter.inbox.sender, Request.Explode)
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S // There is deliberately no `flush` here.
-S //
-S // `Supervisor.flush` waits for a group's tasks to *finish*, and a
-S // permanent worker never does — waiting on this server's group blocks
-S // until shutdown cancels it, which under a virtual clock is reported as
-S // a deadlock. It is the right answer to the wrong question.
-S //
-S // `get` is the synchronization point instead: it round-trips through
-S // the worker, so everything queued before it has necessarily been
-S // handled by the time it returns. A request that wants an answer is
-S // also a barrier.
-S pub struct Config
-S     context: Context
-S
-S     // One field. The server owns its inbox, its group, and its policy, so
-S     // adding a second server adds one more field and nothing else.
-S     counter: Counter
-S end
-S
-S pub fn boot() -> Result<Config, String>
-S     Ok(Config{context: Context.root(), counter: start()})
-S end
-S
-S fn main()
-S     increment(Config.counter, 5)
-S     increment(Config.counter, 7)
-S     io.print("count=${get(Config.counter)}")
-S end
-S
-S -- group_test.nomi 2355 --
-S // Exercises the message-driven counter in counter_app.nomi, booted as that
-S // entry file boots it.
-S import
-S     std::testing.Clock
-S     counter_app.{self, Config, explode, get, increment}
-S end
-S
-S group "a message-driven worker"
-S     // Nothing here sleeps, but the worker blocks on its inbox and the group
-S     // drains at the end of every case — all of which a virtual clock makes
-S     // instant and repeatable.
-S     clock Clock.Virtual
-S
-S     boot counter_app.boot()
-S
-S     test "messages accumulate into state a caller can read back"
-S         increment(Config.counter, 5)
-S         increment(Config.counter, 7)
-S
-S         assert get(Config.counter) == 12
-S     end
-S
-S     test "each caller gets its own reply"
-S         increment(Config.counter, 1)
-S         first = get(Config.counter)
-S         increment(Config.counter, 1)
-S         second = get(Config.counter)
-S
-S         assert first == 1
-S         assert second == 2
-S     end
-S
-S     test "a handler that breaks restarts the worker with fresh state"
-S         increment(Config.counter, 5)
-S         explode(Config.counter) // the handler divides by zero
-S         increment(Config.counter, 7)
-S
-S         // The group re-invoked the spawn's closure, so the loop started over
-S         // from 0 and only the message after the crash counts. Restarting
-S         // rebuilds state, exactly as re-running the function would — there is
-S         // nothing else it could do, since the closure is the only description
-S         // of the work.
-S         //
-S         // Note what survived: the inbox. The closure captured it, so the
-S         // restarted worker reads the same channel and messages queued during
-S         // the crash are still there. The failed message itself is gone,
-S         // consumed before the handler broke, so a poison message cannot loop.
-S         assert get(Config.counter) == 7
-S     end
-S
-S     test "a call observes every cast queued before it"
-S         // Casts return as soon as the message is queued, so nothing here has
-S         // necessarily run yet.
-S         increment(Config.counter, 1)
-S         increment(Config.counter, 2)
-S         increment(Config.counter, 3)
-S
-S         // The inbox is FIFO and one worker drains it, so this reply cannot
-S         // come back before all three have been applied. That ordering is the
-S         // whole reason to put state behind a single task.
-S         assert get(Config.counter) == 6
-S     end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
-T ok <dir>/group_test.nomi :: a message-driven worker / each caller gets its own reply
-T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
-T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
-T test result: ok. 4 passed, 0 failed
-T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
 T
 C group_test.nomi@606dbbd38ca9172b
 E 1
@@ -2876,6 +2928,60 @@ T   before
 T   body after a bare return
 T test result: ok. 6 passed, 0 failed
 T
+C group_test.nomi@7cb9f3b92723a470
+E 0
+N 0
+H ce3c5c5db875733f7a8e6d65d188599feb85ec376f89ebcaf542412274688302
+S -- group_test.nomi 921 --
+S import
+S   std::instant.Instant
+S   std::duration.Duration
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S fn long_sleep() -> Unit
+S   timer.sleep(Duration.seconds(5))
+S end
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S
+S group "virtual clock"
+S   clock Clock.Virtual
+S
+S   test "a short-circuit cancels its siblings"
+S     before = Instant.now()
+S
+S     outcome = concurrent
+S       short = Task.spawn(fn -> short_fail())
+S       long = Task.spawn(fn -> long_sleep())
+S       first = Task.await(short)??
+S       Task.await(long)
+S       Ok(first)
+S     end
+S
+S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
+S     failed: Result<Int, String> = Err("boom")
+S
+S     assert outcome == failed
+S     assert elapsed == 0
+S   end
+S
+S   test "time passes in the bubble"
+S     before = Instant.now()
+S     timer.sleep(Duration.seconds(7))
+S     assert Instant.to_seconds(Instant.now()) - Instant.to_seconds(before) == 7
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: virtual clock / a short-circuit cancels its siblings
+T ok <dir>/group_test.nomi :: virtual clock / time passes in the bubble
+T test result: ok. 2 passed, 0 failed
+T
 C group_test.nomi@7e65377e6b5c6635
 E 0
 N 0
@@ -2931,63 +3037,6 @@ S
 S
 T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
 T test result: ok. 1 passed, 0 failed
-T
-C group_test.nomi@ae26860590b98fb9
-E 1
-N 0
-H 7264c55a0a0031336e29e77855bda0e4b830498ec2fb2200dbbca59be420bf24
-S -- group_test.nomi 955 --
-S import
-S   std::instant.Instant
-S   std::duration.Duration
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S group "virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = fn -> Task.outcome(long) // never called: the task stays unawaited
-S       Ok(Task.await(short)?)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S     failed: Result<Int, String> = Err("boom")
-S
-S     assert outcome == failed
-S     assert elapsed == 0
-S   end
-S
-S   test "time passes in the bubble"
-S     before = Instant.now()
-S     timer.sleep(Duration.seconds(7))
-S     assert Instant.to_seconds(Instant.now()) - Instant.to_seconds(before) == 7
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: Task bound to 'long' is never awaited or canceled: line 26 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
-T   --> <dir>/group_test.nomi:25:7
-T    |
-T 25 |       long = Task.spawn(fn -> long_sleep())
-T    |       ^^^^
-T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@bcd4d4a2bd8b8c03
 E 0
@@ -3130,11 +3179,229 @@ T         = 1s
 T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
 T test result: FAILED. 2 passed, 4 failed
 T
-C group_test.nomi@c9a21f773c6fdf40
+C group_test.nomi@da33d13d978e693e
+E 0
+N 0
+H 350efb91cc8aa888cdfe1c8f9e305e4e5cc50526e58f2273a291512d3e7c10a0
+S -- group_test.nomi 275 --
+S import
+S   server.{self, App}
+S end
+S
+S group "defaulted"
+S   boot server.boot()
+S
+S   test "reads the default"
+S     assert App.first == "default"
+S   end
+S end
+S
+S group "given"
+S   boot server.boot(Startup{args: ["given"]})
+S
+S   test "reads the argument"
+S     assert App.first == "given"
+S   end
+S end
+S
+S -- server.nomi 319 --
+S import std::io
+S
+S pub struct App
+S   first: String
+S end
+S
+S fn default_startup() -> Startup
+S   Startup{args: ["default"]}
+S end
+S
+S pub fn boot(startup: Startup = default_startup()) -> Result<App, String>
+S   io.print("boot ${startup.args}")
+S   Ok(App{first: Iter.first(startup.args) |> Option.with_default("none")})
+S end
+S
+S fn main() end
+S
+S
+T ok <dir>/group_test.nomi :: defaulted / reads the default
+T   boot [default]
+T ok <dir>/group_test.nomi :: given / reads the argument
+T   boot [given]
+T test result: ok. 2 passed, 0 failed
+T
+C group_test.nomi@dd45159c9281cc2a
+E 1
+N 0
+H af0102881913dc99e3dbb76c9d066f38b1a619605fad93673cbb363ef63cd7c9
+S -- group_test.nomi 1938 --
+S import
+S   std::channels.{Channel, Receiver, Sender}
+S   std::duration.Duration
+S   std::supervisors.Supervisor
+S   std::tasks.{Outcome, Task}
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S pub struct App
+S   context: Context
+S   work: Supervisor
+S   alerts: Channel<String>
+S end
+S
+S fn report(message: String) -> Unit
+S   case Sender.send(App.alerts.sender, message)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn slow() -> Unit
+S   timer.sleep(Duration.seconds(30))
+S   report("SHOULD NOT ARRIVE")
+S end
+S
+S fn drain() -> List<String>
+S   Sender.close(App.alerts.sender)
+S   Iter.loop([], fn seen ->
+S     case Receiver.receive(App.alerts.receiver)
+S       Some(message) -> [message, ..seen]
+S       None -> break seen
+S     end
+S   end
+S   )
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{
+S     context: Context.root(),
+S     work: Supervisor.new(max_running: 2),
+S     alerts: Channel.buffered<String>(8),
+S   })
+S end
+S
+S fn main() end
+S
+S group "tasks"
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "a cancelled task reports Cancelled"
+S     doomed = Supervisor.spawn(App.work, fn -> slow())
+S     Task.cancel(doomed)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(doomed) == cancelled
+S   end
+S
+S   test "a failing outcome comparison shows its rows"
+S     done = Supervisor.spawn(App.work, fn -> report("quick"))
+S     _ = Supervisor.flush(App.work)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(done) == cancelled
+S   end
+S
+S   test "any and all over a drained list"
+S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
+S     _ = Supervisor.flush(App.work)
+S     seen = drain()
+S     assert Iter.any_match(seen, fn m -> m == "audited 7")
+S     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+S     refute Iter.any_match(seen, fn m -> m == "missing")
+S   end
+S
+S   test "a failing any shows its operand"
+S     _ = Supervisor.spawn(App.work, fn -> report("x"))
+S     _ = Supervisor.flush(App.work)
+S     assert drain() |> Iter.all_match(fn m -> m == "y")
+S   end
+S end
+S
+S
+T FAIL <dir>/group_test.nomi
+T error: no variant 'Cancelled' on enum Outcome
+T   --> <dir>/group_test.nomi:57:32
+T    |
+T 57 |     cancelled: Outcome<Unit> = .Cancelled
+T    |                                ^
+T    = help: did you mean 'Canceled'?
+T
+T error: no variant 'Cancelled' on enum Outcome
+T   --> <dir>/group_test.nomi:64:32
+T    |
+T 64 |     cancelled: Outcome<Unit> = .Cancelled
+T    |                                ^
+T    = help: did you mean 'Canceled'?
+T
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/group_test.nomi:72:17
+T    |
+T 72 |     assert Iter.any_match(seen, fn m -> m == "audited 7")
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:72:36
+T    |
+T 72 |     assert Iter.any_match(seen, fn m -> m == "audited 7")
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'Iter' has no member 'all_match'
+T   --> <dir>/group_test.nomi:73:17
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.all_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:73:36
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'String' has no member 'contains'
+T   --> <dir>/group_test.nomi:73:48
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                                                ^^^^^^^^
+T    = help: did you mean `String.contains?`?
+T
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/group_test.nomi:74:17
+T    |
+T 74 |     refute Iter.any_match(seen, fn m -> m == "missing")
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:74:36
+T    |
+T 74 |     refute Iter.any_match(seen, fn m -> m == "missing")
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'Iter' has no member 'all_match'
+T   --> <dir>/group_test.nomi:80:28
+T    |
+T 80 |     assert drain() |> Iter.all_match(fn m -> m == "y")
+T    |                            ^^^^^^^^^
+T    = help: did you mean `Iter.all_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:80:41
+T    |
+T 80 |     assert drain() |> Iter.all_match(fn m -> m == "y")
+T    |                                         ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T test result: FAILED. 0 passed, 1 failed
+T
+C group_test.nomi@df8b61be22c69aaa
 E 0
 N 0
 H 9fb3004f92c0c9f46e3113d502f2bcaa2b914ec2bfb95e62d939d76edf503bd4
-S -- counter_app.nomi 6208 --
+S -- counter_app.nomi 6209 --
 S //# A single long-lived worker owning mutable state, driven by messages.
 S //#
 S //# This is the shape you reach for when several callers need to share
@@ -3237,7 +3504,7 @@ S                 count
 S
 S             // Stands in for a handler with a bug in it.
 S             Some(Request.Explode) ->
-S                 divisor = NonZeroInt.try_from(0)!
+S                 divisor = NonZeroInt.try_from(0)!!
 S                 count / divisor
 S
 S             // The inbox closed and drained: no more work is coming.
@@ -3286,7 +3553,7 @@ S // permanent worker never does — waiting on this server's group blocks
 S // until shutdown cancels it, which under a virtual clock is reported as
 S // a deadlock. It is the right answer to the wrong question.
 S //
-S // `get` is the synchronisation point instead: it round-trips through
+S // `get` is the synchronization point instead: it round-trips through
 S // the worker, so everything queued before it has necessarily been
 S // handled by the time it returns. A request that wants an answer is
 S // also a barrier.
@@ -3382,61 +3649,11 @@ T test result: ok. 4 passed, 0 failed
 T --- stderr ---
 T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
 T
-C group_test.nomi@da33d13d978e693e
-E 0
-N 0
-H 350efb91cc8aa888cdfe1c8f9e305e4e5cc50526e58f2273a291512d3e7c10a0
-S -- group_test.nomi 275 --
-S import
-S   server.{self, App}
-S end
-S
-S group "defaulted"
-S   boot server.boot()
-S
-S   test "reads the default"
-S     assert App.first == "default"
-S   end
-S end
-S
-S group "given"
-S   boot server.boot(Startup{args: ["given"]})
-S
-S   test "reads the argument"
-S     assert App.first == "given"
-S   end
-S end
-S
-S -- server.nomi 319 --
-S import std::io
-S
-S pub struct App
-S   first: String
-S end
-S
-S fn default_startup() -> Startup
-S   Startup{args: ["default"]}
-S end
-S
-S pub fn boot(startup: Startup = default_startup()) -> Result<App, String>
-S   io.print("boot ${startup.args}")
-S   Ok(App{first: Iter.first(startup.args) |> Option.with_default("none")})
-S end
-S
-S fn main() end
-S
-S
-T ok <dir>/group_test.nomi :: defaulted / reads the default
-T   boot [default]
-T ok <dir>/group_test.nomi :: given / reads the argument
-T   boot [given]
-T test result: ok. 2 passed, 0 failed
-T
-C group_test.nomi@dd45159c9281cc2a
+C group_test.nomi@e0eab7c7a589e285
 E 1
 N 0
-H ab866da64d3ac79f07a5631e3a38fda00239dfb51e7b300025f73e6c975a4259
-S -- group_test.nomi 1938 --
+H ee249ee2bf0c5ee44c7d6cb9371fb570a209a488ac3c7883cdf1a2755db08d8b
+S -- group_test.nomi 1935 --
 S import
 S   std::channels.{Channel, Receiver, Sender}
 S   std::duration.Duration
@@ -3490,106 +3707,53 @@ S   clock Clock.Virtual
 S
 S   boot boot()
 S
-S   test "a cancelled task reports Cancelled"
+S   test "a canceled task reports Canceled"
 S     doomed = Supervisor.spawn(App.work, fn -> slow())
 S     Task.cancel(doomed)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(doomed) == cancelled
+S     canceled: Outcome<Unit> = .Canceled
+S     assert Task.outcome(doomed) == canceled
 S   end
 S
 S   test "a failing outcome comparison shows its rows"
 S     done = Supervisor.spawn(App.work, fn -> report("quick"))
 S     _ = Supervisor.flush(App.work)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(done) == cancelled
+S     canceled: Outcome<Unit> = .Canceled
+S     assert Task.outcome(done) == canceled
 S   end
 S
 S   test "any and all over a drained list"
 S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
 S     _ = Supervisor.flush(App.work)
 S     seen = drain()
-S     assert Iter.any_match(seen, fn m -> m == "audited 7")
-S     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
-S     refute Iter.any_match(seen, fn m -> m == "missing")
+S     assert Iter.any_match?(seen, fn m -> m == "audited 7")
+S     assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
+S     refute Iter.any_match?(seen, fn m -> m == "missing")
 S   end
 S
 S   test "a failing any shows its operand"
 S     _ = Supervisor.spawn(App.work, fn -> report("x"))
 S     _ = Supervisor.flush(App.work)
-S     assert drain() |> Iter.all_match(fn m -> m == "y")
+S     assert drain() |> Iter.all_match?(fn m -> m == "y")
 S   end
 S end
 S
 S
-T FAIL <dir>/group_test.nomi
-T error: no variant 'Cancelled' on enum Outcome
-T   --> <dir>/group_test.nomi:57:32
-T    |
-T 57 |     cancelled: Outcome<Unit> = .Cancelled
-T    |                                ^
-T    = help: did you mean 'Canceled'?
-T
-T error: no variant 'Cancelled' on enum Outcome
-T   --> <dir>/group_test.nomi:64:32
-T    |
-T 64 |     cancelled: Outcome<Unit> = .Cancelled
-T    |                                ^
-T    = help: did you mean 'Canceled'?
-T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@edb5ac70d6941e4a
-E 0
-N 0
-H ce3c5c5db875733f7a8e6d65d188599feb85ec376f89ebcaf542412274688302
-S -- group_test.nomi 920 --
-S import
-S   std::instant.Instant
-S   std::duration.Duration
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S group "virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       first = Task.await(short)?
-S       Task.await(long)
-S       Ok(first)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S     failed: Result<Int, String> = Err("boom")
-S
-S     assert outcome == failed
-S     assert elapsed == 0
-S   end
-S
-S   test "time passes in the bubble"
-S     before = Instant.now()
-S     timer.sleep(Duration.seconds(7))
-S     assert Instant.to_seconds(Instant.now()) - Instant.to_seconds(before) == 7
-S   end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: virtual clock / a short-circuit cancels its siblings
-T ok <dir>/group_test.nomi :: virtual clock / time passes in the bubble
-T test result: ok. 2 passed, 0 failed
+T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 65: assertion failed
+T     assert Task.outcome(done) == canceled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       canceled
+T         = Canceled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 80: assertion failed
+T     assert drain() |> Iter.all_match?(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
 T
 C group_test.nomi@f171de16a6d57868
 E 0
@@ -3648,7 +3812,7 @@ T
 C group_test.nomi@fd0f14ec17870ee0
 E 1
 N 0
-H dce497c28e115f027cc9bd465b639bbbdd151927244731affe13bf573057a791
+H d0640584b22986f8ce028d92f5d7f8a03177796a7313bffdbc0b082dd10959d3
 S -- group_test.nomi 1930 --
 S import
 S   std::channels.{Channel, Receiver, Sender}
@@ -3734,22 +3898,70 @@ S   end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 65: assertion failed
-T     assert Task.outcome(done) == canceled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       canceled
-T         = Canceled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 80: assertion failed
-T     assert drain() |> Iter.all_match(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
+T FAIL <dir>/group_test.nomi
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/group_test.nomi:72:17
+T    |
+T 72 |     assert Iter.any_match(seen, fn m -> m == "audited 7")
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:72:36
+T    |
+T 72 |     assert Iter.any_match(seen, fn m -> m == "audited 7")
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'Iter' has no member 'all_match'
+T   --> <dir>/group_test.nomi:73:17
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.all_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:73:36
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'String' has no member 'contains'
+T   --> <dir>/group_test.nomi:73:48
+T    |
+T 73 |     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+T    |                                                ^^^^^^^^
+T    = help: did you mean `String.contains?`?
+T
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/group_test.nomi:74:17
+T    |
+T 74 |     refute Iter.any_match(seen, fn m -> m == "missing")
+T    |                 ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:74:36
+T    |
+T 74 |     refute Iter.any_match(seen, fn m -> m == "missing")
+T    |                                    ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: type 'Iter' has no member 'all_match'
+T   --> <dir>/group_test.nomi:80:28
+T    |
+T 80 |     assert drain() |> Iter.all_match(fn m -> m == "y")
+T    |                            ^^^^^^^^^
+T    = help: did you mean `Iter.all_match?`?
+T
+T error: cannot infer type for parameter m
+T   --> <dir>/group_test.nomi:80:41
+T    |
+T 80 |     assert drain() |> Iter.all_match(fn m -> m == "y")
+T    |                                         ^
+T    = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T test result: FAILED. 0 passed, 1 failed
 T
 C internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
 E 0
@@ -3757,10 +3969,10 @@ N 0
 H a23c9e491c7f53f7ce9ea426ce849525c4373091b668c3c8606ad8859a3b4670
 T declared
 T
-C internal/irbuild/testdata/anon_struct.nomi@a4c410da3dc462a8
+C internal/irbuild/testdata/anon_struct.nomi@6fc1093825b798f3
 E 1
 N 0
-H 89a1fd2c3b0e2a51d798ebe1b4ea79aa12fa806e4ece8b3321890417663f38df
+H a742abde9b61a508e88beb95a7dcb7a74d5bc90f65db542deec8d7b71b4edbdb
 T FAIL <dir>/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
 T   30
 T   Hi Bob, you are 42
@@ -3771,27 +3983,27 @@ T   1
 T   x is ten, y is 20
 T   30
 T   line 67: assertion failed
-T     assert no({a: 1, a0: 2})
+T     assert no?({a: 1, a0: 2})
 T     values:
 T       {a: 1, a0: 2}
 T         = {a: 1, a0: 2}
 T test result: FAILED. 0 passed, 1 failed
 T
-C internal/irbuild/testdata/anon_vs_nominal.nomi@035363ab39a53e2c
+C internal/irbuild/testdata/anon_vs_nominal.nomi@530fc7c3521ec9cd
 E 1
 N 0
-H 0998b876580c47adc8ae8e90e6c96cadd6a2c5da9f3de8d9ba4270408129c5be
+H 475e91178af27943aaf1a4ba475b52ff80558061f6e9bf9f0e811beeda8b1c58
 T FAIL <dir>/anon_vs_nominal.nomi :: a record and a same-shaped nominal struct stay apart
 T   3
 T   3
 T   line 38: assertion failed
-T     assert no_nominal(nom)
+T     assert no_nominal?(nom)
 T     values:
 T       nom
 T         = Point{x: 1, y: 2}
 T FAIL <dir>/anon_vs_nominal.nomi :: and they render apart
 T   line 43: assertion failed
-T     assert no_record(rec)
+T     assert no_record?(rec)
 T     values:
 T       rec
 T         = {x: 1, y: 2}
@@ -3989,22 +4201,48 @@ T         = 6
 T     actual: 5
 T test result: FAILED. 1 passed, 3 failed
 T
-C internal/irbuild/testdata/assertion_format.nomi@0dd585eafba9c6b1
-E 0
+C internal/irbuild/testdata/assertion_format.nomi@5eb0739b721b44f7
+E 1
 N 0
-H 9f23077fa5096ef94c853d803b5fa33950580c2ad62e2bf072a06a4a5a3985c8
+H 038d47f5627363e4ffe411a1c6b5382e83bc8d749885c3b4949a725b73c2eea4
 T ok <dir>/assertion_format.nomi :: a bare Bool failure renders the header and the assertion
 T ok <dir>/assertion_format.nomi :: a failed comparison renders both operands in the order they were seen
-T ok <dir>/assertion_format.nomi :: a struct-valued operand renders with its fields sorted, not declared
-T ok <dir>/assertion_format.nomi :: a bound-name subject renders the expression it was defined as
+T FAIL <dir>/assertion_format.nomi :: a struct-valued operand renders with its fields sorted, not declared
+T   line 83: assertion failed
+T     assert AssertionFailure.format(failure) == """ lines 84-90 """
+T     values:
+T       failure
+T         = AssertionFailure{actual: None, binding: None, details: [], expression: "same_alpha?(left, right)", keyword: "check", line: 81, reason: "check failed", subtests: [], values: [AssertionValue{expression: "left", pipeline: [], value: "Point{alpha: 1, zed: 2}"}, AssertionValue{expression: "right", pipeline: [], value: "Point{alpha: 9, zed: 2}"}]}
+T     expected """ ... """ (-) and actual AssertionFailure.format(failure) (+) differ
+T
+T         84   │ line 81: check failed
+T         85 - │   check is_same_alpha(left, right)
+T            + │   check same_alpha?(left, right)
+T         86   │   values:
+T         87   │     left
+T         88   │       = Point{alpha: 1, zed: 2}
+T              │   ... 2 lines match ...
+T FAIL <dir>/assertion_format.nomi :: a bound-name subject renders the expression it was defined as
+T   line 98: assertion failed
+T     assert AssertionFailure.format(failure) == """ lines 99-102 """
+T     values:
+T       failure
+T         = AssertionFailure{actual: None, binding: Some(AssertionBinding{expression: "same_alpha?(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})", name: "alpha_matches", pipeline: [], value: "False"}), details: [], expression: "alpha_matches", keyword: "check", line: 96, reason: "check failed", subtests: [], values: []}
+T     expected """ ... """ (-) and actual AssertionFailure.format(failure) (+) differ
+T
+T          99   │ line 96: check failed
+T         100   │   check alpha_matches
+T         101   │   defined as:
+T         102 - │     is_same_alpha(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
+T             + │     same_alpha?(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
 T ok <dir>/assertion_format.nomi :: a pattern assertion renders its own keyword once and shows actual
 T ok <dir>/assertion_format.nomi :: a failed refutation carries the refute keyword and its own reason
 T ok <dir>/assertion_format.nomi :: the rendered text is an ordinary String and can be printed
 T   line 126: check failed
 T     check 1 == 2
-T test result: ok. 7 passed, 0 failed
+T test result: FAILED. 5 passed, 2 failed
 T
-C internal/irbuild/testdata/bare_import/main.nomi@4f7fce4ce924c833
+C internal/irbuild/testdata/bare_import/main.nomi@99c06a8ce8040b74
 E 0
 N 0
 H fd3448865f18c02171a2a3673a95a38749f133ecb4eb8b29741f24bfc050d6d6
@@ -4014,7 +4252,7 @@ T twice via alias and qualified agree: True
 T has = True
 T qualified label = Grace
 T
-C internal/irbuild/testdata/binding_else.nomi@d52be916071a515b
+C internal/irbuild/testdata/binding_else.nomi@781428949a405c3b
 E 0
 N 0
 H ddb3a7f32adc053740915d334b839cf4976f2100a1297d100472d9d8bf3c0ceb
@@ -4069,7 +4307,7 @@ T 5
 T 42
 T 3 7
 T
-C internal/irbuild/testdata/branch_untyped_literal.nomi@7c7367dfa8cf55b0
+C internal/irbuild/testdata/branch_untyped_literal.nomi@10196373e497bffa
 E 0
 N 0
 H 71f655e2cda60293ca062a7ab030e4ca46251073ba203640bbf9650c313b3884
@@ -4123,7 +4361,7 @@ T zoned_micros = 2026-03-07T12:00:00.0015-05:00[America/New_York]
 T zoned_nanos = 2026-03-07T12:00:00.0000015-05:00[America/New_York]
 T zoned_sub = 2026-03-07T10:30:00-05:00[America/New_York]
 T
-C internal/irbuild/testdata/calendar_date_time.nomi@a74b51d18504e6d1
+C internal/irbuild/testdata/calendar_date_time.nomi@691b5561c4506b06
 E 0
 N 0
 H 1bbbe2ef1977f614ef394ea76c581555fae4f6e80fd707f5dbc44865e2ad2b29
@@ -4183,7 +4421,7 @@ T built_full = 08:30:15.25
 T rejected = invalid value: hour out of range: 25
 T between = 3m
 T
-C internal/irbuild/testdata/calendar_datetime.nomi@1e0d7dafe039c9ad
+C internal/irbuild/testdata/calendar_datetime.nomi@8d13175456acb29d
 E 0
 N 0
 H faeaf5486b8013c074aaf2c15d53a41f0a622a7e7298b2fa2faba0e2ce51d474
@@ -4209,13 +4447,13 @@ T inspect = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T earlier_ne = True
 T tokyo_ne = False
 T
-C internal/irbuild/testdata/calendar_default_arity.nomi@8f582421035e6717
+C internal/irbuild/testdata/calendar_default_arity.nomi@f976d38a0b60ba88
 E 0
 N 0
 H 8c3f3074bfc3288ce4aa7ab1f995b6306a8e4e58eb90e6a21b9f7eb5c219bcf8
 T defaulted = 2026-11-01T01:30:00-04:00[America/New_York]
 T
-C internal/irbuild/testdata/calendar_fold.nomi@46f2ba53f3ac60fb
+C internal/irbuild/testdata/calendar_fold.nomi@8ed9242c81ada8be
 E 0
 N 0
 H 45f368d1a5e73df2209dea908c13ab88745f0a1b842f251251f2139b4fb57e16
@@ -4237,7 +4475,7 @@ T tokyo = 2026-11-01T15:30:00+09:00[Asia/Tokyo]
 T tokyo_equals_later = True
 T tokyo_equals_earlier = False
 T
-C internal/irbuild/testdata/calendar_naive_new.nomi@b3d63e9d6a2e0120
+C internal/irbuild/testdata/calendar_naive_new.nomi@beee57f34a7c7253
 E 0
 N 0
 H 4a097e10102485ce9bc4626778a7bd92f9f8e9523662841ed221475bdc36d3e2
@@ -4251,7 +4489,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C internal/irbuild/testdata/calendar_offset_datetime.nomi@93689e52a392e873
+C internal/irbuild/testdata/calendar_offset_datetime.nomi@59e3c7d1e9742d28
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
@@ -4313,7 +4551,7 @@ T between_same = 0s
 T between_hours = 3h
 T inspect = 2026-05-04T14:30:00-05:00
 T
-C internal/irbuild/testdata/case_adhoc.nomi@e71b018ada6c1c0f
+C internal/irbuild/testdata/case_adhoc.nomi@424349c53af7be78
 E 0
 N 0
 H dd47ebb8ca23a9de78806516554450abddf1ce5faf81aabd71c0dc76534e3cc7
@@ -4357,7 +4595,7 @@ T 27
 T 20
 T 0
 T
-C internal/irbuild/testdata/case_guards.nomi@a7fe4ec0f586d278
+C internal/irbuild/testdata/case_guards.nomi@edab8cde2680adb6
 E 0
 N 0
 H 1c580875ea29579460e3646761e1b1876a118f9e23079344693c1d39ff49f660
@@ -4431,7 +4669,7 @@ T wildcard
 T wildcard
 T medium
 T
-C internal/irbuild/testdata/case_zero_sized.nomi@6be653d4966d8597
+C internal/irbuild/testdata/case_zero_sized.nomi@51aefcca22aef2ac
 E 0
 N 0
 H a23b2c18a38cf74666180d5377ca6a5c5cfe5a10bfe7287009aaafece71b9411
@@ -4453,7 +4691,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@90553939fafb7a45
+C internal/irbuild/testdata/check_project.nomi@ec85a345a547f548
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
@@ -4509,7 +4747,7 @@ T inner y = 900
 T outer(1) = 11
 T adder(3)(4) = 7
 T
-C internal/irbuild/testdata/codepoint.nomi@6001c239ce539663
+C internal/irbuild/testdata/codepoint.nomi@e650e411e8fcfbff
 E 0
 N 0
 H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
@@ -4549,7 +4787,7 @@ T False
 T False
 T False
 T
-C internal/irbuild/testdata/compiler_hover.nomi@9113908f372f7563
+C internal/irbuild/testdata/compiler_hover.nomi@a5885714879ad9cc
 E 0
 N 0
 H f62942aeb2847eb263037e6e1a4bacbe88acf181b3b9a766cd0e86cae39bbafb
@@ -4594,20 +4832,20 @@ T nested = [got deep
 T
 T ]
 T
-C internal/irbuild/testdata/concurrent_try.nomi@d6e472aa21119763
+C internal/irbuild/testdata/concurrent_try.nomi@0c4952212661f41a
 E 0
 N 0
-H f19ba200802715b6ba46b80a48e50bc47b56f8898b664ba6fb6b89c954c76e34
-T ok <dir>/concurrent_try.nomi :: a `?` in a concurrent block ends the block
+H 6c25183dfda6f6f767270d98cfbab2ae38bb4d4082ea2feffe354eeaf6f28a5c
+T ok <dir>/concurrent_try.nomi :: a `??` in a concurrent block ends the block
 T   after block
-T ok <dir>/concurrent_try.nomi :: a `?` in a concurrent block with an Ok operand runs on
-T ok <dir>/concurrent_try.nomi :: a `?` in a lambda inside a block ends only the lambda
+T ok <dir>/concurrent_try.nomi :: a `??` in a concurrent block with an Ok operand runs on
+T ok <dir>/concurrent_try.nomi :: a `??` in a lambda inside a block ends only the lambda
 T   after lambda call
-T ok <dir>/concurrent_try.nomi :: a concurrent block with no `?` produces its tail
+T ok <dir>/concurrent_try.nomi :: a concurrent block with no `??` produces its tail
 T   in block
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/context_deadlines.nomi@50a46666b66167d5
+C internal/irbuild/testdata/context_deadlines.nomi@d8628263f61e8236
 E 0
 N 0
 H 980f39f0338d890031101bf4209aca430bb590ce0960713b779cd986a966e100
@@ -4722,15 +4960,15 @@ T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
 T h=first
 T second	third
 T
-C internal/irbuild/testdata/dbg_surfaces.nomi@617bf2dc4bf7dea2
+C internal/irbuild/testdata/dbg_surfaces.nomi@87955e1c671a7cab
 E 1
 N 0
-H 395abd333236936f83245056aa8cec1fd7fb10a159ace0ac0fc99a37a1696547
+H 9f2f45b32b599e3a4f23ee0af2a7ca7a0bf0efe0849057a54053fdb84428c71f
 T ok <dir>/dbg_surfaces.nomi :: dbg renders a struct in declaration order
 T   dbg line 76: Rev{zeta: 1, alpha: 2} = Rev{zeta: 1, alpha: 2}
 T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same struct sorts it
 T   line 82: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
@@ -4738,7 +4976,7 @@ T ok <dir>/dbg_surfaces.nomi :: dbg honors a hand-written impl Debug
 T   dbg line 86: Custom{zeta: 1, alpha: 2} = CUSTOM-DEBUG
 T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same value honors that impl
 T   line 92: assertion failed
-T     assert no_custom(c)
+T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
@@ -4746,7 +4984,7 @@ T ok <dir>/dbg_surfaces.nomi :: dbg shows an opaque type name-only
 T   dbg line 96: Meters(7) = <opaque Meters>
 T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same opaque value shows the payload
 T   line 102: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
@@ -4764,7 +5002,7 @@ T FAIL <dir>/dbg_surfaces.nomi :: a dbg above a FAILING assertion, so all three 
 T   dbg line 122: Rev{zeta: 3, alpha: 4} = Rev{zeta: 3, alpha: 4}
 T   printed before the failure
 T   line 124: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 4, zeta: 3}
@@ -4804,10 +5042,10 @@ T Some(Pt{zz: 1, a: 2})
 T [Some(1), None]
 T Some([1, 2])
 T
-C internal/irbuild/testdata/debug_display_surfaces.nomi@62b78923525ff52c
+C internal/irbuild/testdata/debug_display_surfaces.nomi@49990dba05a370fc
 E 1
 N 0
-H 2aa3008e6da7fb7025a0dbd716bbd297a9c8d5e3af5e7bd776ee05e9de033fa2
+H 2a26fc1800e62b79b0d5bbcfe73e2331dc04c2cede970f077f71256c6d188dd4
 T ok <dir>/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -4823,46 +5061,46 @@ T   11 Debug.inspect(list) = [True, False]
 T   12 materialized payload = False
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with an impl Display
 T   line 179: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
 T   line 184: assertion failed
-T     assert no_custom(c)
+T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a struct with no impls at all
 T   line 189: assertion failed
-T     assert no_plain(p)
+T     assert no_plain?(p)
 T     values:
 T       p
 T         = Plain{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a Bool
 T   line 194: assertion failed
-T     assert no_bool(b)
+T     assert no_bool?(b)
 T     values:
 T       b
 T         = True
 T FAIL <dir>/debug_display_surfaces.nomi :: values row for a list of Bool
 T   line 199: assertion failed
-T     assert no_bools(bs)
+T     assert no_bools?(bs)
 T     values:
 T       bs
 T         = [True, False]
 T FAIL <dir>/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
 T   line 204: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 6 failed
 T
-C internal/irbuild/testdata/debug_embeds.nomi@f9fa44d81c73981f
+C internal/irbuild/testdata/debug_embeds.nomi@a073bbe9f0a56dae
 E 1
 N 0
-H 500eff49cac53ab42dce92b4844ec86fb0bab4166e5da610227c3265f1cb689e
+H 74c4880bd107421ddbb6f41edfd235f0c3ad2bdcd2903cf81f04a27fe8b0a732
 T ok <dir>/debug_embeds.nomi :: an embeds variant's Debug delegates to the embedded value, unwrapped
 T   1  Debug.inspect(w)         = Worker{zeta: 1, alpha: 2}
 T   2  Debug.inspect(n_worker)  = Worker{zeta: 1, alpha: 2}
@@ -4876,40 +5114,40 @@ T   9  Debug.inspect(Node.Ready(7)) = Ready(7)
 T   10 Debug.inspect(Other.Blank) = Blank
 T FAIL <dir>/debug_embeds.nomi :: values row sorts and ignores the hand-written impl
 T   line 196: assertion failed
-T     assert no_worker(w)
+T     assert no_worker?(w)
 T     values:
 T       w
 T         = Worker{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_embeds.nomi :: values row for a qualified embeds variant
 T   line 204: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = Worker{alpha: 2, zeta: 1}
 T FAIL <dir>/debug_embeds.nomi :: values row for a zero-sized embed
 T   line 209: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = Expired
 T FAIL <dir>/debug_embeds.nomi :: values row for a wrapping-distinct embed
 T   line 216: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = UserId("ada")
 T FAIL <dir>/debug_embeds.nomi :: values row shows an opaque payload Debug hides
 T   line 221: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 5 failed
 T
-C internal/irbuild/testdata/debug_erased.nomi@16de099c7f83a8ca
+C internal/irbuild/testdata/debug_erased.nomi@2857d8f6563fa7ef
 E 1
 N 0
-H a72ddd2575c3f586bbd873ef492a675e78efd6730f0d692a49bc10579ff3b28e
+H f395f34b5afe43af0420427be5bc7455d6ae35d63c9169362bf9cb377c927009
 T ok <dir>/debug_erased.nomi :: the four renderings of one value survive erasure
 T   1 param  Rev    = Rev{zeta: 1, alpha: 2}
 T   2 param  Custom = CUSTOM-DEBUG
@@ -4925,13 +5163,13 @@ T   11 direct Int    = 42
 T   12 direct String = "hi"
 T FAIL <dir>/debug_erased.nomi :: the values row is a different renderer from Debug
 T   line 116: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@8e3fc93bae0b497c
+C internal/irbuild/testdata/decimal.nomi@89dcda9bb59036f4
 E 1
 N 0
 H 46052556b3ad3bf78a2b9346a6a302cae9e4218688f292b954924c8a173a8f87
@@ -4958,7 +5196,7 @@ T       right
 T         = 2.25d
 T test result: FAILED. 13 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal_keys.nomi@fc23b094c5f0375d
+C internal/irbuild/testdata/decimal_keys.nomi@dd1666882c12afe0
 E 0
 N 0
 H 361d26ca9931356937fedcc8c1624721158166ea1c6f5287f5cd4ea6d0e0a089
@@ -5039,7 +5277,7 @@ T captured-body first-shadowed
 T cleanup first
 T done
 T
-C internal/irbuild/testdata/derivejson/main.nomi@770d8a6e79b25a12
+C internal/irbuild/testdata/derivejson/main.nomi@5780803e053afee1
 E 0
 N 0
 H 9d90266ef28ca58066a5d2a9713f4ceb32f4618367aa4df8d5e95606f891f375
@@ -5138,7 +5376,7 @@ H 59fba8b313058b33684d63c5faf4044f659158c5dfdbb6c4228aa4191f3875da
 T entry widget here
 T other widget 7
 T
-C internal/irbuild/testdata/distinct_impl_equality.nomi@1f3cb601458cbbf3
+C internal/irbuild/testdata/distinct_impl_equality.nomi@750dce0367500222
 E 0
 N 0
 H 8057e640e80465a7509405171b721b1cf0e5afc87ca4e5144222e6dc542407bf
@@ -5234,7 +5472,7 @@ T ok <dir>/enum_field_read.nomi :: the subject is evaluated once, however impure
 T   picked
 T test result: ok. 6 passed, 0 failed
 T
-C internal/irbuild/testdata/enum_tuple.nomi@fdb62ae20969553c
+C internal/irbuild/testdata/enum_tuple.nomi@471b97f666fe5722
 E 0
 N 0
 H 20523c7be67fd400f21e0ce829e8075af77f61b4545642fd444cf2b5e2fc87b5
@@ -5311,10 +5549,10 @@ T       announce(c)
 T         = "meow x1"
 T test result: FAILED. 1 passed, 2 failed
 T
-C internal/irbuild/testdata/erased_operand_row.nomi@981b44ba794bafb7
+C internal/irbuild/testdata/erased_operand_row.nomi@9c34ee29f9166d82
 E 1
 N 0
-H c80bdc536ca01f79882ed45f618920d1464218b94034ed272a0b204f08418670
+H be9479fc15023955bbe0bf6edc7d45e2d3922d27017a5d1ffe1c4bbcffe3050c
 T FAIL <dir>/erased_operand_row.nomi :: the erasure IS in view: an argument widened at the call site
 T   line 78: assertion failed
 T     assert announce(d) == "NOPE"
@@ -5325,32 +5563,32 @@ T       announce(d)
 T         = "Rex says woof"
 T FAIL <dir>/erased_operand_row.nomi :: a BINDING declared at the interface type
 T   line 83: assertion failed
-T     assert no_speech(d)
+T     assert no_speech?(d)
 T     values:
 T       d
 T         = Dog{name: "Rex"}
 T FAIL <dir>/erased_operand_row.nomi :: the OTHER implementor, through the same binding shape
 T   line 88: assertion failed
-T     assert no_speech(c)
+T     assert no_speech?(c)
 T     values:
 T       c
 T         = Cat{lives: 9}
 T FAIL <dir>/erased_operand_row.nomi :: an interface-typed FIELD, two levels down from the operand
 T   line 93: assertion failed
-T     assert no_kennel(k)
+T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Dog{name: "Ada"}}
 T FAIL <dir>/erased_operand_row.nomi :: the same field holding the other implementor
 T   line 98: assertion failed
-T     assert no_kennel(k)
+T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Cat{lives: 7}}
 T FAIL <dir>/erased_operand_row.nomi :: a value crossing a function boundary as a parameter
 T   Bo says woof
 T   line 106: assertion failed
-T     assert no_speech(d)
+T     assert no_speech?(d)
 T     values:
 T       d
 T         = Dog{name: "Bo"}
@@ -5420,7 +5658,7 @@ T plus = 42
 T twice = 42
 T weighted = 35
 T
-C internal/irbuild/testdata/fn_destructure_shapes.nomi@ea164353c5e4f5d5
+C internal/irbuild/testdata/fn_destructure_shapes.nomi@46724cb32d5b3a26
 E 0
 N 0
 H 43c21f38fa7d6c3e2371478e70d98ada256539b982c125d1e7ab59605f9be8c7
@@ -5466,7 +5704,7 @@ T match-here = e|w9|lnorigin
 T match-there = whole 9
 T local = mine
 T
-C internal/irbuild/testdata/foreignstd/main.nomi@f32e65d71f06cfef
+C internal/irbuild/testdata/foreignstd/main.nomi@ccdfdf8811318220
 E 0
 N 0
 H de4bbdbd6a317158cbf7d2bf652450ee23db8708cfd568a4f530ea61902e7133
@@ -5541,7 +5779,7 @@ T       run(t)
 T         = 6
 T test result: FAILED. 0 passed, 6 failed
 T
-C internal/irbuild/testdata/function_ref.nomi@5a0b5d17e522cef3
+C internal/irbuild/testdata/function_ref.nomi@488155a66026e568
 E 0
 N 0
 H ab91cd5459b380c80d70bfbee5d5d46a12eec4d8c397c242cf2c1f8c58fc57f0
@@ -5642,19 +5880,19 @@ T 42
 T Vector[Pt{zz: 1, a: 2}]
 T Vector[Pt{zz: 1, a: 2}]
 T
-C internal/irbuild/testdata/generic_struct.nomi@7583f73fd4c4f11c
+C internal/irbuild/testdata/generic_struct.nomi@dffd5a1f4790dca6
 E 1
 N 0
-H f8c71f94619cd526676dc0910e938d0dc7591e08fab7fa263c00a54119579c90
+H de90b3ee2c78b8c7ea917b20dc23d1334b1e31c1af5c6c43f478d0195cdf03cf
 T FAIL <dir>/generic_struct.nomi :: a second instantiation of one template renders as the same Nomi type
 T   line 88: assertion failed
-T     assert no_box_text(Box{item: "s"})
+T     assert no_box_text?(Box{item: "s"})
 T     values:
 T       Box{item: "s"}
 T         = Box{item: "s"}
 T FAIL <dir>/generic_struct.nomi :: and a nested instantiation renders as its own declaration
 T   line 92: assertion failed
-T     assert no_crate(Crate{
+T     assert no_crate?(Crate{
 T         box: Box{item: Inner{value: 7}},
 T     })
 T     values:
@@ -5668,19 +5906,19 @@ T ok <dir>/generic_struct.nomi :: the argument keeps its own dispatch through th
 T   inner:7
 T FAIL <dir>/generic_struct.nomi :: type arguments come from field names and not from field order
 T   line 114: assertion failed
-T     assert no_pair(p)
+T     assert no_pair?(p)
 T     values:
 T       p
 T         = Pair{first: 7, second: "s"}
 T FAIL <dir>/generic_struct.nomi :: a same-shaped monomorphic twin stays a different type
 T   line 118: assertion failed
-T     assert no_box(Box{item: 1})
+T     assert no_box?(Box{item: 1})
 T     values:
 T       Box{item: 1}
 T         = Box{item: 1}
 T FAIL <dir>/generic_struct.nomi :: and the twin says so too
 T   line 122: assertion failed
-T     assert no_twin(Twin{item: 1})
+T     assert no_twin?(Twin{item: 1})
 T     values:
 T       Twin{item: 1}
 T         = Twin{item: 1}
@@ -5786,10 +6024,10 @@ T 9
 T 3
 T 9
 T
-C internal/irbuild/testdata/impl_call_operand_row.nomi@4a22ea4f165a0efa
+C internal/irbuild/testdata/impl_call_operand_row.nomi@b0614835fdb52c36
 E 1
 N 0
-H 421f57e9df23cc7aa2b91af70d289637635ef96bda821b7dfd676c50a8e4b387
+H 10c7fbcf58daf392e313a30dddcf8c3b6170bf8b8334295e11a5c5266844523e
 T FAIL <dir>/impl_call_operand_row.nomi :: a type-qualified impl call records its arguments
 T   line 79: assertion failed
 T     assert Counter.bump(c, step()) == 99
@@ -5812,7 +6050,7 @@ T       Bumper.bump(c, step())
 T         = 7
 T FAIL <dir>/impl_call_operand_row.nomi :: a Bool-returning impl call records its LITERAL arguments too
 T   line 89: assertion failed
-T     assert Bumper.has_even_sum(c, 2)
+T     assert Bumper.has_even_sum?(c, 2)
 T     values:
 T       c
 T         = Counter{n: 5}
@@ -5873,7 +6111,7 @@ T [app|WARN] final default
 T [WARN] erased
 T [app|WARN] erased
 T
-C internal/irbuild/testdata/impl_derive.nomi@4b5e52182e386488
+C internal/irbuild/testdata/impl_derive.nomi@ffa2ce0e165b7213
 E 0
 N 0
 H 8bb3f2969997c231a106e21fdffe9e49cd24e68d5e3ea9c44aba9523020ec182
@@ -6101,7 +6339,7 @@ T evaluating 5
 T evaluating 4
 T [4]
 T
-C internal/irbuild/testdata/iter_reduce_ctrl.nomi@d25fb5dfafc88919
+C internal/irbuild/testdata/iter_reduce_ctrl.nomi@61b831f3c3c69819
 E 0
 N 0
 H 7e9dd3a4afcb7278bcbd40934d68c5b4ea002dc14122357c3d1610f18b233a4d
@@ -6135,7 +6373,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@7d84ad1d04038bf9
+C internal/irbuild/testdata/iter_sources.nomi@89500422d8272fd7
 E 0
 N 0
 H 285081a4d3cc774ee97a0daddd0f23768896ace7c5f530874da19f3ea631c7a1
@@ -6192,7 +6430,7 @@ T [[(0, 2), (1, 3)], [(2, 4), (3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C internal/irbuild/testdata/iter_terminals.nomi@e81d06041283b8ec
+C internal/irbuild/testdata/iter_terminals.nomi@49cd260358f1ada0
 E 0
 N 0
 H 560183231f2adff9bc44049f2b97bab2854e296068c8ea09dff2503f17a222cf
@@ -6254,7 +6492,7 @@ T [1, 2, 3]
 T [3, 1]
 T [3, 1]
 T
-C internal/irbuild/testdata/iter_to_map.nomi@61cb4a8f5ff18ead
+C internal/irbuild/testdata/iter_to_map.nomi@7adfc53010ed8934
 E 0
 N 0
 H eeb730fca9ca2c84814adb7d95d962e1b9cf9118840ce20531fb7de991db2733
@@ -6274,7 +6512,7 @@ T get     True
 T miss    False
 T empty   True
 T
-C internal/irbuild/testdata/iter_untyped_containers.nomi@87aa017cc254b062
+C internal/irbuild/testdata/iter_untyped_containers.nomi@ecf49bf86a5cf7de
 E 0
 N 0
 H 02b16afea69f5fc989550d9b58bd43c782fbc97f8736fd35c851ae9070ed4ffb
@@ -6292,7 +6530,7 @@ T a
 T b
 T 2
 T
-C internal/irbuild/testdata/iter_user_source.nomi@46ce311268660b4f
+C internal/irbuild/testdata/iter_user_source.nomi@0cb568f27b101ada
 E 0
 N 0
 H 969bd65fead316ddb746753295eb207253d4fd93bc0ce4fd0a3e55b14089217c
@@ -6356,7 +6594,7 @@ T plus = 42
 T twice = 42
 T offset = 105
 T
-C internal/irbuild/testdata/lambda_inferred.nomi@bc15414ebcacdba4
+C internal/irbuild/testdata/lambda_inferred.nomi@9c16f8e60d1afdd1
 E 0
 N 0
 H 635a7087319c897f55f234325a2a0c089bf9ede7e83e4f970005e73b85c586f3
@@ -6420,13 +6658,13 @@ T 75 12 0 .
 T 75 12 0 .
 T 0 .
 T
-C internal/irbuild/testdata/list_equal_agreement.nomi@998701acae49c7ce
+C internal/irbuild/testdata/list_equal_agreement.nomi@683fa2e659f4b12c
 E 0
 N 0
 H 73a1fd45efde8f8e3333d3db01a0af1986dcf2b3e7230e8fa9279c58c5ca003a
 T all rows agree
 T
-C internal/irbuild/testdata/list_methods.nomi@935fe257f8e061e4
+C internal/irbuild/testdata/list_methods.nomi@9b0b1c9be56e1441
 E 0
 N 0
 H 573a3cbb7a6dbf96f5eade918d5f86a090f044a0b0ccfeb410e7ea14460b7b21
@@ -6536,7 +6774,7 @@ T slot/b
 T slot/c
 T <[a][b][c]>
 T
-C internal/irbuild/testdata/map_pattern_key_class.nomi@14f30fb0c4a6832e
+C internal/irbuild/testdata/map_pattern_key_class.nomi@82fae73e5ac237c5
 E 0
 N 0
 H a08311ce618e25f6b292ae5adbd1f0deeb45bc6752f754c98cae57cdb0cc22d5
@@ -6633,7 +6871,7 @@ T evaluating mode
 T ordered = localhost debug
 T nested = 8080
 T
-C internal/irbuild/testdata/map_user_hashable.nomi@33709a839bd67109
+C internal/irbuild/testdata/map_user_hashable.nomi@0a57fa29de000ea1
 E 0
 N 0
 H c5e89b7b66fb927bbf048858a23e061522e3033bb084097429ec76195fb3d616
@@ -6645,7 +6883,7 @@ T get Id(1) = Some(two)
 T get Id(2) = Some(two)
 T get Id(3) = Some(two)
 T
-C internal/irbuild/testdata/maps.nomi@e3ac472b4a2e24c2
+C internal/irbuild/testdata/maps.nomi@ff14a8b43de7da9a
 E 0
 N 0
 H 28385053b56c04022b0ce9b1aa7b89da0cd94467259b36d950e62ee883c2860b
@@ -6717,7 +6955,7 @@ T L0
 T aa/bb
 T xy/z
 T
-C internal/irbuild/testdata/named_equality.nomi@ea8d8d9223414111
+C internal/irbuild/testdata/named_equality.nomi@275070df81e55127
 E 0
 N 0
 H 746fa0ad7992a5310b1774ab3f2562e2bab5ff6aff7ea89de265977e470c4068
@@ -6852,7 +7090,7 @@ T zero = 0s
 T interp = 2µs
 T slept
 T
-C internal/irbuild/testdata/opaque_instant.nomi@0529bbace3406b40
+C internal/irbuild/testdata/opaque_instant.nomi@ffd66fbdce7cd91e
 E 0
 N 0
 H 28ef119f92219b50eac3dc8600d647965c324140c1f1dd1cad456ec327bfdf43
@@ -6904,7 +7142,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/pattern_if.nomi@dfd4239b9f6a1fe2
+C internal/irbuild/testdata/pattern_if.nomi@31892cf25eaa5c8f
 E 0
 N 0
 H c4e679b2f7ee5dc769032e6f42dc46513eb0fefa736e6067def11388ad996b5a
@@ -6965,7 +7203,7 @@ T       3 |> scaled(double(2 + 3))
 T         = 30
 T test result: FAILED. 0 passed, 4 failed
 T
-C internal/irbuild/testdata/pipe_keyword_stages.nomi@e18c91af33d7a70b
+C internal/irbuild/testdata/pipe_keyword_stages.nomi@afd5e46526d9ead9
 E 0
 N 0
 H 22de4e58a533b32b2c65828350f17397f189ba2a4bd05355fd17fdf288b2e22d
@@ -6990,24 +7228,24 @@ T once kw = eq
 T lambda_early = [n1, seven, n9]
 T flag = True
 T
-C internal/irbuild/testdata/pipe_stage_keyword_report.nomi@d970b0053e49b851
+C internal/irbuild/testdata/pipe_stage_keyword_report.nomi@d7ba4f6a8a57ad01
 E 1
 N 0
-H 1c0f99fe73af02c91e9177b1a3a2e2caed9be8d478696cfaf34438225f696c95
+H c1124986d8121a18c0d49e77bd1f86e3eb125d334d4fa3d6b9c5760db874f78c
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
 T     defined as:
 T       12
-T       |> if Int.equal(12) then False else True
+T       |> if Int.equal?(12) then False else True
 T     pipeline values:
 T       12
 T         = 12
 T       12
-T       |> Int.equal(12)
+T       |> Int.equal?(12)
 T         = True
 T       12
-T       |> if Int.equal(12) then False else True
+T       |> if Int.equal?(12) then False else True
 T         = False
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a bare case stage reports two pipeline rows
 T   line 59: assertion failed
@@ -7033,7 +7271,7 @@ T     assert flag
 T     defined as:
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> if Int.equal(3) then False else True
+T       |> if Int.equal?(3) then False else True
 T     pipeline values:
 T       [1, 2, 3]
 T         = [1, 2, 3]
@@ -7042,11 +7280,11 @@ T       |> Iter.count()
 T         = 3
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> Int.equal(3)
+T       |> Int.equal?(3)
 T         = True
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> if Int.equal(3) then False else True
+T       |> if Int.equal?(3) then False else True
 T         = False
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a piped case scrutinee contributes no values row
 T   line 72: assertion failed
@@ -7076,21 +7314,21 @@ T       end)
 T         = 3
 T test result: FAILED. 0 passed, 5 failed
 T
-C internal/irbuild/testdata/pipe_stages.nomi@c2730341dd0eea10
+C internal/irbuild/testdata/pipe_stages.nomi@c7e887c852959bb2
 E 1
 N 0
-H acc8e02721a8a8629190f0a2c5d4f52386aaced66f2e77897dad39970109dd51
+H 2a6e39ba93a8787aa6a9133b6f8eb4b9afdefbc3de3bbe73caa43ec08280e24e
 T FAIL <dir>/pipe_stages.nomi :: a pipeline-bound name prints its stages uncompacted
 T   line 62: assertion failed
 T     assert found
 T     defined as:
 T       "Ada Lovelace"
-T       |> String.contains("Grace")
+T       |> String.contains?("Grace")
 T     pipeline values:
 T       "Ada Lovelace"
 T         = "Ada Lovelace"
 T       "Ada Lovelace"
-T       |> String.contains("Grace")
+T       |> String.contains?("Grace")
 T         = False
 T FAIL <dir>/pipe_stages.nomi :: a three-stage binding prints one row per cumulative prefix
 T   line 71: assertion failed
@@ -7098,7 +7336,7 @@ T     assert shouted
 T     defined as:
 T       "ada"
 T       |> shout()
-T       |> String.contains("GRACE")
+T       |> String.contains?("GRACE")
 T     pipeline values:
 T       "ada"
 T         = "ada"
@@ -7107,16 +7345,16 @@ T       |> shout()
 T         = "ADA"
 T       "ada"
 T       |> shout()
-T       |> String.contains("GRACE")
+T       |> String.contains?("GRACE")
 T         = False
 T FAIL <dir>/pipe_stages.nomi :: a piped check carries its stages on the whole-subject row
 T   line 75: pattern did not match
 T     assert Ok(True) = piped_check()
-T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", pipeline: [AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", value: "False"}], value: "False"}]})
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", pipeline: [AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", value: "False"}], value: "False"}]})
 T FAIL <dir>/pipe_stages.nomi :: an unpiped check beside it carries no pipeline at all
 T   line 79: pattern did not match
 T     assert Ok(True) = unpiped_check()
-T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
 T test result: FAILED. 0 passed, 4 failed
 T
 C internal/irbuild/testdata/pipes.nomi@b95152a7883b8936
@@ -7171,7 +7409,7 @@ T fns = 30
 T impl = 3
 T debug = Flags{is_ok: 1, ok_: 2}
 T
-C internal/irbuild/testdata/predicate_names.nomi@a3396f603463e059
+C internal/irbuild/testdata/predicate_names.nomi@642da56633e3b0b4
 E 0
 N 0
 H 2fe703f55b2020ce41fddadc465a39023826fe865ca1b6bcbedf1d23e14c3d8f
@@ -7185,7 +7423,7 @@ T describe = open
 T once = True
 T beat = True
 T
-C internal/irbuild/testdata/prelude_fn.nomi@96830249a8c8d6b5
+C internal/irbuild/testdata/prelude_fn.nomi@5c3b532b8fcdebbd
 E 0
 N 0
 H 9616eb31c1200a1ff32f90d4213bde38990d0418c08b9c65b65184cca1e86666
@@ -7229,7 +7467,7 @@ T piped none:   True
 T agree:        True
 T differ:       False
 T
-C internal/irbuild/testdata/prelude_hof.nomi@42555a38daeb4e32
+C internal/irbuild/testdata/prelude_hof.nomi@880246e214e05eb8
 E 0
 N 0
 H aa91a74a8e7eb8efd8eeef8d80c83e52b9a2c652f577d6d0c932af89539e5727
@@ -7287,7 +7525,7 @@ T ok 4
 T err inner
 T absent
 T
-C internal/irbuild/testdata/prelude_unsolved.nomi@00ab34cc3b009979
+C internal/irbuild/testdata/prelude_unsolved.nomi@801199140d415490
 E 0
 N 0
 H 58f20684a245511867d7ea73db08b167710fcac18642f63119db5bb803c476b7
@@ -7311,7 +7549,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@84a97eaac6712674
+C internal/irbuild/testdata/ranges.nomi@0c8735cbd158be4a
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7407,7 +7645,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C internal/irbuild/testdata/run_file/main.nomi@6a050073489ef30a
+C internal/irbuild/testdata/run_file/main.nomi@2bb2e96353a2f219
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
@@ -7432,7 +7670,7 @@ T suffixed = ERR compiler.run_file entry point must omit .nomi
 T escaping = ERR compiler.run_file entry point must stay under the current project root
 T missing = True
 T
-C internal/irbuild/testdata/samename/main.nomi@05c19d0e0ca6c219
+C internal/irbuild/testdata/samename/main.nomi@96428ed59da1337f
 E 0
 N 0
 H ddd898a401560e7a05ba77a00c36bb29c3a4458930c344aced6399c54a5391f0
@@ -7452,7 +7690,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@ddd84f1df1dd68d1
+C internal/irbuild/testdata/sets.nomi@a0433671089f417f
 E 0
 N 0
 H 91a98c4b8c8ecb1a571ff5f41d5a4ddf32a65d2089c798faa5532a7c0610906a
@@ -7486,7 +7724,7 @@ T mapped = [30, 10, 20]
 T to_set = [1, 0]
 T reduced = 6
 T
-C internal/irbuild/testdata/sibeq/main.nomi@69a53028a405e275
+C internal/irbuild/testdata/sibeq/main.nomi@e38f82cef3340018
 E 0
 N 0
 H 895ebd34648844b94ffa793ae9f3beb4ea1958a370f27620618cb02ed53d6ddf
@@ -7527,7 +7765,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@c756cd065ebb2910
+C internal/irbuild/testdata/sibimpl/main.nomi@61345abb8a83db88
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15
@@ -7539,13 +7777,13 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C internal/irbuild/testdata/sibimpl/report_test.nomi@cdf0fdbfcb399572
+C internal/irbuild/testdata/sibimpl/report_test.nomi@55a73b07b5fb5d19
 E 1
 N 0
-H ea5a96278d0dbee15638f1ffc05a4864de903fa5a51a841e552bc7b1247242bb
+H c77a79ed618550ee1d843f10e5953406d3934141d1b394da138453a4b36bfdca
 T FAIL <dir>/report_test.nomi :: a type-qualified sibling call shows its arguments
 T   line 12: assertion failed
-T     assert Status.is_active(Status.inactive("holiday"))
+T     assert Status.active?(Status.inactive("holiday"))
 T     values:
 T       Status.inactive("holiday")
 T         = Inactive("holiday")
@@ -7558,7 +7796,7 @@ N 0
 H f7401952233607f55e3f63f88395e92d5f7290dd57a43a4ac5638ccb5cd2de78
 T go = 0
 T
-C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@6c4d97a3359300ee
+C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@3b28cd193977c592
 E 0
 N 0
 H e801fb034e89ff78eb75e7045e3ef67c4c25ffeb80e1519938f327f3604d1279
@@ -7603,7 +7841,7 @@ T label = a..z
 T label bare = m..n
 T equal = True
 T
-C internal/irbuild/testdata/siblingcompare_alias/main.nomi@dd20f343368ef891
+C internal/irbuild/testdata/siblingcompare_alias/main.nomi@47dfdcd17c9e3580
 E 0
 N 0
 H a20f020d90886f35c197a1d254bddab5172e280c4f14dc5d27f3c81417656fcb
@@ -7657,7 +7895,7 @@ N 0
 H 10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58
 T 7
 T
-C internal/irbuild/testdata/sibsig/main.nomi@71f1e4e67a85a95c
+C internal/irbuild/testdata/sibsig/main.nomi@79bf944b0f7a21f1
 E 0
 N 0
 H 4ba26f738837ee409183b7cdb7bb9bd70c8ff22e1fb9a4a2c1a522c6f17af274
@@ -7672,20 +7910,20 @@ T nan    = True
 T c == d = False
 T tuple  = 1.5
 T
-C internal/irbuild/testdata/sibsig_impl/main.nomi@e0128d801e989b56
+C internal/irbuild/testdata/sibsig_impl/main.nomi@97fed68381e97ef7
 E 0
 N 0
 H 3a7cad5a402ddc5d703b3a4972e2a0fa373f590ed8705453f04982dd37d110bb
 T eq = True
 T
-C internal/irbuild/testdata/sibsig_orphan/main.nomi@a6ef6f529e99ebe2
+C internal/irbuild/testdata/sibsig_orphan/main.nomi@62c3721a00b06a2c
 E 0
 N 0
 H 40c1ee8b2f47be7ac31991f8e3e630396bd7c1fa9c59ffac3a32e6a581f23e3d
 T ping = 1
 T eq = True
 T
-C internal/irbuild/testdata/sibsig_samename/main.nomi@71064b11651e29f1
+C internal/irbuild/testdata/sibsig_samename/main.nomi@e68e3d03b615f0b7
 E 0
 N 0
 H 333a888acc2fcc97b74ec53cbd245abbd7b05ddcd41c90b8ea1d9ab6e4a1ead9
@@ -7702,7 +7940,7 @@ T held
 T Circle{r: 2}
 T ada
 T
-C internal/irbuild/testdata/sortscope/main.nomi@291013b58edbc42f
+C internal/irbuild/testdata/sortscope/main.nomi@8a328fe854f0ca53
 E 0
 N 0
 H 45437a2a24f69e694264debb46ac6cd280e11761410526d3404fa61debede3ce
@@ -7738,7 +7976,7 @@ T lt True
 T ge False
 T compare Less
 T
-C internal/irbuild/testdata/std_dynamic_boundary.nomi@2e41ceabc05c3f3c
+C internal/irbuild/testdata/std_dynamic_boundary.nomi@00a1f860bff2d35e
 E 0
 N 0
 H 4813c1807a70c2370ad71783d7e067d770d51acd02509830bf1d349bb15f2799
@@ -7916,7 +8154,7 @@ T dur_mul = 6h
 T dur_div = 1h30m
 T inst = 4600
 T
-C internal/irbuild/testdata/stdlib_scalars.nomi@7fc53d231aa489bf
+C internal/irbuild/testdata/stdlib_scalars.nomi@273a9f53cf66a732
 E 0
 N 0
 H f03c9a6016933171c0d1945e3669a37bee3e09b1eae27142498685e2531ea614
@@ -7965,7 +8203,7 @@ T before
 T --- stderr ---
 T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
-C internal/irbuild/testdata/stdlib_trap_lambda.nomi@0534bc007fc95a16
+C internal/irbuild/testdata/stdlib_trap_lambda.nomi@673da2b32bd17436
 E 1
 N 0
 H fff350577b32e77af0529d62c51bb91fb32efaa6c7da526f6c455f7493287c45
@@ -8115,7 +8353,7 @@ T reduce = 10
 T loop = 5
 T loop = 8
 T
-C internal/irbuild/testdata/tail_calls.nomi@1514603a9cb06abd
+C internal/irbuild/testdata/tail_calls.nomi@2364b071f2af2ea3
 E 0
 N 0
 H 5e3e6652acf288570bc57e452a364e2b15bf6d11b5692b74da70215ecd571434
@@ -8172,7 +8410,7 @@ T qualified agrees = True
 T failed same = True
 T failed differ = False
 T
-C internal/irbuild/testdata/testing_check.nomi@0aa075fafcb89878
+C internal/irbuild/testdata/testing_check.nomi@1d5f98166ae32339
 E 0
 N 0
 H d9b7d2d8f51cb83346f749b5a4d35bce2ef05f56b9f88172c6abae9ffda7613b
@@ -8201,13 +8439,13 @@ T       failing()
 T         = 2
 T test result: FAILED. 3 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_call_boundary.nomi@2d7cbe921623b723
+C internal/irbuild/testdata/tests_call_boundary.nomi@f53d7bea73f399c2
 E 1
 N 0
-H d77ea32bd06f1d245c12b3bbacad0c6d8d3ba0f0e628ea4a69bf9ed40074c01a
+H fa028ba427fc1c69aa85e3486fad670d0c5397325bd24e0220e44bbd62e2789a
 T FAIL <dir>/tests_call_boundary.nomi :: a callee's comparisons stay inside it
 T   line 12: assertion failed
-T     assert holds(3, 4)
+T     assert holds?(3, 4)
 T     values:
 T       3
 T         = 3
@@ -8317,26 +8555,26 @@ T       want
 T         = 8
 T test result: FAILED. 1 passed, 4 failed
 T
-C internal/irbuild/testdata/tests_inspect_vs_display.nomi@a0de36fad0887f49
+C internal/irbuild/testdata/tests_inspect_vs_display.nomi@ed5c2abeebc40faa
 E 1
 N 0
-H 22c66bfffdd2da60b934e569f88a043b63256fcca0c8cb3530ef762990796d04
+H 82ac7eda7d75125d80558919947c16e619a9ccd9bb7aeaea4f869e2a8fbcc903
 T FAIL <dir>/tests_inspect_vs_display.nomi :: the same list, two renderings
 T   [a, b]
 T   line 15: assertion failed
-T     assert no(xs)
+T     assert no?(xs)
 T     values:
 T       xs
 T         = ["a", "b"]
 T test result: FAILED. 0 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_lambda_boundary.nomi@8bfa2d1c6f4d7161
+C internal/irbuild/testdata/tests_lambda_boundary.nomi@b95d63d1a414336c
 E 1
 N 0
-H 8efd3eb0effbdbdfeae6d800d7efade8ecfeb2fb647d0960676c2541501f7c8c
+H c4d751382e462f42eaab9e37223a883b1d2190c6e140c7163204c0d36268aa30
 T FAIL <dir>/tests_lambda_boundary.nomi :: a lambda body's comparison stays out of the report
 T   line 22: assertion failed
-T     assert applies(2, fn x -> x * 5 > 90)
+T     assert applies?(2, fn x -> x * 5 > 90)
 T     values:
 T       2
 T         = 2
@@ -8354,7 +8592,7 @@ T       2 > 3
 T         = False
 T FAIL <dir>/tests_lambda_boundary.nomi :: a case scrutinee inside a lambda body stays out too
 T   line 39: assertion failed
-T     assert applies(2, fn v ->
+T     assert applies?(2, fn v ->
 T         case v
 T             1 -> True
 T             _ -> v > 90
@@ -8383,139 +8621,139 @@ T     assert 1 == 2
 T ok <dir>/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_operands.nomi@d7b952b3a3d3a2fa
+C internal/irbuild/testdata/tests_operands.nomi@a0b9135f9ef83bd1
 E 1
 N 0
-H 2a72b7e14c5530e70594737e3cab8e4a3db3541496b980aae4158947db7de738
+H 8a129b9a50e642cff1036a70706e78f0926907a130ff9c0296dd249d9b28eb95
 T FAIL <dir>/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
-T     assert no_list(xs)
+T     assert no_list?(xs)
 T     values:
 T       xs
 T         = [1, 2, 3]
 T FAIL <dir>/tests_operands.nomi :: a list of String keeps its quotes
 T   line 108: assertion failed
-T     assert no_strings(xs)
+T     assert no_strings?(xs)
 T     values:
 T       xs
 T         = ["a", "b"]
 T FAIL <dir>/tests_operands.nomi :: an empty list
 T   line 113: assertion failed
-T     assert no_list(xs)
+T     assert no_list?(xs)
 T     values:
 T       xs
 T         = []
 T FAIL <dir>/tests_operands.nomi :: a nested list
 T   line 118: assertion failed
-T     assert no_nested(xs)
+T     assert no_nested?(xs)
 T     values:
 T       xs
 T         = [[1, 2], [3]]
 T FAIL <dir>/tests_operands.nomi :: a tuple
 T   line 123: assertion failed
-T     assert no_pair(p)
+T     assert no_pair?(p)
 T     values:
 T       p
 T         = (1, "two")
 T FAIL <dir>/tests_operands.nomi :: a map
 T   line 128: assertion failed
-T     assert no_map(m)
+T     assert no_map?(m)
 T     values:
 T       m
 T         = {"a" => 1, "b" => 2}
 T FAIL <dir>/tests_operands.nomi :: an empty map
 T   line 133: assertion failed
-T     assert no_map(m)
+T     assert no_map?(m)
 T     values:
 T       m
 T         = {}
 T FAIL <dir>/tests_operands.nomi :: a struct renders every field
 T   line 148: assertion failed
-T     assert no_point(p)
+T     assert no_point?(p)
 T     values:
 T       p
 T         = Point{x: 1, y: "two"}
 T FAIL <dir>/tests_operands.nomi :: a struct with no fields
 T   line 153: assertion failed
-T     assert no_nothing(n)
+T     assert no_nothing?(n)
 T     values:
 T       n
 T         = Nothing{}
 T FAIL <dir>/tests_operands.nomi :: a nested struct
 T   line 158: assertion failed
-T     assert no_outer(o)
+T     assert no_outer?(o)
 T     values:
 T       o
 T         = Outer{p: Point{x: 1, y: "two"}, tag: 9}
 T FAIL <dir>/tests_operands.nomi :: a distinct type
 T   line 163: assertion failed
-T     assert no_user(u)
+T     assert no_user?(u)
 T     values:
 T       u
 T         = UserId(42)
 T FAIL <dir>/tests_operands.nomi :: a bare enum variant
 T   line 168: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Dot
 T FAIL <dir>/tests_operands.nomi :: a positional enum variant
 T   line 173: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Sized(7)
 T FAIL <dir>/tests_operands.nomi :: a struct-shaped enum variant
 T   line 178: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Box{h: "tall", w: 1}
 T FAIL <dir>/tests_operands.nomi :: an embedded struct variant
 T   line 183: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Wrapped{n: 4}
 T FAIL <dir>/tests_operands.nomi :: an embedded marker variant carries nothing
 T   line 188: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Expired
 T FAIL <dir>/tests_operands.nomi :: Some
 T   line 193: assertion failed
-T     assert no_option(m)
+T     assert no_option?(m)
 T     values:
 T       m
 T         = Some(5)
 T FAIL <dir>/tests_operands.nomi :: None
 T   line 198: assertion failed
-T     assert no_option(m)
+T     assert no_option?(m)
 T     values:
 T       m
 T         = None
 T FAIL <dir>/tests_operands.nomi :: Ok
 T   line 203: assertion failed
-T     assert no_result(r)
+T     assert no_result?(r)
 T     values:
 T       r
 T         = Ok(3)
 T FAIL <dir>/tests_operands.nomi :: Err
 T   line 208: assertion failed
-T     assert no_result(r)
+T     assert no_result?(r)
 T     values:
 T       r
 T         = Err("bad")
 T FAIL <dir>/tests_operands.nomi :: a prelude enum over a struct
 T   line 213: assertion failed
-T     assert no_option_point(m)
+T     assert no_option_point?(m)
 T     values:
 T       m
 T         = Some(Point{x: 1, y: "two"})
 T test result: FAILED. 0 passed, 21 failed
 T
-C internal/irbuild/testdata/tests_pass.nomi@5ea6962fc8fd97ad
+C internal/irbuild/testdata/tests_pass.nomi@daa2bba4fbd431a6
 E 0
 N 0
 H cb405f57bbab2a0d67b94fbb5e35092f45124a18bf85517859197375c1151140
@@ -8555,7 +8793,7 @@ T       3 < 2
 T         = False
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/tests_trap.nomi@3a8edf2d5d079907
+C internal/irbuild/testdata/tests_trap.nomi@6b94a1e5dcac870a
 E 1
 N 0
 H f2049e71a9c9fb2b087da2a5c7d1d32c44a233fe4229ff34ac6df1b0434dd87f
@@ -8581,20 +8819,20 @@ T raw:y = 2
 T z = 3
 T "7" = "a \"b\""
 T
-C internal/irbuild/testdata/try_attached.nomi@58c4878ee5e25ef2
+C internal/irbuild/testdata/try_attached.nomi@6087aaaaac83f3e9
 E 1
 N 0
-H cbcab678609155ec0ebe91050a26a0de7cab5a84d2b913596ef514a8acb23213
+H b86fc91892f2aff877bad40cb3500e6ef8d1d9e6e76c1c8e147eaebd10a984d5
 T ok <dir>/try_attached.nomi :: passing //! test lines 26-27
 T FAIL <dir>/try_attached.nomi :: propagating //! test lines 33-34
 T   line 33: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative")
 T ok <dir>/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/try_boundary.nomi@214458a31883b33b
+C internal/irbuild/testdata/try_boundary.nomi@e341d7c0484fac3c
 E 0
 N 0
 H 74bb47d56cc7c505c4b5e6dfdf4a85386e546a70fac55137171ec1e992de6c3d
@@ -8619,10 +8857,10 @@ T ok 30
 T outer body ran
 T err negative -1
 T
-C internal/irbuild/testdata/try_check_in_test.nomi@bac6585dc4f6800d
+C internal/irbuild/testdata/try_check_in_test.nomi@4dfb05f15df5747e
 E 1
 N 0
-H 63e453e2ccec10c9689ebe9d9933266751b9360ab9baf59bb42c006200cdffc4
+H b3c596f8e069c4094b4570093829091786fcf1abb7b987960b48c50475a91894
 T ok <dir>/try_check_in_test.nomi :: a passing check unwraps and the case runs on
 T   after the passing check
 T FAIL <dir>/try_check_in_test.nomi :: a failing check reports the check and not an early return
@@ -8633,41 +8871,41 @@ T FAIL <dir>/try_check_in_test.nomi :: a failing check over a shape subject repo
 T   line 68: check failed
 T     check shape(-3)
 T     actual: Err("bad -3")
-T FAIL <dir>/try_check_in_test.nomi :: an ordinary `?` still reports test returned early
+T FAIL <dir>/try_check_in_test.nomi :: an ordinary `??` still reports test returned early
 T   line 76: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative -1")
 T ok <dir>/try_check_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 2 passed, 3 failed
 T
-C internal/irbuild/testdata/try_in_test.nomi@032d7a013353c2db
+C internal/irbuild/testdata/try_in_test.nomi@1fd0dce0e8283496
 E 1
 N 0
-H 8b3af3525fc6781681b090289f076b4a1ee2ec6ee1c1f1496f7a207d624b435a
+H af4d3a21c7ecad51a607a5e83c9e5aac439490e51d97237347484f2fb25bf9ce
 T ok <dir>/try_in_test.nomi :: succeeds?
 T FAIL <dir>/try_in_test.nomi :: propagates?
 T   before the ?
 T   line 46: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative -1")
 T FAIL <dir>/try_in_test.nomi :: propagates? None
 T   line 53: test returned early
-T     find(4)?
+T     find(4)??
 T     returned:
 T       None
-T FAIL <dir>/try_in_test.nomi :: `?` inside a nested construct
+T FAIL <dir>/try_in_test.nomi :: `??` inside a nested construct
 T   line 62: test returned early
-T     parse(-7)?
+T     parse(-7)??
 T     returned:
 T       Err("negative -7")
-T FAIL <dir>/try_in_test.nomi :: `?` in pipe position
+T FAIL <dir>/try_in_test.nomi :: `??` in pipe position
 T   line 71: test returned early
-T     -1 |> parse()?
+T     -1 |> parse()??
 T     returned:
 T       Err("negative -1")
-T ok <dir>/try_in_test.nomi :: `?` inside a lambda
+T ok <dir>/try_in_test.nomi :: `??` inside a lambda
 T   after the lambda
 T ok <dir>/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
@@ -8829,7 +9067,7 @@ T       xs
 T         = [1, 2]
 T test result: FAILED. 1 passed, 3 failed
 T
-C internal/irbuild/testdata/untyped_list_calls.nomi@1188eed31aca63a6
+C internal/irbuild/testdata/untyped_list_calls.nomi@7eaa4a688cfc784e
 E 0
 N 0
 H ada6de4ca1d3624f614b99fc08dd4a06d3314c00920cbb3ba854ff3fe05c659f
@@ -8900,7 +9138,7 @@ T str:deep
 T lt
 T eq
 T
-C internal/irbuild/testdata/variant_name_collision.nomi@29f731dfee0023c6
+C internal/irbuild/testdata/variant_name_collision.nomi@6c264673f8d8fc68
 E 0
 N 0
 H bb85b5c29ddf10a17d2a45616c66540cbb53b012862b310bcba117405a2f18ca
@@ -8922,7 +9160,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@28dfeade1ec6a2aa
+C internal/irbuild/testdata/vectors.nomi@8a0c3fdc2dede0f6
 E 0
 N 0
 H b60254e3648ce07dd1b460406cec24d9fb2023db393d7a464a9a064e64b0d328
@@ -9007,7 +9245,7 @@ T ok <dir>/virtual_clock.nomi :: back on the system clock / a tiny real sleep st
 T ok <dir>/virtual_clock.nomi :: no clause / the real clock is the default
 T test result: ok. 6 passed, 0 failed
 T
-C internal/irbuild/testdata/virtual_clock_trap.nomi@b7ffcd03641549d1
+C internal/irbuild/testdata/virtual_clock_trap.nomi@d87b8b74d8ffe334
 E 1
 N 0
 H 618bf95f560ce59752a6617bf7467393cfc509e61507f85bf5700d0210cd7b3b
@@ -9019,7 +9257,7 @@ T
 C iter_test.nomi@1081051edf68d8c8
 E 1
 N 0
-H d3ed1a0b2ee3c04c3934149a2ebbf678e2362ec6eb64d3165fac57c63187d4ff
+H 1a3703980907f0eceaa361ad2e190a3b99ac33a7b197f1fed1c7666eb0a07480
 S -- iter_test.nomi 751 --
 S fn double(n: Int) -> Int
 S   n * 2
@@ -9059,28 +9297,21 @@ S   ) == 2
 S end
 S
 S
-T ok <dir>/iter_test.nomi :: a count in a subject
-T ok <dir>/iter_test.nomi :: a pipeline bound before the assertion
-T FAIL <dir>/iter_test.nomi :: a predicate call records its source
-T   line 17: assertion failed
-T     assert Iter.all_match(xs, fn x -> Int.remainder(x, 2) == 0)
-T     values:
-T       xs
-T         = [2, 4, 5]
-T FAIL <dir>/iter_test.nomi :: a multi-line call leaves the cursor on its last line
-T   line 21: assertion failed
-T     assert double(3) == 7
-T     values:
-T       double(3)
-T         = 6
-T FAIL <dir>/iter_test.nomi :: a call through a function value shows its argument
-T   line 29: assertion failed
-T     assert is_small(w)
-T     values:
-T       w
-T         = 5
-T ok <dir>/iter_test.nomi :: a folded count in a subject
-T test result: FAILED. 3 passed, 3 failed
+T FAIL <dir>/iter_test.nomi
+T error: type 'Iter' has no member 'all_match'
+T   --> <dir>/iter_test.nomi:17:15
+T    |
+T 17 |   assert Iter.all_match(xs, fn x -> Int.remainder(x, 2) == 0)
+T    |               ^^^^^^^^^
+T    = help: did you mean `Iter.all_match?`?
+T
+T error: cannot infer type for parameter x
+T   --> <dir>/iter_test.nomi:17:32
+T    |
+T 17 |   assert Iter.all_match(xs, fn x -> Int.remainder(x, 2) == 0)
+T    |                                ^
+T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T test result: FAILED. 0 passed, 1 failed
 T
 C iter_test.nomi@4208867ce3e2bbae
 E 1
@@ -9140,10 +9371,175 @@ T 17 |   assert Iter.all_match(xs, fn x -> x % 2 == 0)
 T    |                                       ^
 T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
+C iter_test.nomi@a9c39b42afc89d5f
+E 1
+N 0
+H 4e6d21a97224e8ef1acb55c8e2c0ed5675db79b87ef2591d60598d574793014d
+S -- iter_test.nomi 752 --
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S test "a count in a subject"
+S   xs = [1, 2, 3]
+S   assert Iter.count(xs) == 3
+S end
+S
+S test "a pipeline bound before the assertion"
+S   total = [1, 2, 3, 4] |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.reduce(0, fn a, x -> a + x)
+S   assert total == 6
+S end
+S
+S test "a predicate call records its source"
+S   xs = [2, 4, 5]
+S   assert Iter.all_match?(xs, fn x -> Int.remainder(x, 2) == 0)
+S end
+S
+S test "a multi-line call leaves the cursor on its last line"
+S   assert double(
+S     3
+S   ) == 7
+S end
+S
+S test "a call through a function value shows its argument"
+S   is_small = fn n: Int -> n > 90
+S   w = 5
+S   assert is_small(w)
+S end
+S
+S test "a folded count in a subject"
+S   assert Iter.count(
+S     [1, 2] |> Iter.map(fn x -> x + 1)
+S   ) == 2
+S end
+S
+S
+T ok <dir>/iter_test.nomi :: a count in a subject
+T ok <dir>/iter_test.nomi :: a pipeline bound before the assertion
+T FAIL <dir>/iter_test.nomi :: a predicate call records its source
+T   line 17: assertion failed
+T     assert Iter.all_match?(xs, fn x -> Int.remainder(x, 2) == 0)
+T     values:
+T       xs
+T         = [2, 4, 5]
+T FAIL <dir>/iter_test.nomi :: a multi-line call leaves the cursor on its last line
+T   line 21: assertion failed
+T     assert double(3) == 7
+T     values:
+T       double(3)
+T         = 6
+T FAIL <dir>/iter_test.nomi :: a call through a function value shows its argument
+T   line 29: assertion failed
+T     assert is_small(w)
+T     values:
+T       w
+T         = 5
+T ok <dir>/iter_test.nomi :: a folded count in a subject
+T test result: FAILED. 3 passed, 3 failed
+T
+C leftovers_test.nomi@71524febcc8ee1ed
+E 1
+N 0
+H e479a196a827748c27dd4ddf7f831d34ae56a278678b0ee35d66a047f9f99033
+S -- leftovers_test.nomi 672 --
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S fn big?(n: Int) -> Bool
+S   n > 100
+S end
+S
+S test "a piped binding asserted bare"
+S   ok = 4 |> double() |> big?()
+S   assert ok
+S end
+S
+S test "a piped binding refuted bare"
+S   small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match?(fn x -> x > 4)
+S   refute small
+S end
+S
+S test "a piped binding that passes"
+S   fine = 60 |> double() |> big?()
+S   assert fine
+S end
+S
+S test "a piped binding over a pattern"
+S   n = 3 |> double() |> double()
+S   assert 13 = n
+S end
+S
+S test "a sequence row"
+S   ys = [1, 2] |> Iter.map(fn x -> x + 1)
+S   assert Iter.count(ys) == 3
+S end
+S
+S test "range counts"
+S   assert Iter.count(1..=20) == 20
+S   n = Iter.count(1..4)
+S   assert n == 4
+S end
+S
+S
+T FAIL <dir>/leftovers_test.nomi :: a piped binding asserted bare
+T   line 11: assertion failed
+T     assert ok
+T     defined as:
+T       4 |> double() |> big?()
+T     pipeline values:
+T       4
+T         = 4
+T       4 |> double()
+T         = 8
+T       4 |> double() |> big?()
+T         = False
+T FAIL <dir>/leftovers_test.nomi :: a piped binding refuted bare
+T   line 16: refute failed
+T     refute small
+T     defined as:
+T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match?(fn x -> x > 4)
+T     pipeline values:
+T       [1, 2, 3]
+T         = [1, 2, 3]
+T       [1, 2, 3] |> Iter.map(fn x -> x * 2)
+T         = <iter>
+T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match?(fn x -> x > 4)
+T         = True
+T ok <dir>/leftovers_test.nomi :: a piped binding that passes
+T FAIL <dir>/leftovers_test.nomi :: a piped binding over a pattern
+T   line 26: pattern did not match
+T     assert 13 = n
+T     defined as:
+T       3 |> double() |> double()
+T     pipeline values:
+T       3
+T         = 3
+T       3 |> double()
+T         = 6
+T       3 |> double() |> double()
+T         = 12
+T     actual: 12
+T FAIL <dir>/leftovers_test.nomi :: a sequence row
+T   line 31: assertion failed
+T     assert Iter.count(ys) == 3
+T     values:
+T       ys
+T         = <iter>
+T       Iter.count(ys)
+T         = 2
+T FAIL <dir>/leftovers_test.nomi :: range counts
+T   line 37: assertion failed
+T     assert n == 4
+T     values:
+T       n
+T         = 3
+T test result: FAILED. 1 passed, 5 failed
+T
 C leftovers_test.nomi@e161d9bf5241f424
 E 1
 N 0
-H 6e47a0582328a7c0cdbb8adad44a8247b6c2c54b8f4a63b7ddcba052d2e2cac8
+H c0974be47c05a5e4dd2ebe240ac0b1764061ec3cdaf45b5e3f2faf99f157187b
 S -- leftovers_test.nomi 677 --
 S fn double(n: Int) -> Int
 S   n * 2
@@ -9185,59 +9581,28 @@ S   assert n == 4
 S end
 S
 S
-T FAIL <dir>/leftovers_test.nomi :: a piped binding asserted bare
-T   line 11: assertion failed
-T     assert ok
-T     defined as:
-T       4 |> double() |> is_big()
-T     pipeline values:
-T       4
-T         = 4
-T       4 |> double()
-T         = 8
-T       4 |> double() |> is_big()
-T         = False
-T FAIL <dir>/leftovers_test.nomi :: a piped binding refuted bare
-T   line 16: refute failed
-T     refute small
-T     defined as:
-T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
-T     pipeline values:
-T       [1, 2, 3]
-T         = [1, 2, 3]
-T       [1, 2, 3] |> Iter.map(fn x -> x * 2)
-T         = <iter>
-T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
-T         = True
-T ok <dir>/leftovers_test.nomi :: a piped binding that passes
-T FAIL <dir>/leftovers_test.nomi :: a piped binding over a pattern
-T   line 26: pattern did not match
-T     assert 13 = n
-T     defined as:
-T       3 |> double() |> double()
-T     pipeline values:
-T       3
-T         = 3
-T       3 |> double()
-T         = 6
-T       3 |> double() |> double()
-T         = 12
-T     actual: 12
-T FAIL <dir>/leftovers_test.nomi :: a sequence row
-T   line 31: assertion failed
-T     assert Iter.count(ys) == 3
-T     values:
-T       ys
-T         = <iter>
-T       Iter.count(ys)
-T         = 2
-T FAIL <dir>/leftovers_test.nomi :: range counts
-T   line 37: assertion failed
-T     assert n == 4
-T     values:
-T       n
-T         = 3
-T test result: FAILED. 1 passed, 5 failed
+T FAIL <dir>/leftovers_test.nomi
+T error: a function that returns Bool is named with a `?`: `is_big` is `is_big?`
+T  --> <dir>/leftovers_test.nomi:5:4
+T   |
+T 5 | fn is_big(n: Int) -> Bool
+T   |    ^^^^^^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: type 'Iter' has no member 'any_match'
+T   --> <dir>/leftovers_test.nomi:15:56
+T    |
+T 15 |   small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
+T    |                                                        ^^^^^^^^^
+T    = help: did you mean `Iter.any_match?`?
+T
+T error: cannot infer type for parameter x
+T   --> <dir>/leftovers_test.nomi:15:69
+T    |
+T 15 |   small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
+T    |                                                                     ^
+T    = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T test result: FAILED. 0 passed, 1 failed
 T
 C main.nomi@013700ea98b7ea66
 E 0
@@ -9359,7 +9724,7 @@ T
 C main.nomi@2c6c1ae1cd739c70
 E 1
 N 0
-H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+H 68b1bf5e6c5a4f8408554b444962bf4d4ae587989870620fe9faa36e7cfe5179
 S -- main.nomi 158 --
 S import std::io
 S fn main()
@@ -9372,15 +9737,17 @@ S  io.print(Iter.count(xs))
 S end
 S
 S
-T created
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:5:30
+T   |
+T 5 |   10 / NonZeroInt.try_from(n)!
+T   |                              ^
 T
 C main.nomi@2d3954675b23b9b5
 E 1
 N 0
-H bb0a6a090fdaa2008f1a795edfbf37d8d29f1451e66220e1e8c1a959c9a6e124
+H 0b53b063b1828af696d1c6ae6d3e3bc343d5cc37199515b226682d669351ada4
 S -- main.nomi 139 --
 S import std::io
 S fn main()
@@ -9400,6 +9767,13 @@ T   |
 T 5 |   10 / n
 T   |        ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
+T
+T error: type 'Iter' has no member 'is_empty'
+T  --> <dir>/main.nomi:8:16
+T   |
+T 8 |  io.print(Iter.is_empty(xs))
+T   |                ^^^^^^^^
+T   = help: did you mean `Iter.empty?`?
 T
 C main.nomi@2f913b685b9c9f74
 E 1
@@ -9469,10 +9843,55 @@ T 8 |   1 / n
 T   |       ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
+C main.nomi@52be9a78b5c2ee6b
+E 1
+N 0
+H f76a746490301ad3dffc8b0d338cacfa6e0c08aa9541a2b17c344d02ca1d33cd
+S -- main.nomi 212 --
+S import std::io
+S fn main()
+S  xs = Iter.map([2, 1], fn n ->
+S      io.print(n)
+S      n
+S  end)
+S  io.inspect(Iter.sort_with(xs, fn a, b ->
+S   io.print("compare")
+S   Int.compare(a / NonZeroInt.try_from(b - b)!!, b)
+S  end))
+S end
+S
+S
+T 2
+T 1
+T compare
+T --- stderr ---
+T line 9: `NonZeroInt.try_from(b - b)` found nothing
+T
+C main.nomi@5479a3496316c50e
+E 1
+N 0
+H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+S -- main.nomi 159 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!!
+S  end)
+S  io.print("created")
+S  io.print(Iter.count(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
+T
 C main.nomi@5c2cecec57c25306
 E 1
 N 0
-H 7390a81d0e64e977a804754f8f05a815351e681d439423a83afed9c4c3f7388e
+H 0f1c6e4c0cc20134ae39e8ee15f4d2c9f32860b601e0df1bc8002d79fd302e5f
 S -- main.nomi 205 --
 S import std::io
 S fn source() -> Result<Int, Int>
@@ -9487,9 +9906,12 @@ S  io.print("after")
 S end
 S
 S
-T callback
 T --- stderr ---
-T line 8: `NonZeroInt.try_from(n)` found nothing
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:8:29
+T   |
+T 8 |   1 / NonZeroInt.try_from(n)!
+T   |                             ^
 T
 C main.nomi@5cecff7ca9c3f0fd
 E 1
@@ -9510,10 +9932,29 @@ T 3 |  io.print(Divide.divide(1, 1 - 1))
 T   |                            ^
 T   = help: `Divide.divide` divides by a NonZeroInt
 T
+C main.nomi@6a459ed4c9629148
+E 1
+N 0
+H ed5df14cf582e48993a518e7ecac28f42f24ba151eae782a9907c23b4e8812bd
+S -- main.nomi 133 --
+S import std::io
+S fn main()
+S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
+S   io.print(n)
+S   acc / NonZeroInt.try_from(n)!!
+S  end))
+S end
+S
+S
+T 1
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
+T
 C main.nomi@74f01acb4db56e79
 E 1
 N 0
-H f76a746490301ad3dffc8b0d338cacfa6e0c08aa9541a2b17c344d02ca1d33cd
+H 3744fd61f63dcf473e6a7de3c10bc7258fc09a2ed90fe2eacfb17e4f0533f237
 S -- main.nomi 211 --
 S import std::io
 S fn main()
@@ -9528,16 +9969,39 @@ S  end))
 S end
 S
 S
-T 2
-T 1
-T compare
 T --- stderr ---
-T line 9: `NonZeroInt.try_from(b - b)` found nothing
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:9:45
+T   |
+T 9 |   Int.compare(a / NonZeroInt.try_from(b - b)!, b)
+T   |                                             ^
+T
+C main.nomi@7b4af4eb6c4e40fe
+E 1
+N 0
+H 7390a81d0e64e977a804754f8f05a815351e681d439423a83afed9c4c3f7388e
+S -- main.nomi 206 --
+S import std::io
+S fn source() -> Result<Int, Int>
+S     Err(0)
+S end
+S fn main()
+S  io.inspect(Result.map_err(source(), fn n: Int ->
+S   io.print("callback")
+S   1 / NonZeroInt.try_from(n)!!
+S  end))
+S  io.print("after")
+S end
+S
+S
+T callback
+T --- stderr ---
+T line 8: `NonZeroInt.try_from(n)` found nothing
 T
 C main.nomi@7e618176c498eea7
 E 1
 N 0
-H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+H 68b1bf5e6c5a4f8408554b444962bf4d4ae587989870620fe9faa36e7cfe5179
 S -- main.nomi 161 --
 S import std::io
 S fn main()
@@ -9550,7 +10014,31 @@ S  io.print(Iter.is_empty(xs))
 S end
 S
 S
+T --- stderr ---
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:5:30
+T   |
+T 5 |   10 / NonZeroInt.try_from(n)!
+T   |                              ^
+T
+C main.nomi@82b322205a284bb9
+E 1
+N 0
+H 7fded0a1950b75be24fcb239353e6bb0d03d3e83c0b179ffd74ec447a343904d
+S -- main.nomi 166 --
+S import std::io
+S fn main()
+S  xs = Iter.map([1, 0, 2], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!!
+S  end)
+S  io.print("created")
+S  io.inspect(Iter.to_list(xs))
+S end
+S
+S
 T created
+T 1
 T 0
 T --- stderr ---
 T line 5: `NonZeroInt.try_from(n)` found nothing
@@ -9606,7 +10094,7 @@ T
 C main.nomi@a15eb401fef8d1ec
 E 1
 N 0
-H 7fded0a1950b75be24fcb239353e6bb0d03d3e83c0b179ffd74ec447a343904d
+H 68b1bf5e6c5a4f8408554b444962bf4d4ae587989870620fe9faa36e7cfe5179
 S -- main.nomi 165 --
 S import std::io
 S fn main()
@@ -9619,16 +10107,17 @@ S  io.inspect(Iter.to_list(xs))
 S end
 S
 S
-T created
-T 1
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:5:30
+T   |
+T 5 |   10 / NonZeroInt.try_from(n)!
+T   |                              ^
 T
 C main.nomi@a80e2b056d7690ae
 E 1
 N 0
-H ed5df14cf582e48993a518e7ecac28f42f24ba151eae782a9907c23b4e8812bd
+H dcfb603346f71533181a7ed2de6185bd31ae7fe9e48f27672ea0ea48cef8f3b8
 S -- main.nomi 132 --
 S import std::io
 S fn main()
@@ -9639,10 +10128,12 @@ S  end))
 S end
 S
 S
-T 1
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T error: `!` is not an operator: to unwrap, write `!!`
+T  --> <dir>/main.nomi:5:31
+T   |
+T 5 |   acc / NonZeroInt.try_from(n)!
+T   |                               ^
 T
 C main.nomi@b2effdd841ce139e
 E 0
@@ -9685,9 +10176,9 @@ T True False
 T False True
 T
 C main.nomi@b5b4c32cf20badf4
-E 0
+E 1
 N 0
-H 04aef79fb985b0dee16d87ba18014ef9b4c6f18bd7fdac0d62c7f1bb1b7a92d1
+H d8e25f50de31ac058c56964866e5e0ebb0b657b35df5818c52bd786cfcca9828
 S -- main.nomi 892 --
 S import std::io
 S
@@ -9737,6 +10228,91 @@ S
 S fn main()
 S     io.print("${Ranked.beats(Card{n: 2}, Card{n: 1})} ${Card.beats(Card{n: 1}, Card{n: 1})}")
 S     io.print("${Pair.beats(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `beats` is `beats?`
+T  --> <dir>/main.nomi:6:8
+T   |
+T 6 |     fn beats(a: self, b: self) -> Bool where self: Comparable and Equatable
+T   |        ^^^^^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+C main.nomi@b93cbec88d60638a
+E 1
+N 0
+H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+S -- main.nomi 160 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!!
+S  end)
+S  io.print("created")
+S  io.print(Iter.empty?(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.try_from(n)` found nothing
+T
+C main.nomi@b96763b6e3fbe3b4
+E 0
+N 0
+H 04aef79fb985b0dee16d87ba18014ef9b4c6f18bd7fdac0d62c7f1bb1b7a92d1
+S -- main.nomi 897 --
+S import std::io
+S
+S interface Ranked
+S     fn rank(value: self) -> Int
+S
+S     fn beats?(a: self, b: self) -> Bool where self: Comparable and Equatable
+S         a > b and a != b
+S     end
+S end
+S
+S struct Card
+S     n: Int
+S end
+S
+S derive Equatable for Card
+S
+S impl Comparable for Card
+S     fn compare(a: Card, b: Card) -> Ordering
+S         Int.compare(a.n, b.n)
+S     end
+S end
+S
+S impl Ranked for Card
+S     fn rank(c: Card) -> Int
+S         c.n
+S     end
+S end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S impl Comparable for Pair
+S     fn compare(x: Pair, y: Pair) -> Ordering
+S         Int.compare(x.a + x.b, y.a + y.b)
+S     end
+S end
+S
+S impl Ranked for Pair
+S     fn rank(p: Pair) -> Int
+S         p.a + p.b
+S     end
+S end
+S
+S fn main()
+S     io.print("${Ranked.beats?(Card{n: 2}, Card{n: 1})} ${Card.beats?(Card{n: 1}, Card{n: 1})}")
+S     io.print("${Pair.beats?(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats?(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
 S end
 S
 S
@@ -9815,6 +10391,30 @@ S
 T short list
 T --- stderr ---
 T line 6: unreachable: callers pass two or more
+T
+C main.nomi@f24e4995d0318805
+E 1
+N 0
+H 2f639c99e9d9a29b090b9f3707e2a6e61ea56694e2308775c5e2e515e631034f
+S -- main.nomi 162 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / NonZeroInt.try_from(n)!!
+S  end)
+S  io.print("created")
+S  io.print(Iter.is_empty(xs))
+S end
+S
+S
+T --- stderr ---
+T error: type 'Iter' has no member 'is_empty'
+T  --> <dir>/main.nomi:8:16
+T   |
+T 8 |  io.print(Iter.is_empty(xs))
+T   |                ^^^^^^^^
+T   = help: did you mean `Iter.empty?`?
 T
 C main_test.nomi@11392b87df1c7e0a
 E 0
@@ -9912,77 +10512,6 @@ S
 T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
 T test result: ok. 2 passed, 0 failed
-T
-C main_test.nomi@55a6abfea623e37b
-E 0
-N 0
-H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
-S -- main_test.nomi 1250 --
-S import util
-S import util.{plus}
-S
-S struct Money
-S   cents: Int
-S end
-S
-S impl Money
-S   fn sum(a: Money, b: Money) -> Money
-S     Money{cents: a.cents + b.cents}
-S   end
-S
-S   fn double(n: Int) -> Int
-S     n * 2
-S   end
-S end
-S
-S fn add(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S fn longer(a: String, b: String) -> String
-S   if String.length(b) > String.length(a) then b else a
-S end
-S
-S fn is_even(n: Int) -> Bool
-S   Int.remainder(n, 2) == 0
-S end
-S
-S test "a top-level fn as a reduction"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
-S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
-S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
-S end
-S
-S test "a top-level fn as an adapter"
-S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
-S end
-S
-S test "an imported fn"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
-S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
-S end
-S
-S test "an owner-qualified impl fn"
-S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
-S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
-S end
-S
-S -- util.nomi 92 --
-S pub fn plus(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S pub fn is_small(n: Int) -> Bool
-S   n < 3
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a top-level fn as a reduction
-T ok <dir>/main_test.nomi :: a top-level fn as an adapter
-T ok <dir>/main_test.nomi :: an imported fn
-T ok <dir>/main_test.nomi :: an owner-qualified impl fn
-T test result: ok. 4 passed, 0 failed
 T
 C main_test.nomi@6819d0a04c600904
 E 0
@@ -10141,82 +10670,76 @@ T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
 T
-C pattern_test.nomi@2ad7d37acadb272d
-E 1
+C main_test.nomi@f6b1408a91886b2c
+E 0
 N 0
-H 6619b5ed657a6f16e288920506d35530f50a4df5c38c99c2f1269ec1704c52f0
-S -- pattern_test.nomi 1280 --
-S import
-S   std::duration.Duration
-S   std::instant.Instant
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
+H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
+S -- main_test.nomi 1244 --
+S import util
+S import util.{plus}
+S
+S struct Money
+S   cents: Int
 S end
 S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S fn pair_of() -> (Int, String)
-S   (1, "one")
-S end
-S
-S group "sibling cancellation under a virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings instead of waiting for them"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = long
-S       Ok(Task.await(short)?)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S
-S     assert Err(e) = outcome
-S     assert e == "boom"
-S     assert elapsed == 0
+S impl Money
+S   fn sum(a: Money, b: Money) -> Money
+S     Money{cents: a.cents + b.cents}
 S   end
 S
-S   test "a failing pattern over a concurrent block shows its definition"
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       Ok(Task.await(short)?)
-S     end
-S
-S     assert Ok(n) = outcome
-S     assert n == 1
-S   end
-S
-S   test "a tuple pattern binds both parts"
-S     pair = pair_of()
-S     assert (n, word) = pair
-S     assert n == 1
-S     assert word == "one"
-S   end
-S
-S   test "a list pattern that does not match shows the whole list"
-S     assert [a, b] = ["one"]
-S     assert a == b
+S   fn double(n: Int) -> Int
+S     n * 2
 S   end
 S end
 S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
 S
-T FAIL <dir>/pattern_test.nomi
-T error: Task bound to 'long' is never awaited or canceled: line 30 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
-T   --> <dir>/pattern_test.nomi:29:7
-T    |
-T 29 |       long = Task.spawn(fn -> long_sleep())
-T    |       ^^^^
-T test result: FAILED. 0 passed, 1 failed
+S fn longer(a: String, b: String) -> String
+S   if String.length(b) > String.length(a) then b else a
+S end
+S
+S fn even?(n: Int) -> Bool
+S   Int.remainder(n, 2) == 0
+S end
+S
+S test "a top-level fn as a reduction"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
+S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
+S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
+S end
+S
+S test "a top-level fn as an adapter"
+S   assert Iter.filter([1, 2, 3, 4], even?) |> Iter.to_list() == [2, 4]
+S end
+S
+S test "an imported fn"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
+S   assert Iter.filter([1, 2, 3, 4], util.small?) |> Iter.to_list() == [1, 2]
+S end
+S
+S test "an owner-qualified impl fn"
+S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
+S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
+S end
+S
+S -- util.nomi 90 --
+S pub fn plus(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S pub fn small?(n: Int) -> Bool
+S   n < 3
+S end
+S
+S
+T ok <dir>/main_test.nomi :: a top-level fn as a reduction
+T ok <dir>/main_test.nomi :: a top-level fn as an adapter
+T ok <dir>/main_test.nomi :: an imported fn
+T ok <dir>/main_test.nomi :: an owner-qualified impl fn
+T test result: ok. 4 passed, 0 failed
 T
 C pattern_test.nomi@6f5dc6719913f2cb
 E 1
@@ -10249,170 +10772,6 @@ T   line 16: pattern did not match
 T     assert Some(Shape.Circle(r)) = pick(0)
 T     actual: Some(Dot)
 T test result: FAILED. 1 passed, 1 failed
-T
-C pattern_test.nomi@757f1f10e0eeb7fb
-E 1
-N 0
-H 1a2e76fe4d64a507894e97187415b6125c682d1a62558b5326fc73bf41810311
-S -- pattern_test.nomi 1307 --
-S import
-S   std::duration.Duration
-S   std::instant.Instant
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S fn pair_of() -> (Int, String)
-S   (1, "one")
-S end
-S
-S group "sibling cancellation under a virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings instead of waiting for them"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       first = Task.await(short)?
-S       Task.await(long)
-S       Ok(first)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S
-S     assert Err(e) = outcome
-S     assert e == "boom"
-S     assert elapsed == 0
-S   end
-S
-S   test "a failing pattern over a concurrent block shows its definition"
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       Ok(Task.await(short)?)
-S     end
-S
-S     assert Ok(n) = outcome
-S     assert n == 1
-S   end
-S
-S   test "a tuple pattern binds both parts"
-S     pair = pair_of()
-S     assert (n, word) = pair
-S     assert n == 1
-S     assert word == "one"
-S   end
-S
-S   test "a list pattern that does not match shows the whole list"
-S     assert [a, b] = ["one"]
-S     assert a == b
-S   end
-S end
-S
-S
-T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
-T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a failing pattern over a concurrent block shows its definition
-T   line 48: pattern did not match
-T     assert Ok(n) = outcome
-T     defined as:
-T       concurrent
-T           short = Task.spawn(fn -> short_fail())
-T           Ok(Task.await(short)?)
-T       end
-T     actual: Err("boom")
-T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a tuple pattern binds both parts
-T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a list pattern that does not match shows the whole list
-T   line 60: pattern did not match
-T     assert [a, b] = ["one"]
-T     actual: ["one"]
-T test result: FAILED. 2 passed, 2 failed
-T
-C pattern_test.nomi@888e891179518094
-E 1
-N 0
-H af39dcb90b9fc4aec17edc54d2936a2b0d49edf128e52c3f8d02ab018cd6d8d0
-S -- pattern_test.nomi 1342 --
-S import
-S   std::duration.Duration
-S   std::instant.Instant
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S fn pair_of() -> (Int, String)
-S   (1, "one")
-S end
-S
-S group "sibling cancellation under a virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings instead of waiting for them"
-S     before = Instant.now()
-S
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = fn -> Task.outcome(long) // never called: the task stays unawaited
-S       Ok(Task.await(short)?)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S
-S     assert Err(e) = outcome
-S     assert e == "boom"
-S     assert elapsed == 0
-S   end
-S
-S   test "a failing pattern over a concurrent block shows its definition"
-S     outcome = concurrent
-S       short = Task.spawn(fn -> short_fail())
-S       Ok(Task.await(short)?)
-S     end
-S
-S     assert Ok(n) = outcome
-S     assert n == 1
-S   end
-S
-S   test "a tuple pattern binds both parts"
-S     pair = pair_of()
-S     assert (n, word) = pair
-S     assert n == 1
-S     assert word == "one"
-S   end
-S
-S   test "a list pattern that does not match shows the whole list"
-S     assert [a, b] = ["one"]
-S     assert a == b
-S   end
-S end
-S
-S
-T FAIL <dir>/pattern_test.nomi
-T error: Task bound to 'long' is never awaited or canceled: line 30 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
-T   --> <dir>/pattern_test.nomi:29:7
-T    |
-T 29 |       long = Task.spawn(fn -> long_sleep())
-T    |       ^^^^
-T test result: FAILED. 0 passed, 1 failed
 T
 C pattern_test.nomi@bd76f7be07419d50
 E 1
@@ -10541,7 +10900,94 @@ T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@af2549d778cb53b2
+C pattern_test.nomi@f2aba25efa1cc718
+E 1
+N 0
+H a605638100064803f9c998683c0064e1a4067cb61a024c3ca1c28394ba98871d
+S -- pattern_test.nomi 1309 --
+S import
+S   std::duration.Duration
+S   std::instant.Instant
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S fn long_sleep() -> Unit
+S   timer.sleep(Duration.seconds(5))
+S end
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S
+S fn pair_of() -> (Int, String)
+S   (1, "one")
+S end
+S
+S group "sibling cancellation under a virtual clock"
+S   clock Clock.Virtual
+S
+S   test "a short-circuit cancels its siblings instead of waiting for them"
+S     before = Instant.now()
+S
+S     outcome = concurrent
+S       short = Task.spawn(fn -> short_fail())
+S       long = Task.spawn(fn -> long_sleep())
+S       first = Task.await(short)??
+S       Task.await(long)
+S       Ok(first)
+S     end
+S
+S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
+S
+S     assert Err(e) = outcome
+S     assert e == "boom"
+S     assert elapsed == 0
+S   end
+S
+S   test "a failing pattern over a concurrent block shows its definition"
+S     outcome = concurrent
+S       short = Task.spawn(fn -> short_fail())
+S       Ok(Task.await(short)??)
+S     end
+S
+S     assert Ok(n) = outcome
+S     assert n == 1
+S   end
+S
+S   test "a tuple pattern binds both parts"
+S     pair = pair_of()
+S     assert (n, word) = pair
+S     assert n == 1
+S     assert word == "one"
+S   end
+S
+S   test "a list pattern that does not match shows the whole list"
+S     assert [a, b] = ["one"]
+S     assert a == b
+S   end
+S end
+S
+S
+T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
+T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a failing pattern over a concurrent block shows its definition
+T   line 48: pattern did not match
+T     assert Ok(n) = outcome
+T     defined as:
+T       concurrent
+T           short = Task.spawn(fn -> short_fail())
+T           Ok(Task.await(short)??)
+T       end
+T     actual: Err("boom")
+T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a tuple pattern binds both parts
+T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a list pattern that does not match shows the whole list
+T   line 60: pattern did not match
+T     assert [a, b] = ["one"]
+T     actual: ["one"]
+T test result: FAILED. 2 passed, 2 failed
+T
+C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@8626e641c58693d7
 E 0
 N 0
 H 5021b367003179fc2b49a2322a84aea55c7880ec1461fcbec43b7bf84f8e5451
@@ -10554,7 +11000,7 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@1cf860f31a722007
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@f17075b8916942a5
 E 0
 N 0
 H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31
@@ -10567,7 +11013,7 @@ T ok <dir>/once_bindings_test.nomi :: impl block once bindings are rejected
 T ok <dir>/once_bindings_test.nomi :: compiler hover can assert once signatures with a marker
 T test result: ok. 7 passed, 0 failed
 T
-C tests/02-testing/assertion_context/assertion_context_test.nomi@9f83b8b2d83c71e5
+C tests/02-testing/assertion_context/assertion_context_test.nomi@13de811d2028330c
 E 0
 N 0
 H 90525e6a79cb3167561d0b459c0513681fefb1f295cd7f27d65db64823b80fc6
@@ -10592,7 +11038,7 @@ H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@2b33583ed10016e6
+C tests/05-calendar-and-time/dates_test.nomi@968ae0fa9bf5640b
 E 0
 N 0
 H 5ca2e9c7a4f230fece20621e53b2e19d5efc1a5033a3f70c32e283b90fd2dcee
@@ -10626,7 +11072,7 @@ T ok <dir>/naive_datetime_test.nomi :: naive datetime construction validates com
 T ok <dir>/naive_datetime_test.nomi :: a reading moves by a duration of any length
 T test result: ok. 11 passed, 0 failed
 T
-C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@1134d4ab7e85d895
+C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@9973cc3716c70e7b
 E 0
 N 0
 H 755efa6e91cbf37cee6da132c48d6e12561cac0d96d35acda66e76d8a59e8535
@@ -10636,7 +11082,7 @@ T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameters match by f
 T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameter mismatches report diagnostics
 T test result: ok. 4 passed, 0 failed
 T
-C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@a86db9aa52c66fe2
+C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@4487999b348d20d5
 E 0
 N 0
 H 92bd0d2641b7a03171076b0eb9cd1cf113633622fe3964569279c3ae641cb339
@@ -10694,7 +11140,7 @@ H 35acb010380e426fc3b27cc2e71d0bbda566f541b00832d9e8a3a77839c69ee2
 T ok <dir>/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@249ff7b0af8a0d7d
+C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@1b72888da20dbe3a
 E 0
 N 0
 H 06b4791bfbd074593fb0d61aa7018e23008fe76120aeb437fb42ab7dc805b2ec
@@ -10713,7 +11159,7 @@ T ok <dir>/interface_defaults_test.nomi :: interface method-local generics must 
 T ok <dir>/interface_defaults_test.nomi :: derive where clauses reject unsatisfied receiver arguments
 T test result: ok. 13 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi@8387f20f9d2713f2
+C tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi@db35d84e7d9759ed
 E 0
 N 0
 H a25ade1c072643689d8df8e46de85effcbc3d2816153227f5188cf3b80cbfdce
@@ -10727,7 +11173,7 @@ T ok <dir>/structural_interfaces_test.nomi :: Struct bounds reject non-struct va
 T ok <dir>/structural_interfaces_test.nomi :: Struct cannot be implemented by hand
 T test result: ok. 8 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@885d624a65ba89f9
+C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@e7d5cc0c76bb345a
 E 0
 N 0
 H 3378004fafe35b94eab0b8fd9d42d43a0781738033bfe6aab99b03c43220a4a3
@@ -10735,7 +11181,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@183a0c714049be50
+C tests/12-derives-and-standard-interfaces/add_test.nomi@c6cc4e1c25c4854d
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0
@@ -10758,7 +11204,7 @@ T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface d
 T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
 T test result: ok. 5 passed, 0 failed
 T
-C tests/15-app-and-defer/context_values_test.nomi@bdf7ad93dc42eb50
+C tests/15-app-and-defer/context_values_test.nomi@231b28be50d550b0
 E 0
 N 0
 H 26327c0eeae26f152d41c62c3cfb2484bdd241dcfa1fe5ab48d0d06372a4458c
@@ -10767,7 +11213,7 @@ T ok <dir>/context_values_test.nomi :: type witnesses do not replace zero-sized 
 T ok <dir>/context_values_test.nomi :: a witness is a value: a field, an element, a call's result
 T test result: ok. 3 passed, 0 failed
 T
-C tests/15-app-and-defer/defer_cleanup_test.nomi@b7a647625554f336
+C tests/15-app-and-defer/defer_cleanup_test.nomi@ae78f7c07f6753b8
 E 0
 N 0
 H 8a57c41f6038372c81d0861b50ece456653c0489a46d51dc2e03789560b87c15
@@ -10796,7 +11242,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@eec83f550b04781e
+C tests/16-concurrency/supervisors/supervisors_test.nomi@6a5b7780b7ce7bf9
 E 0
 N 0
 H 73082f16179b20a0638f2a0c136b60b4736c6f8d3b40f9937f542d9722f2df2e

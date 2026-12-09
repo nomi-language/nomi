@@ -69,10 +69,10 @@ test "the converted functions take subtype arguments"
     assert Decimal.split(1d, 3, 2) == [0.34d, 0.33d, 0.33d]
 
     computed = 10 - 7
-    exp = NonNegativeInt.try_from(computed)!
+    exp = NonNegativeInt.try_from(computed)!!
     assert Int.pow(2, exp) == 8
 
-    base = Radix.try_from(computed)!
+    base = Radix.try_from(computed)!!
     assert Int.to_digits(5, base) == [1, 2]
     assert Radix.try_from(1) == None
 end
@@ -93,7 +93,7 @@ test "a computed value goes through try_from"
     )
 
     assert first_error("type PositiveInt Int\n")
-        |> String.starts_with("type name 'PositiveInt' is reserved")
+        |> String.starts_with?("type name 'PositiveInt' is reserved")
 end
 
 fn paced(every: PositiveDuration) -> PositiveDuration

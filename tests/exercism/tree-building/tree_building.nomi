@@ -37,7 +37,7 @@ pub fn build_tree(records: List<Record>) -> Result<Option<Node>, Error>
     ids_in_order =
         sorted
         |> Iter.with_index()
-        |> Iter.all_match(fn (index, record) -> record.id == index)
+        |> Iter.all_match?(fn (index, record) -> record.id == index)
 
     if not ids_in_order then return Err(.InvalidRecord)
 
@@ -48,7 +48,7 @@ pub fn build_tree(records: List<Record>) -> Result<Option<Node>, Error>
         [root, ..] when root.parent != 0 ->
             Err(.RootHasParent)
 
-        [_root, ..rest] when Iter.any_match(rest, fn record -> record.parent >= record.id) ->
+        [_root, ..rest] when Iter.any_match?(rest, fn record -> record.parent >= record.id) ->
             Err(.InvalidRecord)
 
         [_root, ..rest] ->

@@ -1,0 +1,245 @@
+================================================================================
+A struct pattern ends in `..` in a case arm
+================================================================================
+
+fn f(s: Shape) -> Int
+  case s
+    .Rect{w:, ..} -> w
+    Shape.Rect{w: 0, h:, ..} -> h
+    {w:, ..} -> w
+    {..} -> 0
+  end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (type_identifier)
+    (body
+      (case_expression
+        (identifier)
+        (case_branch
+          (struct_pattern
+            (dot_variant
+              (type_identifier))
+            (pattern_field
+              (identifier))
+            (pattern_rest))
+          (identifier))
+        (case_branch
+          (struct_pattern
+            (type_identifier)
+            (type_identifier)
+            (pattern_field
+              (identifier)
+              (integer))
+            (pattern_field
+              (identifier))
+            (pattern_rest))
+          (identifier))
+        (case_branch
+          (struct_pattern
+            (pattern_field
+              (identifier))
+            (pattern_rest))
+          (identifier))
+        (case_branch
+          (struct_pattern
+            (pattern_rest))
+          (integer))))))
+
+================================================================================
+A struct pattern ends in `..` in a parameter and a lambda's parameter
+================================================================================
+
+fn only_x({x:, ..}: Point, Point{y:, ..}) -> Int
+  ps |> Iter.map(fn Point{x:, ..} -> x)
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (struct_pattern
+          (pattern_field
+            (identifier))
+          (pattern_rest))
+        (type_identifier))
+      (parameter
+        (struct_pattern
+          (type_identifier)
+          (pattern_field
+            (identifier))
+          (pattern_rest))))
+    (type_identifier)
+    (body
+      (pipe_expression
+        (identifier)
+        (call_expression
+          (field_access
+            (type_identifier)
+            (identifier))
+          (lambda
+            (lambda_parameter
+              (struct_pattern
+                (type_identifier)
+                (pattern_field
+                  (identifier))
+                (pattern_rest)))
+            (identifier)))))))
+
+================================================================================
+A struct pattern ends in `..` after `is`, nested and in an or-pattern
+================================================================================
+
+fn f(r: Result<Answer, Error>) -> Bool
+  r is Ok(Answer{changed: 2, ..}) or r is Err(.Database{code:, ..} or .Busy{..})
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_identifier)
+          (type_identifier))))
+    (type_identifier)
+    (body
+      (binary_expression
+        (is_expression
+          (identifier)
+          (enum_pattern
+            (type_identifier)
+            (struct_pattern
+              (type_identifier)
+              (pattern_field
+                (identifier)
+                (integer))
+              (pattern_rest))))
+        (is_expression
+          (identifier)
+          (enum_pattern
+            (type_identifier)
+            (or_pattern
+              (struct_pattern
+                (dot_variant
+                  (type_identifier))
+                (pattern_field
+                  (identifier))
+                (pattern_rest))
+              (struct_pattern
+                (dot_variant
+                  (type_identifier))
+                (pattern_rest)))))))))
+
+================================================================================
+A struct pattern ends in `..` in a binding and an assertion
+================================================================================
+
+fn f(u: User, r: Result<User, String>) -> String
+  {name:, ..} = u
+  User{name: n, ..} = u
+  Ok({name: m, ..}) = r else return ""
+  assert User{name:, ..} = u
+  name + n + m
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier))
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_identifier)
+          (type_identifier))))
+    (type_identifier)
+    (body
+      (destructuring_binding
+        (anon_struct_field
+          (identifier))
+        (pattern_rest)
+        (identifier))
+      (pattern_binding
+        (struct_construction
+          (type_identifier)
+          (identifier)
+          (identifier)
+          (pattern_rest))
+        (identifier))
+      (else_binding
+        (call_expression
+          (type_identifier)
+          (anon_struct
+            (anon_struct_field
+              (identifier)
+              (identifier))
+            (pattern_rest)))
+        (identifier)
+        (return_statement
+          (string)))
+      (pattern_assertion_binding
+        (struct_construction
+          (type_identifier)
+          (identifier)
+          (pattern_rest))
+        (identifier))
+      (binary_expression
+        (binary_expression
+          (identifier)
+          (identifier))
+        (identifier)))))
+
+================================================================================
+A struct pattern's `..` takes a trailing comma
+================================================================================
+
+fn f(u: User) -> String
+  case u
+    User{
+      name:,
+      ..,
+    } -> name
+  end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (type_identifier)
+    (body
+      (case_expression
+        (identifier)
+        (case_branch
+          (struct_pattern
+            (type_identifier)
+            (pattern_field
+              (identifier))
+            (pattern_rest))
+          (identifier))))))

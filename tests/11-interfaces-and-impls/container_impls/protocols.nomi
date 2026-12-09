@@ -12,7 +12,7 @@ pub interface Zero
 end
 
 pub interface Holds<T>
-    fn holds(c: self, x: T) -> Bool
+    fn holds?(c: self, x: T) -> Bool
 end
 
 impl Show for Int

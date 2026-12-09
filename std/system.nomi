@@ -263,10 +263,10 @@ pub fn data_dir() -> Result<String, Error>
 end
 
 /// The user the process runs as.
-//! refute system.user() is Ok(User{name: ""})
+//! refute system.user() is Ok(User{name: "", ..})
 //
 pub fn user() -> Result<User, Error>
-    parts = host.user() |> Result.map_err(Error.from_parts)?
+    parts = host.user() |> Result.map_err(Error.from_parts)??
 
     case parts
         [name, id] -> Ok(User{name:, id:})

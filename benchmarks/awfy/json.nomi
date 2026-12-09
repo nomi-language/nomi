@@ -10,9 +10,9 @@
 //#   capture start and buffer) are a `Parser` value. Each parsing function
 //#   takes one and returns the next with its result, as `(value, Parser)` or
 //#   `(Bool, Parser)`, and a `do ... while` loop is a tail-recursive helper.
-//# - Exceptions are `Result<_, ParseException>` values passed up with `?`.
+//# - Exceptions are `Result<_, ParseException>` values passed up with `??`.
 //#   `JsonObject.index_of`'s "not implemented" throw is `unreachable`, and
-//#   `Json.benchmark` traps with `!` on an `Err`, where the suite would let
+//#   `Json.benchmark` traps with `!!` on an `Err`, where the suite would let
 //#   the exception escape.
 //# - The parser reads a character with `String.slice(input, index, index +
 //#   1)`, as the suite reads one with `substring`, and keeps the input's
@@ -61,13 +61,13 @@ impl HashIndexTable
         slot = hash_slot_for(table, name)
         // increment by 1, 0 stands for empty
         entry = if index < 255 then (index + 1) &&& 255 else 0
-        {..table, hash_table: Vector.set(table.hash_table, slot, entry)!}
+        {..table, hash_table: Vector.set(table.hash_table, slot, entry)!!}
     end
 
     fn get(table: HashIndexTable, name: String) -> Int
         slot = hash_slot_for(table, name)
         // subtract 1, 0 stands for empty
-        (Vector.get(table.hash_table, slot)! &&& 255) - 1
+        (Vector.get(table.hash_table, slot)!! &&& 255) - 1
     end
 
     fn hash_slot_for(table: HashIndexTable, element: String) -> Int
@@ -84,44 +84,44 @@ enum JsonValue
 end
 
 impl JsonValue
-    fn is_object(value: JsonValue) -> Bool
+    fn object?(value: JsonValue) -> Bool
         value is .Object(_)
     end
 
-    fn is_array(value: JsonValue) -> Bool
+    fn array?(value: JsonValue) -> Bool
         value is .Array(_)
     end
 
-    fn is_number(value: JsonValue) -> Bool
+    fn number?(value: JsonValue) -> Bool
         value is .Number(_)
     end
 
-    fn is_string(value: JsonValue) -> Bool
+    fn string?(value: JsonValue) -> Bool
         value is .Text(_)
     end
 
-    fn is_boolean(value: JsonValue) -> Bool
+    fn boolean?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true or literal.is_false
             _                 -> False
         end
     end
 
-    fn is_true(value: JsonValue) -> Bool
+    fn true?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true
             _                 -> False
         end
     end
 
-    fn is_false(value: JsonValue) -> Bool
+    fn false?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_false
             _                 -> False
         end
     end
 
-    fn is_null(value: JsonValue) -> Bool
+    fn null?(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_null
             _                 -> False
@@ -220,7 +220,7 @@ impl JsonObject
         Vector.length(object.names)
     end
 
-    fn is_empty(object: JsonObject) -> Bool
+    fn empty?(object: JsonObject) -> Bool
         Vector.length(object.names) == 0
     end
 
@@ -256,10 +256,10 @@ end
 impl Parser
     fn parse(p: Parser) -> Result<JsonValue, ParseException>
         p = read(p) |> skip_white_space()
-        (result, p) = read_value(p)?
+        (result, p) = read_value(p)??
         p = skip_white_space(p)
 
-        if not is_end_of_text(p) then
+        if not end_of_text?(p) then
             Err(error(p, "Unexpected character"))
         else
             Ok(result)
@@ -301,7 +301,7 @@ impl Parser
         (closed, p) = read_char(p, "]")
         if closed then return Ok((.Array(array), p))
 
-        (array, p) = read_elements(p, array)?
+        (array, p) = read_elements(p, array)??
         (closed, p) = read_char(p, "]")
         if not closed then return Err(expected(p, "',' or ']'"))
 
@@ -311,7 +311,7 @@ impl Parser
     /// The `do ... while (readChar(','))` loop of `readArray`.
     fn read_elements(p: Parser, array: JsonArray) -> Result<(JsonArray, Parser), ParseException>
         p = skip_white_space(p)
-        (value, p) = read_value(p)?
+        (value, p) = read_value(p)??
         array = JsonArray.add(array, value)
         p = skip_white_space(p)
         (more, p) = read_char(p, ",")
@@ -330,7 +330,7 @@ impl Parser
         (closed, p) = read_char(p, "}")
         if closed then return Ok((.Object(object), p))
 
-        (object, p) = read_members(p, object)?
+        (object, p) = read_members(p, object)??
         (closed, p) = read_char(p, "}")
         if not closed then return Err(expected(p, "',' or '}'"))
 
@@ -340,13 +340,13 @@ impl Parser
     /// The `do ... while (readChar(','))` loop of `readObject`.
     fn read_members(p: Parser, object: JsonObject) -> Result<(JsonObject, Parser), ParseException>
         p = skip_white_space(p)
-        (name, p) = read_name(p)?
+        (name, p) = read_name(p)??
         p = skip_white_space(p)
         (colon, p) = read_char(p, ":")
         if not colon then return Err(expected(p, "':'"))
 
         p = skip_white_space(p)
-        (value, p) = read_value(p)?
+        (value, p) = read_value(p)??
         object = JsonObject.add(object, name, value)
         p = skip_white_space(p)
         (more, p) = read_char(p, ",")
@@ -366,9 +366,9 @@ impl Parser
     fn read_null(p: Parser) -> Result<(JsonValue, Parser), ParseException>
         p =
             read(p)
-            |> read_required_char("u")?
-            |> read_required_char("l")?
-            |> read_required_char("l")?
+            |> read_required_char("u")??
+            |> read_required_char("l")??
+            |> read_required_char("l")??
 
         Ok((.Literal(null_literal), p))
     end
@@ -376,9 +376,9 @@ impl Parser
     fn read_true(p: Parser) -> Result<(JsonValue, Parser), ParseException>
         p =
             read(p)
-            |> read_required_char("r")?
-            |> read_required_char("u")?
-            |> read_required_char("e")?
+            |> read_required_char("r")??
+            |> read_required_char("u")??
+            |> read_required_char("e")??
 
         Ok((.Literal(true_literal), p))
     end
@@ -386,10 +386,10 @@ impl Parser
     fn read_false(p: Parser) -> Result<(JsonValue, Parser), ParseException>
         p =
             read(p)
-            |> read_required_char("a")?
-            |> read_required_char("l")?
-            |> read_required_char("s")?
-            |> read_required_char("e")?
+            |> read_required_char("a")??
+            |> read_required_char("l")??
+            |> read_required_char("s")??
+            |> read_required_char("e")??
 
         Ok((.Literal(false_literal), p))
     end
@@ -405,12 +405,12 @@ impl Parser
     end
 
     fn read_string(p: Parser) -> Result<(JsonValue, Parser), ParseException>
-        (string, p) = read_string_internal(p)?
+        (string, p) = read_string_internal(p)??
         Ok((.Text(JsonString{string:}), p))
     end
 
     fn read_string_internal(p: Parser) -> Result<(String, Parser), ParseException>
-        p = read(p) |> start_capture() |> read_string_body()?
+        p = read(p) |> start_capture() |> read_string_body()??
         (string, p) = end_capture(p)
         Ok((string, read(p)))
     end
@@ -422,7 +422,7 @@ impl Parser
                 Ok(p)
 
             Some("\\") ->
-                pause_capture(p) |> read_escape()? |> start_capture() |> read_string_body()
+                pause_capture(p) |> read_escape()?? |> start_capture() |> read_string_body()
 
             Some(_) ->
                 read_string_body(read(p))
@@ -437,7 +437,7 @@ impl Parser
 
         escaped =
             case p.current
-                Some("\"" or "/" or "\\") -> p.current!
+                Some("\"" or "/" or "\\") -> p.current!!
                 Some("b")                 -> "\u{8}"
                 Some("f")                 -> "\u{c}"
                 Some("n")                 -> "\n"
@@ -457,8 +457,8 @@ impl Parser
         if not digit then return Err(expected(p, "digit"))
 
         p = if first_digit != Some("0") then read_digits(p) else p
-        (_, p) = read_fraction(p)?
-        (_, p) = read_exponent(p)?
+        (_, p) = read_fraction(p)??
+        (_, p) = read_exponent(p)??
         (string, p) = end_capture(p)
         Ok((.Number(JsonNumber{string:}), p))
     end
@@ -505,7 +505,7 @@ impl Parser
     end
 
     fn read_digit(p: Parser) -> (Bool, Parser)
-        if not is_digit(p) then
+        if not digit?(p) then
             (False, p)
         else
             (True, read(p))
@@ -513,7 +513,7 @@ impl Parser
     end
 
     fn skip_white_space(p: Parser) -> Parser
-        if is_white_space(p) then skip_white_space(read(p)) else p
+        if white_space?(p) then skip_white_space(read(p)) else p
     end
 
     fn read(p: Parser) -> Parser
@@ -558,7 +558,7 @@ impl Parser
     end
 
     fn expected(p: Parser, expected: String) -> ParseException
-        if is_end_of_text(p) then
+        if end_of_text?(p) then
             error(p, "Unexpected end of input")
         else
             error(p, "Expected ${expected}")
@@ -574,15 +574,15 @@ impl Parser
         }
     end
 
-    fn is_white_space(p: Parser) -> Bool
+    fn white_space?(p: Parser) -> Bool
         p.current is Some(" " or "\t" or "\n" or "\r")
     end
 
-    fn is_digit(p: Parser) -> Bool
+    fn digit?(p: Parser) -> Bool
         p.current is Some("0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9")
     end
 
-    fn is_end_of_text(p: Parser) -> Bool
+    fn end_of_text?(p: Parser) -> Bool
         p.current == None
     end
 end
@@ -590,21 +590,21 @@ end
 fn benchmark() -> JsonValue
     Parser.parse(
         Parser{input: rap_benchmark_minified, length: String.length(rap_benchmark_minified)}
-    )!
+    )!!
 end
 
-fn verify_result(result: JsonValue) -> Bool
-    if not JsonValue.is_object(result) then return False
+fn verify_result?(result: JsonValue) -> Bool
+    if not JsonValue.object?(result) then return False
 
-    object = JsonValue.as_object(result)!
-    if not JsonValue.is_object(JsonObject.get(object, "head")!) then return False
+    object = JsonValue.as_object(result)!!
+    if not JsonValue.object?(JsonObject.get(object, "head")!!) then return False
 
-    operations = JsonObject.get(object, "operations")!
-    if not JsonValue.is_array(operations) then return False
+    operations = JsonObject.get(object, "operations")!!
+    if not JsonValue.array?(operations) then return False
 
-    JsonArray.size(JsonValue.as_array(operations)!) == 156
+    JsonArray.size(JsonValue.as_array(operations)!!) == 156
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Json", App.config, fn inner -> harness.repeat(inner, benchmark, verify_result))
+    harness.run("Json", App.config, fn inner -> harness.repeat?(inner, benchmark, verify_result?))
 end

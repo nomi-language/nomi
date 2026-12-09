@@ -1,6 +1,6 @@
 import std::compiler
 
-fn positive(n: Int) -> Bool
+fn positive?(n: Int) -> Bool
     n > 0
 end
 
@@ -38,15 +38,15 @@ test "and and or take the not to their left"
 end
 
 test "not takes a pipeline and the postfix marks"
-    assert not [1, 2] |> Iter.is_empty()
-    assert not -3 |> positive()
-    assert not small(12)!
+    assert not [1, 2] |> Iter.empty?()
+    assert not -3 |> positive?()
+    assert not small(12)!!
     option: Option<Bool> = Some(False)
-    assert not option!
+    assert not option!!
 end
 
 fn large_check(n: Int) -> Result<Bool, String>
-    large = not small(n)?
+    large = not small(n)??
     Ok(large)
 end
 
@@ -57,19 +57,19 @@ test "not over a ? propagates first"
 end
 
 test "a pipe stage can start with not"
-    assert "" |> not String.contains("x")
-    refute "abc" |> not String.contains("b")
-    assert -1 |> not positive()
-    assert 3 |> not not positive()
-    assert 12 |> not small()!
+    assert "" |> not String.contains?("x")
+    refute "abc" |> not String.contains?("b")
+    assert -1 |> not positive?()
+    assert 3 |> not not positive?()
+    assert 12 |> not small()!!
     seen = Set[1, 2]
-    fresh = [1, 2, 3, 4] |> Iter.filter(fn n -> seen |> not Set.contains(n)) |> Iter.to_list()
+    fresh = [1, 2, 3, 4] |> Iter.filter(fn n -> seen |> not Set.contains?(n)) |> Iter.to_list()
     assert fresh == [3, 4]
 end
 
 test "a capture negates in parentheses"
-    assert ([1, -2, 3] |> Iter.filter(&(not positive(&1))) |> Iter.to_list()) == [-2]
-    assert ([1, -2, 3] |> Iter.reject(positive) |> Iter.to_list()) == [-2]
+    assert ([1, -2, 3] |> Iter.filter(&(not positive?(&1))) |> Iter.to_list()) == [-2]
+    assert ([1, -2, 3] |> Iter.reject(positive?) |> Iter.to_list()) == [-2]
 end
 
 test "the C-family ! names not"
@@ -82,7 +82,7 @@ test "the C-family ! names not"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "Nomi spells logical not `not`: write `not x`, not `!x`")
+    assert String.contains?(message, "Nomi spells logical not `not`: write `not x`, not `!x`")
 end
 
 test "not under a tighter operator asks for parentheses"
@@ -95,7 +95,7 @@ test "not under a tighter operator asks for parentheses"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "`not` binds looser than comparisons and arithmetic")
+    assert String.contains?(message, "`not` binds looser than comparisons and arithmetic")
 end
 
 test "not takes a Bool"
@@ -108,5 +108,5 @@ test "not takes a Bool"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "`not` takes a Bool, got Int")
+    assert String.contains?(message, "`not` takes a Bool, got Int")
 end

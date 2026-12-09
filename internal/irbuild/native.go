@@ -115,7 +115,7 @@ const (
 	//
 	// Not tagIface, even though `Iter<T>` is an interface-typed position. The
 	// push protocol has no `Self` anywhere in its signature, so an `Iter<T>`
-	// is exhausted by its `each_while`: nothing about the concrete source is
+	// is exhausted by its `each_while?`: nothing about the concrete source is
 	// observable through it, and a closure is that function. See iter.go and
 	// rt/seq.go.
 	tagSeq
@@ -423,7 +423,7 @@ type gen struct {
 	// checkSites holds each checked literal whose check site this unit
 	// declared (irchecked.go), and whether it lowered.
 	checkSites map[*ast.TaggedString]bool
-	// bangRenders holds the function that renders a failed `!` call's error,
+	// bangRenders holds the function that renders a failed `!!` call's error,
 	// by the error's kind (unwrap.go); nil for a kind with no rendering.
 	bangRenders map[kind]*ir.Symbol
 	// types is, by the name it was reached by, each struct, enum and
@@ -797,7 +797,7 @@ type gen struct {
 	implItemsByDecl map[ast.Node][]*implItem
 	// implBlock is the USER impl block whose function body is being lowered
 	// right now, or nil outside one. It exists for exactly one question: a
-	// bare `each_while(left, yield)` inside `impl Iter for Tree` names a
+	// bare `each_while?(left, yield)` inside `impl Iter for Tree` names a
 	// member of THAT block, and a member is in neither g.funcs nor the file's
 	// module scope, so without this the call would be refused as
 	// `call to an unlowered function`, a name that describes neither the
@@ -1089,7 +1089,7 @@ func (g *gen) declareFuncs() {
 // members are indexed (resolveImplMembers), because a synthesized body may
 // call an impl another file declares: `derive Equatable for Rec` over a field
 // of a type another file declares compares that field with the other file's
-// `Equatable.equal`. Lowered before that index exists, the call found no
+// `Equatable.equal?`. Lowered before that index exists, the call found no
 // candidate and the whole derived block was refused.
 func (g *gen) settleImpls() {
 	if g.linked || g.fromObjects {

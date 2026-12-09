@@ -15,7 +15,7 @@ const expectedArgsTypes = `subtype Short<T> List<T> when fn xs -> List.length(xs
 
 subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 type Tagged<T> (String, T)
 
@@ -88,7 +88,7 @@ type Tags<T> Set<T>
 
 type Kvs<V> Map<String, V>
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 fn total(ids: Ids<PositiveInt>) -> Int
     Ids(xs) = ids
@@ -152,7 +152,7 @@ func TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked(t *testing
 		{"a value of a map", "    a: Kvs<PositiveInt> = Kvs{\"a\" => 0}\n    dbg a\n", positive},
 		{"an element of a validated type's literal", "    a: Loud<PositiveInt> = Loud[0]\n    dbg a\n", positive},
 		{"a validated type's own rule", "    a: Loud<PositiveInt> = Loud[]\n    dbg a\n",
-			"this Loud<PositiveInt> literal breaks its rule: `fn xs -> not Iter.is_empty(xs)` is false"},
+			"this Loud<PositiveInt> literal breaks its rule: `fn xs -> not Iter.empty?(xs)` is false"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, expectedArgsNamedTypes+"fn main()\n"+tc.body+"end\n")

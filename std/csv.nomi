@@ -6,7 +6,7 @@
 //# ```nomi
 //# import std::csv
 //#
-//# rows = csv.decode_rows("name,age\nAda,36\n")?
+//# rows = csv.decode_rows("name,age\nAda,36\n")??
 //#
 //# ages = rows |> Iter.map(fn row -> csv.Row.get(row, "age")) |> Option.values()
 //# ```
@@ -134,7 +134,7 @@ end
 
 /// A record read under a header: the header's columns, the record's
 /// fields in the same order, and the line the record starts on.
-//! rows = decode_rows("id,name\n7,Ada")!
+//! rows = decode_rows("id,name\n7,Ada")!!
 //!
 //! assert rows == [
 //!     Row{header: ["id", "name"], fields: ["7", "Ada"], line: 2},
@@ -215,7 +215,7 @@ end
 
 /// The records of `text` after its first, each a `Row` under the header
 /// the first record is. Text with no records has no rows.
-//! rows = decode_rows("name,age\nAda,36\nAlan,41\n")!
+//! rows = decode_rows("name,age\nAda,36\nAlan,41\n")!!
 //! assert rows |> Iter.map(fn row -> Row.get(row, "age")) |> Iter.to_list() == [Some("36"), Some("41")]
 //! assert decode_rows("name,age\n") == Ok([])
 //
@@ -332,12 +332,12 @@ struct RecordIter
 end
 
 impl Iter<Result<List<String>, Error>> for RecordIter
-    fn each_while(records: RecordIter, yield: (Result<List<String>, Error>) -> Bool) -> Bool
-        each_record(records.records, yield)
+    fn each_while?(records: RecordIter, yield: (Result<List<String>, Error>) -> Bool) -> Bool
+        each_record?(records.records, yield)
     end
 end
 
-fn each_record(records: host.Records, yield: (Result<List<String>, Error>) -> Bool) -> Bool
+fn each_record?(records: host.Records, yield: (Result<List<String>, Error>) -> Bool) -> Bool
     case host.next(records)
         [] ->
             case stopped(records)
@@ -346,7 +346,7 @@ fn each_record(records: host.Records, yield: (Result<List<String>, Error>) -> Bo
             end
 
         fields ->
-            if yield(Ok(fields)) then each_record(records, yield) else False
+            if yield(Ok(fields)) then each_record?(records, yield) else False
     end
 end
 
@@ -355,7 +355,7 @@ struct RowIter
 end
 
 impl Iter<Result<Row, Error>> for RowIter
-    fn each_while(rows: RowIter, yield: (Result<Row, Error>) -> Bool) -> Bool
+    fn each_while?(rows: RowIter, yield: (Result<Row, Error>) -> Bool) -> Bool
         case host.next(rows.records)
             [] ->
                 case stopped(rows.records)
@@ -364,12 +364,12 @@ impl Iter<Result<Row, Error>> for RowIter
                 end
 
             header ->
-                each_row(rows.records, header, yield)
+                each_row?(rows.records, header, yield)
         end
     end
 end
 
-fn each_row(
+fn each_row?(
     records: host.Records,
     header:  List<String>,
     yield:   (Result<Row, Error>) -> Bool,
@@ -383,7 +383,7 @@ fn each_row(
 
         fields ->
             if yield(Ok(Row{header:, fields:, line: host.line(records)})) then
-                each_row(records, header, yield)
+                each_row?(records, header, yield)
             else
                 False
             end
@@ -448,7 +448,7 @@ end
 fn guard(field: String) -> String
     formula =
         ["=", "+", "-", "@", "\t", "\r"]
-        |> Iter.any_match(fn start -> String.starts_with(field, start))
+        |> Iter.any_match?(fn start -> String.starts_with?(field, start))
 
     if formula then "'${field}" else field
 end

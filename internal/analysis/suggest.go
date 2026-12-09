@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/suggest"
@@ -39,10 +41,18 @@ const UndefinedVariableCode = "undefined-variable"
 // scope. `true` and `false` are ordinary unbound names in Nomi; the Bool
 // literals are the variants `True` and `False`, which the hint names and
 // the fix writes (undefinedVariableConfusion, as for `nil`).
+//
+// `value?` where `value` is in scope and `value?` is not is the habit of a
+// language whose `?` propagates a failure: Nomi writes `value??`, which the
+// hint names and the fix writes.
 func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
 	e := errAt(n, "undefined variable '"+n.Name+"'").coded(UndefinedVariableCode, n.Name)
 	if ce, ok := undefinedVariableConfusion(e, n); ok {
 		return ce
+	}
+	if base, ok := strings.CutSuffix(n.Name, "?"); ok && slices.Contains(candidates, base) {
+		return e.WithHint("to propagate a failure, write `" + base + "??`").
+			withFix(nameFix("Write `"+base+"??`", n, base+"??"))
 	}
 	return e.WithHint(didYouMean(n.Name, candidates))
 }
@@ -168,7 +178,8 @@ func seenNames(fa *FileAnalysis, scope *Scope) []string {
 }
 
 // membershipNames are member names that read as a membership test in
-// another language (`has_key`, `includes`), which Nomi writes `x in c`.
+// another language (`has_key`, `includes`, with or without a `?`), which
+// Nomi writes `x in c`.
 var membershipNames = map[string]bool{
 	"has": true, "has_key": true, "contains_key": true, "has_member": true,
 	"includes": true, "include": true, "member": true, "is_member": true,
@@ -223,19 +234,20 @@ func (c *checker) iterMemberHint(ty Type, member string) string {
 }
 
 func membershipHint(collection, member string) string {
-	if collection == "" || !membershipNames[member] {
+	name := strings.TrimSuffix(member, "?")
+	if collection == "" || !membershipNames[name] {
 		return ""
 	}
 	switch collection {
 	case "Map":
-		if member == "has_value" || member == "contains_value" {
+		if name == "has_value" || name == "contains_value" {
 			return "test a value with `v in Map.values(m)`; `k in m` tests a key"
 		}
-		return "test a key with `k in m` (it calls `Map.contains(m, k)`); `Map.get(m, k)` gives its value as an `Option`"
+		return "test a key with `k in m` (it calls `Map.contains?(m, k)`); `Map.get(m, k)` gives its value as an `Option`"
 	case "Set":
-		return "test membership with `x in s` (it calls `Set.contains(s, x)`)"
+		return "test membership with `x in s` (it calls `Set.contains?(s, x)`)"
 	case "List":
-		return "test membership with `x in list` (it calls `List.contains(list, x)`)"
+		return "test membership with `x in list` (it calls `List.contains?(list, x)`)"
 	}
 	return ""
 }

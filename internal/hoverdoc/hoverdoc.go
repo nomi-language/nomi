@@ -116,8 +116,8 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 	// interface-method contract or the param-name-less instantiated type
 	// the CallType branch below would produce. Nil for generic /
 	// existential receivers, which keep rendering the interface contract.
-	// A converting `?` carries its From impl the same way and renders as a
-	// `?` (renderTryOpHover), naming the impl.
+	// A converting `??` carries its From impl the same way and renders as a
+	// `??` (renderTryOpHover), naming the impl.
 	if sym.DispatchImpl != nil && sym.Kind != analysis.SymbolTryOp {
 		// The impl method is a `fn` (*FuncDef) or an `host fn` (*ExternFunc);
 		// both render the same signature shape.
@@ -326,7 +326,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		sig = sym.Name + ": " + displayValueType(sym.Type)
 		doc = sym.Doc
 	case analysis.SymbolAssertion:
-		// Synthetic hover-only marker for assertion keywords. Like `?`,
+		// Synthetic hover-only marker for assertion keywords. Like `??`,
 		// this renders prose outside the code fence, so return directly.
 		return renderAssertionHover(sym)
 	case analysis.SymbolTestSetup:
@@ -336,7 +336,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		// Synthetic hover-only marker for `test` and `group` declarations.
 		return renderTestDeclHover(sym)
 	case analysis.SymbolTryOp:
-		// Synthetic hover-only marker for a postfix `?` or `!`.
+		// Synthetic hover-only marker for a postfix `??` or `!!`.
 		// The renderer produces its own multi-line markdown (signature
 		// line in a nomi fence + one prose line for the propagated
 		// branch and boundary), so it returns directly instead of
@@ -1987,24 +1987,24 @@ func markdownNameList(names []string) string {
 }
 
 // renderTryOpHover formats the full markdown body for a SymbolTryOp
-// marker, a postfix `?` or `!`. Layout matches the rest of the hover
+// marker, a postfix `??` or `!!`. Layout matches the rest of the hover
 // system: one code-fenced "signature" line describing the unwrap as a type
 // arrow, plus one prose line naming the failing branch (Err payload or
-// None) and what happens on it: the boundary a `?` unwinds to, or a `!`'s
+// None) and what happens on it: the boundary a `??` unwinds to, or a `!!`'s
 // trap. Returning the whole markdown here, rather than going through the
 // caller's single-fence wrapper, keeps the prose outside the nomi fence so
 // labels don't get syntax-highlighted as identifiers.
 //
 // Defensive fallback when TryOp metadata is missing: emit a bare fenced
-// `?` (SymbolTryOp markers are always registered with metadata, but
+// `??` (SymbolTryOp markers are always registered with metadata, but
 // rendering shouldn't panic if that ever stops being true).
 func renderTryOpHover(sym *analysis.Symbol) string {
 	if sym.TryOp == nil {
 		return "```nomi\n" + sym.Name + "\n```"
 	}
-	op := "?"
+	op := "??"
 	if sym.TryOp.Bang {
-		op = "!"
+		op = "!!"
 	}
 	inputStr := displayValueType(sym.TryOp.InputTy)
 	successStr := inputStr // unrecognized input: show the raw type
@@ -2040,7 +2040,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		}
 	}
 	if conv := sym.TryOp.Convert; conv != nil {
-		// A `?` whose error the boundary's `From` impl converts.
+		// A `??` whose error the boundary's `From` impl converts.
 		fmt.Fprintf(&b, "\n\nConverts the error with `impl From<%s> for %s`: returns `Err(%s.from(e))`.",
 			displayValueType(conv.From), displayValueType(conv.To), displayValueType(conv.To))
 	}

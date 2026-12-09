@@ -139,7 +139,7 @@ func seededHashCases(t *testing.T) {
 	const mapped = "import std::io\n\n" +
 		"subtype Listed String when fn s ->\n" +
 		"    m = {\"z\" => 1, \"a\" => 2, s => 3, \"m\" => 4}\n" +
-		"    Map.keys(m) == [\"z\", \"a\", s, \"m\"] and Map.get(m, s) == Some(3) and Set.contains(Set[s, \"q\"], s)\n" +
+		"    Map.keys(m) == [\"z\", \"a\", s, \"m\"] and Map.get(m, s) == Some(3) and Set.contains?(Set[s, \"q\"], s)\n" +
 		"end\n\n" +
 		"fn main()\n    l: Listed = \"k\"\n    io.inspect((l, Listed.try_from(\"a\")))\nend\n"
 	fmt.Printf("map rule: %s\n", runSeededHashProgram(t, mapped))
@@ -214,7 +214,7 @@ func TestSeededHash_AKeyWhoseHashReadsAHashIsRefused(t *testing.T) {
 		"impl Hashable for Name\n    fn hash(n: Name) -> Int\n        String.hash(n.text)\n    end\nend\n\n" +
 		"subtype Known String when fn s ->\n" +
 		"    m = {Name{text: s} => 1, Name{text: \"a\"} => 2}\n" +
-		"    Map.size(m) == 2 and Set.contains(Set[Name{text: \"b\"}], Name{text: s})\n" +
+		"    Map.size(m) == 2 and Set.contains?(Set[Name{text: \"b\"}], Name{text: s})\n" +
 		"end\n\n" +
 		"fn main()\n    k: Known = \"b\"\n    io.inspect(k)\nend\n"
 	msg := wantSeeded(t, "a rule keying a Map by a hand-written hash over a String", src)
@@ -226,7 +226,7 @@ func TestSeededHash_AKeyWhoseHashReadsAHashIsRefused(t *testing.T) {
 // seededHashTag is a struct whose hand-written Hashable reads a String's
 // hash, beside a written Equatable that agrees with it.
 const seededHashTag = "struct Tag\n    name: String\nend\n\n" +
-	"impl Equatable for Tag\n    fn equal(a: Tag, b: Tag) -> Bool\n        a.name == b.name\n    end\nend\n\n" +
+	"impl Equatable for Tag\n    fn equal?(a: Tag, b: Tag) -> Bool\n        a.name == b.name\n    end\nend\n\n" +
 	"impl Hashable for Tag\n    fn hash(tag: Tag) -> Int\n        Hashable.hash(tag.name)\n    end\nend\n\n"
 
 // A type whose hand-written Hashable reads a String's hash is refused only

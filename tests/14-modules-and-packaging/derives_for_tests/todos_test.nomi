@@ -8,17 +8,17 @@ import
 end
 
 test "a test file decodes the type with the impl its file derives"
-    todo_json = Json.decode_as<TodoJson>(todos.encoded("milk"))!
+    todo_json = Json.decode_as<TodoJson>(todos.encoded("milk"))!!
     assert todo_json.title == "milk"
     assert Iter.count(todo_json.tags) == 1
     assert todo_json.note == None
 end
 
 test "the derived impls compare a decoded value"
-    first = Json.decode_as<TodoJson>(todos.encoded("milk"))!
-    second = Json.decode_as<TodoJson>(todos.encoded("milk"))!
+    first = Json.decode_as<TodoJson>(todos.encoded("milk"))!!
+    second = Json.decode_as<TodoJson>(todos.encoded("milk"))!!
     assert first == second
-    refute first == Json.decode_as<TodoJson>(todos.encoded("eggs"))!
+    refute first == Json.decode_as<TodoJson>(todos.encoded("eggs"))!!
 end
 
 test "a missing field names its type as todos.nomi writes it"
@@ -28,5 +28,5 @@ test "a missing field names its type as todos.nomi writes it"
             Err(e) -> "${e}"
         end
 
-    assert String.contains(message, "expected Uuid")
+    assert String.contains?(message, "expected Uuid")
 end

@@ -21,7 +21,7 @@ and returns an `Option<Email>`: `Some` when the value passes, `None` when it
 doesn't.
 
 ```nomi-run
-type Email String when fn s -> String.contains(s, "@")
+type Email String when fn s -> String.contains?(s, "@")
 
 fn main()
     dbg Email("ada@example.com")
@@ -46,7 +46,7 @@ Inside `sign_up`, `typed` is whatever `String` a caller passes, so the
 compiler can't check it, and the literal form is an error there:
 
 ```nomi-run error
-type Email String when fn s -> String.contains(s, "@")
+type Email String when fn s -> String.contains?(s, "@")
 
 fn main()
     dbg sign_up("bo@example.com")
@@ -57,7 +57,7 @@ fn sign_up(typed: String) -> Email
 end
 ```
 <!-- expect
-main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains(s, "@")`
+main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains?(s, "@")`
 main.nomi:8:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
 -->
 
@@ -151,7 +151,7 @@ compile.
 
 | Declaration | What it is | Passes as its base | Pick it when |
 |---|---|---|---|
-| `type Email String when is_email` | A new type over `String` whose values pass the rule | No: it converts to nothing | The value is a thing of its own that must not mix with other values of its base: an email address, a user id. |
+| `type Email String when email?` | A new type over `String` whose values pass the rule | No: it converts to nothing | The value is a thing of its own that must not mix with other values of its base: an email address, a user id. |
 | `subtype Port Int when fn p -> ...` | The `Int`s the rule allows | Yes: a `Port` is an `Int` | The rule tests one value that callers go on using as its base: a port, a divisor that is not zero, a tolerance that is not negative. |
 | `struct Span` with `when fn s -> s.low <= s.high` | A record whose fields pass the rule together | No: a struct has no base | Two values must agree, as the ends of a span do. |
 
@@ -275,7 +275,7 @@ dbg line 6: restart(443) = "listening on 443"
 ### A call of the rule
 
 When a subtype's rule is a function's name, a call of that function that is
-true proves the subtype. Inside `if is_even(n) then ...`, `n` is an `Even`:
+true proves the subtype. Inside `if even?(n) then ...`, `n` is an `Even`:
 
 ```nomi-run
 fn main()
@@ -283,13 +283,13 @@ fn main()
     dbg halve(7)
 end
 
-subtype Even Int when is_even
+subtype Even Int when even?
 
 fn halve(n: Int) -> Int
-    if is_even(n) then half(n) else n
+    if even?(n) then half(n) else n
 end
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
@@ -303,7 +303,7 @@ dbg line 3: halve(7) = 7
 -->
 
 Only a call of the rule's own function counts: a function that calls
-`is_even` proves nothing. The pattern form, `Even(e)` in a `case` or
+`even?` proves nothing. The pattern form, `Even(e)` in a `case` or
 `n is Even(_)`, works for any rule, and is the usual way to write the check.
 
 ### Arithmetic
@@ -345,11 +345,11 @@ fn connect(host: String, text: String) -> String
 end
 
 fn describe(host: String, port: Port) -> String
-    kind = if is_system(port) then "system" else "user"
+    kind = if system?(port) then "system" else "user"
     "${address(host, port)}, a ${kind} port"
 end
 
-fn is_system(port: Port) -> Bool
+fn system?(port: Port) -> Bool
     port < 1024
 end
 
@@ -364,7 +364,7 @@ dbg line 6: connect("localhost", "99999") = "bad port: 99999"
 -->
 
 `connect` checks the text once, where it enters the program, with the
-pattern `Some(Port(port))`. `describe`, `address` and `is_system` take a
+pattern `Some(Port(port))`. `describe`, `address` and `system?` take a
 `Port`, so none of them checks it again, and none can be handed an `Int`
 that was never checked.
 

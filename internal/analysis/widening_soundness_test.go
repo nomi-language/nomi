@@ -49,8 +49,8 @@ end
 
 fn shape_of(s: Shape) -> Int
     case s
-        .Circle{} -> 1
-        .Square{} -> 2
+        .Circle{..} -> 1
+        .Square{..} -> 2
     end
 end
 
@@ -92,11 +92,11 @@ func TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit(t *testing.
 func TestWiden_NotPastAFunctionArgument(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"an enum value after a function of a variant", "    _ = apply(area, shape)",
-			"argument 2: expected Circle, got Shape\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{} -> ...`", "shape"},
+			"argument 2: expected Circle, got Shape\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`", "shape"},
 		{"an ancestor after a function of a subtype", "    _ = apply(count, i)",
 			"argument 2: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
 		{"a list literal of the enum after a function of a variant", "    _ = apply_all(area, [shape])",
-			"list element type mismatch: expected Circle, got Shape\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{} -> ...`", "shape"},
+			"list element type mismatch: expected Circle, got Shape\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`", "shape"},
 		{"a list literal of an ancestor after a function of a subtype", "    _ = apply_all(count, [i])",
 			"list element type mismatch: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
 	} {

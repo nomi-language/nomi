@@ -45,7 +45,6 @@ on it.
 ## Track 2: Irreversible semantics
 
 - [ ] **Language versioning and compatibility.** The mechanism (editions, fixers, a compatibility promise) for when the language stops breaking. Until then it breaks freely, which is correct before a first release.
-- [ ] **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by default: unmentioned fields are ignored. A `!..` marker could opt into exhaustive field matching, so `User{name:, age:, email:, !..}` would become a compile error when `User` gains a field. This is the inverse of Rust, where `..` opts *out* of exhaustive matching. It waits on real usage showing the need.
 
 ## Track 3: Architecture to leave room for
 

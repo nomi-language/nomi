@@ -23,18 +23,18 @@ func TestInterfaceValueOrdering_IsRejected(t *testing.T) {
 	for _, op := range []string{"<", "<=", ">", ">="} {
 		cases = append(cases,
 			tc{"two Comparable values " + op, "a: Comparable, b: Comparable", "a " + op + " b", "a", "Comparable",
-				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Bool where T: Comparable`"},
+				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`"},
 			tc{"a Comparable value and an Int " + op, "a: Comparable", "a " + op + " 1", "a", "Comparable",
-				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f<T>(a: T) -> Bool where T: Comparable`"},
+				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`"},
 			tc{"an Int and a Comparable value " + op, "a: Comparable", "1 " + op + " a", "a", "Comparable",
-				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f<T>(a: T) -> Bool where T: Comparable`"},
+				"take a type parameter bounded by Comparable instead, so the implementor is known: `fn f?<T>(a: T) -> Bool where T: Comparable`"},
 			tc{"two Display and Comparable values " + op, "a: Display and Comparable, b: Display and Comparable", "a " + op + " b", "a", "Comparable and Display",
-				"take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Bool where T: Comparable and Display`"},
+				"take a type parameter bounded by Comparable and Display instead, so the implementor is known: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable and Display`"},
 		)
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			src := "fn f(" + c.params + ") -> Bool\n    " + c.expr + "\nend\n"
+			src := "fn f?(" + c.params + ") -> Bool\n    " + c.expr + "\nend\n"
 			op := strings.Fields(c.expr)[1]
 			want := "`" + op + "` cannot compare `" + c.subject + "`, a `" + c.held + "`: its two operands must be one implementing type, and `" + c.held + "` values may hold different ones"
 			errs := checkInterfaceValueOrdering(t, src)
@@ -72,7 +72,7 @@ func TestInterfaceValueOrdering_CallFormAndGenericForm(t *testing.T) {
 	if len(errs) != 1 || errs[0].Message != want || errs[0].Code != analysis.InterfaceValueSelfCode {
 		t.Errorf("want only %q [%s]; got:\n  %s", want, analysis.InterfaceValueSelfCode, joinMessages(errs))
 	}
-	generic := "fn less<T>(a: T, b: T) -> Bool where T: Comparable\n    a < b\nend\n\nfn equal(a: Equatable, b: Equatable) -> Bool\n    a == b\nend\n"
+	generic := "fn less?<T>(a: T, b: T) -> Bool where T: Comparable\n    a < b\nend\n\nfn equal?(a: Equatable, b: Equatable) -> Bool\n    a == b\nend\n"
 	if errs := checkInterfaceValueOrdering(t, generic); len(errs) != 0 {
 		t.Errorf("the checker rejects the generic ordering or `==` over interface values:\n  %s", joinMessages(errs))
 	}

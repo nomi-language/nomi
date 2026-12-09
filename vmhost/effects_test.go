@@ -75,7 +75,7 @@ func TestEffectCalls_EachKindOfOutsideCall(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = fs.read_text("notes.txt")?
+    _ = fs.read_text("notes.txt")??
     Ok(Unit)
 end
 `, []string{"std::fs | program | main.nomi:7:21 | call fs.read_text | main(root)"}},
@@ -85,14 +85,14 @@ end
 end
 
 fn main() -> Result<Unit, http.Error>
-    _ = http.get(Url.parse("https://example.com")!)?
+    _ = http.get(Url.parse("https://example.com")!!)??
     Ok(Unit)
 end
 `, []string{"std::http | program | main.nomi:7:17 | call http.get | main(root)"}},
 		{"server", `import std::http
 
 fn main() -> Result<Unit, http.Error>
-    _ = http.listen()?
+    _ = http.listen()??
     Ok(Unit)
 end
 `, []string{"std::http | program | main.nomi:4:20 | call http.listen | main(root)"}},
@@ -102,7 +102,7 @@ end
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = process.run(Command{program: "make"})?
+    _ = process.run(Command{program: "make"})??
     Ok(Unit)
 end
 `, []string{"std::process | program | main.nomi:7:20 | call process.run | main(root)"}},
@@ -438,7 +438,7 @@ impl Debug for Loud
 end
 
 impl Equatable for Loud
-    fn equal(a: Loud, b: Loud) -> Bool
+    fn equal?(a: Loud, b: Loud) -> Bool
         io.print("keys")
         a.n == b.n
     end

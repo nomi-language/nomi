@@ -6,6 +6,7 @@ package irbuild
 // the builder takes shows up here as a row that flips.
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ir"
@@ -113,7 +114,7 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 			"a Branch over two arms, each writing the function's result slot and jumping to one exit"},
 		{"a tail if with no else", "fn f(c: Bool) -> Unit\n  if c then Unit\nend\n", true,
 			"admitted when the region is Unit-valued. An `if` with no `else` is Unit whichever way it goes, so the else edge writes Unit to the result slot and the arms agree"},
-		{"a comparison", "fn f(a: Int, b: Int) -> Bool\n  a > b\nend\n", true,
+		{"a comparison", "fn f?(a: Int, b: Int) -> Bool\n  a > b\nend\n", true,
 			"`ir.Compare`, a separate node from arithmetic whose destination is always a Bool"},
 		{"string concatenation", "fn f(s: String) -> String\n  s + \"!\"\nend\n", true,
 			"`ir.Concat`, N-ary"},
@@ -140,14 +141,15 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 			lowerIROnly(t, src)
 
 			retained := false
+			// `f` is `f?` in a row where it returns Bool.
 			for _, n := range c.retained {
-				if n == "f" {
+				if strings.TrimSuffix(n, "?") == "f" {
 					retained = true
 				}
 			}
 			seen := false
 			for _, n := range append(append([]string(nil), c.retained...), c.walked...) {
-				if n == "f" {
+				if strings.TrimSuffix(n, "?") == "f" {
 					seen = true
 				}
 			}

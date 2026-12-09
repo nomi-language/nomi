@@ -105,8 +105,8 @@ test "sign, abs and negate preserve scale in both directions"
     assert Decimal.to_string(Decimal.negate(1.50d)) == "-1.50"
     assert Decimal.to_string(Decimal.negate(-1.50d)) == "1.50"
     assert Decimal.to_string(Decimal.negate(0.00d)) == "0.00"
-    assert Decimal.is_zero(0.00d)
-    refute Decimal.is_zero(-0.001d)
+    assert Decimal.zero?(0.00d)
+    refute Decimal.zero?(-0.001d)
 end
 
 test "normalize strips fractional zeros only"
@@ -139,7 +139,7 @@ test "every rounding mode, on a tie and on both signs"
 
     // Increasing the scale pads and is always exact; round_exact permits it.
     assert Decimal.to_string(Decimal.round(1d, 2, Up)) == "1.00"
-    assert Decimal.to_string(Decimal.round_exact(1.5d, 3)!) == "1.500"
+    assert Decimal.to_string(Decimal.round_exact(1.5d, 3)!!) == "1.500"
     assert Decimal.to_string(Decimal.round(3.14159d, 2, HalfEven)) == "3.14"
 
     // A NEGATIVE scale rounds to tens and hundreds.

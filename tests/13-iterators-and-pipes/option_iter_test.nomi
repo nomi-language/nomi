@@ -30,7 +30,7 @@ test "an Option knows its count"
     assert Iter.known_count(Some("a")) == Some(1)
     assert Iter.known_count(none) == Some(0)
     assert Iter.count(Some("a")) == 1
-    assert Iter.is_empty(none)
+    assert Iter.empty?(none)
 end
 
 test "flat_map keeps the Some values a function answers"

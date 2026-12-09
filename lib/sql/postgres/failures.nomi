@@ -69,7 +69,7 @@ pub fn of_report(report: Report) -> sql.Error
         "57014" ->
             sql.Error.Timeout
 
-        code when String.starts_with(code, "08") or String.starts_with(code, "57P") ->
+        code when String.starts_with?(code, "08") or String.starts_with?(code, "57P") ->
             sql.Error.Connection{message: report.message}
 
         code ->

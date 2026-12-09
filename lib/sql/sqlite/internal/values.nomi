@@ -118,7 +118,7 @@ end
 /// timestamps as text, so an instant written any other way would not
 /// compare in time order with the database's own.
 fn utc_text(i: Instant) -> String
-    "${OffsetDateTime.from_instant(i, Duration.hours(0))!}"
+    "${OffsetDateTime.from_instant(i, Duration.hours(0))!!}"
     |> String.replace("T", " ")
     |> String.replace("+00:00", "")
 end
@@ -128,7 +128,7 @@ fn row(query: String, columns: Columns, cells: List<Cell>) -> Result<Row, sql.Er
     values =
         Iter.zip(Iter.zip(columns.names, columns.types), cells)
         |> Iter.map(fn ((name, declared), c) -> value(name, String.uppercase(declared), c))
-        |> Result.collect()?
+        |> Result.collect()??
 
     Ok(
         Row.new(
@@ -196,24 +196,24 @@ fn sqlite_time(text: String, date_only: Bool) -> Option<String>
         |> Option.with_default(text),
 
         time_form,
-    )?
+    )??
 
-    _ = Date.parse(form.date) |> Result.to_option()?
+    _ = Date.parse(form.date) |> Result.to_option()??
 
     hour = String.to_int(
         form.hour
         |> Option.with_default("00")
-    )?
+    )??
 
     minute = String.to_int(
         form.minute
         |> Option.with_default("00")
-    )?
+    )??
 
     second = String.to_int(
         form.second
         |> Option.with_default("00")
-    )?
+    )??
 
     if hour > 23 or minute > 59 or second > 59 then return None
 
@@ -226,12 +226,12 @@ end
 
 /// `s` with its trailing zeros removed.
 fn trim_zeros(s: String) -> String
-    if String.ends_with(s, "0") then trim_zeros(String.slice(s, 0, String.length(s) - 1)) else s
+    if String.ends_with?(s, "0") then trim_zeros(String.slice(s, 0, String.length(s) - 1)) else s
 end
 
 /// `s` with its leading zeros removed.
 fn trim_leading_zeros(s: String) -> String
-    if String.starts_with(s, "0") then trim_leading_zeros(String.drop(s, 1)) else s
+    if String.starts_with?(s, "0") then trim_leading_zeros(String.drop(s, 1)) else s
 end
 
 /// `plain` read by the column's declared type, when that type reads it.
@@ -363,7 +363,7 @@ fn decimal_of(c: Cell, scale: Int, column: String, declared: String) -> Result<D
                 "${n}"
 
             .Real(x) ->
-                if Float.is_nan(x) or Float.is_infinite(x) then
+                if Float.nan?(x) or Float.infinite?(x) then
                     return Err(
                         mismatch(
                             "the column `${column}` is ${declared} and holds ${x}, which is not a decimal"
@@ -489,7 +489,7 @@ fn expand(mantissa: String, exponent: Int) -> String
         end
 
     trimmed =
-        if String.contains(shifted, ".") then
+        if String.contains?(shifted, ".") then
             trim_zeros(shifted)
             |> String.strip_suffix(".")
             |> Option.with_default(trim_zeros(shifted))

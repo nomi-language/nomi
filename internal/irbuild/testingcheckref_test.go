@@ -18,12 +18,12 @@ end
 
 fn main()
     c: (Bool) -> Result<Bool, testing.AssertionFailure> = testing.check
-    io.print(Result.is_ok(c(True)))
-    io.print(Result.is_ok(c(False)))
-    rs = [Some(1), None] |> Iter.map(testing.check) |> Iter.map(Result.is_ok) |> Iter.to_list()
+    io.print(Result.ok?(c(True)))
+    io.print(Result.ok?(c(False)))
+    rs = [Some(1), None] |> Iter.map(testing.check) |> Iter.map(Result.ok?) |> Iter.to_list()
     io.inspect(rs)
     v: (Bool) -> Result<Bool, testing.AssertionFailure> = verify
-    io.print(Result.is_ok(v(False)))
+    io.print(Result.ok?(v(False)))
 end
 `, "True\nFalse\n[True, False]\nFalse\n")
 }

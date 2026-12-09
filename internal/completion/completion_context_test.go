@@ -62,7 +62,7 @@ func TestClassifyCompletion(t *testing.T) {
 		{"parameter name, unclosed", "fn f(a: Int, na‸\n", ctxParamName},
 		{"parameter type, unclosed", "fn f(a: ‸\n", ctxType},
 		{"lambda parameter name", "fn f()\n  g = fn na‸ -> 1\nend\n", ctxNone},
-		{"predicate name", "fn f()\n  is_empty‸\nend\n", ctxStatement},
+		{"predicate name", "fn f()\n  empty?‸\nend\n", ctxStatement},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -83,9 +83,9 @@ func TestClassifyCompletion_Details(t *testing.T) {
 		// The word runs to `map`; the `(` after it is already written.
 		t.Fatalf("nextIsParen = false for `Iter.ma‸p(g)`")
 	}
-	c = classifyAt(t, "fn f()\n  is_empty‸\nend\n")
-	if c.prefix != "is_empty" {
-		t.Fatalf("prefix = %q, want is_empty", c.prefix)
+	c = classifyAt(t, "fn f()\n  empty?‸\nend\n")
+	if c.prefix != "empty?" {
+		t.Fatalf("prefix = %q, want empty?", c.prefix)
 	}
 	c = classifyAt(t, "import std::io.{‸}\n")
 	if c.importStmt == nil {

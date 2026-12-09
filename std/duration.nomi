@@ -257,11 +257,11 @@ impl Duration
 
         if hours_end == hours_at then return Err(unexpected(text, hours_at))
 
-        _ = mark(text, hours_end, ":")?
-        minutes = sixty(text, hours_end + 1)?
-        _ = mark(text, hours_end + 3, ":")?
-        seconds = sixty(text, hours_end + 4)?
-        nanos = fraction(text, hours_end + 6)?
+        _ = mark(text, hours_end, ":")??
+        minutes = sixty(text, hours_end + 1)??
+        _ = mark(text, hours_end + 3, ":")??
+        seconds = sixty(text, hours_end + 4)??
+        nanos = fraction(text, hours_end + 6)??
 
         Some(hours) = number(text, hours_at, hours_end - hours_at) else
             return Err(NumberParseError.OutOfRange)
@@ -294,7 +294,7 @@ impl Duration
         if String.length(text) == 0 then return Err(NumberParseError.Empty)
 
         negative = String.take(text, 1) == "-"
-        (hours, rest) = parts(text, if negative then 1 else 0, -1, 0, 0)?
+        (hours, rest) = parts(text, if negative then 1 else 0, -1, 0, 0)??
         magnitude = hours * 3_600_000_000_000 + rest
         Ok(Duration(if negative then -magnitude else magnitude))
     end
@@ -499,7 +499,7 @@ fn parts(
     if digits == at then return Err(unexpected(text, at))
 
     unit_end = digits + (String.slice(text, digits, String.length(text))
-    |> Iter.take_while(fn m -> not is_ascii_digit(m))
+    |> Iter.take_while(fn m -> not ascii_digit?(m))
     |> Iter.count())
 
     name = String.slice(text, digits, unit_end)
@@ -546,12 +546,12 @@ end
 // The index after the run of ASCII digits in `text` that starts at `at`.
 fn digits_end(text: String, at: Int) -> Int
     at + (String.slice(text, at, String.length(text))
-    |> Iter.take_while(is_ascii_digit)
+    |> Iter.take_while(ascii_digit?)
     |> Iter.count())
 end
 
-fn is_ascii_digit(mark: String) -> Bool
-    String.length(mark) == 1 and String.contains("0123456789", mark)
+fn ascii_digit?(mark: String) -> Bool
+    String.length(mark) == 1 and String.contains?("0123456789", mark)
 end
 
 // The number the `count` digits at `at` write, or None when it does not fit

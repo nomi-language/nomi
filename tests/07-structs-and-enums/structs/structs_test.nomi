@@ -68,8 +68,8 @@ test "struct patterns match and bind fields"
 
     greeting =
         case user
-            User{name: "Alice"} -> "Hi Alice!"
-            User{name:}         -> "Hello " + name
+            User{name: "Alice", ..} -> "Hi Alice!"
+            User{name:, ..}         -> "Hello " + name
         end
 
     assert greeting == "Hi Alice!"
@@ -118,7 +118,7 @@ test "missing struct fields report diagnostics"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "struct 'Point' has no field 'z'")
+    assert test_helpers.has_diagnostic?(diagnostics, "struct 'Point' has no field 'z'")
 end
 
 test "Struct.update requires a struct value"
@@ -132,5 +132,5 @@ test "Struct.update requires a struct value"
     )
 
     assert Iter.count(diagnostics) == 1
-    assert test_helpers.has_diagnostic(diagnostics, "Int does not implement Struct")
+    assert test_helpers.has_diagnostic?(diagnostics, "Int does not implement Struct")
 end

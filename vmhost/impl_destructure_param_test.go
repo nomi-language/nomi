@@ -31,7 +31,7 @@ end
 type Slug String
 
 impl Equatable for Slug
-    fn equal(Slug(a), Slug(b)) -> Bool
+    fn equal?(Slug(a), Slug(b)) -> Bool
         a == b
     end
 end
@@ -75,7 +75,7 @@ struct Box<T>
 end
 
 impl Box<T>
-    fn get(Box{value:}: Box<T>) -> T
+    fn get(Box{value:, ..}: Box<T>) -> T
         value
     end
 end

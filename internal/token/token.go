@@ -38,8 +38,9 @@ const (
 	STAR       // *
 	SLASH      // /
 	PERCENT    // %, which no operator spells (the parser's remainderError)
-	BANG       // !
-	QUESTION   // ? (postfix: propagate an Err or a None)
+	BANG       // ! (no operator of its own: the parser diagnoses `!x` and a postfix `!!`)
+	QUESTION   // ?? (postfix: propagate an Err or a None)
+	BANGBANG   // !! (postfix: unwrap an Ok or a Some, or trap)
 	EQ         // = (binding)
 	DOT        // .
 	COMMA      // ,

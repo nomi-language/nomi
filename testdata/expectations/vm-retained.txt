@@ -3,22 +3,22 @@
 # TestIRRetainedPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedPopulationRuns$' -count=1
-01-foundations/block_scoping/test_helpers.nomi:has_diagnostic	ran
+01-foundations/block_scoping/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/block_scoping/test_helpers.nomi:hover_signature	ran
 01-foundations/comment_positions_test.nomi:add	ran
 01-foundations/comment_positions_test.nomi:greet	ran
 01-foundations/if_else/if_else_test.nomi:in_range	ran
 01-foundations/if_else/if_else_test.nomi:parse_id	ran
 01-foundations/if_else/if_else_test.nomi:shown	ran
-01-foundations/if_else/test_helpers.nomi:has_diagnostic	ran
+01-foundations/if_else/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/if_else/test_helpers.nomi:hover_signature	ran
-01-foundations/inline_annotations/test_helpers.nomi:has_diagnostic	ran
+01-foundations/inline_annotations/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/inline_annotations/test_helpers.nomi:hover_signature	ran
 01-foundations/once_bindings/once_bindings_test.nomi:retry_message	ran
 01-foundations/once_bindings/once_bindings_test.nomi:uses_later_value	ran
-01-foundations/once_bindings/test_helpers.nomi:has_diagnostic	ran
+01-foundations/once_bindings/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/once_bindings/test_helpers.nomi:hover_signature	ran
-01-foundations/redeclarations/test_helpers.nomi:has_diagnostic	ran
+01-foundations/redeclarations/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/redeclarations/test_helpers.nomi:hover_signature	ran
 01-foundations/standard_streams/streams.nomi:main	ran
 01-foundations/standard_streams/streams.nomi:main failure	ran
@@ -27,7 +27,7 @@
 02-testing/assert_refute_test.nomi:fails_check	ran
 02-testing/assertable_test.nomi:Assertable.failure for EqualsAssertion	ran
 02-testing/assertable_test.nomi:my_equals	ran
-02-testing/assertion_context/test_helpers.nomi:has_diagnostic	ran
+02-testing/assertion_context/test_helpers.nomi:has_diagnostic?	ran
 02-testing/assertion_context/test_helpers.nomi:hover_signature	ran
 02-testing/assertion_pipe_test.nomi:find_name	ran
 02-testing/assertion_rendering_test.nomi:fails_pattern_binding	ran
@@ -57,11 +57,11 @@
 02-testing/subtests_pipe_test.nomi:all_short	ran
 02-testing/subtests_test.nomi:all_ordered	ran
 02-testing/subtests_test.nomi:check_palindrome	ran
-02-testing/subtests_test.nomi:is_palindrome	ran
 02-testing/subtests_test.nomi:named_by_quotient	ran
 02-testing/subtests_test.nomi:named_ordered	ran
+02-testing/subtests_test.nomi:palindrome?	ran
 02-testing/subtests_test.nomi:subtests	ran
-03-tooling-and-diagnostics/compiler_project/test_helpers.nomi:has_diagnostic	ran
+03-tooling-and-diagnostics/compiler_project/test_helpers.nomi:has_diagnostic?	ran
 03-tooling-and-diagnostics/compiler_project/test_helpers.nomi:hover_signature	ran
 03-tooling-and-diagnostics/formatting_test.nomi:Debug.inspect for Counter	ran
 03-tooling-and-diagnostics/formatting_test.nomi:Debug.inspect for Status	ran
@@ -79,12 +79,12 @@
 03-tooling-and-diagnostics/formatting_test.nomi:process_all_the_users	ran
 03-tooling-and-diagnostics/formatting_test.nomi:tail_aware	ran
 03-tooling-and-diagnostics/formatting_test.nomi:trivia_examples	ran
-03-tooling-and-diagnostics/try_error_type/test_helpers.nomi:has_diagnostic	ran
-03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi:has_diagnostic	ran
+03-tooling-and-diagnostics/try_error_type/test_helpers.nomi:has_diagnostic?	ran
+03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi:has_diagnostic?	ran
 03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi:hover_signature	ran
-03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:has_diagnostic	ran
+03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:has_diagnostic?	ran
 03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:hover_signature	ran
-03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic	ran
+03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic?	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:hover_signature	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"10aa_aaaa" at 19:31 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"10x" at 46:36 failure	ran
@@ -94,24 +94,24 @@
 04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:31 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:49 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"1bbb_0000" at 23:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 12:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 13:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 12:26 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 13:26 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx" at 35:9 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits"b" at 24:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 14:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 15:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 14:26 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 15:26 failure	ran
 04-scalars-and-text/bits_test.nomi:literal Bits`10xx` at 65:31 failure	ran
 04-scalars-and-text/bitwise_test.nomi:BitwiseAnd.bitwise_and for Flags	ran
 04-scalars-and-text/bitwise_test.nomi:BitwiseNot.bitwise_not for Flags	ran
 04-scalars-and-text/bitwise_test.nomi:BitwiseOr.bitwise_or for Flags	ran
 04-scalars-and-text/bitwise_test.nomi:ShiftLeft.shift_left for Flags	ran
-04-scalars-and-text/byte_literals_test.nomi:has_high_bit	ran
+04-scalars-and-text/byte_literals_test.nomi:has_high_bit?	ran
 04-scalars-and-text/byte_literals_test.nomi:marker	ran
 04-scalars-and-text/byte_literals_test.nomi:name	ran
 04-scalars-and-text/codepoint_literals_test.nomi:token_kind	ran
-04-scalars-and-text/decimals/test_helpers.nomi:has_diagnostic	ran
+04-scalars-and-text/decimals/test_helpers.nomi:has_diagnostic?	ran
 04-scalars-and-text/decimals/test_helpers.nomi:hover_signature	ran
-04-scalars-and-text/floats_test.nomi:is_negative_zero	ran
+04-scalars-and-text/floats_test.nomi:negative_zero?	ran
 04-scalars-and-text/int_exact_test.nomi:describe	ran
 04-scalars-and-text/int_exact_test.nomi:factorial	ran
 04-scalars-and-text/interpolate_composite_test.nomi:Display.to_string for Box<Int>	ran
@@ -129,10 +129,10 @@
 04-scalars-and-text/ints_test.nomi:floor_divide	ran
 04-scalars-and-text/matcher_test.nomi:count	ran
 04-scalars-and-text/matcher_test.nomi:count	ran
-04-scalars-and-text/matcher_test.nomi:first_agrees	ran
-04-scalars-and-text/matcher_test.nomi:first_agrees	ran
+04-scalars-and-text/matcher_test.nomi:first_agrees?	ran
+04-scalars-and-text/matcher_test.nomi:first_agrees?	ran
 04-scalars-and-text/not_test.nomi:large_check	ran
-04-scalars-and-text/not_test.nomi:positive	ran
+04-scalars-and-text/not_test.nomi:positive?	ran
 04-scalars-and-text/not_test.nomi:small	ran
 04-scalars-and-text/strings_test.nomi:first_groups	ran
 04-scalars-and-text/strings_test.nomi:first_groups	ran
@@ -283,9 +283,9 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00+01:00" at 128:11 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00Z" at 134:15 failure	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
 05-calendar-and-time/past_an_instant_test.nomi:utc	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
@@ -306,17 +306,17 @@
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:45:12.5" at 17:12 failure	ran
 06-collections/any_value_in_a_container_test.nomi:shown	ran
-06-collections/contains_test.nomi:Equatable.equal for Tag	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/contains_test.nomi:all_present	ran
-06-collections/in_test.nomi:Contains.contains for Shelf	ran
-06-collections/in_test.nomi:all_in	ran
-06-collections/in_test.nomi:all_in	ran
-06-collections/in_test.nomi:all_in	ran
+06-collections/contains_test.nomi:Equatable.equal? for Tag	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/contains_test.nomi:all_present?	ran
+06-collections/in_test.nomi:Contains.contains? for Shelf	ran
+06-collections/in_test.nomi:all_in?	ran
+06-collections/in_test.nomi:all_in?	ran
+06-collections/in_test.nomi:all_in?	ran
 06-collections/in_test.nomi:noisy	ran
 06-collections/in_test.nomi:noisy	ran
 06-collections/lists_test.nomi:sum	ran
@@ -324,26 +324,26 @@
 06-collections/nonempty_collections_test.nomi:Named.name for Cat	ran
 06-collections/nonempty_collections_test.nomi:names	ran
 06-collections/nonempty_collections_test.nomi:sizes	ran
-06-collections/spread_diagnostics_test.nomi:at	ran
+06-collections/spread_diagnostics_test.nomi:at?	ran
 06-collections/spreads_test.nomi:evens	ran
 06-collections/tuples_test.nomi:classify	ran
 06-collections/tuples_test.nomi:divide	ran
-06-collections/vectors_test.nomi:Iter.each_while for Countdown	ran
+06-collections/vectors_test.nomi:Iter.each_while? for Countdown	ran
 06-collections/vectors_test.nomi:collect	ran
 06-collections/vectors_test.nomi:collect	ran
 07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi:greet	ran
-07-structs-and-enums/anonymous_structs/test_helpers.nomi:has_diagnostic	ran
+07-structs-and-enums/anonymous_structs/test_helpers.nomi:has_diagnostic?	ran
 07-structs-and-enums/anonymous_structs/test_helpers.nomi:hover_signature	ran
 07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Debug.inspect for Marker	ran
-07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal for Marker	ran
-07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal for Slug	ran
+07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal? for Marker	ran
+07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi:Equatable.equal? for Slug	ran
 07-structs-and-enums/embeds_positional_match_test.nomi:positional	ran
 07-structs-and-enums/embeds_positional_match_test.nomi:struct_form	ran
-07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:Equatable.equal for Sign	ran
-07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:is_positive	ran
+07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:Equatable.equal? for Sign	ran
+07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi:positive?	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:Clock.at for FakeClock	ran
-07-structs-and-enums/field_default_types/field_default_types_test.nomi:has_diagnostic	ran
-07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:has_diagnostic	ran
+07-structs-and-enums/field_default_types/field_default_types_test.nomi:has_diagnostic?	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:has_diagnostic?	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.home default	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.limit default	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.name default	ran
@@ -353,7 +353,7 @@
 07-structs-and-enums/field_types_from_defaults/models.nomi:check Route literal at 9:12 failure	ran
 07-structs-and-enums/field_types_from_defaults/models.nomi:default_limit	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:ada	ran
-07-structs-and-enums/nested_update/nested_update_test.nomi:at	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:at?	ran
 07-structs-and-enums/recursive_structs_test.nomi:leaf	ran
 07-structs-and-enums/recursive_structs_test.nomi:length	ran
 07-structs-and-enums/recursive_structs_test.nomi:size	ran
@@ -361,10 +361,10 @@
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:Speaker.say for Loud	ran
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:Speaker.say for Quiet	ran
 07-structs-and-enums/struct_spread/struct_spread_test.nomi:make_point	ran
-07-structs-and-enums/struct_spread/test_helpers.nomi:has_diagnostic	ran
+07-structs-and-enums/struct_spread/test_helpers.nomi:has_diagnostic?	ran
 07-structs-and-enums/structs/target_typed_test.nomi:city_of	ran
 07-structs-and-enums/structs/target_typed_test.nomi:home	ran
-07-structs-and-enums/structs/test_helpers.nomi:has_diagnostic	ran
+07-structs-and-enums/structs/test_helpers.nomi:has_diagnostic?	ran
 07-structs-and-enums/structs/test_helpers.nomi:hover_signature	ran
 07-structs-and-enums/variant_field_defaults/policy.nomi:Backoff.Exponential.max_elapsed default	ran
 07-structs-and-enums/variant_field_defaults/policy.nomi:Backoff.Exponential.max_restarts default	ran
@@ -437,13 +437,13 @@
 08-pattern-matching/option_result_test.nomi:double	ran
 08-pattern-matching/or_patterns_test.nomi:answer	ran
 08-pattern-matching/or_patterns_test.nomi:closer	ran
-08-pattern-matching/or_patterns_test.nomi:has_two_equal	ran
-08-pattern-matching/or_patterns_test.nomi:is_opener	ran
-08-pattern-matching/or_patterns_test.nomi:is_small	ran
+08-pattern-matching/or_patterns_test.nomi:has_two_equal?	ran
 08-pattern-matching/or_patterns_test.nomi:off_axis	ran
+08-pattern-matching/or_patterns_test.nomi:opener?	ran
 08-pattern-matching/or_patterns_test.nomi:reading	ran
 08-pattern-matching/or_patterns_test.nomi:side	ran
 08-pattern-matching/or_patterns_test.nomi:size	ran
+08-pattern-matching/or_patterns_test.nomi:small?	ran
 08-pattern-matching/or_patterns_test.nomi:value	ran
 08-pattern-matching/try_error_conversion_test.nomi:describe	ran
 08-pattern-matching/try_error_conversion_test.nomi:describe_twice	ran
@@ -479,7 +479,7 @@
 08-pattern-matching/variant_payloads_test.nomi:box_area	ran
 08-pattern-matching/variant_payloads_test.nomi:describe	ran
 08-pattern-matching/variant_payloads_test.nomi:double	ran
-08-pattern-matching/variant_resolution/test_helpers.nomi:has_diagnostic	ran
+08-pattern-matching/variant_resolution/test_helpers.nomi:has_diagnostic?	ran
 08-pattern-matching/variant_resolution/test_helpers.nomi:hover_signature	ran
 08-pattern-matching/variant_resolution/variant_resolution_test.nomi:area	ran
 08-pattern-matching/variant_resolution/variant_resolution_test.nomi:classify	ran
@@ -520,8 +520,8 @@
 09-functions-and-control-flow/closures_and_lambdas_test.nomi:double	ran
 09-functions-and-control-flow/closures_and_lambdas_test.nomi:make_adder	ran
 09-functions-and-control-flow/constructor_values_test.nomi:apply	ran
-09-functions-and-control-flow/field_access_and_predicates_test.nomi:Validatable.is_valid for Password	ran
-09-functions-and-control-flow/field_access_and_predicates_test.nomi:is_even	ran
+09-functions-and-control-flow/field_access_and_predicates_test.nomi:Validatable.valid? for Password	ran
+09-functions-and-control-flow/field_access_and_predicates_test.nomi:even?	ran
 09-functions-and-control-flow/nested_fn_try_test.nomi:doubled_sum	ran
 09-functions-and-control-flow/nested_fn_try_test.nomi:find	ran
 09-functions-and-control-flow/nested_fn_try_test.nomi:parse	ran
@@ -530,7 +530,7 @@
 09-functions-and-control-flow/nested_statements_test.nomi:find	ran
 09-functions-and-control-flow/nested_statements_test.nomi:find_nested	ran
 09-functions-and-control-flow/nested_statements_test.nomi:guarded	ran
-09-functions-and-control-flow/nested_statements_test.nomi:has	ran
+09-functions-and-control-flow/nested_statements_test.nomi:has?	ran
 09-functions-and-control-flow/nested_statements_test.nomi:id	ran
 09-functions-and-control-flow/nested_statements_test.nomi:loop_else_both_break	ran
 09-functions-and-control-flow/nested_statements_test.nomi:loop_else_branches	ran
@@ -545,14 +545,14 @@
 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi:subtract	ran
 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi:sum_point	ran
 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi:unwrap	ran
-09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:has_diagnostic	ran
+09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:has_diagnostic?	ran
 09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:hover_signature	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:Shout.shout for Page	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:Shout.word for Page	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:greet	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:greet default 1	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:greet default 2	ran
-09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:has_diagnostic	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:has_diagnostic?	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:pair	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:pair	ran
 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:pair default 2	ran
@@ -579,9 +579,9 @@
 09-functions-and-control-flow/partial_defaults/spans.nomi:span default 3	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Stepper.step for Down	ran
 09-functions-and-control-flow/tail_calls_test.nomi:count	ran
+09-functions-and-control-flow/tail_calls_test.nomi:even?	ran
 09-functions-and-control-flow/tail_calls_test.nomi:fact	ran
-09-functions-and-control-flow/tail_calls_test.nomi:is_even	ran
-09-functions-and-control-flow/tail_calls_test.nomi:is_odd	ran
+09-functions-and-control-flow/tail_calls_test.nomi:odd?	ran
 09-functions-and-control-flow/tail_calls_test.nomi:sum_up_to	ran
 09-functions-and-control-flow/todo_test.nomi:unfinished	ran
 09-functions-and-control-flow/type_only_parameters_test.nomi:count	ran
@@ -652,7 +652,7 @@
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:sizes	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:first	ran
-10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:has_diagnostic	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:has_diagnostic?	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:label	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:reason	ran
 10-generics-and-type-wrappers/embedded_variants_test.nomi:area	ran
@@ -699,7 +699,7 @@
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.ends	ran
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.first	ran
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.first	ran
-10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.is_longer	ran
+10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.longer?	ran
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.map	ran
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.new	ran
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi:Span.new	ran
@@ -746,11 +746,11 @@
 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi:describe	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Debug.inspect for Status	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.active	ran
+10-generics-and-type-wrappers/opaque_types/status.nomi:Status.active?	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.inactive	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.inactive_reason	ran
-10-generics-and-type-wrappers/opaque_types/status.nomi:Status.is_active	ran
-10-generics-and-type-wrappers/opaque_types/status.nomi:Status.is_suspended	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspend	ran
+10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspended?	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspended_reason	ran
 10-generics-and-type-wrappers/opaque_types/status.nomi:Status.suspended_until	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:Small.try_from	ran
@@ -829,7 +829,7 @@
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:sum_short	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:total	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:width	ran
-10-generics-and-type-wrappers/subtype_joins_test.nomi:long	ran
+10-generics-and-type-wrappers/subtype_joins_test.nomi:long?	ran
 10-generics-and-type-wrappers/subtype_joins_test.nomi:pick	ran
 10-generics-and-type-wrappers/subtype_joins_test.nomi:words	ran
 10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi:Hill.try_from	ran
@@ -850,12 +850,13 @@
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:Round.unchecked	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:Short.try_from	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:Short.try_from	ran
-10-generics-and-type-wrappers/subtype_pattern_test.nomi:big	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:big?	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:big_even	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_assert	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_else	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_if	ran
-10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_is	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_is?	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:even?	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:few	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:few	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:few_again	ran
@@ -871,7 +872,6 @@
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_subject	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:initial	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:inverse	ran
-10-generics-and-type-wrappers/subtype_pattern_test.nomi:is_even	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:keep	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:last_few	ran
 10-generics-and-type-wrappers/subtype_pattern_test.nomi:longest	ran
@@ -903,10 +903,10 @@
 10-generics-and-type-wrappers/subtype_rules_test.nomi:Tag.try_from	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:Tag.unchecked	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:first_error	ran
-10-generics-and-type-wrappers/subtype_rules_test.nomi:is_tag	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:mean	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:scale	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:serve	ran
+10-generics-and-type-wrappers/subtype_rules_test.nomi:tag?	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:width	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:Email.unchecked	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:Strict.try_from	ran
@@ -914,9 +914,9 @@
 10-generics-and-type-wrappers/subtypes_test.nomi:TryFrom.try_from for Email	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:TryFrom.try_from for UserId	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:UserId.unchecked	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:email?	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:first_error	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:half	ran
-10-generics-and-type-wrappers/subtypes_test.nomi:is_email	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:load	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:smallest	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:swap	ran
@@ -937,7 +937,7 @@
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:total	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:type_argument_conversion_test.Pt.hash	ran
 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi:widened	ran
-10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:has_diagnostic	ran
+10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:has_diagnostic?	ran
 10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:hover_signature	ran
 10-generics-and-type-wrappers/type_parameter_fields/type_parameter_fields_test.nomi:HasName.name for Tag	ran
 10-generics-and-type-wrappers/type_parameter_fields/type_parameter_fields_test.nomi:name_of	ran
@@ -985,18 +985,18 @@
 11-interfaces-and-impls/comparable_defaults_test.nomi:bounded	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:Sized.size for List<Int>	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:Sized.size for Option<String>	ran
-11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
-11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
-11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
-11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has?	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has?	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has?	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has?	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:made	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:shown	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:shown	ran
-11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds for List<Int>	ran
-11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds for List<String>	ran
-11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds for Option<Int>	ran
-11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds for Vector<Int>	ran
-11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds for Vector<Int>	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds? for List<Int>	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds? for List<String>	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds? for Option<Int>	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds? for Vector<Int>	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Holds.holds? for Vector<Int>	ran
 11-interfaces-and-impls/container_impls/impls.nomi:Show.loud for List<Int>	ran
 11-interfaces-and-impls/container_impls/impls.nomi:Show.loud for List<List<Int>>	ran
 11-interfaces-and-impls/container_impls/impls.nomi:Show.loud for List<Option<Int>>	ran
@@ -1111,16 +1111,16 @@
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Span	ran
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Square	ran
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Tile	ran
-11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:has	ran
-11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:hashes_alike	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:has?	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:hashes_alike?	ran
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:kinds	ran
-11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:same	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:same?	ran
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi:circle_glyph	ran
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi:circle_shape	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Debug.inspect for Point	ran
-11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Glyph	ran
-11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Name	ran
-11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal for Tag	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal? for Glyph	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal? for Name	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Equatable.equal? for Tag	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Hashable.hash for Name	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Circle	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Show.show for Glyph	ran
@@ -1140,10 +1140,10 @@
 11-interfaces-and-impls/impl_blocks_test.nomi:Literal.from_fragments for Sql	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Speech.speak for Cat	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:Speech.speak for Dog	ran
+11-interfaces-and-impls/impl_blocks_test.nomi:active?	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:describe	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:get	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:impl_blocks_test.Dog.hash	ran
-11-interfaces-and-impls/impl_blocks_test.nomi:is_active	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:loud_name	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:rename	ran
 11-interfaces-and-impls/interface_conjunctions_test.nomi:Costed.cost for Coffee	ran
@@ -1178,13 +1178,13 @@
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:IdentityWithDefaults.name for Robot	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:IdentityWithDefaults.name for User	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Ranked.item for Holder<String>	ran
-11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Ranked.prefer for Holder<String>	ran
+11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:Ranked.prefer? for Holder<String>	ran
 11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi:announce default 2	ran
 11-interfaces-and-impls/interface_defaults/priority.nomi:Comparable.compare for Priority	ran
 11-interfaces-and-impls/interface_defaults/priority.nomi:make	ran
-11-interfaces-and-impls/interface_defaults/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/interface_defaults/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/interface_defaults/test_helpers.nomi:hover_signature	ran
-11-interfaces-and-impls/interface_diagnostics/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/interface_diagnostics/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/interface_diagnostics/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/interface_dispatch_test.nomi:Display.to_string for Color	ran
 11-interfaces-and-impls/interface_dispatch_test.nomi:Farewell.greet for Person	ran
@@ -1210,7 +1210,7 @@
 11-interfaces-and-impls/interface_results_in_tuples_test.nomi:failing	ran
 11-interfaces-and-impls/interface_results_in_tuples_test.nomi:first	LINKING: a declaration this module did not retain
 11-interfaces-and-impls/interface_results_in_tuples_test.nomi:plain	ran
-11-interfaces-and-impls/missing_impls/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/missing_impls/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/missing_impls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Debug.inspect for Admin	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Debug.inspect for User	ran
@@ -1223,12 +1223,12 @@
 11-interfaces-and-impls/module_qualified_impl_dispatch/users/teams.nomi:member	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:Gets.got for Box	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:Gets.got for Box	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds for Box	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds for Box	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds_none for Box	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds_none for Box	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds? for Box	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds? for Box	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds_none? for Box	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Holds.holds_none? for Box	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by?	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by?	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:number	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:text	ran
 11-interfaces-and-impls/remainder_test.nomi:Remainder.remainder for Minutes	ran
@@ -1244,7 +1244,7 @@
 11-interfaces-and-impls/same_owner_calls/same_owner_calls_test.nomi:bump	ran
 11-interfaces-and-impls/same_owner_calls/same_owner_calls_test.nomi:bump_twice	ran
 11-interfaces-and-impls/same_owner_calls/same_owner_calls_test.nomi:display	ran
-11-interfaces-and-impls/same_owner_calls/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/same_owner_calls/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/same_owner_calls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/stdlib_error_display/stdlib_error_display_test.nomi:endless	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:HasName.name for Person	ran
@@ -1252,9 +1252,9 @@
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:echo_struct	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:echo_struct	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:greet	ran
-11-interfaces-and-impls/structural_interfaces/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/structural_interfaces/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/structural_interfaces/test_helpers.nomi:hover_signature	ran
-11-interfaces-and-impls/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/type_argument_inference/priority.nomi:Comparable.compare for Priority	ran
 11-interfaces-and-impls/type_argument_inference/priority.nomi:rank	ran
@@ -1270,8 +1270,8 @@
 11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:first	ran
 11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:label	ran
 11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:label	ran
-11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:saw_any	ran
-11-interfaces-and-impls/type_parameter_dispatch/test_helpers.nomi:has_diagnostic	ran
+11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi:saw_any?	ran
+11-interfaces-and-impls/type_parameter_dispatch/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/type_parameter_dispatch/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/type_parameter_dispatch/type_parameter_dispatch_test.nomi:Display.to_string for Dog	ran
 11-interfaces-and-impls/type_parameter_dispatch/type_parameter_dispatch_test.nomi:Greet.hello for Dog	ran
@@ -1326,7 +1326,7 @@
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Comparable.compare for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Debug.inspect for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Display.to_string for Tally	ran
-12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal for Tally	ran
+12-derives-and-standard-interfaces/cross_file_derives/money.nomi:Equatable.equal? for Tally	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Cents	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Coin	ran
 12-derives-and-standard-interfaces/cross_file_derives/money.nomi:FromJson.from_json for Money	ran
@@ -1368,8 +1368,8 @@
 12-derives-and-standard-interfaces/derives_test.nomi:show_order	ran
 12-derives-and-standard-interfaces/derives_test.nomi:use_off	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Display.to_string for Greeter	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal for Tag	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Equatable.equal? for Tag	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed?	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
@@ -1379,24 +1379,24 @@
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal?	ran
 12-derives-and-standard-interfaces/equality_bounds_test.nomi:equality_bounds_test.Wrap.hash	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
-12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same?	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same?	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Debug.inspect for Labeled<Int>	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
 12-derives-and-standard-interfaces/host_values_as_display_test.nomi:shown	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:Comparable.compare for OrderedPoint	ran
-12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
+12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic?	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:hover_signature	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Comparable.compare for Rev	ran
-12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal for Loose	ran
+12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Equatable.equal? for Loose	ran
 12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
 12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
 12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 21:68 failure	ran
@@ -1404,20 +1404,20 @@
 12-derives-and-standard-interfaces/subtype_fields_test.nomi:subtype_fields_test.Pace.hash	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Add.add for Cents	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Summable.empty_sum for Cents	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
-12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
+12-derives-and-standard-interfaces/summable_test.nomi:adds_nothing?	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:digest	ran
-12-derives-and-standard-interfaces/unit_hashable_test.nomi:same	ran
+12-derives-and-standard-interfaces/unit_hashable_test.nomi:same?	ran
 12-derives-and-standard-interfaces/unit_hashable_test.nomi:unit_hashable_test.Tagged.hash	ran
 12-derives-and-standard-interfaces/universal_debug/token.nomi:Debug.inspect for Token	ran
 12-derives-and-standard-interfaces/universal_debug/token.nomi:make	ran
@@ -1426,7 +1426,7 @@
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:debug_show	ran
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:debug_show	ran
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:describe_named	ran
-12-derives-and-standard-interfaces/value_equality_test.nomi:Equatable.equal for Never	ran
+12-derives-and-standard-interfaces/value_equality_test.nomi:Equatable.equal? for Never	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:Comparable.compare for Coin	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:Variants.variants for Coin	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:cents	ran
@@ -1448,13 +1448,13 @@
 13-iterators-and-pipes/element_ranges_test.nomi:bits	ran
 13-iterators-and-pipes/element_ranges_test.nomi:divisors	ran
 13-iterators-and-pipes/element_ranges_test.nomi:half	ran
-13-iterators-and-pipes/element_ranges_test.nomi:is_prime	ran
-13-iterators-and-pipes/infinite_test.nomi:Iter.each_while for Countdown	ran
-13-iterators-and-pipes/iter_equality_test.nomi:reports	ran
-13-iterators-and-pipes/iter_test.nomi:Iter.each_while for Tree	ran
+13-iterators-and-pipes/element_ranges_test.nomi:prime?	ran
+13-iterators-and-pipes/infinite_test.nomi:Iter.each_while? for Countdown	ran
+13-iterators-and-pipes/iter_equality_test.nomi:reports?	ran
+13-iterators-and-pipes/iter_test.nomi:Iter.each_while? for Tree	ran
 13-iterators-and-pipes/iter_test.nomi:leaf_node	ran
-13-iterators-and-pipes/iter_values_test.nomi:Equatable.equal for Feed	ran
-13-iterators-and-pipes/iter_values_test.nomi:Iter.each_while for Countdown	ran
+13-iterators-and-pipes/iter_values_test.nomi:Equatable.equal? for Feed	ran
+13-iterators-and-pipes/iter_values_test.nomi:Iter.each_while? for Countdown	ran
 13-iterators-and-pipes/iter_values_test.nomi:doubled	ran
 13-iterators-and-pipes/iter_values_test.nomi:evens	ran
 13-iterators-and-pipes/iter_values_test.nomi:first_of	ran
@@ -1515,7 +1515,7 @@
 14-modules-and-packaging/derives_for_tests/todos.nomi:encoded	ran
 14-modules-and-packaging/derives_for_tests/todos.nomi:todos.Tag.to_json_field	ran
 14-modules-and-packaging/derives_for_tests/todos.nomi:todos.TodoJson.to_json_field	ran
-14-modules-and-packaging/derives_for_tests/todos_test.nomi:`!` failure Json.Error	ran
+14-modules-and-packaging/derives_for_tests/todos_test.nomi:`!!` failure Json.Error	ran
 14-modules-and-packaging/directory_imports/db/notifications.nomi:pending	ran
 14-modules-and-packaging/directory_imports/db/schema.nomi:Post.blank	ran
 14-modules-and-packaging/directory_imports/db/schema.nomi:post	ran
@@ -1526,12 +1526,12 @@
 14-modules-and-packaging/directory_imports/views/admin.nomi:title	ran
 14-modules-and-packaging/directory_imports/views/admin/reports/daily.nomi:show	ran
 14-modules-and-packaging/directory_imports/views/admin/users.nomi:render	ran
-14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:is_local_on	ran
+14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:local_on?	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:severity	ran
-14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!!` failure Error	ran
 14-modules-and-packaging/embedded_files/embedded_files_test.nomi:get	ran
 14-modules-and-packaging/embedded_files/embedded_files_test.nomi:with_header	ran
-14-modules-and-packaging/embedded_files/web/site.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:`!!` failure Error	ran
 14-modules-and-packaging/embedded_files/web/site.nomi:static_files	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:call	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
@@ -1564,7 +1564,7 @@
 14-modules-and-packaging/same_named_types/same_named_types_test.nomi:Display.to_string for Point	ran
 14-modules-and-packaging/same_named_types/shapes.nomi:Display.to_string for Point	ran
 14-modules-and-packaging/same_named_types/shapes.nomi:origin	ran
-14-modules-and-packaging/visibility_diagnostics/test_helpers.nomi:has_diagnostic	ran
+14-modules-and-packaging/visibility_diagnostics/test_helpers.nomi:has_diagnostic?	ran
 14-modules-and-packaging/visibility_diagnostics/test_helpers.nomi:hover_signature	ran
 15-app-and-defer/app_field_permission/imports_app.nomi:payload_of	ran
 15-app-and-defer/app_field_permission/imports_app.nomi:read	ran
@@ -1575,7 +1575,7 @@
 15-app-and-defer/app_field_permission/no_app_name.nomi:ruler_size	ran
 15-app-and-defer/app_field_permission/own_app_struct.nomi:local_name	ran
 15-app-and-defer/app_field_permission/own_app_struct.nomi:read	ran
-15-app-and-defer/app_root_identity_test.nomi:has_diagnostic	ran
+15-app-and-defer/app_root_identity_test.nomi:has_diagnostic?	ran
 15-app-and-defer/boot_called_in_test/server.nomi:boot	ran
 15-app-and-defer/boot_called_in_test/server.nomi:boot failure	ran
 15-app-and-defer/boot_called_in_test/server.nomi:close	ran
@@ -1596,7 +1596,7 @@
 15-app-and-defer/context_module_values/context_module_values_test.nomi:stored_token	ran
 15-app-and-defer/context_module_values/other.nomi:make	ran
 15-app-and-defer/context_module_values/other.nomi:stored	ran
-15-app-and-defer/context_values_test.nomi:accepts_marker	ran
+15-app-and-defer/context_values_test.nomi:accepts_marker?	ran
 15-app-and-defer/context_values_test.nomi:lookup_marker	ran
 15-app-and-defer/context_values_test.nomi:trace_key	ran
 15-app-and-defer/deadline_floor/deadline_floor_test.nomi:escape_program	ran
@@ -1694,7 +1694,7 @@
 16-concurrency/actor/counter_agent.nomi:count	ran
 16-concurrency/actor/counter_agent.nomi:main	ran
 16-concurrency/actor/counter_agent.nomi:next_id	ran
-16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic	ran
+16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic?	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:hover_signature	ran
 16-concurrency/concurrent_runtime_test.nomi:consume	ran
 16-concurrency/concurrent_runtime_test.nomi:long_sleep	ran
@@ -1711,11 +1711,11 @@
 16-concurrency/jobs/app.nomi:main	ran
 16-concurrency/jobs/app.nomi:next_report	ran
 16-concurrency/jobs/app.nomi:slow	ran
-16-concurrency/jobs/jobs_test.nomi:eventually	ran
-16-concurrency/jobs/jobs_test.nomi:eventually default 1	ran
+16-concurrency/jobs/jobs_test.nomi:eventually?	ran
+16-concurrency/jobs/jobs_test.nomi:eventually? default 1	ran
 16-concurrency/jobs/jobs_test.nomi:handlers	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
-16-concurrency/jobs/schedules_test.nomi:`!` failure Error	ran
+16-concurrency/jobs/schedules_test.nomi:`!!` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:again	ran
 16-concurrency/jobs/schedules_test.nomi:at	ran
 16-concurrency/jobs/schedules_test.nomi:check Cron literal at 129:24 failure	ran
@@ -1761,7 +1761,7 @@
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2028-02-29T00:00:00Z[UTC]" at 201:42 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 206:49 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 45:30 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 253:51 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 254:51 failure	ran
 16-concurrency/jobs/schedules_test.nomi:new_york	ran
 16-concurrency/jobs/schedules_test.nomi:nine	ran
 16-concurrency/jobs/schedules_test.nomi:stepped	ran
@@ -1853,13 +1853,13 @@
 17-typed-literals/type_ascription/type_ascription_test.nomi:Named.name for Post	ran
 17-typed-literals/type_ascription/type_ascription_test.nomi:check Route literal at 20:11 failure	ran
 17-typed-literals/type_ascription/type_ascription_test.nomi:check Route literal at 21:11 failure	ran
-17-typed-literals/type_ascription/type_ascription_test.nomi:has_diagnostic	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:has_diagnostic?	ran
 17-typed-literals/typed_literals/html_tags.nomi:Literal.from_fragments for Raw	ran
 17-typed-literals/typed_literals/html_tags.nomi:Literal.from_fragments for Safe	ran
 17-typed-literals/typed_literals/html_tags.nomi:escape	ran
 17-typed-literals/typed_literals/joiner.nomi:Literal.from_fragments for Joiner	ran
 17-typed-literals/typed_literals/sql.nomi:Literal.from_fragments for SQL	ran
-17-typed-literals/typed_literals/test_helpers.nomi:has_diagnostic	ran
+17-typed-literals/typed_literals/test_helpers.nomi:has_diagnostic?	ran
 17-typed-literals/typed_literals/test_helpers.nomi:hover_signature	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:Display.to_string for Box	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:Literal.from_fragments for Box	ran
@@ -1873,7 +1873,7 @@
 17-typed-literals/url_slots_test.nomi:check Url literal at 84:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 85:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 94:9 failure	ran
-17-typed-literals/url_slots_test.nomi:climbs	ran
+17-typed-literals/url_slots_test.nomi:climbs?	ran
 17-typed-literals/without_slots_test.nomi:Literal.from_fragments for Word	ran
 17-typed-literals/without_slots_test.nomi:literal Date"""…""" at 34:11 failure	ran
 17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 28:17 failure	ran
@@ -1940,7 +1940,7 @@
 18-json-and-dynamic/json_enum_derive_test.nomi:decoded	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Circle.to_json_field	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Shape.to_json_field	ran
-18-json-and-dynamic/json_test.nomi:`!` failure Json.DecodeError	ran
+18-json-and-dynamic/json_test.nomi:`!!` failure Json.DecodeError	ran
 18-json-and-dynamic/json_test.nomi:describe_root	ran
 18-json-and-dynamic/json_test.nomi:extract_first_tag	ran
 18-json-and-dynamic/json_test.nomi:sample_json	ran
@@ -2374,7 +2374,7 @@
 19-locales/number_format_test.nomi:literal Locale"sv" at 25:28 failure	ran
 19-locales/number_format_test.nomi:literal Locale"sv" at 92:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"tr" at 32:40 failure	ran
-19-locales/number_format_test.nomi:round_trips	ran
+19-locales/number_format_test.nomi:round_trips?	ran
 19-locales/phrase_functions_test.nomi:arrives	ran
 19-locales/phrase_functions_test.nomi:literal Currency"EUR" at 31:44 failure	ran
 19-locales/phrase_functions_test.nomi:literal Date"2026-10-20" at 32:11 failure	ran
@@ -2501,18 +2501,18 @@
 19-locales/shop/order_test.nomi:literal Locale"pt" at 64:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 107:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 29:22 failure	ran
-20-data-access/csv_test.nomi:`!` failure Error	ran
-20-data-access/http_middleware_test.nomi:`!` failure Error	ran
+20-data-access/csv_test.nomi:`!!` failure Error	ran
+20-data-access/http_middleware_test.nomi:`!!` failure Error	ran
 20-data-access/http_middleware_test.nomi:answer	ran
 20-data-access/http_middleware_test.nomi:from	ran
 20-data-access/http_middleware_test.nomi:gzip_request	ran
 20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 33:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
-20-data-access/jwt_algorithms_test.nomi:`!` failure JwtError	ran
+20-data-access/jwt_algorithms_test.nomi:`!!` failure JwtError	ran
 20-data-access/jwt_algorithms_test.nomi:tokens	ran
 20-data-access/jwt_test.nomi:FromJson.from_json for Login	ran
 20-data-access/jwt_test.nomi:ToJson.to_json for Login	ran
-20-data-access/jwt_test.nomi:`!` failure JwtError	ran
+20-data-access/jwt_test.nomi:`!!` failure JwtError	ran
 20-data-access/jwt_test.nomi:before_expiry	ran
 20-data-access/jwt_test.nomi:ec_public	ran
 20-data-access/jwt_test.nomi:jwt_test.Login.to_json_field	ran
@@ -2520,13 +2520,13 @@
 20-data-access/jwt_test.nomi:rsa_public_pem	ran
 20-data-access/jwt_test.nomi:secret	ran
 20-data-access/passwords_test.nomi:PasswordHasher.hash for Reversed	ran
-20-data-access/passwords_test.nomi:PasswordHasher.needs_rehash for Reversed	ran
-20-data-access/passwords_test.nomi:PasswordHasher.recognizes for Reversed	ran
+20-data-access/passwords_test.nomi:PasswordHasher.needs_rehash? for Reversed	ran
+20-data-access/passwords_test.nomi:PasswordHasher.recognizes? for Reversed	ran
 20-data-access/passwords_test.nomi:PasswordHasher.verify for Reversed	ran
 20-data-access/passwords_test.nomi:fast	ran
 20-data-access/sessions_test.nomi:FromJson.from_json for Visit	ran
 20-data-access/sessions_test.nomi:ToJson.to_json for Visit	ran
-20-data-access/sessions_test.nomi:`!` failure Error	ran
+20-data-access/sessions_test.nomi:`!!` failure Error	ran
 20-data-access/sessions_test.nomi:app	ran
 20-data-access/sessions_test.nomi:carry	ran
 20-data-access/sessions_test.nomi:check Route literal at 46:13 failure	ran
@@ -2539,43 +2539,43 @@
 20-data-access/sessions_test.nomi:sign_out	ran
 20-data-access/sessions_test.nomi:signed_in	ran
 20-data-access/signature_schemes_test.nomi:fixtures	ran
-20-data-access/sql_test.nomi:literal Date"2026-10-19" at 119:24 failure	ran
+20-data-access/sql_test.nomi:literal Date"2026-10-19" at 119:25 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 136:25 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 136:57 failure	ran
-20-data-access/sql_test.nomi:literal Date"2026-10-19" at 151:29 failure	ran
+20-data-access/sql_test.nomi:literal Date"2026-10-19" at 151:30 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 48:11 failure	ran
 20-data-access/sql_test.nomi:literal Date"2026-10-19" at 76:11 failure	ran
-20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 121:24 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 121:25 failure	ran
 20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 139:25 failure	ran
 20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 140:28 failure	ran
 20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 55:72 failure	ran
 20-data-access/sql_test.nomi:literal NaiveDateTime"2026-10-19T09:30:00" at 63:25 failure	ran
-20-data-access/sql_test.nomi:literal Time"09:30:00" at 120:24 failure	ran
+20-data-access/sql_test.nomi:literal Time"09:30:00" at 120:25 failure	ran
 20-data-access/sql_test.nomi:literal Time"09:30:00" at 137:25 failure	ran
 20-data-access/sql_test.nomi:literal Time"09:30:00" at 137:55 failure	ran
 20-data-access/sql_test.nomi:literal Time"09:30:00" at 55:53 failure	ran
 20-data-access/sql_test.nomi:literal Time"09:30:00" at 62:20 failure	ran
-20-data-access/sql_test.nomi:literal Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a" at 124:24 failure	ran
+20-data-access/sql_test.nomi:literal Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a" at 124:25 failure	ran
 20-data-access/sql_test.nomi:literal Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a" at 50:10 failure	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
-20-data-access/sql_test.nomi:round_trips	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
 20-data-access/sql_test.nomi:user_row	ran
-20-data-access/storage_test.nomi:`!` failure Error	ran
-20-data-access/storage_test.nomi:`!` failure Error	ran
-20-data-access/storage_test.nomi:check Route literal at 188:40 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 186:37 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 22:57 failure	ran
+20-data-access/storage_test.nomi:`!!` failure Error	ran
+20-data-access/storage_test.nomi:`!!` failure Error	ran
+20-data-access/storage_test.nomi:check Route literal at 189:40 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 187:37 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 23:57 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
 20-data-access/storage_test.nomi:serve	ran
 20-data-access/transactions_test.nomi:Conn.begin_transaction for ForgetsRollback	ran
@@ -2598,16 +2598,15 @@
 20-data-access/transactions_test.nomi:Conn.rollback for NeverCloses	ran
 20-data-access/transactions_test.nomi:add_then	ran
 20-data-access/transactions_test.nomi:add_then_trap	ran
+20-data-access/transactions_test.nomi:all_closed?	ran
+20-data-access/transactions_test.nomi:closed?	ran
+20-data-access/transactions_test.nomi:closed?	ran
+20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:expect_closed	ran
 20-data-access/transactions_test.nomi:insert	ran
-20-data-access/transactions_test.nomi:is_all_closed	ran
-20-data-access/transactions_test.nomi:is_closed	ran
-20-data-access/transactions_test.nomi:is_closed	ran
-20-data-access/transactions_test.nomi:is_closed	ran
 20-data-access/transactions_test.nomi:names	ran
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
-20-data-access/uuid_test.nomi:is_shaped	ran
 20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 127:57 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"00112233-4455-6677-8899-aabbccddeeff" at 43:10 failure	ran
@@ -2616,20 +2615,21 @@
 20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 124:11 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 125:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"ffffffff-ffff-ffff-ffff-ffffffffffff" at 16:15 failure	ran
+20-data-access/uuid_test.nomi:shaped?	ran
 20-data-access/websocket_chat/chat.nomi:boot	ran
 20-data-access/websocket_chat/chat.nomi:boot failure	ran
 20-data-access/websocket_chat/chat.nomi:hold	ran
 20-data-access/websocket_chat/chat.nomi:join	ran
 20-data-access/websocket_chat/chat.nomi:main	ran
-20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
-20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:`!!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:`!!` failure Error	ran
 20-data-access/websocket_compression_test.nomi:echo	ran
 20-data-access/websocket_compression_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:echo	ran
 20-data-access/websocket_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:literal Origin"https://app.example.com" at 61:55 failure	ran
 20-data-access/websocket_test.nomi:stacked	ran
-20-data-access/xml_test.nomi:`!` failure Error	ran
+20-data-access/xml_test.nomi:`!!` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/affine-cipher/affine_cipher.nomi:decode	ran
 exercism/affine-cipher/affine_cipher.nomi:encode	ran
@@ -2638,27 +2638,27 @@ exercism/affine-cipher/affine_cipher.nomi:shift	ran
 exercism/affine-cipher/affine_cipher.nomi:translate	ran
 exercism/all-your-base/all_your_base.nomi:rebase	ran
 exercism/allergies/allergies.nomi:Variants.variants for Allergen	ran
-exercism/allergies/allergies.nomi:is_allergic_to	ran
+exercism/allergies/allergies.nomi:allergic_to?	ran
 exercism/allergies/allergies.nomi:list	ran
 exercism/allergies/allergies.nomi:value	ran
 exercism/alphametics/alphametics.nomi:assign	ran
-exercism/alphametics/alphametics.nomi:is_reachable	ran
 exercism/alphametics/alphametics.nomi:letter	ran
 exercism/alphametics/alphametics.nomi:places	ran
+exercism/alphametics/alphametics.nomi:reachable?	ran
 exercism/alphametics/alphametics.nomi:solve	ran
 exercism/anagram/anagram.nomi:find	ran
-exercism/armstrong-numbers/armstrong_numbers.nomi:is_armstrong	ran
+exercism/armstrong-numbers/armstrong_numbers.nomi:armstrong?	ran
 exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
 exercism/atbash-cipher/atbash_cipher.nomi:translate	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:`!` failure Error	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:`!!` failure Error	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:has_shared_birthday	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:has_shared_birthday?	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:random_birthdates	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:repeats	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:repeats?	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date"1963-11-23" at 38:32 failure	ran
@@ -2739,7 +2739,7 @@ exercism/camicia/camicia_test.nomi:deck	ran
 exercism/change/change.nomi:best	ran
 exercism/change/change.nomi:find_fewest_coins	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.clear	ran
-exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.is_full	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.full?	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.new	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.overwrite	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer<Int>.read	ran
@@ -2760,7 +2760,7 @@ exercism/complex-numbers/complex_numbers.nomi:Add.add for Complex	ran
 exercism/complex-numbers/complex_numbers.nomi:Add.add for Float	ran
 exercism/complex-numbers/complex_numbers.nomi:Complex.abs	ran
 exercism/complex-numbers/complex_numbers.nomi:Complex.conjugate	ran
-exercism/complex-numbers/complex_numbers.nomi:Complex.equal_within	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.equal_within?	ran
 exercism/complex-numbers/complex_numbers.nomi:Complex.exp	ran
 exercism/complex-numbers/complex_numbers.nomi:Complex.from_real	ran
 exercism/complex-numbers/complex_numbers.nomi:Complex.imaginary	ran
@@ -2776,21 +2776,21 @@ exercism/complex-numbers/complex_numbers.nomi:Multiply.multiply for Float	ran
 exercism/complex-numbers/complex_numbers.nomi:Subtract.subtract for Complex	ran
 exercism/complex-numbers/complex_numbers.nomi:Subtract.subtract for Complex	ran
 exercism/complex-numbers/complex_numbers.nomi:Subtract.subtract for Float	ran
-exercism/connect/connect.nomi:connects	ran
-exercism/connect/connect.nomi:reaches	ran
+exercism/connect/connect.nomi:connects?	ran
+exercism/connect/connect.nomi:reaches?	ran
 exercism/connect/connect.nomi:stone	ran
 exercism/connect/connect.nomi:winner	ran
 exercism/crypto-square/crypto_square.nomi:ciphertext	ran
 exercism/crypto-square/crypto_square.nomi:normalize	ran
 exercism/crypto-square/crypto_square.nomi:width	ran
 exercism/custom-set/custom_set.nomi:CustomSet<Int>.add	ran
-exercism/custom-set/custom_set.nomi:CustomSet<Int>.contains	ran
+exercism/custom-set/custom_set.nomi:CustomSet<Int>.contains?	ran
 exercism/custom-set/custom_set.nomi:CustomSet<Int>.difference	ran
+exercism/custom-set/custom_set.nomi:CustomSet<Int>.disjoint?	ran
+exercism/custom-set/custom_set.nomi:CustomSet<Int>.empty?	ran
 exercism/custom-set/custom_set.nomi:CustomSet<Int>.from	ran
 exercism/custom-set/custom_set.nomi:CustomSet<Int>.intersection	ran
-exercism/custom-set/custom_set.nomi:CustomSet<Int>.is_disjoint	ran
-exercism/custom-set/custom_set.nomi:CustomSet<Int>.is_empty	ran
-exercism/custom-set/custom_set.nomi:CustomSet<Int>.is_subset	ran
+exercism/custom-set/custom_set.nomi:CustomSet<Int>.subset?	ran
 exercism/custom-set/custom_set.nomi:CustomSet<Int>.union	ran
 exercism/custom-set/custom_set.nomi:Debug.inspect for CustomSet<Int>	ran
 exercism/custom-set/custom_set.nomi:insert	ran
@@ -2805,20 +2805,20 @@ exercism/dnd-character/dnd_character.nomi:character	ran
 exercism/dnd-character/dnd_character.nomi:modifier	ran
 exercism/dnd-character/dnd_character_test.nomi:draws	ran
 exercism/dnd-character/dnd_character_test.nomi:draws	ran
-exercism/dnd-character/dnd_character_test.nomi:is_in_range	ran
-exercism/dnd-character/dnd_character_test.nomi:is_valid	ran
+exercism/dnd-character/dnd_character_test.nomi:in_range?	ran
+exercism/dnd-character/dnd_character_test.nomi:valid?	ran
 exercism/dominoes/dominoes.nomi:chain	ran
 exercism/dominoes/dominoes.nomi:extend	ran
 exercism/dominoes/dominoes.nomi:picks	ran
-exercism/dominoes/dominoes_test.nomi:has_same_stones	ran
-exercism/dominoes/dominoes_test.nomi:is_chain_of	ran
+exercism/dominoes/dominoes_test.nomi:chain_of?	ran
+exercism/dominoes/dominoes_test.nomi:has_same_stones?	ran
 exercism/dominoes/dominoes_test.nomi:unturned	ran
 exercism/dot-dsl/dot_dsl.nomi:Display.to_string for Error	ran
 exercism/dot-dsl/dot_dsl.nomi:add	ran
+exercism/dot-dsl/dot_dsl.nomi:alphanumeric?	ran
 exercism/dot-dsl/dot_dsl.nomi:attributes_in	ran
+exercism/dot-dsl/dot_dsl.nomi:comment?	ran
 exercism/dot-dsl/dot_dsl.nomi:edge_names	ran
-exercism/dot-dsl/dot_dsl.nomi:is_alphanumeric	ran
-exercism/dot-dsl/dot_dsl.nomi:is_comment	ran
 exercism/dot-dsl/dot_dsl.nomi:parse	ran
 exercism/dot-dsl/dot_dsl.nomi:statement	ran
 exercism/dot-dsl/dot_dsl.nomi:value_of	ran
@@ -2831,7 +2831,7 @@ exercism/error-handling/error_handling.nomi:parse_trusted	ran
 exercism/error-handling/error_handling.nomi:sum_lines	ran
 exercism/error-handling/error_handling.nomi:sum_trusted_lines	ran
 exercism/error-handling/error_handling.nomi:total	ran
-exercism/error-handling/error_handling_test.nomi:is_closed	ran
+exercism/error-handling/error_handling_test.nomi:closed?	ran
 exercism/etl/etl.nomi:transform	ran
 exercism/flatten-array/flatten_array.nomi:flatten	ran
 exercism/flatten-array/flatten_array.nomi:values	ran
@@ -2864,8 +2864,8 @@ exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime"2043-01-01T01:46:
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime"2046-10-02T23:46:40" at 30:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime"2046-10-03T01:46:39" at 35:13 failure	ran
 exercism/go-counting/go_counting.nomi:add	ran
+exercism/go-counting/go_counting.nomi:claimed?	ran
 exercism/go-counting/go_counting.nomi:fill	ran
-exercism/go-counting/go_counting.nomi:is_claimed	ran
 exercism/go-counting/go_counting.nomi:read	ran
 exercism/go-counting/go_counting.nomi:spread	ran
 exercism/go-counting/go_counting.nomi:territories	ran
@@ -2880,7 +2880,7 @@ exercism/grains/grains.nomi:grains_on	ran
 exercism/grains/grains.nomi:square	ran
 exercism/grains/grains.nomi:total	ran
 exercism/grep/grep.nomi:grep	ran
-exercism/grep/grep.nomi:matches	ran
+exercism/grep/grep.nomi:matches?	ran
 exercism/grep/grep.nomi:search	ran
 exercism/grep/grep_test.nomi:grep_in_sandbox	ran
 exercism/hamming/hamming.nomi:distance	ran
@@ -2897,9 +2897,9 @@ exercism/intergalactic-transmission/intergalactic_transmission.nomi:from_bits	ra
 exercism/intergalactic-transmission/intergalactic_transmission.nomi:receive	ran
 exercism/intergalactic-transmission/intergalactic_transmission.nomi:transmit	ran
 exercism/isbn-verifier/isbn_verifier.nomi:checksum	ran
-exercism/isbn-verifier/isbn_verifier.nomi:is_valid	ran
+exercism/isbn-verifier/isbn_verifier.nomi:valid?	ran
 exercism/isbn-verifier/isbn_verifier.nomi:value	ran
-exercism/isogram/isogram.nomi:is_isogram	ran
+exercism/isogram/isogram.nomi:isogram?	ran
 exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations	ran
 exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations default 3	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Debug.inspect for Garden	ran
@@ -2912,7 +2912,7 @@ exercism/kindergarten-garden/kindergarten_garden.nomi:position	ran
 exercism/knapsack/knapsack.nomi:consider	ran
 exercism/knapsack/knapsack.nomi:maximum_value	ran
 exercism/largest-series-product/largest_series_product.nomi:largest_product	ran
-exercism/leap/leap.nomi:is_leap_year	ran
+exercism/leap/leap.nomi:leap_year?	ran
 exercism/ledger/ledger.nomi:Style.headings	ran
 exercism/ledger/ledger.nomi:Style.locale	ran
 exercism/ledger/ledger.nomi:Style.sign	ran
@@ -2962,7 +2962,7 @@ exercism/lens-person/lens_person_test.nomi:literal Date"1970-09-02" at 39:30 fai
 exercism/line-up/line_up.nomi:format	ran
 exercism/line-up/line_up.nomi:suffix	ran
 exercism/linked-list/linked_list.nomi:Debug.inspect for LinkedList<Int>	ran
-exercism/linked-list/linked_list.nomi:Iter.each_while for LinkedList<Int>	ran
+exercism/linked-list/linked_list.nomi:Iter.each_while? for LinkedList<Int>	ran
 exercism/linked-list/linked_list.nomi:LinkedList<Int>.delete	ran
 exercism/linked-list/linked_list.nomi:LinkedList<Int>.new	ran
 exercism/linked-list/linked_list.nomi:LinkedList<Int>.pop	ran
@@ -2997,20 +2997,20 @@ exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/luhn/luhn.nomi:checksum	ran
 exercism/luhn/luhn.nomi:double	ran
-exercism/luhn/luhn.nomi:is_valid	ran
+exercism/luhn/luhn.nomi:valid?	ran
 exercism/markdown/markdown.nomi:block	ran
 exercism/markdown/markdown.nomi:emphasize	ran
 exercism/markdown/markdown.nomi:parse	ran
 exercism/markdown/markdown.nomi:render	ran
 exercism/markdown/markdown.nomi:render_run	ran
-exercism/matching-brackets/matching_brackets.nomi:is_balanced	ran
-exercism/matching-brackets/matching_brackets.nomi:is_paired	ran
+exercism/matching-brackets/matching_brackets.nomi:balanced?	ran
+exercism/matching-brackets/matching_brackets.nomi:paired?	ran
 exercism/matrix/matrix.nomi:Debug.inspect for Matrix	ran
 exercism/matrix/matrix.nomi:Matrix.column	ran
 exercism/matrix/matrix.nomi:Matrix.parse	ran
 exercism/matrix/matrix.nomi:Matrix.row	ran
 exercism/matrix/matrix.nomi:parse_row	ran
-exercism/meetup/meetup.nomi:`!` failure Error	ran
+exercism/meetup/meetup.nomi:`!!` failure Error	ran
 exercism/meetup/meetup.nomi:days_on	ran
 exercism/meetup/meetup.nomi:meetup	ran
 exercism/meetup/meetup.nomi:teenth	ran
@@ -3110,8 +3110,8 @@ exercism/meetup/meetup_test.nomi:literal Date"2013-12-27" at 668:80 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2014-12-31" at 701:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2015-02-22" at 709:13 failure	ran
 exercism/micro-blog/micro_blog.nomi:truncate	ran
-exercism/nth-prime/nth_prime.nomi:is_prime	ran
 exercism/nth-prime/nth_prime.nomi:prime	ran
+exercism/nth-prime/nth_prime.nomi:prime?	ran
 exercism/nucleotide-count/nucleotide_count.nomi:Nucleotide.parse	ran
 exercism/nucleotide-count/nucleotide_count.nomi:Variants.variants for Nucleotide	ran
 exercism/nucleotide-count/nucleotide_count.nomi:counts	ran
@@ -3134,7 +3134,7 @@ exercism/palindrome-products/palindrome_products.nomi:largest	ran
 exercism/palindrome-products/palindrome_products.nomi:mirror	ran
 exercism/palindrome-products/palindrome_products.nomi:search	ran
 exercism/palindrome-products/palindrome_products.nomi:smallest	ran
-exercism/pangram/pangram.nomi:is_pangram	ran
+exercism/pangram/pangram.nomi:pangram?	ran
 exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:frequency	ran
 exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:letter_counts	ran
 exercism/pascals-triangle/pascals_triangle.nomi:next_row	ran
@@ -3143,8 +3143,8 @@ exercism/perfect-numbers/perfect_numbers.nomi:aliquot_sum	ran
 exercism/perfect-numbers/perfect_numbers.nomi:classify	ran
 exercism/perfect-numbers/perfect_numbers.nomi:divisor_pair	ran
 exercism/phone-number/phone_number.nomi:clean	ran
-exercism/phone-number/phone_number.nomi:is_separator	ran
 exercism/phone-number/phone_number.nomi:national	ran
+exercism/phone-number/phone_number.nomi:separator?	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.aspect_ratio default	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.border default	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.columns default	ran
@@ -3152,10 +3152,10 @@ exercism/piecing-it-together/piecing_it_together.nomi:Clues.format default	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.inside default	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.pieces default	ran
 exercism/piecing-it-together/piecing_it_together.nomi:Clues.rows default	ran
-exercism/piecing-it-together/piecing_it_together.nomi:agrees	ran
-exercism/piecing-it-together/piecing_it_together.nomi:agrees	ran
+exercism/piecing-it-together/piecing_it_together.nomi:agrees?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:agrees?	ran
 exercism/piecing-it-together/piecing_it_together.nomi:column_rule	ran
-exercism/piecing-it-together/piecing_it_together.nomi:fits	ran
+exercism/piecing-it-together/piecing_it_together.nomi:fits?	ran
 exercism/piecing-it-together/piecing_it_together.nomi:jigsaw_data	ran
 exercism/piecing-it-together/piecing_it_together.nomi:nearest	ran
 exercism/piecing-it-together/piecing_it_together.nomi:puzzle	ran
@@ -3189,7 +3189,7 @@ exercism/proverb/proverb.nomi:recite	ran
 exercism/pythagorean-triplet/pythagorean_triplet.nomi:triplet	ran
 exercism/pythagorean-triplet/pythagorean_triplet.nomi:triplets_with_sum	ran
 exercism/queen-attack/queen_attack.nomi:Debug.inspect for Queen	ran
-exercism/queen-attack/queen_attack.nomi:Queen.can_attack	ran
+exercism/queen-attack/queen_attack.nomi:Queen.can_attack?	ran
 exercism/queen-attack/queen_attack.nomi:Queen.new	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:decode	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:encode	ran
@@ -3221,9 +3221,9 @@ exercism/react/react.nomi:value_of	ran
 exercism/react/react_test.nomi:build	ran
 exercism/react/react_test.nomi:replay	ran
 exercism/rectangles/rectangles.nomi:count	ran
-exercism/rectangles/rectangles.nomi:is_line_across	ran
-exercism/rectangles/rectangles.nomi:is_line_down	ran
-exercism/rectangles/rectangles.nomi:is_rectangle	ran
+exercism/rectangles/rectangles.nomi:line_across?	ran
+exercism/rectangles/rectangles.nomi:line_down?	ran
+exercism/rectangles/rectangles.nomi:rectangle?	ran
 exercism/rectangles/rectangles.nomi:symbol_at	ran
 exercism/relative-distance/relative_distance.nomi:degree_of_separation	ran
 exercism/relative-distance/relative_distance.nomi:relatives	ran
@@ -3270,9 +3270,9 @@ exercism/robot-name/robot_name.nomi:Factory.new	ran
 exercism/robot-name/robot_name.nomi:Factory.reset	ran
 exercism/robot-name/robot_name.nomi:Robot.name	ran
 exercism/robot-name/robot_name.nomi:names	ran
-exercism/robot-name/robot_name_test.nomi:`!` failure Error	ran
-exercism/robot-name/robot_name_test.nomi:is_well_formed	ran
+exercism/robot-name/robot_name_test.nomi:`!!` failure Error	ran
 exercism/robot-name/robot_name_test.nomi:names	ran
+exercism/robot-name/robot_name_test.nomi:well_formed?	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.left	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.right	ran
 exercism/robot-simulator/robot_simulator.nomi:Robot.move	ran
@@ -3296,7 +3296,7 @@ exercism/save-the-cow/save_the_cow.nomi:Game.masked_word	ran
 exercism/save-the-cow/save_the_cow.nomi:Game.new	ran
 exercism/save-the-cow/save_the_cow.nomi:Game.remaining_failures	ran
 exercism/save-the-cow/save_the_cow.nomi:Game.state	ran
-exercism/save-the-cow/save_the_cow.nomi:is_hidden	ran
+exercism/save-the-cow/save_the_cow.nomi:hidden?	ran
 exercism/save-the-cow/save_the_cow.nomi:reveal	ran
 exercism/save-the-cow/save_the_cow_test.nomi:play	ran
 exercism/say/say.nomi:below_hundred	ran
@@ -3307,7 +3307,7 @@ exercism/scrabble-score/scrabble_score.nomi:score	ran
 exercism/secret-handshake/secret_handshake.nomi:Variants.variants for Action	ran
 exercism/secret-handshake/secret_handshake.nomi:bit	ran
 exercism/secret-handshake/secret_handshake.nomi:commands	ran
-exercism/secret-handshake/secret_handshake.nomi:is_set	ran
+exercism/secret-handshake/secret_handshake.nomi:set?	ran
 exercism/series/series.nomi:slices	ran
 exercism/sgf-parsing/sgf_parsing.nomi:node	ran
 exercism/sgf-parsing/sgf_parsing.nomi:parse	ran
@@ -3325,7 +3325,7 @@ exercism/simple-cipher/simple_cipher.nomi:Cipher.random	ran
 exercism/simple-cipher/simple_cipher.nomi:Debug.inspect for Cipher	ran
 exercism/simple-cipher/simple_cipher.nomi:number	ran
 exercism/simple-cipher/simple_cipher.nomi:shift	ran
-exercism/simple-linked-list/simple_linked_list.nomi:Iter.each_while for LinkedList<Int>	ran
+exercism/simple-linked-list/simple_linked_list.nomi:Iter.each_while? for LinkedList<Int>	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.from	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.peek	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList<Int>.pop	ran
@@ -3337,8 +3337,8 @@ exercism/space-age/space_age.nomi:Planet.parse	ran
 exercism/space-age/space_age.nomi:Variants.variants for Planet	ran
 exercism/space-age/space_age.nomi:age	ran
 exercism/spiral-matrix/spiral_matrix.nomi:cell_at	ran
+exercism/spiral-matrix/spiral_matrix.nomi:empty?	ran
 exercism/spiral-matrix/spiral_matrix.nomi:fill	ran
-exercism/spiral-matrix/spiral_matrix.nomi:is_empty	ran
 exercism/spiral-matrix/spiral_matrix.nomi:set_cell	ran
 exercism/spiral-matrix/spiral_matrix.nomi:spiral_matrix	ran
 exercism/spiral-matrix/spiral_matrix.nomi:step	ran
@@ -3416,7 +3416,7 @@ exercism/square-root/square_root.nomi:newton	ran
 exercism/square-root/square_root.nomi:square_root	ran
 exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:Display.to_string for Error	ran
 exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:gamestate	ran
-exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:has_won	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:has_won?	ran
 exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:marks	ran
 exercism/strain/strain.nomi:discard	ran
 exercism/strain/strain.nomi:discard	ran
@@ -3424,20 +3424,20 @@ exercism/strain/strain.nomi:discard	ran
 exercism/strain/strain.nomi:keep	ran
 exercism/strain/strain.nomi:keep	ran
 exercism/strain/strain.nomi:keep	ran
-exercism/sublist/sublist.nomi:contains_run	ran
+exercism/sublist/sublist.nomi:contains_run?	ran
 exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
-exercism/swift-scheduling/swift_scheduling.nomi:`!` failure Error	ran
+exercism/swift-scheduling/swift_scheduling.nomi:`!!` failure Error	ran
 exercism/swift-scheduling/swift_scheduling.nomi:at	ran
 exercism/swift-scheduling/swift_scheduling.nomi:delivery_date	ran
 exercism/swift-scheduling/swift_scheduling.nomi:end_of_week	ran
 exercism/swift-scheduling/swift_scheduling.nomi:first_workday	ran
-exercism/swift-scheduling/swift_scheduling.nomi:is_workday	ran
 exercism/swift-scheduling/swift_scheduling.nomi:last_workday_of_quarter	ran
 exercism/swift-scheduling/swift_scheduling.nomi:next_on	ran
 exercism/swift-scheduling/swift_scheduling.nomi:numbered	ran
 exercism/swift-scheduling/swift_scheduling.nomi:parse	ran
 exercism/swift-scheduling/swift_scheduling.nomi:quarter_of	ran
+exercism/swift-scheduling/swift_scheduling.nomi:workday?	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime"1997-04-29T10:50:00" at 40:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime"1997-05-02T17:00:00" at 42:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime"1999-06-03T09:45:00" at 16:13 failure	ran
@@ -3489,10 +3489,10 @@ exercism/tree-building/tree_building.nomi:Node.children default	ran
 exercism/tree-building/tree_building.nomi:build_tree	ran
 exercism/tree-building/tree_building.nomi:node	ran
 exercism/tree-building/tree_building_test.nomi:leaf	ran
-exercism/triangle/triangle.nomi:is_equilateral	ran
-exercism/triangle/triangle.nomi:is_isosceles	ran
-exercism/triangle/triangle.nomi:is_scalene	ran
+exercism/triangle/triangle.nomi:equilateral?	ran
+exercism/triangle/triangle.nomi:isosceles?	ran
 exercism/triangle/triangle.nomi:kind	ran
+exercism/triangle/triangle.nomi:scalene?	ran
 exercism/twelve-days/twelve_days.nomi:gifts	ran
 exercism/twelve-days/twelve_days.nomi:recite	ran
 exercism/twelve-days/twelve_days.nomi:verse	ran
@@ -3507,7 +3507,7 @@ exercism/variable-length-quantity/variable_length_quantity.nomi:encode_one	ran
 exercism/word-count/word_count.nomi:count_words	ran
 exercism/word-search/word_search.nomi:find	ran
 exercism/word-search/word_search.nomi:letter_at	ran
-exercism/word-search/word_search.nomi:reads	ran
+exercism/word-search/word_search.nomi:reads?	ran
 exercism/word-search/word_search.nomi:search	ran
 exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
@@ -3526,7 +3526,7 @@ exercism/zebra-puzzle/zebra_puzzle.nomi:add_hobbies	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:add_nations	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:add_pets	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:drinks_water	ran
-exercism/zebra-puzzle/zebra_puzzle.nomi:is_next_to	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:next_to?	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:owns_zebra	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:resident	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:solve	ran
@@ -3592,7 +3592,7 @@ std/actors.nomi:serve	ran
 std/cipher.nomi:Debug.inspect for Key	ran
 std/cipher.nomi:Display.to_string for Algorithm	ran
 std/cipher.nomi:Display.to_string for Error	ran
-std/cipher.nomi:Equatable.equal for Key	ran
+std/cipher.nomi:Equatable.equal? for Key	ran
 std/cipher.nomi:Key.algorithm	ran
 std/cipher.nomi:Key.expose	ran
 std/cipher.nomi:Key.from_bytes	ran
@@ -3642,8 +3642,8 @@ std/compress.nomi:writer default 4	ran
 std/csv.nomi:Delimiter.try_from	ran
 std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Display.to_string for Error	ran
-std/csv.nomi:Iter.each_while for RecordIter	ran
-std/csv.nomi:Iter.each_while for RowIter	ran
+std/csv.nomi:Iter.each_while? for RecordIter	ran
+std/csv.nomi:Iter.each_while? for RowIter	ran
 std/csv.nomi:Options.comment default	ran
 std/csv.nomi:Options.delimiter default	ran
 std/csv.nomi:Options.fields default	ran
@@ -3660,8 +3660,8 @@ std/csv.nomi:decode_bytes	ran
 std/csv.nomi:decode_bytes default 2	ran
 std/csv.nomi:decode_rows	ran
 std/csv.nomi:decode_rows default 2	ran
-std/csv.nomi:each_record	ran
-std/csv.nomi:each_row	ran
+std/csv.nomi:each_record?	ran
+std/csv.nomi:each_row?	ran
 std/csv.nomi:encode	ran
 std/csv.nomi:encode default 2	ran
 std/csv.nomi:failure	ran
@@ -3679,7 +3679,7 @@ std/csv.nomi:whole	ran
 std/csv.nomi:write	ran
 std/csv.nomi:write default 3	ran
 std/embed.nomi:Debug.inspect for Files	ran
-std/embed.nomi:Files.exists	ran
+std/embed.nomi:Files.exists?	ran
 std/embed.nomi:Files.from_bytes	ran
 std/embed.nomi:Files.list	ran
 std/embed.nomi:Files.metadata	ran
@@ -3689,7 +3689,7 @@ std/embed.nomi:Files.read_text	ran
 std/embed.nomi:Files.sub	ran
 std/embed.nomi:Files.sum	ran
 std/embed.nomi:Files.walk	ran
-std/embed.nomi:Iter.each_while for Walk	ran
+std/embed.nomi:Iter.each_while? for Walk	ran
 std/embed.nomi:add_parents	ran
 std/embed.nomi:contents	ran
 std/embed.nomi:from_entries	ran
@@ -3698,8 +3698,8 @@ std/embed.nomi:invalid_at	ran
 std/embed.nomi:key	ran
 std/embed.nomi:size	ran
 std/embed.nomi:tree	ran
-std/embed.nomi:walk_dir	ran
-std/embed.nomi:walk_entries	ran
+std/embed.nomi:walk_dir?	ran
+std/embed.nomi:walk_entries?	ran
 std/fs.nomi:Debug.inspect for Dir	ran
 std/fs.nomi:Debug.inspect for Watcher	ran
 std/fs.nomi:Dir.chunks	ran
@@ -3751,9 +3751,9 @@ std/fs.nomi:Dir.write	ran
 std/fs.nomi:Dir.write default 4	ran
 std/fs.nomi:Dir.write_text	ran
 std/fs.nomi:Dir.write_text default 4	ran
-std/fs.nomi:Iter.each_while for Chunks	ran
-std/fs.nomi:Iter.each_while for Lines	ran
-std/fs.nomi:Iter.each_while for Walk	ran
+std/fs.nomi:Iter.each_while? for Chunks	ran
+std/fs.nomi:Iter.each_while? for Lines	ran
+std/fs.nomi:Iter.each_while? for Walk	ran
 std/fs.nomi:Metadata.accessed default	ran
 std/fs.nomi:Metadata.changed default	ran
 std/fs.nomi:Metadata.created default	ran
@@ -3784,7 +3784,6 @@ std/fs.nomi:glob	ran
 std/fs.nomi:glob_split	ran
 std/fs.nomi:globbed	ran
 std/fs.nomi:group_name	ran
-std/fs.nomi:is_wild	ran
 std/fs.nomi:kind_at	ran
 std/fs.nomi:length_code	ran
 std/fs.nomi:lines	ran
@@ -3800,7 +3799,7 @@ std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
 std/fs.nomi:mode_code	ran
-std/fs.nomi:offer	ran
+std/fs.nomi:offer?	ran
 std/fs.nomi:open	ran
 std/fs.nomi:open_dir	ran
 std/fs.nomi:open_file	ran
@@ -3835,8 +3834,8 @@ std/fs.nomi:unlock default 2	ran
 std/fs.nomi:unlock default 3	ran
 std/fs.nomi:user_name	ran
 std/fs.nomi:walk	ran
-std/fs.nomi:walk_dir	ran
-std/fs.nomi:walk_entries	ran
+std/fs.nomi:walk_dir?	ran
+std/fs.nomi:walk_entries?	ran
 std/fs.nomi:walk_matches	ran
 std/fs.nomi:watch	ran
 std/fs.nomi:watch default 3	ran
@@ -3844,6 +3843,7 @@ std/fs.nomi:watch_each	ran
 std/fs.nomi:watch_each default 2	ran
 std/fs.nomi:watch_loop	ran
 std/fs.nomi:watching	ran
+std/fs.nomi:wild?	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
@@ -3892,7 +3892,7 @@ std/fs/testing.nomi:dir	ran
 std/fs/testing.nomi:first	ran
 std/fs/testing.nomi:in_subdir	ran
 std/fs/testing.nomi:names	ran
-std/fs/testing.nomi:on_a_windows_disk	ran
+std/fs/testing.nomi:on_a_windows_disk?	ran
 std/fs/testing.nomi:on_site	ran
 std/fs/testing.nomi:on_two_handles	ran
 std/fs/testing.nomi:operation_code	ran
@@ -4108,7 +4108,7 @@ std/http.nomi:Display.to_string for Route<{id: Uuid}>	NETWORK: declared in std/h
 std/http.nomi:Display.to_string for Route<{key: String}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Display.to_string for Status	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Error.is_timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Error.timeout?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormFile.open	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormPart.encode	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:FormPart.file_disposition	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4116,7 +4116,7 @@ std/http.nomi:FormPart.flat	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:Headers.add	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.canonical_key	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.get	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Headers.has	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Headers.has?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.remove	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.set	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.values	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4133,7 +4133,7 @@ std/http.nomi:Part.body	NETWORK: declared in std/http, std/net or std/tls, so it
 std/http.nomi:Part.file_name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Part.form_name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Part.headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Protocol.is_at_least	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Protocol.at_least?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocol.parse	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocols.unencrypted_http2 default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ProxyRequest.set_url	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4254,14 +4254,14 @@ std/http.nomi:Server.request_timeout default	NETWORK: declared in std/http, std/
 std/http.nomi:Server.shutdown_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.tls default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.write_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Status.client_error?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.code	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.from_code	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Status.is_client_error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Status.is_informational	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Status.is_redirect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Status.is_server_error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Status.is_success	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Status.informational?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.line	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Status.redirect?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Status.server_error?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Status.success?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:StreamedResponse.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:StreamedResponse.of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4272,7 +4272,7 @@ std/http.nomi:ToResponse.to_response for Response	NETWORK: declared in std/http,
 std/http.nomi:TraceEvent.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.events	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.new	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:`!` failure UrlError	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:`!!` failure UrlError	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4286,7 +4286,7 @@ std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, 
 std/http.nomi:compress	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:compress default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:compressed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:compressible	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:compressible?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:conn_state	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cors	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cors_origin	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4321,9 +4321,7 @@ std/http.nomi:http.Status.hash	NETWORK: declared in std/http, std/net or std/tls
 std/http.nomi:http2_flags	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:http2_numbers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ignore_text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:immutable_match	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:is_page_route	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:is_request_id	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:immutable_match?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:join_paths	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:known_length	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:length_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4339,7 +4337,8 @@ std/http.nomi:multipart_raw_parts	NETWORK: declared in std/http, std/net or std/
 std/http.nomi:mux_reason	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:nanos	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:not_found	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:one_edit_apart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:one_edit_apart?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:page_route?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:pairs	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:param_fields	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:params_error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4359,6 +4358,7 @@ std/http.nomi:redirected	NETWORK: declared in std/http, std/net or std/tls, so i
 std/http.nomi:request_id	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:request_id default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:request_id default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:request_id?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:request_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:respond	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:response_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4398,10 +4398,10 @@ std/http.nomi:wrap_routes	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:wrap_serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http/testing.nomi:TestServer.close_client_connections	ran
-std/http/testing.nomi:`!` failure Error	ran
-std/http/testing.nomi:`!` failure Error	ran
-std/http/testing.nomi:`!` failure UrlError	ran
-std/http/testing.nomi:`!` failure UrlError	ran
+std/http/testing.nomi:`!!` failure Error	ran
+std/http/testing.nomi:`!!` failure Error	ran
+std/http/testing.nomi:`!!` failure UrlError	ran
+std/http/testing.nomi:`!!` failure UrlError	ran
 std/http/testing.nomi:check Url literal at 117:28 failure	ran
 std/http/testing.nomi:chunks	ran
 std/http/testing.nomi:decompressed	ran
@@ -4471,15 +4471,15 @@ std/jobs.nomi:Worker.new default 7	ran
 std/jobs.nomi:Worker.new default 8	ran
 std/jobs.nomi:Worker.start	ran
 std/jobs.nomi:Worker.start default 3	ran
-std/jobs.nomi:`!` failure CronError	ran
-std/jobs.nomi:`!` failure Error	ran
+std/jobs.nomi:`!!` failure CronError	ran
+std/jobs.nomi:`!!` failure Error	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
 std/jobs.nomi:claim_loop	ran
 std/jobs.nomi:cron_next	ran
 std/jobs.nomi:cron_search	ran
 std/jobs.nomi:day_field	ran
-std/jobs.nomi:day_matches	ran
+std/jobs.nomi:day_matches?	ran
 std/jobs.nomi:days_in	ran
 std/jobs.nomi:digits	ran
 std/jobs.nomi:enqueue	ran
@@ -4491,14 +4491,14 @@ std/jobs.nomi:enqueue default 6	ran
 std/jobs.nomi:enqueue default 7	ran
 std/jobs.nomi:enqueue default 7	ran
 std/jobs.nomi:enqueue_due	ran
-std/jobs.nomi:falls_in	ran
+std/jobs.nomi:falls_in?	ran
 std/jobs.nomi:field	ran
 std/jobs.nomi:fields	ran
 std/jobs.nomi:free_slot	ran
 std/jobs.nomi:handlers_by_kind	ran
-std/jobs.nomi:hold_for_rate	ran
+std/jobs.nomi:hold_for_rate?	ran
 std/jobs.nomi:hour_field	ran
-std/jobs.nomi:idle	ran
+std/jobs.nomi:idle?	ran
 std/jobs.nomi:interval	ran
 std/jobs.nomi:item_values	ran
 std/jobs.nomi:jump	ran
@@ -4506,7 +4506,7 @@ std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
 std/jobs.nomi:literal Duration"15m" at 410:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1455:37 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1457:37 failure	ran
 std/jobs.nomi:literal Duration"1h" at 335:48 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:moment_in	ran
@@ -4570,7 +4570,7 @@ std/jobs/testing.nomi:conformance default 1	ran
 std/jobs/testing.nomi:expect	ran
 std/jobs/testing.nomi:expire	ran
 std/jobs/testing.nomi:held	ran
-std/jobs/testing.nomi:holds	ran
+std/jobs/testing.nomi:holds?	ran
 std/jobs/testing.nomi:id_of	ran
 std/jobs/testing.nomi:job	ran
 std/jobs/testing.nomi:kinds	ran
@@ -4640,10 +4640,10 @@ std/jwt.nomi:verify_as	ran
 std/jwt.nomi:verify_as default 3	ran
 std/log.nomi:Debug.inspect for Logger	ran
 std/log.nomi:Display.to_string for Level	ran
-std/log.nomi:Level.is_at_least	ran
+std/log.nomi:Level.at_least?	ran
 std/log.nomi:Level.rank	ran
 std/log.nomi:Logger.discard	ran
-std/log.nomi:Logger.is_enabled	ran
+std/log.nomi:Logger.enabled?	ran
 std/log.nomi:Logger.json	ran
 std/log.nomi:Logger.json default 1	ran
 std/log.nomi:Logger.json default 2	ran
@@ -4698,7 +4698,6 @@ std/money.nomi:Money.allocate	ran
 std/money.nomi:Money.format	ran
 std/money.nomi:Money.format default 3	ran
 std/money.nomi:Money.format default 4	ran
-std/money.nomi:Money.is_zero	ran
 std/money.nomi:Money.max	ran
 std/money.nomi:Money.min	ran
 std/money.nomi:Money.multiply_by	ran
@@ -4714,6 +4713,7 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.sum	ran
+std/money.nomi:Money.zero?	ran
 std/money.nomi:Multiply.multiply for Money	ran
 std/money.nomi:Multiply.multiply for Money	ran
 std/money.nomi:money.Money.hash	ran
@@ -4721,8 +4721,8 @@ std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls,
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.handle_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/net.nomi:Connection.is_multipath	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.local_address	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:Connection.multipath?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.of_handle	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.read_buffer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4748,8 +4748,8 @@ std/net.nomi:DialOptions.reuse_port default	NETWORK: declared in std/http, std/n
 std/net.nomi:DialOptions.timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Display.to_string for Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/net.nomi:Error.is_timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Error.of_tls	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/net.nomi:Error.timeout?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Listener.accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Listener.address	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Listener.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4800,14 +4800,14 @@ std/passwords.nomi:PasswordHasher.hash for Argon2id	ran
 std/passwords.nomi:PasswordHasher.hash for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.hash for Pbkdf2	ran
 std/passwords.nomi:PasswordHasher.hash for Scrypt	ran
-std/passwords.nomi:PasswordHasher.needs_rehash for Argon2id	ran
-std/passwords.nomi:PasswordHasher.needs_rehash for Bcrypt	ran
-std/passwords.nomi:PasswordHasher.needs_rehash for Pbkdf2	ran
-std/passwords.nomi:PasswordHasher.needs_rehash for Scrypt	ran
-std/passwords.nomi:PasswordHasher.recognizes for Argon2id	ran
-std/passwords.nomi:PasswordHasher.recognizes for Bcrypt	ran
-std/passwords.nomi:PasswordHasher.recognizes for Pbkdf2	ran
-std/passwords.nomi:PasswordHasher.recognizes for Scrypt	ran
+std/passwords.nomi:PasswordHasher.needs_rehash? for Argon2id	ran
+std/passwords.nomi:PasswordHasher.needs_rehash? for Bcrypt	ran
+std/passwords.nomi:PasswordHasher.needs_rehash? for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.needs_rehash? for Scrypt	ran
+std/passwords.nomi:PasswordHasher.recognizes? for Argon2id	ran
+std/passwords.nomi:PasswordHasher.recognizes? for Bcrypt	ran
+std/passwords.nomi:PasswordHasher.recognizes? for Pbkdf2	ran
+std/passwords.nomi:PasswordHasher.recognizes? for Scrypt	ran
 std/passwords.nomi:PasswordHasher.verify for Argon2id	ran
 std/passwords.nomi:PasswordHasher.verify for Bcrypt	ran
 std/passwords.nomi:PasswordHasher.verify for Pbkdf2	ran
@@ -4823,8 +4823,8 @@ std/passwords.nomi:b64	ran
 std/passwords.nomi:digits	ran
 std/passwords.nomi:hash	ran
 std/passwords.nomi:hash default 2	ran
-std/passwords.nomi:needs_rehash	ran
-std/passwords.nomi:needs_rehash default 2	ran
+std/passwords.nomi:needs_rehash?	ran
+std/passwords.nomi:needs_rehash? default 2	ran
 std/passwords.nomi:parse_params	ran
 std/passwords.nomi:pbkdf2_id	ran
 std/passwords.nomi:scrypt_key	ran
@@ -4836,8 +4836,8 @@ std/phrase.nomi:Catalog.locale	ran
 std/phrase.nomi:Debug.inspect for Catalog	ran
 std/phrase.nomi:Debug.inspect for Noun	ran
 std/phrase.nomi:Debug.inspect for Phrase	ran
-std/phrase.nomi:Equatable.equal for Argument	ran
-std/phrase.nomi:Equatable.equal for Noun	ran
+std/phrase.nomi:Equatable.equal? for Argument	ran
+std/phrase.nomi:Equatable.equal? for Noun	ran
 std/phrase.nomi:Localize.localize for Noun	ran
 std/phrase.nomi:Localize.localize for Phrase	ran
 std/phrase.nomi:Phrase.format	ran
@@ -4890,7 +4890,7 @@ std/process.nomi:ExitCode.try_from	ran
 std/process.nomi:ExitCode.unchecked	ran
 std/process.nomi:Release.release for Child	ran
 std/process.nomi:Status.code	ran
-std/process.nomi:Status.is_success	ran
+std/process.nomi:Status.success?	ran
 std/process.nomi:id	ran
 std/process.nomi:kill_all	ran
 std/process.nomi:output	ran
@@ -4919,7 +4919,7 @@ std/process/testing.nomi:run	ran
 std/reverse.nomi:Comparable.compare for Reverse<Int>	ran
 std/reverse.nomi:Reverse<Int>.of	ran
 std/secret.nomi:Debug.inspect for Secret	ran
-std/secret.nomi:Equatable.equal for Secret	ran
+std/secret.nomi:Equatable.equal? for Secret	ran
 std/secret.nomi:FromJson.from_json for Secret	ran
 std/secret.nomi:Hashable.hash for Secret	ran
 std/secret.nomi:Secret.expose	ran
@@ -4940,7 +4940,7 @@ std/sessions.nomi:Session.set	ran
 std/sessions.nomi:SessionKey.derive	ran
 std/sessions.nomi:base_cookie	ran
 std/sessions.nomi:empty	ran
-std/sessions.nomi:idle_due	ran
+std/sessions.nomi:idle_due?	ran
 std/sessions.nomi:int_field	ran
 std/sessions.nomi:key_of	ran
 std/sessions.nomi:label	ran
@@ -4953,7 +4953,7 @@ std/sessions.nomi:strings_field	ran
 std/sessions.nomi:unseal	ran
 std/sessions.nomi:with_session	ran
 std/sessions.nomi:write	ran
-std/sessions.nomi:writes	ran
+std/sessions.nomi:writes?	ran
 std/sql.nomi:Add.add for Statement	ran
 std/sql.nomi:Debug.inspect for Row	ran
 std/sql.nomi:Display.to_string for ConstraintKind	ran
@@ -5046,8 +5046,8 @@ std/sql/testing.nomi:Conn.query for Fake	ran
 std/sql/testing.nomi:Conn.rollback for Fake	ran
 std/sql/testing.nomi:Debug.inspect for Fake	ran
 std/sql/testing.nomi:Display.to_string for Failure	ran
+std/sql/testing.nomi:Fake.closed?	ran
 std/sql/testing.nomi:Fake.committed	ran
-std/sql/testing.nomi:Fake.is_closed	ran
 std/sql/testing.nomi:Fake.log	ran
 std/sql/testing.nomi:Fake.new	ran
 std/sql/testing.nomi:Fake.new default 1	ran
@@ -5089,7 +5089,6 @@ std/sql/testing.nomi:insert_parent	ran
 std/sql/testing.nomi:insert_then	ran
 std/sql/testing.nomi:instant_param	ran
 std/sql/testing.nomi:int_param	ran
-std/sql/testing.nomi:is_shaped	ran
 std/sql/testing.nomi:ns	ran
 std/sql/testing.nomi:parent_violation	ran
 std/sql/testing.nomi:parents_table	ran
@@ -5102,6 +5101,7 @@ std/sql/testing.nomi:rollback	ran
 std/sql/testing.nomi:rules	ran
 std/sql/testing.nomi:run	ran
 std/sql/testing.nomi:savepoint	ran
+std/sql/testing.nomi:shaped?	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
@@ -5148,6 +5148,8 @@ std/storage.nomi:byte_length	ran
 std/storage.nomi:check_content_type	ran
 std/storage.nomi:check_key	ran
 std/storage.nomi:check_prefix	ran
+std/storage.nomi:control?	ran
+std/storage.nomi:device_name?	ran
 std/storage.nomi:file_name	ran
 std/storage.nomi:file_names	ran
 std/storage.nomi:folded	ran
@@ -5156,8 +5158,6 @@ std/storage.nomi:from_io	ran
 std/storage.nomi:handler	ran
 std/storage.nomi:handler default 2	ran
 std/storage.nomi:io_code	ran
-std/storage.nomi:is_control	ran
-std/storage.nomi:is_device_name	ran
 std/storage.nomi:join_key	ran
 std/storage.nomi:key_segment	ran
 std/storage.nomi:list_all	ran
@@ -5239,7 +5239,7 @@ std/tls.nomi:ClientHello.cipher_suites	NETWORK: declared in std/http, std/net or
 std/tls.nomi:ClientHello.of_handle	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.protocols	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.server_name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:ClientHello.supports	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientHello.supports?	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.versions	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ConnectionState.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Curve.name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5308,7 +5308,7 @@ std/toml.nomi:Toml.decode	ran
 std/toml.nomi:Toml.encode	ran
 std/toml.nomi:Toml.parse	ran
 std/toml.nomi:Toml.text	ran
-std/toml.nomi:`!` failure Error	ran
+std/toml.nomi:`!!` failure Error	ran
 std/toml.nomi:read_entries	ran
 std/toml.nomi:read_float	ran
 std/toml.nomi:read_items	ran
@@ -5323,15 +5323,15 @@ std/url.nomi:Display.to_string for Userinfo	ran
 std/url.nomi:Query.add	ran
 std/url.nomi:Query.encode	ran
 std/url.nomi:Query.get	ran
-std/url.nomi:Query.has	ran
+std/url.nomi:Query.has?	ran
 std/url.nomi:Query.parse	ran
 std/url.nomi:Query.remove	ran
 std/url.nomi:Query.set	ran
 std/url.nomi:Query.values	ran
+std/url.nomi:Url.absolute?	ran
 std/url.nomi:Url.escaped_fragment	ran
 std/url.nomi:Url.escaped_path	ran
 std/url.nomi:Url.hostname	ran
-std/url.nomi:Url.is_absolute	ran
 std/url.nomi:Url.join_path	ran
 std/url.nomi:Url.parse	ran
 std/url.nomi:Url.parse_request_uri	ran
@@ -5342,8 +5342,8 @@ std/url.nomi:Url.request_uri	ran
 std/url.nomi:Url.resolve	ran
 std/url.nomi:Url.resolve_text	ran
 std/url.nomi:Url.with_query	ran
-std/url.nomi:`!` failure UrlError	ran
-std/url.nomi:escapable	ran
+std/url.nomi:`!!` failure UrlError	ran
+std/url.nomi:escapable?	ran
 std/url.nomi:escape_path_segment	ran
 std/url.nomi:escape_query	ran
 std/url.nomi:flag	ran
@@ -5417,11 +5417,11 @@ std/websocket.nomi:connect	ran
 std/websocket.nomi:connect default 2	ran
 std/websocket.nomi:error_of	ran
 std/websocket.nomi:handshake	ran
-std/websocket.nomi:is_upgrade	ran
 std/websocket.nomi:number	ran
-std/websocket.nomi:origin_allowed	ran
-std/websocket.nomi:same_host	ran
+std/websocket.nomi:origin_allowed?	ran
+std/websocket.nomi:same_host?	ran
 std/websocket.nomi:tokens	ran
+std/websocket.nomi:upgrade?	ran
 std/xml.nomi:Display.to_string for Error	ran
 std/xml.nomi:Display.to_string for Name	ran
 std/xml.nomi:Element.attribute	ran
@@ -5439,7 +5439,7 @@ std/xml.nomi:Element.namespaces default	ran
 std/xml.nomi:Element.new	ran
 std/xml.nomi:Element.new default 2	ran
 std/xml.nomi:Element.text	ran
-std/xml.nomi:Iter.each_while for TokenIter	ran
+std/xml.nomi:Iter.each_while? for TokenIter	ran
 std/xml.nomi:Name.prefix default	ran
 std/xml.nomi:Name.space default	ran
 std/xml.nomi:WriteOptions.declaration default	ran
@@ -5454,7 +5454,7 @@ std/xml.nomi:decode	ran
 std/xml.nomi:decode default 2	ran
 std/xml.nomi:decode_bytes	ran
 std/xml.nomi:decode_bytes default 2	ran
-std/xml.nomi:each_token	ran
+std/xml.nomi:each_token?	ran
 std/xml.nomi:element_text	ran
 std/xml.nomi:encode	ran
 std/xml.nomi:encode default 2	ran
@@ -5463,7 +5463,7 @@ std/xml.nomi:fresh_prefix	ran
 std/xml.nomi:indentation	ran
 std/xml.nomi:invalid	ran
 std/xml.nomi:name_of	ran
-std/xml.nomi:named	ran
+std/xml.nomi:named?	ran
 std/xml.nomi:namespaces_of	ran
 std/xml.nomi:next_token	ran
 std/xml.nomi:node_text	ran

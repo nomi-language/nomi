@@ -148,7 +148,7 @@ test result: ok. 1 passed, 0 failed
 `nomi test` runs these as tests. Editors treat them as code, with hovers and
 errors. The standard library uses them for its examples: the reference
 entry for
-[`String.contains`](/reference/strings/#stringcontains-containsstring) is
+[`String.contains?`](/reference/strings/#stringcontains-q-containsstring) is
 generated from them.
 
 `assert` and `refute` are for tests. [Testing](/testing/) covers the rest.
@@ -484,7 +484,7 @@ for constants and configuration.
 
 - The initializer runs once even when several tasks read the value at the
   same time.
-- An initializer is not a function body, so `?`, `return`, `break` and
+- An initializer is not a function body, so `??`, `return`, `break` and
   `continue` written directly in it are errors. A lambda inside it is a body
   of its own.
 - A `once` whose initializer reads itself, directly or through the

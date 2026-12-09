@@ -25,11 +25,11 @@ fn first<T>(xs: List<T>) -> Option<T>
 end
 
 fn main()
-    io.inspect(Result.is_ok(ident(Ok(1))))
-    io.inspect(Option.is_some(ident(None)))
-    io.inspect(ident(Err("e")) |> Result.is_ok())
+    io.inspect(Result.ok?(ident(Ok(1))))
+    io.inspect(Option.some?(ident(None)))
+    io.inspect(ident(Err("e")) |> Result.ok?())
     io.inspect(count_all([]))
-    io.inspect(Option.is_some(first([])))
+    io.inspect(Option.some?(first([])))
     f: (Int) -> Int = fn x -> x + 1
     held = (1, Ok(f)).second
     io.inspect(held)
@@ -152,11 +152,11 @@ struct Countdown
 end
 
 impl Iter for Countdown
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
         if c.from == 0 then
             True
         else if yield(c.from) then
-            each_while(Countdown{from: c.from - 1}, yield)
+            each_while?(Countdown{from: c.from - 1}, yield)
         else
             False
         end

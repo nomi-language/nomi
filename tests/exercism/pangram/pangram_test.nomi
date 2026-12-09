@@ -1,4 +1,4 @@
-import pangram.is_pangram
+import pangram.pangram?
 
 test "pangrams"
     [
@@ -26,6 +26,6 @@ test "pangrams"
         ),
     ]
     |> subtests (description, sentence, expected), description
-        assert is_pangram(sentence) == expected
+        assert pangram?(sentence) == expected
     end
 end

@@ -29,7 +29,7 @@ end
 derive Variants for Allergen
 
 /// Reports whether `score` includes `allergen`.
-pub fn is_allergic_to(score: Int, allergen: Allergen) -> Bool
+pub fn allergic_to?(score: Int, allergen: Allergen) -> Bool
     score &&& value(allergen) != 0
 end
 
@@ -37,7 +37,7 @@ end
 /// above the last allergen are ignored.
 pub fn list(score: Int) -> List<Allergen>
     Allergen.variants()
-    |> Iter.filter(&is_allergic_to(score, &1))
+    |> Iter.filter(&allergic_to?(score, &1))
     |> Iter.to_list()
 end
 
@@ -69,7 +69,7 @@ test "testing for eggs allergy"
         ("allergic to everything",              255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Eggs) == expected
+        assert allergies.allergic_to?(score, .Eggs) == expected
     end
 end
 
@@ -82,7 +82,7 @@ test "testing for peanuts allergy"
         ("allergic to everything",                 255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Peanuts) == expected
+        assert allergies.allergic_to?(score, .Peanuts) == expected
     end
 end
 
@@ -95,7 +95,7 @@ test "testing for shellfish allergy"
         ("allergic to everything",                   255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Shellfish) == expected
+        assert allergies.allergic_to?(score, .Shellfish) == expected
     end
 end
 
@@ -108,7 +108,7 @@ test "testing for strawberries allergy"
         ("allergic to everything",                      255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Strawberries) == expected
+        assert allergies.allergic_to?(score, .Strawberries) == expected
     end
 end
 
@@ -121,7 +121,7 @@ test "testing for tomatoes allergy"
         ("allergic to everything",                  255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Tomatoes) == expected
+        assert allergies.allergic_to?(score, .Tomatoes) == expected
     end
 end
 
@@ -134,7 +134,7 @@ test "testing for chocolate allergy"
         ("allergic to everything",                   255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Chocolate) == expected
+        assert allergies.allergic_to?(score, .Chocolate) == expected
     end
 end
 
@@ -147,7 +147,7 @@ test "testing for pollen allergy"
         ("allergic to everything",                255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Pollen) == expected
+        assert allergies.allergic_to?(score, .Pollen) == expected
     end
 end
 
@@ -160,7 +160,7 @@ test "testing for cats allergy"
         ("allergic to everything",              255, True),
     ]
     |> subtests (description, score, expected), description
-        assert allergies.is_allergic_to(score, .Cats) == expected
+        assert allergies.allergic_to?(score, .Cats) == expected
     end
 end
 
@@ -208,6 +208,6 @@ test result: ok. 50 passed, 0 failed
 - Allergens are an enum, and `derive Variants` gives `Allergen.variants()` in declaration order, which is the score order `list` must return them in.
 - Each allergen's score is spelled out in a `case` (`value`), rather than computed as `1 <<< index` from its position in `variants()`. The table is the problem statement, and reordering the enum cannot silently change it.
 - `score &&& value(allergen) != 0` tests the allergen's bit: `&&&` binds tighter than `!=`, as `*` does, so it needs no parentheses.
-- `is_allergic_to` takes the score first, so `list` reads `Iter.filter(&is_allergic_to(score, &1))`, a capture.
+- `allergic_to?` takes the score first, so `list` reads `Iter.filter(&allergic_to?(score, &1))`, a capture.
 - The canonical `item` strings become variants in the tests (`Allergen.Eggs`); there is no string parsing in the API.
 - The `list` table names the enum in its first row that needs it, `[Allergen.Eggs]`, and the rows after it write bare variants (`.Peanuts`), so the table needs no type annotation.

@@ -181,13 +181,13 @@ contexts:
         1: keyword.declaration.nomi
     - match: '\b(if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|assert|refute|dbg|todo|unreachable)\b'
       scope: keyword.control.nomi
-    # A postfix `!`, written right after an operand (`Map.get(m, k)!`), can
-    # stop the program as `unreachable` does. `!=` stays an operator.
-    - match: '(?<=[A-Za-z0-9_?!)\]}"])!(?!=)'
+    # A postfix `!!`, written right after an operand (`Map.get(m, k)!!`),
+    # can stop the program as `unreachable` does.
+    - match: '(?<=[A-Za-z0-9_?!)\]}"])!!'
       scope: keyword.control.nomi
-    # A postfix `?`, written right after an operand (`parse(s)?`), can
+    # A postfix `??`, written right after an operand (`parse(s)??`), can
     # return from the function as `return` does.
-    - match: '(?<=[A-Za-z0-9_?!)\]}"])\?'
+    - match: '(?<=[A-Za-z0-9_?!)\]}"])\?\?'
       scope: keyword.control.nomi
     # Word operators are keywords, as the tree-sitter editors color them;
     # a keyword.operator scope would color them like `|>` and `==`.
@@ -229,9 +229,13 @@ contexts:
       scope: keyword.other.capture.nomi
     - match: '\b_(?!_)[a-zA-Z0-9_]*\b'
       scope: comment.discard.nomi
-    - match: '\b{{ident}}(?=\s*\()'
+    # A function: a name called (`half(4)`, `empty?(xs)`). A name may end
+    # in `?` (`empty?`, `near?`); the `?` is the name's only when another
+    # `?` does not follow it, so `found??` is the name `found` and the
+    # operator `??`.
+    - match: '\b{{ident}}(?:\?(?!\?))?(?=\s*\()'
       scope: variable.function.nomi
-    - match: '\b{{ident}}'
+    - match: '\b{{ident}}(?:\?(?!\?))?'
       scope: variable.other.nomi
 
   punctuation:

@@ -60,7 +60,7 @@ func TestFieldRead_TheCheckerWallsOffThreeBackstops(t *testing.T) {
 	}
 }
 
-// A field read off a value `!` unwraps or `?` passes through runs: the
+// A field read off a value `!!` unwraps or `??` passes through runs: the
 // unwrapped value is lowered once and its field projected, as a call's result
 // is.
 func TestFieldRead_OffAnUnwrapOrATry(t *testing.T) {
@@ -79,13 +79,13 @@ fn found(n: Int) -> Result<Int, String>
 end
 
 fn twice(n: Int) -> Option<Int>
-    Some(get(n)?.x * 2)
+    Some(get(n)??.x * 2)
 end
 
 fn main()
-    io.print(Int.to_string(get(3)!.x))
-    io.print(Int.to_string(twice(4)!))
-    io.print(Int.to_string(found(1)!))
+    io.print(Int.to_string(get(3)!!.x))
+    io.print(Int.to_string(twice(4)!!))
+    io.print(Int.to_string(found(1)!!))
 end
 `, "3\n8\n2\n")
 }

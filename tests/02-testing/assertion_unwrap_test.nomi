@@ -17,8 +17,8 @@ test "option values can be asserted directly"
 end
 
 test "option shape can be asserted with predicates"
-    assert Option.is_some(find_name(1))
-    assert Option.is_none(find_name(2))
+    assert Option.some?(find_name(1))
+    assert Option.none?(find_name(2))
 end
 
 test "assert checks option success shape"
@@ -39,8 +39,8 @@ test "result values can be asserted directly"
 end
 
 test "result shape can be asserted with predicates"
-    assert Result.is_ok(parse_id("42"))
-    assert Result.is_err(parse_id("wat"))
+    assert Result.ok?(parse_id("42"))
+    assert Result.err?(parse_id("wat"))
 end
 
 test "assert checks result ok shape"

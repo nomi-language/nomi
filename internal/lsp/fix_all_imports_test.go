@@ -57,13 +57,13 @@ func TestFixAll_AddOnlyNoImports(t *testing.T) {
 // rather than adding a duplicate statement.
 func TestFixAll_SelfMerge(t *testing.T) {
 	src := "import std::calendar.Date\n\n" +
-		"fn f(_t: Time, _d: Date) -> Bool\n  True\nend\n"
+		"fn f?(_t: Time, _d: Date) -> Bool\n  True\nend\n"
 	got, ok := runFixAll(t, src)
 	if !ok {
 		t.Fatal("expected a fixAll action")
 	}
 	want := "import std::calendar.{Date, Time}\n\n" +
-		"fn f(_t: Time, _d: Date) -> Bool\n  True\nend\n"
+		"fn f?(_t: Time, _d: Date) -> Bool\n  True\nend\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -135,7 +135,7 @@ func TestFixAll_SelfMergeInBlock(t *testing.T) {
 	src := "import\n" +
 		"  std::calendar.Date\n" +
 		"end\n\n" +
-		"fn f(t: Time, d: Date) -> Bool\n" +
+		"fn f?(t: Time, d: Date) -> Bool\n" +
 		"  Iter.count([1])\n" +
 		"  True\n" +
 		"end\n"
@@ -144,7 +144,7 @@ func TestFixAll_SelfMergeInBlock(t *testing.T) {
 		t.Fatal("expected a fixAll action")
 	}
 	want := "import std::calendar.{Date, Time}\n\n" +
-		"fn f(t: Time, d: Date) -> Bool\n" +
+		"fn f?(t: Time, d: Date) -> Bool\n" +
 		"  Iter.count([1])\n" +
 		"  True\n" +
 		"end\n"
@@ -261,14 +261,14 @@ func TestFixAll_BailsOnInterleavedCode(t *testing.T) {
 // block, would re-export it. The add is a plain import of its own.
 func TestFixAll_NeverAddsToAReExport(t *testing.T) {
 	src := "pub import std::calendar.Date\n\n" +
-		"pub fn f(_t: Time) -> Bool\n  True\nend\n"
+		"pub fn f?(_t: Time) -> Bool\n  True\nend\n"
 	got, ok := runFixAll(t, src)
 	if !ok {
 		t.Fatal("expected a fixAll action")
 	}
 	want := "import std::calendar.Time\n" +
 		"pub import std::calendar.Date\n\n" +
-		"pub fn f(_t: Time) -> Bool\n  True\nend\n"
+		"pub fn f?(_t: Time) -> Bool\n  True\nend\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

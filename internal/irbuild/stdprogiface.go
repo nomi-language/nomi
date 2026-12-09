@@ -370,7 +370,7 @@ type stdProgThunkToken struct {
 // which plans it from the function the record names whatever this file
 // binds the bare name to (`Matcher.find_in` beside a local `Matcher`). So
 // std's impl is whatever a direct call with a value of have reaches: a
-// family operation (`List.contains`), an instance of std's generic body, a
+// family operation (`List.contains?`), an instance of std's generic body, a
 // retained body (`Int.hash`) or a host function (`Regex.find_in`). nil when
 // that call does not lower.
 //

@@ -7,8 +7,8 @@ import (
 
 // projectTesting is a project's own module named `testing`, whose `check`
 // is an ordinary function.
-const projectTesting = `pub fn check(b: Bool) -> Bool
-    not b
+const projectTesting = `pub fn check(b: Bool) -> Int
+    if b then 1 else 0
 end
 `
 
@@ -21,8 +21,8 @@ func TestTestingCheck_TheQualifierIsStdTestingByIdentity(t *testing.T) {
 		{"a project module named testing", `import testing
 
 fn main()
-    b: Bool = testing.check(False)
-    _ = b
+    n: Int = testing.check(False)
+    _ = n
 end
 `},
 		{"a project module named testing beside std's under an alias", `import
@@ -31,8 +31,8 @@ end
 end
 
 fn main()
-    b: Bool = testing.check(False)
-    r: Result<Bool, std_testing.AssertionFailure> = std_testing.check(b)
+    n: Int = testing.check(False)
+    r: Result<Bool, std_testing.AssertionFailure> = std_testing.check(n == 0)
     _ = r
 end
 `},
@@ -42,8 +42,8 @@ end
 end
 
 fn main()
-    b: Bool = mine.check(False)
-    r: Result<Bool, testing.AssertionFailure> = testing.check(b)
+    n: Int = mine.check(False)
+    r: Result<Bool, testing.AssertionFailure> = testing.check(n == 0)
     _ = r
 end
 `},

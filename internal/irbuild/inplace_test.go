@@ -184,7 +184,7 @@ fn record_yes(i: Int) -> Int
 end
 
 // Compared with ==, which may run an impl.
-fn compared_no(i: Int) -> Bool
+fn compared_no?(i: Int) -> Bool
     p = P{x: i, y: 1}
     same = p == P{x: 1, y: 1}
     q = {..p, x: 2}
@@ -270,7 +270,7 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 		"loop_body_yes":     "yes",
 		"shown_no":          "no",
 		"record_yes":        "yes",
-		"compared_no":       "no",
+		"compared_no?":      "no",
 	}
 	fns := irRetainedFuncs(t, irInPlaceFixture)
 	for name, w := range want {

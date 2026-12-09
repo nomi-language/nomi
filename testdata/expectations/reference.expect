@@ -42,10 +42,10 @@ T ok base64.decode_url_bytes
 C bits
 E 0
 N 8
-H 9c9624255f10c13eef4e1a207904ecff49f13640f7480e124aed6586b474ce48
+H 751df76fdeb4164867e87aee343bf68c3becec70f1259063f9ccf9af66b5e802
 T ok struct Bits
 T ok Bits.parse
-T ok Bits.matches
+T ok Bits.matches?
 T ok Bits.field
 T ok Bits.width
 T ok Bits.mask
@@ -60,7 +60,7 @@ T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
 N 86
-H 7c8a1f843d78b7598c006e13dda460f7c7f97069a1261752984a9ae5853092a9
+H ff56900ff6609a8091c74305d364b3233ef961246665fc82a50ff43570aa1dcd
 T ok Byte.to_int
 T ok Byte.wrapping_shift_left
 T ok Byte.wrapping_shift_right
@@ -89,9 +89,9 @@ T ok Bytes.last_index_of
 T ok Bytes.last_index_of_byte
 T ok Bytes.last_index_of_any
 T ok Bytes.last_index_of_none
-T ok Bytes.contains_bytes
-T ok Bytes.starts_with
-T ok Bytes.ends_with
+T ok Bytes.contains_bytes?
+T ok Bytes.starts_with?
+T ok Bytes.ends_with?
 T ok Bytes.split
 T ok Bytes.count
 T ok Bytes.uint8_at
@@ -119,8 +119,8 @@ T ok Bytes.xor
 T ok Bytes.xor_repeating
 T ok Bytes.fill
 T ok Bytes.reverse
-T ok Bytes.each_while (impl Iter for Bytes)
-T ok Bytes.contains (impl Contains for Bytes)
+T ok Bytes.each_while? (impl Iter for Bytes)
+T ok Bytes.contains? (impl Contains for Bytes)
 T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
 T ok Bytes.empty_sum (impl Summable for Bytes)
 T ok Bytes.to_string Display (impl Display for Bytes)
@@ -150,12 +150,12 @@ T ok Builder.push_varint
 C bytes/cursor
 E 0
 N 32
-H 5b73059e12190ad0ff132224c2b2b7febfec47fc7a0b81df7d5c7f91d79bcb32
+H 2b0c082efbb0341f6417c4c3581f2452cb5177c9b81ed67513b14c8af6e1cc67
 T ok struct Cursor
 T ok Cursor.new
 T ok Cursor.position
 T ok Cursor.remaining
-T ok Cursor.is_at_end
+T ok Cursor.at_end?
 T ok Cursor.rest
 T ok Cursor.peek
 T ok Cursor.skip
@@ -186,7 +186,7 @@ T ok Cursor.read_varint
 C calendar
 E 0
 N 81
-H 0eb687e2c78079f67a609496338b9626cddddb6987ac73183b2bcd7a7df79d3b
+H b05cafe5356c707902f4a14cba687c32484cd7563ba6ad25bde4c96c51609468
 T ok enum Error
 T ok type Years
 T ok type Months
@@ -198,7 +198,7 @@ T ok Date.new
 T ok Date.parse
 T ok Date.days_between
 T ok Date.weekday
-T ok Date.is_leap_year
+T ok Date.leap_year?
 T ok Date.days_in_month
 T ok Date.format
 T ok Date.format_fields
@@ -318,12 +318,12 @@ T ok checksum.fnv1a_64_update
 C cipher
 E 0
 N 15
-H 51c0c5832fa8d742e871ca6fd624e5b750320b6f2fc0f1f161e8dcec8c74d93d
+H a815db04e17ae6e2669513ddfc36f3931cfa77e7213800dcab8ad38d927ec9cc
 T ok Error.to_string (impl Display for Error)
 T ok Key.generate
 T ok Key.from_bytes
 T ok Key.inspect (impl Debug for Key)
-T ok Key.equal (impl Equatable for Key)
+T ok Key.equal? (impl Equatable for Key)
 T ok cipher.seal
 T ok cipher.seal #2
 T ok cipher.open
@@ -337,21 +337,21 @@ T ok cipher.tag_length
 C code_points
 E 0
 N 19
-H 97a9b12fbfa006ae9b0ba2b6d9963ede656abf34251f27876c0386fd08e23530
+H 7403f7e5c1fafa080ae3db587f0b11b39d12a5fd70ace55c97df5dd80e99fd79
 T ok Codepoint.to_int
-T ok Codepoint.is_letter
-T ok Codepoint.is_digit
+T ok Codepoint.letter?
+T ok Codepoint.digit?
 T ok Codepoint.to_digit
-T ok Codepoint.is_whitespace
-T ok Codepoint.is_upper
-T ok Codepoint.is_lower
-T ok Codepoint.is_title
-T ok Codepoint.is_mark
-T ok Codepoint.is_number
-T ok Codepoint.is_punctuation
-T ok Codepoint.is_symbol
-T ok Codepoint.is_separator
-T ok Codepoint.is_control
+T ok Codepoint.whitespace?
+T ok Codepoint.upper?
+T ok Codepoint.lower?
+T ok Codepoint.title?
+T ok Codepoint.mark?
+T ok Codepoint.number?
+T ok Codepoint.punctuation?
+T ok Codepoint.symbol?
+T ok Codepoint.separator?
+T ok Codepoint.control?
 T ok Codepoint.to_string (impl Display for Codepoint)
 T ok Codepoint.inspect (impl Debug for Codepoint)
 T ok Codepoint.next (impl Discrete for Codepoint)
@@ -434,18 +434,18 @@ T ok csv.write
 C currency
 E 0
 N 7
-H 18e06365498d2f25d2810a3b3e7ddc232caa0349b1e4c23a9b6509e08fdc2744
+H 43a2ad540099e1f4ea5edea5aee6848689031c72aa8801fecb9ad1a8fad2d274
 T ok type Currency
 T ok Currency.parse
 T ok Currency.custom
 T ok Currency.code
 T ok Currency.minor_digits
-T ok Currency.is_iso
+T ok Currency.iso?
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
 N 33
-H c2f8fd25d02c95b85b6aca92cebcc9bc1d1c55f75f34c5b80c3f32d3e72741e6
+H d4207b806bc83fa49799aee4a57131bb54a4afedfc341c206fe6ab98bb4727ea
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -462,7 +462,7 @@ T ok Decimal.negate
 T ok Decimal.modulo
 T ok Decimal.floor_div
 T ok Decimal.sign
-T ok Decimal.is_zero
+T ok Decimal.zero?
 T ok Decimal.split
 T ok Decimal.allocate
 T ok Decimal.format
@@ -529,7 +529,7 @@ T ok Dynamic.at_field
 C embed
 E 0
 N 10
-H 0ca0e596d262a6ac50b239422cead0dcef4325bb4926cfbdee41e22bb2c3bed2
+H 39391d7630ee2cd1dca4ba6a32e3fc0d2b2989d3d333fb39f47e98a0b78733a1
 T ok Files.read
 T ok Files.read_text
 T ok Files.list
@@ -537,21 +537,21 @@ T ok Files.walk
 T ok Files.metadata
 T ok Files.sum
 T ok Files.from_bytes
-T ok Files.exists
+T ok Files.exists?
 T ok Files.paths
 T ok Files.sub
 C float
 E 0
 N 51
-H a3cc2bd17df36b73b271354e418157404670155ccc327401c0568309226b6c71
+H 26b596a72590457f93295479326cfb0f74cb9a6284a6395c76e1f309b2cff953
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
 T ok Float.pi
 T ok Float.e
-T ok Float.is_nan
-T ok Float.is_infinite
-T ok Float.is_finite
+T ok Float.nan?
+T ok Float.infinite?
+T ok Float.finite?
 T ok Float.to_int
 T ok Float.to_decimal
 T ok Float.round
@@ -561,7 +561,7 @@ T ok Float.trunc
 T ok Float.abs
 T ok Float.modulo
 T ok Float.floor_div
-T ok Float.equal_within
+T ok Float.equal_within?
 T ok Float.sign
 T ok Float.pow
 T ok Float.sqrt
@@ -695,7 +695,7 @@ T ok testing.conformance
 C hash
 E 0
 N 33
-H 8da268a297b8aa6756e814b258f82958f5da91be2255c5112529aaefa950d45f
+H 5ec3df4f91ef7e55a6fd07264435e8eb13c0d4d1945661a86135b43b4ef6f024
 T ok enum Algorithm
 T ok hash.digest
 T ok hash.digest_hex
@@ -721,7 +721,7 @@ T ok hash.hmac_sha512
 T ok hash.hmac_sha512 #2
 T ok hash.shake128
 T ok hash.shake256
-T ok hash.equal_in_constant_time
+T ok hash.equal_in_constant_time?
 T ok hash.pbkdf2_sha256
 T ok hash.hkdf
 T ok hash.hkdf #2
@@ -759,13 +759,13 @@ T ok interface OptionalAttribute
 C http
 E 0
 N 78
-H f79500193df55f3de3748010ce6b4f618dbe1dbbdc234cf6cc234afc40263e7c
+H 130ebabfe5b09394fecba16758843442cc8d9a51b6b6ad5ff399e4867212e44d
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
 T ok Status.text
 T ok Status.line
-T ok Status.is_success
+T ok Status.success?
 T ok Headers.canonical_key
 T ok Headers.get
 T ok Headers.set
@@ -773,7 +773,7 @@ T ok Headers.write_to
 T ok Body.read_all
 T ok FormPart.encode
 T ok FormPart.file_disposition
-T ok Protocol.is_at_least
+T ok Protocol.at_least?
 T ok Protocol.parse
 T ok Request.form
 T ok Request.post_form
@@ -829,7 +829,7 @@ T ok http.serve_file
 T ok http.file_server
 T ok http.serve_embedded
 T ok http.file_server_embedded
-T ok http.is_page_route
+T ok http.page_route?
 T ok http.detect_content_type
 T ok http.format_time
 T ok Cookie.parse_header
@@ -852,14 +852,14 @@ T ok testing.open_websocket
 C instant
 E 0
 N 17
-H 10aa2f3d0d4c4b5357cb33929d1195e31f3b05e5a2afb520d8ed7b1f7d9ab55a
+H f47ee66dd3564ad1358efc0ef8d7bffdb991f0afbbd4f6869f7b801924a1c270
 T ok type Instant
 T ok Instant.from_seconds
 T ok Instant.to_seconds
 T ok Instant.from_nanos
 T ok Instant.as_nanos
 T ok Instant.between
-T ok Instant.is_before
+T ok Instant.before?
 T ok Instant.add (impl Add<Duration, Instant> for Instant)
 T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Instant> for Instant)
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
@@ -935,7 +935,7 @@ T ok type Int64
 C io
 E 0
 N 38
-H 0f9ec06c5bda7cbb90e7cdd88fa68bc33341e9d0116ea5a5db12828023334a95
+H ed09197303828d5589da64e2d26cfcaaf8ed03b0ddd7704c895fcbd55675413a
 T ok enum Error
 T ok io.print
 T ok io.write
@@ -971,13 +971,13 @@ T ok Writer.from_fn
 T ok Writer.collect
 T ok io.stdout
 T ok Stream.descriptor
-T ok io.is_terminal
+T ok io.terminal?
 T ok io.capture
 T ok io.replay
 C iter
 E 0
 N 63
-H 73ce91f8a59a481414d7d94ec3da5a7aa1a37ac80cebdd536482477a8c676fce
+H 8a0d1a5f04391ec74a144f221882d9cf256e6214b2f62d9316832c7cee4a8fe0
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -990,10 +990,10 @@ T ok Iter.sort_with
 T ok Iter.sort
 T ok Iter.sort_by
 T ok Iter.each
-T ok Iter.any_match
-T ok Iter.contains
-T ok Iter.all_match
-T ok Iter.is_empty
+T ok Iter.any_match?
+T ok Iter.contains?
+T ok Iter.all_match?
+T ok Iter.empty?
 T ok Iter.first
 T ok Iter.last
 T ok Iter.get
@@ -1108,7 +1108,7 @@ T ok key_exchange.shared_secret #2
 C lists
 E 0
 N 46
-H ed7e48c681f54c391fc170e1e16a475a89c295242be03a9dece23f9207dcd315
+H bb0b7ef7be541c1b699486b6350d4d6294b2afe7f88c4d97aaac6e9cc43cc980
 T ok type List
 T ok List.next_item
 T ok List.length
@@ -1119,10 +1119,10 @@ T ok List.remove_at
 T ok List.insert
 T ok List.slice
 T ok List.remove
-T ok List.starts_with
-T ok List.ends_with
+T ok List.starts_with?
+T ok List.ends_with?
 T ok List.split_while
-T ok List.contains (impl Contains for List<T>)
+T ok List.contains? (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
 T ok type NonEmptyList
 T ok NonEmptyList.of
@@ -1192,15 +1192,15 @@ T ok NumberParseError.to_string (impl Display for NumberParseError)
 C log
 E 0
 N 8
-H 544a4a5f6c00ad817dfa17e407026891db5e5101273ebcb731c30b5a0abf4303
+H 207eb36b5a1b22dd3e47586fbcf50a807f75f943961bab9c2c5811231313613f
 T ok Level.rank
-T ok Level.is_at_least
+T ok Level.at_least?
 T ok Level.to_string (impl Display for Level)
 T ok log.string
 T ok log.any
 T ok Logger.text
 T ok Logger.json
-T ok Logger.is_enabled
+T ok Logger.enabled?
 C log/testing
 E 0
 N 1
@@ -1209,11 +1209,11 @@ T ok testing.run
 C mail
 E 0
 N 11
-H 5898992d50f93febd4c8968755e68fa8479f9812bf74c4f58cd479f620f2db31
+H 27c2bc762f6feaf530ab4182e9700f0d671b110cc74d5c090019c9928f5c7ddd
 T ok struct Address
 T ok Address.new
 T ok Address.parse
-T ok Error.is_temporary
+T ok Error.temporary?
 T ok Error.to_string (impl Display for Error)
 T ok struct Credentials
 T ok mail.smtp [not run in the browser: connect listen]
@@ -1233,7 +1233,7 @@ T ok testing.rules
 C maps
 E 0
 N 29
-H 31c6f6cfc26935cbc7c97640ab07199bb0d65cb96483c212b91a450d80b817ad
+H 7d761ae9c8ad4fcecdf096c6f305ffe8c445b113ccaf96cc5e5f4a09da144057
 T ok type Map
 T ok Map.get
 T ok Map.put
@@ -1247,7 +1247,7 @@ T ok Map.keys
 T ok Map.values
 T ok Map.map_values
 T ok Map.map_keys
-T ok Map.contains (impl Contains for Map<K, V>)
+T ok Map.contains? (impl Contains for Map<K, V>)
 T ok Map.add (impl Add<Map<K, V>, Map<K, V>> for Map<K, V>)
 T ok Map.empty_sum (impl Summable for Map<K, V>)
 T ok type NonEmptyMap
@@ -1271,7 +1271,7 @@ T ok interface Matcher
 C money
 E 0
 N 23
-H d39c2561b6d8d836816db934024853ddca1ef8efd6dcbc3b2240ca871fedfd0e
+H 72801874149b04f868851723e248d65e3d489e462240b325cb404321eae15d55
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -1279,7 +1279,7 @@ T ok Money.multiply_by
 T ok Money.abs
 T ok Money.negate
 T ok Money.sign
-T ok Money.is_zero
+T ok Money.zero?
 T ok Money.min
 T ok Money.max
 T ok Money.add
@@ -1310,10 +1310,10 @@ T ok net.inherited_listeners [not run in the browser: listen]
 C option
 E 0
 N 14
-H d73e5b8d2d6e9aa64b26c0c1cbffbb3cedfc48ec8489966dae6178deeea33fc3
+H c692a62328044c496be3cd44958a28df14aaa48912fcd556e3347e11a34cfec2
 T ok enum Option
-T ok Option.is_some
-T ok Option.is_none
+T ok Option.some?
+T ok Option.none?
 T ok Option.map
 T ok Option.with_default
 T ok Option.otherwise
@@ -1324,7 +1324,7 @@ T ok Option.filter
 T ok Option.flatten
 T ok Option.collect
 T ok Option.values
-T ok Option.each_while (impl Iter for Option<T>)
+T ok Option.each_while? (impl Iter for Option<T>)
 C parse
 E 0
 N 3
@@ -1335,30 +1335,30 @@ T ok parse.write_fields
 C passwords
 E 0
 N 9
-H 667e14520cdd41c6016426955bc1b911b004a5662b95753ae9ead0f4d1c87d15
+H 0d26003a56a1286e7b6fde98274ef91063f39f5f71ad2967707b7662c6e8c52e
 T ok struct Argon2id
 T ok struct Scrypt
 T ok struct Bcrypt
 T ok passwords.hash
 T ok passwords.verify
-T ok passwords.needs_rehash
+T ok passwords.needs_rehash?
 T ok passwords.algorithm
 T ok Phc.parse
 T ok Phc.int_param
 C path
 E 0
 N 10
-H 57c1770e1de5dc6715c77e256fe504f69bbcd68b182fb0769db6bf6ed17e03c8
+H 988263fb8dff1185e42de523ab9127730e9f9c642c95785c836bd6b7db475c58
 T ok path.join
 T ok path.join_all
 T ok path.clean
-T ok path.is_absolute
+T ok path.absolute?
 T ok path.parent
 T ok path.base
 T ok path.extension
 T ok path.stem
 T ok path.relative
-T ok path.matches
+T ok path.matches?
 C picture
 E 0
 N 20
@@ -1395,10 +1395,10 @@ T ok PluralCategory.ordinals
 C presence
 E 0
 N 10
-H bc07150722243a97045a3fe12627f09175b706a7bc1d43959da03115a33f5662
+H c9ae6365cfbf1ba0a04e546e3104806eb3ad158320b36e78a19505b944bd283e
 T ok enum Presence
-T ok Presence.is_present
-T ok Presence.is_absent
+T ok Presence.present?
+T ok Presence.absent?
 T ok Presence.map
 T ok Presence.with_default
 T ok Presence.otherwise
@@ -1409,11 +1409,11 @@ T ok Presence.from_json (impl FromJson for Presence<T>)
 C process
 E 0
 N 14
-H 0300e61acf2880a754c465429f18865ea21ad5d6e699fb690ca4d7f1b511231d
+H d7b3ba9d775c6bd08426d869ec30d610338c98493657152e7e7883da1d35b6f4
 T ok struct Exit
 T ok type ExitCode
 T ok struct Command
-T ok Status.is_success
+T ok Status.success?
 T ok Status.code
 T ok Status.to_string (impl Display for Status)
 T ok Signal.to_string (impl Display for Signal)
@@ -1455,16 +1455,16 @@ T ok Generator.list
 C ranges
 E 0
 N 14
-H 5be2a35b1dd6f29a215e1d07940b5fa52f6bf353c376525c6d774a6f573a45e2
+H f4ea6de3bb9822a441679bf3d1b1dc7f08777a2d80fcd36c942d6f3348775d02
 T ok struct Range
 T ok Range.from
 T ok Range.naturals
 T ok Range.step_by
-T ok Range.is_bounded
+T ok Range.bounded?
 T ok Range.start
 T ok Range.stop
-T ok Range.is_inclusive
-T ok Range.contains (impl Contains for Range<T>)
+T ok Range.inclusive?
+T ok Range.contains? (impl Contains for Range<T>)
 T ok Range.to_string (impl Display for Range<T>)
 T ok type NonEmptyRange
 T ok type ClosedRange
@@ -1481,10 +1481,10 @@ T ok Regex.inspect (impl Debug for Regex<C>)
 C results
 E 0
 N 10
-H 45e0e119befcaad51f20a41919f3e992bf2af2a91930f35c572980d0de38aedf
+H 9db57e87fb554e6b4768674938606947ea31640ea3634a06b857f8e63b373945
 T ok enum Result
-T ok Result.is_ok
-T ok Result.is_err
+T ok Result.ok?
+T ok Result.err?
 T ok Result.map
 T ok Result.with_default
 T ok Result.flat_map
@@ -1500,11 +1500,11 @@ T ok struct Reverse
 C secret
 E 0
 N 6
-H 31aeb415cd868246ca0b803bdd9db95687a72532821cc57d9a9d4864730f1b3c
+H 5cedea15f4086163fdd2e5579fb42a4622bad7979c9170bd4173864cfa162649
 T ok Secret.new
 T ok Secret.expose
 T ok Secret.inspect (impl Debug for Secret)
-T ok Secret.equal (impl Equatable for Secret)
+T ok Secret.equal? (impl Equatable for Secret)
 T ok Secret.hash (impl Hashable for Secret)
 T ok Secret.from_json (impl FromJson for Secret)
 C sessions
@@ -1519,7 +1519,7 @@ T ok sessions.write
 C sets
 E 0
 N 31
-H 75310b469f1c3381a99ba18e263e3b2374fb4ccbd024faafa9d47bf65f09b4e5
+H 1e16c8a82b7bc1bbe1b1b76ae67f36fc77e3a52b5e0532b8b8b8f3c045c163e4
 T ok struct Set
 T ok Set.insert
 T ok Set.remove
@@ -1527,8 +1527,8 @@ T ok Set.size
 T ok Set.union
 T ok Set.intersection
 T ok Set.difference
-T ok Set.is_subset_of
-T ok Set.contains (impl Contains for Set<T>)
+T ok Set.subset_of?
+T ok Set.contains? (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
@@ -1561,7 +1561,7 @@ T ok signals.receiver
 C signatures
 E 0
 N 17
-H a78244797a1dde3e4917314289de6ae587862852afb688cf3758d8b47fd5a240
+H 3d92936547e70c261940da65d439c3214d1978fd4f7ff86938d5597c2dfd9994
 T ok KeyKind.to_string (impl Display for KeyKind)
 T ok Scheme.key_kind
 T ok PrivateKey.generate_ed25519
@@ -1575,8 +1575,8 @@ T ok PrivateKey.to_pem
 T ok PublicKey.from_pem
 T ok signatures.sign
 T ok signatures.sign_with
-T ok signatures.is_valid
-T ok signatures.is_valid_with
+T ok signatures.valid?
+T ok signatures.valid_with?
 T ok signatures.encrypt
 T ok signatures.decrypt
 C sql
@@ -1606,11 +1606,11 @@ T ok sql.close_quietly
 C sql/testing
 E 0
 N 7
-H c9db4a5d8c915badb14a63e4a3e67bf7b7b6a24068059f50605ee06025538447
+H 5fd4e95b9feeeafe9d1dea6f750cf0dc82ca91269302a89773b7ed2fd3a54791
 T ok struct Fake
 T ok Fake.new
 T ok Fake.committed
-T ok Fake.is_closed
+T ok Fake.closed?
 T ok struct Failure
 T ok testing.conformance
 T ok testing.rules
@@ -1643,16 +1643,16 @@ T ok testing.odd_keys
 C strings
 E 0
 N 66
-H 018d3b86a720abe6195783a1885687a03e9c86af9c775677e7ecea278e026bd8
-T ok String.contains Contains<String> (impl Contains<String> for String)
-T ok String.contains Contains<Regex<C>> (impl Contains<Regex<C>> for String)
-T ok String.contains Contains<Codepoint> (impl Contains<Codepoint> for String)
-T ok String.starts_with
-T ok String.ends_with
+H b44a69caa1fd3c900e5af946dc7eaceb4bbea2074e80c54c030e32a110c51ee8
+T ok String.contains? Contains<String> (impl Contains<String> for String)
+T ok String.contains? Contains<Regex<C>> (impl Contains<Regex<C>> for String)
+T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
+T ok String.starts_with?
+T ok String.ends_with?
 T ok String.uppercase
 T ok String.lowercase
-T ok String.is_upper
-T ok String.is_lower
+T ok String.upper?
+T ok String.lower?
 T ok String.capitalize
 T ok String.uppercase_in
 T ok String.lowercase_in
@@ -1752,11 +1752,11 @@ T ok Task.inspect (impl Debug for Task<T>)
 C terminal
 E 0
 N 8
-H 9d2ab240303118ff592a718832061cd5d9b2c22c8941d5f489180928ce01b3b0
+H 6726a1dab496eef377f28e293b41290f07a3e07356b146a9f7d5d70338f3c7e1
 T ok Error.to_string (impl Display for Error)
 T ok terminal.size
 T ok terminal.size_of
-T ok terminal.supports_color
+T ok terminal.supports_color?
 T ok terminal.read_password
 T ok terminal.raw_mode
 T ok terminal.read_key
@@ -1826,14 +1826,14 @@ T ok type Unit
 C url
 E 0
 N 24
-H cb7f87914be9904573fc7414dd39a8083dd4ccf9e2f3b33988f9d6624a3afa9c
+H b359a68b1e032f9ab579fc99637b09d43ee2da8ec43d32c2123b35481024827d
 T ok url.escape_query
 T ok url.unescape_query
 T ok url.escape_path_segment
 T ok url.unescape_path_segment
 T ok Url.parse
 T ok Url.parse_request_uri
-T ok Url.is_absolute
+T ok Url.absolute?
 T ok Url.hostname
 T ok Url.port
 T ok Url.escaped_path
@@ -1874,7 +1874,7 @@ T ok interface Variants
 C vectors
 E 0
 N 42
-H 83217340dddd025a2871f83b2440311d4de8cc86c6e31fc1e62ac87b5d864b8c
+H 45c36005aca4e9f45cdd5c7caeaa3476f0d1317c016c790c635c3222f5ce76fb
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
@@ -1885,7 +1885,7 @@ T ok Vector.slice
 T ok Vector.pop
 T ok Vector.insert
 T ok Vector.remove_at
-T ok Vector.contains (impl Contains for Vector<T>)
+T ok Vector.contains? (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
 T ok type NonEmptyVector
@@ -1939,12 +1939,12 @@ T ok wasm.run
 C websocket
 E 0
 N 7
-H 546b09058307acea3dbe0bc6c49f176fd088a6b63b0fe6ccd46720a6d4305d86
+H c0992208c7016cc6ce5f3e471ffbfd73bb7c0d027dea8367797162be90783d00
 T ok Error.to_string (impl Display for Error)
 T ok WebSocket.each
 T ok WebSocket.close
 T ok websocket.accept
-T ok websocket.is_upgrade
+T ok websocket.upgrade?
 T ok websocket.connect [not run in the browser: connect listen]
 T ok websocket.connect #2 [not run in the browser: connect listen]
 C xml

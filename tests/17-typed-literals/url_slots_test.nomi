@@ -25,14 +25,14 @@ once hostile = [
 // Whether the escaped path has a bare dot segment, which would let data
 // climb the path. A leading `/.` is the literal's own, written to keep a path
 // that starts with `//` from naming a host, not a segment a slot wrote.
-fn climbs(u: Url) -> Bool
+fn climbs?(u: Url) -> Bool
     path = Option.with_default(u.raw_path, u.path)
 
     String.strip_prefix(path, "/./")
     |> Option.map(&("/" + &1))
     |> Option.with_default(path)
     |> String.split("/")
-    |> Iter.any_match(fn segment -> segment == "." or segment == "..")
+    |> Iter.any_match?(fn segment -> segment == "." or segment == "..")
 end
 
 fn breaks(rule: (String) -> Bool) -> List<String>
@@ -42,7 +42,7 @@ end
 test "a slot in an absolute URL's path keeps its host and cannot climb"
     bad = breaks(fn v ->
         u = Url"https://api.example.com/greet/${v}/end"
-        u.host == "api.example.com" and u.scheme == "https" and not climbs(u)
+        u.host == "api.example.com" and u.scheme == "https" and not climbs?(u)
     end)
 
     assert bad == []
@@ -51,7 +51,7 @@ end
 test "a slot in a relative URL's path cannot make it name a host"
     bad = breaks(fn v ->
         u = Url"/${v}/b"
-        u.host == "" and not String.starts_with("${u}", "//") and not climbs(u)
+        u.host == "" and not String.starts_with?("${u}", "//") and not climbs?(u)
     end)
 
     assert bad == []
@@ -83,7 +83,7 @@ test "a Display slot is escaped as its text is"
         slug = Slug{text: v}
         u = Url"https://api.example.com/p/${slug}/end?q=${slug}#${slug}"
         s = Url"https://api.example.com/p/${v}/end?q=${v}#${v}"
-        u == s and u.host == "api.example.com" and not climbs(u)
+        u == s and u.host == "api.example.com" and not climbs?(u)
     end)
 
     assert bad == []

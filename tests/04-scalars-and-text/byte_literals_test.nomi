@@ -18,7 +18,7 @@ fn name(b: Byte) -> String
     end
 end
 
-fn has_high_bit(b: Byte) -> Bool
+fn has_high_bit?(b: Byte) -> Bool
     b &&& 0x80 == 0x80
 end
 
@@ -43,8 +43,8 @@ test "a literal compares and combines with a Byte"
     assert b &&& 0x7F == 0x01
     assert 0x0F ||| b == 0x8F
     assert b ^^^ 0xFF == 0x7E
-    assert has_high_bit(b)
-    refute has_high_bit(0x7F)
+    assert has_high_bit?(b)
+    refute has_high_bit?(0x7F)
     assert [b, 0x00] == [0x81, 0x00]
     assert Some(b) == Some(0x81)
 end
@@ -73,7 +73,7 @@ test "a literal outside 0 to 255 is a compile error"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "`300` does not fit in a Byte (0 to 255)")
+    assert String.contains?(message, "`300` does not fit in a Byte (0 to 255)")
 end
 
 test "a negative literal is not a Byte"
@@ -87,5 +87,5 @@ test "a negative literal is not a Byte"
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "`-1` does not fit in a Byte (0 to 255)")
+    assert String.contains?(message, "`-1` does not fit in a Byte (0 to 255)")
 end

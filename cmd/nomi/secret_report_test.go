@@ -54,7 +54,7 @@ fn bucket() -> Config
 end
 
 fn database() -> config.Config
-    config.parse("postgres://ann:pg-password-text@db/shop")!
+    config.parse("postgres://ann:pg-password-text@db/shop")!!
 end
 
 fn key() -> CancelKey
@@ -72,7 +72,7 @@ test "values"
 end
 
 test "returned"
-    _ = fail((bucket(), database(), key()))?
+    _ = fail((bucket(), database(), key()))??
     assert True
 end
 `)

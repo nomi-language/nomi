@@ -12,7 +12,7 @@ a run stops today.
 
 A program stops where it asks to:
 
-- A `!` on an `Err` or a `None` stops at the `!`'s line and quotes the
+- A `!!` on an `Err` or a `None` stops at the `!!`'s line and quotes the
   expression ([Calls that cannot fail](/pattern-matching/#calls-that-cannot-fail)).
 - An [`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached)
   that the program reaches stops with its reason.
@@ -25,8 +25,8 @@ A program stops where it asks to:
 
 ```nomi-run error
 fn main()
-    dbg half(10)!
-    dbg half(3)!
+    dbg half(10)!!
+    dbg half(3)!!
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -38,7 +38,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 2: half(10)! = 5
+dbg line 2: half(10)!! = 5
 line 3: `half(3)` failed: 3 is odd
 -->
 
@@ -46,7 +46,7 @@ A stop is never caught inside the program. It ends the task it happens in.
 In `main` it ends the program with status 1, and in a spawned task it is
 the task's `Failed` outcome, which a supervisor may restart.
 
-Write `!` where you know a fact the types cannot see, such as a key that came
+Write `!!` where you know a fact the types cannot see, such as a key that came
 from the map itself. Each place a program can stop is then written in its
 source.
 

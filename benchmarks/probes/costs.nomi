@@ -116,7 +116,7 @@ fn main()
         ("Iter.reduce([i, i], 0, +)", fn i -> Iter.reduce([i, i], 0, fn a, x -> a + x)),
         (
             "Iter.any_match([i, i], > 5)",
-            fn i -> if Iter.any_match([i, i], fn x -> x > 5) then 1 else 0,
+            fn i -> if Iter.any_match?([i, i], fn x -> x > 5) then 1 else 0,
         ),
         ("Iter.sum([i, i])", fn i -> Iter.sum([i, i])),
         (
@@ -163,7 +163,7 @@ fn main()
                 end
             end,
         ),
-        ("Vector.get(..)!, 100 entries", fn i -> Vector.get(vector, Int.remainder(i, 100))!),
+        ("Vector.get(..)!!, 100 entries", fn i -> Vector.get(vector, Int.remainder(i, 100))!!),
         (
             "Iter.zip of two 100-element lists, reduced",
             fn i -> Iter.zip(list, list) |> Iter.reduce(i, fn acc, (x, y) -> acc + x * y),
@@ -187,7 +187,7 @@ fn main()
         ("Map.put, 10 entries", fn i -> Map.size(Map.put(small, Int.remainder(i, 10), i))),
         (
             "Vector.set, 6 entries",
-            fn i -> Vector.length(Vector.set(Vector[0, 0, 0, 0, 0, 0], Int.remainder(i, 6), i)!),
+            fn i -> Vector.length(Vector.set(Vector[0, 0, 0, 0, 0, 0], Int.remainder(i, 6), i)!!),
         ),
         ("struct update {..p, x: i}", fn i -> {..Probe{x: 0, y: 1}, x: i}.x),
     ]

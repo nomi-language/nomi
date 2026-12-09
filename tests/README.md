@@ -61,7 +61,7 @@ test "missing members are rejected"
         """
     )
 
-    assert test_helpers.has_diagnostic(diagnostics, "type 'List' has no member 'empty'")
+    assert test_helpers.has_diagnostic?(diagnostics, "type 'List' has no member 'empty'")
 end
 ```
 

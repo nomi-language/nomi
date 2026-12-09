@@ -81,7 +81,7 @@ func TestDebugErased_IsPinnedAbsolutely(t *testing.T) {
 		// The assertion `values:` row: a different renderer, SORTED.
 		"FAIL " + f + " :: the values row is a different renderer from Debug\n" +
 		"  line 116: assertion failed\n" +
-		"    assert no_rev(r)\n" +
+		"    assert no_rev?(r)\n" +
 		"    values:\n" +
 		"      r\n" +
 		"        = Rev{alpha: 2, zeta: 1}\n" +

@@ -30,7 +30,7 @@ end
 
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)
+subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)
 
 struct Server
     ports: Map<String, Port>
@@ -58,7 +58,7 @@ fn main()
     io.print("${parse.read_fields<{v: Port}>({"v" => "0"}) == None}")
     io.print("${parse.read_fields<{v: Int}>({"v" => "0"}) == Some({v: 0})}")
     item: Route<{id: Port}> = "GET /items/{id}"
-    router = Router.new([Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id}")})])!
+    router = Router.new([Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id}")})])!!
     io.print("${Router.serve(router, testing.request(Method.Get, "/items/7")) |> Response.text() == Ok("item 7")}")
     io.print("${Router.serve(router, testing.request(Method.Get, "/items/0")).status == Status.not_found}")
 end

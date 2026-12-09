@@ -21,7 +21,7 @@ pub enum Probe.Local
     Off
 end
 
-fn is_local_on(l: Probe.Local) -> Bool
+fn local_on?(l: Probe.Local) -> Bool
     case l
         .On  -> True
         .Off -> False
@@ -45,8 +45,8 @@ end
 
 test "a dotted name declared in this file resolves the same way"
     l = Probe.Local.On
-    assert is_local_on(l)
-    refute is_local_on(Probe.Local.Off)
+    assert local_on?(l)
+    refute local_on?(Probe.Local.Off)
 end
 
 test "a stdlib dotted enum takes its own name as the qualifier"

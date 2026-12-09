@@ -13,9 +13,9 @@ end
 
 fn change(r: Result<Tx, String>) -> Int
     case r
-        Ok(Tx{kind: .Deposit} as t) -> t.stop - t.start
-        Ok(t)                       -> t.start - t.stop
-        Err(_)                      -> 0
+        Ok(Tx{kind: .Deposit, ..} as t) -> t.stop - t.start
+        Ok(t)                           -> t.start - t.stop
+        Err(_)                          -> 0
     end
 end
 

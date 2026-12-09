@@ -95,9 +95,9 @@ impl Reactor
         fired =
             reactor.callbacks
             |> Iter.filter(fn (_, cell) ->
-                Map.get(values, cell)! != Map.get(reactor.values, cell)!
+                Map.get(values, cell)!! != Map.get(reactor.values, cell)!!
             end)
-            |> Iter.map(fn (callback, cell) -> (callback, Map.get(values, cell)!))
+            |> Iter.map(fn (callback, cell) -> (callback, Map.get(values, cell)!!))
             |> Iter.to_map()
 
         Ok(({..reactor, values:}, fired))
@@ -125,7 +125,7 @@ end
 fn value_of(cell: Computed, values: Map<String, Int>) -> Int
     inputs =
         cell.inputs
-        |> Iter.map(&Map.get(values, &1)!)
+        |> Iter.map(&Map.get(values, &1)!!)
         |> Iter.to_vector()
 
     cell.compute(inputs)

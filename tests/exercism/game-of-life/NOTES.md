@@ -26,9 +26,9 @@ Two indexed reads, both in `cell_at` (`game_of_life.nomi:30`); no indexed update
 
 | Read | Result | Real use for `None`? |
 |---|---|---|
-| `Vector.get(board, row)?` | `cell_at`'s result, which `Iter.flat_map` in `live_neighbors` drops when it is `None` | Yes: `row + dr` is -1 or the height at an edge |
+| `Vector.get(board, row)??` | `cell_at`'s result, which `Iter.flat_map` in `live_neighbors` drops when it is `None` | Yes: `row + dr` is -1 or the height at an edge |
 | `Vector.get(cells, column)` | same | Yes: `column + dc` is off the row at an edge |
 
 `cell_at` is 4 lines. Both reads keep `Vector.get`, because their `None` is the edge of the board.
 
-A trapping `Vector.get(...)!` read does not fit here: with it, the bounds checks `Vector.get` does would be written by hand, 6 lines instead of 4.
+A trapping `Vector.get(...)!!` read does not fit here: with it, the bounds checks `Vector.get` does would be written by hand, 6 lines instead of 4.

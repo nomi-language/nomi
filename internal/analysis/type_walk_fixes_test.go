@@ -11,7 +11,7 @@ import "testing"
 // subtype as its base, wherever in the operand's type the subtype
 // is: in an anonymous struct's field as in a tuple's element.
 func TestComparisonErasesASubtypeInsideAnAnonymousStruct(t *testing.T) {
-	head := "fn f(a: NonNegativeInt, b: Int) -> Bool\n  "
+	head := "fn f?(a: NonNegativeInt, b: Int) -> Bool\n  "
 	cases := map[string]string{
 		"tuple (already accepted)": "(a, 1) == (b, 1)",
 		"anonymous struct":         "{n: a} == {n: b}",
@@ -37,12 +37,12 @@ func TestTypeParameterInAConjunctionTakesAnExplicitArgument(t *testing.T) {
 		"struct Ints\n  n: Int\nend\n\n" +
 		"impl Source<Int> for Ints\n  fn pull(s: Ints) -> Option<Int>\n    Some(s.n)\n  end\nend\n\n" +
 		"impl Named for Ints\n  fn name(s: Ints) -> String\n    \"${s.n}\"\n  end\nend\n\n" +
-		"fn one<T>(s: Source<T>) -> Bool\n  Source.pull(s) |> Option.is_some()\nend\n\n" +
-		"fn both<T>(s: Source<T> and Named) -> Bool\n  Source.pull(s) |> Option.is_some()\nend\n\n"
+		"fn one?<T>(s: Source<T>) -> Bool\n  Source.pull(s) |> Option.some?()\nend\n\n" +
+		"fn both?<T>(s: Source<T> and Named) -> Bool\n  Source.pull(s) |> Option.some?()\nend\n\n"
 	cases := map[string]string{
-		"interface (already accepted)": "fn f() -> Bool\n  one<Int>(Ints{n: 1})\nend\n",
-		"conjunction":                  "fn f() -> Bool\n  both<Int>(Ints{n: 1})\nend\n",
-		"conjunction, inferred":        "fn f() -> Bool\n  both(Ints{n: 1})\nend\n",
+		"interface (already accepted)": "fn f?() -> Bool\n  one?<Int>(Ints{n: 1})\nend\n",
+		"conjunction":                  "fn f?() -> Bool\n  both?<Int>(Ints{n: 1})\nend\n",
+		"conjunction, inferred":        "fn f?() -> Bool\n  both?(Ints{n: 1})\nend\n",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -52,12 +52,12 @@ func TestTypeParameterInAConjunctionTakesAnExplicitArgument(t *testing.T) {
 	}
 	// The argument is checked as the parameter's: one the impl does not
 	// meet is still refused.
-	_, errs := checkSourceWithStdlib(decls + "fn f() -> Bool\n  both<String>(Ints{n: 1})\nend\n")
+	_, errs := checkSourceWithStdlib(decls + "fn f?() -> Bool\n  both?<String>(Ints{n: 1})\nend\n")
 	if len(errs) == 0 {
-		t.Fatal("both<String>(Ints{n: 1}) is accepted, though Ints is a Source<Int>")
+		t.Fatal("both?<String>(Ints{n: 1}) is accepted, though Ints is a Source<Int>")
 	}
 	if want := "argument 1: expected Named and Source<String>, got Ints"; errs[0].Message != want {
-		t.Fatalf("both<String>(Ints{n: 1}) reports %q, want %q", errs[0].Message, want)
+		t.Fatalf("both?<String>(Ints{n: 1}) reports %q, want %q", errs[0].Message, want)
 	}
 }
 

@@ -201,7 +201,7 @@ func TestMarkTailCalls_CaseBranches(t *testing.T) {
 	src := `fn f(_n: Int) -> Int
   case scrutinee()
     0 -> base()
-    _ when guard() == True -> step()
+    _ when guard?() == True -> step()
   end
 end
 fn scrutinee() -> Int
@@ -210,7 +210,7 @@ end
 fn base() -> Int
     0
 end
-fn guard() -> Bool
+fn guard?() -> Bool
     True
 end
 fn step() -> Int
@@ -271,13 +271,13 @@ end
 
 func TestMarkTailCalls_ShortCircuitRHS(t *testing.T) {
 	// Nomi spells short-circuit ops as `and` / `or`, not `&&` / `||`.
-	src := `fn f() -> Bool
-  pred() and ready()
+	src := `fn f?() -> Bool
+  pred?() and ready?()
 end
-fn pred() -> Bool
+fn pred?() -> Bool
     True
 end
-fn ready() -> Bool
+fn ready?() -> Bool
     True
 end
 `
@@ -423,7 +423,7 @@ func TestMarkTailCalls_TryOpExprNotTail(t *testing.T) {
 	// try f() unwraps Result; the call's value is pattern-matched between the
 	// call's return and the function's return. The sub-expr is NOT tail.
 	src := `fn f() -> Int
-  recurse()?
+  recurse()??
 end
 fn recurse() -> Result<Int, String>
     Ok(0)

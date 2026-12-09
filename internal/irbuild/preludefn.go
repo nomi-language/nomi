@@ -8,7 +8,7 @@ package irbuild
 // The stdlib index files these declarations as `stdlib generic function`, a
 // name that says they need the type-parameter dispatch DICTIONARY. They do not.
 // `typeParamsNeedDictionary` (generic.go) is this project's own line for that
-// question, and `pub fn is_some<T>(option: Option<T>) -> Bool` has no bound, no
+// question, and `pub fn some?<T>(option: Option<T>) -> Bool` has no bound, no
 // `where` clause and calls no interface method on `T`. Its body is a `case`.
 //
 // stdCandidateFor (stdlib.go) decides `generic` from a purely syntactic
@@ -22,7 +22,7 @@ package irbuild
 // # Why this is an arm and not a stdlib registry row
 //
 // lists.go's header states the shape and it applies unchanged: the index can
-// NAME `Option.is_some` while what LOWERS
+// NAME `Option.some?` while what LOWERS
 // it is reading the receiver's KIND, which is the only place the concrete type
 // argument exists. Placed beside listCallPlan in typeQualCall for the same
 // reason, and like it, AHEAD of the index's route: moving that route above
@@ -30,7 +30,7 @@ package irbuild
 //
 // # `equal` is not implemented here, and that is the point
 //
-// `List.equal` shares the `==` operator's lowering, because std/lists.nomi
+// `List.equal?` shares the `==` operator's lowering, because std/lists.nomi
 // defines the method AS `a == b`. The prelude enums are the same situation
 // with the same hazard: std says `derive Equatable for Option<T>`, and `==` on
 // a prelude instance already lowers. So `equal`, a call of a derived impl the
@@ -39,7 +39,7 @@ package irbuild
 // comparator would have to agree with the operator by luck.
 //
 // The comparator carries three properties this file does not restate: Float
-// routes through rt.EqFloat, so `Option.equal(Some(nan), Some(nan))` is True as
+// routes through rt.EqFloat, so `Option.equal?(Some(nan), Some(nan))` is True as
 // Nomi requires; a List payload is compared by rt.ListEqual; and a
 // NAMED payload compares STRUCTURALLY, which is what rt.Equal does and what
 // `==` falls back to with no impl.
@@ -72,10 +72,10 @@ type preludeFn struct {
 // Keyed `Owner.method`, because the owner is part of the identity: `with_default`
 // exists on both enums with different receivers and different tags.
 var preludeFns = map[string]preludeFn{
-	"Option.is_some":      {args: 1},
-	"Option.is_none":      {args: 1},
-	"Result.is_ok":        {args: 1},
-	"Result.is_err":       {args: 1},
+	"Option.some?":        {args: 1},
+	"Option.none?":        {args: 1},
+	"Result.ok?":          {args: 1},
+	"Result.err?":         {args: 1},
 	"Option.with_default": {args: 2},
 	"Result.with_default": {args: 2},
 	"Option.to_result":    {args: 2},

@@ -4,7 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The `impl List<T>` method surface, reached type-qualified: `List.equal(xs,
+// The `impl List<T>` method surface, reached type-qualified: `List.equal?(xs,
 // ys)`, `List.first(xs)`, `List.tail(xs)`, `List.concat(a, b)`.
 //
 // # Why this is an owner-keyed arm and not the stdlib path

@@ -37,12 +37,12 @@ pub fn csv_decode_bytes() -> Result<List<List<String>>, csv.Error>
 end
 
 pub fn csv_decode_rows() -> Result<List<Int>, csv.Error>
-    rows = csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")?
+    rows = csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")??
     Ok(rows |> Iter.map(.line) |> Iter.to_list())
 end
 
 pub fn xml_decode() -> Result<String, xml.Error>
-    root = xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")?
+    root = xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")??
     xml.encode(root)
 end
 
@@ -167,17 +167,17 @@ func TestEffects_ARuleMayDecodeText(t *testing.T) {
     std::xml
 end
 
-subtype CsvText String when fn text -> csv.decode(text) |> Result.is_ok()
+subtype CsvText String when fn text -> csv.decode(text) |> Result.ok?()
 
-subtype XmlText String when fn text -> xml.decode(text) |> Result.is_ok()
+subtype XmlText String when fn text -> xml.decode(text) |> Result.ok?()
 
 `
 	if _, err := vmhost.LoadSource("main", decls+"fn main()\n    _: CsvText = \"a,b\\n1,2\\n\"\n    _: XmlText = \"<a>b</a>\"\nend\n"); err != nil {
 		t.Fatalf("literals that decode: %v", err)
 	}
 	for _, c := range []struct{ literal, want string }{
-		{"_: CsvText = \"a,\\\"b\"", "is not a CsvText: `fn text -> csv.decode(text) |> Result.is_ok()` is false"},
-		{"_: XmlText = \"<a>\"", "is not a XmlText: `fn text -> xml.decode(text) |> Result.is_ok()` is false"},
+		{"_: CsvText = \"a,\\\"b\"", "is not a CsvText: `fn text -> csv.decode(text) |> Result.ok?()` is false"},
+		{"_: XmlText = \"<a>\"", "is not a XmlText: `fn text -> xml.decode(text) |> Result.ok?()` is false"},
 	} {
 		_, err := vmhost.LoadSource("main", decls+"fn main()\n    "+c.literal+"\nend\n")
 		if err == nil || !strings.Contains(err.Error(), c.want) {

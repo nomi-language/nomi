@@ -23,8 +23,8 @@ const appType = "struct App\n    limit: Int\n    label: String\nend\n\n" +
 func TestSubtype_ARuleThatReadsAnAppFieldIsAnError(t *testing.T) {
 	for _, tc := range []struct{ name, decls, body, want string }{
 		{"a subtype's rule, through a function",
-			"fn below_limit(n: Int) -> Bool\n    n < App.limit\nend\n\n" +
-				"subtype Bounded Int when fn n -> below_limit(n)\n\n",
+			"fn below_limit?(n: Int) -> Bool\n    n < App.limit\nend\n\n" +
+				"subtype Bounded Int when fn n -> below_limit?(n)\n\n",
 			"    b: Bounded = 2\n    io.inspect(b)\n",
 			"the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs"},
 		{"a validated struct's rule, two fields",

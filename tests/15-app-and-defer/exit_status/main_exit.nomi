@@ -24,7 +24,7 @@ end
 
 fn main() -> Result<Unit, Exit>
     io.print("starting")
-    n = count(None)?
+    n = count(None)??
     io.print("never printed: ${n}")
     Ok(Unit)
 end

@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// unwrapDecls are the declarations the postfix `!` cases read.
+// unwrapDecls are the declarations the postfix `!!` cases read.
 const unwrapDecls = `struct User
     name: String
     nickname: Option<String>
@@ -29,26 +29,26 @@ fn count(n: Int) -> Int
     n
 end
 
-fn small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     n < 10
 end
 `
 
-// A postfix `!`'s type is the payload of the Result's Ok or the Option's
+// A postfix `!!`'s type is the payload of the Result's Ok or the Option's
 // Some, on a call, a pipe stage, a field, a binding or a group.
 func TestUnwrap_IsThePayloadsType(t *testing.T) {
 	src := unwrapDecls + `
 fn main()
     u = User{name: "a", nickname: Some("b")}
     option = found(2)
-    a = half(4)!
-    b = found(1)!
-    c = 8 |> half()!
-    d = Map.get({"k" => 1.5}, "k")!
-    e = "3" |> String.to_int()! |> Int.abs()
-    f = u.nickname!
-    g = option!
-    h = (8 |> half())! + 1
+    a = half(4)!!
+    b = found(1)!!
+    c = 8 |> half()!!
+    d = Map.get({"k" => 1.5}, "k")!!
+    e = "3" |> String.to_int()!! |> Int.abs()
+    f = u.nickname!!
+    g = option!!
+    h = (8 |> half())!! + 1
     _ = (a, b, c, d, e, f, g, h)
 end
 `
@@ -72,17 +72,17 @@ end
 	}
 }
 
-// A `!` on anything but a Result or an Option is an error at the `!`; on a
-// Bool, its hint says to write an assertion. `?` over a `!` whose payload
-// is not a Result or an Option is `?`'s own error.
+// A `!!` on anything but a Result or an Option is an error at the `!!`; on a
+// Bool, its hint says to write an assertion. `??` over a `!!` whose payload
+// is not a Result or an Option is `??`'s own error.
 func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 	cases := []struct {
 		body, msg, hint string
 		col             int
 	}{
-		{"    _ = count(1)!", "`!` unwraps a Result or an Option, and `count(1)` is Int", "remove the `!`", 17},
-		{"    _ = small(1)!", "`!` unwraps a Result or an Option, and `small(1)` is Bool", "write `assert small(1)`", 17},
-		{"    _ = [1] |> Iter.sum()!", "`!` unwraps a Result or an Option, and `[1] |> Iter.sum()` is Int", "remove the `!`", 26},
+		{"    _ = count(1)!!", "`!!` unwraps a Result or an Option, and `count(1)` is Int", "remove the `!!`", 17},
+		{"    _ = small?(1)!!", "`!!` unwraps a Result or an Option, and `small?(1)` is Bool", "write `assert small?(1)`", 18},
+		{"    _ = [1] |> Iter.sum()!!", "`!!` unwraps a Result or an Option, and `[1] |> Iter.sum()` is Int", "remove the `!!`", 26},
 	}
 	for _, tc := range cases {
 		_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn main()\n" + tc.body + "\nend\n")
@@ -99,12 +99,12 @@ func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 			t.Errorf("%s: no %q in %v", tc.body, tc.msg, errs)
 		}
 	}
-	_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn g() -> Result<Int, String>\n    Ok(half(4)!?)\nend\n")
+	_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn g() -> Result<Int, String>\n    Ok((half(4)!!)??)\nend\n")
 	var tryErr bool
 	for _, e := range errs {
-		tryErr = tryErr || strings.Contains(e.Message, "`?` requires a Result or Option, got Int")
+		tryErr = tryErr || strings.Contains(e.Message, "`??` requires a Result or Option, got Int")
 	}
 	if !tryErr {
-		t.Errorf("`half(4)!?`: %v", errs)
+		t.Errorf("`(half(4)!!)??`: %v", errs)
 	}
 }

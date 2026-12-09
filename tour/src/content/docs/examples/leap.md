@@ -16,12 +16,12 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 import std::calendar.Date
 
 /// Whether `year` is a leap year in the Gregorian calendar.
-pub fn is_leap_year(year: Int) -> Bool
-    Date.is_leap_year(year)
+pub fn leap_year?(year: Int) -> Bool
+    Date.leap_year?(year)
 end
 
 // FILE: leap_test.nomi
-import leap.is_leap_year
+import leap.leap_year?
 
 test "leap years"
     [
@@ -36,7 +36,7 @@ test "leap years"
         ("year divisible by 200, not divisible by 400 in common year",  1800, False),
     ]
     |> subtests (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 ```
@@ -47,12 +47,12 @@ test result: ok. 9 passed, 0 failed
 
 ## How it's written
 
-- The answer is std/calendar's `Date.is_leap_year`, which holds the rule
+- The answer is std/calendar's `Date.leap_year?`, which holds the rule
   (`Int.remainder(year, 4) == 0 and (Int.remainder(year, 100) != 0 or Int.remainder(year, 400) == 0)`), so the
   solution does not write it again. Python's solution can call
   `calendar.isleap` the same way.
-- The function is `is_leap_year`: a predicate of a state takes `is_`
-  (style §4), and std's own is named the same.
+- The function is `leap_year?`: a predicate of a state is the bare
+  word and its `?` (style §4), and std's own is named the same.
 - The cases are one `subtests` table. Each row's first column is the
   canonical description, which names the row (`subtests cases, (description,
   year, expected), description`), so a failed row's report

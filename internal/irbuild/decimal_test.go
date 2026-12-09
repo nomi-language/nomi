@@ -77,7 +77,7 @@ func TestPinned_DecimalRendering(t *testing.T) {
 	}
 }
 
-// TestVM_OptionDecimalEqual runs `Option.equal` and `Result.equal` over a
+// TestVM_OptionDecimalEqual runs `Option.equal?` and `Result.equal?` over a
 // Decimal payload. Option's derived Equatable and `==` both compare the payload
 // with rt.EqDecimal, so the call must agree with `==`, across scales too.
 func TestVM_OptionDecimalEqual(t *testing.T) {

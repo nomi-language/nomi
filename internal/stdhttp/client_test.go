@@ -100,19 +100,19 @@ import std::json.Json
 import std::url.{Query, Url}
 
 fn main() -> Result<Unit, http.Error>
-    base = Url.parse("BASE")!
-    r = http.fetch(Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[("name", "ann")]), headers: Headers[("User-Agent", "nomi-test")]})?
+    base = Url.parse("BASE")!!
+    r = http.fetch(Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[("name", "ann")]), headers: Headers[("User-Agent", "nomi-test")]})??
     io.print(Status.line(r.status))
-    io.print(Response.text(r)?)
+    io.print(Response.text(r)??)
     io.print(Headers.get(r.headers, "x-seen-agent") |> Option.with_default("-"))
     io.print(String.join(Headers.values(r.headers, "X-Many"), ","))
     io.print("${r.protocol}")
-    p = http.post(Url.join_path(base, ["echo"]), Body.Json(Json.String("hi")))?
-    io.print(Response.text(p)?)
-    f = http.post_form(Url.join_path(base, ["echo"]), Query[("a", "1 2")])?
-    io.print(Response.text(f)?)
-    m = http.get(Url.join_path(base, ["missing"]))?
-    io.print("${m.status} ${Status.is_client_error(m.status)}")
+    p = http.post(Url.join_path(base, ["echo"]), Body.Json(Json.String("hi")))??
+    io.print(Response.text(p)??)
+    f = http.post_form(Url.join_path(base, ["echo"]), Query[("a", "1 2")])??
+    io.print(Response.text(f)??)
+    m = http.get(Url.join_path(base, ["missing"]))??
+    io.print("${m.status} ${Status.client_error?(m.status)}")
     Ok(Unit)
 end
 `, "BASE", s.URL))
@@ -142,7 +142,7 @@ import std::url.Url
 fn kind(e: Error) -> String
     case e
         .TooManyRedirects{count:} -> "too many ${count}"
-        .Timeout{during: _} -> "timeout ${Error.is_timeout(e)}"
+        .Timeout{during: _} -> "timeout ${Error.timeout?(e)}"
         .BodyTooLarge{limit:} -> "too large ${limit}"
         .Connect{address: _, reason: _} -> "connect"
         other -> "other ${other}"
@@ -157,19 +157,19 @@ fn failure(r: Result<Response, Error>) -> String
 end
 
 fn main()
-    base = Url.parse("BASE")!
-    moved = http.get(Url.join_path(base, ["moved"]))!
-    io.print("${moved.status} ${Response.text(moved)!} ${moved.url |> Option.map(fn u -> u.path)}")
+    base = Url.parse("BASE")!!
+    moved = http.get(Url.join_path(base, ["moved"]))!!
+    io.print("${moved.status} ${Response.text(moved)!!} ${moved.url |> Option.map(fn u -> u.path)}")
     never = Client.new(ClientOptions{redirects: Redirects.Never})
-    stay = Client.get(never, Url.join_path(base, ["moved"]))!
-    io.print("${stay.status} ${Response.location(stay)! |> Option.map(fn u -> u.path)}")
+    stay = Client.get(never, Url.join_path(base, ["moved"]))!!
+    io.print("${stay.status} ${Response.location(stay)!! |> Option.map(fn u -> u.path)}")
     io.print(failure(Client.get(Client.new(ClientOptions{redirects: Redirects.Follow{max: 3}}), Url.join_path(base, ["loop"]))))
     quick = Client.new(ClientOptions{timeout: Some(Duration.milliseconds(50))})
     io.print(failure(Client.get(quick, Url.join_path(base, ["slow"]))))
     small = Client.new(ClientOptions{max_body: Some(10)})
     io.print(failure(Client.get(small, Url.join_path(base, ["big"]))))
-    io.print(failure(http.get(Url.parse("CLOSED")!)))
-    streamed = Client.stream(small, Request{url: Url.join_path(base, ["big"])})!
+    io.print(failure(http.get(Url.parse("CLOSED")!!)))
+    streamed = Client.stream(small, Request{url: Url.join_path(base, ["big"])})!!
     defer StreamedResponse.close(streamed)
     io.print("streamed ${io.Reader.read_all(streamed.body) |> Result.map(Bytes.length)}")
     Client.close_idle(never)
@@ -235,7 +235,7 @@ fn size(r: Result<Response, Error>) -> String
 end
 
 fn main()
-    base = Url.parse("BASE")!
+    base = Url.parse("BASE")!!
     small = Client.new(ClientOptions{max_body: Some(1000)})
     io.print(size(Client.get(small, Url.join_path(base, ["mega"]))))
     io.print(size(Client.get(small, Url.join_path(base, ["plain"]))))
@@ -245,7 +245,7 @@ fn main()
     io.print(size(Client.get(raised, Url.join_path(base, ["mega"]))))
     unlimited = Client.new(ClientOptions{max_body: None})
     io.print(size(Client.get(unlimited, Url.join_path(base, ["past"]))))
-    streamed = Client.stream(small, Request{url: Url.join_path(base, ["mega"])})!
+    streamed = Client.stream(small, Request{url: Url.join_path(base, ["mega"])})!!
     defer StreamedResponse.close(streamed)
     io.print("streamed ${io.Reader.read_all(streamed.body) |> Result.map(Bytes.length)}")
 end
@@ -279,16 +279,16 @@ fn log_and_follow(next: Request, via: List<Request>) -> Redirect
 end
 
 fn main() -> Result<Unit, http.Error>
-    base = Url.parse("BASE")!
+    base = Url.parse("BASE")!!
     following = Client.new(ClientOptions{redirects: Redirects.Decide(log_and_follow)})
-    r = Client.get(following, Url.join_path(base, ["moved"]))?
-    io.print(Response.text(r)?)
-    p = Client.post(following, Url.join_path(base, ["post-moved"]), Body.Text("x"))?
-    io.print(Response.text(p)?)
-    k = Client.post(following, Url.join_path(base, ["post-kept"]), Body.Text("x"))?
-    io.print(Response.text(k)?)
+    r = Client.get(following, Url.join_path(base, ["moved"]))??
+    io.print(Response.text(r)??)
+    p = Client.post(following, Url.join_path(base, ["post-moved"]), Body.Text("x"))??
+    io.print(Response.text(p)??)
+    k = Client.post(following, Url.join_path(base, ["post-kept"]), Body.Text("x"))??
+    io.print(Response.text(k)??)
     stopping = Client.new(ClientOptions{redirects: Redirects.Decide(fn _, _ -> Redirect.Stop)})
-    stopped = Client.get(stopping, Url.join_path(base, ["moved"]))?
+    stopped = Client.get(stopping, Url.join_path(base, ["moved"]))??
     io.print("${Status.code(stopped.status)}")
     refusing = Client.new(ClientOptions{redirects: Redirects.Decide(fn _, via -> if Iter.count(via) < 3 then Redirect.Follow else Redirect.Refuse("too deep"))})
     refused = case Client.get(refusing, Url.join_path(base, ["loop"]))
@@ -321,8 +321,8 @@ fn main() -> Result<Unit, http.Error>
         FormPart.File{field: "doc", filename: "a.txt", content_type: "text/plain", content: String.to_bytes("hello")},
     ]
 
-    r = http.post(Url.join_path(Url.parse("BASE")!, ["multipart"]), Body.Multipart(parts))?
-    io.print(Response.text(r)?)
+    r = http.post(Url.join_path(Url.parse("BASE")!!, ["multipart"]), Body.Multipart(parts))??
+    io.print(Response.text(r)??)
     Ok(Unit)
 end
 `, "BASE", s.URL))

@@ -125,8 +125,8 @@ func TestParseCurrentValue_OnePerLiteral(t *testing.T) {
 	}
 }
 
-// A vector takes a bare `..` anywhere and no named spread: `[.., x]` is
-// the old vector then x, `[x, ..]` is x then the old vector.
+// A vector takes a bare `..` anywhere: `[.., x]` is the old vector then
+// x, `[x, ..]` is x then the old vector.
 func TestParseVectorCurrentValue(t *testing.T) {
 	cases := []struct {
 		src   string
@@ -154,23 +154,6 @@ func TestParseVectorCurrentValue(t *testing.T) {
 		}
 		if cv.Line != sp.Line || cv.Col != sp.Col {
 			t.Errorf("%q: CurrentValue at %d:%d, spread at %d:%d", tc.src, cv.Line, cv.Col, sp.Line, sp.Col)
-		}
-	}
-}
-
-func TestParseVectorSpreadRefusals(t *testing.T) {
-	const named = "spread `..` has no named form"
-	for _, tc := range []struct {
-		src, want string
-		line, col int
-	}{
-		{`Path[1, ..v]`, named, 1, 9},
-		{`Path[..v, 1]`, named, 1, 6},
-	} {
-		err := parseError(t, tc.src)
-		want := fmt.Sprintf("line %d, col %d: %s", tc.line, tc.col, tc.want)
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("%q: %v, want %q", tc.src, err, want)
 		}
 	}
 }

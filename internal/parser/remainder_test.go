@@ -23,7 +23,7 @@ func TestPercentIsNotAnOperator(t *testing.T) {
 		{"two numbers with no spaces", "fn f() -> Int\n    7%3\nend", 2, 6},
 		{"a number and a name with no spaces", "fn f(a: Int) -> Int\n    7%a\nend", 2, 6},
 		{"a number and a group with no spaces", "fn f(a: Int) -> Int\n    10%(a + 1)\nend", 2, 7},
-		{"after a call", "fn f(a: Int) -> Bool\n    g(a) % 2 == 0\nend", 2, 10},
+		{"after a call", "fn f?(a: Int) -> Bool\n    g(a) % 2 == 0\nend", 2, 10},
 		{"in a lambda", "fn f(xs: List<Int>) -> List<Int>\n    xs |> Iter.filter(fn n -> n % 2 == 0)\nend", 2, 33},
 		{"in an interpolation", "fn f(a: Int) -> String\n    \"${a % 2}\"\nend", 2, 10},
 		{"a compound assignment", "fn f(a: Int) -> Int\n    a %= 2\n    a\nend", 2, 7},

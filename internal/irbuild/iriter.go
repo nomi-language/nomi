@@ -6,7 +6,7 @@ package irbuild
 // temporaries, whether the callback answers a control signal
 // (`ir.Iter.Signaling()`), and the position.
 //
-// The push protocol (`each_while`, `run`, `yield`) is below the instruction
+// The push protocol (`each_while?`, `run`, `yield`) is below the instruction
 // set: a pull protocol would produce the same instructions, so the protocol
 // is invisible at this level. See ir/iter.go.
 //

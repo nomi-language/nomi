@@ -372,7 +372,7 @@ fn members(
     taken:      List<GzipMember>,
 ) -> Result<List<GzipMember>, Error>
     if offset >= Bytes.length(data) and taken != [] then return Ok(taken)
-    header = header_at(data, offset)?
+    header = header_at(data, offset)??
     (out, next, kind, found, reason) = host.decode_at(0, data, offset, left, None)
     if kind != 0 then return Err(failure(.Gzip, kind, found, reason, max_length))
 
@@ -468,7 +468,7 @@ end
 //! import std::compress.{self, Format}
 //!
 //! text = String.repeat("streamed ", 1000)
-//! packed = Reader.read_all(compress.encoding_reader(Format.Deflate, Reader.from_text(text)))!
+//! packed = Reader.read_all(compress.encoding_reader(Format.Deflate, Reader.from_text(text)))!!
 //! assert Bytes.length(packed) < 200
 //! assert compress.decode(Format.Deflate, packed, max_length: 100_000) == Ok(String.to_bytes(text))
 //

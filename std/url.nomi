@@ -170,14 +170,14 @@ impl Url
     /// allow, or a relative URL whose first segment holds `:` is an `Err`.
     //! import std::url.Url
     //!
-    //! u = Url.parse("https://ann:pw@example.com:8080/a%20b?q=1#top")!
+    //! u = Url.parse("https://ann:pw@example.com:8080/a%20b?q=1#top")!!
     //! assert u.scheme == "https"
     //! assert u.host == "example.com:8080"
     //! assert u.path == "/a b"
     //! assert u.query == Some("q=1")
     //! assert u.fragment == Some("top")
     //! assert Option.map(u.user, fn user -> user.name) == Some("ann")
-    //! assert Url.parse("http://[::1]:namedport") |> Result.is_err()
+    //! assert Url.parse("http://[::1]:namedport") |> Result.err?()
     //
     pub fn parse(text: String) -> Result<Url, UrlError>
         host.parse_parts(text, False)
@@ -189,8 +189,8 @@ impl Url
     /// absolute path, in which a `#` starts no fragment.
     //! import std::url.Url
     //!
-    //! assert Url.parse_request_uri("/users?id=7")!.path == "/users"
-    //! assert Url.parse_request_uri("users") |> Result.is_err()
+    //! assert Url.parse_request_uri("/users?id=7")!!.path == "/users"
+    //! assert Url.parse_request_uri("users") |> Result.err?()
     //
     pub fn parse_request_uri(text: String) -> Result<Url, UrlError>
         host.parse_parts(text, True)
@@ -201,10 +201,10 @@ impl Url
     /// Whether the URL has a scheme.
     //! import std::url.Url
     //!
-    //! assert Url.is_absolute(Url"https://example.com")
-    //! assert not Url.is_absolute(Url"/a/b")
+    //! assert Url.absolute?(Url"https://example.com")
+    //! assert not Url.absolute?(Url"/a/b")
     //
-    pub fn is_absolute(url: Url) -> Bool
+    pub fn absolute?(url: Url) -> Bool
         url.scheme != ""
     end
 
@@ -309,7 +309,7 @@ impl Url
     /// `reference` parsed and resolved against `base`.
     //! import std::url.Url
     //!
-    //! assert "${Url.resolve_text(Url"https://example.com/a/", "b")!}" == "https://example.com/a/b"
+    //! assert "${Url.resolve_text(Url"https://example.com/a/", "b")!!}" == "https://example.com/a/b"
     //
     pub fn resolve_text(base: Url, reference: String) -> Result<Url, UrlError>
         Url.parse(reference) |> Result.map(fn r -> Url.resolve(base, r))
@@ -333,7 +333,7 @@ impl Display for Url
     /// The URL written back, each decoded part escaped; the query as held.
     //! import std::url.Url
     //!
-    //! assert "${Url.parse("https://example.com/a b?q=1#x y")!}" == "https://example.com/a%20b?q=1#x%20y"
+    //! assert "${Url.parse("https://example.com/a b?q=1#x y")!!}" == "https://example.com/a%20b?q=1#x%20y"
     //
     fn to_string(url: Url) -> String
         host.format_parts(to_parts(url))
@@ -361,8 +361,8 @@ impl Query
     /// bad escape is an `Err`.
     //! import std::url.Query
     //!
-    //! assert Query.parse("q=tea+cake&n=2")! == Query[("q", "tea cake"), ("n", "2")]
-    //! assert Query.parse("a=1;b=2") |> Result.is_err()
+    //! assert Query.parse("q=tea+cake&n=2")!! == Query[("q", "tea cake"), ("n", "2")]
+    //! assert Query.parse("a=1;b=2") |> Result.err?()
     //
     pub fn parse(text: String) -> Result<Query, UrlError>
         case host.query_error(text)
@@ -388,9 +388,9 @@ impl Query
     end
 
     /// Whether `key` has a value.
-    pub fn has(query: Query, key: String) -> Bool
+    pub fn has?(query: Query, key: String) -> Bool
         Query(pairs) = query
-        Iter.any_match(pairs, fn (k, _) -> k == key)
+        Iter.any_match?(pairs, fn (k, _) -> k == key)
     end
 
     /// The query with `key`'s values replaced by `value`, in the place of
@@ -402,7 +402,7 @@ impl Query
     //! assert Query.set(q, "c", "4") == Query[("a", "1"), ("b", "2"), ("a", "3"), ("c", "4")]
     //
     pub fn set(query: Query, key: String, value: String) -> Query
-        if not Query.has(query, key) then return Query.add(query, key, value)
+        if not Query.has?(query, key) then return Query.add(query, key, value)
         Query(pairs) = query
 
         (_, kept) = Iter.map_reduce(pairs, False, fn seen, (k, v) ->
@@ -482,7 +482,7 @@ impl CheckedLiteral<Display, Url> for Url
     //! assert "${u}" == "https://example.com/users/a%2Fb%20c?tab=x%26y#x&y"
     //!
     //! // A slot takes any Display value: its text is escaped as a String's.
-    //! user = Uuid.parse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")!
+    //! user = Uuid.parse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")!!
     //! page = 2
     //! p = Url"/admin/users/${user}/edit?page=${page}#${page}"
     //! assert "${p}" == "/admin/users/6ba7b810-9dad-11d1-80b4-00c04fd430c8/edit?page=2#2"
@@ -518,7 +518,7 @@ impl CheckedLiteral<Display, Url> for Url
     //!     Url.build,
     //! )
     //!
-    //! assert Iter.all_match(urls, fn v -> v.host == "example.com")
+    //! assert Iter.all_match?(urls, fn v -> v.host == "example.com")
     //! assert Err(_) = build_each<Display, Url>(["https://", "/"], ["x"], Url.check, Url.build)
     //
     fn check(statics: List<String>) -> Result<Unit, LiteralError>
@@ -539,7 +539,7 @@ impl CheckedLiteral<Display, Url> for Url
                         refused
 
                     None ->
-                        if i < last and not escapable(after) then
+                        if i < last and not escapable?(after) then
                             Some(
                                 LiteralError{
                                     fragment: i,
@@ -581,13 +581,13 @@ impl CheckedLiteral<Display, Url> for Url
 
         // check accepted the statics, so the text parses whatever the slots
         // held.
-        Url.parse(keep_path(fragments, text))!
+        Url.parse(keep_path(fragments, text))!!
     end
 end
 
 // Whether a slot at place can be escaped: in the path, the query or the
 // fragment.
-fn escapable(place: Place) -> Bool
+fn escapable?(place: Place) -> Bool
     case place
         .InPath or .InQuery or .InFragment -> True
         _                                  -> False
@@ -630,7 +630,7 @@ fn keep_path(fragments: List<Fragment<Display>>, text: String) -> String
             _                -> ""
         end
 
-    if String.starts_with(text, "//") and not String.starts_with(first, "//") then
+    if String.starts_with?(text, "//") and not String.starts_with?(first, "//") then
         "/." + text
     else
         text
@@ -657,9 +657,9 @@ fn place_after(place: Place, text: String) -> Place
             next =
                 case p
                     .InScheme ->
-                        if String.ends_with(seen, "://") then
+                        if String.ends_with?(seen, "://") then
                             Place.InAuthority
-                        else if String.ends_with(seen, ":/") then
+                        else if String.ends_with?(seen, ":/") then
                             p
                         else if c == "/" then
                             Place.InPath
@@ -728,7 +728,7 @@ fn to_parts(url: Url) -> List<String>
     (has_user, user, has_password, password) =
         case url.user
             Some(u) ->
-                ("1", u.name, flag(Option.is_some(u.password)), Option.with_default(u.password, ""))
+                ("1", u.name, flag(Option.some?(u.password)), Option.with_default(u.password, ""))
 
             None ->
                 ("", "", "", "")

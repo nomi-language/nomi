@@ -72,7 +72,7 @@ func (e *assertFailure) Error() string { return e.failure.Error() }
 func (e *assertFailure) Unwrap() error { return e.failure }
 
 // Fault is a NOMI FAULT that left an activation: a zero divisor, a
-// `!` on a None, a `case` with no matching arm.
+// `!!` on a None, a `case` with no matching arm.
 //
 // IT EXISTS BECAUSE THE RUNNER HAS TO TELL A FAULT FROM A MACHINE LIMIT: a
 // fault is the program's exit 1 with its text on stderr, and
@@ -189,7 +189,7 @@ func (m *Machine) assertInstr(fr *frame, n *ir.Assert) error {
 // `fn` IS ITS OWN BOUNDARY: the failure is its return value,
 // `Err(AssertionFailure)`, delivered at the innermost activation. The front end admits `assert` in a `fn` only when its result is
 // `Result<_, AssertionFailure>`, and refuses it in a lambda. The unwind is the
-// `?` channel's, which `fault` consumes at this activation.
+// `??` channel's, which `fault` consumes at this activation.
 func assertExit(fr *frame, f *rt.AssertionFailure) error {
 	if !fr.testBody {
 		return &tryReturn{value: errValue(nomiFailureValue(f.NomiFailure()))}

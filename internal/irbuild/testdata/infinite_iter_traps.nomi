@@ -3,8 +3,8 @@
 // test called and the source that never ends, at the test's own line. A
 // terminal std writes over `Iter.reduce` (`Iter.max`, `Iter.frequencies`) is
 // named as called, and so is one a program function reaches. A user source
-// that writes `is_infinite` lives here rather than in the corpus, whose
-// retained-function probe would drive its endless `each_while`. The checker
+// that writes `infinite?` lives here rather than in the corpus, whose
+// retained-function probe would drive its endless `each_while?`. The checker
 // rejects each of these pipelines written out whole, so each source here
 // reaches its terminal through `hide`.
 import std::tasks.Task
@@ -14,11 +14,11 @@ struct Ticks
 end
 
 impl Iter for Ticks
-    fn each_while(t: Ticks, yield: (Int) -> Bool) -> Bool
-        if yield(t.n) then each_while(Ticks{n: t.n + 1}, yield) else False
+    fn each_while?(t: Ticks, yield: (Int) -> Bool) -> Bool
+        if yield(t.n) then each_while?(Ticks{n: t.n + 1}, yield) else False
     end
 
-    fn is_infinite(_t: Ticks) -> Bool
+    fn infinite?(_t: Ticks) -> Bool
         True
     end
 end
@@ -35,9 +35,9 @@ fn collect(xs: Iter<Int>) -> List<Int>
 end
 
 test "a user source that says it is infinite"
-    assert Iter.is_infinite(Ticks{n: 0})
-    assert Ticks.is_infinite(Ticks{n: 0})
-    assert Ticks{n: 0} |> Iter.map(&(&1 * 2)) |> Iter.is_infinite()
+    assert Iter.infinite?(Ticks{n: 0})
+    assert Ticks.infinite?(Ticks{n: 0})
+    assert Ticks{n: 0} |> Iter.map(&(&1 * 2)) |> Iter.infinite?()
     assert Ticks{n: 5} |> Iter.take(2) |> Iter.to_list() == [5, 6]
     assert Iter.find(Ticks{n: 0}, &(&1 > 3)) == Some(4)
 end

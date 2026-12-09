@@ -206,7 +206,7 @@ func TestSubtypeTuple_OtherValuesAreNotTheSubtype(t *testing.T) {
 // A range literal is the literal of a subtype of Range in its call form
 // too, as where the subtype is expected.
 func TestSubtypeTuple_ARangeLiteralInTheCallForm(t *testing.T) {
-	const decl = "subtype Wide Range<Int> when fn r -> Range.contains(r, 0) and Range.contains(r, 5)\n\n"
+	const decl = "subtype Wide Range<Int> when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)\n\n"
 	fa, errs := checkSubtypeLits(decl + "fn main()\n    _a = Wide(0..10)\n    _b: Wide = 0..10\nend\n")
 	if len(errs) != 0 {
 		t.Fatalf("the checker rejects this: %v", errs)

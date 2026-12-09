@@ -23,7 +23,7 @@ end
 
 //# Text. A `String` is immutable UTF-8 text, and this module holds the
 //# functions that work on one: `length`, `trim`, `uppercase`, `split`,
-//# `join`, `replace`, `contains` and the rest.
+//# `join`, `replace`, `contains?` and the rest.
 //#
 //# A string's characters are grapheme clusters: what a reader sees as one
 //# character, however many code points or bytes encode it. `String.length`,
@@ -31,9 +31,9 @@ end
 //# that way, so `String.length("héllo")` is 5 and an emoji with a skin tone
 //# counts as 1.
 //#
-//# The search functions (`starts_with`, `ends_with`, `replace`, `split`,
+//# The search functions (`starts_with?`, `ends_with?`, `replace`, `split`,
 //# `find`, `find_all`) take any `Matcher`: a `String`, a `Regex` or a
-//# `Codepoint`. `contains` takes the same three as String's `Contains` impls.
+//# `Codepoint`. `contains?` takes the same three as String's `Contains` impls.
 //#
 //# ## Searching
 //#
@@ -44,11 +44,11 @@ end
 //# is a destructuring shape.
 //#
 //# - Each `Matcher` function returns one of these operations with the
-//#   matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`,
+//#   matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`,
 //#   `split_in`, `replace_in`, `find_all_in`, `find_in`). A type of your own
 //#   implements it to become searchable, and a function of your own takes
 //#   any matcher as a `Matcher` parameter.
-//# - `String.contains` is String's `Contains` impl at the same three types,
+//# - `String.contains?` is String's `Contains` impl at the same three types,
 //#   chosen by the needle's type, so a `String` also satisfies
 //#   `where C: Contains<String>`.
 //# - `String.replace` replaces every match. With a `Regex` it expands group
@@ -83,12 +83,12 @@ pub host type String
 // in the text. Each is a linear search.
 impl Contains<String> for String
     /// True if `x` occurs in `c` as a substring. Every string holds `""`.
-    //! assert String.contains("hello world", "world")
-    //! refute String.contains("hello", "xyz")
-    //! assert String.contains("hello", "")
+    //! assert String.contains?("hello world", "world")
+    //! refute String.contains?("hello", "xyz")
+    //! assert String.contains?("hello", "")
     //
-    fn contains(c: String, x: String) -> Bool
-        String.is_contained_in(x, c)
+    fn contains?(c: String, x: String) -> Bool
+        String.contained_in?(x, c)
     end
 end
 
@@ -96,21 +96,21 @@ impl<C> Contains<Regex<C>> for String
     /// True if `x` matches anywhere in `c`.
     //! import std::regex.Regex
     //!
-    //! assert String.contains("order 66", Regex`\d+`)
-    //! refute String.contains("room", Regex`\d+`)
+    //! assert String.contains?("order 66", Regex`\d+`)
+    //! refute String.contains?("room", Regex`\d+`)
     //
-    fn contains(c: String, x: Regex<C>) -> Bool
-        Regex.is_contained_in(x, c)
+    fn contains?(c: String, x: Regex<C>) -> Bool
+        Regex.contained_in?(x, c)
     end
 end
 
 impl Contains<Codepoint> for String
     /// True if `x` occurs in `c`.
-    //! assert String.contains("a-b", '-')
-    //! refute String.contains("ab", '-')
+    //! assert String.contains?("a-b", '-')
+    //! refute String.contains?("ab", '-')
     //
-    fn contains(c: String, x: Codepoint) -> Bool
-        Codepoint.is_contained_in(x, c)
+    fn contains?(c: String, x: Codepoint) -> Bool
+        Codepoint.contained_in?(x, c)
     end
 end
 
@@ -119,23 +119,23 @@ impl String
     /// `Regex` or a `Codepoint`. Every string starts with `""`.
     //! import std::regex.Regex
     //!
-    //! assert String.starts_with("hello", "he")
-    //! assert String.starts_with("42 apples", Regex`\d+`)
-    //! refute String.starts_with("apples 42", Regex`\d+`)
+    //! assert String.starts_with?("hello", "he")
+    //! assert String.starts_with?("42 apples", Regex`\d+`)
+    //! refute String.starts_with?("apples 42", Regex`\d+`)
     //
-    pub fn starts_with<M>(s: String, prefix: M) -> Bool where M: Matcher
-        M.is_prefix_of(prefix, s)
+    pub fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
+        M.prefix_of?(prefix, s)
     end
 
     /// True if `suffix` matches at the end of `s`. `suffix` is a `String`, a
     /// `Regex` or a `Codepoint`.
     //! import std::regex.Regex
     //!
-    //! assert String.ends_with("hello.txt", ".txt")
-    //! assert String.ends_with("report.PDF", Regex`(?i)\.pdf`)
+    //! assert String.ends_with?("hello.txt", ".txt")
+    //! assert String.ends_with?("report.PDF", Regex`(?i)\.pdf`)
     //
-    pub fn ends_with<M>(s: String, suffix: M) -> Bool where M: Matcher
-        M.is_suffix_of(suffix, s)
+    pub fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
+        M.suffix_of?(suffix, s)
     end
 
     /// `s` in upper case. It maps each letter by Unicode's rules, the same in
@@ -154,26 +154,26 @@ impl String
     pub host fn lowercase(s: String) -> String
 
     /// Whether `s` is in upper case: it has at least one cased letter, and
-    /// every cased letter is upper case, as `Codepoint.is_upper` decides it.
+    /// every cased letter is upper case, as `Codepoint.upper?` decides it.
     /// Characters with no case, such as digits and punctuation, count
     /// neither way. This is Python's `str.isupper`.
-    //! refute String.is_upper("1, 2, 3")
-    //! assert String.is_upper("ÜMLÄÜTS!")
-    //! assert String.is_upper("WHAT'S UP?")
-    //! refute String.is_upper("Hello")
+    //! refute String.upper?("1, 2, 3")
+    //! assert String.upper?("ÜMLÄÜTS!")
+    //! assert String.upper?("WHAT'S UP?")
+    //! refute String.upper?("Hello")
     //
-    pub host fn is_upper(s: String) -> Bool
+    pub host fn upper?(s: String) -> Bool
 
     /// Whether `s` is in lower case: it has at least one cased letter, and
-    /// every cased letter is lower case, as `Codepoint.is_lower` decides it.
+    /// every cased letter is lower case, as `Codepoint.lower?` decides it.
     /// Characters with no case count neither way. This is Python's
     /// `str.islower`.
-    //! refute String.is_lower("1, 2, 3")
-    //! assert String.is_lower("ümläüts!")
-    //! assert String.is_lower("what's up?")
-    //! refute String.is_lower("Hello")
+    //! refute String.lower?("1, 2, 3")
+    //! assert String.lower?("ümläüts!")
+    //! assert String.lower?("what's up?")
+    //! refute String.lower?("Hello")
     //
-    pub host fn is_lower(s: String) -> Bool
+    pub host fn lower?(s: String) -> Bool
 
     /// Capitalizes `s`: its first grapheme in title case and the rest
     /// lowercased, as Python's `str.capitalize` does. Title case is not
@@ -501,7 +501,7 @@ impl String
     //! assert String.split("abc", "-") == ["abc"]
     //! assert String.split("hello", "") == ["h", "e", "l", "l", "o"]
     //! assert String.split("", "") == [""]
-    //! assert String.split("", Regex.compile("")!) == [""]
+    //! assert String.split("", Regex.compile("")!!) == [""]
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
     //! assert "key=value" |> String.split("=") |> NonEmptyList.first() == "key"
@@ -566,7 +566,7 @@ impl String
     //! date = Regex`(?P<year>\d{4})-(?P<month>\d\d)?`
     //! assert String.captures("2024-", date) == Some({year: "2024", month: None})
     //! assert String.captures("no address", Regex`(\w+)@(\w+)`) == None
-    //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")?) == Some([Some("a"), Some("1")])
+    //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")??) == Some([Some("a"), Some("1")])
     //
     pub fn captures<C>(s: String, re: Regex<C>) -> Option<C>
         case capture_groups(s, re)
@@ -734,7 +734,7 @@ impl String
     //!     |> String.to_codepoints()
     //!     |> Iter.map(Codepoint.to_int)
     //!     |> Iter.to_list()
-    //!     |> List.equal([97, 98])
+    //!     |> List.equal?([97, 98])
     //
     pub host fn to_codepoints(s: String) -> List<Codepoint>
 
@@ -819,7 +819,7 @@ impl String
     pub fn to_typed_literal(s: String, tag: String) -> NonEmptyString
         quoted = to_literal(s)
 
-        if quoted == "\"${s}\"" or String.contains(s, "`") or String.contains(s, "\n") then
+        if quoted == "\"${s}\"" or String.contains?(s, "`") or String.contains?(s, "\n") then
             NonEmptyString.unchecked(tag + quoted)
         else
             "${tag}`${s}`"
@@ -832,7 +832,7 @@ impl String
     //! assert String.strip_prefix("hello", "xyz") == None
     //
     pub fn strip_prefix(s: String, prefix: String) -> Option<String>
-        if starts_with(s, prefix) then
+        if starts_with?(s, prefix) then
             new_start = length(prefix)
 
             slice(s, new_start, length(s)) |> Some()
@@ -847,7 +847,7 @@ impl String
     //! assert String.strip_suffix("hello", "xyz") == None
     //
     pub fn strip_suffix(s: String, suffix: String) -> Option<String>
-        if ends_with(s, suffix) then
+        if ends_with?(s, suffix) then
             new_end = length(s) - length(suffix)
 
             slice(s, 0, new_end) |> Some()
@@ -892,7 +892,7 @@ impl NonEmptyString
     //! assert NonEmptyString.first("👋🏽!") == "👋🏽"
     //
     pub fn first(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.first(s)!)
+        NonEmptyString.unchecked(Iter.first(s)!!)
     end
 
     /// The last character, a grapheme cluster, as `Iter.last` reads it with
@@ -900,7 +900,7 @@ impl NonEmptyString
     //! assert NonEmptyString.last("café") == "é"
     //
     pub fn last(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.last(s)!)
+        NonEmptyString.unchecked(Iter.last(s)!!)
     end
 
     /// The first `n` characters, grapheme clusters as `String.take` counts
@@ -1032,13 +1032,13 @@ end
 
 impl Matcher for String
     /// True if `needle` occurs in `text`.
-    host fn is_contained_in(needle: String, text: String) -> Bool
+    host fn contained_in?(needle: String, text: String) -> Bool
 
     /// True if `text` begins with `prefix`.
-    host fn is_prefix_of(prefix: String, text: String) -> Bool
+    host fn prefix_of?(prefix: String, text: String) -> Bool
 
     /// True if `text` ends with `suffix`.
-    host fn is_suffix_of(suffix: String, text: String) -> Bool
+    host fn suffix_of?(suffix: String, text: String) -> Bool
 
     /// Splits on every occurrence; an empty separator splits at every
     /// codepoint.
@@ -1052,7 +1052,7 @@ impl Matcher for String
 
     /// `needle` itself when it occurs in `text`.
     fn find_in(needle: String, text: String) -> Option<String>
-        if String.is_contained_in(needle, text) then Some(needle) else None
+        if String.contained_in?(needle, text) then Some(needle) else None
     end
 end
 
@@ -1060,26 +1060,26 @@ impl Matcher for Codepoint
     // A codepoint matches its own one-codepoint text, so each search is the
     // String matcher's over `Codepoint.to_string(cp)`. Declared here rather
     // than in std/code_points so the String host functions are this module's.
-    //! e_acute = Int.to_codepoint(0xE9)?
-    //! assert String.contains("café", e_acute)
-    //! refute String.contains("cafe", e_acute)
+    //! e_acute = Int.to_codepoint(0xE9)??
+    //! assert String.contains?("café", e_acute)
+    //! refute String.contains?("cafe", e_acute)
     //! assert String.split("a,b", ',') == ["a", "b"]
-    //! assert String.starts_with("#tag", '#')
-    //! assert String.ends_with("done.", '.')
+    //! assert String.starts_with?("#tag", '#')
+    //! assert String.ends_with?("done.", '.')
     //! assert String.replace("a-b-c", '-', "+") == "a+b+c"
     //! assert String.find("x=1", '=') == Some("=")
     //! assert String.find_all("a,b,c", ',') == [",", ","]
     //
-    fn is_contained_in(cp: Codepoint, text: String) -> Bool
-        String.is_contained_in(Codepoint.to_string(cp), text)
+    fn contained_in?(cp: Codepoint, text: String) -> Bool
+        String.contained_in?(Codepoint.to_string(cp), text)
     end
 
-    fn is_prefix_of(cp: Codepoint, text: String) -> Bool
-        String.is_prefix_of(Codepoint.to_string(cp), text)
+    fn prefix_of?(cp: Codepoint, text: String) -> Bool
+        String.prefix_of?(Codepoint.to_string(cp), text)
     end
 
-    fn is_suffix_of(cp: Codepoint, text: String) -> Bool
-        String.is_suffix_of(Codepoint.to_string(cp), text)
+    fn suffix_of?(cp: Codepoint, text: String) -> Bool
+        String.suffix_of?(Codepoint.to_string(cp), text)
     end
 
     fn split_in(cp: Codepoint, text: String) -> List<String>
@@ -1103,7 +1103,7 @@ impl Iter for String
     /// A String iterates by grapheme cluster, one per user-visible character:
     /// `Iter.to_list("héllo")` is `["h", "é", "l", "l", "o"]`. Pushes each
     /// cluster to `yield`, stopping when it returns False.
-    host fn each_while(s: String, yield: (String) -> Bool) -> Bool
+    host fn each_while?(s: String, yield: (String) -> Bool) -> Bool
 end
 
 impl Display for String
@@ -1150,7 +1150,7 @@ impl Debug for String
 end
 
 impl Equatable for String
-    fn equal(a: String, b: String) -> Bool
+    fn equal?(a: String, b: String) -> Bool
         a == b
     end
 end

@@ -316,17 +316,17 @@ func BytesLastIndexOfByte(data Bytes, b Byte) Option[int64] {
 	return found(0, strings.LastIndexByte(string(data), byte(b)))
 }
 
-// BytesContainsBytes is `Bytes.contains_bytes`.
+// BytesContainsBytes is `Bytes.contains_bytes?`.
 func BytesContainsBytes(data, needle Bytes) bool {
 	return strings.Contains(string(data), string(needle))
 }
 
-// BytesStartsWith is `Bytes.starts_with`.
+// BytesStartsWith is `Bytes.starts_with?`.
 func BytesStartsWith(data, prefix Bytes) bool {
 	return strings.HasPrefix(string(data), string(prefix))
 }
 
-// BytesEndsWith is `Bytes.ends_with`.
+// BytesEndsWith is `Bytes.ends_with?`.
 func BytesEndsWith(data, suffix Bytes) bool {
 	return strings.HasSuffix(string(data), string(suffix))
 }

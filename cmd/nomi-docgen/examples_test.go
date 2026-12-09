@@ -89,6 +89,11 @@ func TestExampleChaptersComeFromTheCode(t *testing.T) {
 			"Functions & Lambdas, Pipes, Iteration & Loops"},
 		{"pub enum Size\n    Small\n    Large\nend\n\nimpl Display for Size\n    fn to_string(size: self) -> String\n        case size\n            .Small -> \"S\"\n            .Large -> \"L\"\n        end\n    end\nend\n",
 			"Structs, Enums, Distinct Types, Pattern Matching, Interfaces & Dispatch"},
+		// A struct pattern's `..` is no collection's rest.
+		{"pub struct User\n    name: String\n    age: Int\nend\n\npub fn name_of(u: User) -> String\n    User{name:, ..} = u\n    name\nend\n",
+			"Structs, Enums, Distinct Types"},
+		{"pub fn first(xs: List<Int>) -> Int\n    case xs\n        [x, ..] -> x\n        [] -> 0\n    end\nend\n",
+			"Collections, Pattern Matching"},
 	} {
 		var titles []string
 		for _, c := range chaptersOf([]exerciseFile{{name: "x.nomi", text: tc.src}}) {

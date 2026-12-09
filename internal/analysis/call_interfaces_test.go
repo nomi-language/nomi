@@ -8,7 +8,7 @@ import (
 )
 
 const callInterfacesSrc = `interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 end
 
 struct Box
@@ -16,34 +16,34 @@ struct Box
 end
 
 impl Holds<Int> for Box
-    fn holds(b: Box, x: Int) -> Bool
+    fn holds?(b: Box, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box
-    fn holds(_: Box, x: String) -> Bool
+    fn holds?(_: Box, x: String) -> Bool
         x == ""
     end
 end
 
-fn through_bound<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn through_bound?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 
-fn through_interface<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    Holds.holds(c, x)
+fn through_interface?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    Holds.holds?(c, x)
 end
 
-fn run() -> Bool
-    Box.holds(Box{n: 1}, 1)
+fn run?() -> Bool
+    Box.holds?(Box{n: 1}, 1)
 end
 `
 
 // TestCallInterfaces_RecordTheInstance: a call of an interface function
 // the checker selects no impl for records the interface instance it goes
-// through, whether it names the bound's type parameter (`C.holds`) or the
-// interface (`Holds.holds`); a call with a selected impl records none.
+// through, whether it names the bound's type parameter (`C.holds?`) or the
+// interface (`Holds.holds?`); a call with a selected impl records none.
 // The source is checked over the stdlib, as a program is, so the
 // elaboration gate sees the types a program has: with no stdlib, Bool is
 // the checker's placeholder with no declaration (OriginUnresolved).
@@ -71,7 +71,7 @@ func TestCallInterfaces_RecordTheInstance(t *testing.T) {
 			return true
 		})
 	}
-	want := map[string]string{"through_bound": "Holds<T>", "through_interface": "Holds<T>", "run": "none"}
+	want := map[string]string{"through_bound?": "Holds<T>", "through_interface?": "Holds<T>", "run?": "none"}
 	for name, w := range want {
 		if got[name] != w {
 			t.Errorf("%s: CallInterface %q, want %q", name, got[name], w)

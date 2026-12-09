@@ -147,7 +147,7 @@ struct Pair
 end
 
 impl Iter for Pair
-    fn each_while(p: Pair, yield: (Int) -> Bool) -> Bool
+    fn each_while?(p: Pair, yield: (Int) -> Bool) -> Bool
         if yield(p.a) then yield(p.b) else False
     end
 
@@ -289,7 +289,7 @@ struct Pair
 end
 
 impl Iter for Pair
-    fn each_while(p: Pair, yield: (Int) -> Bool) -> Bool
+    fn each_while?(p: Pair, yield: (Int) -> Bool) -> Bool
         if yield(p.a) then yield(p.b) else False
     end
 
@@ -835,7 +835,7 @@ fn main()
     c = {r: 1, q: Stack([1])}
 
     n = case c
-        {q: Stack[a, ..]} -> a
+        {q: Stack[a, ..], ..} -> a
         _ -> 0
     end
 
@@ -908,14 +908,14 @@ fn main()
     io.print(lib.show(1))
 end
 // FILE: lib.nomi
-fn is_some<T>(m: Option<T>) -> Bool
+fn some?<T>(m: Option<T>) -> Bool
     case m
         Some(_) -> True
         None -> False
     end
 end
 
-pub fn show(x: Int, flag: Bool = is_some(None)) -> String
+pub fn show(x: Int, flag: Bool = some?(None)) -> String
     "${x} ${flag}"
 end
 `,
@@ -1053,7 +1053,7 @@ typealias S Shape
 
 fn f(s: Shape) -> Int
     case s
-        S.Rec{w:} -> w
+        S.Rec{w:, ..} -> w
         _ -> 0
     end
 end
@@ -1193,7 +1193,7 @@ end
 end
 
 test "a pipe binding whose stage holds a pipe"
-    ok = [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 2)
+    ok = [1, 2] |> Iter.any_match?(fn x: Int -> x |> double() > 2)
     assert ok
 end
 `,
@@ -1209,7 +1209,7 @@ end
 test "testing.check over a pipe whose stage holds a pipe"
     assert testing.check(
         [1, 2]
-        |> Iter.any_match(fn x: Int -> x |> double() > 2)
+        |> Iter.any_match?(fn x: Int -> x |> double() > 2)
     )
 end
 `,
@@ -1270,15 +1270,15 @@ struct P
     x: Int
 end
 
-fn pick(b: Bool) -> Bool
+fn pick?(b: Bool) -> Bool
     b
 end
 
 fn main()
     p = P{x: 1}
-    q = Struct.update(if pick(True) then p else p, {x: 2})
+    q = Struct.update(if pick?(True) then p else p, {x: 2})
     io.inspect(q.x)
-    r = Struct.update(updates: {x: 3}, original: if pick(False) then p else p)
+    r = Struct.update(updates: {x: 3}, original: if pick?(False) then p else p)
     io.inspect(r.x)
 end
 `,
@@ -1497,13 +1497,13 @@ end
 end
 
 impl Tree<K>
-    fn has<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+    fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False
             .Node(left, k, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> has(left, key)
-                    .Greater -> has(right, key)
+                    .Less -> has?(left, key)
+                    .Greater -> has?(right, key)
                     .Equal -> True
                 end
         end
@@ -1511,7 +1511,7 @@ impl Tree<K>
 end
 
 test "a bare self-call in a function that redeclares the block's parameter"
-    assert Tree.has(Tree.Node(.Leaf, 2, .Leaf), 2)
+    assert Tree.has?(Tree.Node(.Leaf, 2, .Leaf), 2)
 end
 `,
 	},

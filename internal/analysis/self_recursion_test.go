@@ -207,7 +207,7 @@ end
 
 // A path that returns without the call, changed arguments, a call inside a
 // lambda (returned, or handed to Iter.reduce as in spec §7 *Tail-call optimization*), a tail call
-// after an effect (a deliberate loop), and mutual recursion are all accepted.
+// after an effect (a deliberate loop) are all accepted.
 func TestUnconditionalRecursion_TerminatingOrDeliberateIsAccepted(t *testing.T) {
 	src := `import std::io
 
@@ -231,7 +231,7 @@ fn early(x: Int) -> Int
 end
 
 fn tried(x: Int) -> Result<Int, String>
-    _ = check(x)?
+    _ = check(x)??
     tried(x)
 end
 
@@ -244,14 +244,6 @@ fn serve(x: Int) -> Int
     serve(x)
 end
 
-fn ping(x: Int) -> Int
-    pong(x)
-end
-
-fn pong(x: Int) -> Int
-    ping(x)
-end
-
 fn later(x: Int) -> (Int) -> Int
     fn n -> later(x)(n)
 end
@@ -261,7 +253,7 @@ fn sum(xs: List<Int>) -> Int
 end
 
 fn main()
-    io.print(base(0) + countdown(3) + early(1) + ping(0) + serve(0) + unbounded(0))
+    io.print(base(0) + countdown(3) + early(1) + serve(0) + unbounded(0))
     io.print(tried(1))
     io.print(later(1)(2) + sum([]))
 end
@@ -287,9 +279,9 @@ end
 	}
 }
 
-// An `equal`, `compare` or `hash` that compares or hashes its own arguments
+// An `equal?`, `compare` or `hash` that compares or hashes its own arguments
 // through the operator or call that dispatches back to it calls itself
-// forever. `a == b` inside P's `equal` passed the checker and was declined
+// forever. `a == b` inside P's `equal?` passed the checker and was declined
 // by the builder.
 func TestRecursiveProtocol_OwnArgumentsAreRejected(t *testing.T) {
 	src := `import std::io
@@ -299,9 +291,9 @@ struct P
 end
 
 impl Equatable for P
-    fn equal(a: P, b: P) -> Bool
+    fn equal?(a: P, b: P) -> Bool
         same = b
-        a.x == b.x or a == b or b != a or Equatable.equal(a, same) or P.equal(b, a)
+        a.x == b.x or a == b or b != a or Equatable.equal?(a, same) or P.equal?(b, a)
     end
 end
 
@@ -321,14 +313,14 @@ fn main()
     io.print(P{x: 1} == P{x: 2})
 end
 `
-	const eq = " calls P's `equal`, the function being defined, with its own arguments, so it calls itself forever\nhelp: compare the fields instead (`a.field == b.field`), or write `derive Equatable for P`"
+	const eq = " calls P's `equal?`, the function being defined, with its own arguments, so it calls itself forever\nhelp: compare the fields instead (`a.field == b.field`), or write `derive Equatable for P`"
 	const cmp = " calls P's `compare`, the function being defined, with its own arguments, so it calls itself forever\nhelp: compare the fields instead (`Comparable.compare(a.field, b.field)`), or write `derive Comparable for P`"
 	const hash = " calls P's `hash`, the function being defined, with its own arguments, so it calls itself forever\nhelp: hash the fields instead (`Hashable.hash(p.field)`), or write `derive Hashable for P`"
 	checkDiagnostics(t, src, []wantDiag{
 		{10, 23, "`a == b`" + eq},
 		{10, 33, "`b != a`" + eq},
-		{10, 43, "`Equatable.equal(a, same)`" + eq},
-		{10, 71, "`P.equal(b, a)`" + eq},
+		{10, 43, "`Equatable.equal?(a, same)`" + eq},
+		{10, 72, "`P.equal?(b, a)`" + eq},
 		{16, 12, "`a < b`" + cmp},
 		{16, 21, "`b >= a`" + cmp},
 		{16, 52, "`Comparable.compare(a, b)`" + cmp},
@@ -348,7 +340,7 @@ enum Tree
 end
 
 impl Equatable for Tree
-    fn equal(a: Tree, b: Tree) -> Bool
+    fn equal?(a: Tree, b: Tree) -> Bool
         case (a, b)
             (.Leaf, .Leaf) -> True
             (.Node(l, x), .Node(r, y)) -> x == y and l == r
@@ -391,7 +383,7 @@ func TestRecursiveProtocol_Code(t *testing.T) {
 end
 
 impl Equatable for P
-    fn equal(a: P, b: P) -> Bool
+    fn equal?(a: P, b: P) -> Bool
         a == b
     end
 end
@@ -407,4 +399,309 @@ end
 	if len(codes) != 1 || codes[0] != analysis.RecursiveProtocolCode {
 		t.Fatalf("codes = %v, want [%s]", codes, analysis.RecursiveProtocolCode)
 	}
+}
+
+// A default body that calls its own function on its receiver with its
+// arguments unchanged reaches itself again, final or `open`: the body runs
+// only for a receiver whose type does not write the function, and the same
+// receiver dispatches the same way. Bare, interface-qualified and piped calls
+// all count.
+func TestUnconditionalRecursion_InterfaceDefaults(t *testing.T) {
+	src := `import std::io
+
+interface Shape
+    fn area(value: self) -> Int
+        area(value)
+    end
+
+    open fn size(value: self, scale: Int) -> Int
+        n = Shape.size(value, scale)
+        n + 1
+    end
+
+    fn piped(value: self) -> Int
+        value |> piped()
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    io.print(Shape.area(Dot{}) + Shape.size(Dot{}, 1) + Shape.piped(Dot{}))
+end
+`
+	const tail = "with the arguments it was given, so it never returns"
+	checkDiagnostics(t, src, []wantDiag{
+		{4, 8, "every path through area calls Shape.area(value) " + tail},
+		{8, 13, "every path through size calls Shape.size(value, scale) " + tail},
+		{13, 8, "every path through piped calls Shape.piped(value) " + tail},
+	})
+}
+
+// A default with a path that returns, a changed argument, another value of
+// type self, or a tail call after an effect is accepted, as is one that
+// calls another function of the interface.
+func TestUnconditionalRecursion_InterfaceDefaultsThatReturnAreAccepted(t *testing.T) {
+	src := `import std::io
+
+interface Shape
+    fn sides(value: self) -> Int
+
+    fn base(value: self, n: Int) -> Int
+        if n == 0 then sides(value) else base(value, n)
+    end
+
+    fn shrink(value: self, n: Int) -> Int
+        shrink(value, n - 1)
+    end
+
+    fn other(value: self, next: self) -> Int
+        other(next, value)
+    end
+
+    fn loud(value: self) -> Int
+        io.print("again")
+        loud(value)
+    end
+
+    open fn describe(value: self) -> String
+        "${sides(value)} sides"
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot
+    fn sides(_value: Dot) -> Int
+        0
+    end
+end
+
+fn main()
+    d = Dot{}
+    io.print(Shape.base(d, 0) + Shape.shrink(d, 0) + Shape.other(d, d) + Shape.loud(d))
+    io.print(Shape.describe(d))
+end
+`
+	checkDiagnostics(t, src, nil)
+}
+
+// Functions that pass their parameters around a cycle on every path, in
+// any order, until the first is called with the arguments it was given, are
+// reported once, at the cycle's first function in source order. The cycle
+// may run through impl functions and interface defaults, and an `open`
+// default reports the cycle it starts.
+func TestUnconditionalRecursion_MutualRecursion(t *testing.T) {
+	src := `import std::io
+
+fn ping(x: Int) -> Int
+    pong(x)
+end
+
+fn pong(x: Int) -> Int
+    ping(x)
+end
+
+fn a(x: Int, y: String) -> Int
+    b(y, x)
+end
+
+fn b(p: String, q: Int) -> Int
+    c(n: q, m: p)
+end
+
+fn c(n: Int, m: String) -> Int
+    if n > 0 then a(n, m) + 1 else a(n, m) - 1
+end
+
+fn up(n: Int) -> Int
+    down(n) + 1
+end
+
+struct Foo
+    n: Int
+end
+
+impl Foo
+    fn size(foo: Foo) -> Int
+        measure(foo)
+    end
+end
+
+fn measure(foo: Foo) -> Int
+    m = Foo.size(foo)
+    m * 2
+end
+
+fn down(n: Int) -> Int
+    io.print(n)
+    up(n) * 2
+end
+
+interface Shape
+    fn first(value: self) -> Int
+        second(value)
+    end
+
+    fn second(value: self) -> Int
+        Shape.first(value)
+    end
+
+    open fn size(value: self) -> Int
+        helper(value)
+    end
+
+    fn helper(value: self) -> Int
+        size(value)
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    io.print(ping(1) + a(1, "s") + up(1) + Foo.size(Foo{n: 1}))
+    io.print(Shape.first(Dot{}) + Shape.size(Dot{}))
+end
+`
+	const hint = "\nhelp: give one of them a path that returns without the call, or change an argument on the way"
+	checkDiagnostics(t, src, []wantDiag{
+		{3, 4, "ping calls pong, which calls ping with the same arguments, so neither returns" + hint},
+		{11, 4, "a calls b, which calls c, which calls a with the same arguments, so none of them returns" + hint},
+		{23, 4, "up calls down, which calls up with the same arguments, so neither returns" + hint},
+		{32, 8, "Foo.size calls measure, which calls Foo.size with the same arguments, so neither returns" + hint},
+		{48, 8, "Shape.first calls Shape.second, which calls Shape.first with the same arguments, so neither returns" + hint},
+		{56, 13, "Shape.size calls Shape.helper, which calls Shape.size with the same arguments, so neither returns" + hint},
+	})
+	errs := diagnosticsFor(t, src)
+	for _, e := range errs {
+		if e.Code != analysis.UnconditionalRecursionCode {
+			t.Errorf("%d:%d: code %q, want %q", e.Line, e.Col, e.Code, analysis.UnconditionalRecursionCode)
+		}
+	}
+}
+
+// A cycle through an `open` default loops only while that default's own
+// body runs: called from elsewhere, it may run an implementor's function.
+// So the cycle is reported at the default, wherever it is in the source.
+func TestUnconditionalRecursion_OpenDefaultStartsItsCycle(t *testing.T) {
+	src := `interface Shape
+    fn helper(value: self) -> Int
+        size(value)
+    end
+
+    open fn size(value: self) -> Int
+        helper(value)
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    _ = Shape.helper(Dot{})
+end
+`
+	checkDiagnostics(t, src, []wantDiag{
+		{6, 13, "Shape.size calls Shape.helper, which calls Shape.size with the same arguments, so neither returns" +
+			"\nhelp: give one of them a path that returns without the call, or change an argument on the way"},
+	})
+}
+
+// A cycle with a base case in either function, an argument changed on the
+// way, a tail call after an effect, or a call through a lambda or a
+// function value is accepted, as is even/odd recursion, and a cycle through
+// an `open` default called from another function, which may run an
+// implementor's own function.
+func TestUnconditionalRecursion_MutualRecursionThatReturnsIsAccepted(t *testing.T) {
+	src := `import std::io
+
+fn based(x: Int) -> Int
+    if x == 0 then 0 else other(x)
+end
+
+fn other(x: Int) -> Int
+    based(x)
+end
+
+fn first(x: Int) -> Int
+    second(x)
+end
+
+fn second(x: Int) -> Int
+    if x == 0 then 0 else first(x)
+end
+
+fn shrink(n: Int) -> Int
+    grow(n - 1)
+end
+
+fn grow(n: Int) -> Int
+    shrink(n)
+end
+
+fn serve(x: Int) -> Int
+    io.print(x)
+    handle(x)
+end
+
+fn handle(x: Int) -> Int
+    serve(x)
+end
+
+fn lambda(x: Int) -> Int
+    f = fn n: Int -> back(n)
+    f(x)
+end
+
+fn back(x: Int) -> Int
+    lambda(x)
+end
+
+fn valued(x: Int) -> Int
+    h = returned
+    h(x)
+end
+
+fn returned(x: Int) -> Int
+    valued(x)
+end
+
+fn even?(n: Int) -> Bool
+    if n == 0 then True else odd?(n - 1)
+end
+
+fn odd?(n: Int) -> Bool
+    if n == 0 then False else even?(n - 1)
+end
+
+interface Shape
+    fn helper(value: self) -> Int
+        size(value)
+    end
+
+    open fn size(_value: self) -> Int
+        0
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot
+    fn size(_value: Dot) -> Int
+        1
+    end
+end
+
+fn main()
+    io.print(based(0) + first(0) + shrink(0) + serve(0) + lambda(0) + valued(0))
+    io.print(even?(4))
+    io.print(Shape.helper(Dot{}))
+end
+`
+	checkDiagnostics(t, src, nil)
 }

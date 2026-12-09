@@ -12,7 +12,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-var topLevelFn = regexp.MustCompile(`(?m)^(?:pub )?fn ([a-z_][A-Za-z0-9_]*)\(`)
+var topLevelFn = regexp.MustCompile(`(?m)^(?:pub )?fn ([a-z_][A-Za-z0-9_]*\??)\(`)
 
 // TestDebug_AMachineWithoutADebuggerCompilesNoHooks compiles every top-level
 // function of the corpus's programs twice, on a plain machine and on a debug

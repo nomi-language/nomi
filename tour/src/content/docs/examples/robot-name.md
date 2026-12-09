@@ -78,8 +78,8 @@ end
 fn names() -> Generator<String>
     Generator.int(0..676_000)
     |> Generator.map(fn n ->
-        first = Vector.get(letters, n / 26_000)!
-        second = Vector.get(letters, Int.remainder(n / 1000, 26))!
+        first = Vector.get(letters, n / 26_000)!!
+        second = Vector.get(letters, Int.remainder(n / 1000, 26))!!
         digits = Int.to_string(Int.remainder(n, 1000)) |> String.pad_start(3, "0")
         String.from_codepoints([first, second]) + digits
     end)
@@ -92,11 +92,11 @@ import
 end
 
 /// Whether `name` is two uppercase letters and three digits.
-fn is_well_formed(name: String) -> Bool
+fn well_formed?(name: String) -> Bool
     case String.to_codepoints(name)
         [a, b, c, d, e] ->
-            Iter.all_match([a, b], &(&1 in 'A'..='Z'))
-                and Iter.all_match([c, d, e], Codepoint.is_digit)
+            Iter.all_match?([a, b], &(&1 in 'A'..='Z'))
+                and Iter.all_match?([c, d, e], Codepoint.digit?)
 
         _ ->
             False
@@ -108,7 +108,7 @@ fn names(factory: Factory, count: Int) -> List<String>
     (_factory, names) =
         1..=count
         |> Iter.map_reduce(factory, fn factory, _n ->
-            (robot, next) = Factory.build(factory)!
+            (robot, next) = Factory.build(factory)!!
             (next, Robot.name(robot))
         end)
 
@@ -120,7 +120,7 @@ group "robot name"
 
     test "has a name", factory
         assert Ok((robot, _factory)) = Factory.build(factory)
-        assert is_well_formed(Robot.name(robot))
+        assert well_formed?(Robot.name(robot))
     end
 
     test "name is the same each time", factory
@@ -138,7 +138,7 @@ group "robot name"
         assert Ok((robot, factory)) = Factory.build(factory)
         assert Ok((reset, _factory)) = Factory.reset(factory, robot)
         assert Robot.name(reset) != Robot.name(robot)
-        assert is_well_formed(Robot.name(reset))
+        assert well_formed?(Robot.name(reset))
     end
 
     test "a thousand robots all have different names", factory
@@ -167,4 +167,4 @@ test result: ok. 6 passed, 0 failed
 - Randomness is std/random's: a `Seed` threaded through `Generator.step`. The tests make the factory from a fixed seed, `Seed.from_int(42)`, so they are deterministic, and check properties (the format, different names, a thousand distinct names, the same seed giving the same names) rather than particular names.
 - A name is one draw, `Generator.int` below 676,000 (26 × 26 × 1000), read as two letters and three digits, so every name is equally likely with no retry inside a name.
 - A drawn name the factory has given before is drawn again. Once all 676,000 names are given, `build` answers `Error.NamesExhausted` rather than looping. A reset never gives back the robot's old name, nor any name given before, so `reset` needs only the factory; it takes the robot to say which one is reset.
-- The tests are a `group` whose `setup` makes the factory, one test per rule. `names` builds many robots with `Iter.map_reduce` over the factory; a factory that runs out within a thousand robots would be a bug, so it unwraps each build with `!`, whose trap would show `NamesExhausted`.
+- The tests are a `group` whose `setup` makes the factory, one test per rule. `names` builds many robots with `Iter.map_reduce` over the factory; a factory that runs out within a thousand robots would be a bug, so it unwraps each build with `!!`, whose trap would show `NamesExhausted`.

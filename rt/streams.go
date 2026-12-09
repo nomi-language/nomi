@@ -310,7 +310,7 @@ func destinationOf(w io.Writer) io.Writer {
 
 // StandardFile is the file behind the frame's standard stream (0 input,
 // 1 output, 2 error), for a question about the device it is: std::io's
-// `is_terminal` and std::terminal ask it. It is nil inside an `io.capture`
+// `terminal?` and std::terminal ask it. It is nil inside an `io.capture`
 // or a test case, whose streams are the capture's, and when the stream is
 // not a file, as a browser's output and a host's buffer are not.
 func StandardFile(fr *Frame, stream int64) *os.File {

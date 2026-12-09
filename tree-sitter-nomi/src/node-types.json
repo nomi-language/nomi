@@ -10,6 +10,10 @@
         {
           "type": "anon_struct_field",
           "named": true
+        },
+        {
+          "type": "pattern_rest",
+          "named": true
         }
       ]
     }
@@ -6255,6 +6259,10 @@
           "named": true
         },
         {
+          "type": "pattern_rest",
+          "named": true
+        },
+        {
           "type": "percent",
           "named": true
         },
@@ -9235,6 +9243,11 @@
         }
       ]
     }
+  },
+  {
+    "type": "identifier",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "if_expression",
@@ -17310,6 +17323,10 @@
           "named": true
         },
         {
+          "type": "pattern_rest",
+          "named": true
+        },
+        {
           "type": "percent",
           "named": true
         },
@@ -17483,6 +17500,10 @@
       "types": [
         {
           "type": "pattern_field",
+          "named": true
+        },
+        {
+          "type": "pattern_rest",
           "named": true
         }
       ]
@@ -20902,6 +20923,10 @@
     "named": false
   },
   {
+    "type": "?",
+    "named": false
+  },
+  {
     "type": "[",
     "named": false
   },
@@ -21050,10 +21075,6 @@
     "named": true
   },
   {
-    "type": "identifier",
-    "named": true
-  },
-  {
     "type": "if",
     "named": false
   },
@@ -21108,6 +21129,10 @@
   {
     "type": "or",
     "named": false
+  },
+  {
+    "type": "pattern_rest",
+    "named": true
   },
   {
     "type": "percent",

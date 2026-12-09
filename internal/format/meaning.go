@@ -342,7 +342,7 @@ func isGrouped(v reflect.Value) bool {
 	return v.IsValid() && v.Type() == groupedType
 }
 
-// unwrapped is the pipe stage v without a `!` written against it, whose
+// unwrapped is the pipe stage v without a `!!` written against it, whose
 // Unwrap holds the stage.
 func unwrapped(v reflect.Value) reflect.Value {
 	e := v

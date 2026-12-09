@@ -45,7 +45,7 @@ end
 fn picks(stones: List<(Int, Int)>) -> Iter<((Int, Int), List<(Int, Int)>)>
     stones
     |> Iter.with_index()
-    |> Iter.map(fn (index, stone) -> (stone, List.remove_at(stones, index)!))
+    |> Iter.map(fn (index, stone) -> (stone, List.remove_at(stones, index)!!))
 end
 
 // FILE: dominoes_test.nomi
@@ -54,13 +54,13 @@ import dominoes
 /// Whether `chain` is a chain of exactly `stones`: each stone's second half
 /// matches the next one's first, the last stone's matches the first's, and
 /// it holds each stone as often as `stones` does, either way round.
-fn is_chain_of(chain: List<(Int, Int)>, stones: List<(Int, Int)>) -> Bool
+fn chain_of?(chain: List<(Int, Int)>, stones: List<(Int, Int)>) -> Bool
     next = chain |> Iter.drop(1) |> Iter.concat(Iter.take(chain, 1))
-    linked = Iter.zip(chain, next) |> Iter.all_match(fn ((_a, b), (c, _d)) -> b == c)
-    linked and has_same_stones(chain, stones)
+    linked = Iter.zip(chain, next) |> Iter.all_match?(fn ((_a, b), (c, _d)) -> b == c)
+    linked and has_same_stones?(chain, stones)
 end
 
-fn has_same_stones(a: List<(Int, Int)>, b: List<(Int, Int)>) -> Bool
+fn has_same_stones?(a: List<(Int, Int)>, b: List<(Int, Int)>) -> Bool
     a |> Iter.map(unturned) |> Iter.frequencies() == b |> Iter.map(unturned) |> Iter.frequencies()
 end
 
@@ -83,7 +83,7 @@ test "can chain"
     ]
     |> subtests (description, stones), description
         assert Some(chain) = dominoes.chain(stones)
-        assert is_chain_of(chain, stones)
+        assert chain_of?(chain, stones)
     end
 end
 
@@ -112,6 +112,6 @@ test result: ok. 13 passed, 0 failed
 - This is the exercise's second level: `chain` returns the chain itself, `Option<List<Stone>>`, not only whether one exists. A stone is a `(Int, Int)`, as the canonical comments suggest for a language with pairs. It is written out rather than named with a `typealias`: an alias is for shortening a long anonymous shape, and a pair is short.
 - The search is a depth-first backtrack. The first stone starts the chain, and `extend` tries every stone left, either way round, whose first half matches the free end, and recurses. The candidates are a lazy pipeline ended by `Iter.find_map`, so the search stops at the first chain that closes and backs out of a dead end by moving on to the next candidate. A chain that uses every stone closes when its two ends match.
 - The chain is built last stone first, with `[stone, ..laid]`, and reversed once at the end, so each step is a cons.
-- `picks` pairs each stone with the stones other than it, the list with that stone taken out by `List.remove_at(...)!`, whose index comes from `Iter.with_index` over the same list.
-- The canonical data lists only whether a chain exists, since a set has many chains. The test file checks a found chain with `is_chain_of`, the four properties the canonical comments give: each stone's second half matches the next one's first and the last one's matches the first's (one zip of the chain with itself rotated by one), and it holds the same stones as often as the input, either way round (the frequencies of each stone with its smaller half first). Matching frequencies make the counts equal too.
+- `picks` pairs each stone with the stones other than it, the list with that stone taken out by `List.remove_at(...)!!`, whose index comes from `Iter.with_index` over the same list.
+- The canonical data lists only whether a chain exists, since a set has many chains. The test file checks a found chain with `chain_of?`, the four properties the canonical comments give: each stone's second half matches the next one's first and the last one's matches the first's (one zip of the chain with itself rotated by one), and it holds the same stones as often as the input, either way round (the frequencies of each stone with its smaller half first). Matching frequencies make the counts equal too.
 - The cases are two `subtests` tables, the seven that chain and the six that do not, since they assert different things.

@@ -34,7 +34,7 @@ func (v ElabViolation) String() string {
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // TypeExprTypes, ExpectedTypes, References and each reference's CallType and
 // DispatchImpl, Calls, Operators, CallDefaults, HoleDisplays,
-// UnwrapFailures, TypedLiterals, Coercions, IterViews, Conversions, the `?`
+// UnwrapFailures, TypedLiterals, Coercions, IterViews, Conversions, the `??`
 // markers) and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
@@ -64,13 +64,13 @@ func (v ElabViolation) String() string {
 //     decision are recorded: an operator over a value that is not a
 //     primitive has the record of what it means (Operators: an impl, a
 //     comparison by shape, a dispatch on two interface values, or a type
-//     parameter's bound), each `?` and `!` has its marker, each call has
+//     parameter's bound), each `??` and `!!` has its marker, each call has
 //     the record of what fills each of its callee's parameters, every
 //     written argument placed and every parameter filled (Calls), and a
 //     call that leaves defaulted parameters out has the record of what fills
 //     them (CallDefaults; a pipe stage's subject fills a slot), each
 //     interpolation hole has the record of how its value renders
-//     (HoleDisplays), as does the error of a `!` over a Result
+//     (HoleDisplays), as does the error of a `!!` over a Result
 //     (UnwrapFailures) and of a fixed typed literal whose handler can fail
 //     (TypedLiteral.Failure), and an expression of a concrete type checked against
 //     an interface type has the record of the interface value it becomes
@@ -604,10 +604,14 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 		}
 	case *ast.Unary, *ast.Dbg:
 		v.checkOperator(n)
+	case *ast.ListLit:
+		v.checkOwnTypeSpreads(n, n.Spreads)
+	case *ast.MapLit:
+		v.checkOwnTypeSpreads(n, n.Spreads)
 	case *ast.TryOp:
-		v.checkTryMarker(n, n.Line, n.Col, "`?`")
+		v.checkTryMarker(n, n.Line, n.Col, "`??`")
 	case *ast.Unwrap:
-		v.checkTryMarker(n, n.Line, n.Col, "`!`")
+		v.checkTryMarker(n, n.Line, n.Col, "`!!`")
 		v.checkUnwrapFailure(n)
 	case *ast.TaggedString:
 		v.checkLiteralFailure(n)
@@ -636,6 +640,32 @@ func (v *elabVerifier) checkLiteralTag(n ast.Node, lit *ast.TaggedString) {
 		v.report(n, "implicit", ElabLiteralTagUnrecorded, lit.Tag+" literal")
 	}
 }
+
+// checkOwnTypeSpreads holds each spread of lit, a literal whose type is a
+// `type` over a collection, whose head is a value of that type, to the
+// record that it spreads the collection the value wraps (OwnTypeSpreads).
+func (v *elabVerifier) checkOwnTypeSpreads(lit ast.Node, spreads []ast.Spread) {
+	if len(spreads) == 0 {
+		return
+	}
+	built, ok := resolveTypeVar(v.fa.ExprTypes[lit]).(*DistinctType)
+	if !ok || built.Subtype || isVectorType(built) || isSetType(built) {
+		// No type over a collection: a subtype's value is its base's, and
+		// std's Vector and Set are the collections themselves.
+		return
+	}
+	for _, sp := range spreads {
+		head, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(v.fa.ExprTypes[sp.Head]))).(*DistinctType)
+		if ok && sameDeclaration(head, built) && !v.fa.OwnTypeSpread(sp.Head) {
+			v.report(sp.Head, "implicit", ElabOwnTypeSpreadUnrecorded, fmt.Sprintf("..%s in a literal of %s", head, built))
+		}
+	}
+}
+
+// ElabOwnTypeSpreadUnrecorded is the category of a spread whose value is
+// of the `type` its literal builds with no record that it spreads the
+// collection the value wraps (FileAnalysis.OwnTypeSpreads).
+const ElabOwnTypeSpreadUnrecorded = "implicit: spread of the literal's own type not recorded"
 
 // ElabLiteralTagUnrecorded is the category of a typed literal with no
 // record of the type whose handler builds it (TypedLiteral.Tag).
@@ -1079,7 +1109,7 @@ func (v *elabVerifier) checkMembership(n *ast.Binary) {
 		switch rc.Callee.Kind {
 		case CalleeImpl, CalleeInterface:
 		default:
-			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains")
+			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains?")
 		}
 	}
 }
@@ -1296,7 +1326,7 @@ func (v *elabVerifier) checkInterpolation(parts []ast.StringPart) {
 // record of how its value renders (FileAnalysis.HoleDisplays).
 const ElabDisplayUnrecorded = "implicit: interpolation's Display call not recorded"
 
-// checkUnwrapFailure holds a `!` over a Result, as its marker records it,
+// checkUnwrapFailure holds a `!!` over a Result, as its marker records it,
 // to a record of how its error renders (FileAnalysis.UnwrapFailures).
 func (v *elabVerifier) checkUnwrapFailure(n *ast.Unwrap) {
 	sym := v.fa.References[Pos{Line: n.Line, Col: n.Col}]
@@ -1307,7 +1337,7 @@ func (v *elabVerifier) checkUnwrapFailure(n *ast.Unwrap) {
 		return
 	}
 	if v.fa.UnwrapFailures[n] == nil {
-		v.report(n, "implicit", ElabFailureDisplayUnrecorded, "`!` over "+sym.TryOp.InputTy.String())
+		v.report(n, "implicit", ElabFailureDisplayUnrecorded, "`!!` over "+sym.TryOp.InputTy.String())
 	}
 }
 
@@ -1342,7 +1372,7 @@ func (v *elabVerifier) checkLiteralFailure(n *ast.TaggedString) {
 	}
 }
 
-// ElabFailureDisplayUnrecorded is the category of a `!` over a Result, a
+// ElabFailureDisplayUnrecorded is the category of a `!!` over a Result, a
 // checked literal, or a fixed typed literal whose handler can fail, with
 // no record of how the error it shows renders
 // (FileAnalysis.UnwrapFailures, TypedLiteral.Failure).

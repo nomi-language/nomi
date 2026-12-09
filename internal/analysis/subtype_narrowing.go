@@ -21,7 +21,7 @@ import (
 // `d` is a NonZeroInt on the last line. A comparison of a numeric binding
 // with a constant (comparisonFactOf) narrows its range (ranges.go), and
 // the binding has the narrowest std numeric subtype the range proves;
-// `Iter.is_empty` of a List, Vector, Map, Set or String, or an `==` or
+// `Iter.empty?` of a List, Vector, Map, Set or String, or an `==` or
 // `!=` with a literal that says whether it is empty (holdsProved), proves
 // it holds something; `not`, `and` and `or` combine them (condFacts). A
 // pattern is the check it makes of the value it is matched against, when
@@ -67,7 +67,7 @@ type subtypeFact struct {
 //   - `x op k` or `k op x`, a comparison of a binding with a literal that
 //     says whether it is empty or with a constant of its type
 //     (comparedFact);
-//   - `Iter.is_empty(x)` false proves x holds something, when x is a List,
+//   - `Iter.empty?(x)` false proves x holds something, when x is a List,
 //     Vector, Map, Set or String (holdsFact), and `f(x)` true, with f the
 //     rule of a subtype, proves x is that subtype (callFacts,
 //     ruleCallFacts);
@@ -92,7 +92,7 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			}
 			return c.comparedFact(c.narrowableBinding(n.Right), n.Left, mirroredComparison(n.Op), truth)
 		case "|>":
-			// `xs |> Iter.is_empty()` and `s |> is_email()`: the call of
+			// `xs |> Iter.empty?()` and `s |> email?()`: the call of
 			// the piped value.
 			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 {
 				return c.callFacts(call.Func, n.Left, truth)
@@ -110,7 +110,7 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 }
 
 // callFacts is what `f(arg)`, with f the callee funcNode, proves of the
-// binding arg reads where it is truth: `Iter.is_empty` false proves it
+// binding arg reads where it is truth: `Iter.empty?` false proves it
 // holds something (holdsFact), and a subtype's rule true proves it is that
 // subtype (ruleCallFacts).
 func (c *checker) callFacts(funcNode, arg ast.Node, truth bool) []subtypeFact {
@@ -341,10 +341,10 @@ func (c *checker) bindingType(sym *Symbol) Type {
 	return sym.Type
 }
 
-// isIterIsEmpty reports whether callee names std's `Iter.is_empty`, by the
+// isIterIsEmpty reports whether callee names std's `Iter.empty?`, by the
 // declaration it reaches (stdFuncNamed).
 func (c *checker) isIterIsEmpty(callee ast.Node) bool {
-	return c.fa.stdFuncNamed(callee) == iterOwnerFunc("is_empty")
+	return c.fa.stdFuncNamed(callee) == iterOwnerFunc("empty?")
 }
 
 // holdsProved reports whether `x op other` being truth proves x holds

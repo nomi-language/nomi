@@ -70,15 +70,15 @@ func TestEffectMarks_AMachineOperationActsOnWhatItIsPassed(t *testing.T) {
 
 fn main()
     _ = Iter.map(["a"], io.print) |> Iter.to_list()
-    _ = Set.each_while(Set["b"], fn s -> io.print(s) == Unit)
-    _ = Range.each_while(1..3, fn n -> n < 2)
+    _ = Set.each_while?(Set["b"], fn s -> io.print(s) == Unit)
+    _ = Range.each_while?(1..3, fn n -> n < 2)
 end
 `,
-		marked: []string{"3:main", "4:Iter.map", "4:Iter.to_list", "5:Set.each_while", "5:io.print"},
+		marked: []string{"3:main", "4:Iter.map", "4:Iter.to_list", "5:Set.each_while?", "5:io.print"},
 		hovers: map[string]string{
-			"Iter.map":         heldLine,
-			"Set.each_while":   heldLine,
-			"Range.each_while": "",
+			"Iter.map":          heldLine,
+			"Set.each_while?":   heldLine,
+			"Range.each_while?": "",
 		},
 	}.run(t)
 }

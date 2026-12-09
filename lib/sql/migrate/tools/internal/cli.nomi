@@ -21,8 +21,8 @@ end
 //! assert cli.options("up", ["--dir", "migrations"], {"DATABASE_URL" => "postgres://db"})
 //!     == Ok(Options{dir: "migrations", url: "postgres://db"})
 //!
-//! assert Result.is_err(cli.options("up", ["--force"], {}))
-//! assert Result.is_err(cli.options("up", [], {}))
+//! assert Result.err?(cli.options("up", ["--force"], {}))
+//! assert Result.err?(cli.options("up", [], {}))
 //
 fn options(tool: String, args: List<String>, env: Map<String, String>) -> Result<Options, String>
     start = Options{
@@ -30,7 +30,7 @@ fn options(tool: String, args: List<String>, env: Map<String, String>) -> Result
         url: Map.get(env, "DATABASE_URL") |> Option.with_default(""),
     }
 
-    parsed = read(tool, args, start)?
+    parsed = read(tool, args, start)??
 
     if parsed.url == "" then
         return Err("no database: pass --url or set DATABASE_URL\n${usage(tool)}")
@@ -50,9 +50,9 @@ end
 
 /// A connection to the database at `url`.
 fn open(url: String) -> Result<Conn, sql.Error>
-    if String.starts_with(url, "postgres://") or String.starts_with(url, "postgresql://") then
+    if String.starts_with?(url, "postgres://") or String.starts_with?(url, "postgresql://") then
         postgres.connect(url)
-    else if String.starts_with(url, "sqlite:") then
+    else if String.starts_with?(url, "sqlite:") then
         sqlite.open(String.replace(url, "sqlite:", ""))
     else
         Err(

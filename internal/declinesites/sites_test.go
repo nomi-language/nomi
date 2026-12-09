@@ -240,10 +240,10 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // sites and pinned gaps only, with every limit a checker error and every
 // impossible state an assertion.
 const (
-	maxSites             = 561
-	maxDeadSites         = 291
+	maxSites             = 556
+	maxDeadSites         = 297
 	maxUnclassifiedSites = 0
-	maxUndecidedSites    = 127
+	maxUndecidedSites    = 104
 )
 
 // promote runs only the suites named and marks the sites they execute a,

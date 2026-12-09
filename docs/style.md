@@ -204,11 +204,13 @@ want the same verb, put the distinction in the owner or the name.
 differ; within one owner, pick a name that describes the path, such as
 `String.to_codepoints(text)`.
 
-Name a function, binding or field that returns a `Bool` for what it asks. A
-state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
-`is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
-`String.starts_with`, `Iter.any_match`, `path.matches`. A `?` after an expression
-propagates a failure (§29), so it is no part of a name.
+The checker gives a function that returns `Bool` its `?`; name it for what
+it asks. A state or an adjective is the bare word: `empty?`, `valid?`,
+`leap_year?`, not `is_empty?`. A possession keeps `has_`: `has_children?`. A
+verb stays a verb: `Set.contains?`, `String.starts_with?`,
+`Iter.any_match?`, `path.matches?`. Name a `Bool` binding, parameter or
+field with `?` when it reads as a question, never with `is_`:
+`near_x? = rock.x > ship.x - 50`, not `is_near_x`.
 
 ### 5. Leave a binding's type off when inference settles it
 
@@ -368,7 +370,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.is_empty(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match(&(&1 == run))`.
+  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match?(&(&1 == run))`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the result, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -378,24 +380,24 @@ Iter.to_set([1, 2, 3])
   (`Foo{v: x |> g() |> h()}`), so don't extract a binding just to pipe a field
   value.
 
-**End a fallible stage with `?`.** Write the `?` right after the stage whose
+**End a fallible stage with `??`.** Write the `??` right after the stage whose
 failure it passes up, so each stage reads as one step:
 
 ```nomi
 order =
     text
-    |> parse()?
-    |> validate()?
+    |> parse()??
+    |> validate()??
 ```
 
-When a `then` lambda's result is what can fail, write `then?`. A `?` at the
+When a `then` lambda's result is what can fail, write `then??`. A `??` at the
 end of the lambda's body exits the lambda, not the function:
 
 ```nomi
 port =
     text
     |> String.trim()
-    |> then? fn t -> parse_port(t, config)
+    |> then?? fn t -> parse_port(t, config)
 ```
 
 ### 8. Tracing with `dbg`
@@ -584,7 +586,7 @@ struct Span<T> where T: Comparable
 end
 
 impl Span<T>
-    fn is_longer(a: Span<T>, b: Span<T>) -> Bool
+    fn longer?(a: Span<T>, b: Span<T>) -> Bool
         a.stop > b.stop
     end
 end
@@ -596,7 +598,7 @@ header and constrains it with `where`:
 ```nomi
 interface Ranked<T>
     fn item(value: self) -> T
-    fn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+    fn prefer?<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
 end
 ```
 
@@ -727,9 +729,9 @@ typed parameter), write `{...}`, not `Order{...}`:
 ```nomi
 fn describe(order: Order) -> String
     case order
-        {status: .Paid, total:} when total > 100 -> "big order"
-        {status: .Paid}                          -> "paid"
-        {status: .Refunded}                      -> "refunded"
+        {status: .Paid, total:, ..} when total > 100 -> "big order"
+        {status: .Paid, ..}                          -> "paid"
+        {status: .Refunded, ..}                      -> "refunded"
     end
 end
 ```
@@ -844,11 +846,11 @@ A codepoint literal (`'a'`) is a `Codepoint`, not a character of text (spec §3
 *Codepoint literals*; tour: [Scalars & Strings](/scalars-and-strings/#text-model)). Reach
 for it when the code works at the codepoint level: enumerating ASCII
 (`'a'..='z'`), scanning `String.to_codepoints` output, or matching delimiters
-in a `case`. Write `'a'` rather than `Int.to_codepoint(97)!`: the literal
+in a `case`. Write `'a'` rather than `Int.to_codepoint(97)!!`: the literal
 is infallible and says which character it is.
 
 ```nomi
-fn is_delimiter(cp: Codepoint) -> Bool
+fn delimiter?(cp: Codepoint) -> Bool
     case cp
         ',' or ';' or '\t' -> True
         _                  -> False
@@ -856,7 +858,7 @@ fn is_delimiter(cp: Codepoint) -> Bool
 end
 ```
 
-Keep text in strings, a one-character one included: `String.starts_with(s,
+Keep text in strings, a one-character one included: `String.starts_with?(s,
 "#")`, not a comparison against `'#'`, and `"é"`, which has no codepoint
 literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
 sign the value wanted to be a string.
@@ -877,7 +879,7 @@ release = Date"2026-05-04"
 digits = Regex`\d+`
 ```
 
-Neither needs a `?`: a good literal is the value itself, and a bad one is a
+Neither needs a `??`: a good literal is the value itself, and a bad one is a
 compile error at the literal. To build a value from text known only when the
 program runs, call the type's own function, such as `Date.parse(text)`, or
 put the text in a slot.
@@ -943,7 +945,7 @@ or product takes parentheses: `byte >>> (7 - i) &&& 1`.
 
 A `Byte` constant is an integer literal where a `Byte` is expected
 (`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Number literals by position*), not
-`Int.to_byte(0x7F)!`.
+`Int.to_byte(0x7F)!!`.
 
 ## Patterns and conditions
 
@@ -954,7 +956,7 @@ When only whether a value matches matters, write `value is Pattern` (spec §8
 not a `case` with a `True` arm and a `_ -> False` arm:
 
 ```nomi
-fn is_isosceles(sides: (Float, Float, Float)) -> Bool
+fn isosceles?(sides: (Float, Float, Float)) -> Bool
     kind(sides) is Some(.Equilateral or .Isosceles)
 end
 ```
@@ -987,9 +989,9 @@ fields and leave the whole unnamed:
 
 ```nomi
 case result
-    Ok(Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(Transaction{amount:})             -> amount
-    Err(msg)                             -> msg
+    Ok(Transaction{kind: .Deposit, ..} as t) -> record(t)
+    Ok(Transaction{amount:, ..})             -> amount
+    Err(msg)                                 -> msg
 end
 ```
 
@@ -1016,7 +1018,7 @@ their bodies only happen to agree today and are expected to diverge.
 When the code branches on a vector's length or reads its first or last
 elements, match it with a vector pattern (spec §10 *Vector Destructuring*;
 tour: [Pattern Matching](/pattern-matching/#lists-vectors-and-sets)) instead of
-`Vector.length` and `Vector.get(...)!`. The pattern says which shapes the code handles, and the
+`Vector.length` and `Vector.get(...)!!`. The pattern says which shapes the code handles, and the
 compiler checks that it handles them all:
 
 ```nomi
@@ -1112,7 +1114,7 @@ fresh = Iter.reject(candidates, &(&1 in seen))
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
-through a pipeline (`name |> String.trim() |> not Iter.is_empty()`), and as
+through a pipeline (`name |> String.trim() |> not Iter.empty?()`), and as
 a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
 write `&(not f(&1))`.
 
@@ -1154,7 +1156,7 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
    and no `Option` can answer. A zero divisor is not one: `/` takes a
    `NonZeroInt`, so a divisor is checked first or typed. An index past the
    end depends on another value, so `Vector.get` and `Vector.set` return
-   `Option`, and a caller that computed the index writes `!`. A trap reports a bug; nothing in the program catches
+   `Option`, and a caller that computed the index writes `!!`. A trap reports a bug; nothing in the program catches
    it. Say in the doc comment what traps, make the message name the bad
    value, and give the caller a total way around it: a sibling that
    returns `Option`, or a cheap check to run first.
@@ -1169,7 +1171,7 @@ the task or runs work whose failure it reports, wait with `Task.outcome`,
 the total form, which returns how the task ended as an `Outcome`.
 
 Write the function once, returning an `Option` or a `Result`, as std's `get`
-does, and let a caller that knows the call cannot fail write `!` after it:
+does, and let a caller that knows the call cannot fail write `!!` after it:
 
 ```nomi
 // the index comes from data: the miss is an outcome
@@ -1179,7 +1181,7 @@ case Vector.get(row, column)
 end
 
 // the index is within bounds by construction: a miss is a bug
-middle = Vector.get(sorted, Vector.length(sorted) / 2)!
+middle = Vector.get(sorted, Vector.length(sorted) / 2)!!
 ```
 
 Don't return an `Option` whose `None` every caller must unwrap with an
@@ -1190,11 +1192,11 @@ missing key in a config file is something to report, not a crash.
 **Taking a result apart.** Five constructs take a value apart when it might
 not have the shape you want. Choose by what the failure path does:
 
-- **`?`** passes the error up unchanged. Use it when the function returns a
+- **`??`** passes the error up unchanged. Use it when the function returns a
   `Result` or an `Option` and the caller should handle this step's failure as
   it is. In a pipe, write it after the stage (§7).
-- **`!`** traps. Use it when a failure would be a bug and the expression
-  itself explains it: constant arguments (`Date.new(2024, 1, 1)!`), a key
+- **`!!`** traps. Use it when a failure would be a bug and the expression
+  itself explains it: constant arguments (`Date.new(2024, 1, 1)!!`), a key
   taken from the map itself, an index the code computed in range, input
   already validated. Its trap quotes the expression and shows the error, so
   the reader of the trap needs nothing more.
@@ -1207,7 +1209,7 @@ not have the shape you want. Choose by what the failure path does:
 
 ```nomi
 // ?: the caller gets load's error as it is
-user = load(id)?
+user = load(id)??
 
 // else: the error is replaced with one that says which user
 Ok(user) = load(id) else
@@ -1235,7 +1237,7 @@ if Some(email) = user.email then send(email)
 ```
 
 Prefer a binding `else` to a `case` whose failure arm only leaves: the
-`case` would nest the whole success path one level in. Prefer `?` to an
+`case` would nest the whole success path one level in. Prefer `??` to an
 `else` whose arm returns the same error unchanged
 (`Err(e) -> return Err(e)`).
 
@@ -1283,15 +1285,15 @@ end
 `Option.with_default(0)` in its place returns 0 for a student someone forgot
 to list, and nothing flags it. The reason is the claim a reader checks, so
 state the invariant, not the symptom: "every student is listed", not "not
-found". Never use `unreachable` or `!` for data from outside the program: one
+found". Never use `unreachable` or `!!` for data from outside the program: one
 after parsing a line of input claims something the program does not control,
 and a failure that can really happen is an `Option` or a `Result` to handle.
-When the claim is only that one value is there, `!` states it where the
-value is read: `Date.new(year, 1, 1)!`, not a binding `else` with
+When the claim is only that one value is there, `!!` states it where the
+value is read: `Date.new(year, 1, 1)!!`, not a binding `else` with
 `unreachable "1 January exists"`.
 
 **Turn a missing value into an error** with a binding `else` when the value
-is bound for the lines that follow, and with `Option.to_result` and a `?` after
+is bound for the lines that follow, and with `Option.to_result` and a `??` after
 it when the lookup is one stage of a pipe. Name the variant with its enum in
 `to_result`: nothing at that position fixes the error type, so `.NotFound`
 alone cannot be resolved there.
@@ -1305,7 +1307,7 @@ count =
     word
     |> String.trim()
     |> String.to_int()
-    |> Option.to_result(Error.NotANumber)?
+    |> Option.to_result(Error.NotANumber)??
 ```
 
 ### 30. Stub unwritten code with `todo`
@@ -1337,7 +1339,7 @@ that can happen deserves a real result or an `Err`.
 Every collection reports membership, and `x in c` asks it (spec §8
 *Membership*; tour: [Collections](/collections/#sets)): a set, a map (a
 key), a range, a list, a vector, bytes and a string. Write `name in
-reserved`, not `List.contains(reserved, name)` or `Contains.contains(reserved,
+reserved`, not `List.contains?(reserved, name)` or `Contains.contains?(reserved,
 name)`, for a Bool test:
 
 ```nomi
@@ -1348,11 +1350,11 @@ else
 end
 ```
 
-not `Iter.any_match(reserved, fn r -> r == name)`, which spells out the comparison
-`in` makes. Keep `Iter.any_match` for a predicate other than `==`, and
-`Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
+not `Iter.any_match?(reserved, fn r -> r == name)`, which spells out the comparison
+`in` makes. Keep `Iter.any_match?` for a predicate other than `==`, and
+`Iter.contains?` for a lazy pipeline, which has no `Contains` impl. A
 predicate that only tests membership needs no lambda:
-`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
+`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains?`) only where
 a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
 a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
 once with `Iter.to_set` and test that.
@@ -1368,7 +1370,7 @@ When code asks what stands at positions of a grid, read the grid once into a
 what is there ([std::sets](/reference/sets/), [std::maps](/reference/maps/);
 tour: [Collections](/collections/#sets)), and ask that. A position off the
 grid is absent, so a neighbor needs no bounds check and no
-`Vector.get(...)!` pair:
+`Vector.get(...)!!` pair:
 
 ```nomi
 flowers =
@@ -1428,8 +1430,8 @@ under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs.
 
 A fold whose step can fail is `Iter.try_reduce(rolls, Game.new(), Game.roll)`,
-which stops at the first `Err`, not an `Iter.reduce` with `?` on a `Result`
-accumulator, which visits every element and whose `?` leaves only the lambda.
+which stops at the first `Err`, not an `Iter.reduce` with `??` on a `Result`
+accumulator, which visits every element and whose `??` leaves only the lambda.
 
 Keep `Iter.reduce` when only the final state is wanted and the fold does more
 than add (`total + n * weight`), starts from another value, or breaks early.
@@ -1479,7 +1481,7 @@ Each fits a different shape of repetition:
   state that changes until a condition ends it with `break`, when only the
   final state is wanted.
 - **Recursion** when the data is recursive (a tree, a grammar, nested
-  lists), when a step can fail and `?` should end the whole walk, and for a
+  lists), when a step can fail and `??` should end the whole walk, and for a
   search that backs out of dead ends. A recursive call in tail position runs
   in constant stack space (spec §7 *Tail-call optimization*); a call that
   is not grows the stack at each level.
@@ -1578,9 +1580,9 @@ end
 
 **A boot's error is the error of what it calls.** When its steps fail with
 one error type, such as a database's `sql.Error`, make that the `E` of
-`Result<App, E>` and end each step with `?`. A boot whose steps fail with
+`Result<App, E>` and end each step with `??`. A boot whose steps fail with
 different types returns an error type of its own with a `From` impl for each,
-so each `?` converts (spec §11 *Propagating with `?`*). A boot that cannot fail says `Result<App, String>` and returns
+so each `??` converts (spec §11 *Propagating with `??`*). A boot that cannot fail says `Result<App, String>` and returns
 `Ok(...)`.
 
 **Boot with no startup input when the tests need none.** A boot that reads no
@@ -1677,12 +1679,12 @@ assert Err(message) = parse_id("wat")
 assert "numeric" in message
 ```
 
-Use `?` for fallible setup when the happy-path value is what the rest of the
+Use `??` for fallible setup when the happy-path value is what the rest of the
 test needs. Use a pattern assertion when the returned shape is itself under
 test:
 
 ```nomi
-t = Time.parse("09:30:00")?
+t = Time.parse("09:30:00")??
 
 assert Time.to_string(t) == "09:30:00"
 
@@ -1704,8 +1706,8 @@ assert found == Some(6)
 
 For one-shot checks where a binding would only name the plumbing, let the
 pipeline compute the assertion subject and put `assert` or `refute` at the
-head. Prefer an existing predicate or equality function (`String.contains`,
-`String.equal`, `Result.is_ok`) over a throwaway lambda. When a predicate has
+head. Prefer an existing predicate or equality function (`String.contains?`,
+`String.equal?`, `Result.ok?`) over a throwaway lambda. When a predicate has
 semantic weight or several conditions, give it a predicate's name (§4) and
 assert that instead; keep `then` stages for tiny local transformations. Indent
 the stages under the asserted operand, which distinguishes it from a
@@ -1715,11 +1717,11 @@ statement-level pipeline:
 assert "  ADA LOVELACE  "
     |> String.trim()
     |> String.lowercase()
-    |> String.equal("ada lovelace")
+    |> String.equal?("ada lovelace")
 
 assert values
     |> Iter.map(normalize)
-    |> Iter.all_match(is_valid)
+    |> Iter.all_match?(valid?)
 ```
 
 ### 41. Check a table of inputs with `subtests`
@@ -1755,7 +1757,7 @@ test "leap years"
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
     |> subtests (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 ```
@@ -2023,7 +2025,7 @@ pub fn listen(port: Port) -> String
 end
 ```
 
-Std's `equal_within` takes a `NonNegativeFloat` tolerance, `Int.pow` a
+Std's `equal_within?` takes a `NonNegativeFloat` tolerance, `Int.pow` a
 `NonNegativeInt` exponent and `Money.split` a `PositiveInt` count this
 way. Reach for the prelude's subtypes (`NonNegativeInt`,
 `PositiveFloat`, `NonEmptyString` and the rest) before declaring one, and
@@ -2032,7 +2034,7 @@ rules; a parameter that needs two of them takes `NonNegativeInt and
 NonZeroInt` rather than a new subtype for one function. When the value is
 a thing of its own that callers must not mix with other values of its
 base (an email address, a user id), declare a validated type, `type Email
-String when is_email` or `type UserId PositiveInt`, which converts to
+String when email?` or `type UserId PositiveInt`, which converts to
 nothing. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
@@ -2087,7 +2089,7 @@ message needs (`InvalidDigit Int`), not the message.
 
 An HTTP app's error enum implements std::http's `ToResponse` as well, so a
 handler returns `Result<Response, AppError>` and passes failures up with
-`?` rather than turning each one into a page where it happens.
+`??` rather than turning each one into a page where it happens.
 
 ### 49. Doc comments and examples
 
@@ -2131,7 +2133,7 @@ When a compact example needs setup, write the setup as ordinary prompted lines:
 
 Keep a fenced ` ```nomi ` block inside `///` for code that is not an assertion,
 such as how to implement an interface (`Iter`'s doc comment shows a custom
-`each_while`). Nothing checks those blocks, so prefer `//!` whenever an
+`each_while?`). Nothing checks those blocks, so prefer `//!` whenever an
 assertion can show the point.
 
 Describe a whole file with `//#` lines at its top, in every file, not only in
@@ -2176,17 +2178,17 @@ tool`), such as sqlkit's `generate` (tour:
 std offers no scoped `with_*` form that runs a function with a resource. A
 function acquires the resource, defers its release on the next line, and
 uses it in the same body, so the release runs however the function ends:
-by its last line, a `return`, a `?` or a trap. A writer's success path
-closes it with `?`, which commits the write and reports a failed close; the
+by its last line, a `return`, a `??` or a trap. A writer's success path
+closes it with `??`, which commits the write and reports a failed close; the
 deferred `Writer.discard` throws the output away on every other way out.
 
 ```nomi
 fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = fs.create(path, mode: .ReplaceAtomically)??
     defer Writer.discard(w)
 
-    Writer.write_lines(w, rows)?
-    Writer.close(w)?
+    Writer.write_lines(w, rows)??
+    Writer.close(w)??
     Ok(Unit)
 end
 ```
@@ -2448,7 +2450,7 @@ priced =
     concurrent
         validation = Task.spawn(fn -> validate(id))
         pricing = Task.spawn(fn -> price(id))
-        Ok((Task.await(validation)?, Task.await(pricing)?))
+        Ok((Task.await(validation)??, Task.await(pricing)??))
     end
 ```
 
@@ -2469,7 +2471,7 @@ changes or a websocket's messages, and for waiting on several different
 things with `Channel.select` (spec §16 *Channels*):
 
 ```nomi
-signals.receiver([Signal.Hangup])?
+signals.receiver([Signal.Hangup])??
 |> Receiver.iter()
 |> Iter.each(fn _ -> reload())
 ```

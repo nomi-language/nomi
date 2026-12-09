@@ -33,7 +33,7 @@ import (
 // value, an erased position, an Iter rendered. A failed test's report
 // reaches the hand-written Debug bodies the same way (rowText): an
 // assertion's `values:` rows from the values they show, and its
-// `returned:` block from the `Err` payload of each `?` and of each boot's
+// `returned:` block from the `Err` payload of each `??` and of each boot's
 // result (returnedHeld).
 //
 // The report is the FRONTIER. A function that was not retained has no IR, so
@@ -121,7 +121,7 @@ func (w *reachWalk) run(roots []*ir.Func, boots []*ir.Symbol) (map[*ir.Func]bool
 		}
 		if f, err := m.resolveFunc(sym, "boot"); err == nil {
 			// A group's boot that returns `Err` ends each of its cases,
-			// whose report renders the `Err` as a `?`'s (returnedText).
+			// whose report renders the `Err` as a `??`'s (returnedText).
 			for _, b := range f.Blocks() {
 				if r, isReturn := b.Term().(*ir.Return); isReturn && r.HasVal() {
 					w.rowDebugs(w.returnedHeld(f.TempType(r.Val())), "boot")
@@ -352,7 +352,7 @@ func (w *reachWalk) rowDebugs(held heldTypes, from string) {
 }
 
 // returnedHeld is the declared types a failed test's report may render
-// under `returned:` when a `?` on a value of t ends the case, or a group's
+// under `returned:` when a `??` on a value of t ends the case, or a group's
 // boot returns one (returnedText): what the payload of its `Err` holds,
 // rendered as a row is. A `None` holds nothing, and neither does an `Ok`,
 // which does not end the case. A t whose variants are not stated does not
@@ -650,10 +650,10 @@ func (w *reachWalk) visit(f *ir.Func) {
 				// reports (rowText).
 				w.rowDebugs(w.heldBy(f, in.AppendUses(nil), true), f.Name())
 			case *ir.Try:
-				// A `?` that ends a test body leaves the `Err` or `None` it
+				// A `??` that ends a test body leaves the `Err` or `None` it
 				// read in the case's report, rendered as a row is
 				// (returnedText). The walk does not tell a case's body
-				// from another, so every `?` reaches them: an `Err`
+				// from another, so every `??` reaches them: an `Err`
 				// payload's written Debug bodies are few.
 				w.rowDebugs(w.returnedHeld(f.TempType(n.Src())), f.Name())
 			case *ir.Render:

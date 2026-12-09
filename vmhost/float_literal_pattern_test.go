@@ -62,7 +62,7 @@ end
 fn field(p: Price) -> String
   case p
     {amount: 1.50d, weight: 2.0} -> "field both"
-    Price{amount: 1.5d} -> "field amount"
+    Price{amount: 1.5d, ..} -> "field amount"
     _ -> "field miss"
   end
 end

@@ -114,7 +114,7 @@ func TestSubtype_HoverOnASubtypeOfSeveralParentsShowsThemAll(t *testing.T) {
 // A generic subtype's hover shows its type parameters, their bounds and
 // its rule, and its chain at the arguments the hovered use names.
 func TestSubtype_HoverOnAGenericSubtype(t *testing.T) {
-	const src = `subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+	const src = `subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 
 fn main()
     xs: Ascending<Int> = [1, 2]

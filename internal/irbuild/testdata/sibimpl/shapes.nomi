@@ -32,7 +32,7 @@ impl Status
         Status.Suspended{until:, reason:}
     end
 
-    pub fn is_active(s: Status) -> Bool
+    pub fn active?(s: Status) -> Bool
         case s
             .Active -> True
             _       -> False
@@ -41,9 +41,9 @@ impl Status
 
     pub fn reason(s: Status) -> Option<String>
         case s
-            .Inactive(r)        -> Some(r)
-            .Suspended{reason:} -> Some(reason)
-            _                   -> None
+            .Inactive(r)            -> Some(r)
+            .Suspended{reason:, ..} -> Some(reason)
+            _                       -> None
         end
     end
 

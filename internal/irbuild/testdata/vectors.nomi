@@ -47,7 +47,7 @@ import std::io
 //     wrapping mix answers. The `wrapping` row is a 40-element vector of large
 //     Ints, which overflows the accumulator many times over: it prints a number
 //     or it faults.
-//   - `==` against `Vector.equal`. The operator has to be CLAIMED by the
+//   - `==` against `Vector.equal?`. The operator has to be CLAIMED by the
 //     builder's vector equality, because a Vector holds a slice that no
 //     plain comparison can judge. Both spellings are read so the claim and
 //     the method cannot drift.
@@ -83,7 +83,7 @@ fn head_or(v: Vector<Int>) -> Int
 end
 
 fn set_or(v: Vector<Int>, i: Int, n: Int) -> Vector<Int>
-    if i >= 0 and i < Vector.length(v) then Vector.set(v, i, n)! else Vector[]
+    if i >= 0 and i < Vector.length(v) then Vector.set(v, i, n)!! else Vector[]
 end
 
 fn total(v: Vector<Int>) -> Int
@@ -164,9 +164,9 @@ fn main()
     io.print("op eq ${Vector[1, 2, 3] == Vector[1, 2, 3]}")
     io.print("op neq ${Vector[1, 2, 3] == Vector[1, 2, 4]}")
     io.print("op ne ${Vector[1, 2] != Vector[1, 2]}")
-    io.print("equal ${Vector.equal(Vector[1, 2, 3], Vector[1, 2, 3])}")
-    io.print("equal no ${Vector.equal(Vector[1, 2, 3], Vector[1, 2, 4])}")
-    io.print("equal len ${Vector.equal(Vector[1, 2], Vector[1, 2, 3])}")
+    io.print("equal ${Vector.equal?(Vector[1, 2, 3], Vector[1, 2, 3])}")
+    io.print("equal no ${Vector.equal?(Vector[1, 2, 3], Vector[1, 2, 4])}")
+    io.print("equal len ${Vector.equal?(Vector[1, 2], Vector[1, 2, 3])}")
     io.print("hash same ${Vector.hash(Vector[1, 2, 3]) == Vector.hash(Vector[1, 2, 3])}")
     io.print("hash diff ${Vector.hash(Vector[1, 2, 3]) == Vector.hash(Vector[1, 2, 4])}")
 
@@ -218,7 +218,7 @@ fn main()
     // row above passes. `key window` is the mirror: a vector built by `concat` has
     // `Start == 0` and must land in the same bucket as the literal.
     keys = {Vector[1, 2] => "a", Vector[3] => "b"}
-    grid = Vector[Vector.set(pushed, 1, 20)!]
+    grid = Vector[Vector.set(pushed, 1, 20)!!]
     io.print("option eq none ${Vector.get(grid, 9) == None}")
     io.print("option eq some ${Vector.get(grid, 0) == Some(Vector[1, 20, 3])}")
     io.print("option eq no ${Vector.get(grid, 0) == Some(Vector[9, 9, 9])}")
@@ -249,7 +249,7 @@ fn main()
     // predicate over the same Vector source through the same adapter chain.
     io.print(
         "iter filter ${Vector["ada", "grace"]
-        |> Iter.filter(&String.contains(&1, "ace"))
+        |> Iter.filter(&String.contains?(&1, "ace"))
         |> Iter.count()}"
     )
 

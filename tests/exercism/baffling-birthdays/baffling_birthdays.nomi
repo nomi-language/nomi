@@ -10,14 +10,14 @@ end
 /// to 2023 without a 29 February, so every day of the year is as likely.
 once new_years_days =
     1900..=2023
-    |> Iter.reject(Date.is_leap_year)
-    |> Iter.map(fn year -> Date.new(year, 1, 1)!)
+    |> Iter.reject(Date.leap_year?)
+    |> Iter.map(fn year -> Date.new(year, 1, 1)!!)
     |> Iter.to_vector()
 
 /// Whether two of `birthdates` fall on the same day of the year, whatever
 /// the years.
-pub fn has_shared_birthday(birthdates: List<Date>) -> Bool
-    repeats(birthdates, [])
+pub fn has_shared_birthday?(birthdates: List<Date>) -> Bool
+    repeats?(birthdates, [])
 end
 
 /// `group_size` birthdates, each a uniformly random day of a random year
@@ -33,7 +33,7 @@ pub fn estimated_probability_of_shared_birthday(
     trials:     NonNegativeInt = 10000,
 ) -> Generator<Float>
     random_birthdates(group_size)
-    |> Generator.map(has_shared_birthday)
+    |> Generator.map(has_shared_birthday?)
     |> Generator.list(trials)
     |> Generator.map(fn shared ->
         hits = Iter.count_by(shared, fn yes -> yes)
@@ -44,7 +44,7 @@ end
 /// Whether a date in `birthdates` falls on a day of the year in `seen`, or
 /// on the day of an earlier date in `birthdates`. It stops at the first
 /// repeat.
-fn repeats(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
+fn repeats?(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
     case birthdates
         [] ->
             False
@@ -52,7 +52,7 @@ fn repeats(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
         [date, ..rest] ->
             day = (Date.month(date), Date.day(date))
 
-            day in seen or repeats(rest, Set.insert(seen, day))
+            day in seen or repeats?(rest, Set.insert(seen, day))
     end
 end
 
@@ -61,6 +61,6 @@ end
 fn birthdate() -> Generator<Date>
     // The number of years is computed, so the range goes through try_from;
     // the list of years is never empty.
-    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!)
-    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)! + Days(Int.remainder(n, 365)))
+    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!!)
+    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)!! + Days(Int.remainder(n, 365)))
 end

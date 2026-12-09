@@ -51,7 +51,7 @@ end
 // its body or a later call (spec, "A later use never types a parameter").
 func TestLambdaParamUninferable_HintShowsTheAnnotation(t *testing.T) {
 	errs := checkWithStdlib(`
-fn is_leap(year: Int) -> Bool
+fn leap?(year: Int) -> Bool
   is_divisible = fn n -> Int.remainder(year, n) == 0
   is_divisible(4) and (not is_divisible(100) or is_divisible(400))
 end

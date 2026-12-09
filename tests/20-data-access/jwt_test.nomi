@@ -46,7 +46,7 @@ fn rsa_private() -> PrivateKey
         03k2+ZQwVK0JKSHuLFkuQ3U=
         -----END PRIVATE KEY-----
         """
-    )!
+    )!!
 end
 
 fn rsa_public_pem() -> String
@@ -72,7 +72,7 @@ fn ec_public() -> PublicKey
         6e8Tus9uPHvRVEXH8UTNG72bfocs3+257rn0s2ldbqkLJK2KRiMohYjlrQ==
         -----END PUBLIC KEY-----
         """
-    )!
+    )!!
 end
 
 // The claims RFC 7515's examples sign: issuer "joe", expiring at
@@ -87,42 +87,42 @@ end
 
 test "RFC 7515 A.2: an RS256 token verifies, and signing again makes the same token"
     token = "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw"
-    key = VerifyingKey.rs256(PublicKey.from_pem(rsa_public_pem())!)!
-    claims = jwt.verify(token, key, before_expiry())!
+    key = VerifyingKey.rs256(PublicKey.from_pem(rsa_public_pem())!!)!!
+    claims = jwt.verify(token, key, before_expiry())!!
     assert Map.get(claims, "http://example.com/is_root") == Some(Json.Bool(True))
-    assert PrivateKey.public_key(rsa_private()) == PublicKey.from_pem(rsa_public_pem())!
+    assert PrivateKey.public_key(rsa_private()) == PublicKey.from_pem(rsa_public_pem())!!
     // PKCS #1 v1.5 signing is deterministic, so a token signed here with
     // the same key and claims checks the same way.
-    signing = SigningKey.rs256(rsa_private())!
+    signing = SigningKey.rs256(rsa_private())!!
     mine = jwt.sign(claims, signing)
     assert jwt.verify(mine, key, before_expiry()) == Ok(claims)
 end
 
 test "RFC 7515 A.3: an ES256 token verifies"
     token = "eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q"
-    key = VerifyingKey.es256(ec_public())!
-    assert jwt.verify(token, key, before_expiry()) |> Result.is_ok()
+    key = VerifyingKey.es256(ec_public())!!
+    assert jwt.verify(token, key, before_expiry()) |> Result.ok?()
 end
 
 test "RFC 8037 A.4: an EdDSA token signs as the RFC's"
     // The RFC's payload is text, not claims, so the token is checked a
     // level down, with std::signatures, and a claims token round trips.
-    seed = base64.decode_url("nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")!
-    key = PrivateKey.from_ed25519_seed(seed)!
+    seed = base64.decode_url("nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")!!
+    key = PrivateKey.from_ed25519_seed(seed)!!
     input = String.to_bytes("eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc")
     signature = signatures.sign(key, input)
 
     assert base64.encode_url(signature, padded: False)
         == "hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg"
 
-    signing = SigningKey.eddsa(key)!
+    signing = SigningKey.eddsa(key)!!
     token = jwt.sign({"sub" => Json.String("ada")}, signing)
 
     claims = jwt.verify(
         token,
         SigningKey.verifying_key(signing),
         Validation{require_expiry: False},
-    )!
+    )!!
 
     assert Map.get(claims, "sub") == Some(Json.String("ada"))
 end
@@ -131,10 +131,10 @@ test "each algorithm round trips with a fresh key"
     claims = {"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}
 
     keys = [
-        SigningKey.hs256(secret())!,
-        SigningKey.ps256(rsa_private())!,
-        SigningKey.es256(PrivateKey.generate_ecdsa_p256())!,
-        SigningKey.eddsa(PrivateKey.generate_ed25519())!,
+        SigningKey.hs256(secret())!!,
+        SigningKey.ps256(rsa_private())!!,
+        SigningKey.es256(PrivateKey.generate_ecdsa_p256())!!,
+        SigningKey.eddsa(PrivateKey.generate_ed25519())!!,
     ]
 
     verified =
@@ -156,14 +156,14 @@ test "each constructor takes only its algorithm's kind of key, so every key sign
     claims = {"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}
 
     keys = [
-        SigningKey.hs256(secret())!,
-        SigningKey.rs256(rsa)!,
-        SigningKey.ps256(rsa)!,
-        SigningKey.es256(ecdsa)!,
-        SigningKey.eddsa(ed25519)!,
+        SigningKey.hs256(secret())!!,
+        SigningKey.rs256(rsa)!!,
+        SigningKey.ps256(rsa)!!,
+        SigningKey.es256(ecdsa)!!,
+        SigningKey.eddsa(ed25519)!!,
     ]
 
-    assert Iter.all_match(keys, fn key ->
+    assert Iter.all_match?(keys, fn key ->
         jwt.verify(jwt.sign(claims, key), SigningKey.verifying_key(key)) == Ok(claims)
     end)
 
@@ -178,7 +178,7 @@ test "each constructor takes only its algorithm's kind of key, so every key sign
         SigningKey.eddsa(ecdsa),
     ]
 
-    assert Iter.all_match(refused, fn key -> key is Err(_))
+    assert Iter.all_match?(refused, fn key -> key is Err(_))
     assert SigningKey.es256(rsa) == Err("ES256 signs with an ECDSA P-256 key, not RSA")
 end
 
@@ -193,14 +193,14 @@ derive FromJson for Login
 derive Equatable for Login
 
 test "claims as a typed struct"
-    key = SigningKey.hs256(secret())!
+    key = SigningKey.hs256(secret())!!
 
     claims = JsonObject.try_from(
         ToJson.to_json(Login{sub: "ada", exp: 4_000_000_000, admin: True})
-    )!
+    )!!
 
     token = jwt.sign_as(claims, key)
-    login: Login = jwt.verify_as(token, SigningKey.verifying_key(key))!
+    login: Login = jwt.verify_as(token, SigningKey.verifying_key(key))!!
     assert login == Login{sub: "ada", exp: 4_000_000_000, admin: True}
 
     other = jwt.sign({"exp" => Json.Int(4_000_000_000)}, key)
@@ -209,7 +209,7 @@ test "claims as a typed struct"
 end
 
 test "a tampered token does not verify"
-    key = SigningKey.hs256(secret())!
+    key = SigningKey.hs256(secret())!!
     token = jwt.sign({"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}, key)
     assert [header, _, signature] = String.split(token, ".")
     forged = base64.encode_url(String.to_bytes(`{"sub":"root","exp":4000000000}`), padded: False)
@@ -217,7 +217,7 @@ test "a tampered token does not verify"
     verifier = SigningKey.verifying_key(key)
     assert jwt.verify("${header}.${forged}.${signature}", verifier) == Err(JwtError.BadSignature)
 
-    other = VerifyingKey.hs256(String.to_bytes("another secret of thirty-two bytes"))!
+    other = VerifyingKey.hs256(String.to_bytes("another secret of thirty-two bytes"))!!
     assert jwt.verify(token, other) == Err(JwtError.BadSignature)
 
     assert jwt.verify("${header}.${forged}", verifier)
@@ -228,7 +228,7 @@ test "an unsigned token, and one signed with another algorithm, are refused"
     // `alg: none` with an empty signature.
     none = base64.encode_url(String.to_bytes(`{"alg":"none"}`), padded: False)
     claims = base64.encode_url(String.to_bytes(`{"sub":"root"}`), padded: False)
-    verifier = VerifyingKey.hs256(secret())!
+    verifier = VerifyingKey.hs256(secret())!!
 
     assert jwt.verify("${none}.${claims}.", verifier)
         == Err(JwtError.WrongAlgorithm("an unsigned token (`alg` none) is refused"))
@@ -236,9 +236,9 @@ test "an unsigned token, and one signed with another algorithm, are refused"
     // The classic confusion: an HS256 token whose secret is the server's
     // RSA public key, sent to a server that checks RS256. The key decides
     // the algorithm, so the token's header cannot.
-    forger = SigningKey.hs256(String.to_bytes(rsa_public_pem()))!
+    forger = SigningKey.hs256(String.to_bytes(rsa_public_pem()))!!
     forged = jwt.sign({"sub" => Json.String("root")}, forger)
-    rsa = VerifyingKey.rs256(PrivateKey.public_key(rsa_private()))!
+    rsa = VerifyingKey.rs256(PrivateKey.public_key(rsa_private()))!!
 
     assert jwt.verify(forged, rsa)
         == Err(JwtError.WrongAlgorithm("the token's algorithm is HS256, and the key's is RS256"))
@@ -248,7 +248,7 @@ test "an unsigned token, and one signed with another algorithm, are refused"
 end
 
 test "issuer, audience and a missing expiry"
-    key = SigningKey.hs256(secret())!
+    key = SigningKey.hs256(secret())!!
     verifier = SigningKey.verifying_key(key)
 
     token = jwt.sign(
@@ -264,7 +264,7 @@ test "issuer, audience and a missing expiry"
     assert jwt.verify(token, verifier) == Err(JwtError.MissingClaim("exp"))
 
     assert jwt.verify(token, verifier, {..open, audience: Some("web"), issuer: Some("auth")})
-        |> Result.is_ok()
+        |> Result.ok?()
 
     assert jwt.verify(token, verifier, {..open, audience: Some("admin")})
         == Err(JwtError.WrongAudience)
@@ -279,20 +279,20 @@ group "expiry"
     clock Clock.Virtual
 
     test "a token expires at exp plus the leeway, and is not valid before nbf"
-        key = SigningKey.hs256(secret())!
+        key = SigningKey.hs256(secret())!!
         verifier = SigningKey.verifying_key(key)
         now = Instant.to_seconds(Instant.now())
         token = jwt.sign({"nbf" => Json.Int(now + 600), "exp" => Json.Int(now + 3600)}, key)
 
         assert jwt.verify(token, verifier) == Err(JwtError.NotYetValid)
         timer.sleep(Duration.minutes(9))
-        assert jwt.verify(token, verifier) |> Result.is_ok()
+        assert jwt.verify(token, verifier) |> Result.ok?()
         timer.sleep(Duration.minutes(51))
-        assert jwt.verify(token, verifier) |> Result.is_ok()
+        assert jwt.verify(token, verifier) |> Result.ok?()
         timer.sleep(Duration.minutes(1))
         assert jwt.verify(token, verifier) == Err(JwtError.Expired)
 
         assert jwt.verify(token, verifier, Validation{leeway: Duration.minutes(5)})
-            |> Result.is_ok()
+            |> Result.ok?()
     end
 end

@@ -37,7 +37,7 @@ end
 
 fn block() -> Int
     total = begin
-        {item:} = Box{item: 4, label: "four"}
+        {item:, ..} = Box{item: 4, label: "four"}
         (p, q) = (item, item)
         p + q
     end
@@ -46,7 +46,7 @@ end
 
 test "a test body"
     (s, _) = ("a", 1)
-    {label: name} = Box{item: 1, label: s}
+    {label: name, ..} = Box{item: 1, label: s}
     assert name == "a"
 end
 `

@@ -41,7 +41,7 @@ const (
 	IterViewOption
 	// IterViewImpl is a type's own `impl Iter`, a program's or std's
 	// (`impl Iter for Tree`, `impl Iter for StepByRange<T, S>`): its
-	// `each_while` drives the view.
+	// `each_while?` drives the view.
 	IterViewImpl
 	// IterViewBound is a type parameter bounded by `Iter`: each instance
 	// is one of the domains above, which the IR builder reads from the
@@ -180,6 +180,22 @@ func (c *checker) recordSubtestsViews(nodes []ast.Node) {
 			return true
 		})
 	}
+}
+
+// recordOwnTypeSpread records head, a spread's head whose value is of the
+// `type` its literal builds (OwnTypeSpreads).
+func (fa *FileAnalysis) recordOwnTypeSpread(head ast.Node) {
+	if fa.OwnTypeSpreads == nil {
+		fa.OwnTypeSpreads = map[ast.Node]bool{}
+	}
+	fa.OwnTypeSpreads[head] = true
+}
+
+// OwnTypeSpread reports whether head, a spread's head, is a value of the
+// `type` its literal builds, which spreads the collection it wraps
+// (OwnTypeSpreads).
+func (fa *FileAnalysis) OwnTypeSpread(head ast.Node) bool {
+	return fa != nil && fa.OwnTypeSpreads[head]
 }
 
 // SpreadCollected is the collection of kind a spread written as head is

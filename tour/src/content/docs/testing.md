@@ -93,7 +93,7 @@ ok assert can match an error variant
 test result: ok. 1 passed, 0 failed
 -->
 
-When a `Result` or `Option` is only setup for the rest of the test, put `?`
+When a `Result` or `Option` is only setup for the rest of the test, put `??`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
 
@@ -101,7 +101,7 @@ assertion instead when the result is the thing you are testing.
 import std::calendar.Date
 
 test "formats parsed date"
-    d = Date.parse("2026-05-04")?
+    d = Date.parse("2026-05-04")??
 
     assert Date.to_string(d) == "2026-05-04"
 end
@@ -184,12 +184,12 @@ test "pipeline assertions validate transformed values"
     assert "  ADA LOVELACE  "
         |> String.trim()
         |> String.lowercase()
-        |> String.equal("ada lovelace")
+        |> String.equal?("ada lovelace")
 
     refute "  GRACE HOPPER  "
         |> String.trim()
         |> String.lowercase()
-        |> String.contains("ada")
+        |> String.contains?("ada")
 end
 ```
 <!-- expect
@@ -202,14 +202,14 @@ test result: ok. 1 passed, 0 failed
 `subtests` runs the same check over a list of cases. Each case is a row.
 
 ```nomi-run
-fn is_palindrome(text: String) -> Bool
+fn palindrome?(text: String) -> Bool
     String.reverse(text) == text
 end
 
 test "determines palindromes"
     [("abba", True), ("abc", False), ("x", True)]
     |> subtests (line, known_palindrome)
-        assert is_palindrome(line) == known_palindrome
+        assert palindrome?(line) == known_palindrome
     end
 end
 ```
@@ -232,11 +232,11 @@ report:
 ```console
 FAIL palindrome_test.nomi :: determines palindromes
   subtest ("abc", True): line 8: assertion failed
-    assert is_palindrome(line) == known_palindrome
+    assert palindrome?(line) == known_palindrome
     values:
       line
         = "abc"
-      is_palindrome(line)
+      palindrome?(line)
         = False
       known_palindrome
         = True
@@ -245,7 +245,7 @@ FAIL palindrome_test.nomi :: determines palindromes
 
 Each row counts as a case in the totals, and passing rows are not listed:
 `ok palindrome_test.nomi :: determines palindromes (3 cases)`. A row can't use
-`return`, `break` or `?`, so every row runs to its end. To get a value out of
+`return`, `break` or `??`, so every row runs to its end. To get a value out of
 a `Result` in a row, use `assert Ok(value) = ...`.
 
 ### Naming rows
@@ -255,7 +255,7 @@ use the names the pattern binds. A table often carries a description column
 for this:
 
 ```nomi-run
-fn is_leap_year(year: Int) -> Bool
+fn leap_year?(year: Int) -> Bool
     Int.remainder(year, 400) == 0 or (Int.remainder(year, 4) == 0 and Int.remainder(year, 100) != 0)
 end
 
@@ -266,7 +266,7 @@ test "leap years"
         ("year divisible by 4, not divisible by 100 in leap year",     1996, True),
     ]
     |> subtests (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 ```
@@ -275,17 +275,17 @@ ok leap years (3 cases)
 test result: ok. 3 passed, 0 failed
 -->
 
-A failed row's report shows its name in place of the row. If `is_leap_year`
+A failed row's report shows its name in place of the row. If `leap_year?`
 returned `False` for 2000, the test would report:
 
 ```console
 FAIL leap_test.nomi :: leap years
   subtest "year divisible by 400 is leap year": line 12: assertion failed
-    assert is_leap_year(year) == expected
+    assert leap_year?(year) == expected
     values:
       year
         = 2000
-      is_leap_year(year)
+      leap_year?(year)
         = False
       expected
         = True
@@ -492,7 +492,7 @@ groups side by side. Put the part they share in an ordinary function.
 - A `defer` in the setup runs when the test it served finishes.
 - A `with` line in the setup stays in force for the test's body, so setup
   is where a group installs fakes.
-- A `?` or a failed assertion in the setup fails the test, and the body
+- A `??` or a failed assertion in the setup fails the test, and the body
   doesn't run.
 
 Spec: [Groups](/spec/tests/#groups).

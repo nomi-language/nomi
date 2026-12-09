@@ -67,7 +67,7 @@ fn add_nations(colors: Order) -> List<(Order, Order)>
 
     orders
     |> Iter.filter(fn (english, _spaniard, _ukrainian, norwegian, _japanese) ->
-        english == red and norwegian == 0 and is_next_to(norwegian, blue)
+        english == red and norwegian == 0 and next_to?(norwegian, blue)
     end)
     |> Iter.map(&(colors, &1))
     |> Iter.to_list()
@@ -113,8 +113,8 @@ fn add_pets((_colors, nations, drinks, hobbies): (Order, Order, Order, Order)) -
     |> Iter.filter(fn (dog, snail, fox, horse, _zebra) ->
         dog == spaniard
             and snail == dancing
-            and is_next_to(reading, fox)
-            and is_next_to(painting, horse)
+            and next_to?(reading, fox)
+            and next_to?(painting, horse)
     end)
     |> Iter.map(fn (_dog, _snail, _fox, _horse, zebra) ->
         Solution{drinks_water: resident(nations, water), owns_zebra: resident(nations, zebra)}
@@ -136,6 +136,6 @@ fn resident(nations: Order, house: Int) -> Nationality
     end
 end
 
-fn is_next_to(one: Int, other: Int) -> Bool
+fn next_to?(one: Int, other: Int) -> Bool
     Int.abs(one - other) == 1
 end

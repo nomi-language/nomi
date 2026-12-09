@@ -13,7 +13,7 @@ import "math"
 //	}
 //
 //	impl Iter for Seq<T> {
-//	  fn each_while(s: Seq<T>, yield: (T) -> Bool) -> Bool { s.run(yield) }
+//	  fn each_while?(s: Seq<T>, yield: (T) -> Bool) -> Bool { s.run(yield) }
 //	}
 //
 // A Nomi function value lowers to a Go func with a leading `*Frame`, so
@@ -57,7 +57,7 @@ import "math"
 // internal/irbuild still answers `Iter.count` over a source of a known kind
 // from the kind itself, without a view.
 //
-// Endless is the third, the `is_infinite` answer: set on the sources that never
+// Endless is the third, the `infinite?` answer: set on the sources that never
 // end and carried by the adapters (seqendless.go). `Iter.take` sets Count
 // rather than copying nothing: n over an endless source.
 
@@ -76,7 +76,7 @@ type Seq[T any] struct {
 	Count func(fr *Frame) Option[int64]
 	// Endless answers whether the sequence never ends: the name of the
 	// source that makes it endless (`Iter.repeat`), or "" when it may end.
-	// nil is "". It is the `is_infinite` protocol answer (seqendless.go):
+	// nil is "". It is the `infinite?` protocol answer (seqendless.go):
 	// each adapter sets it once, when the pipeline is built, from its
 	// upstream's, so nothing is asked per element.
 	Endless func(fr *Frame) string
@@ -90,7 +90,7 @@ type Seq[T any] struct {
 
 // --- sources ----------------------------------------------------------------
 
-// ListEachWhile is `impl Iter for List<T>`'s `each_while`.
+// ListEachWhile is `impl Iter for List<T>`'s `each_while?`.
 //
 // It walks the List in Go rather than through dispatch: the push protocol's
 // payoff is that a pipeline re-enters the callback and nothing else.
@@ -102,7 +102,7 @@ func ListEachWhile[T any](fr *Frame, xs *List[T], yield func(fr *Frame, item T) 
 // sequence — `impl Iter for Tree`, where the implementor drives its own
 // recursion and threads the consumer's stop decision back out through it.
 //
-// The impl's `each_while` is passed in rather than reached through a
+// The impl's `each_while?` is passed in rather than reached through a
 // dispatch table, because the caller selected it statically: the source's kind
 // named exactly one impl block. So this costs the same one closure
 // ListCellSeq costs and nothing per element, and the walk is a direct Go call.
@@ -185,7 +185,7 @@ func SeqFrom(start int64) Seq[int64] {
 // lets a `take(3)` shut a whole chain down while `concat` still moves on to its
 // second source.
 
-// MapEach is `host fn map_each<T, U>(source: Iter<T>, f: (T) -> U, yield: (U) -> Bool) -> Bool`.
+// MapEach is `host fn map_each?<T, U>(source: Iter<T>, f: (T) -> U, yield: (U) -> Bool) -> Bool`.
 //
 // A Nomi callback may answer with five different control signals — a value,
 // Unit, `continue`, `break v`, or bare `break` — and each maps to a different
@@ -208,11 +208,11 @@ func SeqMap[T, U any](src Seq[T], f func(fr *Frame, item T) U) Seq[U] {
 	}, Endless: src.Endless}
 }
 
-// FilterEach is `host fn filter_each<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool`.
+// FilterEach is `host fn filter_each?<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool`.
 //
 // Note which value is forwarded: the element, not the predicate's answer. In
 // `filter` the callback's value is the keep/drop decision, which is the one
-// place `filter_each` and `map_each` differ beyond the type.
+// place `filter_each?` and `map_each?` differ beyond the type.
 func FilterEach[T any](fr *Frame, src Seq[T], pred func(fr *Frame, item T) bool, yield func(fr *Frame, item T) bool) bool {
 	return src.Run(fr, func(fr *Frame, item T) bool {
 		if !pred(fr, item) {
@@ -229,7 +229,7 @@ func SeqFilter[T any](src Seq[T], pred func(fr *Frame, item T) bool) Seq[T] {
 	}, Endless: src.Endless}
 }
 
-// TakeEach is `host fn take_each<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool`.
+// TakeEach is `host fn take_each?<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool`.
 //
 // Two details are observable:
 //

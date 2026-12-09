@@ -1,4 +1,4 @@
-// `testing.check(...)?` in a test body — a `?` whose propagated payload is
+// `testing.check(...)??` in a test body — a `??` whose propagated payload is
 // itself an AssertionFailure.
 //
 // The report names the check's own failure:
@@ -21,8 +21,8 @@
 //
 // The rule: when the propagated value is an AssertionFailure, the early-return
 // report declines and the assertion report wins, at every site a test body
-// can propagate from. `?` carrying an assertion failure is an ASSERTION failure that
-// happens to have traveled through a `?`; the `?` is transport, not the
+// can propagate from. `??` carrying an assertion failure is an ASSERTION failure that
+// happens to have traveled through a `??`; the `??` is transport, not the
 // diagnosis.
 //
 // Four cases, and the fourth is the one that catches an over-broad fix:
@@ -32,8 +32,8 @@
 //     and NOT `test returned early`.
 //   - A failing check over a SHAPE subject (a Result) does the same.
 //
-//   - An ordinary `?` over a plain `Err` in the SAME FILE still reports
-//     `test returned early`. A fix that routed every test-body `?` through
+//   - An ordinary `??` over a plain `Err` in the SAME FILE still reports
+//     `test returned early`. A fix that routed every test-body `??` through
 //     the assertion arm would break this row.
 import
     std::io
@@ -49,7 +49,7 @@ fn shape(n: Int) -> Result<Int, String>
 end
 
 test "a passing check unwraps and the case runs on"
-    passed = testing.check(1 == 1)?
+    passed = testing.check(1 == 1)??
     io.print("after the passing check")
 
     assert passed
@@ -57,7 +57,7 @@ end
 
 test "a failing check reports the check and not an early return"
     io.print("before the failing check")
-    passed = testing.check(1 == 2)?
+    passed = testing.check(1 == 2)??
 
     io.print("this line must not run")
 
@@ -65,15 +65,15 @@ test "a failing check reports the check and not an early return"
 end
 
 test "a failing check over a shape subject reports the check"
-    v = testing.check(shape(-3))?
+    v = testing.check(shape(-3))??
 
     io.print("this line must not run either")
 
     assert v == Ok(3)
 end
 
-test "an ordinary `?` still reports test returned early"
-    v = parse(-1)?
+test "an ordinary `??` still reports test returned early"
+    v = parse(-1)??
 
     assert v == 0
 end

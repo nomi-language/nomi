@@ -99,8 +99,42 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sky(), sun(0), ground()]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+
 **Open here** opens your program at this step, with everything you have
-typed in it. Each step has one.
+typed in it. Each step has one. If your program stops working at any
+step, press **Stuck?** in its bar and choose **Replace**: your program
+becomes the one that step should leave.
 
 Press **Run**. The picture is the one you started with, because 0 - 200
 is -200, the left edge. Now change the `0` in `main` and press **Run**
@@ -157,36 +191,7 @@ and so on. So `main` hands the function over by its name.
 
 <!-- edit here -->
 
-Press **Run**, and the sun crosses the sky from the left edge. It reaches
-the right edge at tick 400, a little under seven seconds after the start.
-
-Once the picture moves, its Run button becomes a **Pause** button. Press
-it to hold the sun where it is, and press **Play** to let it go on.
-Beside the button is the number of the tick on the screen, and a slider.
-Drag the slider to see the sun at any moment, earlier or later.
-
-The program never moves a picture. It draws a new picture many times a
-second, and each one has the sun a little further along. Seen one after
-another, the pictures look like one sun moving. A film works the same way.
-
-Each of those pictures is called a **frame**. Each call of `scene` makes
-one frame, so these programs show 60 frames per second, or 60 FPS.
-
-## Change it
-
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes in the `sun` function, and press
-**Play** after each.
-
-1. Change `time - 200` to `time`. The sun starts in the middle and leaves
-   on the right twice as soon.
-2. Change `time` back to `time - 200`, and change the `100` after it to
-   `time / 4`. The sun now climbs as it crosses, one step up for every
-   four ticks.
-3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
-   starts as nothing and grows.
-
-```nomi-run
+```nomi-step
 import
     std::canvas
     std::picture
@@ -220,30 +225,71 @@ fn ground() -> picture.Picture
     |> picture.move(0, -100)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
+
+Press **Run**, and the sun crosses the sky from the left edge. It reaches
+the right edge at tick 400, a little under seven seconds after the start.
+
+Once the picture moves, its Run button becomes a **Pause** button. Press
+it to hold the sun where it is, and press **Play** to let it go on.
+Beside the button is the number of the tick on the screen, and a slider.
+Drag the slider to see the sun at any moment, earlier or later.
+
+The program never moves a picture. It draws a new picture many times a
+second, and each one has the sun a little further along. Seen one after
+another, the pictures look like one sun moving. A film works the same way.
+
+Each of those pictures is called a **frame**. Each call of `scene` makes
+one frame, so these programs show 60 frames per second, or 60 FPS.
+
+## Change it
+
+Make these changes to your program in the `sun` function, and press **Play**
+after each.
+
+1. Change `time - 200` to `time`. The sun starts in the middle and leaves
+   on the right twice as soon.
+2. Change `time` back to `time - 200`, and change the `100` after it to
+   `time / 4`. The sun now climbs as it crosses, one step up for every
+   four ticks.
+3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
+   starts as nothing and grows.
+
+<!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
 
 Any number in a picture can come from the tick: a place, a size, a turn.
 Whatever depends on it changes as time passes.

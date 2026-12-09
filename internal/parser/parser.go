@@ -1699,12 +1699,13 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				for _, f := range bare {
 					p.softError(barePunError(f, ""))
 				}
+				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
+				p.recordSpan(pattern, savedPos)
 				p.advance() // consume EQ
 				val, err := p.parseExpr(1)
 				if err != nil {
 					return nil, err
 				}
-				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
 				return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 			}
 		}
@@ -2020,27 +2021,32 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				continue
 			}
 		}
-		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
-		// or Option. It is written against the expression, on the line the
+		// A postfix `!!`, `Map.get(m, k)!!`, unwraps the expression's Result
+		// or Option, and a postfix `??`, `parse(text)??`, propagates its Err
+		// or None out of the enclosing function and is otherwise its
+		// payload. Each is written against the expression, on the line the
 		// expression ends on (a string of several lines ends on its last);
-		// a `!` that starts the next line is the prefix `!` parsePrefix
-		// rejects.
-		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
-			p.advance()
-			left = &ast.Unwrap{Expr: left, Line: bang.Line, Col: bang.Col}
-			continue
+		// a `!!` that starts the next line is the prefix `!!` parsePrefix
+		// rejects. A `??` after a pipe stage the stage itself did not take
+		// (`|> if c { a } else { b }??`) is a `??` stage of the pipe. A token
+		// the lexer could not read (a lone `?`, an `&&`) never continues an
+		// expression, so its problem is the error wherever the expression
+		// stands, in an argument list as at the end of a statement.
+		if op := p.peek(); op.Type == token.ILLEGAL && op.Problem != "" {
+			return nil, errorAt(op.Line, op.Col, "%s", op.Problem)
 		}
-		// A postfix `?`, `parse(text)?`, propagates the expression's Err or
-		// None out of the enclosing function and is otherwise its payload.
-		// Like `!`, it is written against the expression, on its line. A
-		// `?` after a pipe stage the stage itself did not take (`|> if c {
-		// a } else { b }?`) is a `?` stage of the pipe.
-		if q := p.peek(); q.Type == token.QUESTION && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) == q.Line && postfixQuestionAllowed(p.tokens[p.pos-1]) {
+		if op := p.peek(); isPostfixMark(op.Type) && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) == op.Line && postfixMarkAllowed(p.tokens[p.pos-1]) {
+			if err := postfixMarkError(p.tokens[p.pos-1], op); err != nil {
+				return nil, err
+			}
 			p.advance()
-			if b, isPipe := left.(*ast.Binary); isPipe && b.Op == "|>" {
-				left = pipeNode(left, &ast.TryOp{Line: q.Line, Col: q.Col}, q.Line, q.Col)
-			} else {
-				left = &ast.TryOp{Expr: left, Line: q.Line, Col: q.Col}
+			switch {
+			case op.Type == token.BANGBANG:
+				left = &ast.Unwrap{Expr: left, Line: op.Line, Col: op.Col}
+			case isPipe(left):
+				left = pipeNode(left, &ast.TryOp{Line: op.Line, Col: op.Col}, op.Line, op.Col)
+			default:
+				left = &ast.TryOp{Expr: left, Line: op.Line, Col: op.Col}
 			}
 			continue
 		}
@@ -2103,7 +2109,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if tok.Type == token.LPAREN && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) != tok.Line {
 			// A call's `(` is on the line its callee ends on. One that
 			// starts a later line starts a tuple or a grouping, a statement
-			// of its own: `x = f()!` and then `(a, b) = pair`.
+			// of its own: `x = f()!!` and then `(a, b) = pair`.
 			break
 		}
 		prec := p.infixPrecedenceAt(p.pos)
@@ -2506,8 +2512,8 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 }
 
 // parsePipeNotStage parses `|> not stage`, the negation of the stage's
-// result: `x |> not String.is_empty()` is `not String.is_empty(x)`. The
-// stage is an ordinary stage, a call possibly unwrapped with `!`, or another
+// result: `x |> not String.empty?()` is `not String.empty?(x)`. The
+// stage is an ordinary stage, a call possibly unwrapped with `!!`, or another
 // `not` stage; the pipe's Right is the ast.Unary over it.
 func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
 	tok := p.peek()
@@ -2528,8 +2534,8 @@ func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingFo
 		if _, tries := peelQuestions(right); len(tries) > 0 {
 			q := tries[0]
 			return nil, ParseError{Line: q.Line, Col: q.Col,
-				Message: "a `not` stage cannot end in `?`: the `?` would propagate the call's failure, not the negation's",
-				Hints:   []string{"propagate in a stage of its own and negate after it: `|> f()? |> then fn ok -> not ok`"}}
+				Message: "a `not` stage cannot end in `??`: the `??` would propagate the call's failure, not the negation's",
+				Hints:   []string{"propagate in a stage of its own and negate after it: `|> f()?? |> then fn ok -> not ok`"}}
 		}
 		stage = right
 	}
@@ -2541,10 +2547,10 @@ func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingFo
 	return pipeNode(left, not, pipeTok.Line, pipeTok.Col), nil
 }
 
-// peelQuestions takes the `?`s off a pipe stage: `x |> f()?` is the stage
-// `f()` and then a `?` stage, since the `?` propagates the stage's result,
+// peelQuestions takes the `??`s off a pipe stage: `x |> f()??` is the stage
+// `f()` and then a `??` stage, since the `??` propagates the stage's result,
 // not a value `f()` would return without the piped argument. It answers
-// the stage and its `?`s, innermost first.
+// the stage and its `??`s, innermost first.
 func peelQuestions(stage ast.Node) (ast.Node, []*ast.TryOp) {
 	var tries []*ast.TryOp
 	for {
@@ -2558,11 +2564,11 @@ func peelQuestions(stage ast.Node) (ast.Node, []*ast.TryOp) {
 	return stage, tries
 }
 
-// questionStages appends a `?` stage to pipe for each of tries.
+// questionStages appends a `??` stage to pipe for each of tries.
 func questionStages(pipe ast.Node, tries []*ast.TryOp) ast.Node {
 	for _, try := range tries {
 		q := &ast.TryOp{Line: try.Line, Col: try.Col}
-		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + 1}
+		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + len("??")}
 		pipe = pipeNode(pipe, q, q.Line, q.Col)
 	}
 	return pipe
@@ -2577,16 +2583,20 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 	start := p.pos
 	tok := p.peek()
 	p.advance() // consume THEN or TAP
-	// `|> then? fn v -> ...` applies the lambda and propagates its result's
-	// Err or None: the `then` stage, then a `?` stage.
+	// `|> then?? fn v -> ...` applies the lambda and propagates its result's
+	// Err or None: the `then` stage, then a `??` stage.
 	var question *token.Token
 	if q := p.peek(); !p.atEnd() && q.Type == token.QUESTION && q.Line == tok.Line && q.Col == tok.Col+len(tok.Lexeme) {
 		if tok.Type == token.TAP {
-			return nil, ParseError{Line: q.Line, Col: q.Col, Message: "`tap` passes its input on unchanged, so there is no result for a `?` to propagate",
-				Hints: []string{"handle the failure inside the lambda, or use `then?` to replace the value"}}
+			return nil, ParseError{Line: q.Line, Col: q.Col, Message: "`tap` passes its input on unchanged, so there is no result for a `??` to propagate",
+				Hints: []string{"handle the failure inside the lambda, or use `then??` to replace the value"}}
 		}
 		question = &q
 		p.advance()
+	}
+	if q := p.peek(); q.Type == token.ILLEGAL && q.Problem != "" {
+		// `then?`: a lone `?` is no operator, and its token says so.
+		return nil, errorAt(q.Line, q.Col, "%s", q.Problem)
 	}
 	var stage interface {
 		ast.Node
@@ -2663,7 +2673,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 	result := pipeNode(left, stage, pipeTok.Line, pipeTok.Col)
 	if question != nil {
 		q := &ast.TryOp{Line: question.Line, Col: question.Col}
-		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + 1}
+		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + len("??")}
 		result = pipeNode(result, q, q.Line, q.Col)
 	}
 	return result, nil
@@ -3542,29 +3552,23 @@ func codepointLit(tok token.Token) *ast.CodepointLit {
 func (p *Parser) parseListLit() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume LBRACKET
-	items, endTrivia, spreads, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal", spreadsAnywhere)
+	items, endTrivia, spreads, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal")
 	if err != nil {
 		return nil, err
 	}
 	return &ast.ListLit{Items: items, Spreads: spreads, EndTrivia: endTrivia, Line: tok.Line, Col: tok.Col}, nil
 }
 
-// spreadsAnywhere, as parseCollectionItems' refuseSpread, takes a `..`
-// spread at any element and any number of them.
-const spreadsAnywhere = "\x00anywhere"
-
 // parseCollectionItems parses the comma-separated elements of a list,
 // vector or set literal after its opening bracket, through the closing
 // one, close. tok is the literal's first token and what names the literal,
-// for errors. refuseSpread says what a `..` spread is: spreadsAnywhere
-// takes one at any element, any number of them; any other text is the
-// error for one; the empty text parses it as an element, which refuses it.
+// for errors. A `..` spread may stand at any element, any number of them.
 // A spread with nothing after its `..` but a comma or the closing bracket
 // is bare: its head is an *ast.CurrentValue, and a literal takes one.
 //
 // The comments before the closing bracket are returned as endTrivia. The
 // others are the elements' and spreads' ItemComments.
-func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string, refuseSpread string) (items []ast.Node, endTrivia []ast.Trivia, spreads []ast.Spread, err error) {
+func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string) (items []ast.Node, endTrivia []ast.Trivia, spreads []ast.Spread, err error) {
 	closeText := "]"
 	if close == token.RBRACE {
 		closeText = "}"
@@ -3582,10 +3586,7 @@ func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, wh
 			return items, endTrivia, spreads, nil
 		}
 		var item ast.Node
-		if !p.atEnd() && p.peek().Type == token.DOTDOT && refuseSpread != "" && !p.currentValueOperandStartsItem() {
-			if refuseSpread != spreadsAnywhere {
-				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "%s", refuseSpread)
-			}
+		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.currentValueOperandStartsItem() {
 			// A spread: `..expr` with no left operand, or the bare `..`.
 			// The infix range operator always has a left operand, so a
 			// `..` here is never a range.
@@ -4311,7 +4312,7 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 // token's lexeme is `concurrent` and that it ends its line; this
 // function consumes the contextual keyword and the body to its `end`. Body parsing
 // reuses the regular block machinery; semantics (last-expression-is-
-// value, lambda-scoped `return`/`?`, runtime task scoping) are
+// value, lambda-scoped `return`/`??`, runtime task scoping) are
 // layered on by the analyzer (analysis/checker.go) and the IR builder
 // (internal/irbuild). Position info points at the `concurrent` lexeme.
 func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
@@ -5216,10 +5217,10 @@ func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int,
 // commits only when a pattern is followed by `=`, and otherwise rewinds.
 func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	start := p.peek()
-	savedPos, savedRecoveries := p.pos, p.recoveries
+	saved := p.mark()
 	pattern, err := p.parseSinglePattern()
 	if err != nil || p.atEnd() || p.peek().Type != token.EQ {
-		p.pos, p.recoveries = savedPos, savedRecoveries
+		p.rewind(saved)
 		return nil, false, nil
 	}
 	p.advance() // consume EQ
@@ -6377,12 +6378,12 @@ func isTurbofishCallable(left ast.Node) bool {
 	return false
 }
 
-// postfixBangAllowed reports whether a `!` right after prev can be the
-// postfix unwrap: prev ends an operand. After an operator or an opening
-// bracket a `!` is the prefix `!` parsePrefix rejects.
-func postfixBangAllowed(prev token.Token) bool {
+// postfixMarkAllowed reports whether a `!!`, `??` or `!!` right after prev
+// is written against an operand: prev ends one. After an operator or an
+// opening bracket a `!!` is the prefix `!!` parsePrefix rejects.
+func postfixMarkAllowed(prev token.Token) bool {
 	switch prev.Type {
-	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END, token.BANG, token.QUESTION,
+	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END, token.BANGBANG, token.QUESTION,
 		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
@@ -8124,7 +8125,7 @@ func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
 	when := p.peek()
 	p.advance() // consume WHEN
 	if p.atEnd() || p.peek().Line != when.Line || p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON || p.peek().Type == token.EOF {
-		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when is_valid`")
+		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when valid?`")
 	}
 	rule, err := p.parseExpr(1)
 	if err != nil {
@@ -9075,10 +9076,49 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	lc.open(p)
 	p.skipSeparatorsOnly()
 	var fields []ast.StructPatternField
+	var rest token.Token
+	var restComments ast.ItemComments
 	separated := true
+	// misplaced is set once a field follows the `..`, reported once;
+	// lastRest is whether the item just read is the `..`.
+	misplaced, lastRest := false, false
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		if !separated && p.peek().Type == token.IDENT {
+		if !separated && (p.peek().Type == token.IDENT || p.peek().Type == token.DOTDOT) {
+			if lastRest {
+				return nil, errorAt(p.peek().Line, p.peek().Col, "expected `,` or `}` after `..`")
+			}
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
+		}
+		lastRest = p.peek().Type == token.DOTDOT
+		if p.peek().Type == token.DOTDOT {
+			// The rest, `..`: the fields the pattern does not name are
+			// not matched. It binds nothing, comes last and is written
+			// once; each is a soft error, and the parse goes on.
+			dots := p.peek()
+			if rest.Type == token.DOTDOT {
+				p.softError(ParseError{Line: dots.Line, Col: dots.Col, Message: "a struct pattern takes one `..`",
+					Fix: Replace("Drop the second `..`", dots.Line, dots.Col, dots.Line, dots.Col+2, "")})
+			} else {
+				rest = dots
+			}
+			p.advance() // consume DOTDOT
+			if t := p.peek(); !p.atEnd() && (t.Type == token.IDENT || t.Type == token.UNDERSCORE) {
+				p.softError(ParseError{Line: t.Line, Col: t.Col,
+					Message: "the `..` of a struct pattern binds nothing; write `..` alone",
+					Fix:     Replace("Drop `"+t.Lexeme+"`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "")})
+				p.advance()
+			}
+			lc.item(fieldComments(&restComments))
+			end := p.pos
+			if err := p.listSeparators(&lc); err != nil {
+				return nil, err
+			}
+			separated = p.commaSince(end)
+			continue
+		}
+		if rest.Type == token.DOTDOT && !misplaced {
+			misplaced = true
+			p.softError(ParseError{Line: rest.Line, Col: rest.Col, Message: "`..` goes last in a struct pattern"})
 		}
 		if p.peek().Type != token.IDENT {
 			if err := p.doubledComma(); err != nil {
@@ -9116,12 +9156,16 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, p.errorOnLine(lbraceLine, "expected '}' in struct pattern")
 	}
-	if typeName == nil && len(fields) == 0 {
+	if typeName == nil && len(fields) == 0 && rest.Type != token.DOTDOT {
 		return nil, errorAt(line, col, "%s", emptyAnonStructMessage)
 	}
 	lc.close()
 	p.advance() // consume RBRACE
-	return &ast.StructPattern{TypeName: typeName, Fields: fields, Line: line, Col: col}, nil
+	sp := &ast.StructPattern{TypeName: typeName, Fields: fields, Line: line, Col: col}
+	if rest.Type == token.DOTDOT {
+		sp.Rest, sp.RestLine, sp.RestCol, sp.RestComments = true, rest.Line, rest.Col, restComments
+	}
+	return sp, nil
 }
 
 // parseTypePrefixedMapLit parses a map literal that names a type built on a
@@ -9129,7 +9173,8 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 // is on the `{`; line and col are the `%`.
 //
 // The type name stays attached to the map literal in the AST so the type
-// checker can validate K/V against the named type's inner Map<K, V>.
+// checker can validate K/V against the named type's inner Map<K, V>, and
+// decide whether its spreads are allowed there.
 func (p *Parser) parseTypePrefixedMapLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	p.advance() // consume LBRACE
 	p.skipSeparatorsOnly()
@@ -9137,10 +9182,7 @@ func (p *Parser) parseTypePrefixedMapLit(typeName ast.TypeExpr, line, col int) (
 	if err != nil {
 		return nil, err
 	}
-	if len(spreads) > 0 {
-		return nil, errorAt(spreads[0].Line, spreads[0].Col, "map spread `..` has no named form; write `{..base, key => value}` — the spread head carries the type")
-	}
-	return &ast.MapLit{TypeName: typeName, Entries: entries, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.MapLit{TypeName: typeName, Entries: entries, Spreads: spreads, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
 // parseTypePrefixedListPattern parses a type-prefixed list pattern:
@@ -9315,23 +9357,16 @@ func (p *Parser) parseListPatternTails(pat *ast.ListPattern, openTok token.Token
 }
 
 // parseTypePrefixedListLit parses a type-prefixed list literal:
-// TypeName[item, item, ...]. The LBRACKET is the current token.
+// TypeName[item, ..spread, ...]. The LBRACKET is the current token.
 //
-// Mirrors parseTypePrefixedMapLit — the type name stays attached to
-// the list literal so the type checker can route construction to a
-// list-payload variant or a list-distinct type. List-spread is not
-// supported in the type-prefixed form (the inner literal carries the
-// full sequence; spread inside a wrapper rarely makes sense).
+// Mirrors parseTypePrefixedMapLit: the type name stays attached to the
+// list literal, and the checker decides what it names (a type over a
+// list, vector or set, a variant whose payload is one, or the std
+// collection) and whether its spreads are allowed there.
 func (p *Parser) parseTypePrefixedListLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	openTok := p.peek()
 	p.advance() // consume LBRACKET
-	refuse := "spread `..` has no named form; write `[..base, item]` — the spread head carries the type"
-	if st, ok := typeName.(*ast.SimpleType); ok && (st.Name == "List" || st.Name == "Vector" || st.Name == "Set") {
-		// `Vector[..v, x]` names the std collection, which a spread
-		// does not fix where nothing else does.
-		refuse = spreadsAnywhere
-	}
-	items, endTrivia, spreads, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal", refuse)
+	items, endTrivia, spreads, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal")
 	if err != nil {
 		return nil, err
 	}
@@ -9983,9 +10018,15 @@ func (p *Parser) interfaceFieldError() error {
 		}
 		p.pos = save
 	}
+	// A function that returns Bool is named with a `?` (spec §2 *Naming
+	// Conventions*).
+	fn := strings.TrimSuffix(name, "?")
+	if typ == "Bool" {
+		fn += "?"
+	}
 	return errorAt(fieldTok.Line, fieldTok.Col,
 		"interfaces declare functions only; replace `field %s: %s` with a function requirement such as `fn %s(value: self) -> %s`",
-		name, typ, name, typ)
+		name, typ, fn, typ)
 }
 
 func (p *Parser) parseInterfaceMethod() (m ast.InterfaceMethod, err error) {

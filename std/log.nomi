@@ -71,10 +71,10 @@ impl Level
     end
 
     /// Whether `level` is `min` or above it.
-    //! assert Level.is_at_least(Level.Warn, Level.Info)
-    //! assert not Level.is_at_least(Level.Debug, Level.Info)
+    //! assert Level.at_least?(Level.Warn, Level.Info)
+    //! assert not Level.at_least?(Level.Debug, Level.Info)
     //
-    pub fn is_at_least(level: Level, min: Level) -> Bool
+    pub fn at_least?(level: Level, min: Level) -> Bool
         Level.rank(level) >= Level.rank(min)
     end
 end
@@ -165,8 +165,8 @@ impl Logger
     //! import std::io.Writer
     //!
     //! (_, out) = Writer.collect(fn w -> info(Logger.text(w), "hi", [int("n", 2)]))
-    //! line = Bytes.to_string(out)!
-    //! assert String.ends_with(line, " level=INFO msg=hi n=2\n")
+    //! line = Bytes.to_string(out)!!
+    //! assert String.ends_with?(line, " level=INFO msg=hi n=2\n")
     //
     pub fn text(writer: Writer = io.stderr, min = Level.Info) -> Logger
         Logger{sink: Sink.Text(writer), min:, fields: []}
@@ -178,8 +178,8 @@ impl Logger
     //! import std::io.Writer
     //!
     //! (_, out) = Writer.collect(fn w -> warn(Logger.json(w), "slow", [bool("cached", False)]))
-    //! line = Bytes.to_string(out)!
-    //! assert String.ends_with(line, "\"level\":\"WARN\",\"msg\":\"slow\",\"cached\":false}\n")
+    //! line = Bytes.to_string(out)!!
+    //! assert String.ends_with?(line, "\"level\":\"WARN\",\"msg\":\"slow\",\"cached\":false}\n")
     //
     pub fn json(writer: Writer = io.stderr, min = Level.Info) -> Logger
         Logger{sink: Sink.Json(writer), min:, fields: []}
@@ -215,19 +215,19 @@ impl Logger
 
     /// Whether the logger writes a record at `level`, for skipping work that
     /// only builds fields for a record it would drop.
-    //! assert not Logger.is_enabled(Logger.text(), Level.Debug)
+    //! assert not Logger.enabled?(Logger.text(), Level.Debug)
     //
-    pub fn is_enabled(logger: Logger, level: Level) -> Bool
+    pub fn enabled?(logger: Logger, level: Level) -> Bool
         case logger.sink
             .Discard -> False
-            _        -> Level.is_at_least(level, logger.min)
+            _        -> Level.at_least?(level, logger.min)
         end
     end
 end
 
 /// Writes a record at `level`, when the logger's minimum lets it through.
 pub fn log(logger: Logger, level: Level, message: String, fields: List<Field> = []) -> Unit
-    if Logger.is_enabled(logger, level) then
+    if Logger.enabled?(logger, level) then
         write(logger, Instant.now(), level, message, logger.fields + fields)
     end
 end
@@ -294,12 +294,12 @@ end
 // quoted with JSON's escapes.
 fn quoted(s: String) -> String
     plain = s != ""
-        and not String.contains(s, " ")
-        and not String.contains(s, "=")
-        and not String.contains(s, "\"")
-        and not String.contains(s, "\n")
-        and not String.contains(s, "\t")
-        and not String.contains(s, "\r")
+        and not String.contains?(s, " ")
+        and not String.contains?(s, "=")
+        and not String.contains?(s, "\"")
+        and not String.contains?(s, "\n")
+        and not String.contains?(s, "\t")
+        and not String.contains?(s, "\r")
 
     if plain then s else Json.encode(Json.String(s))
 end

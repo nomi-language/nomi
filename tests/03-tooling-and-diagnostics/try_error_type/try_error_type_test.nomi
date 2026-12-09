@@ -1,23 +1,23 @@
-// `?` may not launder the error type. Spec §11's boundary rule has three
-// parts and all three are checked at the `?`, naming both sides:
+// `??` may not launder the error type. Spec §11's boundary rule has three
+// parts and all three are checked at the `??`, naming both sides:
 //
 //   1. the boundary must be a `Result` or an `Option` at all;
 //   2. the flavors must agree — `Result` for a `Result`, `Option` for an `Option`;
 //   3. when both are `Result`s, the error type must inhabit the boundary's,
 //      or the boundary's must have a `From` impl at it, which converts.
 //
-// Without (3), a `?` propagates the operand's variant value untyped, so
-// `Json.decode(s)?` inside a function declaring `Result<_, String>` would
+// Without (3), a `??` propagates the operand's variant value untyped, so
+// `Json.decode(s)??` inside a function declaring `Result<_, String>` would
 // be ACCEPTED and the Err path would carry a `Json.DecodeError` out of it,
 // unnoticed until a caller rendered the value and died in
-// `Display.to_string`. The checker rejects these programs at the `?`,
+// `Display.to_string`. The checker rejects these programs at the `??`,
 // naming both error types.
 import
     std::compiler
     test_helpers
 end
 
-test "`?` may not launder the error type"
+test "`??` may not launder the error type"
     diagnostics = compiler.check(
         """
           fn parse(s: String) -> Result<Int, Int>
@@ -25,7 +25,7 @@ test "`?` may not launder the error type"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = parse(s)??
 
             Ok(n)
           end
@@ -38,14 +38,14 @@ test "`?` may not launder the error type"
 
     assert Iter.count(diagnostics) == 1
 
-    // Both types are named, and the message points at the `?`.
-    assert test_helpers.has_diagnostic(
+    // Both types are named, and the message points at the `??`.
+    assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` error type mismatch: expected String, got Int",
+        "`??` error type mismatch: expected String, got Int",
     )
 end
 
-test "a matching `?` error type is clean"
+test "a matching `??` error type is clean"
     diagnostics = compiler.check(
         """
           fn parse(s: String) -> Result<Int, String>
@@ -53,7 +53,7 @@ test "a matching `?` error type is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = parse(s)??
 
             Ok(n)
           end
@@ -67,7 +67,7 @@ test "a matching `?` error type is clean"
     assert Iter.count(diagnostics) == 0
 end
 
-test "converting the error at the `?` site is clean"
+test "converting the error at the `??` site is clean"
     diagnostics = compiler.check(
         """
           fn parse(s: String) -> Result<Int, Int>
@@ -75,7 +75,7 @@ test "converting the error at the `?` site is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = Result.map_err(parse(s), fn code -> Int.to_string(code))?
+            n = Result.map_err(parse(s), fn code -> Int.to_string(code))??
 
             Ok(n)
           end
@@ -89,7 +89,7 @@ test "converting the error at the `?` site is clean"
     assert Iter.count(diagnostics) == 0
 end
 
-test "`?` on an Option may not propagate out of a Result boundary"
+test "`??` on an Option may not propagate out of a Result boundary"
     diagnostics = compiler.check(
         """
           fn find(_s: String) -> Option<Int>
@@ -97,7 +97,7 @@ test "`?` on an Option may not propagate out of a Result boundary"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = find(s)?
+            n = find(s)??
 
             Ok(n)
           end
@@ -108,13 +108,13 @@ test "`?` on an Option may not propagate out of a Result boundary"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` on an Option cannot propagate out of a function returning Result<Int, String>",
+        "`??` on an Option cannot propagate out of a function returning Result<Int, String>",
     )
 end
 
-test "`?` needs a Result or Option boundary to propagate into"
+test "`??` needs a Result or Option boundary to propagate into"
     diagnostics = compiler.check(
         """
           fn parse(s: String) -> Result<Int, String>
@@ -122,7 +122,7 @@ test "`?` needs a Result or Option boundary to propagate into"
           end
 
           fn describe(s: String) -> Int
-            n = parse(s)?
+            n = parse(s)??
 
             n
           end
@@ -133,13 +133,13 @@ test "`?` needs a Result or Option boundary to propagate into"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` cannot propagate a Result out of a function returning Int",
+        "`??` cannot propagate a Result out of a function returning Int",
     )
 end
 
-test "a `?` with no From impl names the impl and Result.map_err"
+test "a `??` with no From impl names the impl and Result.map_err"
     diagnostics = compiler.check(
         """
           enum Low
@@ -155,7 +155,7 @@ test "a `?` with no From impl names the impl and Result.map_err"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = low()??
 
             Ok(n)
           end
@@ -168,13 +168,13 @@ test "a `?` with no From impl names the impl and Result.map_err"
 
     assert Iter.count(diagnostics) == 1
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
-        "write `impl From<Low> for High` and the `?` converts the error, or convert it before the `?` with Result.map_err",
+        "write `impl From<Low> for High` and the `??` converts the error, or convert it before the `??` with Result.map_err",
     )
 end
 
-test "a `?` applies one From impl, never a chain"
+test "a `??` applies one From impl, never a chain"
     diagnostics = compiler.check(
         """
           enum Low
@@ -206,7 +206,7 @@ test "a `?` applies one From impl, never a chain"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = low()??
 
             Ok(n)
           end
@@ -217,8 +217,8 @@ test "a `?` applies one From impl, never a chain"
         """
     )
 
-    assert test_helpers.has_diagnostic(
+    assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` error type mismatch: expected High, got Low",
+        "`??` error type mismatch: expected High, got Low",
     )
 end

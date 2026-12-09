@@ -8,7 +8,7 @@ import
 end
 
 fn fresh() -> Result<Conn, sql.Error>
-    postgres.connect(postgres.scratch()?)
+    postgres.connect(postgres.scratch()??)
 end
 
 fn first_row(rows: List<Row>) -> Result<List<Value>, sql.Error>
@@ -19,7 +19,7 @@ fn first_row(rows: List<Row>) -> Result<List<Value>, sql.Error>
 end
 
 test "every kind of value reads back as itself, json keeping its text and jsonb normalized"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
 
     _ = Conn.exec(
@@ -31,7 +31,7 @@ test "every kind of value reads back as itself, json keeping its text and jsonb 
             id UUID, j JSONB, js JSON, ns BIGINT[], names TEXT[], days DATE[]
         )
         """,
-    )?
+    )??
 
     at = Instant.from_nanos(1_792_413_005_250_000_000)
     id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
@@ -43,12 +43,12 @@ test "every kind of value reads back as itself, json keeping its text and jsonb 
         Sql"""
         INSERT INTO v VALUES (${-7}, ${12}, ${70000}, ${1.5}, ${2.5}, ${12.25d}, ${"it's"}, ${"short"},
         ${True}, ${String.to_bytes("hi")}, ${Date"2026-10-19"}, ${Time"12:30:05.5"},
-        ${NaiveDateTime"2026-10-19T12:30:05.5"}, ${at}, ${id}, ${Json.decode("{\"b\": 1, \"a\": [1, 2]}")!},
-        ${Json.decode("{\"b\": 1, \"a\": 2}")!}, ${ints}, ${none}, ${[Date"2026-10-19", Date"1999-12-31"]})
+        ${NaiveDateTime"2026-10-19T12:30:05.5"}, ${at}, ${id}, ${Json.decode("{\"b\": 1, \"a\": [1, 2]}")!!},
+        ${Json.decode("{\"b\": 1, \"a\": 2}")!!}, ${ints}, ${none}, ${[Date"2026-10-19", Date"1999-12-31"]})
         """,
-    )?
+    )??
 
-    values = first_row(Conn.query(db, Sql"SELECT * FROM v")?)?
+    values = first_row(Conn.query(db, Sql"SELECT * FROM v")??)??
 
     assert values == [
         Value.Int(-7),
@@ -66,27 +66,27 @@ test "every kind of value reads back as itself, json keeping its text and jsonb 
         Value.Timestamp(NaiveDateTime"2026-10-19T12:30:05.5"),
         Value.Timestamptz(at),
         Value.Uuid(id),
-        Value.Json(Json.decode("{\"a\": [1, 2], \"b\": 1}")!),
-        Value.Json(Json.decode("{\"b\": 1, \"a\": 2}")!),
+        Value.Json(Json.decode("{\"a\": [1, 2], \"b\": 1}")!!),
+        Value.Json(Json.decode("{\"b\": 1, \"a\": 2}")!!),
         Value.Array([Value.Int(1), Value.Null, Value.Int(3)]),
         Value.Array([]),
         Value.Array([Value.Date(Date"2026-10-19"), Value.Date(Date"1999-12-31")]),
     ]
 
-    text = first_row(Conn.query(db, Sql"SELECT js::text AS raw FROM v")?)?
+    text = first_row(Conn.query(db, Sql"SELECT js::text AS raw FROM v")??)??
     assert text == [Value.Text("{\"a\":2,\"b\":1}")]
 end
 
 test "a type with no Value of its own reads as its text, and infinity as its word"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
 
     values = first_row(
         Conn.query(
             db,
             Sql"SELECT interval '1 day 02:00', 'infinity'::date, '-infinity'::timestamptz, inet '10.0.0.1', time '24:00'",
-        )?
-    )?
+        )??
+    )??
 
     assert values == [
         Value.Text("1 day 02:00:00"),
@@ -96,17 +96,17 @@ test "a type with no Value of its own reads as its text, and infinity as its wor
         Value.Text("24:00:00"),
     ]
 
-    assert [Value.Float(x)] = first_row(Conn.query(db, Sql"SELECT 'NaN'::numeric")?)?
-    assert Float.is_nan(x)
+    assert [Value.Float(x)] = first_row(Conn.query(db, Sql"SELECT 'NaN'::numeric")??)??
+    assert Float.nan?(x)
 
-    assert first_row(Conn.query(db, Sql"SELECT '-Infinity'::numeric")?)
+    assert first_row(Conn.query(db, Sql"SELECT '-Infinity'::numeric")??)
         == Ok([Value.Float(Float.negative_infinity())])
 end
 
 test "dates and times far from today cross whole"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
-    bc = Date.new(-44, 3, 15)!
+    bc = Date.new(-44, 3, 15)!!
     far = Date"+010000-01-01"
     old = Instant.from_seconds(-11_676_096_000)
 
@@ -114,8 +114,8 @@ test "dates and times far from today cross whole"
         Conn.query(
             db,
             Sql"SELECT ${bc}::date, ${far}::date, ${old}::timestamptz, ${bc}::date::text AS t",
-        )?
-    )?
+        )??
+    )??
 
     assert values == [
         Value.Date(bc),
@@ -126,7 +126,7 @@ test "dates and times far from today cross whole"
 end
 
 test "an Instant past what a timestamptz holds is refused, not sent wrapped"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
     beyond = Instant.from_nanos(Int.pow(10, 30))
 
@@ -139,7 +139,7 @@ test "an Instant past what a timestamptz holds is refused, not sent wrapped"
 end
 
 test "an array of two kinds, or of arrays, is refused"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
     mixed = Value.Array([Value.Int(1), Value.Text("a")])
     nested = Value.Array([Value.Array([Value.Int(1)])])
@@ -167,7 +167,7 @@ test "an array of two kinds, or of arrays, is refused"
 end
 
 test "exec answers how many rows changed, and runs several statements at once"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
 
     assert Conn.exec(db, Sql"CREATE TABLE t (n INTEGER); INSERT INTO t VALUES (1), (2), (3)")
@@ -178,19 +178,19 @@ test "exec answers how many rows changed, and runs several statements at once"
 end
 
 test "a statement prepared once runs again after the table under it changes"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
-    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")?
-    assert first_row(Conn.query(db, Sql"SELECT * FROM t")?) == Ok([Value.Int(1)])
-    _ = Conn.exec(db, Sql"ALTER TABLE t ADD COLUMN m TEXT")?
-    assert first_row(Conn.query(db, Sql"SELECT * FROM t")?) == Ok([Value.Int(1), Value.Null])
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
+    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")??
+    assert first_row(Conn.query(db, Sql"SELECT * FROM t")??) == Ok([Value.Int(1)])
+    _ = Conn.exec(db, Sql"ALTER TABLE t ADD COLUMN m TEXT")??
+    assert first_row(Conn.query(db, Sql"SELECT * FROM t")??) == Ok([Value.Int(1), Value.Null])
 end
 
 test "COPY FROM STDIN is refused and the connection stays usable"
-    db = fresh()?
+    db = fresh()??
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
 
     assert Conn.exec(db, Sql"COPY t FROM STDIN") == Err(
         sql.Error.Database{
@@ -199,5 +199,5 @@ test "COPY FROM STDIN is refused and the connection stays usable"
         }
     )
 
-    assert first_row(Conn.query(db, Sql"SELECT 1 AS n")?) == Ok([Value.Int(1)])
+    assert first_row(Conn.query(db, Sql"SELECT 1 AS n")??) == Ok([Value.Int(1)])
 end

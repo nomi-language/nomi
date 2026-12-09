@@ -28,7 +28,7 @@ end
 fn main() -> Result<Unit, migrate.Error>
     db = postgres.pool("postgres://localhost/app")
     defer sql.close_quietly(db)
-    _ = migrate.up(db, "db/migrations")?
+    _ = migrate.up(db, "db/migrations")??
     // ... serve
     Ok(Unit)
 end
@@ -38,7 +38,7 @@ end
 
 - `migrate.read(dir)` is the migrations in `dir`: the `.sql` files directly
   in it, in name order, with their text. A `.down.sql` file is not a
-  migration (`migrate.is_migration_file`), so a directory golang-migrate
+  migration (`migrate.migration_file?`), so a directory golang-migrate
   keeps works as it is, and so does any naming whose order is name order
   (`20261019120000_users.sql`, `000001_users.up.sql`). A directory that
   does not exist is an error, not an empty list.

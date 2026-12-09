@@ -11,27 +11,27 @@ fn parse_id(s: String) -> Result<Int, String>
 end
 
 fn parsed_id(s: String) -> Result<Int, String>
-    id = s |> parse_id()?
+    id = s |> parse_id()??
 
     Ok(id)
 end
 
 test "head assertions can validate pipeline results"
     assert "Ada Lovelace"
-        |> String.contains("Ada")
+        |> String.contains?("Ada")
 
     refute "Ada Lovelace"
-        |> String.contains("Grace")
+        |> String.contains?("Grace")
 
     result = testing.check(
         "Ada Lovelace"
-        |> String.contains("Ada")
+        |> String.contains?("Ada")
     )
 
     assert result == Ok(True)
 end
 
-test "keyword-prefixed `?` unwraps the decorated stage result"
+test "keyword-prefixed `??` unwraps the decorated stage result"
     assert parsed_id("42") == Ok(42)
     assert parsed_id("wat") == Err("expected numeric id")
 end
@@ -39,7 +39,7 @@ end
 test "keyword-prefixed if branches on the decorated Bool stage"
     label =
         42
-        |> if Int.equal(42) then "answer" else "other"
+        |> if Int.equal?(42) then "answer" else "other"
 
     assert label == "answer"
 end
@@ -47,7 +47,7 @@ end
 test "keyword-prefixed if can use multiline branches"
     label =
         "Ada"
-        |> if String.contains("A") then
+        |> if String.contains?("A") then
             "initialed"
         else
             "plain"

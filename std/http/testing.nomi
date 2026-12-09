@@ -67,7 +67,7 @@ end
 //!     http.get(Url"https://example.com/a")
 //! end)
 //!
-//! response = ran.value!
+//! response = ran.value!!
 //! assert response.status == Status.created
 //! assert Response.text(response) == Ok("https://example.com/a")
 //! assert Iter.count(ran.requests) == 1
@@ -96,25 +96,25 @@ end
 //! agree =
 //!     fn secure: Bool ->
 //!         served = testing.with_server(echo, tls: secure, fn server ->
-//!             Response.text(Client.get(server.client, Url.resolve_text(server.url, "/a?b=1")!)!)!
+//!             Response.text(Client.get(server.client, Url.resolve_text(server.url, "/a?b=1")!!)!!)!!
 //!         end)
 //!
-//!         url = String.split(served, " ") |> List.first()!
+//!         url = String.split(served, " ") |> List.first()!!
 //!         tested = testing.request(Method.Get, url)
 //!         (served, "${tested.url} ${tested.host}")
 //!     end
 //!
 //! (plain, tested) = agree(False)
-//! assert String.starts_with(plain, "http://127.0.0.1:")
-//! assert String.contains(plain, "/a?b=1 Some(127.0.0.1:")
+//! assert String.starts_with?(plain, "http://127.0.0.1:")
+//! assert String.contains?(plain, "/a?b=1 Some(127.0.0.1:")
 //! assert plain == tested
 //!
 //! (secure, tested_secure) = agree(True)
-//! assert String.starts_with(secure, "https://127.0.0.1:")
+//! assert String.starts_with?(secure, "https://127.0.0.1:")
 //! assert secure == tested_secure
 //
 pub fn request(method: Method, target: String) -> Request
-    url = Url.resolve_text(Url"http://example.com/", target)!
+    url = Url.resolve_text(Url"http://example.com/", target)!!
     Request{method:, url:, host: Some(url.host), remote_address: "192.0.2.1:1234"}
 end
 
@@ -198,7 +198,7 @@ pub fn decompressed(response: Response) -> Result<Bytes, Error>
     data =
         case response.body
             .Produce(_) -> Iter.reduce(chunks(response), String.to_bytes(""), Bytes.concat)
-            other       -> Body.read_all(other)?
+            other       -> Body.read_all(other)??
         end
 
     if Headers.get(response.headers, "Content-Encoding") == Some("gzip") then
@@ -246,8 +246,8 @@ end
 //! import std::http::testing
 //!
 //! said = testing.with_server(fn _ -> Response{body: Body.Text("hi")}, fn server ->
-//!     response = Client.get(server.client, server.url)!
-//!     Response.text(response)!
+//!     response = Client.get(server.client, server.url)!!
+//!     Response.text(response)!!
 //! end)
 //!
 //! assert said == "hi"
@@ -269,13 +269,13 @@ pub fn with_server<T>(
                     _      -> ("", "")
                 end
 
-            certificate = Certificate.from_pem(cert, key)!
+            certificate = Certificate.from_pem(cert, key)!!
 
             (
                 Some(ServerConfig{certificates: [certificate]}),
 
                 Client.new(ClientOptions{transport: {..Transport.default, force_http2: http2}})
-                |> Client.with_tls(ClientConfig{roots: Roots.Pem(cert)})!,
+                |> Client.with_tls(ClientConfig{roots: Roots.Pem(cert)})!!,
 
                 Some(Certificate.info(certificate)),
             )
@@ -303,9 +303,9 @@ pub fn with_server<T>(
             None            -> Some(Protocols{http1: True, http2: False})
         end
 
-    listener = http.listen({..server, address: "127.0.0.1:0", tls: config, protocols:})!
+    listener = http.listen({..server, address: "127.0.0.1:0", tls: config, protocols:})!!
     scheme = if tls then "https" else "http"
-    url = Url.parse("${scheme}://${Listener.address(listener)}")!
+    url = Url.parse("${scheme}://${Listener.address(listener)}")!!
 
     concurrent
         serving = Task.spawn(fn -> http.serve_here(listener, handler))

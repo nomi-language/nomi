@@ -18,7 +18,7 @@ func TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst(t *testing.T) {
 		"impl Display for Loud\n    fn to_string(l: Loud) -> String\n        \"loud ${l.n}\"\n    end\nend\n\n" +
 		"impl Loud\n    fn twice(l: Loud) -> Int\n        l.n * 2\n    end\nend\n\n" +
 		"struct Score\n    points: Int\nend\n\n" +
-		"impl Equatable for Score\n    fn equal(a: Score, b: Score) -> Bool\n        a.points == b.points\n    end\nend\n\n" +
+		"impl Equatable for Score\n    fn equal?(a: Score, b: Score) -> Bool\n        a.points == b.points\n    end\nend\n\n" +
 		"struct Box<T>\n    v: T\nend\n\n" +
 		"impl Display for Box<T>\n    fn to_string(_b: Box<T>) -> String\n        \"box\"\n    end\nend\n\n" +
 		"struct Pair\n    a: Int\nend\n\n" +
@@ -29,7 +29,7 @@ func TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst(t *testing.T) {
 		"    io.print(Display.to_string(shown))\n" +
 		"    io.inspect(Pair{a: 1} < Pair{a: 2})\n"
 	qualified := "    io.print(Display.to_string(Loud{n: 1}))\n" +
-		"    io.inspect(Equatable.equal(Score{points: 1}, Score{points: 2}))\n" +
+		"    io.inspect(Equatable.equal?(Score{points: 1}, Score{points: 2}))\n" +
 		"    io.print(Display.to_string(Box{v: 1}))\n" +
 		"    io.inspect(Comparable.compare(Pair{a: 1}, Pair{a: 2}))\n"
 	twice := "    io.inspect(Loud.twice(Loud{n: 2}))\n"
@@ -57,7 +57,7 @@ func TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst(t *testing.T) {
 			strings.Join(first, "\n"), strings.Join(second, "\n"))
 	}
 	for _, want := range []string{
-		"Display.to_string for Loud", "Loud.twice", "Equatable.equal for Score",
+		"Display.to_string for Loud", "Loud.twice", "Equatable.equal? for Score",
 		"Display.to_string for Box<Int>", "Comparable.compare for Pair",
 	} {
 		if !slices.Contains(first, want) {

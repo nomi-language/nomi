@@ -43,7 +43,7 @@ import std::io
 //     stage body leaves the enclosing FUNCTION (`early`), and a `return` inside
 //     a pipe stage body that is itself inside a LAMBDA leaves the LAMBDA
 //     (`lambda_early`), which is observable because the caller keeps printing.
-//     `?` in the same two positions unwinds to the same two boundaries
+//     `??` in the same two positions unwinds to the same two boundaries
 //     (`propagate`, `lambda_try`). Those four are the interaction this shape
 //     makes reachable for the first time, and getting one wrong is a wrong
 //     ANSWER rather than a refusal.
@@ -64,7 +64,7 @@ fn loud_option(tag: String, n: Int) -> Option<Int>
     Some(n)
 end
 
-fn loud_bool(tag: String, b: Bool) -> Bool
+fn loud_bool?(tag: String, b: Bool) -> Bool
     io.print("eval ${tag}")
     b
 end
@@ -73,7 +73,7 @@ end
 // two-node chain.
 fn label(n: Int) -> String
     n
-    |> if Int.equal(42) then "answer" else "other"
+    |> if Int.equal?(42) then "answer" else "other"
 end
 
 // The BARE `if`: one node, and the piped value is already the Bool.
@@ -87,7 +87,7 @@ end
 // ORDINARY `if` and only its head is a pipe stage.
 fn size(n: Int) -> String
     n
-    |> if Int.equal(0) then
+    |> if Int.equal?(0) then
         "zero"
     else if n > 100 then
         "big"
@@ -131,13 +131,13 @@ end
 // of its own, so `x |> if n > 10 then …` becomes `x |> (n > 10)` and evalPipe
 // rejects it at run time with "right side of |> must be a function call or
 // function reference". Measured on this fixture.
-fn is_big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
     n > 10
 end
 
 fn mixed(n: Int) -> String
     n
-    |> if is_big() then
+    |> if big?() then
         Some("large")
     else
         None
@@ -152,7 +152,7 @@ end
 fn early(n: Int) -> String
     tag =
         n
-        |> if Int.equal(7) then
+        |> if Int.equal?(7) then
             return "returned early"
         else
             "fell through"
@@ -161,13 +161,13 @@ fn early(n: Int) -> String
     "tag=${tag}"
 end
 
-// `?` inside a pipe stage body unwinds to the FUNCTION's boundary.
+// `??` inside a pipe stage body unwinds to the FUNCTION's boundary.
 fn propagate(s: String) -> Result<Int, String>
     doubled =
         s
         |> case
             "" -> 0
-            _  -> parse_id(s)?
+            _  -> parse_id(s)??
         end
 
     Ok(doubled * 2)
@@ -205,8 +205,8 @@ fn main()
             None    -> 0
         end}")
 
-    io.print("once if = ${loud_bool("if", True) |> if then "t" else "f"}")
-    io.print("once kw = ${loud_int("kw", 42) |> if Int.equal(42) then "eq" else "ne"}")
+    io.print("once if = ${loud_bool?("if", True) |> if then "t" else "f"}")
+    io.print("once kw = ${loud_int("kw", 42) |> if Int.equal?(42) then "eq" else "ne"}")
 
     // A LAMBDA whose body is a pipe stage carrying a `return`: the `return` is
     // LAMBDA-scoped, so `Iter.map` receives its value and the loop continues.
@@ -214,7 +214,7 @@ fn main()
         [1, 7, 9]
         |> Iter.map(fn n: Int ->
             n
-            |> if Int.equal(7) then return "seven" else "n${n}"
+            |> if Int.equal?(7) then return "seven" else "n${n}"
         end)
         |> Iter.to_list()
 
@@ -226,7 +226,7 @@ fn main()
     // bare name would print all three rows.
     flag =
         12
-        |> if Int.equal(12) then True else False
+        |> if Int.equal?(12) then True else False
 
     io.print("flag = ${flag}")
 end

@@ -80,7 +80,7 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect{})
+subtype Round Shape when fn s -> not (s is .Rect{..})
 
 type Id Int
 
@@ -89,7 +89,7 @@ subtype SmallId Id when fn id -> id != Id(0)
 type Ids NonEmptyList<Int>
 
 fn right(x: Int, y: Int) -> Right
-    Right.try_from(Point{x:, y:})!
+    Right.try_from(Point{x:, y:})!!
 end
 
 fn size(r: Round) -> Float
@@ -124,9 +124,9 @@ test "a subtype of a struct reads its fields and matches as the struct"
 end
 
 test "a subtype of an enum matches by the enum's variants"
-    assert size(Round.try_from(Shape.Circle(2.0))!) == 2.0
-    assert size(Round.try_from(Shape.Dot)!) == 0.0
-    dot = Round.try_from(Shape.Dot)!
+    assert size(Round.try_from(Shape.Circle(2.0))!!) == 2.0
+    assert size(Round.try_from(Shape.Dot)!!) == 0.0
+    dot = Round.try_from(Shape.Dot)!!
     assert dot is .Dot
 end
 
@@ -134,7 +134,7 @@ test "a subtype of a String and of a distinct type matches as its base"
     name: NonEmptyString = "nomi"
     assert "no" + rest = name
     assert rest == "mi"
-    Id(n) = SmallId.try_from(Id(4))!
+    Id(n) = SmallId.try_from(Id(4))!!
     assert n == 4
 end
 
@@ -190,7 +190,7 @@ test "a subtype of a tuple is taken apart by a tuple pattern"
 end
 
 test "a subtype of a tuple of tuples, a list and a struct checks its rule"
-    span = Span.try_from(((1, 2), [3], Point{x: 4, y: 5}))!
+    span = Span.try_from(((1, 2), [3], Point{x: 4, y: 5}))!!
     assert span.first.second == 2
     ((low, _), items, Point{x:, y: _}) = span
     assert low + Iter.sum(items) + x == 8
@@ -256,7 +256,7 @@ test "a type with a rule over a type takes that type's literal"
     Tall(Stack(xs)) = tall
     assert xs == [1, 2]
     assert Near(Coord(1, 2)) == Near(Coord((1, 2)))
-    assert Nearest(Near(Coord(0, 1))) == Nearest.try_from(Near(Coord(0, 1)))!
+    assert Nearest(Near(Coord(0, 1))) == Nearest.try_from(Near(Coord(0, 1)))!!
     assert Badge.try_from(Id(4)) == Some(Badge(Id(4)))
     assert Badge.try_from(Id(0)) == None
     assert Tall.try_from(Stack[1]) == None

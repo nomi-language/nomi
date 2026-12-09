@@ -20,11 +20,12 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
 | `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, &(&1 * 2))`, lazy until `Iter.to_list` |
 | `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
-| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `?` instead of `with` |
+| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `??` instead of `with` |
 | `nil` | `None`, from `Option<T>` |
 | `:atom` | An enum variant: `.Ready` |
 | `{a, b}`, `elem(t, 0)` | `(a, b)`, `t.first` |
 | `%{name: "Ada"}` (atom keys) | `{name: "Ada"}`, an anonymous struct |
+| `%User{name: name} = user`, matching some keys | `User{name:, ..} = user`: a struct pattern names every field or ends in `..` |
 | `cond do`, `if .. do` | `case` alone on its line for `cond`, and `if .. then` .. `else` .. `end` for `if`. Without `else`, Elixir's gives `nil` when the condition fails; Nomi's is a statement with no value, and its branch must be `Unit` or leave. Nothing stands in for `nil` there: Elixir's `if c, do: x` is `if c then Some(x) else None`. |
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(fn -> ..)` and `Task.await(t)` inside a `concurrent` ... `end` block, which waits for its tasks |
@@ -40,6 +41,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `"#{x}"` | `"${x}"` |
 | `Decimal.new("1.50")` from the `decimal` package | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `when` guards | `when` guards, the same |
+| `empty?(xs)`, `is_integer(x)` | `Iter.empty?(xs)`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. There is no `is_` form. |
 | `def`, `defp` | `pub fn`, `private fn`. Between them, an unmarked `fn` is seen by every file of its project and by no other project, a level Elixir lacks |
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |

@@ -82,7 +82,7 @@ impl Averageable<Float> for Float
     //! assert Float.mean([1.5, 2.5]) == Some(2.0)
     //! assert Float.mean([1.0e100, 1.0, -1.0e100]) == Some(0.3333333333333333)
     //! assert Float.mean([1.0, Float.positive_infinity()]) == Some(Float.positive_infinity())
-    //! assert Float.mean([1.0, Float.nan()]) |> Option.map(Float.is_nan) == Some(True)
+    //! assert Float.mean([1.0, Float.nan()]) |> Option.map(Float.nan?) == Some(True)
     //! none: List<Float> = []
     //! assert Float.mean(none) == None
     //
@@ -102,7 +102,7 @@ impl Averageable<Float> for Float
 
         // Past Float's range or NaN, the compensation is NaN; the plain sum
         // is the IEEE answer there.
-        sum = if Float.is_finite(total) then total + lost else total
+        sum = if Float.finite?(total) then total + lost else total
 
         if count > 0 then Some(sum / Int.to_float(count)) else None
     end

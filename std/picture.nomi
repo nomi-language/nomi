@@ -115,13 +115,13 @@ end
 derive Debug for Picture
 
 impl Equatable for Picture
-    fn equal(a: Picture, b: Picture) -> Bool
+    fn equal?(a: Picture, b: Picture) -> Bool
         steps(a) == steps(b)
     end
 end
 
 /// A color as a screen gets it: red, green and blue, each 0 to 255.
-//! assert [Step.Circle{fill:}] = steps(
+//! assert [Step.Circle{fill:, ..}] = steps(
 //!     circle(5)
 //!     |> fill(.Yellow)
 //! )
@@ -138,7 +138,7 @@ derive Equatable for Paint
 derive Debug for Paint
 
 /// An edge around a shape: its color and how thick it is.
-//! assert [Step.Circle{outline: Some(edge)}] = steps(
+//! assert [Step.Circle{outline: Some(edge), ..}] = steps(
 //!     circle(5)
 //!     |> outline(.Red)
 //! )
@@ -173,7 +173,7 @@ derive Debug for Outline
 //!     .Restore,
 //! ]
 //!
-//! assert [.Save, .Move{x:}, ..] = moved
+//! assert [.Save, .Move{x:, ..}, ..] = moved
 //! assert x == 10
 //
 pub enum Step
@@ -194,7 +194,7 @@ derive Equatable for Step
 derive Debug for Step
 
 /// A circle with its center at 0, 0. It is black until it is filled.
-//! assert [Step.Circle{radius: 20}] = steps(circle(20))
+//! assert [Step.Circle{radius: 20, ..}] = steps(circle(20))
 //! assert circle(20) == circle(20) |> fill(.Black)
 //
 pub fn circle(radius: Float) -> Picture
@@ -203,7 +203,7 @@ end
 
 /// A rectangle with its center at 0, 0.
 //! door = rectangle(40, 80)
-//! assert [Step.Rectangle{width: 40, height: 80}] = steps(door)
+//! assert [Step.Rectangle{width: 40, height: 80, ..}] = steps(door)
 //
 pub fn rectangle(width: Float, height: Float) -> Picture
     Picture.Rectangle{width:, height:}
@@ -211,7 +211,7 @@ end
 
 /// A straight line from 0, 0 to `x`, `y`, 2 thick.
 //! slope = line(30, -10)
-//! assert [Step.Line{x: 30, y: -10, thickness: 2}] = steps(slope)
+//! assert [Step.Line{x: 30, y: -10, thickness: 2, ..}] = steps(slope)
 //
 pub fn line(x: Float, y: Float) -> Picture
     Picture.Line{x:, y:}
@@ -222,7 +222,7 @@ end
 //! roof = polygon([(-50, 0), (50, 0), (0, 40)])
 //!
 //! assert [
-//!     Step.Polygon{points: [(-50, 0), (50, 0), (0, 40)]},
+//!     Step.Polygon{points: [(-50, 0), (50, 0), (0, 40)], ..},
 //! ] = steps(roof)
 //!
 //! assert polygon([(0, 0), (50, 0)]) == empty
@@ -233,7 +233,7 @@ end
 
 /// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
 /// rocket.
-//! assert [Step.Text{words: "🚀"}] = steps(text("🚀"))
+//! assert [Step.Text{words: "🚀", ..}] = steps(text("🚀"))
 //
 pub fn text(words: String) -> Picture
     Picture.Text(words)
@@ -241,7 +241,7 @@ end
 
 /// Several pictures in one. Each one is drawn on top of the ones before it.
 //! face = group([circle(50) |> fill(.Yellow), text("🙂")])
-//! assert [Step.Circle{radius: 50}, Step.Text{words: "🙂"}] = steps(face)
+//! assert [Step.Circle{radius: 50, ..}, Step.Text{words: "🙂", ..}] = steps(face)
 //
 pub fn group(pictures: List<Picture>) -> Picture
     Picture.Group(pictures)
@@ -271,7 +271,7 @@ end
 /// edge, and in a group a shape that has an outline of its own keeps it,
 /// as with `fill`.
 //! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
-//! assert [Step.Circle{outline: Some(edge)}] = steps(ring)
+//! assert [Step.Circle{outline: Some(edge), ..}] = steps(ring)
 //! assert edge.thickness == 4
 //
 pub fn outline(picture: Picture, color: Color, thickness: Float = 2) -> Picture
@@ -382,14 +382,14 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             []
 
         .Circle(radius) ->
-            if drawn(radius) then
+            if drawn?(radius) then
                 [.Circle{radius:, fill: style.fill, outline: style.outline}]
             else
                 []
             end
 
         .Rectangle{width: w, height: h} ->
-            if drawn(w) and drawn(h) then
+            if drawn?(w) and drawn?(h) then
                 [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
             else
                 []
@@ -427,7 +427,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                 styled_steps(inner, style)
             else
                 edge =
-                    if drawn(thickness) then
+                    if drawn?(thickness) then
                         Some(Outline{color: paint(color), thickness:})
                     else
                         None
@@ -437,7 +437,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             end
 
         .Move{picture: inner, x:, y:} ->
-            if Float.is_finite(x) and Float.is_finite(y) then
+            if Float.finite?(x) and Float.finite?(y) then
                 wrap(Step.Move{x:, y:}, styled_steps(inner, style))
             else
                 []
@@ -449,7 +449,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                     styled_steps(.Move{picture: .Turn{picture: rest, degrees:}, x:, y:}, style)
 
                 None ->
-                    if Float.is_finite(degrees) then
+                    if Float.finite?(degrees) then
                         wrap(Step.Turn{degrees:}, styled_steps(inner, style))
                     else
                         []
@@ -462,7 +462,7 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                     styled_steps(.Move{picture: .Scale{picture: rest, factor:}, x:, y:}, style)
 
                 None ->
-                    if drawn(factor) then
+                    if drawn?(factor) then
                         wrap(Step.Scale{factor:}, styled_steps(inner, style))
                     else
                         []
@@ -526,8 +526,8 @@ fn placed(picture: Picture) -> Option<(Float, Float, Picture)>
 end
 
 // Whether a size, a thickness or a factor draws: above zero and finite.
-fn drawn(size: Float) -> Bool
-    size > 0 and Float.is_finite(size)
+fn drawn?(size: Float) -> Bool
+    size > 0 and Float.finite?(size)
 end
 
 // `inner` between a Save with `change` and a Restore, or nothing when

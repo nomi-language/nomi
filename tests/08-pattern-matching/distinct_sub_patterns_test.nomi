@@ -72,8 +72,8 @@ end
 
 fn record_stack(c: {r: Int, q: Stack}) -> Int
     case c
-        {q: Stack[a, ..]} -> a
-        _                 -> 0
+        {q: Stack[a, ..], ..} -> a
+        _                     -> 0
     end
 end
 

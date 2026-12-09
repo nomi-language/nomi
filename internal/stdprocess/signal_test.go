@@ -71,12 +71,12 @@ func TestStop_AProgramThatTrapsTerminateExitsCleanly(t *testing.T) {
 	skipWithoutTerminate(t)
 	src := imports(stopImports, clockImports, "std::io.{self, Error, Reader}", "std::process.{self, Child, Command}") + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "trap"]})?
+    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "trap"]})??
     defer Child.kill(child)
-    _ = Reader.read_line(Child.stdout(child))?
+    _ = Reader.read_line(Child.stdout(child))??
 
     started = Monotonic.now()
-    status = Child.stop(child, Duration.seconds(30))?
+    status = Child.stop(child, Duration.seconds(30))??
     io.print("${status} ${Monotonic.elapsed(started) < Duration.seconds(30)}")
     Ok(Unit)
 end
@@ -92,12 +92,12 @@ func TestStop_AProgramThatIgnoresTerminateIsKilledAfterTheGrace(t *testing.T) {
 	skipWithoutTerminate(t)
 	src := imports(stopImports, clockImports, "std::io.{self, Error, Reader}", "std::process.{self, Child, Command}") + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "ignore"]})?
+    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "ignore"]})??
     defer Child.kill(child)
-    _ = Reader.read_line(Child.stdout(child))?
+    _ = Reader.read_line(Child.stdout(child))??
 
     started = Monotonic.now()
-    status = Child.stop(child, Duration.milliseconds(500))?
+    status = Child.stop(child, Duration.milliseconds(500))??
     io.print("${status} ${Monotonic.elapsed(started) >= Duration.milliseconds(500)}")
     Ok(Unit)
 end
@@ -112,13 +112,13 @@ end
 func TestChildID_IsTheProgramsOwnAndASignalAfterItEndsIsAnError(t *testing.T) {
 	src := imports(stopImports, "std::io.{self, Error, Reader}", "std::process.{self, Child, Command, Signal}") + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "pid"]})?
+    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "pid"]})??
     defer Child.kill(child)
-    printed = Reader.read_line(Child.stdout(child))?
-    _ = Child.wait(child)?
+    printed = Reader.read_line(Child.stdout(child))??
+    _ = Child.wait(child)??
 
     io.print("${printed == Some("${Child.id(child)}")}")
-    io.print("${Child.signal(child, Signal.Kill) is Err(Error.Other{code: "ESRCH"})}")
+    io.print("${Child.signal(child, Signal.Kill) is Err(Error.Other{code: "ESRCH", ..})}")
     io.print("${Child.stop(child, Duration.seconds(5))}")
     io.print("${process.id() >= 1}")
     Ok(Unit)
@@ -136,11 +136,11 @@ func TestStop_AGroupsGrandchildStopsWithIt(t *testing.T) {
 	skipWithoutTerminate(t)
 	src := imports(stopImports, "std::io.{self, Error, Reader}", "std::process.{self, Child, Command}") + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "group"], new_group: True})?
+    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "group"], new_group: True})??
     defer Child.kill(child)
-    grandchild = Reader.read_line(Child.stdout(child))?
+    grandchild = Reader.read_line(Child.stdout(child))??
 
-    status = Child.stop(child, Duration.seconds(30))?
+    status = Child.stop(child, Duration.seconds(30))??
     io.print("${Option.with_default(grandchild, "")} ${status}")
     Ok(Unit)
 end
@@ -172,7 +172,7 @@ end
 func TestSignalGroup_WithoutANewGroupIsUnsupported(t *testing.T) {
 	src := imports("std::io.{self, Error}", "std::process.{self, Child, Command, Signal}") + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})?
+    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})??
     defer Child.kill(child)
 
     case Child.signal_group(child, Signal.Terminate)

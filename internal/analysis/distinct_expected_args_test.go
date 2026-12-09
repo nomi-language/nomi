@@ -15,7 +15,7 @@ const expectedArgsDecls = `subtype Short<T> List<T> when fn xs -> List.length(xs
 
 subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 type Tagged<T> (String, T)
 
@@ -109,7 +109,7 @@ type Tags<T> Set<T>
 
 type Kvs<V> Map<String, V>
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 fn total(ids: Ids<PositiveInt>) -> Int
     Ids(xs) = ids

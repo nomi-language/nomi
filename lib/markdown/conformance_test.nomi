@@ -32,8 +32,8 @@ fn rendered(text: String) -> String
 end
 
 fn cases(file: String) -> List<Case>
-    text = Files.read_text(fixtures, "testdata/${file}")!
-    Json.decode_as<List<Case>>(text)!
+    text = Files.read_text(fixtures, "testdata/${file}")!!
+    Json.decode_as<List<Case>>(text)!!
 end
 
 fn checked(file: String) -> List<Case>
@@ -75,7 +75,7 @@ test "each known gap is a fixture that still renders otherwise"
         |> Iter.map(fn c -> (c.name, c))
         |> Iter.to_map()
 
-    assert Iter.all_match(known_gaps, fn name ->
+    assert Iter.all_match?(known_gaps, fn name ->
         case Map.get(all, name)
             Some(c) -> rendered(c.markdown) != c.html
             None    -> False

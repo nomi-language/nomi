@@ -23,7 +23,7 @@ end
 
 interface Named
     fn name(value: self) -> String
-    fn same(a: self, b: self) -> Bool
+    fn same?(a: self, b: self) -> Bool
     fn copy(value: self) -> self
     fn make() -> self
 end
@@ -37,7 +37,7 @@ impl Named for Box
         "box ${value.n}"
     end
 
-    fn same(a: Box, b: Box) -> Bool
+    fn same?(a: Box, b: Box) -> Bool
         a.n == b.n
     end
 
@@ -212,13 +212,13 @@ func TestInterfaceValueHint_DoesNotFire(t *testing.T) {
 		{"no bound", "fn any<T>(value: T) -> String\n    Debug.inspect(value)\nend\n"},
 		{"a bound naming another type parameter", "fn holds<T, K>(value: T, k: K) -> K where T: Ranked<K>\n    _ = T.rank(value)\n    k\nend\n"},
 		{"a call returning self", "fn dup<T>(value: T) -> String where T: Named\n    T.name(T.copy(value))\nend\n"},
-		{"a call taking self twice", "fn self_same<T>(value: T) -> Bool where T: Named\n    T.same(value, value)\nend\n"},
+		{"a call taking self twice", "fn self_same?<T>(value: T) -> Bool where T: Named\n    T.same?(value, value)\nend\n"},
 		{"a call without self", "fn fresh<T>(value: T) -> String where T: Named\n    _ = value\n    T.name(T.make())\nend\n"},
 		{"T named as a type", "fn typed<T>(value: T) -> String where T: Named\n    v: T = value\n    T.name(v)\nend\n"},
 		{"T as a type argument", "fn listed<T>(value: T) -> Int where T: Named\n    xs: List<T> = [value]\n    Iter.count(xs)\nend\n"},
 		{"T in an ascription", "fn ascribed<T>(value: T) -> String where T: Named\n    T.name(value as T)\nend\n"},
 		{"the value in a list", "fn listed<T>(value: T) -> Int where T: Named\n    Iter.count([value])\nend\n"},
-		{"an operator on the value", "fn eq<T>(value: T) -> Bool where T: Equatable\n    value == value\nend\n"},
+		{"an operator on the value", "fn eq?<T>(value: T) -> Bool where T: Equatable\n    value == value\nend\n"},
 		{"explicit type arguments at a call", "fn label<T>(value: T) -> String where T: Named\n    T.name(value)\nend\n\nfn main()\n    _ = label<Box>(Box{n: 1})\nend\n"},
 		{"an interface impl's function", "interface Tagger\n    fn tag<T>(t: self, value: T) -> String where T: Named\nend\n\nimpl Tagger for Box\n    fn tag<T>(t: Box, value: T) -> String where T: Named\n        T.name(value)\n    end\nend\n"},
 		{"an interface's own function", "interface Tagger\n    fn tag<T>(t: self, value: T) -> String where T: Named\n        T.name(value)\n    end\nend\n"},
@@ -241,14 +241,14 @@ func TestInterfaceValueHint_DoesNotFire(t *testing.T) {
 // explains a wrong argument as the type parameter's did.
 func TestInterfaceValueParam_MismatchHelp(t *testing.T) {
 	cases := []struct{ call, msg, help string }{
-		{"has(\"abc\", 3)", "argument 2: expected Matcher, got Int",
+		{"has?(\"abc\", 3)", "argument 2: expected Matcher, got Int",
 			"only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it"},
 		{"label(Point{x: 1})", "argument 1: expected Named, got Point",
 			"write an `impl Named for Point` block with `fn name(value: Point) -> String`"},
 	}
 	for _, c := range cases {
 		src := "import std::matcher.Matcher\n\ninterface Named\n    fn name(value: self) -> String\nend\n\nstruct Point\n    x: Int\nend\n\n" +
-			"fn has(text: String, m: Matcher) -> Bool\n    Matcher.is_contained_in(m, text)\nend\n\n" +
+			"fn has?(text: String, m: Matcher) -> Bool\n    Matcher.contained_in?(m, text)\nend\n\n" +
 			"fn label(value: Named) -> String\n    Named.name(value)\nend\n\n" +
 			"fn main()\n    _ = " + c.call + "\nend\n"
 		errs, _ := checkHints(t, src)

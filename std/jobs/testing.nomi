@@ -5,7 +5,7 @@
 //# ```nomi
 //# test "a batch job emails each subscriber"
 //#     queue = Inline.new()
-//#     _ = jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})?
+//#     _ = jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})??
 //#     // The post has two subscribers, so batch_job enqueues two email jobs,
 //#     // which run in the same call.
 //#     ran = run_queued(queue, [batch_job, email_job])
@@ -93,7 +93,7 @@ derive Equatable for StoredJob
 /// than a `Worker`.
 //! queue = Inline.new()
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
-//! assert Result.is_ok(jobs.enqueue(queue, Fake.new(), job, 3))
+//! assert Result.ok?(jobs.enqueue(queue, Fake.new(), job, 3))
 //! assert Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list() == ["count"]
 //
 pub opaque struct Inline
@@ -143,9 +143,9 @@ impl Queue for Inline
             state.jobs
             |> Iter.filter(fn job ->
                 job.state == .Available
-                    and not Instant.is_before(now, job.run_at)
-                    and Iter.contains(queues, job.queue)
-                    and Iter.contains(kinds, job.kind)
+                    and not Instant.before?(now, job.run_at)
+                    and Iter.contains?(queues, job.queue)
+                    and Iter.contains?(kinds, job.kind)
             end)
             |> Iter.sort_by(&claim_order(&1))
             |> Iter.take(Int.max(limit, 0))
@@ -154,7 +154,7 @@ impl Queue for Inline
 
         updated =
             Iter.map(state.jobs, fn job ->
-                if Set.contains(picked, job.id) then
+                if Set.contains?(picked, job.id) then
                     {
                         ..job,
                         state:        .Running,
@@ -172,7 +172,7 @@ impl Queue for Inline
 
         claimed =
             updated
-            |> Iter.filter(fn job -> Set.contains(picked, job.id))
+            |> Iter.filter(fn job -> Set.contains?(picked, job.id))
             |> Iter.sort_by(&claim_order(&1))
             |> Iter.map(fn job -> Claimed{
                 id:           job.id,
@@ -264,7 +264,7 @@ impl Queue for Inline
         expired =
             fn job: StoredJob ->
                 case job.locked_until
-                    Some(until) -> job.state == .Running and Instant.is_before(until, now)
+                    Some(until) -> job.state == .Running and Instant.before?(until, now)
                     None        -> False
                 end
             end
@@ -296,7 +296,7 @@ impl Queue for Inline
         old =
             fn job: StoredJob ->
                 case job.finished_at
-                    Some(at) -> Instant.is_before(at, cutoff)
+                    Some(at) -> Instant.before?(at, cutoff)
                     None     -> False
                 end
             end
@@ -326,7 +326,7 @@ impl Queue for Inline
 
         later =
             case Map.get(state.ticks, schedule)
-                Some(recorded) -> Instant.is_before(recorded, tick)
+                Some(recorded) -> Instant.before?(recorded, tick)
                 None           -> True
             end
 
@@ -348,7 +348,7 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
 
     holder =
         case job.unique_key
-            Some(key) -> Iter.find(state.jobs, fn stored -> holds(stored, key))
+            Some(key) -> Iter.find(state.jobs, fn stored -> holds?(stored, key))
             None      -> None
         end
 
@@ -383,7 +383,7 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
 end
 
 // Whether `stored` holds the unique key `key`.
-fn holds(stored: StoredJob, key: String) -> Bool
+fn holds?(stored: StoredJob, key: String) -> Bool
     live = stored.state == .Available or stored.state == .Running
     stored.unique_key == Some(key) and (live or stored.unique_across == .Kept)
 end
@@ -435,7 +435,7 @@ derive Equatable for Ran
 //! ]
 //
 pub fn run_queued(queue: Inline, handlers: List<Handler>) -> List<Ran>
-    by_kind = jobs.handlers_by_kind(handlers)!
+    by_kind = jobs.handlers_by_kind(handlers)!!
     kinds = Map.keys(by_kind) |> Iter.to_list()
     run_due(queue, by_kind, kinds, [])
 end
@@ -476,11 +476,11 @@ end
 /// out of a queue, decoding against the current type.
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
 //! assert decodes(job, "3") == Ok(3)
-//! assert Result.is_err(decodes(job, "\"three\""))
+//! assert Result.err?(decodes(job, "\"three\""))
 //
 pub fn decodes<A>(job: Job<A>, text: String) -> Result<A, String> where A: FromJson
     _ = job.kind
-    json = Json.decode(text) |> Result.map_err(fn e -> "${e}")?
+    json = Json.decode(text) |> Result.map_err(fn e -> "${e}")??
     FromJson.from_json<A>(json) |> Result.map_err(fn e -> "${e}")
 end
 
@@ -531,7 +531,7 @@ pub fn conformance(
     open:          () -> Result<Opened, sql.Error>,
 ) -> List<Broken>
     checks()
-    |> Iter.filter(fn (rule, _) -> transactional or not Iter.contains(rolled_back_rules(), rule))
+    |> Iter.filter(fn (rule, _) -> transactional or not Iter.contains?(rolled_back_rules(), rule))
     |> Iter.flat_map(fn (rule, check) ->
         outcome =
             case open()
@@ -549,7 +549,7 @@ end
 
 /// The names of the conformance rules, in the order `conformance` runs
 /// them.
-//! assert Iter.contains(rules(), "two claims never take one job")
+//! assert Iter.contains?(rules(), "two claims never take one job")
 //
 pub fn rules() -> List<String>
     checks() |> Iter.map(fn (rule, _) -> rule) |> Iter.to_list()
@@ -650,14 +650,14 @@ fn claim_one(
     worker: String,
     lease:  Duration = Duration.minutes(1),
 ) -> Result<Claimed, String>
-    case claim(o, worker, lease:)?
+    case claim(o, worker, lease:)??
         [claimed] -> Ok(claimed)
         got       -> Err("a claim answered ${Iter.count(got)} jobs, not 1")
     end
 end
 
 fn claims_none(o: Opened, worker: String, why: String) -> Result<Unit, String>
-    case claim(o, worker)?
+    case claim(o, worker)??
         []  -> Ok(Unit)
         got -> Err("${why}, and a claim answered ${Iter.count(got)} jobs")
     end
@@ -687,25 +687,25 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             "a committed enqueue is claimable",
             fn o ->
                 committed = sql.transaction(o.conn, fn tx -> jobs.enqueue(o.queue, tx, job(), 7))
-                enqueued = committed |> Result.map_err(fn e -> "enqueue: ${e}")?
+                enqueued = committed |> Result.map_err(fn e -> "enqueue: ${e}")??
 
                 expect(
                     not enqueued.duplicate,
                     "an enqueue with no unique key answered a duplicate",
-                )?
+                )??
 
-                claimed = claim_one(o, "w1")?
-                expect(claimed.id == enqueued.id, "the claim answered another job")?
+                claimed = claim_one(o, "w1")??
+                expect(claimed.id == enqueued.id, "the claim answered another job")??
 
                 expect(
                     claimed.kind == "conformance" and claimed.queue == "default",
                     "the claim answered the wrong kind or queue",
-                )?
+                )??
 
                 expect(
                     claimed.args == Json.Int(7),
                     "the arguments came back as ${Json.encode(claimed.args)}",
-                )?
+                )??
 
                 expect(
                     claimed.attempt == 1 and claimed.max_attempts == 3,
@@ -717,7 +717,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             rolled_back_rule(),
             fn o ->
                 rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
-                    _ = jobs.enqueue(o.queue, tx, job(), 1)?
+                    _ = jobs.enqueue(o.queue, tx, job(), 1)??
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)
 
@@ -728,17 +728,17 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a job due later is not claimed",
             fn o ->
-                _ = put_job(o, 1, run_at: Some(Instant.now() + Duration.hours(1)))?
+                _ = put_job(o, 1, run_at: Some(Instant.now() + Duration.hours(1)))??
                 claims_none(o, "w1", "the job is due in an hour")
             end,
         ),
         (
             "jobs are claimed oldest first",
             fn o ->
-                later = put_job(o, 1)?
-                earlier = put_job(o, 2, run_at: Some(Instant.now() - Duration.minutes(1)))?
-                first = claim_one(o, "w1")?
-                second = claim_one(o, "w1")?
+                later = put_job(o, 1)??
+                earlier = put_job(o, 2, run_at: Some(Instant.now() - Duration.minutes(1)))??
+                first = claim_one(o, "w1")??
+                second = claim_one(o, "w1")??
 
                 expect(
                     first.id == earlier and second.id == later,
@@ -749,16 +749,16 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "two claims never take one job",
             fn o ->
-                a = put_job(o, 1)?
-                b = put_job(o, 2)?
-                one = claim_one(o, "w1")?
-                two = claim_one(o, "w2")?
-                expect(one.id != two.id, "both claims answered job ${one.id}")?
+                a = put_job(o, 1)??
+                b = put_job(o, 2)??
+                one = claim_one(o, "w1")??
+                two = claim_one(o, "w2")??
+                expect(one.id != two.id, "both claims answered job ${one.id}")??
 
                 expect(
                     Iter.to_set([one.id, two.id]) == Iter.to_set([a, b]),
                     "the claims answered other jobs",
-                )?
+                )??
 
                 claims_none(o, "w3", "both jobs are running")
             end,
@@ -778,7 +778,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     end
 
                 (one, two) = ids
-                got = one? + two?
+                got = one?? + two??
                 distinct = got |> Iter.map(&(&1.id)) |> Iter.to_set()
 
                 expect(
@@ -792,13 +792,13 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a completed job is not claimed again",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
 
                 expect(
-                    settle(o, "w1", claimed, .Completed)?,
+                    settle(o, "w1", claimed, .Completed)??,
                     "the settle answered that w1 does not hold the job",
-                )?
+                )??
 
                 claims_none(o, "w1", "the job completed")
             end,
@@ -806,10 +806,10 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a retried job comes back with its attempt counted",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
-                _ = settle(o, "w1", claimed, .Retry{at: past(), error: "boom"})?
-                again = claim_one(o, "w1")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
+                _ = settle(o, "w1", claimed, .Retry{at: past(), error: "boom"})??
+                again = claim_one(o, "w1")??
 
                 expect(
                     again.id == claimed.id and again.attempt == 2,
@@ -820,15 +820,15 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a retry due later is not claimed",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
 
                 _ = settle(
                     o,
                     "w1",
                     claimed,
                     .Retry{at: Instant.now() + Duration.hours(1), error: "boom"},
-                )?
+                )??
 
                 claims_none(o, "w1", "the retry is due in an hour")
             end,
@@ -836,51 +836,51 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a snoozed job comes back without counting the attempt",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
-                _ = settle(o, "w1", claimed, .Snoozed{at: past(), error: "busy"})?
-                again = claim_one(o, "w1")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
+                _ = settle(o, "w1", claimed, .Snoozed{at: past(), error: "busy"})??
+                again = claim_one(o, "w1")??
                 expect(again.attempt == 1, "attempt ${again.attempt} after a snooze, not 1")
             end,
         ),
         (
             "a discarded job is never claimed",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
-                _ = settle(o, "w1", claimed, .Discarded("bad"))?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
+                _ = settle(o, "w1", claimed, .Discarded("bad"))??
                 claims_none(o, "w1", "the job was discarded")
             end,
         ),
         (
             "a worker that does not hold a job cannot settle or renew it",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1")??
 
                 renewed =
                     Queue.renew(o.queue, "w2", claimed, Duration.minutes(1))
-                    |> Result.map_err(fn e -> "renew: ${e}")?
+                    |> Result.map_err(fn e -> "renew: ${e}")??
 
-                expect(not renewed, "w2 renewed w1's job")?
+                expect(not renewed, "w2 renewed w1's job")??
 
                 own =
                     Queue.renew(o.queue, "w1", claimed, Duration.minutes(1))
-                    |> Result.map_err(fn e -> "renew: ${e}")?
+                    |> Result.map_err(fn e -> "renew: ${e}")??
 
-                expect(own, "w1 could not renew its own job")?
-                expect(not settle(o, "w2", claimed, .Completed)?, "w2 settled w1's job")?
+                expect(own, "w1 could not renew its own job")??
+                expect(not settle(o, "w2", claimed, .Completed)??, "w2 settled w1's job")??
                 claims_none(o, "w3", "w1 still holds the job")
             end,
         ),
         (
             "an expired lease is rescued",
             fn o ->
-                _ = put_job(o, 1)?
-                claimed = claim_one(o, "w1", lease: Duration.seconds(0))?
-                rescued = expire(o)?
-                expect(rescued == 1, "rescue answered ${rescued}, not 1")?
-                again = claim_one(o, "w2")?
+                _ = put_job(o, 1)??
+                claimed = claim_one(o, "w1", lease: Duration.seconds(0))??
+                rescued = expire(o)??
+                expect(rescued == 1, "rescue answered ${rescued}, not 1")??
+                again = claim_one(o, "w2")??
 
                 expect(
                     again.id == claimed.id and again.attempt == 2,
@@ -891,17 +891,20 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a late settle after a rescue changes nothing",
             fn o ->
-                _ = put_job(o, 1)?
-                first = claim_one(o, "w1", lease: Duration.seconds(0))?
-                _ = expire(o)?
-                second = claim_one(o, "w2")?
+                _ = put_job(o, 1)??
+                first = claim_one(o, "w1", lease: Duration.seconds(0))??
+                _ = expire(o)??
+                second = claim_one(o, "w2")??
 
                 expect(
-                    not settle(o, "w1", first, .Completed)?,
+                    not settle(o, "w1", first, .Completed)??,
                     "w1's late settle changed the job w2 holds",
-                )?
+                )??
 
-                expect(settle(o, "w2", second, .Completed)?, "w2 could not settle the job it holds")
+                expect(
+                    settle(o, "w2", second, .Completed)??,
+                    "w2 could not settle the job it holds",
+                )
             end,
         ),
         (
@@ -914,23 +917,23 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                         Job.new("conformance", max_attempts: 1, fn _: Int -> Ok(Unit)),
                         1,
                     )
-                    |> Result.map_err(fn e -> "enqueue: ${e}")?
+                    |> Result.map_err(fn e -> "enqueue: ${e}")??
 
-                _ = claim_one(o, "w1", lease: Duration.seconds(0))?
-                _ = expire(o)?
+                _ = claim_one(o, "w1", lease: Duration.seconds(0))??
+                _ = expire(o)??
                 claims_none(o, "w2", "the job used its one attempt")
             end,
         ),
         (
             "release frees only its own worker's jobs",
             fn o ->
-                _ = put_job(o, 1)?
-                _ = put_job(o, 2)?
-                mine = claim_one(o, "w1")?
-                _ = claim_one(o, "w2")?
-                released = Queue.release(o.queue, "w1") |> Result.map_err(fn e -> "release: ${e}")?
-                expect(released == 1, "release answered ${released}, not 1")?
-                again = claim_one(o, "w3")?
+                _ = put_job(o, 1)??
+                _ = put_job(o, 2)??
+                mine = claim_one(o, "w1")??
+                _ = claim_one(o, "w2")??
+                released = Queue.release(o.queue, "w1") |> Result.map_err(fn e -> "release: ${e}")??
+                expect(released == 1, "release answered ${released}, not 1")??
+                again = claim_one(o, "w3")??
 
                 expect(
                     again.id == mine.id and again.attempt == 1,
@@ -943,22 +946,22 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 _ =
                     jobs.enqueue(o.queue, o.conn, other(), 1)
-                    |> Result.map_err(fn e -> "enqueue: ${e}")?
+                    |> Result.map_err(fn e -> "enqueue: ${e}")??
 
                 none =
                     Queue.claim(o.queue, "w1", ["default"], kinds(), 1, Duration.minutes(1))
-                    |> Result.map_err(fn e -> "claim: ${e}")?
+                    |> Result.map_err(fn e -> "claim: ${e}")??
 
-                expect(none == [], "a claim of the default queue took a job of queue other")?
+                expect(none == [], "a claim of the default queue took a job of queue other")??
 
                 wrong_kind =
                     Queue.claim(o.queue, "w1", ["other"], ["conformance"], 1, Duration.minutes(1))
-                    |> Result.map_err(fn e -> "claim: ${e}")?
+                    |> Result.map_err(fn e -> "claim: ${e}")??
 
                 expect(
                     wrong_kind == [],
                     "a claim of kind conformance took a job of kind conformance_other",
-                )?
+                )??
 
                 right =
                     Queue.claim(
@@ -969,7 +972,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                         1,
                         Duration.minutes(1),
                     )
-                    |> Result.map_err(fn e -> "claim: ${e}")?
+                    |> Result.map_err(fn e -> "claim: ${e}")??
 
                 expect(
                     Iter.count(right) == 1,
@@ -980,10 +983,10 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a higher priority is claimed first",
             fn o ->
-                low = put_job(o, 1, run_at: Some(Instant.now() - Duration.minutes(1)))?
-                high = put_job(o, 2, priority: Some(5))?
-                first = claim_one(o, "w1")?
-                second = claim_one(o, "w1")?
+                low = put_job(o, 1, run_at: Some(Instant.now() - Duration.minutes(1)))??
+                high = put_job(o, 2, priority: Some(5))??
+                first = claim_one(o, "w1")??
+                second = claim_one(o, "w1")??
 
                 expect(
                     first.id == high and second.id == low,
@@ -994,18 +997,18 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a duplicate unique enqueue stores nothing and answers the job it matched",
             fn o ->
-                first = put_unique(o, 1, "k")?
-                again = put_unique(o, 2, "k")?
-                expect(not first.duplicate, "the first unique enqueue answered a duplicate")?
+                first = put_unique(o, 1, "k")??
+                again = put_unique(o, 2, "k")??
+                expect(not first.duplicate, "the first unique enqueue answered a duplicate")??
 
                 expect(
                     again == Enqueued{id: first.id, duplicate: True},
                     "the second answered job ${again.id} with duplicate ${again.duplicate}, not job ${first.id} with duplicate true",
-                )?
+                )??
 
-                other = put_unique(o, 3, "another key")?
-                expect(not other.duplicate, "an enqueue with another key answered a duplicate")?
-                claimed = claim(o, "w1", limit: 5)?
+                other = put_unique(o, 3, "another key")??
+                expect(not other.duplicate, "an enqueue with another key answered a duplicate")??
+                claimed = claim(o, "w1", limit: 5)??
 
                 expect(
                     Iter.count(claimed) == 2,
@@ -1016,12 +1019,12 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a live unique key is held while the job runs and freed when it completes",
             fn o ->
-                first = put_unique(o, 1, "k")?
-                claimed = claim_one(o, "w1")?
-                running = put_unique(o, 2, "k")?
-                expect(running.duplicate, "a running job did not hold its key")?
-                _ = settle(o, "w1", claimed, .Completed)?
-                again = put_unique(o, 3, "k")?
+                first = put_unique(o, 1, "k")??
+                claimed = claim_one(o, "w1")??
+                running = put_unique(o, 2, "k")??
+                expect(running.duplicate, "a running job did not hold its key")??
+                _ = settle(o, "w1", claimed, .Completed)??
+                again = put_unique(o, 3, "k")??
 
                 expect(
                     not again.duplicate and again.id != first.id,
@@ -1032,10 +1035,10 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a kept unique key stays held after the job is discarded",
             fn o ->
-                _ = put_unique(o, 1, "k", across: .Kept)?
-                claimed = claim_one(o, "w1")?
-                _ = settle(o, "w1", claimed, .Discarded("bad"))?
-                again = put_unique(o, 2, "k")?
+                _ = put_unique(o, 1, "k", across: .Kept)??
+                claimed = claim_one(o, "w1")??
+                _ = settle(o, "w1", claimed, .Discarded("bad"))??
+                again = put_unique(o, 2, "k")??
 
                 expect(
                     again == Enqueued{id: claimed.id, duplicate: True},
@@ -1054,8 +1057,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     end
 
                 (one, two) = both
-                a = one?
-                b = two?
+                a = one??
+                b = two??
 
                 expect(
                     a.id == b.id and a.duplicate != b.duplicate,
@@ -1067,41 +1070,45 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             rolled_back_unique_rule(),
             fn o ->
                 rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
-                    _ = jobs.enqueue(o.queue, tx, job(), 1, unique: Some(Unique{key: "k"}))?
+                    _ = jobs.enqueue(o.queue, tx, job(), 1, unique: Some(Unique{key: "k"}))??
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)
 
                 _ = rolled
-                again = put_unique(o, 2, "k")?
+                again = put_unique(o, 2, "k")??
                 expect(not again.duplicate, "a rolled-back enqueue held its unique key")
             end,
         ),
         (
             "a tick is recorded and its job stored once",
             fn o ->
-                expect(last_tick(o, "s")? == None, "a schedule with no tick recorded answered one")?
+                expect(
+                    last_tick(o, "s")?? == None,
+                    "a schedule with no tick recorded answered one",
+                )??
+
                 tick = a_tick()
-                first = record(o, "s", tick, Some(tick_job(tick)))?
-                second = record(o, "s", tick, Some(tick_job(tick)))?
+                first = record(o, "s", tick, Some(tick_job(tick)))??
+                second = record(o, "s", tick, Some(tick_job(tick)))??
 
                 case (first, second)
                     (Some(a), Some(b)) ->
                         expect(
                             not a.duplicate and b == Enqueued{id: a.id, duplicate: True},
                             "the second record_tick of one tick did not answer the first one's job as a duplicate",
-                        )?
+                        )??
 
                     _ ->
                         return Err("record_tick with a job answered no enqueue")
                 end
 
                 expect(
-                    record(o, "s", tick, None)? == None,
+                    record(o, "s", tick, None)?? == None,
                     "record_tick without a job answered an enqueue",
-                )?
+                )??
 
                 expect(
-                    last_tick(o, "s")? == Some(tick),
+                    last_tick(o, "s")?? == Some(tick),
                     "last_tick did not answer the tick recorded",
                 )
             end,
@@ -1110,10 +1117,14 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             "an earlier tick does not replace a later one",
             fn o ->
                 later = a_tick()
-                _ = record(o, "s", later, None)?
-                _ = record(o, "s", later - Duration.hours(1), None)?
-                expect(last_tick(o, "s")? == Some(later), "an earlier tick replaced a later one")?
-                expect(last_tick(o, "other")? == None, "a schedule's tick was answered for another")
+                _ = record(o, "s", later, None)??
+                _ = record(o, "s", later - Duration.hours(1), None)??
+                expect(last_tick(o, "s")?? == Some(later), "an earlier tick replaced a later one")??
+
+                expect(
+                    last_tick(o, "other")?? == None,
+                    "a schedule's tick was answered for another",
+                )
             end,
         ),
     ]
@@ -1160,7 +1171,7 @@ fn held(
     Ok(change_where(inline, holds, change) == 1)
 end
 
-// Change every job `matches` picks, and return how many.
+// Change every job `matches?` picks, and return how many.
 fn change_where(
     inline:  Inline,
     matches: (StoredJob) -> Bool,

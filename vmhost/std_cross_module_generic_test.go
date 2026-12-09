@@ -5,11 +5,11 @@ import "testing"
 // A non-generic std body that calls a generic function of another std
 // module is built per program, as one calling a generic of its own module
 // is. std/regex's `impl Debug for Regex` calls std/strings'
-// `String.contains<M>`, so the shared std cache cannot retain it; every way
+// `String.contains?<M>`, so the shared std cache cannot retain it; every way
 // a program reaches it (io.inspect, Debug.inspect, the impl's own name,
 // `dbg`, inside a list, a struct and an Option) runs the per-program body.
 // `String.strip_prefix` and `strip_suffix` call their own module's generic
-// `starts_with` and `ends_with`.
+// `starts_with?` and `ends_with?`.
 func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testing.T) {
 	got := runSourceOutput(t, "import std::io\n"+
 		"import std::regex.Regex\n"+
@@ -28,7 +28,7 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 		"    io.inspect([re])\n"+
 		"    io.inspect(Rule{name: \"n\", re:})\n"+
 		"    io.inspect(Some(re))\n"+
-		"    tick = Regex.compile(\"a`b\")!\n"+
+		"    tick = Regex.compile(\"a`b\")!!\n"+
 		"    io.inspect(tick)\n"+
 		"    io.inspect(String.strip_prefix(\"hello world\", \"hello \"))\n"+
 		"    io.inspect(String.strip_suffix(\"hello.txt\", \".txt\"))\n"+

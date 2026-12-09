@@ -80,7 +80,7 @@ fn main()
     io.print("hi")
 end
 
-export fn short(x: Int) -> Bool
+export fn short?(x: Int) -> Bool
     planted_decline(x) > 0
 end
 
@@ -94,8 +94,8 @@ end
 	}
 	err = p.Unsupported()
 	var ds frontend.Diagnostics
-	if !errors.As(err, &ds) || len(ds) != 1 || ds[0].Line != 8 || !strings.Contains(ds[0].Message, "so `fn short` cannot run") {
-		t.Fatalf("Unsupported = %v, want one diagnostic at line 8 naming `fn short`", err)
+	if !errors.As(err, &ds) || len(ds) != 1 || ds[0].Line != 8 || !strings.Contains(ds[0].Message, "so `fn short?` cannot run") {
+		t.Fatalf("Unsupported = %v, want one diagnostic at line 8 naming `fn short?`", err)
 	}
 	if _, _, err := p.BuildExportsImage(); err == nil {
 		t.Error("BuildExportsImage builds a program whose exported function cannot run")
@@ -139,9 +139,9 @@ end
 		{"result without ToJson", "export fn make(x: Int) -> Plain\n    Plain{x:}\nend\n",
 			"the result of exported function `make` cannot cross as JSON: `Plain` does not implement `ToJson`",
 			"add `derive ToJson for Plain`", 27},
-		{"enum parameter", "export fn won(o: Outcome) -> Bool\n    o == Won\nend\n",
-			"parameter `o` of exported function `won` cannot cross as JSON: `Outcome` does not implement `FromJson`",
-			"add `derive FromJson for Outcome`", 18},
+		{"enum parameter", "export fn won?(o: Outcome) -> Bool\n    o == Won\nend\n",
+			"parameter `o` of exported function `won?` cannot cross as JSON: `Outcome` does not implement `FromJson`",
+			"add `derive FromJson for Outcome`", 19},
 		{"tuple", "export fn add(p: (Int, Int)) -> Int\n    p.first + p.second\nend\n",
 			"parameter `p` of exported function `add` cannot cross as JSON: `(Int, Int)` does not implement `FromJson`",
 			"a parameter's type must implement `FromJson` and a result's `ToJson`: std implements both for Int, Float, String, Bool, List, Vector, Set, Option, Result and Map with String keys, and a struct or enum the program declares can derive them", 18},
@@ -255,7 +255,7 @@ end
 
 export fn reset() end
 
-export fn moved(Point{x_pos:}, Point, by: Int) -> Int
+export fn moved(Point{x_pos:, ..}, Point, by: Int) -> Int
     x_pos + by
 end
 `

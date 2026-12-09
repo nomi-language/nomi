@@ -516,6 +516,14 @@ function lessonAfter(parent, index) {
 // that does not hold the block and moves the block's widget to the place
 // whose button the reader presses (bringBuild in tour-client.mjs). Without
 // a script the block stays where it was written and no button shows.
+//
+// A ```nomi-step fence right after a marker, with only blank lines
+// between (internal/doctest's StepLang), is the block's program after that
+// step. It leaves the page's flow for the marker's place, as a hidden
+// div[data-nomi-step] holding its text after the button, which the client
+// offers the reader through the editor's Stuck? button there. A
+// ```nomi-step fence anywhere else stays a plain code block, which the
+// doctest refuses.
 const EDIT_HERE = /^<!--[ \t]*edit here[ \t]*-->$/;
 const EDIT_HERE_COMMENT = /^[ \t]*edit here[ \t]*$/;
 const EDIT_HERE_LABEL = "Your program";
@@ -523,7 +531,7 @@ const EDIT_HERE_OPEN = "Open here";
 function isEditHere(node) {
   return (node.type === "comment" && EDIT_HERE_COMMENT.test(node.value)) || (node.type === "raw" && EDIT_HERE.test(node.value.trim()));
 }
-const editPlace = (id, block) =>
+const editPlace = (id, block, step = []) =>
   element("div", { className: "nomi-edit-place", dataNomiBuild: String(id) }, [
     ...block,
     element("button", { type: "button", className: "nomi-edit-here", hidden: true, dataPagefindIgnore: "" }, [
@@ -531,7 +539,20 @@ const editPlace = (id, block) =>
       element("span", { className: "nomi-edit-file" }, []),
       element("span", { className: "nomi-edit-open" }, [text(EDIT_HERE_OPEN)]),
     ]),
+    ...step,
   ]);
+// stepAfter takes the ```nomi-step fence that follows the marker at
+// parent.children[index] out of the page's flow, with the blank text
+// between them, and answers the hidden element its place keeps, or none.
+function stepAfter(parent, index) {
+  let j = index + 1;
+  while (parent.children[j]?.type === "text" && !parent.children[j].value.trim()) j++;
+  const pre = parent.children[j];
+  const code = pre?.type === "element" && pre.tagName === "pre" ? pre.children?.find((c) => c.type === "element" && c.tagName === "code") : null;
+  if (!hasClass(code, "language-nomi-step")) return [];
+  parent.children.splice(index + 1, j - index);
+  return [element("div", { hidden: true, dataNomiStep: "", dataPagefindIgnore: "" }, [text(textContent(code).replace(/\n+$/, ""))])];
+}
 
 export default function rehypeShiki() {
   return async function transform(tree) {
@@ -552,7 +573,7 @@ export default function rehypeShiki() {
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
         if (build > 0 && isEditHere(child)) {
-          node.children[i] = editPlace(build, []);
+          node.children[i] = editPlace(build, [], stepAfter(node, i));
           continue;
         }
         if (child?.type === "element" && child.tagName === "pre") {

@@ -56,7 +56,7 @@ end
 //# end
 //#
 //# fn unframe(c: Cursor) -> Option<(Bytes, Cursor)>
-//#     (length, c) = Cursor.read_uint32_be(c)?
+//#     (length, c) = Cursor.read_uint32_be(c)??
 //#     Cursor.read_bytes(c, length)
 //# end
 //# ```
@@ -120,7 +120,7 @@ impl Debug for Byte
 end
 
 impl Equatable for Byte
-    fn equal(a: Byte, b: Byte) -> Bool
+    fn equal?(a: Byte, b: Byte) -> Bool
         a == b
     end
 end
@@ -155,7 +155,7 @@ impl BitwiseAnd<Byte, Byte> for Byte
     //! assert a &&& b == 0b1000
     //
     fn bitwise_and(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) &&& Byte.to_int(rhs))!
+        Int.to_byte(Byte.to_int(lhs) &&& Byte.to_int(rhs))!!
     end
 end
 
@@ -166,7 +166,7 @@ impl BitwiseOr<Byte, Byte> for Byte
     //! assert a ||| b == 0b1110
     //
     fn bitwise_or(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) ||| Byte.to_int(rhs))!
+        Int.to_byte(Byte.to_int(lhs) ||| Byte.to_int(rhs))!!
     end
 end
 
@@ -177,7 +177,7 @@ impl BitwiseXor<Byte, Byte> for Byte
     //! assert a ^^^ b == 0b0110
     //
     fn bitwise_xor(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) ^^^ Byte.to_int(rhs))!
+        Int.to_byte(Byte.to_int(lhs) ^^^ Byte.to_int(rhs))!!
     end
 end
 
@@ -189,7 +189,7 @@ impl BitwiseNot<Byte> for Byte
     //! assert ~~~high == 0b0000_1111
     //
     fn bitwise_not(value: Byte) -> Byte
-        Int.to_byte(255 ^^^ Byte.to_int(value))!
+        Int.to_byte(255 ^^^ Byte.to_int(value))!!
     end
 end
 
@@ -210,7 +210,7 @@ impl Bytes
     //! data = Bytes.from_list([a, b])
     //! assert data |> Bytes.get(0) |> Option.map(Byte.to_int) == Some(97)
     //! assert Bytes.get(data, 2) == None
-    //! assert data |> Bytes.get(1)! |> Byte.to_int() == 98
+    //! assert data |> Bytes.get(1)!! |> Byte.to_int() == 98
     //
     pub host fn get(data: Bytes, index: Int) -> Option<Byte>
 
@@ -413,26 +413,26 @@ impl Bytes
     //
     pub host fn last_index_of_none(data: Bytes, set: Bytes) -> Option<NonNegativeInt>
 
-    /// Whether `needle` occurs in `data`. `Bytes.contains`, the `Contains`
+    /// Whether `needle` occurs in `data`. `Bytes.contains?`, the `Contains`
     /// impl that `in` uses, looks for one byte.
     //! data = String.to_bytes("GET / HTTP/1.1")
-    //! assert Bytes.contains_bytes(data, String.to_bytes("HTTP/"))
-    //! refute Bytes.contains_bytes(data, String.to_bytes("POST"))
+    //! assert Bytes.contains_bytes?(data, String.to_bytes("HTTP/"))
+    //! refute Bytes.contains_bytes?(data, String.to_bytes("POST"))
     //
-    pub host fn contains_bytes(data: Bytes, needle: Bytes) -> Bool
+    pub host fn contains_bytes?(data: Bytes, needle: Bytes) -> Bool
 
     /// Whether `data` begins with `prefix`.
     //! png = Bytes.from_list([0x89, 0x50, 0x4E, 0x47])
-    //! assert Bytes.starts_with(png, Bytes.from_list([0x89, 0x50]))
-    //! refute Bytes.starts_with(Bytes.from_list([0x89]), Bytes.from_list([0x89, 0x50]))
+    //! assert Bytes.starts_with?(png, Bytes.from_list([0x89, 0x50]))
+    //! refute Bytes.starts_with?(Bytes.from_list([0x89]), Bytes.from_list([0x89, 0x50]))
     //
-    pub host fn starts_with(data: Bytes, prefix: Bytes) -> Bool
+    pub host fn starts_with?(data: Bytes, prefix: Bytes) -> Bool
 
     /// Whether `data` ends with `suffix`.
-    //! assert Bytes.ends_with(String.to_bytes("line\r\n"), String.to_bytes("\r\n"))
-    //! refute Bytes.ends_with(String.to_bytes("line\n"), String.to_bytes("\r\n"))
+    //! assert Bytes.ends_with?(String.to_bytes("line\r\n"), String.to_bytes("\r\n"))
+    //! refute Bytes.ends_with?(String.to_bytes("line\n"), String.to_bytes("\r\n"))
     //
-    pub host fn ends_with(data: Bytes, suffix: Bytes) -> Bool
+    pub host fn ends_with?(data: Bytes, suffix: Bytes) -> Bool
 
     /// The parts of `data` between occurrences of `separator`, found from
     /// the left without overlapping. Each part is a slice of `data`, not a
@@ -598,8 +598,8 @@ impl Bytes
     /// text a code point at a time with it, without decoding the rest.
     //! data = String.to_bytes("aé€")
     //! assert Bytes.code_point_at(data, 0) == Some(('a', 1))
-    //! assert Bytes.code_point_at(data, 1) == Some((Int.to_codepoint(0xE9)!, 2))
-    //! assert Bytes.code_point_at(data, 3) == Some((Int.to_codepoint(0x20AC)!, 3))
+    //! assert Bytes.code_point_at(data, 1) == Some((Int.to_codepoint(0xE9)!!, 2))
+    //! assert Bytes.code_point_at(data, 3) == Some((Int.to_codepoint(0x20AC)!!, 3))
     //! assert Bytes.code_point_at(data, 2) == None
     //! assert Bytes.code_point_at(data, 6) == None
     //! assert Bytes.code_point_at(Bytes.from_list([0xE2, 0x82]), 0) == None
@@ -664,7 +664,7 @@ impl Iter for Bytes
     //! |> Iter.map(Byte.to_int)
     //! |> Iter.to_list() == [97, 98]
     //
-    host fn each_while(data: Bytes, yield: (Byte) -> Bool) -> Bool
+    host fn each_while?(data: Bytes, yield: (Byte) -> Bool) -> Bool
 end
 
 impl Contains for Bytes
@@ -672,11 +672,11 @@ impl Contains for Bytes
     //! a: Byte = 97
     //! b: Byte = 98
     //! z: Byte = 122
-    //! assert Bytes.contains(Bytes.from_list([a, b]), b)
-    //! refute Bytes.contains(Bytes.from_list([a, b]), z)
-    //! refute Bytes.contains(Bytes.from_list([]), a)
+    //! assert Bytes.contains?(Bytes.from_list([a, b]), b)
+    //! refute Bytes.contains?(Bytes.from_list([a, b]), z)
+    //! refute Bytes.contains?(Bytes.from_list([]), a)
     //
-    host fn contains(c: Bytes, x: Byte) -> Bool
+    host fn contains?(c: Bytes, x: Byte) -> Bool
 end
 
 impl Add<Bytes, Bytes> for Bytes
@@ -746,7 +746,7 @@ fn join_debug_parts(parts: List<String>) -> String
 end
 
 impl Equatable for Bytes
-    fn equal(a: Bytes, b: Bytes) -> Bool
+    fn equal?(a: Bytes, b: Bytes) -> Bool
         a == b
     end
 end

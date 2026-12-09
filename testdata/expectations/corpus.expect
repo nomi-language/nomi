@@ -220,11 +220,11 @@ T
 C 02-testing/assert_refute_test.nomi
 E 0
 N 4
-H 9a9c12384b89e61b47464e5e5c8ecfb5de473abbdfc57ff42782b322254b6d51
+H 46b5008ee3a0525910d27639d8ac60637049b1d42e6f918fbf528508071e6743
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: assert and refute accept expected booleans
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: assertion failures are Result.Err values
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: check returns assertion Result values without propagating
-T ok <root>/tests/02-testing/assert_refute_test.nomi :: `?` check propagates assertion failures
+T ok <root>/tests/02-testing/assert_refute_test.nomi :: `??` check propagates assertion failures
 T test result: ok. 4 passed, 0 failed
 T
 C 02-testing/assertable_test.nomi
@@ -412,11 +412,11 @@ T
 C 02-testing/setup_try_test.nomi
 E 0
 N 5
-H d5ca709d09caca0424ec90223c2214a2d5988089276d0b9037ebced7ac50002b
-T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on a Result in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on an Option in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` in a pipe stage in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` after other statements in setup / the setup's earlier bindings reach the result of the `?`
+H 07cf2619353dc2cbf2b1446f3d058ba28282716dce4ffc07583f5f5accd68642
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `??` on a Result in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `??` on an Option in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `??` in a pipe stage in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `??` after other statements in setup / the setup's earlier bindings reach the result of the `??`
 T ok <root>/tests/02-testing/setup_try_test.nomi :: assert in setup / the setup's assertion held
 T test result: ok. 5 passed, 0 failed
 T
@@ -505,14 +505,14 @@ T
 C 03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi
 E 0
 N 7
-H 811a864145cb4649c4324e12cf8ec757fb4a733349469b69d2db1d68358604a8
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` may not launder the error type
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a matching `?` error type is clean
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: converting the error at the `?` site is clean
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` on an Option may not propagate out of a Result boundary
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` needs a Result or Option boundary to propagate into
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `?` with no From impl names the impl and Result.map_err
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `?` applies one From impl, never a chain
+H 66b02ff557ee6568361459a8d0c4610df498052d5efced2495dc14cb6987087b
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `??` may not launder the error type
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a matching `??` error type is clean
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: converting the error at the `??` site is clean
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `??` on an Option may not propagate out of a Result boundary
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `??` needs a Result or Option boundary to propagate into
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `??` with no From impl names the impl and Result.map_err
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a `??` applies one From impl, never a chain
 T test result: ok. 7 passed, 0 failed
 T
 C 03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi
@@ -1595,9 +1595,9 @@ T
 C 08-pattern-matching/try_error_conversion_test.nomi
 E 0
 N 2
-H 74a456f320b81ab07c9d122d341fb65627ae9c215d16d9fec673a138ab1b7dc5
-T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a converted `?` propagates the DECLARED error type
-T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a matching `?` needs no conversion
+H d0c98fe45325240cb6d6603e86844d6136f6c57387a6a22215b3d6dccc103959
+T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a converted `??` propagates the DECLARED error type
+T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a matching `??` needs no conversion
 T test result: ok. 2 passed, 0 failed
 T
 C 08-pattern-matching/try_from/errors.nomi
@@ -1610,8 +1610,8 @@ T
 C 08-pattern-matching/try_from/try_from_test.nomi
 E 0
 N 4
-H b63c065523ad7ef2f4c45b628e93f22ca1de40df2ef8581260f5f7015eb28204
-T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: a `?` converts the error through the declared type's impl
+H 0cf5ce85d1645e54dbf3536dad1b123f9499d33da1a4fdb951cbd63ca5982b1e
+T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: a `??` converts the error through the declared type's impl
 T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: an impl for a foreign target converts
 T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: a generic impl converts
 T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: the impl is an ordinary function
@@ -1620,11 +1620,11 @@ T
 C 08-pattern-matching/try_test.nomi
 E 0
 N 4
-H 60d9f00f2c5569ba84446b2e1a8c53098597e0d0240dc8caf87b55aa6b9afbc3
+H 6d422909ff3b68068fd77b57afbf399d96f37667932e7afddf58452b5aaccd1a
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Result values and propagates Err values
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` unwraps only its immediate operand in surrounding expressions
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: `??` unwraps only its immediate operand in surrounding expressions
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Option values and propagates None
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` can unwrap the previous pipe stage
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: `??` can unwrap the previous pipe stage
 T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/unit_patterns_test.nomi
@@ -1757,11 +1757,11 @@ T
 C 09-functions-and-control-flow/nested_fn_try_test.nomi
 E 0
 N 4
-H c310a5dab35c74fd8ac5a091106aca6a6b5ddb637e395db320aee91c1fc8d72a
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` in a nested fn leaves the nested fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` on an Option in a nested fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a nested fn's `?` inside a named fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a recursive nested fn with `?`
+H 7a24b133c75ff50dfbf4d6880878bb2aae1a82fc0e2b93a764a9d583aab9cb39
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `??` in a nested fn leaves the nested fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `??` on an Option in a nested fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a nested fn's `??` inside a named fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a recursive nested fn with `??`
 T test result: ok. 4 passed, 0 failed
 T
 C 09-functions-and-control-flow/nested_statements_test.nomi
@@ -2936,12 +2936,12 @@ T
 C 13-iterators-and-pipes/collect_results_test.nomi
 E 0
 N 9
-H 2359d1f840677c7f44df9a644a6bf7e0a3041c1d434dfe9e76748bf5b0e8833a
+H 8425849ba3fcd551dd9bc66c0526509c92d1d120beaf2056c024a7cc53683340
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect keeps every Ok value in order
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect returns the first Err
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect accepts a list, a vector and an empty input
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect stops pulling at the first Err
-T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect under `?`
+T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect under `??`
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.partition keeps input order on both sides
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Option.collect of a user struct
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Option.collect stops pulling at the first None
@@ -3091,9 +3091,9 @@ T
 C 13-iterators-and-pipes/keyword_pipe_stages_test.nomi
 E 0
 N 8
-H 85d0033e59b64ce8b33db3a221060c4b753a85f804c19980643c26cffa4ad711
+H 4bae7f0ccae724905728412eb08f8766241ec03a35f330d03263e62eb80e2b50
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: head assertions can validate pipeline results
-T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed `?` unwraps the decorated stage result
+T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed `??` unwraps the decorated stage result
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed if branches on the decorated Bool stage
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed if can use multiline branches
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: bare if pipe stages branch on the previous Bool

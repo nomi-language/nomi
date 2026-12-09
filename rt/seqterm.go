@@ -20,12 +20,12 @@ package rt
 // is what makes this file three lines per function instead of fifty. In each of
 // these terminals the seed is exactly the answer for a source that ran to
 // exhaustion, and `break v` is exactly "stop, with this answer" — and the push
-// protocol already carries both. `each_while` returns True when the source
+// protocol already carries both. `each_while?` returns True when the source
 // exhausted and False when a consumer stopped it, so:
 //
 //	any         seed False  == "nothing stopped me"     -> !Run(fn x -> !f(x))
 //	all         seed True   == vacuous truth            ->  Run(f)
-//	is_empty    seed True   == "no element arrived"     ->  Run(fn _ -> false)
+//	empty?    seed True   == "no element arrived"     ->  Run(fn _ -> false)
 //	first/find  seed None   == "no element arrived"     -> a captured local
 //	each        seed 0, discarded by `case _ -> Unit`   ->  Run(fn x -> { f(x); true })
 //	count       seed 0, and the fold is std's own       ->  a captured counter
@@ -84,7 +84,7 @@ func SeqAll[T any](fr *Frame, src Seq[T], pred func(fr *Frame, item T) bool) boo
 	return src.Run(fr, pred)
 }
 
-// SeqEmpty is `pub fn is_empty<T>(source: Iter<T>) -> Bool`.
+// SeqEmpty is `pub fn empty?<T>(source: Iter<T>) -> Bool`.
 //
 // Refuses the first element unconditionally, so the answer is the protocol's
 // Bool unchanged: True means nothing was ever yielded. One element is asked for
@@ -170,7 +170,7 @@ func SeqCount[T any](fr *Frame, src Seq[T]) int64 {
 
 // --- adapters bounded by a predicate ----------------------------------------
 
-// TakeWhileEach is `host fn take_while_each<T>(source, pred, yield) -> Bool`.
+// TakeWhileEach is `host fn take_while_each?<T>(source, pred, yield) -> Bool`.
 //
 // A callback answering with a control signal is not handled here:
 // `break`/`continue` in a callback are refused by name at the call site. The
@@ -198,7 +198,7 @@ func SeqTakeWhile[T any](src Seq[T], pred func(fr *Frame, item T) bool) Seq[T] {
 	}}
 }
 
-// DropWhileEach is `host fn drop_while_each<T>(source, pred, yield) -> Bool`.
+// DropWhileEach is `host fn drop_while_each?<T>(source, pred, yield) -> Bool`.
 //
 // The predicate is consulted only while
 // the leading run lasts: the element that fails it is yielded (it is the first

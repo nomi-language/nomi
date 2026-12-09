@@ -209,9 +209,9 @@ impl Cursor
         b = peek(c, lines)
 
         case
-            b < 0            -> (c, n, False)
-            text.is_space(b) -> skip_counting(advance(c, lines, 1), lines, n + 1)
-            _                -> (c, n, True)
+            b < 0          -> (c, n, False)
+            text.space?(b) -> skip_counting(advance(c, lines, 1), lines, n + 1)
+            _              -> (c, n, True)
         end
     end
 
@@ -265,7 +265,7 @@ impl Cursor
         b = Lines.at(lines, i)
 
         case
-            b == 92 and i + 1 < Lines.limit(lines) and text.is_punct(Lines.at(lines, i + 1)) ->
+            b == 92 and i + 1 < Lines.limit(lines) and text.punct?(Lines.at(lines, i + 1)) ->
                 closure_scan(lines, i + 2, opener, closer)
 
             b == closer ->
@@ -303,7 +303,7 @@ impl Cursor
         b = Lines.at(lines, i)
 
         case
-            b == 92 and i < e - 1 and text.is_punct(Lines.at(lines, i + 1)) ->
+            b == 92 and i < e - 1 and text.punct?(Lines.at(lines, i + 1)) ->
                 angle_end(lines, i + 2, e)
 
             b == 62 ->
@@ -319,7 +319,7 @@ impl Cursor
         b = Lines.at(lines, i)
 
         case
-            b == 92 and i < e - 1 and text.is_punct(Lines.at(lines, i + 1)) ->
+            b == 92 and i < e - 1 and text.punct?(Lines.at(lines, i + 1)) ->
                 bare_end(lines, i + 2, e, opened)
 
             b == 40 ->
@@ -332,7 +332,7 @@ impl Cursor
                     bare_end(lines, i + 1, e, opened - 1)
                 end
 
-            text.is_space(b) ->
+            text.space?(b) ->
                 i
 
             _ ->
@@ -359,7 +359,7 @@ fn collapse(out: Builder, data: Bytes, i: Int, to: Int, in_space: Bool) -> Build
     c = text.at(data, i)
 
     case
-        text.is_space(c) ->
+        text.space?(c) ->
             collapse(
                 if in_space then
                     out

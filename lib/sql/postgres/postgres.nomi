@@ -60,12 +60,12 @@ end
 /// `Conn` its `begin` returned. What a temporary table needs, since it
 /// lives on one connection.
 pub fn connect(url: String) -> Result<Conn, sql.Error>
-    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})?
-    Ok(PgConn{db: pooled.single(parsed)?, level: None})
+    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
+    Ok(PgConn{db: pooled.single(parsed)??, level: None})
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
-/// `postgres.connect(postgres.scratch()?)`. The first call in a process
+/// `postgres.connect(postgres.scratch()??)`. The first call in a process
 /// starts the server, with the `initdb` and `postgres` on `PATH`, in a
 /// temporary directory and on a free local port; it stops and its directory
 /// is removed when the process ends. Each call makes another database on
@@ -108,8 +108,8 @@ derive Equatable for Notification
 /// notification sent on the channel from then on waits for the listener's
 /// next `wait`, in the order they were sent.
 pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
-    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})?
-    link = wire.open(parsed)?
+    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
+    link = wire.open(parsed)??
 
     case session.simple(link, "LISTEN ${identifier(channel)}")
         Ok(_) ->
@@ -190,7 +190,7 @@ impl Listener
     pub fn forward(listener: Listener, sender: Sender<Result<Notification, sql.Error>>)
         case Listener.wait(listener)
             Ok(notification) ->
-                if deliver(listener, sender, Ok(notification)) then
+                if deliver?(listener, sender, Ok(notification)) then
                     Listener.forward(listener, sender)
                 else
                     Sender.close(sender)
@@ -203,7 +203,7 @@ impl Listener
                 Sender.close(sender)
 
             Err(e) ->
-                _ = deliver(listener, sender, Err(e))
+                _ = deliver?(listener, sender, Err(e))
                 Sender.close(sender)
         end
     end
@@ -216,7 +216,7 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
     mark_waiting(h, True)
     defer mark_waiting(h, False)
 
-    case wire.hear(h.link, fn -> Cell.read(h.state).closing)?
+    case wire.hear(h.link, fn -> Cell.read(h.state).closing)??
         Some(note) ->
             Cell.update(h.state, fn state -> ({..state, received: state.received + 1}, Unit))
             Ok(Notification{channel: note.channel, payload: note.payload})
@@ -231,12 +231,12 @@ fn mark_waiting(h: ListenHandle, waiting: Bool)
 end
 
 // Whether `close` has been called on the listener.
-fn listener_closed_raw(h: ListenHandle) -> Bool
+fn listener_closed_raw?(h: ListenHandle) -> Bool
     Cell.read(h.state).closing
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
-fn listener_waiting(listener: Listener) -> Bool
+fn listener_waiting?(listener: Listener) -> Bool
     Cell.read(listener.handle.state).waiting
 end
 
@@ -252,7 +252,7 @@ once forward_recheck = Duration.milliseconds(200)
 
 // Sends `value`, looking again every `forward_recheck` at whether the
 // listener was closed while the channel stays full. False when it was.
-fn deliver(
+fn deliver?(
     listener: Listener,
     sender:   Sender<Result<Notification, sql.Error>>,
     value:    Result<Notification, sql.Error>,
@@ -267,10 +267,10 @@ fn deliver(
             True
 
         None ->
-            if listener_closed_raw(listener.handle) then
+            if listener_closed_raw?(listener.handle) then
                 False
             else
-                deliver(listener, sender, value)
+                deliver?(listener, sender, value)
             end
     end
 end
@@ -284,7 +284,7 @@ impl Conn for PgConn
             session.run(link, sql, label, statement.params, [], fn rows, row ->
                 ([row, ..rows], True)
             end)
-        end)?
+        end)??
 
         Ok(Iter.reverse(rows))
     end
@@ -316,8 +316,8 @@ impl Conn for PgConn
     fn begin_transaction(conn: PgConn) -> Result<Conn, sql.Error>
         level =
             case conn.level
-                None     -> pooled.start(conn.db)?
-                Some(at) -> pooled.savepoint(conn.db, at)?
+                None     -> pooled.start(conn.db)??
+                Some(at) -> pooled.savepoint(conn.db, at)??
             end
 
         Ok(PgConn{db: conn.db, level: Some(level)})
@@ -352,7 +352,7 @@ impl Conn for PgConn
 end
 
 fn not_a_transaction(conn: PgConn, what: String) -> Result<Unit, sql.Error>
-    if pooled.is_closed(conn.db) then return Err(sql.Error.Closed)
+    if pooled.closed?(conn.db) then return Err(sql.Error.Closed)
 
     Err(
         sql.Error.Database{

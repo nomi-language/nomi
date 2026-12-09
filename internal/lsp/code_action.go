@@ -55,7 +55,7 @@ func (s *Server) textDocumentCodeAction(gctx *glsp.Context, params *protocol.Cod
 			return nil, nil
 		}
 		text, _ := s.contentForURI(params.TextDocument.URI)
-		actions := buildParseFixActions(text, uri, s.contentForURI, s.manifestFixes(uri), params.Context.Diagnostics)
+		actions := buildParseFixActions(text, uri, s.contentForURI, nil, s.manifestFixes(uri), params.Context.Diagnostics)
 		if len(actions) == 0 {
 			return nil, nil
 		}
@@ -88,11 +88,14 @@ func (s *Server) textDocumentCodeAction(gctx *glsp.Context, params *protocol.Cod
 		actions = append(actions, buildAddImportActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Context.Diagnostics)...)
 		actions = append(actions, s.buildFillActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildUselessReturnActions(snap.Content, uri, snap.Analysis.TypeErrors, params.Context.Diagnostics)...)
-		actions = append(actions, buildParseFixActions(snap.Content, uri, s.contentForURI, append(append([]parser.ParseError(nil), snap.Errors...), typeErrorFixes(errorsInDocument(uri, snap.Analysis.TypeErrors))...), params.Context.Diagnostics)...)
-		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, typeErrorFixes(snapInterfaceValueHints(snap, nil)), params.Context.Diagnostics)...)
-		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, typeErrorFixes(analysis.FileHints(snap.Analysis, snap.Nodes)), params.Context.Diagnostics)...)
-		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, typeErrorFixes(analysis.DollarWarnings(snap.Analysis, snap.Nodes)), params.Context.Diagnostics)...)
-		actions = append(actions, buildParseFixActions(snap.Content, uri, s.contentForURI, s.lowering.fixesOf(uri), params.Context.Diagnostics)...)
+		rename := func(pos analysis.Pos, name string) *protocol.WorkspaceEdit {
+			return collectWorkspaceRename(s.requestContext(gctx), s.docs, uri, pos, name)
+		}
+		actions = append(actions, buildParseFixActions(snap.Content, uri, s.contentForURI, rename, append(append([]parser.ParseError(nil), snap.Errors...), typeErrorFixes(errorsInDocument(uri, snap.Analysis.TypeErrors))...), params.Context.Diagnostics)...)
+		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, nil, typeErrorFixes(snapInterfaceValueHints(snap, nil)), params.Context.Diagnostics)...)
+		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, nil, typeErrorFixes(analysis.FileHints(snap.Analysis, snap.Nodes)), params.Context.Diagnostics)...)
+		actions = append(actions, buildParseFixActions(snap.Content, uri, nil, nil, typeErrorFixes(analysis.DollarWarnings(snap.Analysis, snap.Nodes)), params.Context.Diagnostics)...)
+		actions = append(actions, buildParseFixActions(snap.Content, uri, s.contentForURI, nil, s.lowering.fixesOf(uri), params.Context.Diagnostics)...)
 		actions = append(actions, s.missingTranslationActions(snap.Content, snap.Nodes, snap.Analysis, params.Range, params.Context.Diagnostics)...)
 	}
 	actions = append(actions, s.buildRefactorActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Range, params.Context.Diagnostics, only)...)

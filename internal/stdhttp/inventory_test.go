@@ -303,7 +303,7 @@ var (
 	firstCode   = regexp.MustCompile("`([^`]+)`")
 	implForm    = regexp.MustCompile(`^(\w+) for ([\w.]+)`)
 	literalForm = regexp.MustCompile(`^([A-Z]\w*)\{\.\.\., (\w+):`)
-	dottedName  = regexp.MustCompile(`^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*`)
+	dottedName  = regexp.MustCompile(`^[A-Za-z_]\w*\??(\.[A-Za-z_]\w*\??)*`)
 )
 
 // resolve checks the Nomi name in text's first backticks: `Type`,

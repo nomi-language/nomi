@@ -65,7 +65,7 @@ func (c *checker) coercionInto(into, v Type) *Coercion {
 // (coercionReceivers), and a source at an `Iter<T>` position, which the
 // callee receives as a view over the source rather than as an interface
 // value (isStdIterType). A source has a record of its view instead
-// (IterViews), the receiver of `Iter.each_while` and `Iter.known_count`
+// (IterViews), the receiver of `Iter.each_while?` and `Iter.known_count`
 // among them, and so have a `subtests` statement's rows. An expression
 // checked against a type that is no interface, whose own type converts to
 // it below the top, has a record of the conversion (Conversions).
@@ -143,7 +143,7 @@ func (c *checker) coercionImpl(it *InterfaceType, t Type) *ast.ImplBlock {
 // its receiver: the argument at the function's first `self` parameter
 // (interfaceSelfIndex), a pipe's subject when the stage leaves that
 // parameter to it, and a membership test's collection (`c` in `x in c`,
-// the call `Contains.contains(c, x)`). The checker checks such an argument
+// the call `Contains.contains?(c, x)`). The checker checks such an argument
 // against the interface, and the call reaches the impl of the argument's
 // own type: the value never becomes an interface value.
 func coercionReceivers(fa *FileAnalysis, nodes []ast.Node) map[ast.Node]bool {

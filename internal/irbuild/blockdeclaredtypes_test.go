@@ -123,10 +123,10 @@ fn main()
 
     a = DateTime{instant_nanos: 1, zone: "UTC"}
     b = DateTime{instant_nanos: 1, zone: "CET"}
-    io.inspect((a == b, a != b, a == a, Equatable.equal(a, b)))
+    io.inspect((a == b, a != b, a == a, Equatable.equal?(a, b)))
     n = OffsetDateTime{name: "book", table: "a"}
     m = OffsetDateTime{name: "book", table: "b"}
-    io.inspect((n == m, n != m, n == n, Equatable.equal(n, m)))
+    io.inspect((n == m, n != m, n == n, Equatable.equal?(n, m)))
     io.inspect((Token("a") == Token("b"), Token("a") != Token("a")))
     io.inspect((Level.Debug == Level.Info, Level.Info != Level.Info))
 end
@@ -196,11 +196,11 @@ fn durations() -> (Bool, Int, Int)
     b = Duration{n: 2}
     m = {a => 1, b => 2}
     s = Set[a, b, a]
-    (a == b, Map.get(m, b)!, Set.size(s))
+    (a == b, Map.get(m, b)!!, Set.size(s))
 end
 
 fn dates() -> String
-    fn inner() -> Bool
+    fn inner?() -> Bool
         enum Date
             Today
             Later Int
@@ -211,7 +211,7 @@ fn dates() -> String
         type Instant Int
         Debug.inspect([Instant(x), Instant(x + 1)])
     end
-    "${inner()} ${f(3)}"
+    "${inner?()} ${f(3)}"
 end
 
 fn other() -> String

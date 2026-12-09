@@ -105,6 +105,53 @@ end
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sky(0), ground(), house()]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
+end
+```
+
 Press **Run**. The sky is blue, because tick 0 is hour 0. Now change the
 `0` in `main` and press **Run** after each change:
 
@@ -163,27 +210,7 @@ end
 
 <!-- edit here -->
 
-Press **Run**. A day lasts four seconds. The sky is blue for half of each
-day and black for the other half. The button becomes **Pause**, with the
-tick and a slider beside it. Drag the slider: the sky turns black at tick
-120, where the hour goes from 11 to 12.
-
-This day is a simple one: light from midnight until noon, and dark after.
-[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
-
-## Change it
-
-Your program should now match this one. If yours does not run, go on with
-this one. Make these changes in `sky_color`, and press **Play** after
-each.
-
-1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
-   evening, and the night is short.
-2. Change `<` to `>=`. Day and night change places: the sky is black
-   until hour 18 and blue after it.
-3. Change `.Black` to `.Purple`, or to any color you like.
-
-```nomi-run
+```nomi-step
 import
     std::canvas
     std::picture
@@ -232,40 +259,87 @@ fn house() -> picture.Picture
     |> picture.group()
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
--->
+
+Press **Run**. A day lasts four seconds. The sky is blue for half of each
+day and black for the other half. The button becomes **Pause**, with the
+tick and a slider beside it. Drag the slider: the sky turns black at tick
+120, where the hour goes from 11 to 12.
+
+This day is a simple one: light from midnight until noon, and dark after.
+[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
+
+## Change it
+
+Make these changes to your program in `sky_color`, and press **Play** after
+each.
+
+1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
+   evening, and the night is short.
+2. Change `<` to `>=`. Day and night change places: the sky is black
+   until hour 18 and blue after it.
+3. Change `.Black` to `.Purple`, or to any color you like.
+
+<!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
+end
+
+fn sky_color(tick: Int) -> picture.Color
+    if hour(tick) < 12 then .Blue else .Black
+end
+
+fn hour(tick: Int) -> Int
+    Int.remainder(tick / 10, 24)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
+end
+```
 
 ## Predict it
+
+A question can have a name. The function `morning?` below asks whether a
+tick is before noon, and hands back a `Bool`.
+
+In Nomi the name of a function that hands back a `Bool` ends in `?`, so
+that `if morning?(tick)` reads the way you would say it. Nomi requires
+it: such a function without the `?` is an error. A `Bool` value's name may
+end in `?` too, and no other name may.
 
 This program draws nothing. It prints five values. Decide each one, then
 press **Show me**.
@@ -275,15 +349,15 @@ fn main()
     dbg 3 < 5
     dbg 4 == 5
     dbg hour(50)
-    dbg is_morning(50)
-    dbg is_morning(150)
+    dbg morning?(50)
+    dbg morning?(150)
 end
 
 fn hour(tick: Int) -> Int
     Int.remainder(tick / 10, 24)
 end
 
-fn is_morning(tick: Int) -> Bool
+fn morning?(tick: Int) -> Bool
     hour(tick) < 12
 end
 ```
@@ -291,20 +365,15 @@ end
 dbg line 2: 3 < 5 = True
 dbg line 3: 4 == 5 = False
 dbg line 4: hour(50) = 5
-dbg line 5: is_morning(50) = True
-dbg line 6: is_morning(150) = False
+dbg line 5: morning?(50) = True
+dbg line 6: morning?(150) = False
 -->
 
 The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
 which is less than 12. Tick 150 is hour 15, which is not.
 
-`is_morning` is a function that hands back a `Bool`. A question with a
-name is easier to read than the comparison itself, and
+A question with a name is easier to read than the comparison itself, and
 [chapter 11](/book/and-or-not/) uses that.
-
-A function that answers yes or no gets a name that reads as a question.
-In Nomi such a name starts with `is_` or `has_`, as in `is_morning`, so
-that `if is_morning(tick)` reads the way you would say it.
 
 ## Your turn
 
@@ -314,7 +383,7 @@ compare them at any tick. Change the program until yours does the same.
 
 ### A lamp the right way around
 
-This lamp should blink, starting lit: yellow when `is_blinking` says `True`,
+This lamp should blink, starting lit: yellow when `blinking?` says `True`,
 and gray when it says `False`. It starts gray. Fix the `lamp` function.
 
 ```nomi-run lesson
@@ -338,10 +407,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if is_blinking(tick) then .Gray else .Yellow)
+    |> picture.fill(if blinking?(tick) then .Gray else .Yellow)
 end
 
-fn is_blinking(tick: Int) -> Bool
+fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 ```
@@ -381,10 +450,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if is_blinking(tick) then .Yellow else .Gray)
+    |> picture.fill(if blinking?(tick) then .Yellow else .Gray)
 end
 
-fn is_blinking(tick: Int) -> Bool
+fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 ```
@@ -512,7 +581,7 @@ Restore
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
 - A function can hand back a `Bool`, which gives a question a name. Its
-  name starts with `is_` or `has_`.
+  name ends in `?`, and Nomi requires it.
 
 Next: [And, or, not](/book/and-or-not/), where a window lights up only at
 night.

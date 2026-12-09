@@ -18,7 +18,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Result<Int, String>
     timer.sleep(Duration.seconds(seconds))
-    Ok(Iter.find([1], &(&1 > 5))!)
+    Ok(Iter.find([1], &(&1 > 5))!!)
 end
 
 // Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it says on
@@ -118,7 +118,7 @@ group "Task.try_await_all"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
 end
@@ -162,7 +162,7 @@ group "Task.race"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
 
@@ -222,7 +222,7 @@ group "Task.within"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
     end
 end
 
@@ -285,7 +285,7 @@ group "timer.every"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
     end
 end
 

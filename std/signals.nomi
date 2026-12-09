@@ -8,7 +8,7 @@
 //# timer or another channel:
 //#
 //# ```nomi
-//# reloads = signals.receiver([Signal.Hangup])?
+//# reloads = signals.receiver([Signal.Hangup])??
 //#
 //# Channel.select([
 //#     Arm.receive(reloads, fn _ -> reload()),
@@ -126,7 +126,7 @@ end
 /// `wanted` holds, so `receiver([])` asks whether this system has signals.
 //! case signals.receiver([])
 //!     Ok(none) -> assert Receiver.receive(none) == None
-//!     Err(e)   -> assert String.starts_with("${e}", "signals are unsupported: ")
+//!     Err(e)   -> assert String.starts_with?("${e}", "signals are unsupported: ")
 //! end
 //
 pub fn receiver(wanted: List<Signal>) -> Result<Receiver<Signal>, Error>
@@ -148,7 +148,7 @@ pub fn each(
     handler:    (Signal) -> Unit,
     supervisor: Supervisor,
 ) -> Result<Unit, Error>
-    arrivals = receiver(wanted)?
+    arrivals = receiver(wanted)??
     Ok(handle_each(arrivals, handler, supervisor))
 end
 

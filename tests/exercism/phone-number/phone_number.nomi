@@ -18,9 +18,9 @@ end
 pub fn clean(phrase: String) -> Result<String, Error>
     codepoints = String.to_codepoints(phrase)
 
-    if Iter.any_match(codepoints, Codepoint.is_letter) then return Err(.Letters)
+    if Iter.any_match?(codepoints, Codepoint.letter?) then return Err(.Letters)
 
-    if not Iter.all_match(codepoints, fn cp -> Codepoint.is_digit(cp) or is_separator(cp)) then
+    if not Iter.all_match?(codepoints, fn cp -> Codepoint.digit?(cp) or separator?(cp)) then
         return Err(.Punctuation)
     end
 
@@ -29,7 +29,7 @@ pub fn clean(phrase: String) -> Result<String, Error>
         |> Iter.map(Codepoint.to_digit)
         |> Option.values()
         |> Iter.to_list()
-        |> national()?
+        |> national()??
 
     case digits
         [0, ..]          -> Err(.AreaCodeStartsWithZero)
@@ -53,6 +53,6 @@ fn national(digits: List<Int>) -> Result<List<Int>, Error>
     end
 end
 
-fn is_separator(cp: Codepoint) -> Bool
+fn separator?(cp: Codepoint) -> Bool
     cp is (' ' or '(' or ')' or '-' or '.' or '+')
 end

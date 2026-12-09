@@ -23,11 +23,11 @@ end
 
 /// `==` on a MIRROR, in this file's own function rather than in the declaring
 /// file's: the comparator is emitted HERE, against this package's alias.
-fn same_point(a: Point, b: Point) -> Bool
+fn same_point?(a: Point, b: Point) -> Bool
     a == b
 end
 
-fn same_coord(a: Coord, b: Coord) -> Bool
+fn same_coord?(a: Coord, b: Coord) -> Bool
     a == b
 end
 
@@ -45,15 +45,15 @@ fn main()
     io.print("twice  = ${alpha.spread(alpha.twice(p))}")
     io.print("sum    = ${alpha.sum(q)}")
 
-    io.print("p == p = ${Bool.to_string(same_point(p, alpha.at(1, 2)))}")
-    io.print("p == q = ${Bool.to_string(same_point(p, q))}")
+    io.print("p == p = ${Bool.to_string(same_point?(p, alpha.at(1, 2)))}")
+    io.print("p == q = ${Bool.to_string(same_point?(p, q))}")
 
     // Nomi's Float equality is reflexive on NaN and IEEE's is not, so this line
     // fails under a field-by-field IEEE `==` and passes under rt.EqFloat.
     zero = 0.0
     nan = zero / zero
-    io.print("nan    = ${Bool.to_string(same_coord(beta.at(nan, 1.0), beta.at(nan, 1.0)))}")
-    io.print("c == d = ${Bool.to_string(same_coord(beta.at(1.5, 1.0), beta.at(2.5, 1.0)))}")
+    io.print("nan    = ${Bool.to_string(same_coord?(beta.at(nan, 1.0), beta.at(nan, 1.0)))}")
+    io.print("c == d = ${Bool.to_string(same_coord?(beta.at(1.5, 1.0), beta.at(2.5, 1.0)))}")
 
     t = beta.pair(beta.at(1.5, 2.5))
     io.print("tuple  = ${t.second}")

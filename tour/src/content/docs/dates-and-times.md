@@ -31,7 +31,7 @@ there as a warning.
 ## Writing dates and times
 
 Each calendar type has a typed literal. Without a `${...}` slot, it is
-checked when the program compiles, so it needs no `?`. `DateTime` puts the
+checked when the program compiles, so it needs no `??`. `DateTime` puts the
 zone name in square brackets at the end, a format from RFC 9557:
 
 ```nomi-run
@@ -177,7 +177,7 @@ import std::calendar.{DateTime, Error}
 
 fn main() -> Result<Unit, Error>
     ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
-    tokyo = DateTime.with_zone(ny, "Asia/Tokyo")?
+    tokyo = DateTime.with_zone(ny, "Asia/Tokyo")??
     dbg tokyo
     dbg ny == tokyo
     Ok(Unit)
@@ -237,8 +237,8 @@ fn main() -> Result<Unit, Error>
     // 2026-11-01 01:30 NY happens twice (2am EDT rolls back to 1am EST).
     naive = NaiveDateTime"2026-11-01T01:30:00"
 
-    earlier = DateTime.in_zone(naive, "America/New_York", .Earlier)?
-    later = DateTime.in_zone(naive, "America/New_York", .Later)?
+    earlier = DateTime.in_zone(naive, "America/New_York", .Earlier)??
+    later = DateTime.in_zone(naive, "America/New_York", .Later)??
 
     // Same wall reading, different offsets, different instants.
     dbg earlier
@@ -300,7 +300,7 @@ system clock and gives the time in that zone. It is short for
 import std::calendar.{DateTime, Error}
 
 fn main() -> Result<Unit, Error>
-    now = DateTime.now_in("America/New_York")?
+    now = DateTime.now_in("America/New_York")??
     dbg now // example: dbg line 5: now = 2026-05-26T17:42:00-04:00[America/New_York]
     Ok(Unit)
 end

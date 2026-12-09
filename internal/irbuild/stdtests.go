@@ -276,24 +276,33 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     imports as `hex`).
 //   - a whole-module import of the stdlib module whose test body this is,
 //     whose alias the builder resolves as that module's own file alias.
-//   - a monomorphic std struct, enum or distinct type, whatever the module
-//     scope binds the name to (`import std::duration.Duration` beside a local
-//     `struct Duration`). A type position is the type the checker recorded
-//     there, and a call qualified with it is the function its record names
-//     (typeQualCall).
-//   - a function, whatever the module scope binds the name to (`import
-//     std::io.print` beside a local `fn print` or `once print`). A call or value
-//     of the name resolves by the checker's reference at it (blockImported),
-//     never by g.funcs.
-//   - a file, whatever file the module scope binds the name to (`import
-//     std::hex as codec` beside the file's `import std::base64 as codec`). A
-//     call or value through the qualifier resolves by the checker's
-//     reference at it (qualifierScope), and a type named through it by the
-//     checker's reference at the type's name.
 //
-// Any other import that rebinds a name the module scope binds to something
-// else is declined: a name-keyed lookup would answer the module scope's
-// binding.
+// A name of one of these kinds is admitted whatever the module scope binds
+// it to (rebindsByRecord), since every use of it reads the checker's record:
+//
+//   - a struct, enum, distinct type, type alias or interface, std's or
+//     another file's, generic or not (`import std::duration.Duration` or
+//     `import right.Box` beside a local `struct Duration` or `struct
+//     Box`). A type position is the type the checker recorded there, and
+//     a call qualified with it is the function its record names
+//     (typeQualCall).
+//   - a function (`import std::io.print` beside a local `fn print` or
+//     `once print`). A call or value of the name resolves by the
+//     checker's reference at it (blockImported), never by g.funcs.
+//   - a `once` (`import std::canvas.idle` beside a local `once idle`),
+//     read by the checker's reference at it (declaredOnceValue,
+//     stdOnceValue).
+//   - an enum variant (`import right.Shape.Wrap` beside a local `struct
+//     Wrap`), whose value, construction and pattern are the variant the
+//     checker resolved there.
+//   - a file (`import std::hex as codec` beside the file's `import
+//     std::base64 as codec`). A call or value through the qualifier
+//     resolves by the checker's reference at it (qualifierScope), and a
+//     type named through it by the checker's reference at the type's
+//     name.
+//
+// A name of any other kind that the module scope binds to something else is
+// declined: a name-keyed lookup might answer the module scope's binding.
 func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 	g := bl.g
 	no := func() bool {
@@ -321,7 +330,7 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		if scope := symbolModuleScope(real); scope != nil && scope == symbolModuleScope(outer) {
 			continue
 		}
-		if outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) && !functionRebind(real, outer) && !moduleRebind(real) {
+		if outer != real && !g.twinOf(real, outer) && !rebindsByRecord(real) {
 			return no()
 		}
 	}
@@ -353,17 +362,16 @@ func (g *gen) blockImported(id *ast.Ident) bool {
 	return false
 }
 
-// functionRebind reports whether a block import binds a function over a
-// name the module scope binds to something else (a function or a `once`),
-// which blockImported resolves.
-func functionRebind(real, _ *analysis.Symbol) bool {
-	return real.Kind == analysis.SymbolFunction
-}
-
-// moduleRebind reports whether a block import binds a file over a name the
-// module scope binds to another file, which qualifierScope resolves.
-func moduleRebind(real *analysis.Symbol) bool {
-	return real.Kind == analysis.SymbolModule
+// rebindsByRecord reports whether a block import may bind real over a name
+// the module scope binds to something else: every use of real the builder
+// admits resolves by the checker's record at it (testImport says which).
+func rebindsByRecord(real *analysis.Symbol) bool {
+	switch real.Kind {
+	case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType, analysis.SymbolTypeAlias,
+		analysis.SymbolInterface, analysis.SymbolFunction, analysis.SymbolEnumVariant, analysis.SymbolModule, analysis.SymbolOnce:
+		return true
+	}
+	return false
 }
 
 // importPathString is an import's module path as written, `std/compiler`.

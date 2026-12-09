@@ -65,7 +65,7 @@ pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error>
             |> Iter.filter(&(&1 >= 1))
             |> Iter.map(&puzzle(rows, &1))
         end)
-        |> Iter.filter(&fits(clues, &1))
+        |> Iter.filter(&fits?(clues, &1))
         |> Iter.take(2)
         |> Iter.to_list()
 
@@ -93,7 +93,7 @@ fn puzzle(rows: Int, columns: Int) -> Jigsaw
 end
 
 /// Whether `jigsaw` agrees with every part `clues` knows.
-fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool
+fn fits?(clues: Clues, jigsaw: Jigsaw) -> Bool
     counts_agree =
         [
             (clues.pieces,  jigsaw.pieces),
@@ -102,19 +102,19 @@ fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool
             (clues.rows,    jigsaw.rows),
             (clues.columns, jigsaw.columns),
         ]
-        |> Iter.all_match(fn (known, actual) -> agrees(known, actual))
+        |> Iter.all_match?(fn (known, actual) -> agrees?(known, actual))
 
-    ratio_agrees = Iter.all_match(
+    ratio_agrees = Iter.all_match?(
         clues.aspect_ratio,
-        &Float.equal_within(&1, jigsaw.aspect_ratio, 1e-9),
+        &Float.equal_within?(&1, jigsaw.aspect_ratio, 1e-9),
     )
 
-    counts_agree and ratio_agrees and agrees(clues.format, jigsaw.format)
+    counts_agree and ratio_agrees and agrees?(clues.format, jigsaw.format)
 end
 
 /// Whether `actual` is the `known` value, when there is one.
-fn agrees<T>(known: Option<T>, actual: T) -> Bool where T: Equatable
-    Iter.all_match(known, &(&1 == actual))
+fn agrees?<T>(known: Option<T>, actual: T) -> Bool where T: Equatable
+    Iter.all_match?(known, &(&1 == actual))
 end
 
 /// The row counts worth trying: the known one, or every count up to a bound
@@ -122,22 +122,22 @@ end
 /// endlessly many puzzles fit.
 fn row_candidates(clues: Clues) -> Option<List<Int>>
     case clues
-        {rows: Some(rows)} ->
+        {rows: Some(rows), ..} ->
             Some([rows])
 
-        {pieces: Some(pieces)} ->
+        {pieces: Some(pieces), ..} ->
             Some(up_to(pieces))
 
-        {border: Some(border)} ->
+        {border: Some(border), ..} ->
             Some(up_to(border))
 
-        {inside: Some(inside)} ->
+        {inside: Some(inside), ..} ->
             Some(up_to(inside + 2))
 
-        {columns: Some(columns), aspect_ratio: Some(ratio)} ->
+        {columns: Some(columns), aspect_ratio: Some(ratio), ..} ->
             nearest(Int.to_float(columns) / ratio) |> Option.map(up_to)
 
-        {columns: Some(columns), format: Some(.Square or .Landscape)} ->
+        {columns: Some(columns), format: Some(.Square or .Landscape), ..} ->
             Some(up_to(columns))
 
         _ ->
@@ -153,21 +153,21 @@ end
 /// puzzle of so many rows, or `None` when no known part settles them.
 fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
     case clues
-        {columns: Some(columns)} ->
+        {columns: Some(columns), ..} ->
             Some(fn _rows -> [columns])
 
-        {pieces: Some(pieces)} ->
+        {pieces: Some(pieces), ..} ->
             Some(fn rows ->
                 if rows != 0 and Int.remainder(pieces, rows) == 0 then [pieces / rows] else []
             end)
 
-        {aspect_ratio: Some(ratio)} ->
+        {aspect_ratio: Some(ratio), ..} ->
             Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
 
-        {format: Some(.Square)} ->
+        {format: Some(.Square), ..} ->
             Some(fn rows -> [rows])
 
-        {border: Some(border)} ->
+        {border: Some(border), ..} ->
             Some(fn rows ->
                 if rows == 1 then
                     [border]
@@ -176,7 +176,7 @@ fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
                 end
             end)
 
-        {inside: Some(inside)} ->
+        {inside: Some(inside), ..} ->
             Some(fn rows ->
                 if rows > 2 and Int.remainder(inside, rows - 2) == 0 then
                     [inside / (rows - 2) + 2]
@@ -294,7 +294,7 @@ test result: ok. 7 passed, 0 failed
 ## How it's written
 
 - What is known is a `Clues` struct whose seven fields are `Option`s that default to `None`, so a case writes only what it knows: `{rows: Some(32), format: Some(.Square)}`. The answer is a `Jigsaw` with every field filled, or `Error.InsufficientData` or `Error.ContradictoryData`.
-- A puzzle is settled by its rows and columns, so `jigsaw_data` searches them rather than solving each combination of clues by its own formula. `row_candidates` gives the known row count, or every count up to a bound some known part sets (the pieces, the border, the inside pieces plus two, or the columns with a ratio or a format that keeps the rows at most the columns). `column_rule` answers a function from a row count to the column counts worth trying, from the first known part that settles the columns. `puzzle` builds the whole puzzle from rows and columns, and `fits` keeps those that agree with every clue. A clue agrees when it is `None` or matches, which is `Iter.all_match` over the `Option`, an `Iter` of none or one value.
+- A puzzle is settled by its rows and columns, so `jigsaw_data` searches them rather than solving each combination of clues by its own formula. `row_candidates` gives the known row count, or every count up to a bound some known part sets (the pieces, the border, the inside pieces plus two, or the columns with a ratio or a format that keeps the rows at most the columns). `column_rule` answers a function from a row count to the column counts worth trying, from the first known part that settles the columns. `puzzle` builds the whole puzzle from rows and columns, and `fits?` keeps those that agree with every clue. A clue agrees when it is `None` or matches, which is `Iter.all_match?` over the `Option`, an `Iter` of none or one value.
 - The search stops at the second fitting puzzle with `Iter.take(2)`: none is a contradiction, one is the answer, two are too many. When nothing bounds the rows or settles the columns, endlessly many puzzles fit and the answer is `InsufficientData` before any search.
 - The aspect ratio is compared within 1e-9, since it is a `Float` computed as columns over rows and the canonical data writes 5/3 as `1.6666666666666667`.
 - The five complete puzzles are one `subtests` table named by the description column; the two errors are plain tests.

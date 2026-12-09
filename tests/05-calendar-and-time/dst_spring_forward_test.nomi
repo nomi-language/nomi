@@ -7,7 +7,7 @@ end
 
 test "DST gap compatible disambiguation advances to the next valid instant"
     naive = NaiveDateTime"2026-03-08T02:30:00"
-    adjusted = DateTime.in_zone(naive, "America/New_York", Disambiguation.Compatible)?
+    adjusted = DateTime.in_zone(naive, "America/New_York", Disambiguation.Compatible)??
     adjusted_text = DateTime.to_string(adjusted)
 
     assert adjusted_text == "2026-03-08T03:30:00-04:00[America/New_York]"

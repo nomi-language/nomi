@@ -10,7 +10,7 @@ fn mark(s: String) -> String
 end
 fn main()
   label = mark("Ada")
-    |> if String.contains("A") then
+    |> if String.contains?("A") then
       "initialed"
     else
       "plain"
@@ -55,7 +55,7 @@ end
 // recorded for the stage. A region typed as an `Iter<T>` whose first arm is
 // a List, Vector or Set, a region of an interface type whose arms are
 // concrete, and a subtype beside its base each run piped as they do
-// unpiped: bare and prefixed (`case id()`, `if is_zero() then`), bound,
+// unpiped: bare and prefixed (`case id()`, `if zero?() then`), bound,
 // as a pipe's last stage, as a middle stage and as a statement.
 func TestIRPipeKeyword_RegionsTakeTheStagesRecordedType(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
@@ -64,7 +64,7 @@ fn id(n: Int) -> Int
     n
 end
 
-fn is_zero(n: Int) -> Bool
+fn zero?(n: Int) -> Bool
     n == 0
 end
 
@@ -98,7 +98,7 @@ end
 
 fn by_middle_if(n: Int) -> List<Int>
     n
-    |> if is_zero() then
+    |> if zero?() then
         Set[0]
     else
         Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
@@ -125,7 +125,7 @@ fn shown(n: Int) -> String
 end
 
 fn shown_if(n: Int) -> String
-    d: Display = n |> if is_zero() then n else "many"
+    d: Display = n |> if zero?() then n else "many"
     Display.to_string(d)
 end
 

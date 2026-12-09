@@ -37,40 +37,40 @@ pub fn count(lines: List<String>) -> Int
 
     corners
     |> Iter.flat_map(fn top_left -> Iter.map(corners, &(top_left, &1)))
-    |> Iter.count_by(fn (top_left, bottom_right) -> is_rectangle(grid, top_left, bottom_right))
+    |> Iter.count_by(fn (top_left, bottom_right) -> rectangle?(grid, top_left, bottom_right))
 end
 
 /// Whether `top_left` and `bottom_right` are opposite corners of a
 /// rectangle: below and right of each other, the other two corners `+`, and
 /// every side whole.
-fn is_rectangle(
+fn rectangle?(
     grid: Vector<Vector<String>>,
     (top, left): (Int, Int),
     (bottom, right): (Int, Int),
 ) -> Bool
     bottom > top
         and right > left
-        and Iter.all_match([(top, right), (bottom, left)], fn (row, column) ->
+        and Iter.all_match?([(top, right), (bottom, left)], fn (row, column) ->
             symbol_at(grid, row, column) == Some("+")
         end)
-        and Iter.all_match([top, bottom], &is_line_across(grid, &1, left, right))
-        and Iter.all_match([left, right], &is_line_down(grid, &1, top, bottom))
+        and Iter.all_match?([top, bottom], &line_across?(grid, &1, left, right))
+        and Iter.all_match?([left, right], &line_down?(grid, &1, top, bottom))
 end
 
 /// Whether row `row` is a side from column `left` to column `right`.
-fn is_line_across(grid: Vector<Vector<String>>, row: Int, left: Int, right: Int) -> Bool
-    Iter.all_match(left..=right, fn column -> symbol_at(grid, row, column) is Some("-" or "+"))
+fn line_across?(grid: Vector<Vector<String>>, row: Int, left: Int, right: Int) -> Bool
+    Iter.all_match?(left..=right, fn column -> symbol_at(grid, row, column) is Some("-" or "+"))
 end
 
 /// Whether column `column` is a side from row `top` to row `bottom`.
-fn is_line_down(grid: Vector<Vector<String>>, column: Int, top: Int, bottom: Int) -> Bool
-    Iter.all_match(top..=bottom, fn row -> symbol_at(grid, row, column) is Some("|" or "+"))
+fn line_down?(grid: Vector<Vector<String>>, column: Int, top: Int, bottom: Int) -> Bool
+    Iter.all_match?(top..=bottom, fn row -> symbol_at(grid, row, column) is Some("|" or "+"))
 end
 
 /// The symbol at `row` and `column`, or `None` off the diagram: a line may
 /// be shorter than the others.
 fn symbol_at(grid: Vector<Vector<String>>, row: Int, column: Int) -> Option<String>
-    grid |> Vector.get(row)? |> Vector.get(column)
+    grid |> Vector.get(row)?? |> Vector.get(column)
 end
 
 // FILE: rectangles_test.nomi
@@ -211,6 +211,6 @@ test result: ok. 14 passed, 0 failed
 ## How it's written
 
 - The diagram is a `Vector` of rows, each a `Vector` of one-grapheme strings, and `symbol_at` reads a cell as an `Option`, so a line shorter than the others, as in "two rectangles without shared parts", reads as no symbol rather than a trap.
-- `count` lists every `+` once, pairs every corner with every other, and counts the pairs that are the top left and bottom right of a rectangle. `is_rectangle` asks that the second is below and right of the first, that the other two corners are `+`, and that the two rows and two columns between them are whole sides, each an `Iter.all_match` over the corners or the sides.
-- `is_line_across` and `is_line_down` walk one side and accept `-` or `+` along a row and `|` or `+` down a column, each symbol an `is` test whose pattern joins the two with `or` (`symbol_at(grid, row, column) is Some("-" or "+")`). A `+` in the middle of a side is where another line crosses it, which "rectangles must have four sides" and the large input rely on.
+- `count` lists every `+` once, pairs every corner with every other, and counts the pairs that are the top left and bottom right of a rectangle. `rectangle?` asks that the second is below and right of the first, that the other two corners are `+`, and that the two rows and two columns between them are whole sides, each an `Iter.all_match?` over the corners or the sides.
+- `line_across?` and `line_down?` walk one side and accept `-` or `+` along a row and `|` or `+` down a column, each symbol an `is` test whose pattern joins the two with `or` (`symbol_at(grid, row, column) is Some("-" or "+")`). A `+` in the middle of a side is where another line crosses it, which "rectangles must have four sides" and the large input rely on.
 - The 14 canonical cases are one `subtests` table named by the description column, each diagram written one line per row so it reads as the picture.

@@ -67,7 +67,9 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 	// joins the continuation only to terminate.
 	exit := bl.f.NewBlock(pos, "else exit")
 	sig := irFuncSig{result: kindUnit, leaves: true}
-	if bl.inTest {
+	if bl.inTest && lp == nil {
+		// In a test body a region's arms are test statements; inside an
+		// Iter.loop callback they leave the iteration as the loop's arms.
 		sig = irFuncSig{testArms: true, leaves: true}
 	}
 	if !bl.bindingElse(t, subj, sk, failed, exit, sig, lp) {
@@ -284,10 +286,6 @@ func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig 
 	case *ast.If, *ast.Case:
 		// A region tail: each of its arms leaves as a loop arm does
 		// (armInto) or writes the fallback into the payload slot.
-		if sig.testArms {
-			bl.g.dc.note("an Iter.loop binding else in a test body whose tail is a region")
-			return false
-		}
 		var k kind
 		var ok bool
 		if t, isIf := s.(*ast.If); isIf {

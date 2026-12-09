@@ -29,7 +29,7 @@ func setHostWith(key string, owned bool) hostFn {
 		switch key {
 		case "Set.size":
 			arity = 1
-		case "Set.contains", "Set.insert", "Set.remove", "Set.union", "Set.intersection", "Set.difference", "Set.is_subset_of":
+		case "Set.contains?", "Set.insert", "Set.remove", "Set.union", "Set.intersection", "Set.difference", "Set.subset_of?":
 		default:
 			return nil, fmt.Errorf("vm: unsupported set host %s", key)
 		}
@@ -43,7 +43,7 @@ func setHostWith(key string, owned bool) hostFn {
 		switch key {
 		case "Set.size":
 			return rtMapSize(items), nil
-		case "Set.contains":
+		case "Set.contains?":
 			_, found := mapLookup(k, items, args[1])
 			return found, nil
 		case "Set.insert":
@@ -66,7 +66,7 @@ func setHostWith(key string, owned bool) hostFn {
 			// Map.merge of the two membership maps: a's members in order,
 			// then b's that a lacks.
 			return setFromMap(rt.MapMerge(items, other, k.HashFunc(), k.EqualFunc())), nil
-		case "Set.is_subset_of":
+		case "Set.subset_of?":
 			for _, e := range rt.MapEntries(items) {
 				if _, found := mapLookup(k, other, e.Key); !found {
 					return false, nil

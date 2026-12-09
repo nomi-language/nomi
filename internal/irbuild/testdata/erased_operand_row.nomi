@@ -64,11 +64,11 @@ fn announce(s: Speech) -> String
     Speech.speak(s)
 end
 
-fn no_speech(_s: Speech) -> Bool
+fn no_speech?(_s: Speech) -> Bool
     False
 end
 
-fn no_kennel(_k: Kennel) -> Bool
+fn no_kennel?(_k: Kennel) -> Bool
     False
 end
 
@@ -80,22 +80,22 @@ end
 
 test "a BINDING declared at the interface type"
     d: Speech = Dog{name: "Rex"}
-    assert no_speech(d)
+    assert no_speech?(d)
 end
 
 test "the OTHER implementor, through the same binding shape"
     c: Speech = Cat{lives: 9}
-    assert no_speech(c)
+    assert no_speech?(c)
 end
 
 test "an interface-typed FIELD, two levels down from the operand"
     k = Kennel{pet: Dog{name: "Ada"}}
-    assert no_kennel(k)
+    assert no_kennel?(k)
 end
 
 test "the same field holding the other implementor"
     k = Kennel{pet: Cat{lives: 7}}
-    assert no_kennel(k)
+    assert no_kennel?(k)
 end
 
 test "a value crossing a function boundary as a parameter"
@@ -103,5 +103,5 @@ test "a value crossing a function boundary as a parameter"
     // Its operand row is the one this position exists to pin.
     d: Speech = Dog{name: "Bo"}
     io.print(announce(d))
-    assert no_speech(d)
+    assert no_speech?(d)
 end

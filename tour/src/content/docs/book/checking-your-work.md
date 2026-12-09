@@ -10,12 +10,12 @@ Such a check is called a **test**.
 
 ## A first test
 
-The program below has the clock and `is_day` from
+The program below has the clock and `day?` from
 [chapter 11](/book/and-or-not/), and under them three tests. It draws
 nothing. Read the report under it.
 
 ```nomi-run
-fn is_day(tick: Int) -> Bool
+fn day?(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
 end
 
@@ -24,16 +24,16 @@ fn hour(tick: Int) -> Int
 end
 
 test "noon is day"
-    assert is_day(120)
+    assert day?(120)
 end
 
 test "midnight is not day"
-    assert not is_day(0)
+    assert not day?(0)
 end
 
 test "the day starts at six"
     assert hour(60) == 6
-    assert is_day(60)
+    assert day?(60)
 end
 ```
 <!-- expect
@@ -56,8 +56,8 @@ a question, as in
 [chapter 10](/book/decisions/#a-question-with-two-answers), and the test
 passes only if every answer is `True`.
 
-- `assert is_day(120)` says that tick 120, which is noon, must be day.
-- `assert not is_day(0)` says that tick 0, midnight, must not be.
+- `assert day?(120)` says that tick 120, which is noon, must be day.
+- `assert not day?(0)` says that tick 0, midnight, must not be.
 - `assert hour(60) == 6` says that tick 60 must be hour 6.
 
 A test does not change what the program does. It only says what you
@@ -66,18 +66,18 @@ expect, in a form the computer can check.
 ## Change it
 
 The program below is the same one. A test earns its place when something
-goes wrong, so break `is_day` and watch.
+goes wrong, so break `day?` and watch.
 
-1. In `is_day`, change `>= 6` to `> 6`. A moment after you stop typing,
+1. In `day?`, change `>= 6` to `> 6`. A moment after you stop typing,
    the page runs the tests again. The third test now says `FAIL`, and
    under it are the line of the `assert` that was not true and the
    `assert` itself.
-2. Read which one failed: `assert is_day(60)`. With `> 6`, hour 6 is no
+2. Read which one failed: `assert day?(60)`. With `> 6`, hour 6 is no
    longer day, and the test caught it.
 3. Change `> 6` back to `>= 6`. All three pass again.
 
 ```nomi-run
-fn is_day(tick: Int) -> Bool
+fn day?(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
 end
 
@@ -86,16 +86,16 @@ fn hour(tick: Int) -> Int
 end
 
 test "noon is day"
-    assert is_day(120)
+    assert day?(120)
 end
 
 test "midnight is not day"
-    assert not is_day(0)
+    assert not day?(0)
 end
 
 test "the day starts at six"
     assert hour(60) == 6
-    assert is_day(60)
+    assert day?(60)
 end
 ```
 <!-- expect
@@ -117,12 +117,12 @@ an `assert`, then press **Show me**.
 
 ```nomi-run predict
 fn main()
-    dbg is_day(60)
-    dbg is_day(180)
+    dbg day?(60)
+    dbg day?(180)
     dbg hour(239) == 23
 end
 
-fn is_day(tick: Int) -> Bool
+fn day?(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
 end
 
@@ -131,13 +131,13 @@ fn hour(tick: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 2: is_day(60) = True
-dbg line 3: is_day(180) = False
+dbg line 2: day?(60) = True
+dbg line 3: day?(180) = False
 dbg line 4: hour(239) == 23 = True
 -->
 
-The answers are `True`, `False` and `True`. So `assert is_day(60)` and
-`assert hour(239) == 23` would pass, and `assert is_day(180)` would fail:
+The answers are `True`, `False` and `True`. So `assert day?(60)` and
+`assert hour(239) == 23` would pass, and `assert day?(180)` would fail:
 tick 180 is hour 18, and the day ends before 18.
 
 ## Your turn
@@ -147,12 +147,12 @@ to run them.
 
 ### An evening
 
-`is_evening` should be `True` from hour 18 up to hour 21, and `False` at
+`evening?` should be `True` from hour 18 up to hour 21, and `False` at
 every other hour. It is wrong for part of the night. Fix it until all
 three tests pass.
 
 ```nomi-run lesson
-fn is_evening(tick: Int) -> Bool
+fn evening?(tick: Int) -> Bool
     hour(tick) >= 18
 end
 
@@ -162,15 +162,15 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "hour 19 is evening"
-    assert is_evening(190)
+    assert evening?(190)
 end
 
 test "the afternoon is not evening"
-    assert not is_evening(150)
+    assert not evening?(150)
 end
 
 test "hour 23 is night, not evening"
-    assert not is_evening(230)
+    assert not evening?(230)
 end
 ```
 
@@ -183,7 +183,7 @@ Add the second question with and: the hour must also be less than 22.
 ```
 
 ```nomi-solution
-fn is_evening(tick: Int) -> Bool
+fn evening?(tick: Int) -> Bool
     hour(tick) >= 18 and hour(tick) < 22
 end
 
@@ -193,27 +193,27 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "hour 19 is evening"
-    assert is_evening(190)
+    assert evening?(190)
 end
 
 test "the afternoon is not evening"
-    assert not is_evening(150)
+    assert not evening?(150)
 end
 
 test "hour 23 is night, not evening"
-    assert not is_evening(230)
+    assert not evening?(230)
 end
 ```
 
 ### A test that is wrong
 
 A test is written by a person, so a test can be wrong too. In this program
-`is_night` is right: night is before 6 and from 18 on. One of the three
+`night?` is right: night is before 6 and from 18 on. One of the three
 tests says something else. Press **Check**, read which test fails, and fix
 that test.
 
 ```nomi-run lesson
-fn is_night(tick: Int) -> Bool
+fn night?(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
@@ -223,15 +223,15 @@ end
 
 // One of the tests below is wrong. Fix the test, not the function.
 test "noon is not night"
-    assert not is_night(120)
+    assert not night?(120)
 end
 
 test "six in the morning is night"
-    assert is_night(60)
+    assert night?(60)
 end
 
 test "the evening is night"
-    assert is_night(200)
+    assert night?(200)
 end
 ```
 
@@ -244,7 +244,7 @@ Tick 60 is hour 6, and night ends when hour 6 starts. Change the assert to say s
 ```
 
 ```nomi-solution
-fn is_night(tick: Int) -> Bool
+fn night?(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
@@ -254,15 +254,15 @@ end
 
 // One of the tests below is wrong. Fix the test, not the function.
 test "noon is not night"
-    assert not is_night(120)
+    assert not night?(120)
 end
 
 test "six in the morning is not night"
-    assert not is_night(60)
+    assert not night?(60)
 end
 
 test "the evening is night"
-    assert is_night(200)
+    assert night?(200)
 end
 ```
 

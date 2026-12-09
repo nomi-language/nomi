@@ -8,7 +8,7 @@
 //#     url = "postgres://localhost/app"
 //#     db = postgres.pool(url)
 //#     defer on error sql.close_quietly(db)
-//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
+//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")??
 //#     Ok(App{..., db:, queue:, worker: Worker.new(queue, max_running: 4)})
 //# }
 //# ```
@@ -65,9 +65,9 @@ pub fn queue(
 ) -> Result<Queue, sql.Error>
     name =
         valid_table(table)
-        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})?
+        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})??
 
-    check_schema(db, name)?
+    check_schema(db, name)??
     Ok(Table{db:, url:, table: name, retention:})
 end
 
@@ -107,20 +107,20 @@ fn check_schema(db: Conn, table: String) -> Result<Unit, sql.Error>
         WHERE oid = to_regclass(${schedules}) OR oid = to_regclass(${unique})
         """
 
-    rows = Conn.query(db, statement)?
+    rows = Conn.query(db, statement)??
 
     seed: Result<(List<String>, List<String>), sql.Error> = Ok(([], []))
 
     (columns, relations) = Iter.reduce(rows, seed, fn acc, row ->
-        (cs, rs) = acc?
-        name = Row.get<String>(row, "name")?
+        (cs, rs) = acc??
+        name = Row.get<String>(row, "name")??
 
-        if Row.get<String>(row, "kind")? == "column" then
+        if Row.get<String>(row, "kind")?? == "column" then
             Ok((cs + [name], rs))
         else
             Ok((cs, rs + [name]))
         end
-    end)?
+    end)??
 
     if columns == [] then
         return Err(
@@ -180,7 +180,7 @@ end
 pub fn install(conn: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Error>
     name =
         valid_table(table)
-        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})?
+        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})??
 
     statements = [
         Sql"""
@@ -219,8 +219,8 @@ pub fn install(conn: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Erro
     ]
 
     Iter.reduce(statements, Ok(Unit), fn done, statement ->
-        _ = done?
-        _ = Conn.exec(conn, in_table(name, statement))?
+        _ = done??
+        _ = Conn.exec(conn, in_table(name, statement))??
         Ok(Unit)
     end)
 end
@@ -245,7 +245,7 @@ pub fn stuck(
 ) -> Result<List<StuckJob>, sql.Error>
     name =
         valid_table(table)
-        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})?
+        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message:})??
 
     statement = Sql"""
         SELECT id, queue, kind, run_at FROM nomi_jobs
@@ -253,19 +253,19 @@ pub fn stuck(
         ORDER BY run_at, id LIMIT 100
         """
 
-    rows = Conn.query(conn, in_table(name, statement))?
+    rows = Conn.query(conn, in_table(name, statement))??
 
     seed: Result<List<StuckJob>, sql.Error> = Ok([])
 
     Iter.reduce(rows, seed, fn acc, row ->
-        found = acc?
-        id = Row.get<Int>(row, "id")?
+        found = acc??
+        id = Row.get<Int>(row, "id")??
 
         job = StuckJob{
             id:     JobId(id),
-            queue:  Row.get<String>(row, "queue")?,
-            kind:   Row.get<String>(row, "kind")?,
-            run_at: Row.get<Instant>(row, "run_at")?,
+            queue:  Row.get<String>(row, "queue")??,
+            kind:   Row.get<String>(row, "kind")??,
+            run_at: Row.get<Instant>(row, "run_at")??,
         }
 
         Ok(found + [job])
@@ -310,17 +310,17 @@ impl Queue for Table
             RETURNING j.id, j.queue, j.kind, j.args, j.attempt, j.max_attempts, j.run_at, j.priority
             """
 
-        rows = Conn.query(t.db, in_table(t.table, statement))?
+        rows = Conn.query(t.db, in_table(t.table, statement))??
 
         seed: Result<List<((Int, Int, Int), Claimed)>, sql.Error> = Ok([])
 
         claimed = Iter.reduce(rows, seed, fn acc, row ->
-            found = acc?
-            run_at = Row.get<Instant>(row, "run_at")?
-            c = claimed_of(row)?
-            order = (0 - Row.get<Int>(row, "priority")?, Instant.as_nanos(run_at), id_of(c.id))
+            found = acc??
+            run_at = Row.get<Instant>(row, "run_at")??
+            c = claimed_of(row)??
+            order = (0 - Row.get<Int>(row, "priority")??, Instant.as_nanos(run_at), id_of(c.id))
             Ok(found + [(order, c)])
-        end)?
+        end)??
 
         claimed
         |> Iter.sort_by(fn (order, _) -> order)
@@ -337,7 +337,7 @@ impl Queue for Table
                        )} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
             """
 
-        changed = Conn.exec(t.db, in_table(t.table, statement))?
+        changed = Conn.exec(t.db, in_table(t.table, statement))??
         Ok(changed == 1)
     end
 
@@ -371,7 +371,7 @@ impl Queue for Table
                     """
             end
 
-        changed = Conn.exec(t.db, in_table(t.table, statement))?
+        changed = Conn.exec(t.db, in_table(t.table, statement))??
         Ok(changed == 1)
     end
 
@@ -419,7 +419,7 @@ impl Queue for Table
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
         statement = Sql"SELECT last_tick FROM nomi_jobs_schedules WHERE name = ${schedule}"
-        rows = Conn.query(t.db, in_table(t.table, statement))?
+        rows = Conn.query(t.db, in_table(t.table, statement))??
 
         case rows
             [row, ..] -> Row.get<Instant>(row, "last_tick") |> Result.map(&Some(&1))
@@ -440,7 +440,7 @@ impl Queue for Table
             """
 
         sql.transaction(t.db, fn tx ->
-            _ = Conn.exec(tx, in_table(t.table, statement))?
+            _ = Conn.exec(tx, in_table(t.table, statement))??
 
             case job
                 Some(new_job) -> insert_job(t, tx, new_job, 3) |> Result.map(&Some(&1))
@@ -471,12 +471,12 @@ fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued,
         RETURNING id
         """
 
-    rows = Conn.query(conn, in_table(t.table, statement))?
+    rows = Conn.query(conn, in_table(t.table, statement))??
 
     case rows
         [row, ..] ->
-            id = Row.get<Int>(row, "id")?
-            _ = Conn.query(conn, Sql"SELECT pg_notify(${t.table}, ${job.queue})")?
+            id = Row.get<Int>(row, "id")??
+            _ = Conn.query(conn, Sql"SELECT pg_notify(${t.table}, ${job.queue})")??
             Ok(Enqueued{id: JobId(id), duplicate: False})
 
         [] ->
@@ -486,9 +486,9 @@ fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued,
                   AND (unique_states = 'kept' OR state IN ('available', 'running'))
                 """
 
-            case Conn.query(conn, in_table(t.table, holder))?
+            case Conn.query(conn, in_table(t.table, holder))??
                 [row, ..] ->
-                    Ok(Enqueued{id: JobId(Row.get<Int>(row, "id")?), duplicate: True})
+                    Ok(Enqueued{id: JobId(Row.get<Int>(row, "id")??), duplicate: True})
 
                 [] when tries > 1 ->
                     insert_job(t, conn, job, tries - 1)
@@ -511,14 +511,14 @@ end
 fn listen(t: Table, wake: Sender<Unit>, stop: Receiver<Unit>)
     stopped =
         case postgres.listen(t.url, t.table)
-            Ok(listener) -> relay(listener, wake, stop)
+            Ok(listener) -> relay?(listener, wake, stop)
             Err(_)       -> False
         end
 
     if stopped then return
 
     pause = Channel.select([
-        Arm.receive(stop, fn got -> Option.is_none(got)),
+        Arm.receive(stop, fn got -> Option.none?(got)),
         Arm.after(Duration.seconds(5), fn -> False),
     ])
 
@@ -528,19 +528,19 @@ end
 // Wake the worker for each notification `listener` hears. True when `stop`
 // closed; False when the connection failed. Either way the listener is
 // closed, which ends its forwarding task.
-fn relay(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
+fn relay?(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
     concurrent
         forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
-        stopped = relay_until(heard.receiver, wake, stop)
+        stopped = relay_until?(heard.receiver, wake, stop)
         _ = Listener.close(listener)
         _ = Task.outcome(forwarding)
         stopped
     end
 end
 
-fn relay_until(
+fn relay_until?(
     heard: Receiver<Result<Notification, sql.Error>>,
     wake:  Sender<Unit>,
     stop:  Receiver<Unit>,
@@ -553,17 +553,17 @@ fn relay_until(
             end
         end),
         Arm.receive(stop, fn got ->
-            if Option.is_none(got) then Relay.Stopped else Relay.Again
+            if Option.none?(got) then Relay.Stopped else Relay.Again
         end),
     ])
 
     case next
         .Heard ->
             jobs.wake(wake)
-            relay_until(heard, wake, stop)
+            relay_until?(heard, wake, stop)
 
         .Again ->
-            relay_until(heard, wake, stop)
+            relay_until?(heard, wake, stop)
 
         .Failed ->
             False
@@ -582,12 +582,12 @@ end
 
 fn claimed_of(row: Row) -> Result<Claimed, sql.Error>
     Ok(Claimed{
-        id:           JobId(Row.get<Int>(row, "id")?),
-        queue:        Row.get<String>(row, "queue")?,
-        kind:         Row.get<String>(row, "kind")?,
-        args:         Row.get<Json>(row, "args")?,
-        attempt:      Row.get<Int>(row, "attempt")?,
-        max_attempts: Row.get<Int>(row, "max_attempts")?,
+        id:           JobId(Row.get<Int>(row, "id")??),
+        queue:        Row.get<String>(row, "queue")??,
+        kind:         Row.get<String>(row, "kind")??,
+        args:         Row.get<Json>(row, "args")??,
+        attempt:      Row.get<Int>(row, "attempt")??,
+        max_attempts: Row.get<Int>(row, "max_attempts")??,
     })
 end
 
@@ -614,7 +614,7 @@ fn in_table(table: String, statement: Statement) -> Statement
 end
 
 fn valid_table(table: String) -> Result<String, String>
-    if Matcher.is_contained_in(Regex"^[a-z_][a-z0-9_]*$", table) then
+    if Matcher.contained_in?(Regex"^[a-z_][a-z0-9_]*$", table) then
         Ok(table)
     else
         Err("table name ${table} is not lowercase letters, digits and _")

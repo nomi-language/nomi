@@ -100,14 +100,14 @@ import
 end
 
 fn main() -> Result<Unit, String>
-    text = fs.read_text("enums.choices") |> Result.map_err(fn e -> "enums.choices: ${e}")?
+    text = fs.read_text("enums.choices") |> Result.map_err(fn e -> "enums.choices: ${e}")??
 
     enums =
         String.split(text, "\n")
         |> Iter.with_index()
         |> Iter.filter(fn (_, line) -> String.trim(line) != "")
         |> Iter.map(fn (i, line) -> enum_of(i + 1, line))
-        |> Result.collect()?
+        |> Result.collect()??
 
     body = String.join(enums, "\n\n")
 
@@ -116,8 +116,8 @@ fn main() -> Result<Unit, String>
         ${body}
         """
 
-    text = compiler.format(source) |> Result.map_err(fn e -> "enums.nomi does not parse: ${e}")?
-    fs.write_text("enums.nomi", text) |> Result.map_err(fn e -> "enums.nomi: ${e}")?
+    text = compiler.format(source) |> Result.map_err(fn e -> "enums.nomi does not parse: ${e}")??
+    fs.write_text("enums.nomi", text) |> Result.map_err(fn e -> "enums.nomi: ${e}")??
     io.print("wrote enums.nomi")
     Ok(Unit)
 end
@@ -130,7 +130,7 @@ fn enum_of(number: Int, line: String) -> Result<String, String>
             _             -> return Err("enums.choices:${number}: write `Name: first second third`")
         end
 
-    if Some(word) = Iter.find(words, fn w -> not is_snake_case(w)) then
+    if Some(word) = Iter.find(words, fn w -> not snake_case?(w)) then
         return Err("enums.choices:${number}: `${word}` is not a snake_case word")
     end
 
@@ -146,8 +146,8 @@ fn enum_of(number: Int, line: String) -> Result<String, String>
     )
 end
 
-fn is_snake_case(word: String) -> Bool
-    word != "" and Iter.all_match(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
+fn snake_case?(word: String) -> Bool
+    word != "" and Iter.all_match?(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
 end
 
 // FILE: nomi.toml

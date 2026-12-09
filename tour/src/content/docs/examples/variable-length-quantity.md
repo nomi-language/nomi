@@ -25,13 +25,13 @@ end
 /// on all but the last.
 fn encode_one(n: Int) -> List<Byte>
     // A quantity is never negative.
-    digits = Int.to_digits(NonNegativeInt.try_from(n)!, 128)
+    digits = Int.to_digits(NonNegativeInt.try_from(n)!!, 128)
     last = Iter.count(digits) - 1
 
     digits
     |> Iter.with_index()
     |> Iter.map(fn (i, digit) ->
-        byte = Int.to_byte(digit)!
+        byte = Int.to_byte(digit)!!
         if i == last then byte else byte ||| 0x80
     end)
     |> Iter.to_list()
@@ -142,5 +142,5 @@ test result: ok. 31 passed, 0 failed
 - Decoding reads seven bits at a time, `value <<< 7 ||| Byte.to_int(byte &&& 0x7F)`, and a byte's continuation bit is `byte &&& 0x80`. The shifts and `&&&` bind like `*` and `|||` like `+`, as in Go, so neither needs parentheses.
 - `decode` is one `Iter.map_reduce` whose state is the number read so far, `Some` while its bytes continue and `None` between numbers, and whose output is `Some(value)` at each number's last byte. `Option.values` keeps those, and a state still `Some` at the end is the incomplete sequence.
 - The one error is `Err("incomplete sequence")`, the canonical message, as grains does: an `Error` enum would add a type for one variant.
-- Bytes are `List<Byte>`, as the canonical `List<u8>` is, written in hex in the tests (`0x7F`), as the canonical data's comments ask of a track's tests. An Int literal where a `Byte` is expected is one, so the tables' types are written once on `cases` and every byte is a plain literal. Encoding turns each digit, always below 128, into a Byte with `Int.to_byte(digit)!`; decoding reads a byte's bits back with `Byte.to_int`.
+- Bytes are `List<Byte>`, as the canonical `List<u8>` is, written in hex in the tests (`0x7F`), as the canonical data's comments ask of a track's tests. An Int literal where a `Byte` is expected is one, so the tables' types are written once on `cases` and every byte is a plain literal. Encoding turns each digit, always below 128, into a Byte with `Int.to_byte(digit)!!`; decoding reads a byte's bits back with `Byte.to_int`.
 - The encode and decode groups are one `subtests` table each, named by the description column.

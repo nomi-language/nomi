@@ -205,8 +205,8 @@ fn main() -> Unit
     fast = Task.spawn(fn -> fast_fail())
     slow1 = Task.spawn(fn -> slow_task())
     slow2 = Task.spawn(fn -> slow_task())
-    first = Task.await(fast)?
-    rest = Task.await(slow1)? + Task.await(slow2)?
+    first = Task.await(fast)??
+    rest = Task.await(slow1)?? + Task.await(slow2)??
     Ok(first + rest)
   end
   case outcome
@@ -311,7 +311,7 @@ func TestSynctestRestartBackoffVirtualizesItsDelays(t *testing.T) {
 		"restart: Restart.Transient, backoff: Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(5)}", `
 fn breaks(zero: Int) -> Unit
   io.print("run")
-  _ = 1 / NonZeroInt.try_from(zero)!
+  _ = 1 / NonZeroInt.try_from(zero)!!
   Unit
 end
 

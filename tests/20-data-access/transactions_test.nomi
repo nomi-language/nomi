@@ -6,7 +6,7 @@ import
 end
 
 fn insert(conn: Conn, name: String) -> Result<Unit, sql.Error>
-    _ = Conn.exec(conn, Sql"INSERT INTO users (name) VALUES (${name})")?
+    _ = Conn.exec(conn, Sql"INSERT INTO users (name) VALUES (${name})")??
     Ok(Unit)
 end
 
@@ -51,7 +51,7 @@ test "a fake answers each statement with the function it was given"
     assert Conn.dialect(fake) == Dialect.Sqlite
     assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
     assert Row.get<String>(row, "name") == Ok("Ada")
-    assert Err(sql.Error.Constraint{name:}) = insert(fake, "Ada")
+    assert Err(sql.Error.Constraint{name:, ..}) = insert(fake, "Ada")
     assert name == "users_name_key"
 
     // A statement the answer refused took no effect.
@@ -82,8 +82,8 @@ test "a transaction commits when its body returns Ok"
     fake = Fake.new()
 
     answer = sql.transaction(fake, fn tx ->
-        insert(tx, "Ada")?
-        insert(tx, "Grace")?
+        insert(tx, "Ada")??
+        insert(tx, "Grace")??
         Ok(2)
     end)
 
@@ -103,7 +103,7 @@ test "a transaction rolls back when its body returns Err, and answers that Err"
     fake = Fake.new()
 
     answer = sql.transaction<Int>(fake, fn tx ->
-        insert(tx, "Ada")?
+        insert(tx, "Ada")??
         Err(sql.Error.Timeout)
     end)
 
@@ -119,9 +119,9 @@ test "a transaction rolls back when its body traps"
         concurrent
             task = Task.spawn(fn ->
                 sql.transaction(fake, fn tx ->
-                    insert(tx, "Ada")?
-                    // `!` on None traps.
-                    divisor = NonZeroInt.try_from(Iter.count([]))!
+                    insert(tx, "Ada")??
+                    // `!!` on None traps.
+                    divisor = NonZeroInt.try_from(Iter.count([]))!!
                     Ok(1 / divisor)
                 end)
             end)
@@ -138,18 +138,18 @@ test "a transaction inside a transaction is a savepoint"
     fake = Fake.new()
 
     answer = sql.transaction(fake, fn tx ->
-        insert(tx, "Ada")?
+        insert(tx, "Ada")??
 
         inner = sql.transaction(tx, fn sp ->
-            insert(sp, "Grace")?
+            insert(sp, "Grace")??
             Ok("kept")
         end)
 
         failed = sql.transaction(tx, fn sp ->
-            insert(sp, "Edsger")?
+            insert(sp, "Edsger")??
 
             sql.transaction<Unit>(sp, fn deeper ->
-                insert(deeper, "Barbara")?
+                insert(deeper, "Barbara")??
                 Err(sql.Error.Timeout)
             end)
         end)
@@ -196,7 +196,7 @@ test "a finished transaction refuses commit and statements, and its rollback is 
     assert Conn.rollback(tx) == Ok(Unit)
     assert Conn.commit(tx) == Err(sql.Error.Finished)
     assert insert(tx, "Ada") == Err(sql.Error.Finished)
-    assert Conn.begin_transaction(tx) |> Result.is_err()
+    assert Conn.begin_transaction(tx) |> Result.err?()
     assert Fake.log(fake) == ["BEGIN", "COMMIT"]
 end
 
@@ -207,15 +207,15 @@ end
 test "the suite names its rules"
     rules = testing.rules()
     assert Iter.count(rules) == 29
-    assert Iter.contains(rules, "rollback after commit is a no-op")
-    assert Iter.contains(rules, "savepoints nest")
-    assert Iter.contains(rules, "sql.transaction rolls back on a trap")
-    assert Iter.contains(rules, "closing a transaction closes its connection")
+    assert Iter.contains?(rules, "rollback after commit is a no-op")
+    assert Iter.contains?(rules, "savepoints nest")
+    assert Iter.contains?(rules, "sql.transaction rolls back on a trap")
+    assert Iter.contains?(rules, "closing a transaction closes its connection")
 end
 
 test "the suite closes every connection it opens"
     // One place per rule; the suite has rules, so the count is positive.
-    opened: Channel<Fake> = Channel.buffered(PositiveInt.try_from(Iter.count(testing.rules()))!)
+    opened: Channel<Fake> = Channel.buffered(PositiveInt.try_from(Iter.count(testing.rules()))!!)
 
     open =
         fn ->
@@ -235,7 +235,7 @@ test "the suite closes every connection it opens"
     end)
 
     assert Iter.count(fakes) == Iter.count(testing.rules())
-    assert Iter.all_match(fakes, Fake.is_closed)
+    assert Iter.all_match?(fakes, Fake.closed?)
 end
 
 // A driver that sends rollback and ignores it: everything it rolls back
@@ -262,7 +262,7 @@ impl Conn for ForgetsRollback
     end
 
     fn begin_transaction(conn: ForgetsRollback) -> Result<Conn, sql.Error>
-        tx = Conn.begin_transaction(conn.inner)?
+        tx = Conn.begin_transaction(conn.inner)??
         Ok(ForgetsRollback{inner: tx})
     end
 
@@ -338,7 +338,7 @@ impl Conn for NeverCloses
     end
 
     fn begin_transaction(conn: NeverCloses) -> Result<Conn, sql.Error>
-        tx = Conn.begin_transaction(conn.inner)?
+        tx = Conn.begin_transaction(conn.inner)??
         Ok(NeverCloses{inner: tx})
     end
 
@@ -387,22 +387,22 @@ test "the suite names the close rules a driver that never closes breaks"
         == "every operation after close is Closed: the connection's ping answered Ok, not Closed"
 end
 
-fn is_closed<T>(result: Result<T, sql.Error>) -> Bool
+fn closed?<T>(result: Result<T, sql.Error>) -> Bool
     result is Err(sql.Error.Closed)
 end
 
 // Every operation of conn answers Closed.
-fn is_all_closed(conn: Conn) -> Bool
+fn all_closed?(conn: Conn) -> Bool
     [
-        is_closed(Conn.ping(conn)),
-        is_closed(Conn.query(conn, Sql"SELECT 1")),
-        is_closed(Conn.each_row(conn, Sql"SELECT 1", fn _ -> True)),
-        is_closed(insert(conn, "Edsger")),
-        is_closed(Conn.begin_transaction(conn)),
-        is_closed(Conn.commit(conn)),
-        is_closed(Conn.rollback(conn)),
+        closed?(Conn.ping(conn)),
+        closed?(Conn.query(conn, Sql"SELECT 1")),
+        closed?(Conn.each_row(conn, Sql"SELECT 1", fn _ -> True)),
+        closed?(insert(conn, "Edsger")),
+        closed?(Conn.begin_transaction(conn)),
+        closed?(Conn.commit(conn)),
+        closed?(Conn.rollback(conn)),
     ]
-    |> Iter.all_match(fn closed -> closed)
+    |> Iter.all_match?(fn closed -> closed)
 end
 
 test "close ends every transaction, refuses everything after, and a second close is a no-op"
@@ -413,14 +413,14 @@ test "close ends every transaction, refuses everything after, and a second close
     assert Ok(sp) = Conn.begin_transaction(tx)
     assert Conn.close(fake) == Ok(Unit)
     assert Conn.close(fake) == Ok(Unit)
-    assert Fake.is_closed(fake)
+    assert Fake.closed?(fake)
 
     // The open transaction's write is gone; the committed one stays.
     assert names(Fake.committed(fake)) == [Value.Text("Ada")]
 
-    assert is_all_closed(fake)
-    assert is_all_closed(tx)
-    assert is_all_closed(sp)
+    assert all_closed?(fake)
+    assert all_closed?(tx)
+    assert all_closed?(sp)
 
     assert Conn.dialect(tx) == Dialect.Other("fake")
 
@@ -438,7 +438,7 @@ test "closing a transaction closes its connection"
     assert Ok(tx) = Conn.begin_transaction(fake)
     assert insert(tx, "Ada") == Ok(Unit)
     assert Conn.close(tx) == Ok(Unit)
-    assert Fake.is_closed(fake)
+    assert Fake.closed?(fake)
     assert Conn.ping(fake) == Err(sql.Error.Closed)
     assert Fake.committed(fake) == []
     assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "CLOSE"]
@@ -456,8 +456,8 @@ end
 fn add_then(conn: Fake, outcome: Result<Unit, sql.Error>) -> Result<Unit, sql.Error>
     defer sql.close_quietly(conn)
 
-    insert(conn, "Ada")?
-    outcome?
+    insert(conn, "Ada")??
+    outcome??
     Conn.close(conn)
 end
 
@@ -474,8 +474,8 @@ end
 fn add_then_trap(conn: Fake) -> Result<Int, sql.Error>
     defer sql.close_quietly(conn)
 
-    insert(conn, "Ada")?
-    divisor = NonZeroInt.try_from(Iter.count([]))!
+    insert(conn, "Ada")??
+    divisor = NonZeroInt.try_from(Iter.count([]))!!
     Ok(1 / divisor)
 end
 
@@ -489,7 +489,7 @@ test "a deferred close_quietly closes the connection when the body traps"
         end
 
     assert Outcome.Failed(_) = outcome
-    assert Fake.is_closed(fake)
+    assert Fake.closed?(fake)
 end
 
 test "a transaction commits before the deferred close"
@@ -511,7 +511,7 @@ end
 // `defer` cannot assert, so a connection left open traps here, which fails
 // the test as a failed cleanup.
 fn expect_closed(fake: Fake)
-    if not Fake.is_closed(fake) then unreachable "the connection was left open"
+    if not Fake.closed?(fake) then unreachable "the connection was left open"
 end
 
 group "a connection setup opens and a defer closes"
@@ -524,7 +524,7 @@ group "a connection setup opens and a defer closes"
 
     test "the connection is open while the test runs", fake
         assert insert(fake, "Ada") == Ok(Unit)
-        refute Fake.is_closed(fake)
+        refute Fake.closed?(fake)
     end
 
     test "each test has its own connection", fake

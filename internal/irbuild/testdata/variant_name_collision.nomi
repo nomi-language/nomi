@@ -49,15 +49,15 @@ end
 
 fn gear_n(gear: Gear) -> Int
     case gear
-        .Go{n:} -> n
-        .Park   -> 0
+        .Go{n:, ..} -> n
+        .Park       -> 0
     end
 end
 
 fn gear_label(gear: Gear) -> String
     case gear
-        .Go{label:} -> label
-        .Park       -> ""
+        .Go{label:, ..} -> label
+        .Park           -> ""
     end
 end
 

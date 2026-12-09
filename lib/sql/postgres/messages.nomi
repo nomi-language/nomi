@@ -343,8 +343,8 @@ end
 //! assert frame_at(data, 6) == None
 //
 pub fn frame_at(data: Bytes, at: Int) -> Option<(Int, Bytes, Int)>
-    kind = Bytes.uint8_at(data, at)?
-    length = Bytes.int32_be_at(data, at + 1)?
+    kind = Bytes.uint8_at(data, at)??
+    length = Bytes.int32_be_at(data, at + 1)??
     stop = at + 1 + length
 
     if stop > Bytes.length(data) or length < 4 then return None
@@ -497,7 +497,7 @@ end
 // The text of the NUL-ended string at `at`, and where the next field
 // starts.
 fn c_string_at(body: Bytes, at: Int) -> Option<(String, Int)>
-    stop = Bytes.index_of_byte(body, 0, from: at)?
+    stop = Bytes.index_of_byte(body, 0, from: at)??
     Some((Bytes.to_string_lossy(Bytes.slice(body, at, stop)), stop + 1))
 end
 
@@ -514,8 +514,8 @@ fn tx_status(code: Int) -> Option<TxStatus>
 end
 
 fn data_row(body: Bytes) -> Option<Message>
-    count = Bytes.int16_be_at(body, 0)?
-    values = row_values(body, 2, count, [])?
+    count = Bytes.int16_be_at(body, 0)??
+    values = row_values(body, 2, count, [])??
     Some(Message.DataRow{values:})
 end
 
@@ -529,7 +529,7 @@ fn row_values(
 ) -> Option<List<Option<Bytes>>>
     if left <= 0 then return Some(Iter.reverse(done))
 
-    length = Bytes.int32_be_at(body, at)?
+    length = Bytes.int32_be_at(body, at)??
 
     if length < 0 then
         row_values(body, at + 4, left - 1, [None, ..done])
@@ -541,31 +541,31 @@ fn row_values(
 end
 
 fn row_description(body: Bytes) -> Option<Message>
-    count = Bytes.int16_be_at(body, 0)?
-    fields = row_fields(body, 2, count, [])?
+    count = Bytes.int16_be_at(body, 0)??
+    fields = row_fields(body, 2, count, [])??
     Some(Message.RowDescription{fields:})
 end
 
 fn row_fields(body: Bytes, at: Int, left: Int, done: List<Field>) -> Option<List<Field>>
     if left <= 0 then return Some(Iter.reverse(done))
 
-    (name, after) = c_string_at(body, at)?
+    (name, after) = c_string_at(body, at)??
 
     field = Field{
         name:,
-        table:         Bytes.uint32_be_at(body, after)?,
-        attribute:     Bytes.int16_be_at(body, after + 4)?,
-        type_oid:      Bytes.uint32_be_at(body, after + 6)?,
-        type_size:     Bytes.int16_be_at(body, after + 10)?,
-        type_modifier: Bytes.int32_be_at(body, after + 12)?,
-        format:        Bytes.int16_be_at(body, after + 16)?,
+        table:         Bytes.uint32_be_at(body, after)??,
+        attribute:     Bytes.int16_be_at(body, after + 4)??,
+        type_oid:      Bytes.uint32_be_at(body, after + 6)??,
+        type_size:     Bytes.int16_be_at(body, after + 10)??,
+        type_modifier: Bytes.int32_be_at(body, after + 12)??,
+        format:        Bytes.int16_be_at(body, after + 16)??,
     }
 
     row_fields(body, after + 18, left - 1, [field, ..done])
 end
 
 fn authentication(body: Bytes) -> Option<Message>
-    code = Bytes.int32_be_at(body, 0)?
+    code = Bytes.int32_be_at(body, 0)??
     rest = Bytes.slice(body, 4, Bytes.length(body))
 
     case code
@@ -588,36 +588,36 @@ fn c_strings(body: Bytes, at: Int, done: List<String>) -> List<String>
 end
 
 fn parameter_status(body: Bytes) -> Option<Message>
-    (name, after) = c_string_at(body, 0)?
-    (value, _) = c_string_at(body, after)?
+    (name, after) = c_string_at(body, 0)??
+    (value, _) = c_string_at(body, after)??
     Some(Message.ParameterStatus{name:, value:})
 end
 
 fn backend_key(body: Bytes) -> Option<Message>
-    process = Bytes.int32_be_at(body, 0)?
+    process = Bytes.int32_be_at(body, 0)??
     Some(Message.BackendKeyData{process:, secret: Bytes.slice(body, 4, Bytes.length(body))})
 end
 
 fn parameter_description(body: Bytes) -> Option<Message>
-    count = Bytes.int16_be_at(body, 0)?
+    count = Bytes.int16_be_at(body, 0)??
 
     types =
         0..count
         |> Iter.map(fn i -> Bytes.uint32_be_at(body, 2 + 4 * i))
-        |> Option.collect()?
+        |> Option.collect()??
 
     Some(Message.ParameterDescription{types:})
 end
 
 fn notification(body: Bytes) -> Option<Message>
-    process = Bytes.int32_be_at(body, 0)?
-    (channel, after) = c_string_at(body, 4)?
-    (payload, _) = c_string_at(body, after)?
+    process = Bytes.int32_be_at(body, 0)??
+    (channel, after) = c_string_at(body, 4)??
+    (payload, _) = c_string_at(body, after)??
     Some(Message.NotificationResponse{process:, channel:, payload:})
 end
 
 fn negotiate(body: Bytes) -> Option<Message>
-    minor = Bytes.int32_be_at(body, 0)?
+    minor = Bytes.int32_be_at(body, 0)??
     Some(Message.NegotiateProtocolVersion{minor:, unrecognized: c_strings(body, 8, [])})
 end
 

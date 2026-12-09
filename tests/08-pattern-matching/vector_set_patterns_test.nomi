@@ -144,7 +144,7 @@ test "a set pattern's elements are constants, and a guard tests a value in scope
 
     found =
         case roles
-            [..others] when Set.contains(others, who) -> Set.remove(others, who)
+            [..others] when Set.contains?(others, who) -> Set.remove(others, who)
             _ -> []
         end
 

@@ -14,13 +14,13 @@ import
 end
 
 //# Ranges: `1..5` holds 1 to 4, `1..=5` holds 1 to 5, and `Range.from(n)`
-//# has no end. A range's own functions are `contains`, `start`, `stop`,
-//# `is_inclusive`, `is_bounded`, `from`, `naturals` and `step_by`.
+//# has no end. A range's own functions are `contains?`, `start`, `stop`,
+//# `inclusive?`, `bounded?`, `from`, `naturals` and `step_by`.
 //#
 //# A range over a type that implements `Discrete`, such as `Int`, is also
 //# an `Iter`, so every `Iter` function works on it: `Iter.to_list(1..=3)`
 //# is `[1, 2, 3]` and `Iter.count(1..5)` is 4. An unbounded range is
-//# `Iter.is_infinite`. Limit it with `Iter.take` or `Iter.take_while`
+//# `Iter.infinite?`. Limit it with `Iter.take` or `Iter.take_while`
 //# before collecting it: `Iter.to_list` of one never finishes, which is a
 //# compile error where the compiler can see the range is unbounded and an
 //# error when the program runs otherwise. `Iter.known_count(r)` is
@@ -33,7 +33,7 @@ end
 ///
 /// A `Range<T>` is an `Iter<T>` when `T` is also `Discrete`. A range over
 /// any other comparable type, such as `Float` or `String`, still answers
-/// `contains`.
+/// `contains?`.
 //! assert Iter.to_list(1..=3) == [1, 2, 3]
 //! assert Iter.count(1..5) == 4
 //! assert Range.from(10) |> Iter.take(3) |> Iter.to_list() == [10, 11, 12]
@@ -54,13 +54,13 @@ end
 //! import std::float.Float
 //!
 //! r: NonEmptyRange<Int> = 3..4
-//! assert Range.contains(r, Range.start(r))
+//! assert Range.contains?(r, Range.start(r))
 //! assert NonEmptyRange.try_from(4..4) == None
 //! assert NonEmptyRange.try_from(4..=4) == Some(4..=4)
 //! assert NonEmptyRange.try_from(0.0..=Float.nan()) == None
 //
 pub subtype NonEmptyRange<T> Range<T> where T: Comparable when fn r ->
-    Range.contains(r, Range.start(r))
+    Range.contains?(r, Range.start(r))
 end
 
 /// A non-empty range that holds its end, `a..=b` with `a <= b`, or an
@@ -72,7 +72,7 @@ end
 //! assert ClosedRange.try_from(Range.from(0)) == Some(Range.from(0))
 //
 pub subtype ClosedRange<T> NonEmptyRange<T> where T: Comparable when fn r ->
-    Range.is_inclusive(r) or not Range.is_bounded(r)
+    Range.inclusive?(r) or not Range.bounded?(r)
 end
 
 /// A non-empty range with an end, `a..b` with `a < b` or `a..=b` with
@@ -80,16 +80,16 @@ end
 //! assert BoundedRange.try_from(1..=6) == Some(1..=6)
 //! assert BoundedRange.try_from(Range.from(1)) == None
 //
-pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable when fn r -> Range.is_bounded(r)
+pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable when fn r -> Range.bounded?(r)
 
 impl BoundedRange<T>
     /// The range's end, which a BoundedRange has: `Range.stop` with no
-    /// `Option`. Whether the range holds it is `Range.is_inclusive`.
+    /// `Option`. Whether the range holds it is `Range.inclusive?`.
     //! assert BoundedRange.stop(2..5) == 5
     //! assert BoundedRange.stop(2..=5) == 5
     //
     pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
-        Range.stop(r)!
+        Range.stop(r)!!
     end
 end
 
@@ -97,18 +97,18 @@ impl Range<T>
     /// Returns the range that starts at `n` and has no end, a ClosedRange of
     /// `n`'s type. Where a `ClosedRange<NonNegativeInt>` is expected,
     /// `Range.from(2)` is one, and its literal start is checked when the
-    /// program is compiled. As an iterator it is `Iter.is_infinite`: limit
+    /// program is compiled. As an iterator it is `Iter.infinite?`: limit
     /// it with `Iter.take` before `Iter.to_list` or any other function that
     /// must reach the end, which never finishes on it. An Int has no largest
     /// value, so the range goes on past 64 bits.
-    //! assert Range.contains(Range.from(1), 100)
-    //! refute Range.is_bounded(Range.from(1))
-    //! assert Iter.is_infinite(Range.from(1))
-    //! assert Range.from(1) |> Range.step_by(2) |> Iter.is_infinite()
+    //! assert Range.contains?(Range.from(1), 100)
+    //! refute Range.bounded?(Range.from(1))
+    //! assert Iter.infinite?(Range.from(1))
+    //! assert Range.from(1) |> Range.step_by(2) |> Iter.infinite?()
     //! top = 9_223_372_036_854_775_807
     //! assert Range.from(top) |> Iter.take(2) |> Iter.to_list() == [top, top + 1]
-    //! assert Range.contains(Range.from(0.5), 2.25)
-    //! refute Range.contains(Range.from("m"), "a")
+    //! assert Range.contains?(Range.from(0.5), 2.25)
+    //! refute Range.contains?(Range.from("m"), "a")
     //
     pub fn from<T>(n: T) -> ClosedRange<T> where T: Comparable
         ClosedRange.unchecked(Range{start: n, stop: None, inclusive: False})
@@ -116,8 +116,8 @@ impl Range<T>
 
     /// Returns the range of Ints that starts at 0 and has no end. Limit it
     /// with `Iter.take` before collecting it.
-    //! assert Range.contains(Range.naturals(), 0)
-    //! refute Range.contains(Range.naturals(), -1)
+    //! assert Range.contains?(Range.naturals(), 0)
+    //! refute Range.contains?(Range.naturals(), -1)
     //! assert Range.naturals() |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
     //
     pub fn naturals() -> ClosedRange<Int>
@@ -141,7 +141,7 @@ impl Range<T>
     //! assert 1.0d..=1.3d
     //!     |> Range.step_by(0.1d)
     //!     |> Iter.to_list()
-    //!     |> List.equal([1.0d, 1.1d, 1.2d, 1.3d])
+    //!     |> List.equal?([1.0d, 1.1d, 1.2d, 1.3d])
     //!
     //! assert 5..=1 |> Range.step_by(-1) |> Iter.to_list() == [5, 4, 3, 2, 1]
     //! assert 10..0 |> Range.step_by(-3) |> Iter.to_list() == [10, 7, 4, 1]
@@ -155,10 +155,10 @@ impl Range<T>
 
     /// True if the range has an end. Check it before passing a range that
     /// may be unbounded to `Iter.to_list`.
-    //! assert Range.is_bounded(1..5)
-    //! refute Range.is_bounded(Range.from(1))
+    //! assert Range.bounded?(1..5)
+    //! refute Range.bounded?(Range.from(1))
     //
-    pub fn is_bounded<T>(r: Range<T>) -> Bool
+    pub fn bounded?<T>(r: Range<T>) -> Bool
         case r.stop
             Some(_) -> True
             None    -> False
@@ -175,7 +175,7 @@ impl Range<T>
     end
 
     /// The range's end, `None` for an unbounded range. Whether the range
-    /// holds it is `Range.is_inclusive`. `BoundedRange.stop` returns the
+    /// holds it is `Range.inclusive?`. `BoundedRange.stop` returns the
     /// end itself.
     //! assert Range.stop(2..5) == Some(5)
     //! assert Range.stop(2..=5) == Some(5)
@@ -187,11 +187,11 @@ impl Range<T>
 
     /// Whether the range holds its end: `True` for `a..=b`, `False` for
     /// `a..b` and for an unbounded range, which has no end to hold.
-    //! assert Range.is_inclusive(2..=5)
-    //! refute Range.is_inclusive(2..5)
-    //! refute Range.is_inclusive(Range.from(7))
+    //! assert Range.inclusive?(2..=5)
+    //! refute Range.inclusive?(2..5)
+    //! refute Range.inclusive?(Range.from(7))
     //
-    pub fn is_inclusive<T>(r: Range<T>) -> Bool
+    pub fn inclusive?<T>(r: Range<T>) -> Bool
         r.inclusive
     end
 end
@@ -199,15 +199,15 @@ end
 impl Contains for Range<T> where T: Comparable
     /// Whether `x` is in the range: two comparisons. An exclusive range
     /// leaves out its end, and an unbounded range checks only the start.
-    //! assert Range.contains(1..5, 1)
-    //! assert Range.contains(1..5, 3)
-    //! refute Range.contains(1..5, 5)
-    //! refute Range.contains(1..5, 0)
-    //! assert Range.contains(1..=5, 5)
-    //! refute Range.contains(1..=5, 6)
-    //! assert Range.contains(1.25d..=2.50d, 1.50d)
+    //! assert Range.contains?(1..5, 1)
+    //! assert Range.contains?(1..5, 3)
+    //! refute Range.contains?(1..5, 5)
+    //! refute Range.contains?(1..5, 0)
+    //! assert Range.contains?(1..=5, 5)
+    //! refute Range.contains?(1..=5, 6)
+    //! assert Range.contains?(1.25d..=2.50d, 1.50d)
     //
-    fn contains(c: Range<T>, x: T) -> Bool
+    fn contains?(c: Range<T>, x: T) -> Bool
         case c.stop
             Some(e) ->
                 if c.inclusive then
@@ -259,7 +259,7 @@ opaque struct StepByRange<T, S> where T: Comparable
 end
 
 impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S>
-    fn each_while(s: StepByRange<T, S>, yield: (T) -> Bool) -> Bool
+    fn each_while?(s: StepByRange<T, S>, yield: (T) -> Bool) -> Bool
         r = s.range
         step = T.step_by(r.start, s.by)
 
@@ -306,7 +306,7 @@ impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S>
                         True
                     else
                         if yield(r.start) then
-                            each_while(StepByRange{
+                            each_while?(StepByRange{
                                 range: Range{
                                     start:     next,
                                     stop:      r.stop,
@@ -323,7 +323,7 @@ impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S>
     end
 end
 
-// `is_infinite` is returned by the Range's view rather than written here: an
+// `infinite?` is returned by the Range's view rather than written here: an
 // unbounded Range is endless, a rule over Int that a body generic in `T`
 // cannot state.
 impl Iter for Range<T> where T: Discrete
@@ -344,7 +344,7 @@ impl Iter for Range<T> where T: Discrete
         end
     end
 
-    fn each_while(r: Range<T>, yield: (T) -> Bool) -> Bool
+    fn each_while?(r: Range<T>, yield: (T) -> Bool) -> Bool
         done =
             case r.stop
                 Some(e) -> if r.inclusive then r.start > e else r.start >= e
@@ -361,7 +361,7 @@ impl Iter for Range<T> where T: Discrete
 
                 Some(next) ->
                     if yield(r.start) then
-                        each_while(Range{start: next, stop: r.stop, inclusive: r.inclusive}, yield)
+                        each_while?(Range{start: next, stop: r.stop, inclusive: r.inclusive}, yield)
                     else
                         False
                     end

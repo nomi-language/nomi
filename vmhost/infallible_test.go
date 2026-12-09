@@ -20,7 +20,7 @@ fn get() -> Result<Int, Infallible>
 end
 
 fn bumped() -> Result<Int, Infallible>
-    n = get()?
+    n = get()??
     Ok(n + 1)
 end
 
@@ -30,7 +30,7 @@ fn main()
     io.print(Debug.inspect(r == Ok(3)))
     io.print(Debug.inspect(r == Ok(4)))
     s = Set[r]
-    io.print(Debug.inspect(Set.contains(s, Ok(3))))
+    io.print(Debug.inspect(Set.contains?(s, Ok(3))))
     m = {r => "three"}
     io.print(Debug.inspect(Map.get(m, Ok(3))))
     n = case r
@@ -257,14 +257,14 @@ fn main()
     io.print(Display.to_string(Some(r)))
     io.print(Debug.inspect(Hashable.hash(r) == Hashable.hash(get())))
     io.print(Debug.inspect(hashed(r) == Hashable.hash(r)))
-    io.print(Debug.inspect(Equatable.equal(r, Ok(3))))
-    io.print(Debug.inspect(Equatable.equal(r, Ok(4))))
+    io.print(Debug.inspect(Equatable.equal?(r, Ok(3))))
+    io.print(Debug.inspect(Equatable.equal?(r, Ok(4))))
     io.print(Debug.inspect(r != Ok(4)))
     failed: Result<Infallible, String> = Err("bad")
     io.print(Display.to_string(failed))
     io.print("${failed}")
     io.print(Debug.inspect(Map.get({failed => 1}, Err("bad"))))
-    io.print(Debug.inspect(Set.contains(Set[failed], Err("bad"))))
+    io.print(Debug.inspect(Set.contains?(Set[failed], Err("bad"))))
 end
 `)
 	if err != nil {
@@ -293,8 +293,8 @@ fn mixed(x: Infallible) -> Int
     1 * 31 + Hashable.hash(x)
 end
 
-fn same(x: Infallible, y: Infallible) -> Bool
-    Equatable.equal(x, y)
+fn same?(x: Infallible, y: Infallible) -> Bool
+    Equatable.equal?(x, y)
 end
 
 fn get() -> Result<Int, Infallible>
@@ -304,7 +304,7 @@ end
 fn main()
     s = case get()
         Ok(v) -> "ok ${v}"
-        Err(e) -> "${show(e)} ${interpolated(e)} ${mixed(e)} ${same(e, e)}"
+        Err(e) -> "${show(e)} ${interpolated(e)} ${mixed(e)} ${same?(e, e)}"
     end
     io.print(s)
 end
@@ -354,7 +354,7 @@ fn main()
     io.print(Debug.inspect(xs |> Iter.map(Display.to_string) |> Iter.to_list()))
     io.print(Debug.inspect(xs |> Iter.map(Hashable.hash) |> Iter.to_list()))
     io.print(Debug.inspect(xs |> Iter.map(Infallible.to_string) |> Iter.to_list()))
-    io.print(Debug.inspect(xs |> Iter.map(fn x -> Equatable.equal(x, x)) |> Iter.to_list()))
+    io.print(Debug.inspect(xs |> Iter.map(fn x -> Equatable.equal?(x, x)) |> Iter.to_list()))
     io.print(Debug.inspect(Set.size(Iter.to_set(xs))))
 end
 `)

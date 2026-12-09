@@ -59,4 +59,4 @@ host fn escape_text(text: String) -> String
 host fn escape_attribute(text: String) -> String
 
 /// Whether `text` is an XML name with no colon.
-host fn is_name(text: String) -> Bool
+host fn name?(text: String) -> Bool

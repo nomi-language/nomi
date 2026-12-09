@@ -250,10 +250,10 @@ end
 			src: `import std::io
 
 interface Holds<T>
-    fn holds(b: self, x: T) -> Bool
+    fn holds?(b: self, x: T) -> Bool
 
-    fn holds_both(b: self, x: T, y: T) -> Bool
-        Holds.holds(b, x) and Holds.holds(b, y)
+    fn holds_both?(b: self, x: T, y: T) -> Bool
+        Holds.holds?(b, x) and Holds.holds?(b, y)
     end
 end
 
@@ -263,28 +263,28 @@ struct Box2
 end
 
 impl Holds<Int> for Box2
-    fn holds(b: Box2, x: Int) -> Bool
+    fn holds?(b: Box2, x: Int) -> Bool
         b.n == x
     end
 end
 
 impl Holds<String> for Box2
-    fn holds(b: Box2, x: String) -> Bool
+    fn holds?(b: Box2, x: String) -> Bool
         b.s == x
     end
 end
 
-fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
+fn held_by?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds?(c, x)
 end
 
 fn main()
     b = Box2{n: 1, s: "a"}
-    io.print(Box2.holds(b, 1))
-    io.print(Holds.holds(b, "b"))
-    io.print(held_by(b, "a"))
-    io.print(Box2.holds_both(b, 1, 1))
-    io.print(Holds.holds_both(b, "a", "b"))
+    io.print(Box2.holds?(b, 1))
+    io.print(Holds.holds?(b, "b"))
+    io.print(held_by?(b, "a"))
+    io.print(Box2.holds_both?(b, 1, 1))
+    io.print(Holds.holds_both?(b, "a", "b"))
 end
 `,
 			want: "True\nFalse\nTrue\nTrue\nFalse\n",
@@ -332,7 +332,7 @@ struct Bag<T>
 end
 
 impl Contains<List<T>> for Bag<T>
-    fn contains(b: Bag<T>, x: List<T>) -> Bool
+    fn contains?(b: Bag<T>, x: List<T>) -> Bool
         b.items == x
     end
 end
@@ -342,15 +342,15 @@ struct Pairs<T>
 end
 
 impl Iter<List<T>> for Pairs<T>
-    fn each_while(p: Pairs<T>, yield: (List<T>) -> Bool) -> Bool
-        Iter.each_while(p.items, fn x -> yield([x, x]))
+    fn each_while?(p: Pairs<T>, yield: (List<T>) -> Bool) -> Bool
+        Iter.each_while?(p.items, fn x -> yield([x, x]))
     end
 end
 
 fn main()
     b = Bag{items: [1, 2]}
-    io.print(Contains.contains(b, [1, 2]))
-    io.print(Bag.contains(b, [2]))
+    io.print(Contains.contains?(b, [1, 2]))
+    io.print(Bag.contains?(b, [2]))
     io.print(Iter.to_list(Pairs{items: [1, 2]}))
 end
 `,
@@ -414,20 +414,50 @@ func TestTypeInstCap_TheInstancePastTheBoundIsRefused(t *testing.T) {
 	}
 }
 
+// An instance whose arguments are made of more than typeInstSizeCap types is
+// refused, with the reason that names the chain, however shallow it is
+// built: here a `Box` of a `Box` and so on, each built from outside any
+// other, so the depth stays 0 and only the size stops it. Impl bodies that
+// each build a larger instance of the other's type and call its impl reach
+// it this way, a step per body, which the checker does not see.
+func TestTypeInstCap_AnInstanceOfTooManyTypesIsRefused(t *testing.T) {
+	g := lowerableGen(t, "pub struct Box<T>\n  item: T\nend\n\nfn peek(b: Box<Int>) -> Int\n  b.item\nend\n")
+	tpl := g.genericTemplates["Box"]
+	if tpl == nil {
+		t.Fatal("no `Box` template, so the bound has nothing to refuse")
+	}
+	k := kindInt
+	for i := 0; ; i++ {
+		next, built := g.genericInstance(tpl, []kind{k}, nil)
+		if !built {
+			if i != typeInstSizeCap {
+				t.Fatalf("refused at %d types, want past %d", i+1, typeInstSizeCap)
+			}
+			break
+		}
+		if i > typeInstSizeCap {
+			t.Fatalf("built a Box of %d types, past the bound of %d", i+1, typeInstSizeCap)
+		}
+		k = next
+	}
+	d := g.genericInstOrder[len(g.genericInstOrder)-1]
+	if d.lowerable || d.why != "generic instantiation depth" || !strings.Contains(d.whyDetail, "the chain does not terminate") {
+		t.Fatalf("the refused instance is not interned with the reason that names it: %+v", d)
+	}
+}
+
 // Two generic types whose impl blocks each name a larger instance of the
 // other (`fn wrap(b: Box<T>) -> Wrap<Box<T>>` in `impl Box<T>`, `fn box(w:
-// Wrap<T>) -> Box<Wrap<T>>` in `impl Wrap<T>`) build a chain when an
-// instance's blocks are registered, since neither function names its own
-// block's type at a larger argument (expansiveImplItem), and only the
-// bounds stop it (typeInstCap, typeInstSizeCap). The checker accepts each
-// shape here: a chain that grows by one type at each step, one that doubles
-// through a tuple, and one that doubles through types of two parameters.
-// Each is refused with the bounds' reason within a budget of
-// genericInstance calls that panics past it. Before each argument was
-// projected once, a growing chain took about 2^32 calls in a test binary,
-// where every frame's checker types are projected (verifySubst); the
-// doubling ones took as many in any build before typeInstSizeCap.
-func TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceAreRefusedInFewSteps(t *testing.T) {
+// Wrap<T>) -> Box<Wrap<T>>` in `impl Wrap<T>`) would build a chain when an
+// instance's blocks are registered, each block's signature naming the next
+// instance. Each such function is withheld from its block
+// (expansiveImplItem) and built only when a call names it, so the instance
+// builds at once. The checker accepts each shape here: a chain that grows
+// by one type at each step, one that doubles through a tuple, and one that
+// doubles through types of two parameters. Each is built within a budget of
+// genericInstance calls that panics past it, with no instance refused and
+// none built but the one asked for and what its fields name.
+func TestTypeInstCap_BlocksThatNameEachOthersLargerInstanceBuildInFewSteps(t *testing.T) {
 	cases := []struct {
 		name, src, tpl string
 		args           []analysis.Type
@@ -522,32 +552,18 @@ end
 			for i := range args {
 				args[i] = kindInt
 			}
-			// The tuple's cost is in walks over its 2^d types (its spelling),
-			// not in calls, so without typeInstSizeCap it is this fence
-			// that stops it.
 			defer lowersWithin(t, time.Minute)()
 			g.genericInstCalls, g.genericInstBudget = 0, budget
-			if _, built := g.genericInstance(tpl, args, c.args); built {
-				t.Fatalf("%s<Int> was built, so its impl's chain of larger instances ended or was never started", c.tpl)
+			if _, built := g.genericInstance(tpl, args, c.args); !built {
+				t.Fatalf("%s<Int> was refused; its blocks' functions that name a larger instance are not withheld", c.tpl)
 			}
-			var bound *typeDef
 			for _, d := range g.genericInstOrder {
-				if d.why == "generic instantiation depth" {
-					bound = d
-				}
-				if d.genericOf == tpl && !kindsHoldAtMost(d.genericArgs, 2*typeInstSizeCap+1) {
-					t.Fatalf("an instance of %s was built with arguments of more than %d types, past what one step from the bound makes",
-						c.tpl, 2*typeInstSizeCap+1)
+				if !d.lowerable {
+					t.Fatalf("%s<%s> was refused (%s: %s)", d.nomi, kindsNomi(d.genericArgs), d.why, d.whyDetail)
 				}
 			}
-			if bound == nil {
-				t.Fatalf("no instance was refused by the bounds; built %d", len(g.genericInstOrder))
-			}
-			if !strings.Contains(bound.whyDetail, "the chain does not terminate") {
-				t.Fatalf("the refusal does not say why: %q", bound.whyDetail)
-			}
-			if n := len(g.genericInstOrder); n > typeInstCap+1 {
-				t.Fatalf("built %d instances, more than the chain of %d the depth bound allows", n, typeInstCap+1)
+			if n := len(g.genericInstOrder); n > 1 {
+				t.Fatalf("built %d instances for %s<Int>, whose fields name no other", n, c.tpl)
 			}
 			t.Logf("%d instances, %d genericInstance calls", len(g.genericInstOrder), g.genericInstCalls)
 		})

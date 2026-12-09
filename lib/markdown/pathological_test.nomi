@@ -16,6 +16,10 @@
 //# of its runs so far, so a burst that slows one run is outlasted by the
 //# next pair. The check passes at the first pair whose least times are
 //# within the margin and fails after eight pairs that are not.
+//#
+//# A measurement of a few microseconds is no longer than a clock's step or
+//# one pause of the scheduler, so both sides are repeated, by the same
+//# count, until the smaller side's eight renderings take two milliseconds.
 
 import
     std::duration.Duration
@@ -36,33 +40,52 @@ fn cost(source: String, times: Int) -> Int
 end
 
 /// Whether rendering what `make` builds at eight times `n` is linear in its
-/// length, as `within` measures it.
-fn scales_linearly(make: (NonNegativeInt) -> String, n: NonNegativeInt) -> Bool
-    within(make(n), make(n * 8))
+/// length, as `within?` measures it.
+fn scales_linearly?(make: (NonNegativeInt) -> String, n: NonNegativeInt) -> Bool
+    within?(make(n), make(n * 8))
 end
 
-/// Whether one rendering of `large`, eight times as long as `small`, costs
-/// less than three times eight renderings of `small`, in one of at most
-/// eight pairs of runs. `small` is rendered once first, untimed, so its
-/// first timed run does not include the machine compiling the renderer's
-/// functions.
-fn within(small: String, large: String) -> Bool
+/// Whether `times` renderings of `large`, eight times as long as `small`,
+/// cost less than three times `times` by eight renderings of `small`, in
+/// one of at most eight pairs of runs, `times` being `repeats(small, 1)`.
+/// `small` is rendered once first, untimed, so its first timed run does not
+/// include the machine compiling the renderer's functions.
+fn within?(small: String, large: String) -> Bool
     _ = markdown.render(small)
-    settles(small, large, 8, cost(small, 8), cost(large, 1))
+    times = repeats(small, 1)
+    settles?(small, large, times, 8, cost(small, 8 * times), cost(large, times))
+end
+
+/// The count, `times` or the first doubling of it up to 128, at which eight
+/// times that many renderings of `small` take two milliseconds.
+fn repeats(small: String, times: Int) -> Int
+    if times >= 128 or cost(small, 8 * times) >= 2_000_000 then
+        times
+    else
+        repeats(small, times * 2)
+    end
 end
 
 /// Whether the least times so far, `least_small` and `least_large`, are
 /// within the margin, or are after one more pair of runs, `pairs` counting
-/// the pairs left including the one they came from.
-fn settles(small: String, large: String, pairs: Int, least_small: Int, least_large: Int) -> Bool
+/// the pairs left including the one they came from. Each run repeats its
+/// side `times` times.
+fn settles?(
+    small:       String,
+    large:       String,
+    times:       Int,
+    pairs:       Int,
+    least_small: Int,
+    least_large: Int,
+) -> Bool
     if least_large < 3 * Int.max(1, least_small) then
         True
     else if pairs <= 1 then
         False
     else
-        s = Int.min(least_small, cost(small, 8))
-        l = Int.min(least_large, cost(large, 1))
-        settles(small, large, pairs - 1, s, l)
+        s = Int.min(least_small, cost(small, 8 * times))
+        l = Int.min(least_large, cost(large, times))
+        settles?(small, large, times, pairs - 1, s, l)
     end
 end
 
@@ -77,7 +100,7 @@ test "brackets and links render in time linear in their length"
         ("unclosed titles", fn n -> String.repeat("[a](b \"", n)),
     ]
     |> subtests (name, make), name
-        assert scales_linearly(make, 250)
+        assert scales_linearly?(make, 250)
     end
 end
 
@@ -87,7 +110,7 @@ test "nested brackets render in time linear in their depth under a definition"
     // one up: the larger nest here, 480 deep, stays inside that cap. The
     // definition names no label of the nest, since a link made inside would
     // keep every label around it from looking.
-    assert scales_linearly(
+    assert scales_linearly?(
         fn n -> "[x]: /u\n\n" + String.repeat("[", n) + "a" + String.repeat("]", n),
         60,
     )
@@ -101,7 +124,7 @@ test "emphasis delimiters render in time linear in their length"
         ("underscores",         fn n -> String.repeat("_a_ ", n)),
     ]
     |> subtests (name, make), name
-        assert scales_linearly(make, 250)
+        assert scales_linearly?(make, 250)
     end
 end
 
@@ -120,7 +143,7 @@ test "backticks render in time linear in their length"
         ),
     ]
     |> subtests (name, make), name
-        assert scales_linearly(make, 250)
+        assert scales_linearly?(make, 250)
     end
 end
 
@@ -132,7 +155,7 @@ test "raw HTML, entities and addresses render in time linear in their length"
         ("addresses",         fn n -> String.repeat("a@b ", n)),
     ]
     |> subtests (name, make), name
-        assert scales_linearly(make, 250)
+        assert scales_linearly?(make, 250)
     end
 end
 
@@ -146,7 +169,7 @@ test "long runs of block lines render in time linear in their length"
         ("quoted lines", fn n -> String.repeat("> a\n", n)),
     ]
     |> subtests (name, make), name
-        assert scales_linearly(make, 250)
+        assert scales_linearly?(make, 250)
     end
 end
 
@@ -154,7 +177,7 @@ test "deep nesting renders in time linear in the input's length"
     // A quote nested n deep on one line is n long; a list nested n deep is
     // about n * n long, so a list eight times as long is nearly three times
     // as deep.
-    assert scales_linearly(fn n -> String.repeat("> ", n) + "a", 250)
+    assert scales_linearly?(fn n -> String.repeat("> ", n) + "a", 250)
 
     nested_list =
         fn depth: NonNegativeInt ->
@@ -163,5 +186,5 @@ test "deep nesting renders in time linear in the input's length"
             |> String.join("")
         end
 
-    assert within(nested_list(30), nested_list(85))
+    assert within?(nested_list(30), nested_list(85))
 end

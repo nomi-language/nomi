@@ -4,13 +4,13 @@ subtype Pair List<Int> when fn xs -> List.length(xs) == 2
 
 subtype Scores Map<String, Int> when fn m -> Map.size(m) > 0
 
-subtype Word String when fn s -> String.length(s) > 0 and not String.contains(s, " ")
+subtype Word String when fn s -> String.length(s) > 0 and not String.contains?(s, " ")
 
 subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
 
 subtype Tags Set<String> when fn s -> Set.size(s) > 0
 
-subtype SmallPair Pair when fn xs -> Iter.all_match(xs, &(&1 < 10))
+subtype SmallPair Pair when fn xs -> Iter.all_match?(xs, &(&1 < 10))
 
 subtype OneScore Scores when fn m -> Map.size(m) == 1
 

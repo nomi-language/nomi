@@ -10,7 +10,7 @@ import (
 // an interface that makes a value of its type, at a subtype, is one of its
 // own, with a linkage name of its own: `Json.decode_as<NonNegativeInt>` is
 // not `Json.decode_as<Int>`, though the two have one kind. An instance
-// whose parameter has no such bound is its base's: `Option.is_some` over an
+// whose parameter has no such bound is its base's: `Option.some?` over an
 // `Option<NonNegativeInt>` is the one over `Option<Int>`.
 func TestSubtypeInstance_AReadOfASubtypeIsAnInstanceOfItsOwn(t *testing.T) {
 	if testing.Short() {
@@ -62,8 +62,8 @@ func TestSubtypeInstance_AReadOfASubtypeIsAnInstanceOfItsOwn(t *testing.T) {
 		t.Fatal("a second instance at NonNegativeInt is not the first")
 	}
 
-	someAt, someRead := pair(analysis.StdFunc{Module: "std/option", Owner: "Option", Name: "is_some"}, kindInt, analysis.TypeInt, nonNeg)
+	someAt, someRead := pair(analysis.StdFunc{Module: "std/option", Owner: "Option", Name: "some?"}, kindInt, analysis.TypeInt, nonNeg)
 	if someAt != someRead || someRead.reads != nil {
-		t.Fatal("Option.is_some at NonNegativeInt is an instance of its own, though its T has no bound that makes a value")
+		t.Fatal("Option.some? at NonNegativeInt is an instance of its own, though its T has no bound that makes a value")
 	}
 }

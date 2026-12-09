@@ -30,7 +30,7 @@ import (
 // qualifies `Point` and leaves `List` alone. Arguments whose renders already
 // differ are left as they are, so every other message is byte-identical to
 // fmt.Sprintf's. A message read beside types it does not print
-// (typefBeside: the `From` impls a `?` could not use) qualifies an argument
+// (typefBeside: the `From` impls a `??` could not use) qualifies an argument
 // that prints as one of them the same way. distinctTypeTexts is the one
 // rendering; a message that builds its text without typef, such as a list
 // of impl candidates or a bound's hint, renders its types through it too.
@@ -50,7 +50,7 @@ func (c *checker) typef(format string, args ...any) string {
 }
 
 // typefBeside is typef for a message read beside types it does not name
-// (distinctTypeTexts): a `?` that cannot convert a `b.Error` names it so
+// (distinctTypeTexts): a `??` that cannot convert a `b.Error` names it so
 // where the boundary's type has an `impl From<a.Error>`.
 func (c *checker) typefBeside(beside []Type, format string, args ...any) string {
 	var recv Type

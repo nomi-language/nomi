@@ -793,7 +793,7 @@ func sourceView(seq rt.Seq[any], src any, count func(*rt.Frame) rt.Option[int64]
 	return seq
 }
 
-// userView walks a value whose own `impl Iter` declares its `each_while`,
+// userView walks a value whose own `impl Iter` declares its `each_while?`,
 // through rt.UserSeq. Each run hands the linked body the
 // receiver and the driver's `yield` as a host-backed function value, so a
 // consumer's stop crosses back out through the program's own recursion.
@@ -804,19 +804,19 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 	}
 	each, ok := v.(*functionValue)
 	if !ok || each == nil || each.arity != 2 {
-		return fmt.Errorf("vm: user source view operand 1 is %T, not its each_while", v)
+		return fmt.Errorf("vm: user source view operand 1 is %T, not its each_while?", v)
 	}
 	view := rt.UserSeq[any](src, func(runtime *rt.Frame, recv any, yield func(*rt.Frame, any) bool) bool {
 		y := &functionValue{arity: 1, host: func(runtime *rt.Frame, args []any) (any, error) {
 			if len(args) != 1 {
-				return nil, fmt.Errorf("vm: each_while's yield takes 1 operand, got %d", len(args))
+				return nil, fmt.Errorf("vm: each_while?'s yield takes 1 operand, got %d", len(args))
 			}
 			return boolValue(yield(runtime, args[0])), nil
 		}}
 		result := ic.invoke(each, runtime, recv, y)
 		more, ok := asBool(result)
 		if !ok {
-			panic(iterationFailure{fmt.Errorf("vm: each_while returned %T, not Bool", result)})
+			panic(iterationFailure{fmt.Errorf("vm: each_while? returned %T, not Bool", result)})
 		}
 		return more
 	})
@@ -850,17 +850,17 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 		}
 		inf, ok := v.(*functionValue)
 		if !ok || inf == nil || inf.arity != 1 {
-			return fmt.Errorf("vm: user source view operand 3 is %T, not its is_infinite", v)
+			return fmt.Errorf("vm: user source view operand 3 is %T, not its infinite?", v)
 		}
 		name := rt.ShortTypeName(runtimeTypeName(src))
 		if name == "" {
-			name = "Iter.is_infinite"
+			name = "Iter.infinite?"
 		}
 		view = rt.WithEndless(view, func(runtime *rt.Frame) string {
 			result := ic.invoke(inf, runtime, src)
 			endless, ok := asBool(result)
 			if !ok {
-				panic(iterationFailure{fmt.Errorf("vm: is_infinite returned %T, not Bool", result)})
+				panic(iterationFailure{fmt.Errorf("vm: infinite? returned %T, not Bool", result)})
 			}
 			if endless {
 				return name
@@ -876,8 +876,8 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 // to the end, so an endless source can never give its answer: the
 // materializers and folds. One whose callback can `break` (a signaling
 // reduce, each or map_reduce) may stop on its own, and the short-circuiting
-// terminals (`first`, `find`, `any_match`, `all_match`, `get`, `is_empty`,
-// `each_while`) stop early by design.
+// terminals (`first`, `find`, `any_match?`, `all_match?`, `get`, `empty?`,
+// `each_while?`) stop early by design.
 func mustReachEnd(n *ir.Iter) bool {
 	switch n.Op() {
 	case ir.IterToList, ir.IterCount, ir.IterLast, ir.IterJoin, ir.IterSort, ir.IterSortWith, ir.IterSortBy,
@@ -943,7 +943,7 @@ func adapterOutcome(v any) (any, rt.Ctl) {
 }
 
 // ctlPredicate is a signaling Bool callback read as the (decision, Ctl) pair
-// rt's filter, take_while, drop_while, find, any_match and all_match drivers take. A
+// rt's filter, take_while, drop_while, find, any_match? and all_match? drivers take. A
 // `continue` or bare `break` carries no decision.
 func (ic iterCaller) ctlPredicate(f *functionValue, op ir.IterOp) func(*rt.Frame, any) (bool, rt.Ctl) {
 	return func(runtime *rt.Frame, item any) (bool, rt.Ctl) {

@@ -75,27 +75,27 @@ end
 
 impl Strength
     fn of(sym: Sym) -> Strength
-        Strength{arithmetic_value: Map.get(strength_table, sym)!}
+        Strength{arithmetic_value: Map.get(strength_table, sym)!!}
     end
 
-    fn same_as(strength: Strength, s: Strength) -> Bool
+    fn same_as?(strength: Strength, s: Strength) -> Bool
         strength.arithmetic_value == s.arithmetic_value
     end
 
-    fn stronger(strength: Strength, s: Strength) -> Bool
+    fn stronger?(strength: Strength, s: Strength) -> Bool
         strength.arithmetic_value < s.arithmetic_value
     end
 
-    fn weaker(strength: Strength, s: Strength) -> Bool
+    fn weaker?(strength: Strength, s: Strength) -> Bool
         strength.arithmetic_value > s.arithmetic_value
     end
 
     fn strongest(strength: Strength, s: Strength) -> Strength
-        if stronger(s, strength) then s else strength
+        if stronger?(s, strength) then s else strength
     end
 
     fn weakest(strength: Strength, s: Strength) -> Strength
-        if weaker(s, strength) then s else strength
+        if weaker?(s, strength) then s else strength
     end
 end
 
@@ -155,11 +155,11 @@ impl Constraint
         end
     end
 
-    fn is_input(c: Constraint) -> Bool
+    fn input?(c: Constraint) -> Bool
         c is .Edit(_)
     end
 
-    fn is_satisfied(c: Constraint) -> Bool
+    fn satisfied?(c: Constraint) -> Bool
         case c
             .Edit(u)     -> u.satisfied
             .Stay(u)     -> u.satisfied
@@ -201,7 +201,7 @@ impl Constraint
     /// Whether `f` holds for an input. A scale constraint asks only of its
     /// source or destination, as in the suite, which does not override
     /// `inputsHasOne` for it.
-    fn inputs_has_one(c: Constraint, f: (Int) -> Bool) -> Bool
+    fn inputs_has_one?(c: Constraint, f: (Int) -> Bool) -> Bool
         case c
             .Edit(_)     -> False
             .Stay(_)     -> False
@@ -282,7 +282,7 @@ end
 
 impl Planner
     fn variable(p: Planner, v: Int) -> Variable
-        Map.get(p.variables, v)!
+        Map.get(p.variables, v)!!
     end
 
     fn update_variable(p: Planner, v: Int, f: (Variable) -> Variable) -> Planner
@@ -294,7 +294,7 @@ impl Planner
     end
 
     fn constraint(p: Planner, c: Int) -> Constraint
-        Map.get(p.constraints, c)!
+        Map.get(p.constraints, c)!!
     end
 
     fn update_constraint(p: Planner, c: Int, f: (Constraint) -> Constraint) -> Planner
@@ -326,12 +326,12 @@ impl Planner
     end
 
     fn destroy_constraint(p: Planner, c: Int) -> Planner
-        p = if Constraint.is_satisfied(constraint(p, c)) then incremental_remove(p, c) else p
+        p = if Constraint.satisfied?(constraint(p, c)) then incremental_remove(p, c) else p
         remove_from_graph(p, c)
     end
 
-    fn inputs_known(p: Planner, c: Int, mark: Int) -> Bool
-        not Constraint.inputs_has_one(constraint(p, c), fn id ->
+    fn inputs_known?(p: Planner, c: Int, mark: Int) -> Bool
+        not Constraint.inputs_has_one?(constraint(p, c), fn id ->
             v = variable(p, id)
             not (v.mark == mark or v.stay or v.determined_by == None)
         end)
@@ -342,7 +342,7 @@ impl Planner
         p = choose_method(p, c, mark)
         con = constraint(p, c)
 
-        if Constraint.is_satisfied(con) then
+        if Constraint.satisfied?(con) then
             p = Constraint.inputs_do(con, p, fn p, i -> update_variable(p, i, fn v -> {..v, mark:}))
             out = Constraint.get_output(con)
             overridden = variable(p, out).determined_by
@@ -358,7 +358,7 @@ impl Planner
             if not propagated then unreachable "Cycle encountered"
             (update_variable(p, out, fn v -> {..v, mark:}), overridden)
         else
-            if Strength.same_as(Constraint.strength(con), Strength.of(.Required)) then
+            if Strength.same_as?(Constraint.strength(con), Strength.of(.Required)) then
                 unreachable "Could not satisfy a required constraint"
             end
 
@@ -385,10 +385,18 @@ impl Planner
     fn choose_method(p: Planner, c: Int, mark: Int) -> Planner
         case constraint(p, c)
             .Edit(u) ->
-                update_constraint(p, c, &Constraint.with_satisfied(&1, unary_satisfied(p, u, mark)))
+                update_constraint(
+                    p,
+                    c,
+                    &Constraint.with_satisfied(&1, unary_satisfied?(p, u, mark)),
+                )
 
             .Stay(u) ->
-                update_constraint(p, c, &Constraint.with_satisfied(&1, unary_satisfied(p, u, mark)))
+                update_constraint(
+                    p,
+                    c,
+                    &Constraint.with_satisfied(&1, unary_satisfied?(p, u, mark)),
+                )
 
             .Equality(b) ->
                 update_constraint(
@@ -406,9 +414,9 @@ impl Planner
         end
     end
 
-    fn unary_satisfied(p: Planner, u: UnaryConstraint, mark: Int) -> Bool
+    fn unary_satisfied?(p: Planner, u: UnaryConstraint, mark: Int) -> Bool
         output = variable(p, u.output)
-        output.mark != mark and Strength.stronger(u.strength, output.walk_strength)
+        output.mark != mark and Strength.stronger?(u.strength, output.walk_strength)
     end
 
     fn binary_direction(p: Planner, b: BinaryConstraint, mark: Int) -> Option<Direction>
@@ -416,20 +424,20 @@ impl Planner
         v2 = variable(p, b.v2)
 
         if v1.mark == mark then
-            if v2.mark != mark and Strength.stronger(b.strength, v2.walk_strength) then
+            if v2.mark != mark and Strength.stronger?(b.strength, v2.walk_strength) then
                 Some(.Forward)
             else
                 None
             end
         else if v2.mark == mark then
-            if v1.mark != mark and Strength.stronger(b.strength, v1.walk_strength) then
+            if v1.mark != mark and Strength.stronger?(b.strength, v1.walk_strength) then
                 Some(.Backward)
             else
                 None
             end
-        else if Strength.weaker(v1.walk_strength, v2.walk_strength) then
-            if Strength.stronger(b.strength, v1.walk_strength) then Some(.Backward) else None
-        else if Strength.stronger(b.strength, v2.walk_strength) then
+        else if Strength.weaker?(v1.walk_strength, v2.walk_strength) then
+            if Strength.stronger?(b.strength, v1.walk_strength) then Some(.Backward) else None
+        else if Strength.stronger?(b.strength, v2.walk_strength) then
             Some(.Forward)
         else
             None
@@ -532,7 +540,7 @@ impl Planner
             constraints
             |> Iter.filter(fn c ->
                 con = constraint(p, c)
-                Constraint.is_input(con) and Constraint.is_satisfied(con)
+                Constraint.input?(con) and Constraint.satisfied?(con)
             end)
             |> Iter.to_vector()
 
@@ -559,7 +567,7 @@ impl Planner
             Some(c) ->
                 out = Constraint.get_output(constraint(p, c))
 
-                if variable(p, out).mark != mark and inputs_known(p, c, mark) then
+                if variable(p, out).mark != mark and inputs_known?(p, c, mark) then
                     p = update_variable(p, out, fn v -> {..v, mark:})
                     todo = add_constraints_consuming_to(p, out, todo)
                     make_plan_from(p, mark, Plan.append(plan, c), todo, next + 1)
@@ -573,7 +581,7 @@ impl Planner
         var = variable(p, v)
 
         Iter.reduce(var.constraints, coll, fn coll, c ->
-            if Some(c) != var.determined_by and Constraint.is_satisfied(constraint(p, c)) then
+            if Some(c) != var.determined_by and Constraint.satisfied?(constraint(p, c)) then
                 Vector.push(coll, c)
             else
                 coll
@@ -631,7 +639,7 @@ impl Planner
         var = variable(state.first, v)
 
         Iter.reduce(var.constraints, state, fn (p, todo), c ->
-            if Some(c) != var.determined_by and Constraint.is_satisfied(constraint(p, c)) then
+            if Some(c) != var.determined_by and Constraint.satisfied?(constraint(p, c)) then
                 f((p, todo), c)
             else
                 (p, todo)
@@ -665,7 +673,7 @@ impl Planner
 
             Some(v) ->
                 unsatisfied = Iter.reduce(variable(p, v).constraints, unsatisfied, fn u, c ->
-                    if Constraint.is_satisfied(constraint(p, c)) then
+                    if Constraint.satisfied?(constraint(p, c)) then
                         u
                     else
                         Vector.push(u, c)
@@ -713,7 +721,7 @@ fn chain_test(n: Int) -> Result<Unit, String>
         else
             Err("Chain test failed!")
         end
-    end)?
+    end)??
 
     _ = Planner.destroy_constraint(p, edit_c)
     Ok(Unit)
@@ -748,16 +756,16 @@ fn projection_test(n: Int) -> Result<Unit, String>
 
     p = Planner.change(p, scale, 5)
 
-    if not Iter.all_match(0..n - 1, fn i ->
-        value(p, Vector.get(dests, i)!) == (i + 1) * 5 + 1000
+    if not Iter.all_match?(0..n - 1, fn i ->
+        value(p, Vector.get(dests, i)!!) == (i + 1) * 5 + 1000
     end) then
         return Err("Projection test 3 failed!")
     end
 
     p = Planner.change(p, offset, 2000)
 
-    if not Iter.all_match(0..n - 1, fn i ->
-        value(p, Vector.get(dests, i)!) == (i + 1) * 5 + 2000
+    if not Iter.all_match?(0..n - 1, fn i ->
+        value(p, Vector.get(dests, i)!!) == (i + 1) * 5 + 2000
     end) then
         return Err("Projection test 4 failed!")
     end
@@ -765,7 +773,7 @@ fn projection_test(n: Int) -> Result<Unit, String>
     Ok(Unit)
 end
 
-fn inner_benchmark_loop(inner: Int) -> Bool
+fn inner_benchmark_loop?(inner: Int) -> Bool
     tests =
         case chain_test(inner)
             Ok(Unit) -> projection_test(inner)
@@ -783,5 +791,5 @@ fn inner_benchmark_loop(inner: Int) -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("DeltaBlue", App.config, inner_benchmark_loop)
+    harness.run("DeltaBlue", App.config, inner_benchmark_loop?)
 end

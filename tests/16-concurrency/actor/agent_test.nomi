@@ -22,7 +22,7 @@ group "a counter agent"
                 |> Task.await_all()
             end
 
-        assert Result.collect(results) |> Result.is_ok()
+        assert Result.collect(results) |> Result.ok?()
         assert count() == Ok(100)
     end
 
@@ -48,7 +48,7 @@ group "a counter agent"
         assert Agent.update(App.counter, &(&1 + 3)) == Ok(Unit)
         start = Monotonic.now()
         // A text that is no number traps the change.
-        got = Agent.update(App.counter, fn n -> n + String.to_int("none")!)
+        got = Agent.update(App.counter, fn n -> n + String.to_int("none")!!)
         assert got == Err(CallError.Crashed)
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The supervisor restarts the agent with the state it started with.

@@ -16,7 +16,7 @@ end
 pub interface Marked end
 
 pub interface Holds<V>
-    fn holds(box: self, v: V) -> Bool
+    fn holds?(box: self, v: V) -> Bool
 end
 `
 
@@ -55,12 +55,12 @@ where A: Describe, B: Marked and Describe
 end
 `, "15:9", "reached from `pair`"},
 		{"a generic interface bound", `
-pub fn check<T>(box: T, path: String) -> Bool
+pub fn check?<T>(box: T, path: String) -> Bool
 where T: Holds<Int>
     _ = fs.read_text(path)
-    Holds.holds(box, 1)
+    Holds.holds?(box, 1)
 end
-`, "15:9", "reached from `check`"},
+`, "15:9", "reached from `check?`"},
 		{"a type parameter only inside other types", `
 pub fn first<T>(xs: List<T>, f: (T) -> Bool, path: String) -> Option<T>
     _ = fs.read_text(path)
@@ -69,7 +69,7 @@ end
 `, "14:9", "reached from `first`"},
 		{"a type parameter inside a tuple", `
 pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), fs.Error>
-    text = fs.read_text(path)?
+    text = fs.read_text(path)??
     Ok((tag, text))
 end
 `, "14:12", "reached from `read_tagged`"},

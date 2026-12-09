@@ -395,11 +395,11 @@ func cipherCases() map[string][]argSet {
 		"cipher/host.aes_ctr": sets(a(h("2b7e151628aed2a6abf7158809cf4f3c"), h("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"),
 			h("6bc1bee22e409f96e93d7e117393172a")), a(b("short"), h("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"), b("x"))),
 		"key_exchange/host.generate": {{args: a(i(0)), shapeOnly: true}, {args: a(i(3)), shapeOnly: true}},
-		"key_exchange/host.private_is_valid": sets(a(i(0), h(alice)), a(i(0), h(alice[:62])), a(i(1), zero32),
+		"key_exchange/host.private_is_valid?": sets(a(i(0), h(alice)), a(i(0), h(alice[:62])), a(i(1), zero32),
 			a(i(1), h(alice))),
-		"key_exchange/host.public_is_valid": sets(a(i(0), h(bob)), a(i(1), h(bob)), a(i(1), h("00"))),
-		"key_exchange/host.public_of":       sets(a(i(0), h(alice))),
-		"key_exchange/host.shared_secret":   sets(a(i(0), h(alice), h(bob)), a(i(0), h(alice), zero32)),
+		"key_exchange/host.public_is_valid?": sets(a(i(0), h(bob)), a(i(1), h(bob)), a(i(1), h("00"))),
+		"key_exchange/host.public_of":        sets(a(i(0), h(alice))),
+		"key_exchange/host.shared_secret":    sets(a(i(0), h(alice), h(bob)), a(i(0), h(alice), zero32)),
 	}
 }
 
@@ -739,9 +739,9 @@ func (p *parity) regex() {
 		for _, input := range []string{"xaab ab", "12-34 and 5-6", "", "ééé"} {
 			p.check("Regex.pattern", argSet{args: a(re)})
 			p.check("Regex.find_in", argSet{args: a(re, s(input))})
-			p.check("Regex.is_contained_in", argSet{args: a(re, s(input))})
-			p.check("Regex.is_prefix_of", argSet{args: a(re, s(input))})
-			p.check("Regex.is_suffix_of", argSet{args: a(re, s(input))})
+			p.check("Regex.contained_in?", argSet{args: a(re, s(input))})
+			p.check("Regex.prefix_of?", argSet{args: a(re, s(input))})
+			p.check("Regex.suffix_of?", argSet{args: a(re, s(input))})
 			p.check("Regex.split_in", argSet{args: a(re, s(input))})
 			p.check("Regex.find_all_in", argSet{args: a(re, s(input))})
 			p.check("Regex.replace_in", argSet{args: a(re, s(input), s("<$1>"))})

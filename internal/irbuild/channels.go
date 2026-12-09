@@ -166,9 +166,11 @@ func channelElem(k kind) (elem kind, owner string, ok bool) {
 // channelSignature is the INSTANTIATED signature the checker solved at this
 // call, or nothing.
 //
-// Read off `Symbol.CallType` at the METHOD's position, which is where
-// prelude.go's preludeAt reads a constructor's — the qualifier `Channel` is a
-// type reference and carries no call.
+// Read off `Symbol.CallType` at the callee's reference (checkedCallSignature):
+// the METHOD's position in `Sender.send(...)`, where prelude.go's preludeAt
+// reads a constructor's (the qualifier `Channel` is a type reference and
+// carries no call), and the name's in a bare `send(...)` a block import
+// binds.
 //
 // A miss is the one spelling that records no instantiation (see the file
 // header), and this function does not refuse for it: the caller routes to
@@ -182,17 +184,9 @@ func channelElem(k kind) (elem kind, owner string, ok bool) {
 // is which. That lands on channelCtorFromTarget, whose own arity handling is
 // std's declaration and not the checker's, so the disagreement still cannot
 // produce a wrong call.
-func (g *gen) channelSignature(t *ast.Call, fn channelFn, owner, method string) (*analysis.FuncType, bool) {
-	fa, isField := t.Func.(*ast.FieldAccess)
-	if !isField || fa.Field == nil || g.fa == nil {
-		return nil, false
-	}
-	sym := g.srcFA().References[analysis.Pos{Line: fa.Field.Line, Col: fa.Field.Col}]
-	if sym == nil || sym.CallType == nil {
-		return nil, false
-	}
-	sig, isFunc := sym.CallType.(*analysis.FuncType)
-	if !isFunc || len(sig.Params) != fn.args || sig.Return == nil {
+func (g *gen) channelSignature(t *ast.Call, fn channelFn) (*analysis.FuncType, bool) {
+	sig := g.checkedCallSignature(t)
+	if sig == nil || len(sig.Params) != fn.args || sig.Return == nil {
 		return nil, false
 	}
 	return sig, true

@@ -2,12 +2,12 @@
 
 /// Whether no letter appears in `phrase` more than once, ignoring case.
 /// Spaces, hyphens and other non-letters may repeat.
-pub fn is_isogram(phrase: String) -> Bool
+pub fn isogram?(phrase: String) -> Bool
     letters =
         phrase
         |> String.fold_case()
         |> String.to_codepoints()
-        |> Iter.filter(Codepoint.is_letter)
+        |> Iter.filter(Codepoint.letter?)
         |> Iter.to_list()
 
     letters |> Iter.to_set() |> Set.size() == Iter.count(letters)

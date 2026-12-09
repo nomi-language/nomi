@@ -25,10 +25,10 @@ end
 
 fn size(s: Shape) -> String
     case s
-        .Circle{r:} or .Square{r:} when r > 10.0 -> "big"
-        .Circle{r:} or .Square{r:}               -> "radius ${r}"
-        .Rect{w: 0.0} or .Rect{h: 0.0} or .Point -> "flat"
-        .Rect{w:, h:}                            -> "${w} by ${h}"
+        .Circle{r:} or .Square{r:} when r > 10.0         -> "big"
+        .Circle{r:} or .Square{r:}                       -> "radius ${r}"
+        .Rect{w: 0.0, ..} or .Rect{h: 0.0, ..} or .Point -> "flat"
+        .Rect{w:, h:} -> "${w} by ${h}"
     end
 end
 
@@ -40,7 +40,7 @@ fn side(s: Side) -> String
     end
 end
 
-fn is_small(n: Int) -> Bool
+fn small?(n: Int) -> Bool
     case n
         1 or 2 or 3 -> True
         _           -> False
@@ -55,14 +55,14 @@ fn answer(s: String) -> Option<Bool>
     end
 end
 
-fn is_opener(c: Codepoint) -> Bool
+fn opener?(c: Codepoint) -> Bool
     case c
         '(' or '[' or '{' -> True
         _                 -> False
     end
 end
 
-fn has_two_equal(m: Option<Tri>) -> Bool
+fn has_two_equal?(m: Option<Tri>) -> Bool
     case m
         Some(.Equilateral or .Isosceles) -> True
         Some(.Scalene) or None           -> False
@@ -79,8 +79,8 @@ end
 fn reading(r: Reading) -> String
     case r
         Reading{kind: .Equilateral or .Isosceles, n:} -> "equal sides ${n}"
-        Reading{n: 1 or 2} -> "small"
-        _                  -> "other"
+        Reading{n: 1 or 2, ..}                        -> "small"
+        _                                             -> "other"
     end
 end
 
@@ -112,19 +112,19 @@ test "a guard applies to the arm whichever alternative matched"
 end
 
 test "literal alternatives"
-    assert is_small(2)
-    refute is_small(4)
+    assert small?(2)
+    refute small?(4)
     assert answer("y") == Some(True)
     assert answer("n") == Some(False)
     assert answer("option") == None
-    assert is_opener('[')
-    refute is_opener(')')
+    assert opener?('[')
+    refute opener?(')')
 end
 
 test "alternatives nested in a payload, a tuple, a field and a list"
-    assert has_two_equal(Some(Tri.Isosceles))
-    refute has_two_equal(Some(Tri.Scalene))
-    refute has_two_equal(None)
+    assert has_two_equal?(Some(Tri.Isosceles))
+    refute has_two_equal?(Some(Tri.Scalene))
+    refute has_two_equal?(None)
     assert off_axis((0, 5)) == 5
     assert off_axis((6, 0)) == 6
     assert off_axis((2, 3)) == 6

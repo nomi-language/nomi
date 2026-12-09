@@ -55,7 +55,7 @@ func TestSeqZip_StoppingEarlyDoesNotStrandThePulledSide(t *testing.T) {
 		// alongside the leak check because a `stop()` reached by returning the
 		// wrong bool would be a different bug with the same goroutine count.
 		if exhausted {
-			t.Fatal("a consumer stopped the zip, so each_while must answer false")
+			t.Fatal("a consumer stopped the zip, so each_while? must answer false")
 		}
 	}
 	// 50 abandoned cursors. Without `defer stop()` this settles ~50 above base;

@@ -18,7 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 import std::random.{Generator, Seed}
 
 once alphabet     = Iter.to_vector('a'..='z')
-once letter_count = PositiveInt.try_from(Vector.length(alphabet))!
+once letter_count = PositiveInt.try_from(Vector.length(alphabet))!!
 
 /// How long a random key is.
 once random_key_length: NonNegativeInt = 100
@@ -39,7 +39,7 @@ impl Cipher
     pub fn random(seed: Seed) -> (Cipher, Seed)
         (letters, next) =
             Generator.int(0..26)
-            |> Generator.map(&Vector.get(alphabet, &1)!)
+            |> Generator.map(&Vector.get(alphabet, &1)!!)
             |> Generator.list(random_key_length)
             |> Generator.step(seed)
 
@@ -77,7 +77,7 @@ fn shift(cipher: Cipher, text: String, direction: Int) -> String
     |> Iter.zip(key)
     |> Iter.map(fn (letter, by) ->
         moved = number(letter) + direction * number(by)
-        Vector.get(alphabet, Int.modulo(moved, letter_count))!
+        Vector.get(alphabet, Int.modulo(moved, letter_count))!!
     end)
     |> Iter.to_list()
     |> String.from_codepoints()
@@ -122,8 +122,8 @@ group "random key cipher"
     test "Key is made only of lowercase letters", cipher
         letters = Cipher.key(cipher) |> String.to_codepoints()
 
-        refute Iter.is_empty(letters)
-        assert Iter.all_match(letters, &(&1 in 'a'..='z'))
+        refute Iter.empty?(letters)
+        assert Iter.all_match?(letters, &(&1 in 'a'..='z'))
     end
 end
 

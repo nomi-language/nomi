@@ -17,8 +17,8 @@ fn report(to: Writer, count: Int) -> Result<Unit, Error>
 end
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    report(io.stdout, 3)??
+    report(io.stderr, 0)??
     Ok(Unit)
 end
 `
@@ -97,7 +97,7 @@ fn greeting() -> String
     "hello, ${App.name}"
 end
 
-fn unused() -> Bool
+fn unused?() -> Bool
     _ = input
     True
 end

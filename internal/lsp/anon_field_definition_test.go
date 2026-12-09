@@ -45,10 +45,10 @@ fn main()
     m = routes.make(1)
     io.print(m.label)
     io.print([local] |> Iter.map(.name) |> Iter.to_list() |> String.join(","))
-    {home:} = routes.public
+    {home:, ..} = routes.public
     io.print(home)
     io.print(updated.count)
-    date = String.captures("2024-05", Regex` + "`(?P<year>\\d{4})-(?P<month>\\d\\d)`" + `)!
+    date = String.captures("2024-05", Regex` + "`(?P<year>\\d{4})-(?P<month>\\d\\d)`" + `)!!
     io.print(date.year)
 end
 `

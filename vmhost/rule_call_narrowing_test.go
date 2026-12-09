@@ -9,11 +9,11 @@ import "testing"
 // `try_from`.
 func TestNarrowing_ACallOfASubtypesRuleRuns(t *testing.T) {
 	got := runProject(t, map[string]string{
-		"mail.nomi": `pub fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+		"mail.nomi": `pub fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 
-pub subtype Email String when is_email
+pub subtype Email String when email?
 
 pub fn send(to: Email) -> String
     "sent to ${to}"
@@ -21,19 +21,19 @@ end
 `,
 		"main.nomi": `import
     mail
-    mail.{is_email as valid}
+    mail.{email? as valid?}
     std::io
 end
 
-fn is_even(n: Int) -> Bool
+fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when is_even
+subtype Even Int when even?
 
-subtype EvenPositive PositiveInt when is_even
+subtype EvenPositive PositiveInt when even?
 
-subtype Local String when mail.is_email
+subtype Local String when mail.email?
 
 fn half(n: Even) -> Int
     n / 2
@@ -48,25 +48,25 @@ fn local(s: Local) -> Int
 end
 
 fn halve(n: Int) -> Int
-    if is_even(n) then half(n) else n
+    if even?(n) then half(n) else n
 end
 
 fn piped(n: Int) -> Int
-    if not n |> is_even() then return n
+    if not n |> even?() then return n
     half(n)
 end
 
 fn quartered(n: Int) -> Int
     if n <= 0 then return 0
-    if is_even(n) then quarter(n) else n
+    if even?(n) then quarter(n) else n
 end
 
 fn deliver(s: String) -> String
-    if mail.is_email(s) then mail.send(s) else "no address"
+    if mail.email?(s) then mail.send(s) else "no address"
 end
 
 fn measure(s: String) -> Int
-    if valid(s) then local(s) + String.length(mail.send(s)) else 0
+    if valid?(s) then local(s) + String.length(mail.send(s)) else 0
 end
 
 fn main()

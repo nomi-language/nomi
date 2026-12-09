@@ -50,8 +50,8 @@ impl LinkedList<T>
     /// The value at the head of `list`, or `EmptyList`.
     pub fn peek(list: LinkedList<T>) -> Result<T, Error>
         case list
-            .Empty        -> Err(.EmptyList)
-            .Node{value:} -> Ok(value)
+            .Empty            -> Err(.EmptyList)
+            .Node{value:, ..} -> Ok(value)
         end
     end
 
@@ -64,10 +64,10 @@ end
 impl Iter<T> for LinkedList<T>
     /// Walks the list from its head, so `Iter.to_list` answers the values in
     /// the order `pop` would.
-    fn each_while(list: LinkedList<T>, yield: (T) -> Bool) -> Bool
+    fn each_while?(list: LinkedList<T>, yield: (T) -> Bool) -> Bool
         case list
             .Empty               -> True
-            .Node{value:, next:} -> yield(value) and each_while(next, yield)
+            .Node{value:, next:} -> yield(value) and each_while?(next, yield)
         end
     end
 end

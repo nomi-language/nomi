@@ -90,13 +90,13 @@ impl Debug for CancelKey
     //!
     //! key = CancelKey{config: Config{}, tls: False, process: 7, secret: Bytes.from_list([18, 52])}
     //!
-    //! assert String.ends_with(Debug.inspect(key), ", tls: False, process: 7, secret: <hidden>}")
-    //! refute String.contains(Debug.inspect(key), "<<")
+    //! assert String.ends_with?(Debug.inspect(key), ", tls: False, process: 7, secret: <hidden>}")
+    //! refute String.contains?(Debug.inspect(key), "<<")
     //!
     //! assert Err(failure) = testing.check([key] == [])
     //! report = AssertionFailure.format(failure)
-    //! assert String.contains(report, "secret: <hidden>}]")
-    //! refute String.contains(report, "<<")
+    //! assert String.contains?(report, "secret: <hidden>}]")
+    //! refute String.contains?(report, "<<")
     //
     fn inspect(key: CancelKey) -> String
         config = Debug.inspect(key.config)
@@ -155,16 +155,16 @@ end
 pub fn open(config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
-    if Config.is_socket(config) then return start(config, plain(config)?, False, deadline)
+    if Config.socket?(config) then return start(config, plain(config)??, False, deadline)
 
     case config.ssl_mode
         .Disable ->
-            start(config, plain(config)?, False, deadline)
+            start(config, plain(config)??, False, deadline)
 
         .Allow ->
-            case start(config, plain(config)?, False, deadline)
+            case start(config, plain(config)??, False, deadline)
                 Err(sql.Error.Connection{message: _}) ->
-                    start(config, secured(config, deadline)?, True, deadline)
+                    start(config, secured(config, deadline)??, True, deadline)
 
                 other ->
                     other
@@ -173,11 +173,11 @@ pub fn open(config: Config) -> Result<Link, sql.Error>
         .Prefer ->
             case secured(config, deadline)
                 Ok(conn) -> start(config, conn, True, deadline)
-                Err(_)   -> start(config, plain(config)?, False, deadline)
+                Err(_)   -> start(config, plain(config)??, False, deadline)
             end
 
         _ ->
-            start(config, secured(config, deadline)?, True, deadline)
+            start(config, secured(config, deadline)??, True, deadline)
     end
 end
 
@@ -185,7 +185,7 @@ fn plain(config: Config) -> Result<Connection, sql.Error>
     options = DialOptions{timeout: Some(Option.with_default(config.connect_timeout, open_timeout))}
 
     dialed =
-        if Config.is_socket(config) then
+        if Config.socket?(config) then
             net.dial_unix(Config.address(config), options)
         else
             net.dial(Config.address(config), options)
@@ -198,16 +198,16 @@ end
 // TLS on a plain connection, then the handshake. A server that does not is
 // a Connection error.
 fn secured(config: Config, deadline: Instant) -> Result<Connection, sql.Error>
-    conn = plain(config)?
+    conn = plain(config)??
     reader = Connection.reader(conn)
 
     _ =
         Writer.write(Connection.writer(conn), messages.ssl_request())
-        |> Result.map_err(fn e -> unreachable_server(config, "${e}"))?
+        |> Result.map_err(fn e -> unreachable_server(config, "${e}"))??
 
     case read_until(conn, reader, deadline)
         Ok(Some(b)) when b == String.to_bytes("S") ->
-            tls_config = client_config(config)?
+            tls_config = client_config(config)??
 
             tls.client(conn, tls_config)
             |> Result.map_err(fn e -> unreachable_server(config, "TLS: ${e}"))
@@ -248,7 +248,7 @@ fn client_config(config: Config) -> Result<ClientConfig, sql.Error>
                     Certificate.load(cert, key)
                     |> Result.map_err(fn e ->
                         unreachable_server(config, "the client certificate: ${e}")
-                    end)?,
+                    end)??,
                 ]
 
             _ ->
@@ -274,7 +274,7 @@ fn read_until(
     Connection.set_read_deadline(conn, Some(Instant.now() + poll))
 
     case Reader.read(reader, max: 1)
-        Err(io.Error.TimedOut) when Instant.is_before(Instant.now(), deadline) ->
+        Err(io.Error.TimedOut) when Instant.before?(Instant.now(), deadline) ->
             read_until(conn, reader, deadline)
 
         other ->
@@ -308,7 +308,7 @@ fn start(
         born: Instant.now(),
     }
 
-    send(link, messages.startup(Config.startup(config)), 1)?
+    send(link, messages.startup(Config.startup(config)), 1)??
 
     case handshake(link, config, Some(deadline), [], Opening{scram: None, proof: None, key:})
         Ok(given) ->
@@ -338,13 +338,13 @@ fn handshake(
 ) -> Result<CancelKey, sql.Error>
     case queue
         [] ->
-            handshake(link, config, deadline, receive(link, deadline)?, at)
+            handshake(link, config, deadline, receive(link, deadline)??, at)
 
         [.ReadyForQuery{status: _}, ..] ->
             Ok(at.key)
 
         [message, ..rest] ->
-            handshake(link, config, deadline, rest, answer(link, config, message, at)?)
+            handshake(link, config, deadline, rest, answer(link, config, message, at)??)
     end
 end
 
@@ -353,20 +353,20 @@ end
 fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<Opening, sql.Error>
     case message
         .AuthenticationCleartext ->
-            send(link, messages.password(password(config)?), 0)?
+            send(link, messages.password(password(config)??), 0)??
             Ok(at)
 
         .AuthenticationMd5{salt:} ->
             send(
                 link,
-                messages.password(auth.md5_password(config.user, password(config)?, salt)),
+                messages.password(auth.md5_password(config.user, password(config)??, salt)),
                 0,
-            )?
+            )??
 
             Ok(at)
 
         .AuthenticationSasl{mechanisms:} ->
-            if not Iter.contains(mechanisms, scram_mechanism) then
+            if not Iter.contains?(mechanisms, scram_mechanism) then
                 return Err(
                     refused(
                         config,
@@ -380,13 +380,13 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                 binding(link.conn, mechanisms),
             )
 
-            _ = password(config)?
+            _ = password(config)??
 
             send(
                 link,
                 messages.sasl_initial(Scram.mechanism(started), Scram.first_message(started)),
                 0,
-            )?
+            )??
 
             Ok({..at, scram: Some(started)})
 
@@ -399,10 +399,10 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
             end
 
             proof =
-                Scram.answer(started, password(config)?, data)
-                |> Result.map_err(&refused(config, &1))?
+                Scram.answer(started, password(config)??, data)
+                |> Result.map_err(&refused(config, &1))??
 
-            send(link, messages.sasl_response(proof.message), 0)?
+            send(link, messages.sasl_response(proof.message), 0)??
             Ok({..at, proof: Some(proof)})
 
         .AuthenticationSaslFinal{data:} ->
@@ -413,7 +413,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                     )
             end
 
-            Scram.verify(proof, data) |> Result.map_err(&refused(config, &1))?
+            Scram.verify(proof, data) |> Result.map_err(&refused(config, &1))??
             Ok(at)
 
         .AuthenticationOther{code:} ->
@@ -443,8 +443,8 @@ once scram_mechanism = "SCRAM-SHA-256"
 // plain connection, or when the server's certificate gives no binding data
 // (one signed with Ed25519 names no hash for it).
 fn binding(conn: Connection, mechanisms: List<String>) -> Binding
-    if Option.is_none(tls.state(conn)) then return Binding.Unsupported
-    if not Iter.contains(mechanisms, "SCRAM-SHA-256-PLUS") then return Binding.NotOffered
+    if Option.none?(tls.state(conn)) then return Binding.Unsupported
+    if not Iter.contains?(mechanisms, "SCRAM-SHA-256-PLUS") then return Binding.NotOffered
 
     case tls.channel_binding(conn, ChannelBinding.ServerEndPoint)
         Ok(data) -> Binding.Bound{name: ChannelBinding.name(ChannelBinding.ServerEndPoint), data:}
@@ -510,8 +510,7 @@ end
 pub fn receive(link: Link, deadline: Option<Instant>) -> Result<List<Message>, sql.Error>
     case Cell.update(link.io, take_frames)
         Ok([]) ->
-            if Option.map(deadline, fn at -> Instant.is_before(at, Instant.now()))
-                == Some(True) then
+            if Option.map(deadline, fn at -> Instant.before?(at, Instant.now())) == Some(True) then
                 return Err(sql.Error.Connection{message: "the server did not answer in time"})
             end
 
@@ -537,7 +536,7 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
         end
     end)
 
-    case found?
+    case found??
         Some(heard) ->
             Ok(Some(heard))
 
@@ -674,9 +673,9 @@ pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
 
     if state.owed <= 0 then return Ok(state.status)
 
-    if claim_cancel(link, state.exchange) then cancel(link.key)
+    if claim_cancel?(link, state.exchange) then cancel(link.key)
 
-    drain(link)?
+    drain(link)??
     Ok(status(link))
 end
 
@@ -701,14 +700,14 @@ pub fn flush_cancels()
     links = Cell.update(abandoned, fn links -> ([], links))
 
     Iter.each(links, fn link ->
-        if claim_cancel(link, Option.with_default(Cell.read(link.io).stopped_at, -1)) then
+        if claim_cancel?(link, Option.with_default(Cell.read(link.io).stopped_at, -1)) then
             cancel(link.key)
         end
     end)
 end
 
 fn drain(link: Link) -> Result<Unit, sql.Error>
-    _ = receive(link, None)?
+    _ = receive(link, None)??
 
     if Cell.read(link.io).owed > 0 then
         drain(link)
@@ -719,7 +718,7 @@ end
 
 // Whether this task is the one to send the cancel request for the
 // exchange `exchange` of `link`: it still runs, and nobody has sent one.
-fn claim_cancel(link: Link, exchange: Int) -> Bool
+fn claim_cancel?(link: Link, exchange: Int) -> Bool
     Cell.update(link.io, fn held ->
         if held.exchange == exchange
             and held.owed > 0
@@ -823,6 +822,6 @@ end
 
 /// Whether the server still owes the link an answer, as it does when a
 /// stopped task left a statement on it.
-pub fn owes(link: Link) -> Bool
+pub fn owes?(link: Link) -> Bool
     Cell.read(link.io).owed > 0
 end

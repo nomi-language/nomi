@@ -42,7 +42,7 @@ end
 /// the bits its field letter covers. Two patterns are equal when they are
 /// written alike.
 //! utf8_lead: FieldBits = Bits"110a_aaaa"
-//! assert Bits.matches(utf8_lead, 0b1100_0011)
+//! assert Bits.matches?(utf8_lead, 0b1100_0011)
 //! assert Bits.field(utf8_lead, 0b1100_0011) == Some(3)
 //! assert Debug.inspect(utf8_lead) == "Bits\"110a_aaaa\""
 //
@@ -109,13 +109,13 @@ impl Bits
     /// have, each `x` a bit it may have either way, and each lowercase
     /// letter but `x` a bit of the pattern's field, all of whose bits are
     /// one letter written together. `_` groups bits and is not one.
-    //! assert Bits.width(Bits.parse("10xx_xxxx")?) == 8
+    //! assert Bits.width(Bits.parse("10xx_xxxx")??) == 8
     //! assert Bits.parse("") == Err(Error.Empty)
     //! assert Bits.parse("10x2") == Err(Error.Character{index: 3, found: "2"})
     //! assert Bits.parse("aabb") == Err(Error.SecondField{index: 2, field: "a", found: "b"})
     //! assert Bits.parse("a0a") == Err(Error.SplitField{index: 2, field: "a"})
     //! assert Bits.parse("aa0a") == Err(Error.SplitField{index: 3, field: "a"})
-    //! assert Bits.width(Bits.parse("aa_aa")?) == 4
+    //! assert Bits.width(Bits.parse("aa_aa")??) == 4
     //
     pub fn parse(text: String) -> Result<Bits, Error>
         start = Scan{
@@ -155,14 +155,14 @@ impl Bits
     /// pattern is `n`'s, and `n` has no bit above the pattern's width. A
     /// negative `n`, whose bits go on forever, matches no pattern.
     //! lead = Bits"1xxx_xxxx"
-    //! assert Bits.matches(lead, 128)
-    //! refute Bits.matches(lead, 384)
-    //! assert Bits.matches(lead, 0b1000_0001)
-    //! refute Bits.matches(lead, 0b0000_0001)
-    //! refute Bits.matches(lead, 0b1_1000_0000)
-    //! refute Bits.matches(lead, -1)
+    //! assert Bits.matches?(lead, 128)
+    //! refute Bits.matches?(lead, 384)
+    //! assert Bits.matches?(lead, 0b1000_0001)
+    //! refute Bits.matches?(lead, 0b0000_0001)
+    //! refute Bits.matches?(lead, 0b1_1000_0000)
+    //! refute Bits.matches?(lead, -1)
     //
-    pub fn matches(pattern: Bits, n: Int) -> Bool
+    pub fn matches?(pattern: Bits, n: Int) -> Bool
         n >= 0 and n >>> pattern.width == 0 and n &&& pattern.mask == pattern.value
     end
 
@@ -176,7 +176,7 @@ impl Bits
     //! assert Bits.field(Bits"1aaa_0000", 0b1101_0000) == Some(5)
     //
     pub fn field(pattern: FieldBits, n: Int) -> Option<Int>
-        if not Bits.matches(pattern, n) then return None
+        if not Bits.matches?(pattern, n) then return None
 
         // The lowest field bit's position. A FieldBits has a field bit, so
         // its mask is not 0 and the position is not below 0.
@@ -246,7 +246,7 @@ struct Scan
 end
 
 fn read_bit(s: Scan, cp: Codepoint) -> Scan
-    if Option.is_some(s.failure) then return s
+    if Option.some?(s.failure) then return s
 
     found = Display.to_string(cp)
     index = s.index + 1
@@ -260,7 +260,7 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan
         mask:       .. <<< 1,
         value:      .. <<< 1,
         field_mask: .. <<< 1,
-        closed:     Option.is_some(s.field),
+        closed:     Option.some?(s.field),
     }
 
     case found
@@ -273,7 +273,7 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan
         "x" ->
             shifted
 
-        _ when not Codepoint.is_lower(cp) or Codepoint.to_int(cp) > 127 ->
+        _ when not Codepoint.lower?(cp) or Codepoint.to_int(cp) > 127 ->
             {..s, failure: Some(Error.Character{index: s.index, found:})}
 
         _ ->

@@ -47,7 +47,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Int
     timer.sleep(Duration.seconds(seconds))
-    Iter.find([1], &(&1 > 5))!
+    Iter.find([1], &(&1 > 5))!!
 end
 
 fn drained<T>(channel: Channel<T>) -> List<T>
@@ -61,7 +61,7 @@ fn starts_at_each_take(log: List<String>) -> List<Int>
     none: (Int, List<Int>) = (0, [])
 
     (_, counts) = Iter.reduce(log, none, fn (starts, counts), entry ->
-        if String.starts_with(entry, "start") then
+        if String.starts_with?(entry, "start") then
             (starts + 1, counts)
         else
             (starts, List.concat(counts, [starts]))
@@ -159,6 +159,6 @@ group "Task.stream"
             end
 
         assert Outcome.Failed(Failure.Errored(fault)) = ended
-        assert String.contains(fault, "found nothing")
+        assert String.contains?(fault, "found nothing")
     end
 end

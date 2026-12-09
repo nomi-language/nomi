@@ -190,7 +190,7 @@ func TestDisplay_RunShowsTheStartThenEachUpdate(t *testing.T) {
 end
 
 fn grow(radius: Float, input: Input) -> Float
-    if Set.contains(input.keys, .Space) then radius + 10 else radius + 1
+    if Set.contains?(input.keys, .Space) then radius + 10 else radius + 1
 end
 
 fn main()

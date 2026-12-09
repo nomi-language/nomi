@@ -41,7 +41,7 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Rect{})
+subtype Round Shape when fn s -> not (s is .Rect{..})
 
 subtype Asc (Int, Int) when fn p -> p.first <= p.second
 
@@ -57,7 +57,7 @@ subtype Row Vector<Int> when fn v -> Vector.length(v) < 4
 
 subtype Tags Set<String> when fn s -> Set.size(s) < 3
 
-subtype Present Option<Int> when fn o -> Option.is_some(o)
+subtype Present Option<Int> when fn o -> Option.some?(o)
 
 type Ids NonEmptyList<Int>
 
@@ -83,7 +83,7 @@ fn struct_pattern(r: Right) -> Int
 end
 
 fn record_pattern(r: Right) -> Int
-    {x:} = r
+    {x:, ..} = r
     x
 end
 
@@ -225,25 +225,25 @@ fn kvs(k: Kvs) -> Int
 end
 
 fn main()
-    r = Right.try_from(Point{x: 1, y: 2})!
+    r = Right.try_from(Point{x: 1, y: 2})!!
     io.inspect(r.x)
-    io.inspect(upper(Upper.try_from(Point{x: 3, y: 4})!))
-    io.inspect(full(Full.try_from(Box{value: "v", count: 1})!))
+    io.inspect(upper(Upper.try_from(Point{x: 3, y: 4})!!))
+    io.inspect(full(Full.try_from(Box{value: "v", count: 1})!!))
     io.inspect(struct_pattern(r))
     io.inspect(record_pattern(r))
     io.inspect(parameter(r))
     io.inspect(accessor([r]))
     io.inspect(update(r))
-    io.inspect(variant(Round.try_from(Circle{radius: 2.0})!))
-    io.inspect(variant(Round.try_from(Shape.Dot)!))
-    io.inspect(fallback(Round.try_from(Shape.Dot)!))
-    io.inspect(present(Present.try_from(Some(4))!))
+    io.inspect(variant(Round.try_from(Circle{radius: 2.0})!!))
+    io.inspect(variant(Round.try_from(Shape.Dot)!!))
+    io.inspect(fallback(Round.try_from(Shape.Dot)!!))
+    io.inspect(present(Present.try_from(Some(4))!!))
     io.inspect(tuple(Asc(1, 5)))
     io.inspect(tuple_parameter(Asc(2, 9)))
     io.inspect(nested(Asc(1, 5)))
     io.inspect(lambda([Asc(1, 2), Asc(3, 9)]))
     io.inspect(prefix("abc"))
-    io.inspect(distinct(SmallId.try_from(Id(4))!))
+    io.inspect(distinct(SmallId.try_from(Id(4))!!))
     io.inspect((named_list([1, 2]), named_list([7]), named_list([1, 2, 3]), named_list([])))
     io.inspect((over_itself([4, 5]), over_itself([])))
     io.inspect((narrowed([5, 6]), narrowed([5, 6, 7])))

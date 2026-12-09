@@ -30,8 +30,8 @@ end
 
 fn largest(xs: List<Int>) -> Option<Int>
     case xs
-        ys when not Iter.is_empty(ys) -> Some(NonEmptyList.max(ys))
-        _                             -> None
+        ys when not Iter.empty?(ys) -> Some(NonEmptyList.max(ys))
+        _                           -> None
     end
 end
 
@@ -81,5 +81,5 @@ test "a float that is not zero may be NaN, so it does not narrow"
         """
     )
 
-    assert String.contains(error, "expected NonZeroFloat, got Float")
+    assert String.contains?(error, "expected NonZeroFloat, got Float")
 end

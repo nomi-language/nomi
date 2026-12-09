@@ -8,14 +8,14 @@ will trip you up and what is only spelled differently, then shows one
 program written in both languages.
 
 **[Rust](/from-rust/).** Enums with payloads, exhaustive matching, `Result`
-with a postfix `?`, `impl` blocks, bounded generics and `derive` carry over,
+with a postfix `??`, `impl` blocks, bounded generics and `derive` carry over,
 and a trait is an `interface`. There is no ownership, no `mut`, no
 `value.method()` call and no macros: a library
 [generates code](/generating-code/) into ordinary files instead.
 
 **[Go](/from-go/).** Errors as values, structs, interfaces, one formatter,
 channels and a single executable carry over. Values never change, an error
-passes up with a postfix `?`, a type says which interfaces it implements,
+passes up with a postfix `??`, a type says which interfaces it implements,
 and tasks run only inside a `concurrent` block, which waits for them.
 
 **[Elixir](/from-elixir/).** Immutable data, pipes, pattern matching,

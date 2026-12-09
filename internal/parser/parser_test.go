@@ -2675,7 +2675,7 @@ func TestParser_TypeAlias_OldFormRejected(t *testing.T) {
 // --- Try Operator ---
 
 func TestParseTryOperator(t *testing.T) {
-	tokens := lexer.Lex("x?")
+	tokens := lexer.Lex("x??")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2695,7 +2695,7 @@ func TestParseTryOperator(t *testing.T) {
 }
 
 func TestParseTryAfterCall(t *testing.T) {
-	tokens := lexer.Lex("foo(42)?")
+	tokens := lexer.Lex("foo(42)??")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2711,8 +2711,8 @@ func TestParseTryAfterCall(t *testing.T) {
 }
 
 func TestParseTryInPipe(t *testing.T) {
-	// `x |> foo()?` is the stage `x |> foo()` and then a `?` stage.
-	tokens := lexer.Lex("x |> foo()?")
+	// `x |> foo()??` is the stage `x |> foo()` and then a `??` stage.
+	tokens := lexer.Lex("x |> foo()??")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2734,18 +2734,18 @@ func TestParseTryInPipe(t *testing.T) {
 		t.Fatalf("expected TryOp on pipe RHS, got %T", bin.Right)
 	}
 	if tryOp.Expr != nil {
-		t.Fatalf("expected a `?` stage, got operand %T", tryOp.Expr)
+		t.Fatalf("expected a `??` stage, got operand %T", tryOp.Expr)
 	}
 	if tryOp.Line != 1 || tryOp.Col != 11 {
-		t.Errorf("the `?` stage is at (%d,%d), want (1,11)", tryOp.Line, tryOp.Col)
+		t.Errorf("the `??` stage is at (%d,%d), want (1,11)", tryOp.Line, tryOp.Col)
 	}
 }
 
-// --- Postfix `?` ---
+// --- Postfix `??` ---
 
 func TestParseTryKeywordCall(t *testing.T) {
-	// `foo()?` parses to a TryOp wrapping the call foo().
-	expr := parseExpr(t, "foo()?")
+	// `foo()??` parses to a TryOp wrapping the call foo().
+	expr := parseExpr(t, "foo()??")
 	tryOp, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp, got %T", expr)
@@ -2760,9 +2760,9 @@ func TestParseTryKeywordCall(t *testing.T) {
 }
 
 func TestParseTryKeywordPipePrecedence(t *testing.T) {
-	// `a()? |> b()` parses as `(a()?) |> b()` — try binds the a()
+	// `a()?? |> b()` parses as `(a()??) |> b()` — try binds the a()
 	// stage only, never the whole pipe.
-	expr := parseExpr(t, "a()? |> b()")
+	expr := parseExpr(t, "a()?? |> b()")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected Binary (pipe) at top, got %T", expr)
@@ -2780,8 +2780,8 @@ func TestParseTryKeywordPipePrecedence(t *testing.T) {
 }
 
 func TestParseTryKeywordArithmeticPrecedence(t *testing.T) {
-	// `a()? + b()` parses as `(a()?) + b()` — try binds tighter than +.
-	expr := parseExpr(t, "a()? + b()")
+	// `a()?? + b()` parses as `(a()??) + b()` — try binds tighter than +.
+	expr := parseExpr(t, "a()?? + b()")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected Binary (+) at top, got %T", expr)
@@ -2795,7 +2795,7 @@ func TestParseTryKeywordArithmeticPrecedence(t *testing.T) {
 }
 
 func TestParseDbgKeywordPipePrecedence(t *testing.T) {
-	// `dbg a() |> b()` parses as `dbg (a() |> b())` — unlike `?`, `dbg`
+	// `dbg a() |> b()` parses as `dbg (a() |> b())` — unlike `??`, `dbg`
 	// observes the whole expression to its right unless parentheses narrow it.
 	expr := parseExpr(t, "dbg a() |> b()")
 	dbg, ok := expr.(*ast.Dbg)
@@ -2836,20 +2836,20 @@ func TestParseDbgCanBeNarrowedWithParens(t *testing.T) {
 }
 
 func TestParseTryKeywordWithTrailingQuestion(t *testing.T) {
-	// `foo()??` propagates twice: an Option<Option<T>> or a nested Result.
-	expr := parseExpr(t, "foo()??")
+	// `(foo()??)??` propagates twice: an Option<Option<T>> or a nested Result.
+	expr := parseExpr(t, "(foo()??)??")
 	outer, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp, got %T", expr)
 	}
-	if _, ok := outer.Expr.(*ast.TryOp); !ok {
+	if _, ok := ungrouped(outer.Expr).(*ast.TryOp); !ok {
 		t.Fatalf("expected TryOp inside TryOp, got %T", outer.Expr)
 	}
 }
 
 func TestParseTryKeywordFieldChain(t *testing.T) {
-	// `a.b.c?` parses as `(a.b.c)?` — applies to the whole field chain.
-	expr := parseExpr(t, "a.b.c?")
+	// `a.b.c??` parses as `(a.b.c)??` — applies to the whole field chain.
+	expr := parseExpr(t, "a.b.c??")
 	tryOp, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp at top, got %T", expr)
@@ -2867,11 +2867,11 @@ func TestParseTryKeywordFieldChain(t *testing.T) {
 }
 
 func TestParseTryKeywordPosition(t *testing.T) {
-	// TryOp.Line/Col point at the `?`.
-	expr := parseExpr(t, "foo()?")
+	// TryOp.Line/Col point at the `??`.
+	expr := parseExpr(t, "foo()??")
 	tryOp := expr.(*ast.TryOp)
 	if tryOp.Line != 1 || tryOp.Col != 6 {
-		t.Errorf("expected the `?` at (1,6), got (%d,%d)", tryOp.Line, tryOp.Col)
+		t.Errorf("expected the `??` at (1,6), got (%d,%d)", tryOp.Line, tryOp.Col)
 	}
 }
 
@@ -6212,11 +6212,11 @@ end
 func TestParseAttachedTestAllowsAnnotatedBindingInBlock(t *testing.T) {
 	nodes := parse(t, `//! value: Option<Int> = None
 //! assert value == None
-fn ready() -> Bool
+fn ready?() -> Bool
     True
 end
 `)
-	fn := findFuncDef(t, nodes, "ready")
+	fn := findFuncDef(t, nodes, "ready?")
 	if len(fn.AttachedTests) != 1 {
 		t.Fatalf("expected 1 attached test, got %d", len(fn.AttachedTests))
 	}
@@ -7173,7 +7173,7 @@ end`
 func TestParseImplHeader_DeriveConformanceBodyRejected(t *testing.T) {
 	src := `pub struct Foo
   derive Equatable
-    fn equals(a: Foo, b: Foo) -> Bool { True }
+    fn equals?(a: Foo, b: Foo) -> Bool { True }
   end
 end`
 	_, err := Parse(lexer.Lex(src))

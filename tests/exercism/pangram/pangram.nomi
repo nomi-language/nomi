@@ -2,12 +2,12 @@
 
 /// Whether `sentence` uses every letter of the English alphabet at least
 /// once, ignoring case.
-pub fn is_pangram(sentence: String) -> Bool
+pub fn pangram?(sentence: String) -> Bool
     letters =
         sentence
         |> String.fold_case()
         |> String.to_codepoints()
         |> Iter.to_set()
 
-    Iter.all_match('a'..='z', &(&1 in letters))
+    Iter.all_match?('a'..='z', &(&1 in letters))
 end

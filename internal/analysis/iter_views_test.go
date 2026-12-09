@@ -15,8 +15,8 @@ const iterViewSrc = `struct Countdown
 end
 
 impl Iter for Countdown
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
-        c.from <= 0 or yield(c.from) and each_while(Countdown{from: c.from - 1}, yield)
+    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+        c.from <= 0 or yield(c.from) and each_while?(Countdown{from: c.from - 1}, yield)
     end
 end
 
@@ -26,7 +26,7 @@ struct Stepped<T, S>
 end
 
 impl Iter for Stepped<T, S> where T: Comparable
-    fn each_while(s: Stepped<T, S>, yield: (T) -> Bool) -> Bool
+    fn each_while?(s: Stepped<T, S>, yield: (T) -> Bool) -> Bool
         yield(s.start)
     end
 end

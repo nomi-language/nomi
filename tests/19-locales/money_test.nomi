@@ -44,7 +44,7 @@ test "a custom currency has its own code and minor digits"
     btc = Currency"BTC:8"
     assert Currency.code(btc) == "BTC"
     assert Currency.minor_digits(btc) == 8
-    refute Currency.is_iso(btc)
+    refute Currency.iso?(btc)
     half = Money{amount: 0.5d, currency: btc}
     // CLDR has no symbol or name for it, so every display writes the code,
     // kept apart from the digits.

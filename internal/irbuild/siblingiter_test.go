@@ -8,7 +8,7 @@ import (
 
 // `Iter.*` owner calls run over a type whose `impl Iter` another file
 // declares: a monomorphic enum with a written `known_count`, which
-// `Iter.count` answers as std's dispatch would, and a generic one, viewed through the sibling's `each_while` as the declaring file's own
+// `Iter.count` answers as std's dispatch would, and a generic one, viewed through the sibling's `each_while?` as the declaring file's own
 // calls are.
 func TestSiblingIter_OwnerCallsOverAnotherFilesImplRun(t *testing.T) {
 	if testing.Short() {
@@ -38,10 +38,10 @@ end
 end
 
 impl Iter<Int> for Chain
-    fn each_while(chain: Chain, yield: (Int) -> Bool) -> Bool
+    fn each_while?(chain: Chain, yield: (Int) -> Bool) -> Bool
         case chain
             .End -> True
-            .Link{value:, next:} -> yield(value) and each_while(next, yield)
+            .Link{value:, next:} -> yield(value) and each_while?(next, yield)
         end
     end
 
@@ -56,10 +56,10 @@ end
 end
 
 impl Iter<T> for Stack<T>
-    fn each_while(stack: Stack<T>, yield: (T) -> Bool) -> Bool
+    fn each_while?(stack: Stack<T>, yield: (T) -> Bool) -> Bool
         case stack
             .Bottom -> True
-            .Push{top:, rest:} -> yield(top) and each_while(rest, yield)
+            .Push{top:, rest:} -> yield(top) and each_while?(rest, yield)
         end
     end
 end

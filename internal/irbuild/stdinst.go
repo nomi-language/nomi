@@ -41,7 +41,7 @@ import (
 // as a program file's is in its own (genericInstance), and its impl blocks
 // are registered at the instance and queued. The gen builds them after the
 // body (build, flushGenericImpls), into the same module, so a body that
-// converts `Streamed<T, U>` to an `Iter<U>` reaches a built `each_while`.
+// converts `Streamed<T, U>` to an `Iter<U>` reaches a built `each_while?`.
 //
 // # All or nothing per closure
 //
@@ -516,10 +516,10 @@ func stdModuleGenericTemplate(v *stdModuleView, recv, name string) *stdFunc {
 // stdUnretainedMonoBody reports a monomorphic Nomi-bodied stdlib function
 // whose cached body was not retained because it calls a generic sibling in
 // its own module (`Generator.bool` calls `map`) or a generic template of
-// another std module (Regex's Debug calls `String.contains`), which a
+// another std module (Regex's Debug calls `String.contains?`), which a
 // program builds for itself, or calls a monomorphic std function that is
 // not retained for that reason (io's `Replayed` failure reaches
-// `guttered?`, which calls `String.starts_with`), or calls a function of a
+// `guttered?`, which calls `String.starts_with?`), or calls a function of a
 // std module lowered after its own that it does not import
 // (otherModuleCallee). A body the cache declined for any other reason
 // keeps that reason.
@@ -1138,7 +1138,7 @@ func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call) (ir.Temp, kind, bool,
 // call it names, `Vector.concat(lhs, rhs)`, and lowers as that call does.
 // So is a bare call inside `impl Iter<T>` to an operation iterCall lowers
 // itself (irIterOwnArity): `chunk_by(...)` is `Iter.chunk_by(...)`. Its std
-// body (`chunk_by_each`, `flat_map_each`) reaches a module host fn that only
+// body (`chunk_by_each?`, `flat_map_each?`) reaches a module host fn that only
 // iterCall lowers, so instantiating the body would decline.
 func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
@@ -1278,9 +1278,9 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		// program's impl over the container. See stdrecvimpl.go.
 		return v, rk, mobile, ok, true
 	}
-	if method == "contains" && (base == "Set" || base == "Map" || base == "List" || base == "Vector") {
-		// `C.contains(c, x)` at a Set, Map, List or Vector: the impl is the
-		// intrinsic the owner-qualified call reaches (`Set.contains`), not
+	if method == "contains?" && (base == "Set" || base == "Map" || base == "List" || base == "Vector") {
+		// `C.contains?(c, x)` at a Set, Map, List or Vector: the impl is the
+		// intrinsic the owner-qualified call reaches (`Set.contains?`), not
 		// a body to instantiate.
 		call := *t
 		call.TypeArgs = nil

@@ -3,7 +3,7 @@ package irbuild
 import "testing"
 
 func TestIRDates_ParseAndDebug(t *testing.T) {
-	verifyLambdaProgram(t, "import std::calendar.{Date, Error}\nfn main() -> Result<Unit, Error>\n  d = Date.parse(\"2026-06-15\")?\n  dbg d\n  Ok(Unit)\nend\n", "dbg line 4: d = 2026-06-15\n")
+	verifyLambdaProgram(t, "import std::calendar.{Date, Error}\nfn main() -> Result<Unit, Error>\n  d = Date.parse(\"2026-06-15\")??\n  dbg d\n  Ok(Unit)\nend\n", "dbg line 4: d = 2026-06-15\n")
 }
 
 func TestIRDates_TourLiterals(t *testing.T) {
@@ -23,11 +23,11 @@ func TestIRDates_TourL140(t *testing.T) {
 }
 
 func TestIRDates_TourL224(t *testing.T) {
-	verifyLambdaProgram(t, "import\n  std::calendar.{Error}\n  std::calendar.{DateTime}\nend\n\nfn main() -> Result<Unit, Error>\n  ny = DateTime\"2026-06-15T12:00:00-04:00[America/New_York]\"\n  tokyo = DateTime.with_zone(ny, \"Asia/Tokyo\")?\n  dbg tokyo\n  dbg ny == tokyo\n  Ok(Unit)\nend\n", "dbg line 9: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]\ndbg line 10: ny == tokyo = True\n")
+	verifyLambdaProgram(t, "import\n  std::calendar.{Error}\n  std::calendar.{DateTime}\nend\n\nfn main() -> Result<Unit, Error>\n  ny = DateTime\"2026-06-15T12:00:00-04:00[America/New_York]\"\n  tokyo = DateTime.with_zone(ny, \"Asia/Tokyo\")??\n  dbg tokyo\n  dbg ny == tokyo\n  Ok(Unit)\nend\n", "dbg line 9: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]\ndbg line 10: ny == tokyo = True\n")
 }
 
 func TestIRDates_TourL251(t *testing.T) {
-	verifyLambdaProgram(t, "import\n  std::calendar.{Error}\n  std::calendar.{DateTime, Disambiguation}\n  std::calendar.NaiveDateTime\n  std::instant.Instant\nend\n\nfn main() -> Result<Unit, Error>\n  // 2026-11-01 01:30 NY happens twice (2am EDT rolls back to 1am EST).\n  naive = NaiveDateTime\"2026-11-01T01:30:00\"\n\n  earlier = DateTime.in_zone(\n    naive,\n    \"America/New_York\",\n    Disambiguation.Earlier,\n  )?\n  later = DateTime.in_zone(\n    naive,\n    \"America/New_York\",\n    Disambiguation.Later,\n  )?\n\n  // Same wall reading, different offsets, different instants.\n  dbg earlier\n  dbg later\n\n  // One hour apart in the underlying instant.\n  earlier_sec = DateTime.to_instant(earlier) |> Instant.to_seconds()\n\n  later_sec = DateTime.to_instant(later) |> Instant.to_seconds()\n\n  dbg later_sec - earlier_sec\n\n  // Instant-only equality: they are NOT equal.\n  dbg earlier == later\n  Ok(Unit)\nend\n", "dbg line 24: earlier = 2026-11-01T01:30:00-04:00[America/New_York]\ndbg line 25: later = 2026-11-01T01:30:00-05:00[America/New_York]\ndbg line 32: later_sec - earlier_sec = 3600\ndbg line 35: earlier == later = False\n")
+	verifyLambdaProgram(t, "import\n  std::calendar.{Error}\n  std::calendar.{DateTime, Disambiguation}\n  std::calendar.NaiveDateTime\n  std::instant.Instant\nend\n\nfn main() -> Result<Unit, Error>\n  // 2026-11-01 01:30 NY happens twice (2am EDT rolls back to 1am EST).\n  naive = NaiveDateTime\"2026-11-01T01:30:00\"\n\n  earlier = DateTime.in_zone(\n    naive,\n    \"America/New_York\",\n    Disambiguation.Earlier,\n  )??\n  later = DateTime.in_zone(\n    naive,\n    \"America/New_York\",\n    Disambiguation.Later,\n  )??\n\n  // Same wall reading, different offsets, different instants.\n  dbg earlier\n  dbg later\n\n  // One hour apart in the underlying instant.\n  earlier_sec = DateTime.to_instant(earlier) |> Instant.to_seconds()\n\n  later_sec = DateTime.to_instant(later) |> Instant.to_seconds()\n\n  dbg later_sec - earlier_sec\n\n  // Instant-only equality: they are NOT equal.\n  dbg earlier == later\n  Ok(Unit)\nend\n", "dbg line 24: earlier = 2026-11-01T01:30:00-04:00[America/New_York]\ndbg line 25: later = 2026-11-01T01:30:00-05:00[America/New_York]\ndbg line 32: later_sec - earlier_sec = 3600\ndbg line 35: earlier == later = False\n")
 }
 
 // TestIRDates_TourModulesL21 calls a selectively imported std method by its

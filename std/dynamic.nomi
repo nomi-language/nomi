@@ -24,12 +24,12 @@ end
 /// Read one with the navigators `Dynamic.field`, `Dynamic.index` and
 /// `Dynamic.path`, then an extractor such as `Dynamic.as_string` or
 /// `Dynamic.as_int`. Each step returns a `Result` whose `Error` names the
-/// path it failed at, so a chain propagates with `?`.
+/// path it failed at, so a chain propagates with `??`.
 //! import std::json.Json
 //!
 //! d = Json.to_dynamic(Json.Obj{"name" => Json.String("Ada"), "age" => Json.Int(36)})
-//! assert Dynamic.as_string(Dynamic.field(d, "name")?) == Ok("Ada")
-//! assert Dynamic.as_int(Dynamic.field(d, "age")?) == Ok(36)
+//! assert Dynamic.as_string(Dynamic.field(d, "name")??) == Ok("Ada")
+//! assert Dynamic.as_int(Dynamic.field(d, "age")??) == Ok(36)
 //
 pub host type Dynamic
 
@@ -41,7 +41,7 @@ impl Dynamic
     //!
     //! d = Json.to_dynamic(Json.Obj{"name" => Json.String("Ada")})
     //! assert Dynamic.field(d, "name") |> Result.flat_map(Dynamic.as_string) == Ok("Ada")
-    //! assert Result.is_err(Dynamic.field(d, "age"))
+    //! assert Result.err?(Dynamic.field(d, "age"))
     //
     pub host fn field(d: Dynamic, name: String) -> Result<Dynamic, Error>
 
@@ -53,20 +53,20 @@ impl Dynamic
     //!
     //! d = Json.to_dynamic(Json.Arr([Json.Int(7), Json.Int(8)]))
     //! assert Dynamic.index(d, 1) |> Result.flat_map(Dynamic.as_int) == Ok(8)
-    //! assert Result.is_err(Dynamic.index(d, 2))
+    //! assert Result.err?(Dynamic.index(d, 2))
     //
     pub host fn index(d: Dynamic, i: Int) -> Result<Dynamic, Error>
 
     /// The value at a dotted path of field names: `Dynamic.path(d, "a.b.c")`
     /// is
-    /// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.field("c")`.
+    /// `d |> Dynamic.field("a")?? |> Dynamic.field("b")?? |> Dynamic.field("c")`.
     /// A path names fields only; use `index` for a list. An empty segment
     /// (`"a..b"`) is an `Err`.
     //! import std::json.Json
     //!
     //! d = Json.to_dynamic(Json.Obj{"user" => Json.Obj{"name" => Json.String("Ada")}})
     //! assert Dynamic.path(d, "user.name") |> Result.flat_map(Dynamic.as_string) == Ok("Ada")
-    //! assert Result.is_err(Dynamic.path(d, "user..name"))
+    //! assert Result.err?(Dynamic.path(d, "user..name"))
     //
     pub host fn path(d: Dynamic, dotted: String) -> Result<Dynamic, Error>
 
@@ -78,8 +78,8 @@ impl Dynamic
     //! import std::json.Json
     //!
     //! assert Dynamic.as_int(Json.to_dynamic(Json.Float(36.0))) == Ok(36)
-    //! assert Result.is_err(Dynamic.as_int(Json.to_dynamic(Json.Float(36.5))))
-    //! assert Result.is_err(Dynamic.as_int(Json.to_dynamic(Json.String("36"))))
+    //! assert Result.err?(Dynamic.as_int(Json.to_dynamic(Json.Float(36.5))))
+    //! assert Result.err?(Dynamic.as_int(Json.to_dynamic(Json.String("36"))))
     //
     pub host fn as_int(d: Dynamic) -> Result<Int, Error>
 
@@ -102,11 +102,11 @@ impl Dynamic
     pub host fn as_dict(d: Dynamic) -> Result<Map<String, Dynamic>, Error>
 
     /// Whether `d` is the source's null (JSON `null`, a database `NULL`).
-    pub host fn is_null(d: Dynamic) -> Bool
+    pub host fn null?(d: Dynamic) -> Bool
 
     /// Whether `d` is an object with a field `name`. `False` when `d` is not
     /// an object.
-    pub host fn has(d: Dynamic, name: String) -> Bool
+    pub host fn has?(d: Dynamic, name: String) -> Bool
 
     /// `sub` applied to `d` unless `d` is null: `Ok(None)` for null, and
     /// `Ok(Some(value))` when `sub` returns `Ok(value)`. It reads a JSON
@@ -117,7 +117,7 @@ impl Dynamic
     //! assert Dynamic.as_option(Json.to_dynamic(Json.String("x")), Dynamic.as_string) == Ok(Some("x"))
     //
     pub fn as_option<T>(d: Dynamic, sub: (Dynamic) -> Result<T, Error>) -> Result<Option<T>, Error>
-        if Dynamic.is_null(d) then
+        if Dynamic.null?(d) then
             Ok(None)
         else
             case sub(d)
@@ -142,12 +142,12 @@ impl Dynamic
     ///
     /// ```nomi
     /// d
-    /// |> Dynamic.field("user")?
-    /// |> Dynamic.field("zip")?
+    /// |> Dynamic.field("user")??
+    /// |> Dynamic.field("zip")??
     /// |> Dynamic.as_int()
     /// ```
     ///
-    /// gives the same failure an empty path, since `?` returns the `Err` as
+    /// gives the same failure an empty path, since `??` returns the `Err` as
     /// it is.
     ///
     /// A missing field already carries `[Field(name)]` from `field`, and
@@ -208,7 +208,7 @@ impl Equatable for Dynamic
     /// Two Dynamic values are equal when their contents are, as JSON
     /// values: an object's keys in any order, an Int never equal to a
     /// Float.
-    fn equal(a: Dynamic, b: Dynamic) -> Bool
+    fn equal?(a: Dynamic, b: Dynamic) -> Bool
         a == b
     end
 end
@@ -237,8 +237,8 @@ derive Display for PathSegment
 
 /// Why a `Dynamic` could not be read. `expected` and `got` name the
 /// mismatch, and `path` says where it was, one segment per navigator that
-/// added one. A chain of `?` returns an `Err` as it is, so
-/// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.as_int()`
+/// added one. A chain of `??` returns an `Err` as it is, so
+/// `d |> Dynamic.field("a")?? |> Dynamic.field("b")?? |> Dynamic.as_int()`
 /// gives an empty path when `as_int` fails. `at_field` and `at_index` add
 /// their segment to an error their decoder returns. `Display` writes
 /// `decode error at a.b[3]: expected Int, got String`, with `<root>` for an

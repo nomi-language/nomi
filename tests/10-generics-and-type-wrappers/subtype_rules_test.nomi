@@ -4,11 +4,11 @@ subtype Port Int when fn port -> port >= 1 and port <= 65535
 
 subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
-fn is_tag(s: String) -> Bool
-    String.length(s) > 0 and not String.contains(s, " ")
+fn tag?(s: String) -> Bool
+    String.length(s) > 0 and not String.contains?(s, " ")
 end
 
-subtype Tag String when is_tag
+subtype Tag String when tag?
 
 subtype Celsius Float when fn c -> c >= -273.15
 

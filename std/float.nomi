@@ -45,20 +45,20 @@ pub host type Float
 impl Float
     /// Returns IEEE 754 NaN ("not a number"). Produced by indeterminate
     /// operations like 0.0 / 0.0. NaN propagates through arithmetic and
-    /// comparisons; use `Float.is_nan` to test for it.
-    //! assert Float.is_nan(Float.nan())
+    /// comparisons; use `Float.nan?` to test for it.
+    //! assert Float.nan?(Float.nan())
     //
     pub host fn nan() -> Float
 
     /// Returns IEEE 754 positive infinity. Produced by overflow and by dividing
-    /// a positive Float by 0.0. Use `Float.is_infinite` to test for it.
-    //! assert Float.is_infinite(Float.positive_infinity())
+    /// a positive Float by 0.0. Use `Float.infinite?` to test for it.
+    //! assert Float.infinite?(Float.positive_infinity())
     //
     pub host fn positive_infinity() -> Float
 
     /// Returns IEEE 754 negative infinity. Produced by overflow and by dividing
-    /// a negative Float by 0.0. Use `Float.is_infinite` to test for it.
-    //! assert Float.is_infinite(Float.negative_infinity())
+    /// a negative Float by 0.0. Use `Float.infinite?` to test for it.
+    //! assert Float.infinite?(Float.negative_infinity())
     //
     pub host fn negative_infinity() -> Float
 
@@ -77,26 +77,26 @@ impl Float
     pub once e = 2.718281828459045
 
     /// True if x is NaN.
-    //! assert Float.is_nan(Float.nan())
-    //! refute Float.is_nan(1.0)
+    //! assert Float.nan?(Float.nan())
+    //! refute Float.nan?(1.0)
     //
-    pub host fn is_nan(x: Float) -> Bool
+    pub host fn nan?(x: Float) -> Bool
 
     /// True if x is +Infinity or -Infinity.
-    //! assert Float.is_infinite(Float.positive_infinity())
-    //! refute Float.is_infinite(42.0)
+    //! assert Float.infinite?(Float.positive_infinity())
+    //! refute Float.infinite?(42.0)
     //
-    pub fn is_infinite(x: Float) -> Bool
+    pub fn infinite?(x: Float) -> Bool
         x == Float.positive_infinity() or x == Float.negative_infinity()
     end
 
     /// True if x is a finite number: not NaN and not ±Infinity.
-    //! assert Float.is_finite(42.0)
-    //! refute Float.is_finite(Float.nan())
-    //! refute Float.is_finite(Float.negative_infinity())
+    //! assert Float.finite?(42.0)
+    //! refute Float.finite?(Float.nan())
+    //! refute Float.finite?(Float.negative_infinity())
     //
-    pub fn is_finite(x: Float) -> Bool
-        not Float.is_nan(x) and not Float.is_infinite(x)
+    pub fn finite?(x: Float) -> Bool
+        not Float.nan?(x) and not Float.infinite?(x)
     end
 
     /// Converts a Float to an Int by truncating toward zero, exactly at any
@@ -170,7 +170,7 @@ impl Float
     //! assert Float.abs(-1.5) == 1.5
     //! assert Float.to_string(Float.abs(-0.0)) == "0.0"
     //! assert Float.abs(Float.negative_infinity()) == Float.positive_infinity()
-    //! assert Float.is_nan(Float.abs(Float.nan()))
+    //! assert Float.nan?(Float.abs(Float.nan()))
     //
     pub fn abs(x: Float) -> Float
         if Float.to_bits(x) < 0 then -x else x
@@ -188,7 +188,7 @@ impl Float
     //! assert Float.modulo(-7.5, -2.0) == -1.5
     //! assert Float.modulo(-10.0, 360.0) == 350.0
     //! assert Float.remainder(-10.0, 360.0) == -10.0
-    //! assert Float.is_nan(Float.modulo(1.0, 0.0))
+    //! assert Float.nan?(Float.modulo(1.0, 0.0))
     //
     pub fn modulo(x: Float, y: Float) -> Float
         r = Float.remainder(x, y)
@@ -206,7 +206,7 @@ impl Float
     //! assert Float.floor_div(7.5, -2.0) == -4.0
     //! assert Float.floor_div(-7.5, -2.0) == 3.0
     //! assert 2.0 * Float.floor_div(-7.5, 2.0) + Float.modulo(-7.5, 2.0) == -7.5
-    //! assert Float.is_nan(Float.floor_div(1.0, 0.0))
+    //! assert Float.nan?(Float.floor_div(1.0, 0.0))
     //
     pub fn floor_div(x: Float, y: Float) -> Float
         Float.round((x - Float.modulo(x, y)) / y)
@@ -221,22 +221,22 @@ impl Float
     /// no tolerance to anything, itself included, though `Float.nan() ==
     /// Float.nan()` holds. The tolerance is a `NonNegativeFloat`, so it is
     /// never negative or NaN.
-    //! assert Float.equal_within(Float.pow(8.0, 4.0 / 3.0), 16.0, 1e-12)
+    //! assert Float.equal_within?(Float.pow(8.0, 4.0 / 3.0), 16.0, 1e-12)
     //! refute Float.pow(8.0, 4.0 / 3.0) == 16.0
-    //! assert Float.equal_within(1.5, 1.5, 0.0)
-    //! refute Float.equal_within(1.0, 1.1, 0.05)
-    //! assert Float.equal_within(Float.positive_infinity(), Float.positive_infinity(), 0.0)
-    //! refute Float.equal_within(Float.positive_infinity(), Float.negative_infinity(), 1e300)
-    //! refute Float.equal_within(Float.nan(), Float.nan(), 1.0)
+    //! assert Float.equal_within?(1.5, 1.5, 0.0)
+    //! refute Float.equal_within?(1.0, 1.1, 0.05)
+    //! assert Float.equal_within?(Float.positive_infinity(), Float.positive_infinity(), 0.0)
+    //! refute Float.equal_within?(Float.positive_infinity(), Float.negative_infinity(), 1e300)
+    //! refute Float.equal_within?(Float.nan(), Float.nan(), 1.0)
     //
-    pub fn equal_within(a: Float, b: Float, tolerance: NonNegativeFloat) -> Bool
+    pub fn equal_within?(a: Float, b: Float, tolerance: NonNegativeFloat) -> Bool
         // `==` holds for two NaNs, so NaN is ruled out first.
-        not Float.is_nan(a) and not Float.is_nan(b) and (a == b or Float.abs(a - b) <= tolerance)
+        not Float.nan?(a) and not Float.nan?(b) and (a == b or Float.abs(a - b) <= tolerance)
     end
 
     /// Returns the sign of `x` as -1, 0, or +1. Both zeros give 0, and so does
     /// NaN, which is neither less than nor greater than zero; test for it with
-    /// `Float.is_nan` first when it must be told apart from zero.
+    /// `Float.nan?` first when it must be told apart from zero.
     //! assert Float.sign(-1.5) == -1
     //! assert Float.sign(-0.0) == 0
     //! assert Float.sign(Float.positive_infinity()) == 1
@@ -259,7 +259,7 @@ impl Float
     //! assert Float.pow(2.0, 10.0) == 1024.0
     //! assert Float.pow(4.0, 0.5) == 2.0
     //! assert Float.pow(Float.nan(), 0.0) == 1.0
-    //! assert Float.is_nan(Float.pow(-8.0, 1.0 / 3.0))
+    //! assert Float.nan?(Float.pow(-8.0, 1.0 / 3.0))
     //! assert Float.pow(0.0, -1.0) == Float.positive_infinity()
     //
     pub host fn pow(x: Float, y: Float) -> Float
@@ -267,7 +267,7 @@ impl Float
     /// The square root of `x`: NaN for a negative `x`, `-0.0` for `-0.0`,
     /// and +Infinity for +Infinity.
     //! assert Float.sqrt(2.25) == 1.5
-    //! assert Float.is_nan(Float.sqrt(-1.0))
+    //! assert Float.nan?(Float.sqrt(-1.0))
     //! assert Float.to_string(Float.sqrt(-0.0)) == "-0.0"
     //
     pub host fn sqrt(x: Float) -> Float
@@ -285,7 +285,7 @@ impl Float
     //! assert Float.log(1.0) == 0.0
     //! assert Float.log(Float.exp(2.0)) == 2.0
     //! assert Float.log(0.0) == Float.negative_infinity()
-    //! assert Float.is_nan(Float.log(-1.0))
+    //! assert Float.nan?(Float.log(-1.0))
     //
     pub host fn log(x: Float) -> Float
 
@@ -306,7 +306,7 @@ impl Float
     /// The sine of the angle `x` in radians. NaN for an infinity or NaN.
     //! assert Float.sin(0.0) == 0.0
     //! assert Float.sin(Float.atan2(1.0, 0.0)) == 1.0
-    //! assert Float.is_nan(Float.sin(Float.positive_infinity()))
+    //! assert Float.nan?(Float.sin(Float.positive_infinity()))
     //
     pub host fn sin(x: Float) -> Float
 
@@ -318,7 +318,7 @@ impl Float
 
     /// The tangent of the angle `x` in radians. NaN for an infinity or NaN.
     //! assert Float.tan(0.0) == 0.0
-    //! assert Float.is_nan(Float.tan(Float.negative_infinity()))
+    //! assert Float.nan?(Float.tan(Float.negative_infinity()))
     //
     pub host fn tan(x: Float) -> Float
 
@@ -488,7 +488,7 @@ host fn float_parse_percent_in(
 //! assert NonZeroFloat.try_from(0.0) == Option.None
 //! assert NonZeroFloat.try_from(Float.nan()) == Option.None
 //
-pub subtype NonZeroFloat Float when fn x -> x != 0.0 and not Float.is_nan(x)
+pub subtype NonZeroFloat Float when fn x -> x != 0.0 and not Float.nan?(x)
 
 /// A Float that is zero or more: never negative, and never NaN, which
 /// compares as neither. A literal is checked when the program is compiled;
@@ -581,7 +581,7 @@ impl Divide<Float, Float> for Float
     /// over `0.0` is an infinity and `0.0 / 0.0` is NaN, so it never traps.
     //! assert 1.0 / 4.0 == 0.25
     //! assert 1.0 / 0.0 == Float.positive_infinity()
-    //! assert Float.is_nan(0.0 / 0.0)
+    //! assert Float.nan?(0.0 / 0.0)
     //
     host fn divide(lhs: Float, rhs: Float) -> Float
 end
@@ -594,8 +594,8 @@ impl Remainder<Float, Float> for Float
     //! assert Float.remainder(7.5, 2.0) == 1.5
     //! assert Float.remainder(-7.5, 2.0) == -1.5
     //! assert Float.remainder(7.5, -2.0) == 1.5
-    //! assert Float.is_nan(Float.remainder(1.0, 0.0))
-    //! assert Float.is_nan(Float.remainder(Float.positive_infinity(), 2.0))
+    //! assert Float.nan?(Float.remainder(1.0, 0.0))
+    //! assert Float.nan?(Float.remainder(Float.positive_infinity(), 2.0))
     //! assert Float.remainder(3.0, Float.positive_infinity()) == 3.0
     //
     host fn remainder(lhs: Float, rhs: Float) -> Float
@@ -612,7 +612,7 @@ impl Debug for Float
 end
 
 impl Equatable for Float
-    fn equal(a: Float, b: Float) -> Bool
+    fn equal?(a: Float, b: Float) -> Bool
         a == b
     end
 end
@@ -623,7 +623,7 @@ impl Hashable for Float
     // but their bit patterns differ: signed zero (`-0.0 == 0.0`) and NaN (which
     // is reflexively equal under Nomi's structural `==`, yet has many encodings).
     fn hash(x: Float) -> Int
-        if Float.is_nan(x) then
+        if Float.nan?(x) then
             Float.to_bits(Float.nan())
         else if x == 0.0 then
             0
@@ -641,7 +641,7 @@ impl Comparable for Float
     // Float has THREE comparison behaviors, and they do not all agree. Read
     // this before "fixing" any one of them, because two of the three are forced:
     //
-    //   `==` / `equal`   reflexive on NaN    `nan == nan` is True
+    //   `==` / `equal?`   reflexive on NaN    `nan == nan` is True
     //   `compare` (here)  a total order       `compare(nan, nan)` is Equal
     //   `<` `<=` `>` `>=` IEEE                `nan <= nan` is False
     //
@@ -660,12 +660,12 @@ impl Comparable for Float
     // with the same hashing motivation; Nomi's `==` is Java's `.equals()`.
     fn compare(a: Float, b: Float) -> Ordering
         case
-            Float.is_nan(a) and Float.is_nan(b) -> Equal
-            Float.is_nan(a)                     -> Greater
-            Float.is_nan(b)                     -> Less
-            a < b                               -> Less
-            a == b                              -> Equal
-            _                                   -> Greater
+            Float.nan?(a) and Float.nan?(b) -> Equal
+            Float.nan?(a)                   -> Greater
+            Float.nan?(b)                   -> Less
+            a < b                           -> Less
+            a == b                          -> Equal
+            _                               -> Greater
         end
     end
 
@@ -675,15 +675,15 @@ impl Comparable for Float
     /// above every number.
     //! assert Float.min(1.5, -2.0) == -2.0
     //! assert Float.to_string(Float.min(0.0, -0.0)) == "-0.0"
-    //! assert Float.is_nan(Float.min(Float.nan(), 1.0))
-    //! assert Float.is_nan(Comparable.min(1.0, Float.nan()))
+    //! assert Float.nan?(Float.min(Float.nan(), 1.0))
+    //! assert Float.nan?(Comparable.min(1.0, Float.nan()))
     //
     fn min(a: Float, b: Float) -> Float
         case
-            Float.is_nan(a) -> a
-            Float.is_nan(b) -> b
-            a < b           -> a
-            a > b           -> b
+            Float.nan?(a) -> a
+            Float.nan?(b) -> b
+            a < b         -> a
+            a > b         -> b
             // Equal, so either the same value or the two zeros.
             Float.to_bits(b) < 0 -> b
             _                    -> a
@@ -695,14 +695,14 @@ impl Comparable for Float
     /// `a`. It overrides `Comparable.max`.
     //! assert Float.max(1.5, -2.0) == 1.5
     //! assert Float.to_string(Float.max(-0.0, 0.0)) == "0.0"
-    //! assert Float.is_nan(Float.max(1.0, Float.nan()))
+    //! assert Float.nan?(Float.max(1.0, Float.nan()))
     //
     fn max(a: Float, b: Float) -> Float
         case
-            Float.is_nan(a) -> a
-            Float.is_nan(b) -> b
-            a > b           -> a
-            a < b           -> b
+            Float.nan?(a) -> a
+            Float.nan?(b) -> b
+            a > b         -> a
+            a < b         -> b
             // Equal, so either the same value or the two zeros.
             Float.to_bits(a) < 0 -> b
             _                    -> a
@@ -719,7 +719,7 @@ impl Comparable for Float
     //! assert Float.clamp(1.5, 0.0..=1.0) == 1.0
     //! assert Float.clamp(-0.5, 0.0..=1.0) == 0.0
     //! assert Float.clamp(0.25, 0.0..=1.0) == 0.25
-    //! assert Float.is_nan(Float.clamp(Float.nan(), 0.0..=1.0))
+    //! assert Float.nan?(Float.clamp(Float.nan(), 0.0..=1.0))
     //! assert Float.clamp(Float.positive_infinity(), 0.0..=1.0) == 1.0
     //! assert ClosedRange.try_from(0.0..=Float.nan()) == Option.None
     //
@@ -727,7 +727,7 @@ impl Comparable for Float
         low = Range.start(range)
 
         case
-            Float.is_nan(value) ->
+            Float.nan?(value) ->
                 value
 
             value < low ->

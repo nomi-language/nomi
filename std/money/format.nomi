@@ -32,7 +32,7 @@ fn format(
         Display.to_string(amount),
         Currency.code(currency),
         Currency.minor_digits(currency),
-        Currency.is_iso(currency),
+        Currency.iso?(currency),
         display,
         accounting,
     )
@@ -51,7 +51,7 @@ fn parse(
         locale,
         Currency.code(currency),
         Currency.minor_digits(currency),
-        Currency.is_iso(currency),
+        Currency.iso?(currency),
         lenient,
     )
 
@@ -71,7 +71,7 @@ end
 /// code, with its digits when it is a custom currency (`PTS:2`), so two of
 /// one code are told apart.
 fn label(c: Currency) -> String
-    if Currency.is_iso(c) then
+    if Currency.iso?(c) then
         Currency.code(c)
     else
         "${Currency.code(c)}:${Currency.minor_digits(c)}"

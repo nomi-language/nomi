@@ -31,8 +31,8 @@ var iterCallbackSlots = map[StdFunc]map[int]bool{
 	iterOwnerFunc("map_reduce"): {2: true},
 	iterOwnerFunc("each"):       {1: true},
 	iterOwnerFunc("find"):       {1: true},
-	iterOwnerFunc("any_match"):  {1: true},
-	iterOwnerFunc("all_match"):  {1: true},
+	iterOwnerFunc("any_match?"): {1: true},
+	iterOwnerFunc("all_match?"): {1: true},
 
 	// Lazy adapters.
 	iterOwnerFunc("iterate"):    {1: true},
@@ -55,11 +55,11 @@ func iterOwnerFunc(name string) StdFunc {
 }
 
 // StdRuleFuncs is every std function a checker rule recognizes a call of
-// by its identity (iterCallbackSlots, `Iter.loop`, `Iter.is_empty`,
+// by its identity (iterCallbackSlots, `Iter.loop`, `Iter.empty?`,
 // StdStructUpdate, stdReleaseFunc, stdCommitFunc), for the test that holds
 // each to a declaration std makes.
 func StdRuleFuncs() []StdFunc {
-	out := []StdFunc{iterOwnerFunc("loop"), iterOwnerFunc("is_empty"), StdStructUpdate, stdReleaseFunc, stdCommitFunc}
+	out := []StdFunc{iterOwnerFunc("loop"), iterOwnerFunc("empty?"), StdStructUpdate, stdReleaseFunc, stdCommitFunc}
 	for f := range iterCallbackSlots {
 		out = append(out, f)
 	}
@@ -276,7 +276,7 @@ func callbackShape(fd *ast.FuncDef, name, in string) string {
 			// The callback answers its next state.
 			return fd.Params[0].TypeAnnotation != nil && ret != "" &&
 				typeExprHoverString(fd.Params[0].TypeAnnotation) == ret
-		case "Iter.filter", "Iter.find", "Iter.any_match", "Iter.all_match", "Iter.take_while", "Iter.drop_while":
+		case "Iter.filter", "Iter.find", "Iter.any_match?", "Iter.all_match?", "Iter.take_while", "Iter.drop_while":
 			return ret == "Bool"
 		}
 		return true

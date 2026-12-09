@@ -399,7 +399,7 @@ const vectorPreallocCap = 1 << 20
 // `known_count` with `Some(n)` the slice the elements are gathered in is
 // allocated once at that size (up to vectorPreallocCap); a lazy chain
 // declines and the slice grows. The trie's leaves are then windows of that
-// slice. The source is driven through its `each_while`, so an adapter chain
+// slice. The source is driven through its `each_while?`, so an adapter chain
 // fuses into the one walk.
 func SeqToVector[T any](fr *Frame, src Seq[T]) Vector[T] {
 	var items []T
@@ -509,7 +509,7 @@ func VectorConcat[T any](a, b Vector[T]) Vector[T] {
 // VectorTail is the window without its first element, in O(1).
 //
 // Not part of std's public surface (`next_item` is), but separated because
-// `each_while`, `compare` and `next_item` all need it and a shared
+// `each_while?`, `compare` and `next_item` all need it and a shared
 // implementation keeps the window arithmetic in one place.
 func VectorTail[T any](v Vector[T]) Vector[T] {
 	if v.n <= 1 {
@@ -573,7 +573,7 @@ func VectorToSlice[T any](v Vector[T]) []T {
 	return out
 }
 
-// VectorEachWhile is `impl Iter for Vector<T>`'s `each_while`.
+// VectorEachWhile is `impl Iter for Vector<T>`'s `each_while?`.
 //
 // std's own comment at that declaration says what this must be: the push loop
 // is an index walk with no per-element view to rebuild. So it walks the

@@ -8,7 +8,7 @@ import "testing"
 func TestVectorPatternWithTailsBindingElse_Runs(t *testing.T) {
 	got := runOutput(t, `import std::io
 
-fn ends_one_three(v: Vector<Int>) -> Bool
+fn ends_one_three?(v: Vector<Int>) -> Bool
     [1, .., 3] = v else
         return False
     end
@@ -23,9 +23,9 @@ fn middle(v: Vector<Int>) -> Int
 end
 
 fn main()
-    io.print("${ends_one_three(Vector[1, 2, 3])}")
-    io.print("${ends_one_three(Vector[1, 2])}")
-    io.print("${ends_one_three(Vector[1, 3])}")
+    io.print("${ends_one_three?(Vector[1, 2, 3])}")
+    io.print("${ends_one_three?(Vector[1, 2])}")
+    io.print("${ends_one_three?(Vector[1, 3])}")
     io.print("${middle(Vector[10, 2, 3, 20])}")
     io.print("${middle(Vector[10])}")
 end

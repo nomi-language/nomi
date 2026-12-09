@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -239,6 +240,52 @@ func (c *checker) refuseOpaqueBase(dt *DistinctType, line, col int) bool {
 	return base != nil && c.refuseOpaqueConstruction(line, col, base, "")
 }
 
+// spreadHeadTarget is the type a literal named te at line:col builds when
+// it has spreads and te names a `type` over a collection of the literal's
+// shape (fits): the instance its position expects (distinctTarget), which
+// the unnamed literal builds where it is expected, so `Ids[..xs, 3]` is
+// `[..xs, 3]` where an Ids is expected. ok is false for a literal with no
+// spread and for any other name. target is nil after distinctTarget
+// refused the literal, outside an opaque type's file.
+func (c *checker) spreadHeadTarget(te ast.TypeExpr, line, col int, spreads []ast.Spread, fits func(Type) bool, expected Type) (target *DistinctType, ok bool) {
+	if len(spreads) == 0 {
+		return nil, false
+	}
+	_, dt := c.headNames(te, line, col)
+	if dt == nil || dt.Subtype || !fits(resolveTypeVar(SubtypeBase(DistinctInner(dt)))) {
+		return nil, false
+	}
+	t, built := c.distinctTarget(te.TypeString(), dt, line, col, expected)
+	if !built {
+		return nil, true
+	}
+	return t.distinct, true
+}
+
+// refuseNamedSpreads reports the first of spreads in a literal named te at
+// line:col whose name spreadHeadTarget does not take but whose literal
+// fits (a variant whose payload is of the literal's shape, a type over a
+// type over one), at the spread: its call form takes the unnamed literal,
+// form (`[..base, item]`), spreads and all. A name the literal does not
+// fit is the named literal's own error. The spreads' heads are checked
+// either way.
+func (c *checker) refuseNamedSpreads(te ast.TypeExpr, line, col int, spreads []ast.Spread, fits func(Type) bool, form string) {
+	if len(spreads) == 0 {
+		return
+	}
+	if built, _ := c.namedHead(te, line, col); built != nil && fits(built) {
+		name := te.TypeString()
+		spelled := name + form[:1] + "..." + form[len(form)-1:]
+		c.report(spreadErr(spreads[0], fmt.Sprintf("`%s` takes no spread `..`: a named literal takes one only for a type over a list, vector, set or map", spelled)).
+			WithHint(fmt.Sprintf("write the spread in the literal its call form takes: `%s(%s)`", name, form)))
+	}
+	for _, sp := range spreads {
+		if _, bare := sp.Head.(*ast.CurrentValue); !bare {
+			c.checkNode(sp.Head)
+		}
+	}
+}
+
 // checkEmptyNamedMap types `Name{}` when Name is a type over a map: the
 // declaration, not the tokens, says that the braces hold no fields of a
 // struct but the entries of an empty map. expected is the type the
@@ -314,18 +361,34 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 				// `Vector[x]` where a NonEmptyVector is expected builds it,
 				// as `[x]` does: a subtype's value is one of its base.
 				if in := resolveTypeVar(subtypeBaseOf(dt)); seqKindOf(in) == n.Kind && (isListType(in) || isVectorType(in) || isSetType(in)) {
-					ty := c.checkSeqLit(n, n.Kind, in)
+					ty := c.checkSeqLit(n, n.Kind, in, nil)
 					if ty == nil {
 						return nil
 					}
 					return c.distinctLiteralType(dt, in, ty)
 				}
 			}
-			return c.checkSeqLit(n, n.Kind, expected)
+			return c.checkSeqLit(n, n.Kind, expected, nil)
 		}
-		dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isSeqType)
-		if dt == nil {
+		if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isSeqType); dt != nil {
+			// `Short[1, 2]` is `[1, 2]` where a Short is expected.
+			n.ShapeHead = true
+			if c.refuseOpaqueBase(dt, n.Line, n.Col) {
+				c.checkSeqLit(n, ast.SeqList, nil, nil)
+				return nil
+			}
+			expected = c.freshDistinct(dt, expected)
+		} else if target, ok := c.spreadHeadTarget(n.TypeName, n.Line, n.Col, n.Spreads, isSeqType, expected); ok {
+			// `Ids[..xs, 3]` is `[..xs, 3]` where an Ids is expected.
+			n.ShapeHead = true
+			if target == nil {
+				c.checkSeqLit(n, ast.SeqList, nil, nil)
+				return nil
+			}
+			expected = target
+		} else {
 			n.Kind = c.namedSeqKind(n)
+			c.refuseNamedSpreads(n.TypeName, n.Line, n.Col, n.Spreads, isSeqType, "[..base, item]")
 			switch n.Kind {
 			case ast.SeqVector:
 				return c.checkNamedVectorLit(n, expected)
@@ -334,13 +397,6 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			}
 			return c.checkNamedListLit(n, expected)
 		}
-		// `Short[1, 2]` is `[1, 2]` where a Short is expected.
-		n.ShapeHead = true
-		if c.refuseOpaqueBase(dt, n.Line, n.Col) {
-			c.checkSeqLit(n, ast.SeqList, nil)
-			return nil
-		}
-		expected = c.freshDistinct(dt, expected)
 	}
 	kind, target, inner := c.seqKindExpected(expected)
 	if kind == ast.SeqList && target == nil && len(n.Spreads) > 0 && !isListType(expected) {
@@ -349,7 +405,7 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 		}
 	}
 	n.Kind = kind
-	ty := c.checkSeqLit(n, kind, inner)
+	ty := c.checkSeqLit(n, kind, inner, target)
 	if target != nil && ty != nil {
 		return c.distinctLiteralType(target, inner, ty)
 	}
@@ -400,8 +456,11 @@ func (c *checker) spreadKind(n *ast.ListLit) ast.SeqKind {
 // checkSeqLit types the literal n as a collection of kind, where expected
 // is the type its position expects, nil for none. Only an expected type of
 // that collection, or an `Iter`, gives its elements a type. A literal with
-// spreads is checked the same way for the three kinds (checkSeqSpreadLit).
-func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) Type {
+// spreads is checked the same way for the three kinds (checkSeqSpreadLit),
+// where builds is the distinct type the literal builds over the
+// collection, nil for none, whose values its spreads may be
+// (ownTypeSpread).
+func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type, builds *DistinctType) Type {
 	switch kind {
 	case ast.SeqVector:
 		elemTy, ok := vectorElemType(expected)
@@ -412,7 +471,7 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 			if !ok {
 				elemTy = nil
 			}
-			return c.checkSeqSpreadLit(n, vectorSpreads, elemTy)
+			return c.checkSeqSpreadLit(n, vectorSpreads.building(builds), elemTy)
 		}
 		if ok {
 			return c.checkVectorLitExpecting(n, elemTy)
@@ -427,7 +486,7 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 			if !ok {
 				elemTy = nil
 			}
-			return c.checkSeqSpreadLit(n, setSpreads, elemTy)
+			return c.checkSeqSpreadLit(n, setSpreads.building(builds), elemTy)
 		}
 		if ok {
 			return c.checkSetLitExpecting(n, elemTy)
@@ -450,7 +509,7 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 		// them, so an expected list pushes its element type into each head
 		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
 		// tail.
-		return c.checkSeqSpreadLit(n, listSpreads, elemTy)
+		return c.checkSeqSpreadLit(n, listSpreads.building(builds), elemTy)
 	}
 	if elemTy != nil {
 		// Heterogeneous list literals need the expected element type pushed

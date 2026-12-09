@@ -38,7 +38,7 @@ listening on :8080
 program cannot start, for example because a setting is missing or a database
 does not open. The error type is yours to choose; `String` is the plainest.
 A `boot` that cannot fail still returns `Result`, so adding a step that can
-fail later does not change its signature, and `?` works in its body. A
+fail later does not change its signature, and `??` works in its body. A
 `boot` that returns the struct without a `Result` is a compile error.
 
 `boot` goes in the same file as `main`. This `boot` takes no parameter. To
@@ -156,7 +156,7 @@ test result: ok. 1 passed, 0 failed
 -->
 
 When the block ends, the field gets its old value back. This happens however
-the block ends: at its last line, through `return`, or through a `?`. So a
+the block ends: at its last line, through `return`, or through a `??`. So a
 function you call can't change the fields you see.
 
 To replace a field for only part of a function, move that part into a
@@ -308,35 +308,35 @@ after the block
 `close log` runs before `close notes`, the reverse of the order they were
 deferred in. Both run when the inner block ends, before the line after it.
 
-Opening something can fail. When it returns a `Result`, open it with `?`
+Opening something can fail. When it returns a `Result`, open it with `??`
 and then defer the cleanup:
 
 ```nomi
-notes = fs.open("notes.txt")?
+notes = fs.open("notes.txt")??
 
 defer Reader.close_quietly(notes)
 ```
 
-If opening fails, the `?` returns before the `defer` line runs, so there is
+If opening fails, the `??` returns before the `defer` line runs, so there is
 nothing to close. Calls deferred earlier in the block still run.
 [Files](/files/#streams) has more on closing files.
 
 A function that opens something and returns it can't defer the close, since
 the caller still needs it. `defer on error` runs its call only if the
-function fails after that line, through a `?`, a `return` of `Err` or
+function fails after that line, through a `??`, a `return` of `Err` or
 `None`, or a trap:
 
 ```nomi
 fn open(path: String) -> Result<SqliteStore, sql.Error>
-    conn = sqlite.open(path)?
+    conn = sqlite.open(path)??
     defer on error sql.close_quietly(conn)
-    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")??
     Ok(SqliteStore{conn:})
 end
 ```
 
 The checker holds these rules for every resource. An opened value that is
-neither released by a `defer` nor returned is an error. So is a `?` between
+neither released by a `defer` nor returned is an error. So is a `??` between
 opening a value and handing it on, with nothing that releases it on that
 path, and a path that returns normally without the value, such as
 `return Ok(None)`, unless it calls the release first. A value that a plain `defer` releases can't leave
@@ -351,7 +351,7 @@ its block, since it is closed by the time anything outside sees it.
 - The deferred call must return `Unit`, so it can't report a failure. A
   cleanup that can fail handles it inside, as `Reader.close_quietly` does.
 - Every way out of the block runs it: the end, `return`, `break`,
-  `continue`, a `?` and a trap. A deferred call that traps doesn't stop the
+  `continue`, a `??` and a trap. A deferred call that traps doesn't stop the
   others or hide the failure that ended the block.
 - A `defer` in a lambda runs when that call of the lambda ends, so one in
   an `Iter` callback runs once per round.
@@ -390,7 +390,7 @@ end
 fn boot(startup: Startup) -> Result<App, String>
     io.print("opening the log")
     defer io.print("closing the log")
-    database = setting(startup, "TOUR_DATABASE_PATH")?
+    database = setting(startup, "TOUR_DATABASE_PATH")??
     Ok(App{database:})
 end
 
@@ -624,7 +624,7 @@ that needs no input writes `boot server.boot()`.
 
 A `boot` returns a `Result`, and a group's `boot` line takes it. When `boot`
 returns `Err`, each test in the group fails before its setup and body run.
-The report is the one a `?` gives when it ends a test early: the `boot`
+The report is the one a `??` gives when it ends a test early: the `boot`
 line, and the `Err` it returned. The cleanup `boot` deferred still runs when
 the test ends.
 
@@ -633,7 +633,7 @@ group "without a database path"
     boot server.boot(Startup{})
 
     test "never gets this far"
-        assert server.is_ready()
+        assert server.ready?()
     end
 end
 ```

@@ -28,7 +28,7 @@ fn point_at(n: Int) -> Option<Point>
 end
 
 fn sum_all(texts: List<String>) -> Result<Int, ParseError>
-    numbers = texts |> Iter.map(&parse(&1)) |> Result.collect()?
+    numbers = texts |> Iter.map(&parse(&1)) |> Result.collect()??
 
     Ok(Iter.sum(numbers))
 end
@@ -62,7 +62,7 @@ test "Result.collect stops pulling at the first Err"
     assert stopped == Err(3)
 end
 
-test "Result.collect under `?`"
+test "Result.collect under `??`"
     assert sum_all(["1", "2", "3"]) == Ok(6)
     assert sum_all(["1", "", "3"]) == Err(ParseError.Blank)
 end

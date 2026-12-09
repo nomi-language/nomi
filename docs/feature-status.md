@@ -28,6 +28,7 @@ match each item above.
 - **Interface composition / `extends`.** Multi-bound `where` clauses (`where T: A and B`) cover consumer-side composition, and `embeds` enums cover heterogeneous collections, so an interface-inheritance mechanism would add a second way to say both.
 - **Variants as types.** A variant declared inside an enum is not a type (spec §4 *Variants as Parameter Types*). `embeds` already makes a struct or distinct type declared on its own a variant, a subtype of the enum and a narrowing target, so a function that takes one variant takes that type. Making inline variants types too would add a second way to say it, and a rule for whether `Shape.Rectangle{...}` builds a `Rectangle` or a `Shape`. Rust, Swift, Haskell, F#, Elm and Gleam make the same choice and write the wrapping struct; Scala 3 and Kotlin, whose enum cases are classes, do not.
 - **Read-only (matchable but not constructable) fields.** `opaque` stays all-or-nothing: a type either exposes its fields for construction, matching and access, or hides all three behind its own functions.
+- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ... when ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `try_from`, and is not checked again at each instance of that declaration (spec §4 *Literals, `try_from` and `unchecked`*).
 
 ## Known quirks and open defects
 
@@ -41,13 +42,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 - **Subtypes and validated types.** A validated struct's literal is checked when the
   program is compiled only when it writes every field as a literal; one
-  that leaves a field to its default is an error naming `try_from`. A
-  validated struct takes no type parameters. A literal of a generic
-  subtype or validated type whose type argument is a type parameter of the
-  declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`, in a
-  generic type's rule, as a generic struct's field default) is an error
-  naming `try_from`; it is not checked at each instance of that
-  declaration. `try_from` of a subtype
+  that leaves a field to its default is an error naming `try_from`. `try_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
   parent, since a rule is reached only through its type's `try_from`.
   An element's range reaches only a lambda or capture passed straight to
@@ -67,12 +62,12 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 - **JSON options.** A `ToJson.Options` or `FromJson.Options` literal in a program writes `rename_all`: one that leaves it to its default is not supported yet.
 - **Streams.** Deadlines on pollable reads: a file read runs to completion, and only a read of standard input can be canceled.
-- **Terminal.** A Windows console's resize events reach no program: std::signals' `Signal.WindowChange` is `SIGWINCH`, which only Unix sends, so a program on Windows asks `terminal.size()` each time it draws. A key with a modifier other than Ctrl or Alt on a letter (Ctrl-Up, Shift-Tab, Alt-Backspace), a mouse event and a bracketed paste read as `Key.Unknown` with their bytes. Ctrl-Z with `keep_signals` stops the program with the terminal still raw, since nothing handles `SIGTSTP` and `SIGCONT`; `SIGHUP` and `SIGQUIT` end it with no drain, so they leave raw mode too. On Windows `terminal.size_of(.Stdin)` is `None`, since a console's size belongs to its output. `dbg` and the test report color any character device (`/dev/null` too), where `terminal.supports_color` asks whether the stream is a terminal.
+- **Terminal.** A Windows console's resize events reach no program: std::signals' `Signal.WindowChange` is `SIGWINCH`, which only Unix sends, so a program on Windows asks `terminal.size()` each time it draws. A key with a modifier other than Ctrl or Alt on a letter (Ctrl-Up, Shift-Tab, Alt-Backspace), a mouse event and a bracketed paste read as `Key.Unknown` with their bytes. Ctrl-Z with `keep_signals` stops the program with the terminal still raw, since nothing handles `SIGTSTP` and `SIGCONT`; `SIGHUP` and `SIGQUIT` end it with no drain, so they leave raw mode too. On Windows `terminal.size_of(.Stdin)` is `None`, since a console's size belongs to its output. `dbg` and the test report color any character device (`/dev/null` too), where `terminal.supports_color?` asks whether the stream is a terminal.
 - **Files.** `Metadata.created` is `None` on Linux, where only `statx` reads it. Windows answers no `owner` or `changed`, and `fs.set_owner` there is `Unsupported`; a wasip1 module has no owners and no `fs.disk_usage`. A Linux `nomi` built without cgo, as a release is, names only the users and groups in `/etc/passwd` and `/etc/group` (`fs.user_name`).
 - **File watching.** `fs.watch` polls: each poll lists every watched directory and reads every entry's metadata, about 6 ms for 1,000 files, and a change waits up to `WatchOptions.interval` to be reported. A write that keeps a file's size within the file system's timestamp granularity is missed. A watcher the operating system notifies (inotify, kqueue, `ReadDirectoryChangesW`) is the upgrade if a need appears; the API already promises only what such a watcher can deliver, `Rescan` included.
 - **Effect classes.** No real target lacks `files` yet; `--web` prints a note when a program uses files. `nomi check --target` and a `[build] targets` list for the language server are not built. A refusal names a call's opening parenthesis as its column.
 - **Effects lists.** The walk is conservative: an impl counts whether or not its type is ever constructed, and every `Display` body counts once any value is rendered. A module or package is charged only for calls written in its own files. A default-argument accessor is reported as a plain call. A `std::` name is checked against the modules a program can import, not against the modules whose functions have effects. A public generic function whose body the compiler cannot read with its type parameters held as their bounds is an `effects-not-determined` error under `[effects.self]`.
-- **Recursion check.** Mutual recursion, calls inside lambdas and interface default bodies are not checked for calling themselves forever.
+- **Recursion check.** A cycle of calls that passes through another file is not checked for calling itself forever.
 - **`io.replay`.** `Replayed` is not generic, so it does not carry `run`'s value.
 - **Numbers and lists.** Compact and scientific notation, and ICU's contextual list words (Spanish `y`/`e`). `String.join_list` takes a `List<String>`, not an `Iter`, because a std function cannot take an `Iter<T>` unless it is generic, and a generic one's defaults cannot be left out.
 - **Money.** Accounting patterns (`(€12.50)`), cash rounding (CHF's 0.05), `Currency.name`, and currency spacing beyond CLDR's `alphaNextToNumber` patterns. Names are carried only for currencies some region uses today; a historical currency's name is its code.
@@ -112,9 +107,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 ## Type checker
 
 - [ ] The compile-time `once` cycle check (spec §6 *`once` Bindings*) does not follow a call through a function value, an interface value or a type parameter, an operator's implementation or a default argument; a cycle closed through one traps at run time. It follows every branch, so a read on a branch initialization never takes still counts.
-- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `fs.open(path)!`), which a caller is not held to release.
+- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `fs.open(path)!!`), which a caller is not held to release.
 - [ ] Unused file-private declarations are not reported.
-- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = Vector.get(v, i)!` can fail on an index past the end and is observable.
+- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = Vector.get(v, i)!!` can fail on an index past the end and is observable.
 
 ## Language server
 
@@ -124,7 +119,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Code the compiler cannot lower yet, reported in the background as `nomi check` reports it.
 - Hover on a typed literal without slots shows its value, evaluated on the VM.
 - `embed`: hover on the name and on each pattern says what it matched, go to definition on a pattern opens the file or folder, and a bad pattern is a diagnostic at it.
-- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `?`, `!` and a lambda's `fn` and `->`.
+- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `??`, `!!` and a lambda's `fn` and `->`.
 - Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, field accessors, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
 - Signature help and inlay hints (parameter names, binding types, pipe stage types), each hint kind with an `inlayHints.*` setting.
 - Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.

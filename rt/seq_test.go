@@ -148,7 +148,7 @@ func TestTakeZeroNeverTouchesTheSource(t *testing.T) {
 // `ListCount` is the `known_count` protocol's O(1) answer, which internal/irbuild
 // substitutes for a fold whenever the source's static kind is a List. It is
 // only sound while the cached `Len` equals the number of elements
-// `each_while` actually yields, so the two are compared rather than each being
+// `each_while?` actually yields, so the two are compared rather than each being
 // tested alone.
 func TestListSeqAndCountAgreeWithTheProtocol(t *testing.T) {
 	fr := NewFrame(nil)
@@ -165,7 +165,7 @@ func TestListSeqAndCountAgreeWithTheProtocol(t *testing.T) {
 			t.Error("an unstopped walk must report exhaustion")
 		}
 		if got := ListCount(xs); got != yielded {
-			t.Errorf("ListCount said %d, each_while yielded %d", got, yielded)
+			t.Errorf("ListCount said %d, each_while? yielded %d", got, yielded)
 		}
 		if got := SeqToList(fr, ListSeq(xs)); !ListEqual(got, xs, Eq[int64]) {
 			t.Errorf("round-tripping a list through the protocol gave %v, want %v", got, xs)
@@ -173,8 +173,8 @@ func TestListSeqAndCountAgreeWithTheProtocol(t *testing.T) {
 	}
 }
 
-// TestFilterForwardsTheElementNotThePredicate is the one place `filter_each`
-// and `map_each` differ beyond their types, and getting it wrong produces a
+// TestFilterForwardsTheElementNotThePredicate is the one place `filter_each?`
+// and `map_each?` differ beyond their types, and getting it wrong produces a
 // program that type-checks: a filter that yielded its predicate's answer would
 // emit `[True, True]` where std's `filter` yields the elements.
 func TestFilterForwardsTheElementNotThePredicate(t *testing.T) {

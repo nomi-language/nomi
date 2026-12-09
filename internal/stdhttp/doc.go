@@ -176,7 +176,7 @@
 // it at each `Writer.flush`. `std::http::testing.decompressed` reads back
 // through `compress.reader`. A client's response is decoded by Go's
 // Transport when `Transport.compression` asked for gzip, and
-// `Response.uncompressed` says so. `method_override` reads a URL-encoded `POST` body
+// `Response.uncompressed?` says so. `method_override` reads a URL-encoded `POST` body
 // through `read_capped` and passes on a request whose body is those bytes.
 // `cross_origin_protection` builds one `Router` per bypass pattern
 // (overlaps are fine there; one router refuses them) and asks

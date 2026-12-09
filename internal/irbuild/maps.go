@@ -352,13 +352,13 @@ type mapFn struct {
 // answers `Option<((K, V), Map<K, V>)>`, the first entry in insertion order and
 // the map without it.
 var mapFuncs = map[string]mapFn{
-	"get":      {args: 2, result: "option"},
-	"put":      {args: 3, result: "map"},
-	"size":     {args: 1, result: "int"},
-	"remove":   {args: 2, result: "map"},
-	"merge":    {args: 2, result: "map"},
-	"contains": {args: 2, result: "bool"},
-	"map_next": {args: 1, result: "next"},
+	"get":       {args: 2, result: "option"},
+	"put":       {args: 3, result: "map"},
+	"size":      {args: 1, result: "int"},
+	"remove":    {args: 2, result: "map"},
+	"merge":     {args: 2, result: "map"},
+	"contains?": {args: 2, result: "bool"},
+	"map_next":  {args: 1, result: "next"},
 }
 
 // mapResultKind turns a mapFn's result tag into a kind, for a Map

@@ -7,7 +7,7 @@ import (
 
 // Grouped cases take the routes a named function's body takes: comparisons
 // beyond scalars, prelude constructors, channel and task calls inside an
-// assertion subject, annotated bindings, `Iter.any_match`/`Iter.all_match`, concurrent
+// assertion subject, annotated bindings, `Iter.any_match?`/`Iter.all_match?`, concurrent
 // blocks and `Instant.now`. Each fixture runs on the VM through
 // irTestGroupVM against its golden record.
 
@@ -145,21 +145,21 @@ group "tasks"
     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
     _ = Supervisor.flush(App.work)
     seen = drain()
-    assert Iter.any_match(seen, fn m -> m == "audited 7")
-    assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
-    refute Iter.any_match(seen, fn m -> m == "missing")
+    assert Iter.any_match?(seen, fn m -> m == "audited 7")
+    assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
+    refute Iter.any_match?(seen, fn m -> m == "missing")
   end
 
   test "a failing any shows its operand"
     _ = Supervisor.spawn(App.work, fn -> report("x"))
     _ = Supervisor.flush(App.work)
-    assert drain() |> Iter.all_match(fn m -> m == "y")
+    assert drain() |> Iter.all_match?(fn m -> m == "y")
   end
 end
 `
 
 // supervisors_test.nomi's shapes: an annotated binding, Outcome equality over
-// `Task.outcome` in a subject, `Iter.any_match`/`Iter.all_match`, and the empty-seeded
+// `Task.outcome` in a subject, `Iter.any_match?`/`Iter.all_match?`, and the empty-seeded
 // branching loop in `drain`.
 func TestIRGroupGaps_OutcomeAnyAllAndAnEmptySeededLoop(t *testing.T) {
 	run := irTestGroupVM(t, irGroupGapsTaskSource, 4)
@@ -202,7 +202,7 @@ group "virtual clock"
     outcome = concurrent
       short = Task.spawn(fn -> short_fail())
       long = Task.spawn(fn -> long_sleep())
-      first = Task.await(short)?
+      first = Task.await(short)??
       Task.await(long)
       Ok(first)
     end
@@ -244,24 +244,24 @@ fn collect(n: Int) -> List<Int>
   )
 end
 
-fn has_big(xs: List<Int>) -> Bool
-  Iter.any_match(xs, fn n -> n > 2)
+fn has_big?(xs: List<Int>) -> Bool
+  Iter.any_match?(xs, fn n -> n > 2)
 end
 
-fn all_small(xs: List<Int>) -> Bool
-  Iter.all_match(xs, fn n -> n < 3)
+fn all_small?(xs: List<Int>) -> Bool
+  Iter.all_match?(xs, fn n -> n < 3)
 end
 
 fn main()
   io.inspect(collect(3))
-  io.print(has_big(collect(3)))
-  io.print(all_small([1, 2]))
-  io.print(all_small([1, 5]))
+  io.print(has_big?(collect(3)))
+  io.print(all_small?([1, 2]))
+  io.print(all_small?([1, 5]))
 end
 `
 
 // An empty seed takes the checker's parameter type in a named function, and
-// `Iter.any_match`/`Iter.all_match` read back as native writes them.
+// `Iter.any_match?`/`Iter.all_match?` read back as native writes them.
 func TestIRGroupGaps_EmptySeededLoopAndAnyAllAgree(t *testing.T) {
 	verifyLambdaProgram(t, irGroupGapsLoopProgram, "[2, 1, 0]\nFalse\nTrue\nFalse\n")
 }

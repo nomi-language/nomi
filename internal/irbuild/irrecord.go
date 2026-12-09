@@ -128,12 +128,22 @@ func (bl *irScalarBuilder) structSpread(t *ast.StructLit) (ir.Temp, kind, bool, 
 		return bl.updateBuild(t, c.k)
 	}
 	base, k, _, ok := bl.lower(t.Spread)
-	if !ok || !irRetainedUpdateKind(k) {
+	if !ok || !(irRetainedUpdateKind(k) || irDistinctOverStruct(k)) {
 		return no()
 	}
 	if len(t.Fields) == 0 {
 		// A copy with no changes is the base itself, answered impure.
 		return base, k, false, true
+	}
+	if irDistinctOverStruct(k) {
+		// `{..admin, name: "x"}` with `type Admin User`: the update of the
+		// User inside, wrapped again.
+		inner := bl.distinctProjection(t, base, k, false, "irrecord.go structSpread")
+		v, ok := bl.structMerge(t, k.def.inner, inner, t)
+		if !ok {
+			return no()
+		}
+		return bl.distinctWrap(t, v, false, k.def)
 	}
 	v, ok := bl.structMerge(t, k, base, t)
 	if !ok {

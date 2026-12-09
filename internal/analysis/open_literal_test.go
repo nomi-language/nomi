@@ -82,7 +82,7 @@ func TestOpenLiteral_ClosedLiteralsAndTryFromCheck(t *testing.T) {
 		want      []string
 	}{
 		{"try_from in a generic function", "fn empty<T>() -> Option<Short<T>>\n    Short.try_from([])\nend\n", nil},
-		{"a generic type's rule that takes its value apart", "type Wee<T> Short<T> when fn Short(xs) -> not Iter.is_empty(xs)\n", nil},
+		{"a generic type's rule that takes its value apart", "type Wee<T> Short<T> when fn Short(xs) -> not Iter.empty?(xs)\n", nil},
 		{"a generic subtype's rule that compares with an unnamed literal", "subtype Wee<T> Few<T> when fn s -> s != []\n", nil},
 		{"a literal at fixed arguments in a generic function", "fn fixed<T>(_x: T) -> Short<Int>\n    Short[1]\nend\n", []string{"Short<Int>: Short<Int>"}},
 		{"a literal at fixed arguments, a subtype", "fn fixed<T>(_x: T) -> Few<String>\n    [\"a\"]\nend\n", []string{"Few<String>: Few<String>"}},

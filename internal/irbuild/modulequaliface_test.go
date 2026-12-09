@@ -12,7 +12,7 @@ import (
 // an alias (`sh.Shape`), over an existential and over a concrete receiver, as
 // a capture, beside a local interface of the same name; a std module lowered
 // with the program (`storage.Store.exists`, a default, and `sql.Conn.dialect`);
-// and a shared std module's (`matcher.Matcher.is_contained_in`). The owner
+// and a shared std module's (`matcher.Matcher.contained_in?`). The owner
 // `shapes.Shape` named no type mirror, so the call was read as a call through
 // a value and declined at the module qualifier.
 func TestModuleQualifiedInterfaceCall_Runs(t *testing.T) {
@@ -62,7 +62,7 @@ fn main()
     io.print("exists memory ${st.Store.exists(Memory.new(), "y")}")
     c: sql.Conn = Fake.new()
     io.print("dialect ${sql.Conn.dialect(c)}")
-    io.print("contained ${matcher.Matcher.is_contained_in("an", "banana")}")
+    io.print("contained ${matcher.Matcher.contained_in?("an", "banana")}")
 end
 `,
 		"shapes.nomi": `pub interface Shape

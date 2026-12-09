@@ -30,7 +30,7 @@ func stdHostKey(id analysis.StdFunc) string {
 }
 
 // stdFuncAtRef is the std function the checker resolved ref to: a
-// FieldAccess's last name (`io.print`, `String.contains`) or a bare
+// FieldAccess's last name (`io.print`, `String.contains?`) or a bare
 // identifier. The zero StdFunc when it resolved to none.
 func (g *gen) stdFuncAtRef(ref ast.Node) analysis.StdFunc {
 	var sym *analysis.Symbol
@@ -162,7 +162,7 @@ const (
 	// as Display's own function (typeQualRoutes).
 	routeScalarText
 	routeDisplay
-	// routeEachWhile is `Bytes.each_while` and `String.each_while`, and
+	// routeEachWhile is `Bytes.each_while?` and `String.each_while?`, and
 	// routeStringJoin `String.join`: Iter operations over the value's
 	// view (iterCall).
 	routeEachWhile
@@ -263,8 +263,8 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdFloatType, "to_string"}:     routeScalarText,
 		{stdStringType, "to_string"}:    routeScalarText,
 		{stdDisplayType, "to_string"}:   routeDisplay,
-		{stdBytesType, "each_while"}:    routeEachWhile,
-		{stdStringType, "each_while"}:   routeEachWhile,
+		{stdBytesType, "each_while?"}:   routeEachWhile,
+		{stdStringType, "each_while?"}:  routeEachWhile,
 		{stdStringType, "join"}:         routeStringJoin,
 		{stdResultType, "map_err"}:      routeMapErr,
 		{stdOptionType, "to_result"}:    routeToResult,
@@ -298,7 +298,7 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 // that scalar's std type (`T.to_string(x)` at an Int routes as
 // `Int.to_string(x)`): stdKindQualCall lowers every other binding by a
 // route of its own. A copy the builder respelled with a concrete owner
-// (stdKindQualCall's `Map.contains` for `C.contains`) carries a record
+// (stdKindQualCall's `Map.contains?` for `C.contains?`) carries a record
 // qualified with that owner (respelledCallOf).
 func (g *gen) recordedQualRoute(t *ast.Call, method string) (stdRoute, stdQualKey) {
 	owner := g.routeCallee(t).RouteOwner()

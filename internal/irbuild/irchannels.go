@@ -89,14 +89,16 @@ func irHandleElemEnds(elem kind, path typePath) bool {
 // irReachesNominalChannel reports whether d, through its unboxed fields,
 // variant payloads, embedded types and a distinct's inner value, holds a
 // channel or task handle whose element does not end (irHandleElemEnds): a
-// handle of d itself, or a chain of handles that comes back round. A
-// declaration it reaches that is already on path, other than d itself
-// through its own fields, is such a chain or a cycle of declarations the
-// handle check would follow round, and answers true, which declines.
+// handle of d itself, or a chain of handles that comes back round to a
+// declaration on path. A declaration reached through plain fields that is
+// already on path is a recursive type (`P{q: List<Q>}`, `Q{p: List<P>}`),
+// whose fields an outer frame of this walk is visiting already, so the walk
+// stops there and that declaration answers nothing of its own. Only a
+// handle whose element leads back to path declines.
 func irReachesNominalChannel(d *typeDef, path typePath) bool {
 	path = append(path, d)
 	reaches := func(e *typeDef) bool {
-		return path.on(e) || irReachesNominalChannel(e, path)
+		return !path.on(e) && irReachesNominalChannel(e, path)
 	}
 	var visit func(k kind) bool
 	visit = func(k kind) bool {
@@ -112,7 +114,7 @@ func irReachesNominalChannel(d *typeDef, path typePath) bool {
 			// to d is a cycle the check would follow forever.
 			return !irHandleElemEnds(elem, path)
 		}
-		if k.tag == tagNamed && k.def != nil && k.def != d {
+		if k.tag == tagNamed && k.def != nil {
 			return reaches(k.def)
 		}
 		// A structural composite's parts: `Both (Channel<E>, Int)`.
@@ -175,7 +177,7 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 	if !known {
 		panic("irbuild: channelCall: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration")
 	}
-	sig, solved := bl.g.channelSignature(t, fn, owner, method)
+	sig, solved := bl.g.channelSignature(t, fn)
 	if !solved {
 		return bl.channelCtorFromTarget(t, fn, owner, method)
 	}

@@ -8,7 +8,7 @@ type Done
 type Never
 
 impl Equatable for Never
-    fn equal(_: Never, _: Never) -> Bool
+    fn equal?(_: Never, _: Never) -> Bool
         False
     end
 end

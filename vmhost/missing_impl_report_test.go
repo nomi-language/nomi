@@ -6,13 +6,13 @@ import (
 )
 
 // A call whose bound check fails reports the missing impl once, at the
-// call. `List.contains` reaches Equatable both through its bound and
+// call. `List.contains?` reaches Equatable both through its bound and
 // through `impl Contains for List<T> where T: Equatable`, whose demand used
 // to report the same missing impl a second time. Point holds a function, so
 // it has no equality to meet the bound with.
 func TestMissingImpl_AFailedBoundReportsOnce(t *testing.T) {
 	src := "struct Point\n    x: Int\n    f: (Int) -> Int\nend\n\nfn main()\n" +
-		"    dbg List.contains([Point{x: 1, f: fn v -> v}], Point{x: 1, f: fn v -> v})\nend\n"
+		"    dbg List.contains?([Point{x: 1, f: fn v -> v}], Point{x: 1, f: fn v -> v})\nend\n"
 	rejects(t, src,
 		"main.nomi:7:9: Point does not implement Equatable (required by `where T: Equatable`)",
 		"`Point` holds `(Int) -> Int`, and a function value has no equality")

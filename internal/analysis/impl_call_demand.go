@@ -130,14 +130,14 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	// function (derivesByShape) has no function at all, and std's `impl
 	// Equatable for List<T>` names no bound on T. So the call is checked
 	// as its interface-qualified spelling is (reportSelfUnmet), and
-	// `Option.hash(Some(inc))` and `List.equal([inc], [inc])` are refused
-	// as `Hashable.hash(Some(inc))` and `Equatable.equal([inc], [inc])`
+	// `Option.hash(Some(inc))` and `List.equal?([inc], [inc])` are refused
+	// as `Hashable.hash(Some(inc))` and `Equatable.equal?([inc], [inc])`
 	// are.
 	if it := c.implementedInterface(ownerBase, providers[0]); it != nil && c.reportSelfUnmet(n, recv, it, ownerBase+"."+fa.Field.Name) {
 		return
 	}
 	// A function the block writes is the callee: the block's bounds are
-	// its own, which the call's bound check reports (`List.contains([inc],
+	// its own, which the call's bound check reports (`List.contains?([inc],
 	// inc)`'s `T: Equatable`), so the demand does not report them again.
 	saved := c.boundsCheckedByCall
 	c.boundsCheckedByCall = implBlockMethod(c.fa.implBlockFor(recv, ifaceName, ifaceOrigin, nil), fa.Field.Name) != nil

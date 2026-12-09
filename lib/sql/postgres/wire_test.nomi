@@ -27,27 +27,28 @@ fn fake_server(
     ask:      String,
     secure:   Bool,
 ) -> Result<String, String>
-    plain = net.Listener.accept(listener) |> Result.map_err(fn e -> "${e}")?
+    plain = net.Listener.accept(listener) |> Result.map_err(fn e -> "${e}")??
     defer Connection.close(plain)
 
     conn =
         if secure then
-            _ = read_startup(plain, Bytes.from_list([]))?
+            _ = read_startup(plain, Bytes.from_list([]))??
 
             _ =
                 Writer.write(Connection.writer(plain), String.to_bytes("S"))
-                |> Result.map_err(fn e -> "${e}")?
+                |> Result.map_err(fn e -> "${e}")??
 
             pair =
                 Certificate.from_pem(certificate, certificate_key)
-                |> Result.map_err(fn e -> "${e}")?
+                |> Result.map_err(fn e -> "${e}")??
 
-            tls.server(plain, ServerConfig{certificates: [pair]}) |> Result.map_err(fn e -> "${e}")?
+            tls.server(plain, ServerConfig{certificates: [pair]})
+            |> Result.map_err(fn e -> "${e}")??
         else
             plain
         end
 
-    (_, rest) = read_startup(conn, Bytes.from_list([]))?
+    (_, rest) = read_startup(conn, Bytes.from_list([]))??
 
     case ask
         "scram"      -> scram_server(conn, rest, password, ["SCRAM-SHA-256"])
@@ -96,7 +97,7 @@ fn read_startup(conn: Connection, buffer: Bytes) -> Result<(Bytes, Bytes), Strin
             Ok((Bytes.slice(buffer, 4, length), Bytes.slice(buffer, length, Bytes.length(buffer))))
 
         _ ->
-            read_startup(conn, read_more(conn, buffer)?)
+            read_startup(conn, read_more(conn, buffer)??)
     end
 end
 
@@ -104,7 +105,7 @@ end
 fn read_message(conn: Connection, buffer: Bytes) -> Result<(Bytes, Bytes), String>
     case messages.frame_at(buffer, 0)
         Some((_, body, next)) -> Ok((body, Bytes.slice(buffer, next, Bytes.length(buffer))))
-        None                  -> read_message(conn, read_more(conn, buffer)?)
+        None                  -> read_message(conn, read_more(conn, buffer)??)
     end
 end
 
@@ -125,7 +126,7 @@ end
 
 // AuthenticationOk, BackendKeyData and ReadyForQuery.
 fn accept(conn: Connection) -> Result<String, String>
-    send(conn, "R", auth(0, Bytes.from_list([])))?
+    send(conn, "R", auth(0, Bytes.from_list([])))??
 
     send(
         conn,
@@ -135,9 +136,9 @@ fn accept(conn: Connection) -> Result<String, String>
         |> Builder.push_int32_be(42)
         |> Builder.push_int32_be(7)
         |> Builder.to_bytes(),
-    )?
+    )??
 
-    send(conn, "Z", String.to_bytes("I"))?
+    send(conn, "Z", String.to_bytes("I"))??
     Ok("accepted")
 end
 
@@ -153,7 +154,7 @@ fn refuse(conn: Connection) -> Result<String, String>
         |> Builder.push(0)
         |> Builder.to_bytes()
 
-    send(conn, "E", body)?
+    send(conn, "E", body)??
     Ok("refused")
 end
 
@@ -165,8 +166,8 @@ fn text_after_nul(body: Bytes) -> String
 end
 
 fn clear_server(conn: Connection, rest: Bytes, password: String) -> Result<String, String>
-    send(conn, "R", auth(3, Bytes.from_list([])))?
-    (body, _) = read_message(conn, rest)?
+    send(conn, "R", auth(3, Bytes.from_list([])))??
+    (body, _) = read_message(conn, rest)??
 
     if text_after_nul(body) == password then
         accept(conn)
@@ -177,8 +178,8 @@ end
 
 fn md5_server(conn: Connection, rest: Bytes, password: String) -> Result<String, String>
     salt = Bytes.from_list([9, 8, 7, 6])
-    send(conn, "R", auth(5, salt))?
-    (body, _) = read_message(conn, rest)?
+    send(conn, "R", auth(5, salt))??
+    (body, _) = read_message(conn, rest)??
     inner = hash.md5_hex(String.to_bytes(password + "ann"))
     expected = "md5" + hash.md5_hex(String.to_bytes(inner) + salt)
 
@@ -207,9 +208,9 @@ fn scram_server(
         |> Iter.to_list()
         |> Bytes.concat_all()
 
-    send(conn, "R", auth(10, mechanisms + Bytes.from_list([0])))?
-    (initial, rest) = read_message(conn, rest)?
-    after_name = Bytes.index_of_byte(initial, 0) |> Option.to_result("no mechanism")?
+    send(conn, "R", auth(10, mechanisms + Bytes.from_list([0])))??
+    (initial, rest) = read_message(conn, rest)??
+    after_name = Bytes.index_of_byte(initial, 0) |> Option.to_result("no mechanism")??
     mechanism = Bytes.to_string_lossy(Bytes.slice(initial, 0, after_name))
     first = Bytes.to_string_lossy(Bytes.slice(initial, after_name + 5, Bytes.length(initial)))
 
@@ -220,15 +221,15 @@ fn scram_server(
         end
 
     data =
-        if String.starts_with(header, "p=tls-server-end-point,") then
-            tls.channel_binding(conn, ChannelBinding.ServerEndPoint)?
+        if String.starts_with?(header, "p=tls-server-end-point,") then
+            tls.channel_binding(conn, ChannelBinding.ServerEndPoint)??
         else
             Bytes.from_list([])
         end
 
-    if header == "y,," and Iter.contains(offered, "SCRAM-SHA-256-PLUS") then return refuse(conn)
+    if header == "y,," and Iter.contains?(offered, "SCRAM-SHA-256-PLUS") then return refuse(conn)
 
-    if String.starts_with(header, "p=") != (mechanism == "SCRAM-SHA-256-PLUS") then
+    if String.starts_with?(header, "p=") != (mechanism == "SCRAM-SHA-256-PLUS") then
         return refuse(conn)
     end
 
@@ -236,19 +237,19 @@ fn scram_server(
     nonce = client_nonce + "fakeserver"
     salt = String.to_bytes("pepper salt")
     server_first = "r=${nonce},s=${base64.encode(salt)},i=4096"
-    send(conn, "R", auth(11, String.to_bytes(server_first)))?
-    (final, _) = read_message(conn, rest)?
+    send(conn, "R", auth(11, String.to_bytes(server_first)))??
+    (final, _) = read_message(conn, rest)??
     client_final = Bytes.to_string_lossy(final)
     without_proof = "c=${base64.encode(String.to_bytes(header) + data)},r=${nonce}"
 
     proof =
-        String.strip_prefix(client_final, without_proof + ",p=") |> Option.to_result("no proof")?
+        String.strip_prefix(client_final, without_proof + ",p=") |> Option.to_result("no proof")??
 
     salted = hash.pbkdf2_sha256(String.to_bytes(password), salt, 4096, 32)
     stored = hash.sha256(hash.hmac_sha256(salted, String.to_bytes("Client Key")))
     signed = String.to_bytes("${bare},${server_first},${without_proof}")
     signature = hash.hmac_sha256(stored, signed)
-    sent = base64.decode(proof) |> Result.map_err(fn _ -> "proof is not base64")?
+    sent = base64.decode(proof) |> Result.map_err(fn _ -> "proof is not base64")??
 
     recovered =
         Iter.zip(sent, signature)
@@ -263,8 +264,8 @@ fn scram_server(
         signed,
     )
 
-    send(conn, "R", auth(12, String.to_bytes("v=${base64.encode(server_signature)}")))?
-    accepted = accept(conn)?
+    send(conn, "R", auth(12, String.to_bytes("v=${base64.encode(server_signature)}")))??
+    accepted = accept(conn)??
 
     if header == "n,," then
         Ok(accepted)
@@ -277,15 +278,15 @@ end
 // with `given` as the client's password, over TLS when `secure`; answers
 // what the client got and what the server did.
 fn against(ask: String, given: String, secure: Bool = False) -> Result<(String, String), String>
-    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")?
+    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")??
     defer net.Listener.close(listener)
 
     (_, port) =
-        net.split_host_port(net.Listener.address(listener)) |> Result.map_err(fn e -> "${e}")?
+        net.split_host_port(net.Listener.address(listener)) |> Result.map_err(fn e -> "${e}")??
 
     config = Config{
         host:     "127.0.0.1",
-        port:     String.to_int(port)!,
+        port:     String.to_int(port)!!,
         user:     "ann",
         password: Some(Secret.new(given)),
         ssl_mode: if secure then SslMode.Require else SslMode.Disable,
@@ -304,14 +305,14 @@ fn against(ask: String, given: String, secure: Bool = False) -> Result<(String, 
                     "${e}"
             end
 
-        Ok((client, Task.await(server)?))
+        Ok((client, Task.await(server)??))
     end
 end
 
 test "a client answers a SCRAM-SHA-256 challenge and checks the server's signature"
     assert against("scram", "pencil") == Ok(("opened", "accepted"))
     assert Ok((refused, "refused")) = against("scram", "wrong")
-    assert String.contains(refused, "password authentication failed (SQLSTATE 28P01)")
+    assert String.contains?(refused, "password authentication failed (SQLSTATE 28P01)")
 end
 
 test "over TLS, a client binds SCRAM to the connection when the server offers SCRAM-SHA-256-PLUS"
@@ -319,7 +320,7 @@ test "over TLS, a client binds SCRAM to the connection when the server offers SC
         == Ok(("opened", "accepted SCRAM-SHA-256-PLUS p=tls-server-end-point,,"))
 
     assert Ok((refused, "refused")) = against("scram-plus", "wrong", secure: True)
-    assert String.contains(refused, "password authentication failed")
+    assert String.contains?(refused, "password authentication failed")
 
     // Over TLS to a server that offers no -PLUS mechanism, the client says
     // it could have bound (`y`); in plain, it says it cannot (`n`).
@@ -334,7 +335,7 @@ test "a client answers an MD5 challenge and a request for its password in clear"
 end
 
 test "sslmode require refuses a server with no TLS, and prefer talks to it in plain"
-    url = postgres.scratch()?
+    url = postgres.scratch()??
 
     required =
         case postgres.connect(String.replace(url, "sslmode=disable", "sslmode=require"))
@@ -349,8 +350,8 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
                 "opened"
         end
 
-    assert String.contains(required, "the server does not accept TLS connections")
-    db = postgres.connect(String.replace(url, "sslmode=disable", "sslmode=prefer"))?
+    assert String.contains?(required, "the server does not accept TLS connections")
+    db = postgres.connect(String.replace(url, "sslmode=disable", "sslmode=prefer"))??
     defer sql.close_quietly(db)
     assert Conn.ping(db) == Ok(Unit)
 end

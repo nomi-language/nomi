@@ -8,7 +8,7 @@ end
 // format; truncated.jpg is the JPEG's first third; huge-header.png is a
 // PNG header that declares 100000 by 100000 pixels and holds no pixels.
 fn fixture(name: String) -> Bytes
-    fs.read("testdata/${name}")!
+    fs.read("testdata/${name}")!!
 end
 
 test "dimensions reads each format's size from its header"
@@ -23,12 +23,12 @@ test "dimensions reads each format's size from its header"
 end
 
 test "decode answers the image and the format it came from"
-    jpeg = image.decode(fixture("gradient.jpg"))!
+    jpeg = image.decode(fixture("gradient.jpg"))!!
     assert Image.width(jpeg) == 120
     assert Image.height(jpeg) == 80
     assert Image.format(jpeg) == Some(Format.Jpeg)
-    assert Image.format(image.decode(fixture("gradient.png"))!) == Some(Format.Png)
-    assert Image.format(image.decode(fixture("gradient.webp"))!) == Some(Format.Webp)
+    assert Image.format(image.decode(fixture("gradient.png"))!!) == Some(Format.Png)
+    assert Image.format(image.decode(fixture("gradient.webp"))!!) == Some(Format.Webp)
 end
 
 test "bytes of no supported format are UnsupportedFormat"
@@ -52,11 +52,11 @@ test "a header that declares too many pixels is refused before decoding"
     assert image.decode(fixture("gradient.png"), max_pixels: 9599)
         == Err(.TooLarge{width: 120, height: 80})
 
-    assert image.decode(fixture("gradient.png"), max_pixels: 9600) |> Result.is_ok()
+    assert image.decode(fixture("gradient.png"), max_pixels: 9600) |> Result.ok?()
 end
 
 test "fit scales down into the box keeping the shape"
-    picture = image.decode(fixture("gradient.png"))!
+    picture = image.decode(fixture("gradient.png"))!!
 
     boxes: List<(String, Pixels, Pixels, Int, Int)> = [
         ("wider than the box",  60,  60, 60, 40),
@@ -73,14 +73,14 @@ test "fit scales down into the box keeping the shape"
 end
 
 test "fit never scales up, and an image that fits is answered as it is"
-    picture = image.decode(fixture("gradient.png"))!
+    picture = image.decode(fixture("gradient.png"))!!
     same = Image.fit(picture, 800, 600)
     assert (Image.width(same), Image.height(same)) == (120, 80)
     assert Image.format(same) == Some(Format.Png)
 end
 
 test "fill covers the box and crops to it exactly"
-    picture = image.decode(fixture("gradient.png"))!
+    picture = image.decode(fixture("gradient.png"))!!
     square = Image.fill(picture, 50, 50)
     assert (Image.width(square), Image.height(square)) == (50, 50)
     tall = Image.fill(picture, 20, 90)
@@ -88,22 +88,22 @@ test "fill covers the box and crops to it exactly"
 end
 
 test "crop answers the rectangle it names"
-    picture = image.decode(fixture("gradient.png"))!
+    picture = image.decode(fixture("gradient.png"))!!
     part = Image.crop(picture, 10, 20, 30, 40)
     assert (Image.width(part), Image.height(part)) == (30, 40)
 end
 
 test "encoded images decode back to the same size"
-    picture = Image.fit(image.decode(fixture("gradient.webp"))!, 60, 60)
+    picture = Image.fit(image.decode(fixture("gradient.webp"))!!, 60, 60)
     jpeg = Image.encode_jpeg(picture)
     png = Image.encode_png(picture)
     assert image.dimensions(jpeg) == Ok(Dimensions{format: .Jpeg, width: 60, height: 40})
     assert image.dimensions(png) == Ok(Dimensions{format: .Png, width: 60, height: 40})
-    assert Image.width(image.decode(jpeg)!) == 60
+    assert Image.width(image.decode(jpeg)!!) == 60
 end
 
 test "a lower JPEG quality writes a smaller file"
-    picture = image.decode(fixture("gradient.png"))!
+    picture = image.decode(fixture("gradient.png"))!!
     high = Bytes.length(Image.encode_jpeg(picture, quality: 95))
     default = Bytes.length(Image.encode_jpeg(picture))
     low = Bytes.length(Image.encode_jpeg(picture, quality: 20))
@@ -114,7 +114,7 @@ end
 // What a blog's upload does with each picture: the original, a medium
 // variant for posts and a thumbnail for listings, a WebP stored as a JPEG.
 fn variants(upload: Bytes) -> Result<List<(String, Bytes)>, image.Error>
-    picture = image.decode(upload)?
+    picture = image.decode(upload)??
 
     encode =
         fn variant: Image ->
@@ -132,16 +132,16 @@ fn variants(upload: Bytes) -> Result<List<(String, Bytes)>, image.Error>
 end
 
 test "an upload's variants are written as files that read back"
-    dir = fs.make_temp_dir()!
+    dir = fs.make_temp_dir()!!
     defer fs.remove_all_quietly(dir)
 
-    Iter.each(variants(fixture("gradient.webp"))!, fn (size, data) ->
-        fs.write("${dir}/${size}.jpg", data)!
+    Iter.each(variants(fixture("gradient.webp"))!!, fn (size, data) ->
+        fs.write("${dir}/${size}.jpg", data)!!
     end)
 
     written =
         ["original", "medium", "thumbnail"]
-        |> Iter.map(fn size -> image.dimensions(fs.read("${dir}/${size}.jpg")!))
+        |> Iter.map(fn size -> image.dimensions(fs.read("${dir}/${size}.jpg")!!))
         |> Iter.to_list()
 
     assert written == [
@@ -156,9 +156,9 @@ embed recorded `engine/image.wasm.sha256`
 // engine/build.sh records the SHA-256 of the module it builds; the module
 // committed is the one it built.
 test "the embedded engine is the one engine/build.sh recorded"
-    line = Files.read_text(recorded, "engine/image.wasm.sha256")!
+    line = Files.read_text(recorded, "engine/image.wasm.sha256")!!
 
-    assert Files.sum(image.engine_wasm, "engine/image.wasm")!
+    assert Files.sum(image.engine_wasm, "engine/image.wasm")!!
         == NonEmptyList.first(String.split(line, " "))
 end
 
@@ -180,7 +180,7 @@ end
 // The bytes of `values`, each 0 to 255.
 fn bytes(values: List<Int>) -> Bytes
     values
-    |> Iter.map(&Int.to_byte(&1)!)
+    |> Iter.map(&Int.to_byte(&1)!!)
     |> Iter.to_list()
     |> Bytes.from_list()
 end
@@ -196,8 +196,8 @@ end
 
 // image.nomi tests round trips of images it builds pixel by pixel.
 test "a PNG round trip keeps a decoded image's pixels"
-    lossy = image.decode(fixture("gradient.webp"))!
-    back = image.decode(Image.encode_png(lossy))!
+    lossy = image.decode(fixture("gradient.webp"))!!
+    back = image.decode(Image.encode_png(lossy))!!
     assert (Image.width(back), Image.height(back)) == (Image.width(lossy), Image.height(lossy))
     assert Image.encode_png(back) == Image.encode_png(lossy)
 end
@@ -213,7 +213,7 @@ test "a trap in the decoder is Trapped, not a corrupt file"
 end
 
 // Whether `answer` is the decoder's trap.
-fn trapped<T>(answer: Result<T, image.Error>) -> Bool
+fn trapped?<T>(answer: Result<T, image.Error>) -> Bool
     answer is Err(.Trapped{message: _})
 end
 
@@ -230,7 +230,7 @@ test "a file cut short anywhere is an Error"
             |> Iter.to_list()
 
         assert Iter.count_by(answers, &(&1 is Ok(_))) == 0
-        assert Iter.count_by(answers, trapped) == 0
+        assert Iter.count_by(answers, trapped?) == 0
     end
 end
 
@@ -265,7 +265,7 @@ fn damage(name: String) -> Damage
         copies:  List.length(damaged),
         decoded: Iter.count_by(answers, &(&1.second is Ok(_))),
         unread:  Iter.count_by(answers, fn (read, decoded) -> decoded is Ok(_) and read is Err(_)),
-        trapped: Iter.count_by(answers, fn (read, decoded) -> trapped(read) or trapped(decoded)),
+        trapped: Iter.count_by(answers, fn (read, decoded) -> trapped?(read) or trapped?(decoded)),
     }
 end
 
@@ -299,13 +299,13 @@ end
 
 test "each format's header that declares too many pixels is refused"
     jpeg = fixture("gradient.jpg")
-    frame = Bytes.index_of(jpeg, bytes([0xFF, 0xC0]))!
+    frame = Bytes.index_of(jpeg, bytes([0xFF, 0xC0]))!!
     huge_jpeg = patched(jpeg, frame + 5, bytes([0xEA, 0x60, 0xEA, 0x60]))
     assert image.dimensions(huge_jpeg) == Ok(Dimensions{format: .Jpeg, width: 60000, height: 60000})
     assert image.decode(huge_jpeg) == Err(.TooLarge{width: 60000, height: 60000})
 
     webp = fixture("gradient.webp")
-    vp8 = Bytes.index_of(webp, String.to_bytes("VP8 "))!
+    vp8 = Bytes.index_of(webp, String.to_bytes("VP8 "))!!
     huge_webp = patched(webp, vp8 + 14, bytes([0x80, 0x3E, 0x80, 0x3E]))
     assert image.dimensions(huge_webp) == Ok(Dimensions{format: .Webp, width: 16000, height: 16000})
     assert image.decode(huge_webp) == Err(.TooLarge{width: 16000, height: 16000})

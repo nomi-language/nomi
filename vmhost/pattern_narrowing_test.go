@@ -121,7 +121,7 @@ fn serve(n: Int) -> String
     if n is Even(_) and n is Port(_) then open(n) else "closed"
 end
 
-fn big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
     n is Even(_) and half(n) > 2
 end
 
@@ -150,7 +150,7 @@ end
 fn main()
     io.print("${halve(10)} ${halve(7)}")
     io.print("${serve(8080)} ${serve(7)} ${serve(0)}")
-    io.print("${big(12)} ${big(4)} ${big(13)}")
+    io.print("${big?(12)} ${big?(4)} ${big?(13)}")
     io.print("${first([4, 5])} ${first([])} ${last([4, 5])} ${last([])}")
     io.print("${share(12, 4)} ${share(12, 0)}")
     io.print("${kind(0)} ${kind(4)} ${kind(5)}")

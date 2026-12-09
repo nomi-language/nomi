@@ -23,7 +23,7 @@ import (
 // A typed literal with no `${...}` slot, in any quote style, has fixed text
 // as its handler's input. When the handler can fail (`Regex`\d+`` or
 // `Date"2026-05-04"`, whose `from_fragments` returns a Result) the literal
-// has the handler's success type, so it needs no `?`. Every load runs each
+// has the handler's success type, so it needs no `??`. Every load runs each
 // such literal's handler before anything else runs: `nomi check`, `nomi
 // run`, `nomi test`, the REPL, the tour and the language server's lowering
 // all go through lower or loadStdlib. An Err is a compile error at the

@@ -73,12 +73,12 @@ end
     end
 end
 `},
-		{"an equality", `pub fn same<T>(a: T, b: T) -> Bool
+		{"an equality", `pub fn same?<T>(a: T, b: T) -> Bool
 where T: Equatable
     a == b
 end
 `, `impl Equatable for Money
-    fn equal(a: Money, b: Money) -> Bool
+    fn equal?(a: Money, b: Money) -> Bool
         READ
         a.cents == b.cents
     end

@@ -31,10 +31,10 @@ pub interface Shape
     end
 
     fn pick<T>(s: self, a: T, b: T) -> T
-        if big(area(s)) then a else b
+        if big?(area(s)) then a else b
     end
 
-    fn same(s: self, t: self) -> Bool
+    fn same?(s: self, t: self) -> Bool
         area(s) == area(t)
     end
 
@@ -53,7 +53,7 @@ fn label(n: Int) -> String
     "area ${n}"
 end
 
-fn big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
     n > 10
 end
 
@@ -130,7 +130,7 @@ fn main()
     io.print(Square.report(sq))
     io.print(Square.pick(Square{side: 4}, "big", "small"))
     io.inspect(Shape.pick(sq, 1, 2))
-    io.inspect(Square.same(sq, Square{side: 3}))
+    io.inspect(Square.same?(sq, Square{side: 3}))
     io.print(Square.shown(sq))
     io.inspect(Square.twin(sq))
     io.print(Meters.report(Meters(2)))

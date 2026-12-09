@@ -28,7 +28,9 @@ test "random generators compose dependent draws"
 
     (sized, _) =
         size
-        |> Generator.flat_map(fn n -> Generator.list(Generator.bool(), NonNegativeInt.try_from(n)!))
+        |> Generator.flat_map(fn n ->
+            Generator.list(Generator.bool(), NonNegativeInt.try_from(n)!!)
+        end)
         |> Generator.step(seed)
 
     assert sized == [False, False, True, False]
@@ -36,14 +38,14 @@ end
 
 test "weighted generators require positive total weight"
     assert Generator.weighted([(0.0, "never")])
-        |> Result.is_err()
+        |> Result.err?()
 end
 
 test "weighted generators reject infinite weights"
-    endless = NonNegativeFloat.try_from(Float.positive_infinity())!
+    endless = NonNegativeFloat.try_from(Float.positive_infinity())!!
 
     assert Generator.weighted([(endless, "bad")])
-        |> Result.is_err()
+        |> Result.err?()
 end
 
 test "an integer range of any width draws in range"
@@ -56,23 +58,23 @@ test "an integer range of any width draws in range"
         |> Generator.step(seed)
 
     assert Iter.count(all) == 8
-    assert all |> Iter.any_match(&(&1 < 0))
-    assert all |> Iter.any_match(&(&1 > 0))
+    assert all |> Iter.any_match?(&(&1 < 0))
+    assert all |> Iter.any_match?(&(&1 > 0))
 
     (wide, _) =
         Generator.int(-5..=9_223_372_036_854_775_807)
         |> Generator.list(8)
         |> Generator.step(seed)
 
-    assert wide |> Iter.all_match(&(&1 >= -5))
-    assert wide |> Iter.any_match(&(&1 > top / 2))
+    assert wide |> Iter.all_match?(&(&1 >= -5))
+    assert wide |> Iter.any_match?(&(&1 > top / 2))
 
     (low, _) =
         Generator.int(-9_223_372_036_854_775_808..=0)
         |> Generator.list(8)
         |> Generator.step(seed)
 
-    assert low |> Iter.all_match(&(&1 <= 0))
+    assert low |> Iter.all_match?(&(&1 <= 0))
 
     (one, _) =
         Generator.int(9_223_372_036_854_775_807..=9_223_372_036_854_775_807) |> Generator.step(seed)
@@ -82,13 +84,13 @@ test "an integer range of any width draws in range"
     huge = Int.pow(10, 40)
 
     (past, _) =
-        Generator.int(BoundedRange.try_from(-huge..=huge)!)
+        Generator.int(BoundedRange.try_from(-huge..=huge)!!)
         |> Generator.list(16)
         |> Generator.step(seed)
 
-    assert past |> Iter.all_match(&(&1 >= -huge and &1 <= huge))
-    assert past |> Iter.any_match(&(&1 > Int.pow(10, 30)))
-    assert past |> Iter.any_match(&(&1 < -Int.pow(10, 30)))
+    assert past |> Iter.all_match?(&(&1 >= -huge and &1 <= huge))
+    assert past |> Iter.any_match?(&(&1 > Int.pow(10, 30)))
+    assert past |> Iter.any_match?(&(&1 < -Int.pow(10, 30)))
 end
 
 test "a float range wider than a Float can span draws in range"
@@ -97,9 +99,9 @@ test "a float range wider than a Float can span draws in range"
         |> Generator.list(8)
         |> Generator.step(Seed.from_int(2026))
 
-    assert xs |> Iter.all_match(fn x -> Float.is_finite(x) and x >= -1.0e308 and x < 1.0e308)
-    assert xs |> Iter.any_match(&(&1 < 0.0))
-    assert xs |> Iter.any_match(&(&1 > 0.0))
+    assert xs |> Iter.all_match?(fn x -> Float.finite?(x) and x >= -1.0e308 and x < 1.0e308)
+    assert xs |> Iter.any_match?(&(&1 < 0.0))
+    assert xs |> Iter.any_match?(&(&1 > 0.0))
 end
 
 test "an exclusive integer range leaves out its end"
@@ -108,8 +110,8 @@ test "an exclusive integer range leaves out its end"
         |> Generator.list(16)
         |> Generator.step(Seed.from_int(5))
 
-    assert draws |> Iter.all_match(&(&1 == 0 or &1 == 1))
-    assert draws |> Iter.any_match(&(&1 == 1))
+    assert draws |> Iter.all_match?(&(&1 == 0 or &1 == 1))
+    assert draws |> Iter.any_match?(&(&1 == 1))
 end
 
 test "a range computed when the program runs goes through try_from"
@@ -117,7 +119,7 @@ test "a range computed when the program runs goes through try_from"
     assert BoundedRange.try_from(width..=0) == None
 
     (n, _) =
-        Generator.int(BoundedRange.try_from(0..width)!)
+        Generator.int(BoundedRange.try_from(0..width)!!)
         |> Generator.step(Seed.from_int(1))
 
     assert n >= 0 and n < width

@@ -1,10 +1,10 @@
 // A generic subtype's rule holds at every instance, its literals are
 // checked at their type arguments, and its values convert as its parents'
 // do.
-subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 subtype Ascending<T> List<T> where T: Comparable when fn xs ->
-    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
 end
 
 subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 4
@@ -29,7 +29,7 @@ end
 
 impl Many<T>
     fn head<T>(xs: Many<T>) -> T
-        List.first(xs)!
+        List.first(xs)!!
     end
 end
 
@@ -71,7 +71,7 @@ test "try_from checks every rule at its type arguments"
 end
 
 test "values convert as their parents do"
-    squares: Many<Square> = Many.try_from([Square{side: 2.0}, Square{side: 1.0}])!
+    squares: Many<Square> = Many.try_from([Square{side: 2.0}, Square{side: 1.0}])!!
     run: Run<Int> = [1, 4]
     positives: Many<PositiveInt> = [3, 4]
 
@@ -83,7 +83,7 @@ test "values convert as their parents do"
         if Iter.count(run) > 1 then
             run
         else
-            Ascending.try_from([7])!
+            Ascending.try_from([7])!!
         end
 
     assert largest(joined) == Some(4)

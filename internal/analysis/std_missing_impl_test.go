@@ -12,7 +12,7 @@ func TestStdOperatorWithoutTheImplIsRefused(t *testing.T) {
   n: Int
 end
 
-pub fn earlier(a: Stamp, b: Stamp) -> Bool
+pub fn earlier?(a: Stamp, b: Stamp) -> Bool
   a <= b
 end
 `
@@ -41,7 +41,7 @@ end
 
 derive Comparable for Stamp
 
-pub fn earlier(a: Stamp, b: Stamp) -> Bool
+pub fn earlier?(a: Stamp, b: Stamp) -> Bool
   a <= b
 end
 `

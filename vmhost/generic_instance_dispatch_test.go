@@ -38,10 +38,10 @@ impl Hashable for Wrap<T> where T: Hashable
 end
 
 impl Equatable for Wrap<T> where T: Equatable
-    fn equal(a: Wrap<T>, b: Wrap<T>) -> Bool
+    fn equal?(a: Wrap<T>, b: Wrap<T>) -> Bool
         Wrap(x) = a
         Wrap(y) = b
-        Equatable.equal(x, y)
+        Equatable.equal?(x, y)
     end
 end
 
@@ -237,8 +237,8 @@ impl Hashable for Wrap<T> where T: Hashable
 end
 
 impl Equatable for Wrap<T> where T: Equatable
-    fn equal(a: Wrap<T>, b: Wrap<T>) -> Bool
-        Equatable.equal(inner(a), inner(b))
+    fn equal?(a: Wrap<T>, b: Wrap<T>) -> Bool
+        Equatable.equal?(inner(a), inner(b))
     end
 end
 

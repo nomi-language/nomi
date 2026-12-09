@@ -59,11 +59,11 @@ pub fn exclaim(s: String) -> Result<String, String>
 end
 
 pub fn refuse_second(s: String) -> Result<String, String>
-    apply_twice(s, fn x -> if String.ends_with(x, "!") then Err("once is enough") else Ok("${x}!"))
+    apply_twice(s, fn x -> if String.ends_with?(x, "!") then Err("once is enough") else Ok("${x}!"))
 end
 
 pub fn parse_twice(s: String) -> Result<String, String>
-    apply_twice(s, fn x -> Ok(Int.to_string(String.to_int(x)! + 1)))
+    apply_twice(s, fn x -> Ok(Int.to_string(String.to_int(x)!! + 1)))
 end
 `
 
@@ -203,7 +203,7 @@ const contextProgram = `import
     std::tasks.{Outcome, Task}
 end
 
-host fn has_deadline() -> Bool
+host fn has_deadline?() -> Bool
 
 host fn wait_for_cancel(limit_ms: Int) -> String
 
@@ -222,12 +222,12 @@ end
 fn main() end
 
 pub fn unbounded(limit_ms: Int) -> (Bool, String)
-    (has_deadline(), wait_for_cancel(limit_ms))
+    (has_deadline?(), wait_for_cancel(limit_ms))
 end
 
 pub fn bounded(limit_ms: Int) -> (Bool, String)
     with App.context = Context.with_timeout(App.context, Duration.milliseconds(50))
-    (has_deadline(), wait_for_cancel(limit_ms))
+    (has_deadline?(), wait_for_cancel(limit_ms))
 end
 
 pub fn stopped(limit_ms: Int) -> String
@@ -272,7 +272,7 @@ func newContextTable() *contextTable {
 
 func (c *contextTable) table(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 	return map[string]hostadapt.Func{
-		"has_deadline": func(fr *rt.Frame, _ []rt.Value) (rt.Value, error) {
+		"has_deadline?": func(fr *rt.Frame, _ []rt.Value) (rt.Value, error) {
 			_, ok := fr.Context().Deadline()
 			return ok, nil
 		},
@@ -451,13 +451,13 @@ end
 // its tasks.
 func TestHosts_ContextHostsAreHeldToTheHostsList(t *testing.T) {
 	c := newContextTable()
-	hosts := []string{"host:has_deadline", "host:wait_for_cancel", "host:wait_or_stop", "host:await_waiting"}
+	hosts := []string{"host:has_deadline?", "host:wait_for_cancel", "host:wait_or_stop", "host:await_waiting"}
 	std := []string{"std::context", "std::tasks"}
 	if _, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append(hosts, std...)...)); err != nil {
 		t.Fatalf("the host allows every crossing, and the load refuses: %v", err)
 	}
-	ce := refusedByHost(t, contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append([]string{"host:has_deadline", "host:wait_or_stop", "host:await_waiting"}, std...)...))
-	want := "main.nomi:8:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline, host:wait_or_stop, host:await_waiting, std::context, std::tasks"
+	ce := refusedByHost(t, contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append([]string{"host:has_deadline?", "host:wait_or_stop", "host:await_waiting"}, std...)...))
+	want := "main.nomi:8:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline?, host:wait_or_stop, host:await_waiting, std::context, std::tasks"
 	if got := firstLine(ce); got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
 	}

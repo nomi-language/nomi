@@ -29,12 +29,12 @@ fn known(n: Int) -> Option<Int>
   Iter.known_count(1..n)
 end
 
-fn empty(n: Int) -> Bool
-  Iter.is_empty(1..n)
+fn empty?(n: Int) -> Bool
+  Iter.empty?(1..n)
 end
 
-fn full(n: Int) -> Bool
-  not Iter.is_empty(1..n)
+fn full?(n: Int) -> Bool
+  not Iter.empty?(1..n)
 end
 
 fn main()
@@ -46,12 +46,12 @@ fn main()
   io.inspect(Iter.known_count(1..=5))
   io.inspect(Iter.known_count(Range.from(1)))
   io.inspect(Iter.known_count(Range.naturals()))
-  io.inspect(empty(1))
-  io.inspect(full(3))
+  io.inspect(empty?(1))
+  io.inspect(full?(3))
   io.print(Iter.count(Range.from(1) |> Iter.take(4)))
 end
 `, "5\n0\nSome(4)\nSome(0)\nSome(0)\nSome(5)\nNone\nNone\nTrue\nTrue\n4\n",
-			[]string{"count", "known", "empty", "full", "main"}},
+			[]string{"count", "known", "empty?", "full?", "main"}},
 		{"group_by builds a Map of Lists", `import std::io
 
 fn by_parity(xs: List<Int>) -> Map<Int, List<Int>>
@@ -167,7 +167,7 @@ fn put_key(m: Option<Req>) -> String
   end
 end
 
-fn stopped(m: Result<Req, String>) -> Bool
+fn stopped?(m: Result<Req, String>) -> Bool
   if Ok(.Stop) = m then
     True
   else
@@ -192,16 +192,16 @@ fn main()
   io.print(put_key(Some(Req.Put{key: "a", value: 0})))
   io.print(put_key(Some(Req.Put{key: "a", value: 1})))
   io.print(put_key(None))
-  io.inspect(stopped(Ok(Req.Stop)))
-  io.inspect(stopped(Ok(Req.Get(1))))
-  io.inspect(stopped(Err("e")))
+  io.inspect(stopped?(Ok(Req.Stop)))
+  io.inspect(stopped?(Ok(Req.Get(1))))
+  io.inspect(stopped?(Err("e")))
   io.print(seven(Code.Num(7)))
   io.print(seven(Code.Num(8)))
   io.print(seven(Code.Word("seven")))
   io.print(seven(Code.Word("six")))
 end
 `, "4\n-1\n-1\nzero a\nno\nno\nTrue\nFalse\nFalse\nlucky\nplain\nspelled\nplain\n",
-			[]string{"get_id", "put_key", "stopped", "seven", "main"}},
+			[]string{"get_id", "put_key", "stopped?", "seven", "main"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			irLeftoversRetained(t, tc.src, tc.retained...)
@@ -250,22 +250,22 @@ const irLeftoversTestBodySource = `fn double(n: Int) -> Int
   n * 2
 end
 
-fn is_big(n: Int) -> Bool
+fn big?(n: Int) -> Bool
   n > 100
 end
 
 test "a piped binding asserted bare"
-  ok = 4 |> double() |> is_big()
+  ok = 4 |> double() |> big?()
   assert ok
 end
 
 test "a piped binding refuted bare"
-  small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
+  small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match?(fn x -> x > 4)
   refute small
 end
 
 test "a piped binding that passes"
-  fine = 60 |> double() |> is_big()
+  fine = 60 |> double() |> big?()
   assert fine
 end
 

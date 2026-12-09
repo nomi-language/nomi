@@ -1,4 +1,4 @@
-// The error types of a small service, each with the `From` impls a `?`
+// The error types of a small service, each with the `From` impls a `??`
 // applies when a lower layer's error crosses into this one.
 pub enum DiskError
     Full String

@@ -28,7 +28,9 @@ import (
 // program declares `host fn <SessionGetName(id)>(): T` and reads it, usually
 // as `once name: T = <get>()`. A REPL `once` is forced through
 // SessionOnceName instead, which stores the value on the first force in the
-// session. The session answers all three names for every id,
+// session. A function that answers a Bool is named with a `?`, so the get
+// and once names of a Bool value end in one. The session answers all three
+// names, with or without the `?`, for every id,
 // so the declarations need no host table, and a file loaded for the
 // session may leave its imports unused.
 type Session struct {
@@ -74,7 +76,7 @@ func sessionKey(key string) bool {
 }
 
 func sessionID(key, prefix string) int {
-	rest, ok := strings.CutPrefix(key, prefix)
+	rest, ok := strings.CutPrefix(strings.TrimSuffix(key, "?"), prefix)
 	if !ok {
 		return -1
 	}

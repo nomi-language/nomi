@@ -5,7 +5,7 @@ import "testing"
 // A decimal literal types as Decimal, and the blessed operators on two
 // Decimals type-check cleanly.
 func TestDecimalLiteralsAndOperatorsTypecheck(t *testing.T) {
-	src := `fn f() -> Bool
+	src := `fn f?() -> Bool
   sum = 1.50d + 1.5d
   prod = 1.50d * 1.5d
   quot = Decimal.divide_exact(10.00d, 4d)
@@ -85,7 +85,7 @@ end
 // Comparisons and equality between two Decimals type-check (Bool result),
 // including the scale-insensitive equality 1.50d == 1.5d.
 func TestDecimalComparisonsTypecheck(t *testing.T) {
-	src := `fn f() -> Bool
+	src := `fn f?() -> Bool
   a = 1.50d < 2d
   b = 1.50d == 1.5d
   c = 1.50d >= 1.5d
@@ -108,7 +108,7 @@ end
 
 // Mixed Float/Decimal equality is rejected.
 func TestDecimalMixedEqualityRejected(t *testing.T) {
-	src := `fn f(x: Float) -> Bool
+	src := `fn f?(x: Float) -> Bool
   x == 1d
 end
 `
@@ -118,7 +118,7 @@ end
 
 // Mixed Int/Decimal comparison is rejected.
 func TestDecimalMixedComparisonRejected(t *testing.T) {
-	src := `fn f(i: Int) -> Bool
+	src := `fn f?(i: Int) -> Bool
   i < 2.50d
 end
 `
@@ -135,7 +135,7 @@ fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
   T.remainder(a, b)
 end
 
-fn f() -> Bool
+fn f?() -> Bool
   d = Decimal.remainder(5.0d, 2d)
   x = Float.remainder(7.5, 2.0)
   quarter = Remainder.remainder(Duration.minutes(40), Duration.minutes(15))

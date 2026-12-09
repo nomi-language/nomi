@@ -159,7 +159,7 @@ end
 
 /// The node `id`.
 fn node(st: Doc, id: Int) -> Node
-    Vector.get(st.nodes, id)!
+    Vector.get(st.nodes, id)!!
 end
 
 /// The children of `id`, in order.
@@ -335,7 +335,7 @@ fn skip_blank_lines(st: Doc) -> (Doc, Bool)
             (st, False)
 
         Some(l) ->
-            if is_blank_line(st, l) then
+            if blank_line?(st, l) then
                 skip_blank_lines(advance_line(st))
             else
                 (st, True)
@@ -343,21 +343,21 @@ fn skip_blank_lines(st: Doc) -> (Doc, Bool)
     end
 end
 
-fn is_blank_line(st: Doc, l: Line) -> Bool
+fn blank_line?(st: Doc, l: Line) -> Bool
     // The line's record of its indent decides most lines at once.
     if l.start == st.start and l.start <= st.indent_end then
         if st.indent_end >= l.stop then return True
         c = src_at(st, st.indent_end)
-        if not text.is_space(c) then return False
+        if not text.space?(c) then return False
         if c == 10 then return True
     end
 
-    text.is_blank(st.src, l.start, l.stop)
+    text.blank?(st.src, l.start, l.stop)
 end
 
 /// Whether the line's bytes from `from` up to `to` are all spaces.
-fn blank_from(st: Doc, l: Line, from: Int, to: Int) -> Bool
-    from >= to or (text.is_space(ch(st, l, from)) and blank_from(st, l, from + 1, to))
+fn blank_from?(st: Doc, l: Line, from: Int, to: Int) -> Bool
+    from >= to or (text.space?(ch(st, l, from)) and blank_from?(st, l, from + 1, to))
 end
 
 /// The width of the indent at `from` in the line, at column `column`, and
@@ -435,7 +435,7 @@ end
 
 // Nodes.
 fn put(st: Doc, id: Int, n: Node) -> Doc
-    {..st, nodes: Vector.set(st.nodes, id, n)!}
+    {..st, nodes: Vector.set(st.nodes, id, n)!!}
 end
 
 fn add_node(st: Doc, n: Node) -> (Doc, Int)
@@ -446,7 +446,7 @@ fn kind_of(st: Doc, id: Int) -> Kind
     node(st, id).kind
 end
 
-fn is_paragraph(st: Doc, id: Int) -> Bool
+fn paragraph?(st: Doc, id: Int) -> Bool
     kind_of(st, id) is .Paragraph
 end
 
@@ -551,7 +551,7 @@ fn each_open(
     opened:     Vector<Int>,
 ) -> (Doc, Vector<Stat>, Bool)
     if i > last_index then return (st, stats, False)
-    be = Vector.get(opened, i)!
+    be = Vector.get(opened, i)!!
 
     case peek(st)
         None ->
@@ -560,10 +560,10 @@ fn each_open(
 
         Some(l) ->
             line_num = st.line
-            stats = Vector.push(stats, Stat{line: line_num, level: i, blank: is_blank_line(st, l)})
+            stats = Vector.push(stats, Stat{line: line_num, level: i, blank: blank_line?(st, l)})
 
             (st, cont) =
-                if is_paragraph(st, be) then
+                if paragraph?(st, be) then
                     (st, Cont.Closed)
                 else
                     continue_block(st, be)
@@ -572,7 +572,7 @@ fn each_open(
             case cont
                 .Going{children:} ->
                     if children and i == last_index then
-                        blank = is_blank_record(line_num - 1, i + 1, stats)
+                        blank = blank_record?(line_num - 1, i + 1, stats)
                         (st, _) = open_blocks(st, be, blank)
                         (st, stats, False)
                     else
@@ -580,9 +580,9 @@ fn each_open(
                     end
 
                 _ ->
-                    blank = is_blank_record(line_num - 1, i, stats)
-                    this_parent = if i != 0 then Vector.get(opened, i - 1)! else 0
-                    last_node = Vector.get(opened, last_index)!
+                    blank = blank_record?(line_num - 1, i, stats)
+                    this_parent = if i != 0 then Vector.get(opened, i - 1)!! else 0
+                    last_node = Vector.get(opened, last_index)!!
                     (st, result) = open_blocks(st, this_parent, blank)
 
                     if result != .ParagraphContinuation then
@@ -601,20 +601,20 @@ fn each_open(
     end
 end
 
-fn is_blank_record(line: Int, level: Int, stats: Vector<Stat>) -> Bool
+fn blank_record?(line: Int, level: Int, stats: Vector<Stat>) -> Bool
     l = Vector.length(stats)
     if l == 0 then return True
-    blank_scan(line, level, stats, l - 1 - level)
+    blank_scan?(line, level, stats, l - 1 - level)
 end
 
-fn blank_scan(line: Int, level: Int, stats: Vector<Stat>, i: Int) -> Bool
+fn blank_scan?(line: Int, level: Int, stats: Vector<Stat>, i: Int) -> Bool
     if i < 0 then return False
-    s = Vector.get(stats, i)!
+    s = Vector.get(stats, i)!!
 
     case
         s.line == line and s.level <= level -> s.blank
         s.line < line                       -> False
-        _                                   -> blank_scan(line, level, stats, i - 1)
+        _                                   -> blank_scan?(line, level, stats, i - 1)
     end
 end
 
@@ -657,7 +657,7 @@ fn parsers_for(c: Int) -> List<Parser>
             [.Html, .Code, .Para]
 
         _ ->
-            if text.is_digit(c) then
+            if text.digit?(c) then
                 [.ListParser, .Item, .Code, .Para]
             else
                 [.Code, .Para]
@@ -665,14 +665,14 @@ fn parsers_for(c: Int) -> List<Parser>
     end
 end
 
-fn can_interrupt(p: Parser) -> Bool
+fn can_interrupt?(p: Parser) -> Bool
     not (p is (.Code or .Para))
 end
 
 fn open_blocks(st: Doc, parent: Int, blank: Bool) -> (Doc, OpenResult)
     continuable =
         case last_opened(st)
-            Some(id) -> is_paragraph(st, id)
+            Some(id) -> paragraph?(st, id)
             None     -> False
         end
 
@@ -728,7 +728,7 @@ fn try_parsers(
             finish_open(st, continuable, result)
 
         [p, ..rest] ->
-            skip = (continuable and result == .NoBlocks and not can_interrupt(p))
+            skip = (continuable and result == .NoBlocks and not can_interrupt?(p))
                 or (w > 3 and p != .Code)
 
             if skip then return try_parsers(st, parent, blank, continuable, result, rest, w)
@@ -800,7 +800,7 @@ fn finish_open(st: Doc, continuable: Bool, result: OpenResult) -> (Doc, OpenResu
         Some(id) ->
             (st, cont) = para_continue(st, id)
 
-            if cont is .Going{} then
+            if cont is .Going{..} then
                 (st, .ParagraphContinuation)
             else
                 (st, result)
@@ -870,16 +870,16 @@ fn continue_block(st: Doc, id: Int) -> (Doc, Cont)
         .CodeBlock ->
             code_continue(st, id)
 
-        .FencedCode{} ->
+        .FencedCode{..} ->
             fenced_continue(st, id)
 
-        .HtmlBlock{} ->
+        .HtmlBlock{..} ->
             html_continue(st, id)
 
-        .ListBlock{} ->
+        .ListBlock{..} ->
             list_continue(st, id)
 
-        .ListItem{} ->
+        .ListItem{..} ->
             item_continue(st, id)
 
         _ ->
@@ -895,13 +895,13 @@ fn close_node(st: Doc, id: Int) -> Doc
         .CodeBlock ->
             code_close(st, id)
 
-        .ListBlock{} ->
+        .ListBlock{..} ->
             list_close(st, id)
 
-        .Heading{setext: True} ->
+        .Heading{setext: True, ..} ->
             setext_close(st, id)
 
-        .FencedCode{} ->
+        .FencedCode{..} ->
             case st.fence
                 Some(f) when f.node == id -> {..st, fence: None}
                 _                         -> st
@@ -919,15 +919,15 @@ end
 
 // Paragraphs.
 fn para_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
-    if is_blank_line(st, l) then return (st, .Nothing)
+    l = peek(st)!!
+    if blank_line?(st, l) then return (st, .Nothing)
     seg = segment(st)
     block(advance_to_eol(st), Node{kind: .Paragraph, lines: [seg]}, False)
 end
 
 fn para_continue(st: Doc, id: Int) -> (Doc, Cont)
     case peek(st)
-        Some(l) when not is_blank_line(st, l) ->
+        Some(l) when not blank_line?(st, l) ->
             st = add_line(st, id, segment(st))
             (advance_to_eol(st), .Going{children: False})
 
@@ -958,7 +958,7 @@ fn quote_open(st: Doc) -> (Doc, Opened)
 end
 
 fn quote_process(st: Doc) -> Option<Doc>
-    l = peek(st)?
+    l = peek(st)??
     (w, pos) = indent_width(st, l, 0, line_offset(st))
     if w > 3 or pos >= len(l) or ch(st, l, pos) != 62 then return None
     pos = pos + 1
@@ -975,31 +975,31 @@ end
 
 // Thematic breaks.
 fn thematic_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
-    if not is_thematic(st, l, 0, line_offset(st)) then return (st, .Nothing)
+    l = peek(st)!!
+    if not thematic?(st, l, 0, line_offset(st)) then return (st, .Nothing)
     block(advance_to_eol(st), Node{kind: .ThematicBreak}, False)
 end
 
-fn is_thematic(st: Doc, l: Line, from: Int, column: Int) -> Bool
+fn thematic?(st: Doc, l: Line, from: Int, column: Int) -> Bool
     (w, pos) = indent_width(st, l, from, column)
-    w <= 3 and thematic_scan(st, l, from + pos, -1, 0)
+    w <= 3 and thematic_scan?(st, l, from + pos, -1, 0)
 end
 
-fn thematic_scan(st: Doc, l: Line, i: Int, mark: Int, count: Int) -> Bool
+fn thematic_scan?(st: Doc, l: Line, i: Int, mark: Int, count: Int) -> Bool
     if i >= len(l) then return count > 2
     c = ch(st, l, i)
 
     case
-        text.is_space(c) -> thematic_scan(st, l, i + 1, mark, count)
-        mark < 0         -> (c == 42 or c == 45 or c == 95) and thematic_scan(st, l, i + 1, c, 1)
-        c != mark        -> False
-        _                -> thematic_scan(st, l, i + 1, mark, count + 1)
+        text.space?(c) -> thematic_scan?(st, l, i + 1, mark, count)
+        mark < 0       -> (c == 42 or c == 45 or c == 95) and thematic_scan?(st, l, i + 1, c, 1)
+        c != mark      -> False
+        _              -> thematic_scan?(st, l, i + 1, mark, count + 1)
     end
 end
 
 // ATX headings.
 fn atx_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
+    l = peek(st)!!
     seg = segment(st)
     pos = st.offset
     if pos < 0 then return (st, .Nothing)
@@ -1031,7 +1031,7 @@ fn atx_open(st: Doc) -> (Doc, Opened)
         else
             j = closing_hashes(value, stop - 1)
 
-            if j != stop - 1 and text.is_space(text.at(value, j)) then
+            if j != stop - 1 and text.space?(text.at(value, j)) then
                 j - text.trailing_spaces(value, 0, j)
             else
                 stop
@@ -1053,11 +1053,11 @@ fn skip_line_byte(st: Doc, l: Line, i: Int, c: Int) -> Int
 end
 
 fn line_leading_spaces(st: Doc, l: Line, i: Int) -> Int
-    if i < len(l) and text.is_space(ch(st, l, i)) then 1 + line_leading_spaces(st, l, i + 1) else 0
+    if i < len(l) and text.space?(ch(st, l, i)) then 1 + line_leading_spaces(st, l, i + 1) else 0
 end
 
 fn line_trailing_spaces(st: Doc, l: Line, from: Int, to: Int) -> Int
-    if to > from and text.is_space(ch(st, l, to - 1)) then
+    if to > from and text.space?(ch(st, l, to - 1)) then
         1 + line_trailing_spaces(st, l, from, to - 1)
     else
         0
@@ -1067,8 +1067,8 @@ end
 // Setext headings.
 fn setext_open(st: Doc, parent: Int) -> (Doc, Opened)
     case last_opened(st)
-        Some(last) when is_paragraph(st, last) and node(st, last).parent == parent ->
-            l = peek(st)!
+        Some(last) when paragraph?(st, last) and node(st, last).parent == parent ->
+            l = peek(st)!!
             seg = segment(st)
 
             case setext_bar(st, l, 0)
@@ -1107,7 +1107,7 @@ fn setext_bar(st: Doc, l: Line, from: Int) -> Option<Int>
         end
 
     end_ =
-        if text.is_space(ch(st, l, end_ - 1)) then
+        if text.space?(ch(st, l, end_ - 1)) then
             end_ - line_trailing_spaces(st, l, start, end_)
         else
             end_
@@ -1122,7 +1122,7 @@ end
 
 fn setext_close(st: Doc, id: Int) -> Doc
     heading = node(st, id)
-    seg = List.first(heading.lines)!
+    seg = List.first(heading.lines)!!
     st = put(st, id, {..heading, lines: []})
     tmp = st.tmp_para
     st = {..st, tmp_para: -1}
@@ -1133,7 +1133,7 @@ fn setext_close(st: Doc, id: Int) -> Doc
 
         st =
             case next_sibling(st, id)
-                Some(next) when is_paragraph(st, next) ->
+                Some(next) when paragraph?(st, next) ->
                     n = node(st, next)
                     put(st, next, {..n, lines: List.concat(n.lines, [seg])})
 
@@ -1151,10 +1151,10 @@ end
 
 // Indented code blocks.
 fn code_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
+    l = peek(st)!!
     s = segment(st)
     (pos, padding) = indent_position(st, l, 0, line_offset(st), s.padding, 4)
-    if pos < 0 or is_blank_line(st, l) then return (st, .Nothing)
+    if pos < 0 or blank_line?(st, l) then return (st, .Nothing)
     seg = Seg{start: s.start + pos, stop: s.stop, padding:}
     seg = if seg.padding != 0 then keep_leading_tab(st, seg, 0) else seg
 
@@ -1165,11 +1165,11 @@ fn code_open(st: Doc) -> (Doc, Opened)
 end
 
 fn code_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!
+    l = peek(st)!!
     s = segment(st)
     (pos, padding) = indent_position(st, l, 0, line_offset(st), s.padding, 4)
 
-    if pos < 0 and not is_blank_line(st, l) then return (st, .Closed)
+    if pos < 0 and not blank_line?(st, l) then return (st, .Closed)
 
     seg =
         if pos < 0 then
@@ -1199,20 +1199,20 @@ fn code_close(st: Doc, id: Int) -> Doc
     put(st, id, {..n, lines: drop_blank_lines(st, n.lines)})
 end
 
-fn is_blank_value(value: Bytes) -> Bool
-    text.is_blank(value, 0, Bytes.length(value))
+fn blank_value?(value: Bytes) -> Bool
+    text.blank?(value, 0, Bytes.length(value))
 end
 
 fn drop_blank_lines(st: Doc, lines: List<Seg>) -> List<Seg>
     case lines
-        [s, ..rest] when is_blank_value(Seg.value(s, st.src)) -> drop_blank_lines(st, rest)
+        [s, ..rest] when blank_value?(Seg.value(s, st.src)) -> drop_blank_lines(st, rest)
         _ -> lines
     end
 end
 
 // Fenced code blocks.
 fn fenced_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
+    l = peek(st)!!
     seg = segment(st)
     pos = st.offset
     if pos < 0 then return (st, .Nothing)
@@ -1232,7 +1232,7 @@ fn fenced_open(st: Doc) -> (Doc, Opened)
                 info_stop = seg.stop - right
 
                 has_backtick = fc == 96
-                    and Iter.any_match((i + left)..(len(l) - right), fn k -> ch(st, l, k) == 96)
+                    and Iter.any_match?((i + left)..(len(l) - right), fn k -> ch(st, l, k) == 96)
 
                 if has_backtick then return (st, .Nothing)
 
@@ -1254,15 +1254,15 @@ fn fenced_open(st: Doc) -> (Doc, Opened)
 end
 
 fn fenced_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!
+    l = peek(st)!!
     s = segment(st)
-    f = st.fence!
+    f = st.fence!!
     (w, pos) = indent_width(st, l, 0, line_offset(st))
 
     if w < 4 then
         i = skip_line_byte(st, l, pos, f.char)
 
-        if i - pos >= f.length and blank_from(st, l, i, len(l)) then
+        if i - pos >= f.length and blank_from?(st, l, i, len(l)) then
             return (advance_to_eol(st), .Closed)
         end
     end
@@ -1349,12 +1349,12 @@ once allowed_tags: Set<String> = [
 ]
 
 fn html_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!
+    l = peek(st)!!
     seg = segment(st)
 
     last_is_paragraph =
         case last_opened(st)
-            Some(id) -> is_paragraph(st, id)
+            Some(id) -> paragraph?(st, id)
             None     -> False
         end
 
@@ -1365,9 +1365,9 @@ end
 
 fn html_continue(st: Doc, id: Int) -> (Doc, Cont)
     n = node(st, id)
-    l = peek(st)!
+    l = peek(st)!!
     seg = segment(st)
-    kind = if .HtmlBlock{kind:} = n.kind then kind else 0
+    kind = if .HtmlBlock{kind:, ..} = n.kind then kind else 0
     first = last_of_segs(n.lines)
 
     closer =
@@ -1381,25 +1381,25 @@ fn html_continue(st: Doc, id: Int) -> (Doc, Cont)
 
     case kind
         1 ->
-            if List.length(n.lines) == 1 and has_close_tag(st.src, first.start, first.stop) then
+            if List.length(n.lines) == 1 and has_close_tag?(st.src, first.start, first.stop) then
                 return (st, .Closed)
             end
 
-            if has_close_tag(st.src, l.start, l.stop) then return closed_html(st, id)
+            if has_close_tag?(st.src, l.start, l.stop) then return closed_html(st, id)
 
         2 or 3 or 4 or 5 ->
-            pattern = String.to_bytes(closer!)
+            pattern = String.to_bytes(closer!!)
 
-            if List.length(n.lines) == 1 and contains(Seg.value(first, st.src), pattern) then
+            if List.length(n.lines) == 1 and contains?(Seg.value(first, st.src), pattern) then
                 return (st, .Closed)
             end
 
-            if contains(Bytes.slice(st.src, l.start, l.stop), pattern) then
+            if contains?(Bytes.slice(st.src, l.start, l.stop), pattern) then
                 return closed_html(st, id)
             end
 
         _ ->
-            if is_blank_line(st, l) then
+            if blank_line?(st, l) then
                 return (st, .Closed)
             end
     end
@@ -1409,7 +1409,7 @@ end
 
 fn closed_html(st: Doc, id: Int) -> (Doc, Cont)
     n = node(st, id)
-    kind = if .HtmlBlock{kind:} = n.kind then kind else 0
+    kind = if .HtmlBlock{kind:, ..} = n.kind then kind else 0
     st = put(st, id, {..n, kind: .HtmlBlock{kind:, closed: True}})
     (advance_to_eol(st), .Closed)
 end
@@ -1422,8 +1422,8 @@ fn last_of_segs(xs: List<Seg>) -> Seg
     end
 end
 
-fn contains(data: Bytes, pattern: Bytes) -> Bool
-    Bytes.contains_bytes(data, pattern)
+fn contains?(data: Bytes, pattern: Bytes) -> Bool
+    Bytes.contains_bytes?(data, pattern)
 end
 
 /// Which of the seven kinds of HTML block the line starts, or 0: goldmark's
@@ -1434,12 +1434,12 @@ fn html_kind(st: Doc, l: Line, last_is_paragraph: Bool) -> Int
     i = sp + 1
 
     case
-        Iter.any_match(["script", "pre", "style", "textarea"], fn name ->
-            raw_tag_at(st, l, i, name)
+        Iter.any_match?(["script", "pre", "style", "textarea"], fn name ->
+            raw_tag_at?(st, l, i, name)
         end) ->
             1
 
-        line_starts(st, l, i, "!--") ->
+        line_starts?(st, l, i, "!--") ->
             2
 
         ch(st, l, i) == 63 ->
@@ -1448,7 +1448,7 @@ fn html_kind(st: Doc, l: Line, last_is_paragraph: Bool) -> Int
         ch(st, l, i) == 33 and ch(st, l, i + 1) >= 65 and ch(st, l, i + 1) <= 90 ->
             4
 
-        line_starts(st, l, i, "![CDATA[") ->
+        line_starts?(st, l, i, "![CDATA[") ->
             5
 
         _ ->
@@ -1464,7 +1464,7 @@ end
 
 /// Whether the tag `name` starts at `i`, followed by a space, `>`, `/>`
 /// or the end of the line: kind 1's opening.
-fn raw_tag_at(st: Doc, l: Line, i: Int, name: String) -> Bool
+fn raw_tag_at?(st: Doc, l: Line, i: Int, name: String) -> Bool
     e = i + Bytes.length(String.to_bytes(name))
     c = ch(st, l, e)
 
@@ -1477,31 +1477,31 @@ fn raw_tag_at(st: Doc, l: Line, i: Int, name: String) -> Bool
         or c == 62
         or (c == 47 and ch(st, l, e + 1) == 62)
 
-    line_starts(st, l, i, name) and ends
+    line_starts?(st, l, i, name) and ends
 end
 
 /// Whether the line has `prefix` at `i`, ASCII letters compared without
 /// case.
-fn line_starts(st: Doc, l: Line, i: Int, prefix: String) -> Bool
+fn line_starts?(st: Doc, l: Line, i: Int, prefix: String) -> Bool
     p = String.to_bytes(prefix)
 
-    Iter.all_match(0..Bytes.length(p), fn k ->
+    Iter.all_match?(0..Bytes.length(p), fn k ->
         text.lower(ch(st, l, i + k)) == text.lower(text.at(p, k))
     end)
 end
 
-fn is_letter(c: Int) -> Bool
+fn letter?(c: Int) -> Bool
     (c >= 97 and c <= 122) or (c >= 65 and c <= 90)
 end
 
 fn tag_end(st: Doc, l: Line, i: Int) -> Int
     c = ch(st, l, i)
-    if text.is_alnum(c) or c == 45 then tag_end(st, l, i + 1) else i
+    if text.alnum?(c) or c == 45 then tag_end(st, l, i + 1) else i
 end
 
 fn tag_name(st: Doc, l: Line, from: Int, to: Int) -> String
     from..to
-    |> Iter.map(fn k -> Int.to_codepoint(text.lower(ch(st, l, k)))!)
+    |> Iter.map(fn k -> Int.to_codepoint(text.lower(ch(st, l, k)))!!)
     |> Iter.to_list()
     |> String.from_codepoints()
 end
@@ -1510,7 +1510,7 @@ end
 /// then a space, `>`, `/>` or the end of the line.
 fn open_tag_kind(st: Doc, l: Line, i: Int) -> Int
     j = if ch(st, l, i) == 47 then skip_line_byte(st, l, i + 1, 32) else i
-    if not is_letter(ch(st, l, j)) then return 0
+    if not letter?(ch(st, l, j)) then return 0
     k = tag_end(st, l, j + 1)
     c = ch(st, l, k)
 
@@ -1530,7 +1530,7 @@ fn complete_tag_kind(st: Doc, l: Line, i: Int, last_is_paragraph: Bool) -> Int
     closing = ch(st, l, i) == 47
     j = if closing then skip_line_byte(st, l, i + 1, 32) else i
     slash_only = closing and j == i + 1
-    if not is_letter(ch(st, l, j)) then return 0
+    if not letter?(ch(st, l, j)) then return 0
     k = tag_end(st, l, j + 1)
     a = attributes_end(st, l, k)
     m = skip_line_byte(st, l, a, 32)
@@ -1569,18 +1569,18 @@ fn complete_tag_kind(st: Doc, l: Line, i: Int, last_is_paragraph: Bool) -> Int
     end
 end
 
-fn is_tag_space(c: Int) -> Bool
+fn tag_space?(c: Int) -> Bool
     c == 13 or c == 10 or c == 32 or c == 9
 end
 
 fn skip_tag_spaces(st: Doc, l: Line, i: Int) -> Int
-    if is_tag_space(ch(st, l, i)) then skip_tag_spaces(st, l, i + 1) else i
+    if tag_space?(ch(st, l, i)) then skip_tag_spaces(st, l, i + 1) else i
 end
 
 fn attributes_end(st: Doc, l: Line, k: Int) -> Int
     w = skip_tag_spaces(st, l, k)
     c = ch(st, l, w)
-    if w == k or not (is_letter(c) or c == 95 or c == 58) then return k
+    if w == k or not (letter?(c) or c == 95 or c == 58) then return k
     n = attribute_name_end(st, l, w + 1)
     attributes_end(st, l, attribute_value_end(st, l, n))
 end
@@ -1588,7 +1588,7 @@ end
 fn attribute_name_end(st: Doc, l: Line, i: Int) -> Int
     c = ch(st, l, i)
 
-    if text.is_alnum(c) or c == 58 or c == 46 or c == 95 or c == 45 then
+    if text.alnum?(c) or c == 58 or c == 46 or c == 95 or c == 45 then
         attribute_name_end(st, l, i + 1)
     else
         i
@@ -1628,17 +1628,17 @@ end
 
 /// Whether the source from `from` up to `to` holds `</script>`, `</pre>`,
 /// `</style>` or `</textarea>`, in any case: what ends kind 1.
-fn has_close_tag(src: Bytes, from: Int, to: Int) -> Bool
+fn has_close_tag?(src: Bytes, from: Int, to: Int) -> Bool
     case Bytes.index_of(Bytes.slice(src, from, to), String.to_bytes("</"))
         Some(i) ->
             after = from + i + 2
             rest = Bytes.slice(src, after, to)
 
-            closes = Iter.any_match(["script>", "pre>", "style>", "textarea>"], fn name ->
-                text.has_prefix_folded(rest, 0, name)
+            closes = Iter.any_match?(["script>", "pre>", "style>", "textarea>"], fn name ->
+                text.has_prefix_folded?(rest, 0, name)
             end)
 
-            closes or has_close_tag(src, after, to)
+            closes or has_close_tag?(src, after, to)
 
         None ->
             False
@@ -1689,7 +1689,7 @@ fn list_marker(st: Doc, l: Line) -> Option<Marker>
 end
 
 fn digits_end(st: Doc, l: Line, i: Int) -> Int
-    if text.is_digit(ch(st, l, i)) then digits_end(st, l, i + 1) else i
+    if text.digit?(ch(st, l, i)) then digits_end(st, l, i + 1) else i
 end
 
 fn list_number(st: Doc, l: Line, from: Int, to: Int) -> Int
@@ -1697,7 +1697,7 @@ fn list_number(st: Doc, l: Line, from: Int, to: Int) -> Int
 end
 
 fn item_offset_for(st: Doc, l: Line, m: Marker) -> Int
-    if m.content < 0 or blank_from(st, l, m.content, len(l)) then return 1
+    if m.content < 0 or blank_from?(st, l, m.content, len(l)) then return 1
     (offset, _) = indent_width(st, l, m.content, m.content)
     if offset > 4 then 1 else offset
 end
@@ -1714,12 +1714,12 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 
     last_is_list =
         case last
-            Some(id) -> kind_of(st, id) is .ListBlock{}
+            Some(id) -> kind_of(st, id) is .ListBlock{..}
             None     -> False
         end
 
     if last_is_list or st.skip_list then return ({..st, skip_list: False}, .Nothing)
-    l = peek(st)!
+    l = peek(st)!!
 
     case list_marker(st, l)
         None ->
@@ -1730,13 +1730,13 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 
             interrupts =
                 case last
-                    Some(id) -> is_paragraph(st, id) and node(st, id).parent == parent
+                    Some(id) -> paragraph?(st, id) and node(st, id).parent == parent
                     None     -> False
                 end
 
             if interrupts and m.ordered and start != 1 then return (st, .Nothing)
 
-            if interrupts and (m.content < 0 or blank_from(st, l, m.content, m.content_end)) then
+            if interrupts and (m.content < 0 or blank_from?(st, l, m.content, m.content_end)) then
                 return (st, .Nothing)
             end
 
@@ -1747,7 +1747,7 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 end
 
 fn list_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!
+    l = peek(st)!!
     s = segment(st)
 
     last_is_empty =
@@ -1756,7 +1756,7 @@ fn list_continue(st: Doc, id: Int) -> (Doc, Cont)
             None       -> True
         end
 
-    if is_blank_line(st, l) then
+    if blank_line?(st, l) then
         st = if last_is_empty then {..st, empty_item: True} else st
         return (st, .Going{children: True})
     end
@@ -1782,15 +1782,15 @@ end
 /// What a list does with a line that starts with a list marker.
 fn listed_line(st: Doc, id: Int, l: Line, s: Seg, m: Marker) -> (Doc, Cont)
     marker = ch(st, l, m.marker_end - 1)
-    if not can_continue(st, id, marker, m.ordered) then return (st, .Closed)
-    is_tb = s.stop > st.tb_pos and is_thematic(st, l, m.marker_end - 1, 0)
+    if not can_continue?(st, id, marker, m.ordered) then return (st, .Closed)
+    is_tb = s.stop > st.tb_pos and thematic?(st, l, m.marker_end - 1, 0)
     st = if s.stop > st.tb_pos then {..st, tb_pos: s.stop} else st
     if not is_tb then return (st, .Going{children: True})
 
     is_heading =
         case last_opened(st)
-            Some(p) when is_paragraph(st, p) -> setext_bar(st, l, m.marker_end - 1) == Some(45)
-            _                                -> False
+            Some(p) when paragraph?(st, p) -> setext_bar(st, l, m.marker_end - 1) == Some(45)
+            _                              -> False
         end
 
     if is_heading then
@@ -1800,21 +1800,21 @@ fn listed_line(st: Doc, id: Int, l: Line, s: Seg, m: Marker) -> (Doc, Cont)
     end
 end
 
-fn can_continue(st: Doc, list: Int, marker: Int, ordered: Bool) -> Bool
+fn can_continue?(st: Doc, list: Int, marker: Int, ordered: Bool) -> Bool
     case kind_of(st, list)
-        .ListBlock{marker: m} -> m == marker and ordered == (m == 46 or m == 41)
-        _                     -> False
+        .ListBlock{marker: m, ..} -> m == marker and ordered == (m == 46 or m == 41)
+        _                         -> False
     end
 end
 
 fn list_close(st: Doc, id: Int) -> Doc
     items = children(st, id)
-    tight = is_tight(st, items, True)
+    tight = tight?(st, items, True)
     n = node(st, id)
 
     st =
         case n.kind
-            .ListBlock{marker:, start:} ->
+            .ListBlock{marker:, start:, ..} ->
                 put(st, id, {..n, kind: .ListBlock{marker:, start:, tight:}})
 
             _ ->
@@ -1831,7 +1831,7 @@ fn list_close(st: Doc, id: Int) -> Doc
     end)
 end
 
-fn is_tight(st: Doc, items: List<Int>, first: Bool) -> Bool
+fn tight?(st: Doc, items: List<Int>, first: Bool) -> Bool
     case items
         [] ->
             True
@@ -1839,22 +1839,22 @@ fn is_tight(st: Doc, items: List<Int>, first: Bool) -> Bool
         [item, ..rest] ->
             loose_inside =
                 case children(st, item)
-                    [_, ..more] -> Iter.any_match(more, fn k -> node(st, k).blank)
+                    [_, ..more] -> Iter.any_match?(more, fn k -> node(st, k).blank)
                     []          -> False
                 end
 
             if loose_inside or (not first and node(st, item).blank) then
                 False
             else
-                is_tight(st, rest, False)
+                tight?(st, rest, False)
             end
     end
 end
 
 fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
-    if not (kind_of(st, parent) is .ListBlock{}) then return (st, .Nothing)
+    if not (kind_of(st, parent) is .ListBlock{..}) then return (st, .Nothing)
     offset = last_offset(st, parent)
-    l = peek(st)!
+    l = peek(st)!!
 
     case list_marker(st, l)
         None ->
@@ -1866,7 +1866,7 @@ fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
             item_offset = item_offset_for(st, l, m)
             item = Node{kind: .ListItem{offset: m.marker_end + item_offset}}
 
-            if m.content < 0 or blank_from(st, l, m.content, m.content_end) then
+            if m.content < 0 or blank_from?(st, l, m.content, m.content_end) then
                 return block(st, item, False)
             end
 
@@ -1876,8 +1876,8 @@ fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
 end
 
 fn item_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!
-    if is_blank_line(st, l) then return (advance_to_eol(st), .Going{children: True})
+    l = peek(st)!!
+    if blank_line?(st, l) then return (advance_to_eol(st), .Going{children: True})
     offset = last_offset(st, node(st, id).parent)
     is_empty = node(st, id).children == [] and st.empty_item
     (indent, _) = indent_width(st, l, 0, line_offset(st))
@@ -1901,7 +1901,7 @@ end
 fn definitions(st: Doc, id: Int) -> Doc
     n = node(st, id)
     segs = Iter.reverse(n.lines)
-    if not starts_with_bracket(st, segs) then return st
+    if not starts_with_bracket?(st, segs) then return st
     lines = Lines.of(segs, st.src)
     (st, removes) = definition_loop(st, id, lines, Cursor{}, [])
     if removes == [] then return st
@@ -1912,7 +1912,7 @@ end
 
 /// Whether the paragraph's first byte past its spaces is `[`, which a
 /// definition starts with: a paragraph without one holds none.
-fn starts_with_bracket(st: Doc, segs: List<Seg>) -> Bool
+fn starts_with_bracket?(st: Doc, segs: List<Seg>) -> Bool
     case segs
         [s, ..] -> src_at(st, s.start + text.leading_spaces(st.src, s.start, s.stop)) == 91
         []      -> False
@@ -1924,15 +1924,15 @@ end
 /// leave the lines after the last; anything else is taken out range by
 /// range as goldmark does.
 fn without_definitions(segs: List<Seg>, removes: List<(Int, Int)>) -> List<Seg>
-    if not consecutive(removes, 0) then return remove_ranges(segs, removes, 0)
+    if not consecutive?(removes, 0) then return remove_ranges(segs, removes, 0)
     last = removes |> Iter.map(.second) |> Iter.max() |> Option.with_default(0)
     List.slice(segs, last, List.length(segs))
 end
 
-fn consecutive(removes: List<(Int, Int)>, from: Int) -> Bool
+fn consecutive?(removes: List<(Int, Int)>, from: Int) -> Bool
     case removes
         []                      -> True
-        [(start, stop), ..rest] -> start == from and consecutive(rest, stop)
+        [(start, stop), ..rest] -> start == from and consecutive?(rest, stop)
     end
 end
 
@@ -1999,24 +1999,24 @@ end
 
 fn reference_definition(lines: Lines, c: Cursor) -> Option<Definition>
     (c, _, _) = Cursor.skip_spaces(c, lines)
-    (ls, _) = Cursor.peek_line(c, lines)?
+    (ls, _) = Cursor.peek_line(c, lines)??
     start_line = c.line
     (width, pos) = buffer_indent(lines, ls, 0, 0)
     if width > 3 then return None
     pos = if width != 0 then pos + 1 else pos
     if Lines.at(lines, ls + pos) != 91 then return None
     c = Cursor.advance(c, lines, pos + 1)
-    ((a, b), c) = Cursor.find_closure(c, lines, 91, 93)?
+    ((a, b), c) = Cursor.find_closure(c, lines, 91, 93)??
     label = Bytes.slice(lines.buf, a, b)
-    if text.is_blank(label, 0, Bytes.length(label)) then return None
+    if text.blank?(label, 0, Bytes.length(label)) then return None
     if Cursor.peek(c, lines) != 58 then return None
     (c, _, _) = c |> Cursor.advance(lines, 1) |> Cursor.skip_spaces(lines)
-    (destination, c) = Cursor.destination(c, lines)?
+    (destination, c) = Cursor.destination(c, lines)??
 
     is_new_line =
         case Cursor.peek_line(c, lines)
             None         -> True
-            Some((s, e)) -> text.is_blank(lines.buf, s, e)
+            Some((s, e)) -> text.blank?(lines.buf, s, e)
         end
 
     end_line = c.line
@@ -2050,7 +2050,7 @@ fn reference_definition(lines: Lines, c: Cursor) -> Option<Definition>
             title = Some(Bytes.slice(lines.buf, ta, tb))
 
             case Cursor.peek_line(c, lines)
-                Some((s, e)) when not text.is_blank(lines.buf, s, e) ->
+                Some((s, e)) when not text.blank?(lines.buf, s, e) ->
                     if is_new_line then Some({..found, title:, end_line:, cursor: c}) else None
 
                 _ ->
@@ -2077,12 +2077,12 @@ end
 fn find_delimiter_row(st: Doc, id: Int, segs: Vector<Seg>, i: Int) -> Doc
     if i >= Vector.length(segs) then return st
 
-    case delimiter_row(st, Vector.get(segs, i)!)
+    case delimiter_row(st, Vector.get(segs, i)!!)
         None ->
             find_delimiter_row(st, id, segs, i + 1)
 
         Some(aligns) ->
-            header = row(st, Vector.get(segs, i - 1)!, aligns, True)
+            header = row(st, Vector.get(segs, i - 1)!!, aligns, True)
             if List.length(header) != List.length(aligns) then return st
             (st, table) = add_node(st, Node{kind: .Table})
             (st, head) = add_node(st, Node{kind: .TableHeader})
@@ -2091,7 +2091,7 @@ fn find_delimiter_row(st: Doc, id: Int, segs: Vector<Seg>, i: Int) -> Doc
 
             st = Iter.reduce((i + 1)..Vector.length(segs), st, fn st, j ->
                 (st, r) = add_node(st, Node{kind: .TableRow})
-                cells = row(st, Vector.get(segs, j)!, aligns, False)
+                cells = row(st, Vector.get(segs, j)!!, aligns, False)
                 st = Iter.reduce(cells, st, fn st, cell -> add_cell(st, r, cell))
                 append_child(st, table, r)
             end)
@@ -2117,18 +2117,18 @@ fn delimiter_row(st: Doc, seg: Seg) -> Option<List<Align>>
     // - | :
     if first != 45 and first != 124 and first != 58 then return None
     value = Seg.value(seg, st.src)
-    if not is_table_delimiter(value) then return None
+    if not table_delimiter?(value) then return None
     cols = Bytes.split(value, String.to_bytes("|"))
 
     cols =
         case cols
-            [first, ..rest] when text.is_blank(first, 0, Bytes.length(first)) -> rest
+            [first, ..rest] when text.blank?(first, 0, Bytes.length(first)) -> rest
             _ -> cols
         end
 
     cols =
         case Iter.reverse(cols)
-            [last, ..rest] when text.is_blank(last, 0, Bytes.length(last)) -> Iter.reverse(rest)
+            [last, ..rest] when text.blank?(last, 0, Bytes.length(last)) -> Iter.reverse(rest)
             _ -> cols
         end
 
@@ -2137,15 +2137,15 @@ fn delimiter_row(st: Doc, seg: Seg) -> Option<List<Align>>
     |> Option.collect()
 end
 
-fn is_table_delimiter(value: Bytes) -> Bool
+fn table_delimiter?(value: Bytes) -> Bool
     n = Bytes.length(value)
     width = bytes_indent(value, 0, 0)
-    allowed = Iter.all_match(0..n, fn i -> table_delimiter_byte(text.at(value, i)))
-    width <= 3 and allowed and Iter.any_match(0..n, fn i -> text.at(value, i) != 45)
+    allowed = Iter.all_match?(0..n, fn i -> table_delimiter_byte?(text.at(value, i)))
+    width <= 3 and allowed and Iter.any_match?(0..n, fn i -> text.at(value, i) != 45)
 end
 
-fn table_delimiter_byte(c: Int) -> Bool
-    text.is_space(c) or c == 45 or c == 124 or c == 58
+fn table_delimiter_byte?(c: Int) -> Bool
+    text.space?(c) or c == 45 or c == 124 or c == 58
 end
 
 fn bytes_indent(value: Bytes, i: Int, width: Int) -> Int
@@ -2166,7 +2166,7 @@ fn alignment(col: Bytes) -> Option<Align>
     right = to - 1 > from and text.at(col, to - 1) == 58
     first = if left then from + 1 else from
     last = if right then to - 1 else to
-    dashes = last > first and Iter.all_match(first..last, fn i -> text.at(col, i) == 45)
+    dashes = last > first and Iter.all_match?(first..last, fn i -> text.at(col, i) == 45)
 
     case
         not dashes     -> None
@@ -2177,16 +2177,16 @@ fn alignment(col: Bytes) -> Option<Align>
     end
 end
 
-fn is_re_space(c: Int) -> Bool
+fn re_space?(c: Int) -> Bool
     c == 9 or c == 10 or c == 12 or c == 13 or c == 32
 end
 
 fn re_spaces_end(col: Bytes, i: Int) -> Int
-    if is_re_space(text.at(col, i)) then re_spaces_end(col, i + 1) else i
+    if re_space?(text.at(col, i)) then re_spaces_end(col, i + 1) else i
 end
 
 fn re_spaces_before(col: Bytes, i: Int, from: Int) -> Int
-    if i > from and is_re_space(text.at(col, i - 1)) then
+    if i > from and re_space?(text.at(col, i - 1)) then
         1 + re_spaces_before(col, i - 1, from)
     else
         0

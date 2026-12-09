@@ -83,37 +83,37 @@ func TestDebugDisplay_FourSurfacesArePinnedAbsolutely(t *testing.T) {
 		// Display`, and rendered by a hand-written `impl Debug`.
 		"FAIL " + f + " :: values row for a struct with an impl Display\n" +
 		"  line 179: assertion failed\n" +
-		"    assert no_rev(r)\n" +
+		"    assert no_rev?(r)\n" +
 		"    values:\n" +
 		"      r\n" +
 		"        = Rev{alpha: 2, zeta: 1}\n" +
 		"FAIL " + f + " :: values row honors a hand-written impl Debug\n" +
 		"  line 184: assertion failed\n" +
-		"    assert no_custom(c)\n" +
+		"    assert no_custom?(c)\n" +
 		"    values:\n" +
 		"      c\n" +
 		"        = CUSTOM-DEBUG\n" +
 		"FAIL " + f + " :: values row for a struct with no impls at all\n" +
 		"  line 189: assertion failed\n" +
-		"    assert no_plain(p)\n" +
+		"    assert no_plain?(p)\n" +
 		"    values:\n" +
 		"      p\n" +
 		"        = Plain{alpha: 2, zeta: 1}\n" +
 		"FAIL " + f + " :: values row for a Bool\n" +
 		"  line 194: assertion failed\n" +
-		"    assert no_bool(b)\n" +
+		"    assert no_bool?(b)\n" +
 		"    values:\n" +
 		"      b\n" +
 		"        = True\n" +
 		"FAIL " + f + " :: values row for a list of Bool\n" +
 		"  line 199: assertion failed\n" +
-		"    assert no_bools(bs)\n" +
+		"    assert no_bools?(bs)\n" +
 		"    values:\n" +
 		"      bs\n" +
 		"        = [True, False]\n" +
 		"FAIL " + f + " :: values row shows an opaque payload Debug hides\n" +
 		"  line 204: assertion failed\n" +
-		"    assert no_meters(m)\n" +
+		"    assert no_meters?(m)\n" +
 		"    values:\n" +
 		"      m\n" +
 		"        = Meters(7)\n" +

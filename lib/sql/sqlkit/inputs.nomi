@@ -27,12 +27,12 @@ derive Equatable for Input
 /// keeps describes the schema its `.up.sql` files build.
 pub fn read(dir: String) -> Result<List<Input>, String>
     pattern = "${sqltext_dir(dir)}*.sql"
-    paths = fs.glob(pattern) |> Result.map_err(fn e -> "${dir}: ${e}")?
+    paths = fs.glob(pattern) |> Result.map_err(fn e -> "${dir}: ${e}")??
 
     paths
     |> Iter.filter(fn path ->
         name = String.split(path, "/") |> NonEmptyList.last()
-        migrate.is_migration_file(name)
+        migrate.migration_file?(name)
     end)
     |> Iter.sort()
     |> Iter.map(fn path ->
@@ -76,8 +76,8 @@ end
 /// package root: what the generated test compares with the digest the
 /// generated files record.
 pub fn current(migrations: String, queries: String) -> Result<String, String>
-    m = read(migrations)?
-    q = read(queries)?
+    m = read(migrations)??
+    q = read(queries)??
     Ok(digest(m + q))
 end
 

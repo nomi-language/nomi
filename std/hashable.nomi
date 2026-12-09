@@ -3,7 +3,7 @@ import int.Int
 /// Protocol for producing an `Int` hash that respects structural equality.
 ///
 /// `Hashable.hash(value)` returns an Int such that
-/// `Equatable.equal(a, b)` implies `Hashable.hash(a) == Hashable.hash(b)`.
+/// `Equatable.equal?(a, b)` implies `Hashable.hash(a) == Hashable.hash(b)`.
 /// `Map` and `Set` find a key by it. The hash is not cryptographic and may
 /// change between runs of a program, so use it only inside one run.
 ///

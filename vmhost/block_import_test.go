@@ -84,7 +84,7 @@ func TestBlockImport_UserBodiesAndTests(t *testing.T) {
   Duration.seconds(2) |> Duration.as_millis()
 end
 
-fn less() -> Bool
+fn less?() -> Bool
   import std::comparable.Ordering.{Less}
   Int.compare(1, 2) == Less
 end
@@ -106,7 +106,7 @@ end
 fn main()
   import std::io
   io.print(Int.to_string(millis()))
-  io.print(Bool.to_string(less()))
+  io.print(Bool.to_string(less?()))
   shout("hi")
 end
 

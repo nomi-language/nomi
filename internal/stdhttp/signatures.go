@@ -492,7 +492,7 @@ func ecdsaFixed(der []byte, size int) ([]byte, error) {
 	return out, nil
 }
 
-// SigIsValid is `std::signatures::host.is_valid`: whether signature is
+// SigIsValid is `std::signatures::host.valid?`: whether signature is
 // message's under the PKIX key der with scheme. A signature of the wrong
 // shape, or a scheme of another kind than the key's, is False.
 func SigIsValid(der rt.Bytes, scheme int64, message, signature rt.Bytes) bool {

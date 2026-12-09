@@ -105,6 +105,45 @@ the picture shows at each tick.
 
 <!-- edit here -->
 
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> dbg
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+
 Press **Play**. The sun crosses, jumps back to the left edge at tick 400,
 and crosses again. Drag the slider across tick 400 and watch **Output**
 go from 399 back to 0, at the moment the sun jumps back.
@@ -147,25 +186,7 @@ end
 
 <!-- edit here -->
 
-Press **Play**: the sun goes round as before, and **Output** shows
-nothing.
-
-## Change it
-
-Your program should now match this one. If yours does not run, go on
-with this one. Make these changes in the `sun` function, and press
-**Play** after each.
-
-1. Watch the edges first: the sun appears and vanishes half on the canvas.
-   Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
-   width of the sun, and it starts and ends fully off the canvas, so the
-   sun glides in and out.
-2. Change `tick`, the first line of the pipeline, to `tick * 2`. The sun
-   crosses twice as fast.
-3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
-   speed.
-
-```nomi-run
+```nomi-step
 import
     std::canvas
     std::picture
@@ -202,30 +223,63 @@ fn ground() -> picture.Picture
     |> picture.move(0, -100)
 end
 ```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
+
+Press **Play**: the sun goes round as before, and **Output** shows
+nothing.
+
+## Change it
+
+Make these changes to your program in the `sun` function, and press **Play**
+after each.
+
+1. Watch the edges first: the sun appears and vanishes half on the canvas.
+   Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
+   width of the sun, and it starts and ends fully off the canvas, so the
+   sun glides in and out.
+2. Change `tick`, the first line of the pipeline, to `tick * 2`. The sun
+   crosses twice as fast.
+3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
+   speed.
+
+<!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(400)
+        |> Int.to_float()
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(time - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
 
 Multiplying the tick makes time pass faster for the sun, and dividing it
 makes time pass slower. The multiplying or dividing comes first, and

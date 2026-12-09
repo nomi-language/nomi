@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// A `?` runs before a struct whose field holds a Map of function values
+// A `??` runs before a struct whose field holds a Map of function values
 // is built from its value.
 func TestIRRetainedTry_BesideAFunctionMapFieldRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
@@ -19,7 +19,7 @@ fn get() -> Result<Int, String>
     Ok(42)
 end
 fn work() -> Result<Int, String>
-  n = get()?
+  n = get()??
   io.inspect(Outer{p: [Point{x: n}]})
   Ok(n)
 end
@@ -35,7 +35,7 @@ fn get(ok: Bool) -> Result<Int, String>
     if ok then Ok(42) else Err("bad")
 end
 fn transform(ok: Bool) -> Result<String, String>
-  n = get(ok)?
+  n = get(ok)??
   io.print("success")
   Ok("value ${n}")
 end
@@ -60,7 +60,7 @@ fn get(ok: Bool) -> Option<Int>
 end
 fn transform(ok: Bool) -> Option<String>
   n = ok
-    |> get()?
+    |> get()??
   io.print("success")
   Some("value ${n}")
 end
@@ -91,10 +91,10 @@ fn add(a: Int, b: Int, c: Int) -> Int
     a + b + c
 end
 fn inner(ok: Bool) -> Result<Int, String>
-  Ok(add(mark(1), get(ok)?, mark(3)))
+  Ok(add(mark(1), get(ok)??, mark(3)))
 end
 fn outer(ok: Bool) -> Result<Int, String>
-  n = inner(ok)?
+  n = inner(ok)??
   io.print("outer")
   Ok(n + 1)
 end
@@ -114,10 +114,10 @@ end
 func TestIRRetainedTry_PureAndConditionalOperands(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn transform(r: Result<Int, String>, flag: Bool) -> Result<Int, String>
-  if flag then Ok(r?) else Ok(Ok(7)?)
+  if flag then Ok(r??) else Ok(Ok(7)??)
 end
 fn option(m: Option<Int>) -> Option<Int>
-    Some(m?)
+    Some(m??)
 end
 fn show(r: Result<Int, String>) -> String
     case r

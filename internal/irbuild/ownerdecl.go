@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -106,29 +104,6 @@ func (g *gen) funcDeclAt(line, col int) ast.Node {
 	return g.ownDecl(sym.Node)
 }
 
-// stdTypeModule is the std module (`duration`) that declares the type sym
-// names, by the (Origin, Name) identity of its analyzer type.
-func stdTypeModule(sym *analysis.Symbol) (string, bool) {
-	if sym == nil {
-		return "", false
-	}
-	var origin string
-	switch ty := sym.Type.(type) {
-	case *analysis.StructType:
-		origin = ty.Origin
-	case *analysis.EnumType:
-		origin = ty.Origin
-	case *analysis.DistinctType:
-		origin = ty.Origin
-	case *analysis.PrimitiveType:
-		origin = ty.Origin
-	default:
-		return "", false
-	}
-	mod, isStd := strings.CutPrefix(origin, "std/")
-	return mod, isStd && mod != "" && !isProgramStd(mod)
-}
-
 // bareStdMethodCall lowers a bare call whose callee the checker resolved to a
 // std type's method, brought into scope by a selective import
 // (`import std::option.Option.{with_default}`, then `with_default(m, 0)`). The
@@ -161,17 +136,4 @@ func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call) (ir.Temp, kind, bool, 
 		v, k, mobile, ok = lower()
 	}
 	return v, k, mobile, ok, true
-}
-
-// stdTypeRebind reports whether a block import that binds sym may rebind a
-// name the module scope binds to something else: sym is a monomorphic std
-// struct, enum or distinct type, which every route the builder takes for the
-// name reaches by its declaration (the type the checker recorded,
-// typeQualCall).
-func (g *gen) stdTypeRebind(sym *analysis.Symbol) bool {
-	if _, isStd := stdTypeModule(sym); !isStd {
-		return false
-	}
-	d := g.importedTypeDef(sym)
-	return d != nil && d.foreign == ""
 }

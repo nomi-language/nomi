@@ -118,7 +118,7 @@ struct Pt
 end
 typealias L Color
 typealias P Pt
-fn red() -> Bool
+fn red?() -> Bool
     L.Red == Color.Red
 end
 fn origin() -> Pt

@@ -57,7 +57,7 @@ fn arms(o: Opt, p: Port) -> Int
     m + q
 end
 
-fn tests(o: Opt) -> Bool
+fn tests?(o: Opt) -> Bool
     if .Has(v) = o then
         v > 0
     else

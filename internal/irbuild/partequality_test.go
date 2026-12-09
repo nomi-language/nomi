@@ -39,7 +39,7 @@ const partEqualitySource = `import std::io
 type Meters Int
 
 impl Equatable for Meters
-    fn equal(a: Meters, b: Meters) -> Bool
+    fn equal?(a: Meters, b: Meters) -> Bool
         Meters(x) = a
         Meters(y) = b
         Int.remainder(x, 10) == Int.remainder(y, 10)
@@ -58,7 +58,7 @@ struct Loose
 end
 
 impl Equatable for Loose
-    fn equal(_: Loose, _: Loose) -> Bool
+    fn equal?(_: Loose, _: Loose) -> Bool
         True
     end
 end
@@ -69,7 +69,7 @@ enum Sh
 end
 
 impl Equatable for Sh
-    fn equal(_: Sh, _: Sh) -> Bool
+    fn equal?(_: Sh, _: Sh) -> Bool
         True
     end
 end
@@ -86,7 +86,7 @@ fn main()
     io.print("tuple=${(Meters(1), 2) == (Meters(11), 2)}")
     io.print("tuple-ne=${(Meters(1), 2) != (Meters(11), 2)}")
     io.print("nested=${((Meters(1), 2), 3) == ((Meters(11), 2), 3)}")
-    io.print("call=${Equatable.equal((Meters(1), 2), (Meters(11), 2))}")
+    io.print("call=${Equatable.equal?((Meters(1), 2), (Meters(11), 2))}")
     io.print("wrap=${Wrap(Meters(1)) == Wrap(Meters(11))}")
     io.print("wrap-tuple=${(Wrap(Meters(1)), 0) == (Wrap(Meters(11)), 0)}")
     io.print("struct=${(Loose{x: 1}, 2) == (Loose{x: 9}, 2)}")

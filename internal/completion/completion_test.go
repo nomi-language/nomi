@@ -45,7 +45,7 @@ func TestMatchQuality(t *testing.T) {
 		{"ts", "to_string", 3, true},
 		{"to_s", "to_string", 1, true},
 		{"tstr", "to_string", 3, true},
-		{"sw", "starts_with", 3, true},
+		{"sw", "starts_with?", 3, true},
 		{"oA", "orApply", 3, true},
 		{"tsg", "to_string", 4, true},
 		{"x", "to_string", 0, false},
@@ -65,8 +65,8 @@ func TestWordBounds(t *testing.T) {
 		word, typed string
 	}{
 		{"x = fo‸o + 1", "foo", "fo"},
-		{"x = is_empty‸", "is_empty", "is_empty"},
-		{"x = emp‸ty?", "empty", "emp"},
+		{"x = empty?‸", "empty?", "empty?"},
+		{"x = emp‸ty??", "empty", "emp"},
 		{"x = ‸", "", ""},
 		{"io.pr‸", "pr", "pr"},
 	}

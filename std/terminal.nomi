@@ -1,14 +1,14 @@
 //# The terminal a program runs in: its size, whether color suits it, a
 //# password read without echo, raw mode, and the keys read in raw mode.
 //# Whether a standard stream is a terminal at all is std::io's
-//# `io.is_terminal`.
+//# `io.terminal?`.
 //#
 //# ```nomi
-//# raw = terminal.raw_mode()?
+//# raw = terminal.raw_mode()??
 //#
 //# defer RawMode.restore(raw)
 //#
-//# case terminal.read_key()?
+//# case terminal.read_key()??
 //#     .Char('q') -> io.write("bye\r\n")
 //#     .Up        -> io.write("up\r\n")
 //#     key        -> io.write("${Debug.inspect(key)}\r\n")
@@ -27,7 +27,7 @@
 //# Where standard input is no terminal (a pipe, a file, `io.capture`, a
 //# test, a browser, a WASI module), raw mode, keys and passwords are
 //# `Err(Error.NotATerminal)`, `terminal.size` is `None` and
-//# `terminal.supports_color` is `False`, so one program builds for every
+//# `terminal.supports_color?` is `False`, so one program builds for every
 //# target and answers there at run time. A password is never read from a
 //# pipe.
 //#
@@ -127,7 +127,7 @@ end
 //
 pub fn size_of(stream: Stream) -> Option<Size>
     (columns, rows) = host.size(Stream.descriptor(stream))
-    Some(Size{columns: PositiveInt.try_from(columns)?, rows: PositiveInt.try_from(rows)?})
+    Some(Size{columns: PositiveInt.try_from(columns)??, rows: PositiveInt.try_from(rows)??})
 end
 
 /// Whether to write color to `stream`. The environment decides first, by
@@ -141,7 +141,7 @@ end
 ///
 /// ```nomi
 /// label =
-///     if terminal.supports_color(.Stderr) then
+///     if terminal.supports_color?(.Stderr) then
 ///         "\u{1b}[31merror\u{1b}[0m"
 ///     else
 ///         "error"
@@ -149,10 +149,10 @@ end
 /// ```
 //! import std::terminal
 //!
-//! assert terminal.supports_color(.Stdout) == False
+//! assert terminal.supports_color?(.Stdout) == False
 //
-pub fn supports_color(stream: Stream) -> Bool
-    host.supports_color(Stream.descriptor(stream))
+pub fn supports_color?(stream: Stream) -> Bool
+    host.supports_color?(Stream.descriptor(stream))
 end
 
 /// Writes `prompt` to standard error and reads a line from the terminal
@@ -163,14 +163,14 @@ end
 /// it never reads a password from a pipe.
 ///
 /// ```nomi
-/// password = terminal.read_password(prompt: "password: ")?
+/// password = terminal.read_password(prompt: "password: ")??
 /// ```
 //! import std::terminal.{self, Error}
 //!
 //! assert terminal.read_password(prompt: "password: ") == Err(Error.NotATerminal)
 //
 pub fn read_password(prompt: String = "") -> Result<Secret, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
     case host.read_password(prompt)
         Ok(Some(text)) -> Ok(Secret.new(text))
@@ -213,7 +213,7 @@ end
 /// found. `Err(Error.NotATerminal)` where standard input is not a terminal.
 ///
 /// ```nomi
-/// raw = terminal.raw_mode(keep_signals: True)?
+/// raw = terminal.raw_mode(keep_signals: True)??
 ///
 /// defer RawMode.restore(raw)
 /// ```
@@ -225,7 +225,7 @@ pub fn raw_mode(
     keep_signals:           Bool = False,
     keep_output_processing: Bool = False,
 ) -> Result<RawMode, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
     case host.enter_raw(keep_signals, keep_output_processing)
         Ok(token)    -> Ok(RawMode(token))
@@ -278,7 +278,7 @@ derive Equatable for Key
 /// is not a terminal, and `Err(Error.EndOfInput)` once it ends.
 ///
 /// ```nomi
-/// case terminal.read_key()?
+/// case terminal.read_key()??
 ///     .Char(c) -> io.write("typed ${c}\r\n")
 ///     .Escape  -> io.write("escape\r\n")
 ///     _        -> Unit
@@ -289,7 +289,7 @@ derive Equatable for Key
 //! assert terminal.read_key() == Err(Error.NotATerminal)
 //
 pub fn read_key() -> Result<Key, Error>
-    case next_key(-1)?
+    case next_key(-1)??
         Some(key) -> Ok(key)
         None      -> Err(.EndOfInput)
     end
@@ -300,7 +300,7 @@ end
 /// It is `terminal.read_key` otherwise.
 ///
 /// ```nomi
-/// case terminal.read_key_within(Duration.milliseconds(100))?
+/// case terminal.read_key_within(Duration.milliseconds(100))??
 ///     Some(key) -> handle(key)
 ///     None      -> redraw()
 /// end
@@ -319,10 +319,10 @@ once sequence_wait: Int = Duration.as_nanos(Duration.milliseconds(50))
 /// The next key, its first byte waiting at most `wait` nanoseconds (as
 /// long as it takes when negative), or `None` when none came in time.
 fn next_key(wait: Int) -> Result<Option<Key>, Error>
-    if not io.is_terminal(.Stdin) then return Err(.NotATerminal)
+    if not io.terminal?(.Stdin) then return Err(.NotATerminal)
 
-    case next_byte(wait)?
-        Some(b) -> Ok(Some(rest_of_key([b])?))
+    case next_byte(wait)??
+        Some(b) -> Ok(Some(rest_of_key([b])??))
         None    -> Ok(None)
     end
 end
@@ -334,7 +334,7 @@ fn rest_of_key(data: List<Int>) -> Result<Key, Error>
             Ok(key)
 
         None ->
-            case next_byte(sequence_wait)?
+            case next_byte(sequence_wait)??
                 Some(b) ->
                     rest_of_key(data + [b])
 
@@ -363,8 +363,8 @@ end
 /// for an Escape and `[`, `Unknown` for a sequence cut short.
 //! assert decode([97], ended: False) == Some(Key.Char('a'))
 //! assert decode([0xC3], ended: False) == None
-//! assert decode([0xC3, 0xA9], ended: False) == Some(Key.Char(Int.to_codepoint(0xE9)!))
-//! assert decode([0xE2, 0x82, 0xAC], ended: False) == Some(Key.Char(Int.to_codepoint(0x20AC)!))
+//! assert decode([0xC3, 0xA9], ended: False) == Some(Key.Char(Int.to_codepoint(0xE9)!!))
+//! assert decode([0xE2, 0x82, 0xAC], ended: False) == Some(Key.Char(Int.to_codepoint(0x20AC)!!))
 //! assert decode([0xC3], ended: True) == Some(Key.Unknown(Bytes.from_list([0xC3])))
 //! assert decode([0xFF], ended: False) == Some(Key.Unknown(Bytes.from_list([0xFF])))
 //!
@@ -381,7 +381,7 @@ end
 //! assert decode([27], ended: False) == None
 //! assert decode([27], ended: True) == Some(Key.Escape)
 //! assert decode([27, 97], ended: False) == Some(Key.Alt('a'))
-//! assert decode([27, 0xC3, 0xA9], ended: False) == Some(Key.Alt(Int.to_codepoint(0xE9)!))
+//! assert decode([27, 0xC3, 0xA9], ended: False) == Some(Key.Alt(Int.to_codepoint(0xE9)!!))
 //! assert decode([27, 127], ended: False) == Some(Key.Unknown(Bytes.from_list([27, 127])))
 //!
 //! assert decode([27, 91], ended: False) == None
@@ -548,8 +548,8 @@ fn control(b: Int) -> Key
         10            -> .Enter
         13            -> .Enter
         27            -> .Escape
-        n when n < 27 -> .Ctrl(Int.to_codepoint(n + 96)!)
-        n             -> .Ctrl(Int.to_codepoint(n + 64)!)
+        n when n < 27 -> .Ctrl(Int.to_codepoint(n + 96)!!)
+        n             -> .Ctrl(Int.to_codepoint(n + 64)!!)
     end
 end
 
@@ -584,7 +584,7 @@ end
 
 fn bytes_of(data: List<Int>) -> Bytes
     data
-    |> Iter.map(fn n -> Int.to_byte(n)!)
+    |> Iter.map(fn n -> Int.to_byte(n)!!)
     |> Iter.to_list()
     |> Bytes.from_list()
 end

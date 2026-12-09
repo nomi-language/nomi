@@ -13,7 +13,7 @@ import (
 // has a reference and VerifyElaboration finds every record it holds a
 // module-level type's synthesized Debug to.
 func TestBlockDebug_IsCheckedInItsBlock(t *testing.T) {
-	fa, nodes, errs := checkSourceNodesWithStdlib(`fn show() -> Bool
+	fa, nodes, errs := checkSourceNodesWithStdlib(`fn show?() -> Bool
     enum Shape
         Dot
         Debug

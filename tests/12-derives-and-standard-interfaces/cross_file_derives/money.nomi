@@ -41,7 +41,7 @@ pub struct Tally
 end
 
 impl Equatable for Tally
-    fn equal(a: Tally, b: Tally) -> Bool
+    fn equal?(a: Tally, b: Tally) -> Bool
         a.n == b.n
     end
 end

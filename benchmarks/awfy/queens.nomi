@@ -29,7 +29,7 @@ fn filled<T>(n: Int, value: T) -> Vector<T>
     Iter.to_vector(Iter.map(1..=n, fn _ -> value))
 end
 
-fn queens() -> Bool
+fn queens?() -> Bool
     board = Board{
         free_rows:  filled(8, True),
         free_maxs:  filled(16, True),
@@ -43,8 +43,8 @@ end
 fn place_queen(board: Board, c: Int) -> Option<Board>
     0..8
     |> Iter.find_map(fn r ->
-        if get_row_column(board, r, c) then
-            placed = set_row_column({..board, queen_rows: Vector.set(.., r, c)!}, r, c, False)
+        if get_row_column?(board, r, c) then
+            placed = set_row_column({..board, queen_rows: Vector.set(.., r, c)!!}, r, c, False)
 
             if c == 7 then
                 Some(placed)
@@ -57,25 +57,25 @@ fn place_queen(board: Board, c: Int) -> Option<Board>
     end)
 end
 
-fn get_row_column(board: Board, r: Int, c: Int) -> Bool
-    Vector.get(board.free_rows, r)!
-        and Vector.get(board.free_maxs, c + r)!
-        and Vector.get(board.free_mins, c - r + 7)!
+fn get_row_column?(board: Board, r: Int, c: Int) -> Bool
+    Vector.get(board.free_rows, r)!!
+        and Vector.get(board.free_maxs, c + r)!!
+        and Vector.get(board.free_mins, c - r + 7)!!
 end
 
 fn set_row_column(board: Board, r: Int, c: Int, v: Bool) -> Board
     {
         ..board,
-        free_rows: Vector.set(.., r, v)!,
-        free_maxs: Vector.set(.., c + r, v)!,
-        free_mins: Vector.set(.., c - r + 7, v)!,
+        free_rows: Vector.set(.., r, v)!!,
+        free_maxs: Vector.set(.., c + r, v)!!,
+        free_mins: Vector.set(.., c - r + 7, v)!!,
     }
 end
 
-fn benchmark() -> Bool
-    Iter.reduce(1..=10, True, fn result, _ -> result and queens())
+fn benchmark?() -> Bool
+    Iter.reduce(1..=10, True, fn result, _ -> result and queens?())
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Queens", App.config, fn inner -> harness.repeat(inner, benchmark, &(&1)))
+    harness.run("Queens", App.config, fn inner -> harness.repeat?(inner, benchmark?, &(&1)))
 end

@@ -17,7 +17,7 @@ failing 53
 C anon_struct.nomi
 E 1
 N 1
-H a905b570d28b04ae890a2b5ca26d82367e75a1d2ef83ccceab1edce9de050c67
+H 8ae0b7081947d5a2cb67b64720840b332db8e8521d7ae916fad1d7fc0bad98e4
 T FAIL <root>/internal/irbuild/testdata/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
 T   30
 T   Hi Bob, you are 42
@@ -28,7 +28,7 @@ T   1
 T   x is ten, y is 20
 T   30
 T   line 67: assertion failed
-T     assert no({a: 1, a0: 2})
+T     assert no?({a: 1, a0: 2})
 T     values:
 T       {a: 1, a0: 2}
 T         = {a: 1, a0: 2}
@@ -37,18 +37,18 @@ T
 C anon_vs_nominal.nomi
 E 1
 N 2
-H d3b4d82a396cd263d850ce74bbfefaf787330a6015309414de69a9f50b7c2a6a
+H bc88bd74e51acae3753282f29cc56a837a23d946d6be92c3f7ac535978651f04
 T FAIL <root>/internal/irbuild/testdata/anon_vs_nominal.nomi :: a record and a same-shaped nominal struct stay apart
 T   3
 T   3
 T   line 38: assertion failed
-T     assert no_nominal(nom)
+T     assert no_nominal?(nom)
 T     values:
 T       nom
 T         = Point{x: 1, y: 2}
 T FAIL <root>/internal/irbuild/testdata/anon_vs_nominal.nomi :: and they render apart
 T   line 43: assertion failed
-T     assert no_record(rec)
+T     assert no_record?(rec)
 T     values:
 T       rec
 T         = {x: 1, y: 2}
@@ -193,12 +193,12 @@ T
 C dbg_surfaces.nomi
 E 1
 N 9
-H 33533b1bcab0d58688c72d2fbefef2c8a46a0a2634aa34dc8dfc9ea3f0421278
+H ccf83db83e99aa881cce2b68a0295466640af84611542dac734a45f64be492d0
 T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg renders a struct in declaration order
 T   dbg line 76: Rev{zeta: 1, alpha: 2} = Rev{zeta: 1, alpha: 2}
 T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same struct sorts it
 T   line 82: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
@@ -206,7 +206,7 @@ T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg honors a hand-wri
 T   dbg line 86: Custom{zeta: 1, alpha: 2} = CUSTOM-DEBUG
 T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same value honors that impl
 T   line 92: assertion failed
-T     assert no_custom(c)
+T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
@@ -214,7 +214,7 @@ T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg shows an opaque t
 T   dbg line 96: Meters(7) = <opaque Meters>
 T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same opaque value shows the payload
 T   line 102: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
@@ -232,7 +232,7 @@ T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: a dbg above a FAILI
 T   dbg line 122: Rev{zeta: 3, alpha: 4} = Rev{zeta: 3, alpha: 4}
 T   printed before the failure
 T   line 124: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 4, zeta: 3}
@@ -241,7 +241,7 @@ T
 C debug_display_surfaces.nomi
 E 1
 N 7
-H 19829bbfd702e0be1c2ad9be9072e18eda06035702fd63fe836248127c4665ba
+H 48f9ce62bfa570374c52d636d8c4fa99cc186b6fa0dbf4b98ffc30f6665e6675
 T ok <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -257,37 +257,37 @@ T   11 Debug.inspect(list) = [True, False]
 T   12 materialized payload = False
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row for a struct with an impl Display
 T   line 179: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
 T   line 184: assertion failed
-T     assert no_custom(c)
+T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row for a struct with no impls at all
 T   line 189: assertion failed
-T     assert no_plain(p)
+T     assert no_plain?(p)
 T     values:
 T       p
 T         = Plain{alpha: 2, zeta: 1}
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row for a Bool
 T   line 194: assertion failed
-T     assert no_bool(b)
+T     assert no_bool?(b)
 T     values:
 T       b
 T         = True
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row for a list of Bool
 T   line 199: assertion failed
-T     assert no_bools(bs)
+T     assert no_bools?(bs)
 T     values:
 T       bs
 T         = [True, False]
 T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
 T   line 204: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
@@ -296,7 +296,7 @@ T
 C debug_embeds.nomi
 E 1
 N 6
-H c29eec1a578ae5071d356243e880ca6113a7eb687633a4d77a62ea041aaa9fea
+H d7ec66d5fe625772b7e17a72a7fb34fedfe1d6cf5309441fe269bf5443b59428
 T ok <root>/internal/irbuild/testdata/debug_embeds.nomi :: an embeds variant's Debug delegates to the embedded value, unwrapped
 T   1  Debug.inspect(w)         = Worker{zeta: 1, alpha: 2}
 T   2  Debug.inspect(n_worker)  = Worker{zeta: 1, alpha: 2}
@@ -310,31 +310,31 @@ T   9  Debug.inspect(Node.Ready(7)) = Ready(7)
 T   10 Debug.inspect(Other.Blank) = Blank
 T FAIL <root>/internal/irbuild/testdata/debug_embeds.nomi :: values row sorts and ignores the hand-written impl
 T   line 196: assertion failed
-T     assert no_worker(w)
+T     assert no_worker?(w)
 T     values:
 T       w
 T         = Worker{alpha: 2, zeta: 1}
 T FAIL <root>/internal/irbuild/testdata/debug_embeds.nomi :: values row for a qualified embeds variant
 T   line 204: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = Worker{alpha: 2, zeta: 1}
 T FAIL <root>/internal/irbuild/testdata/debug_embeds.nomi :: values row for a zero-sized embed
 T   line 209: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = Expired
 T FAIL <root>/internal/irbuild/testdata/debug_embeds.nomi :: values row for a wrapping-distinct embed
 T   line 216: assertion failed
-T     assert no_node(n)
+T     assert no_node?(n)
 T     values:
 T       n
 T         = UserId("ada")
 T FAIL <root>/internal/irbuild/testdata/debug_embeds.nomi :: values row shows an opaque payload Debug hides
 T   line 221: assertion failed
-T     assert no_meters(m)
+T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
@@ -343,7 +343,7 @@ T
 C debug_erased.nomi
 E 1
 N 2
-H 24622ad9b28c27ec63bb25702f075d92491c906092e38b33d322c731c94b5ec1
+H dd144c745eed0b1da33269cdebb0ea08fc51c24d2a07dc50eaa6b2e98114ecb2
 T ok <root>/internal/irbuild/testdata/debug_erased.nomi :: the four renderings of one value survive erasure
 T   1 param  Rev    = Rev{zeta: 1, alpha: 2}
 T   2 param  Custom = CUSTOM-DEBUG
@@ -359,7 +359,7 @@ T   11 direct Int    = 42
 T   12 direct String = "hi"
 T FAIL <root>/internal/irbuild/testdata/debug_erased.nomi :: the values row is a different renderer from Debug
 T   line 116: assertion failed
-T     assert no_rev(r)
+T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
@@ -418,7 +418,7 @@ T
 C erased_operand_row.nomi
 E 1
 N 6
-H 6ac10ea4c16412478588fb2b266599c9fb639c5e73fc03ca608892b4126f533e
+H af40e1fdfab9d5691d81aecb2c538acbe895d43438aea8bc31bf7ec55c132de3
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: the erasure IS in view: an argument widened at the call site
 T   line 78: assertion failed
 T     assert announce(d) == "NOPE"
@@ -429,32 +429,32 @@ T       announce(d)
 T         = "Rex says woof"
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: a BINDING declared at the interface type
 T   line 83: assertion failed
-T     assert no_speech(d)
+T     assert no_speech?(d)
 T     values:
 T       d
 T         = Dog{name: "Rex"}
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: the OTHER implementor, through the same binding shape
 T   line 88: assertion failed
-T     assert no_speech(c)
+T     assert no_speech?(c)
 T     values:
 T       c
 T         = Cat{lives: 9}
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: an interface-typed FIELD, two levels down from the operand
 T   line 93: assertion failed
-T     assert no_kennel(k)
+T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Dog{name: "Ada"}}
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: the same field holding the other implementor
 T   line 98: assertion failed
-T     assert no_kennel(k)
+T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Cat{lives: 7}}
 T FAIL <root>/internal/irbuild/testdata/erased_operand_row.nomi :: a value crossing a function boundary as a parameter
 T   Bo says woof
 T   line 106: assertion failed
-T     assert no_speech(d)
+T     assert no_speech?(d)
 T     values:
 T       d
 T         = Dog{name: "Bo"}
@@ -513,16 +513,16 @@ T
 C generic_struct.nomi
 E 1
 N 7
-H 74c63c5dd86fcfeb8d9a62069ab604dd68a18646a88dcff109e039f98d605168
+H 57526c005c183d163cb700000bd4fe1ff0bd51f92b5eed5830e97cde2f033c63
 T FAIL <root>/internal/irbuild/testdata/generic_struct.nomi :: a second instantiation of one template renders as the same Nomi type
 T   line 88: assertion failed
-T     assert no_box_text(Box{item: "s"})
+T     assert no_box_text?(Box{item: "s"})
 T     values:
 T       Box{item: "s"}
 T         = Box{item: "s"}
 T FAIL <root>/internal/irbuild/testdata/generic_struct.nomi :: and a nested instantiation renders as its own declaration
 T   line 92: assertion failed
-T     assert no_crate(Crate{
+T     assert no_crate?(Crate{
 T         box: Box{item: Inner{value: 7}},
 T     })
 T     values:
@@ -536,19 +536,19 @@ T ok <root>/internal/irbuild/testdata/generic_struct.nomi :: the argument keeps 
 T   inner:7
 T FAIL <root>/internal/irbuild/testdata/generic_struct.nomi :: type arguments come from field names and not from field order
 T   line 114: assertion failed
-T     assert no_pair(p)
+T     assert no_pair?(p)
 T     values:
 T       p
 T         = Pair{first: 7, second: "s"}
 T FAIL <root>/internal/irbuild/testdata/generic_struct.nomi :: a same-shaped monomorphic twin stays a different type
 T   line 118: assertion failed
-T     assert no_box(Box{item: 1})
+T     assert no_box?(Box{item: 1})
 T     values:
 T       Box{item: 1}
 T         = Box{item: 1}
 T FAIL <root>/internal/irbuild/testdata/generic_struct.nomi :: and the twin says so too
 T   line 122: assertion failed
-T     assert no_twin(Twin{item: 1})
+T     assert no_twin?(Twin{item: 1})
 T     values:
 T       Twin{item: 1}
 T         = Twin{item: 1}
@@ -557,7 +557,7 @@ T
 C impl_call_operand_row.nomi
 E 1
 N 7
-H 6c12c6b28ba85cc2818e331d5769832824d3299542bd738c3f56bf297e34c6a8
+H 4f305746bb16fc2ae6280586a83a1e25bc55260f7a55d99413b20e0814e01d4d
 T FAIL <root>/internal/irbuild/testdata/impl_call_operand_row.nomi :: a type-qualified impl call records its arguments
 T   line 79: assertion failed
 T     assert Counter.bump(c, step()) == 99
@@ -580,7 +580,7 @@ T       Bumper.bump(c, step())
 T         = 7
 T FAIL <root>/internal/irbuild/testdata/impl_call_operand_row.nomi :: a Bool-returning impl call records its LITERAL arguments too
 T   line 89: assertion failed
-T     assert Bumper.has_even_sum(c, 2)
+T     assert Bumper.has_even_sum?(c, 2)
 T     values:
 T       c
 T         = Counter{n: 5}
@@ -837,21 +837,21 @@ T
 C pipe_stage_keyword_report.nomi
 E 1
 N 5
-H f05f3b91b622e256b980274291033e759eb8f2b5e4b74c8facd1b69567282cfc
+H 0d0e32386d3a22fefdd9a230175cd4d48f5dcc0329d915e1fc9400c3ceb9e9cb
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
 T     defined as:
 T       12
-T       |> if Int.equal(12) then False else True
+T       |> if Int.equal?(12) then False else True
 T     pipeline values:
 T       12
 T         = 12
 T       12
-T       |> Int.equal(12)
+T       |> Int.equal?(12)
 T         = True
 T       12
-T       |> if Int.equal(12) then False else True
+T       |> if Int.equal?(12) then False else True
 T         = False
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a bare case stage reports two pipeline rows
 T   line 59: assertion failed
@@ -877,7 +877,7 @@ T     assert flag
 T     defined as:
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> if Int.equal(3) then False else True
+T       |> if Int.equal?(3) then False else True
 T     pipeline values:
 T       [1, 2, 3]
 T         = [1, 2, 3]
@@ -886,11 +886,11 @@ T       |> Iter.count()
 T         = 3
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> Int.equal(3)
+T       |> Int.equal?(3)
 T         = True
 T       [1, 2, 3]
 T       |> Iter.count()
-T       |> if Int.equal(3) then False else True
+T       |> if Int.equal?(3) then False else True
 T         = False
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a piped case scrutinee contributes no values row
 T   line 72: assertion failed
@@ -923,18 +923,18 @@ T
 C pipe_stages.nomi
 E 1
 N 4
-H 9785c0a3c98de940c191def1356b2ce82f89d137b7c51a5ecf3b0f23a2f07335
+H cf2e5b0f71cba1c65800c6b185fd718e8e5f920f4daeb78212d92b0b79e8e8fa
 T FAIL <root>/internal/irbuild/testdata/pipe_stages.nomi :: a pipeline-bound name prints its stages uncompacted
 T   line 62: assertion failed
 T     assert found
 T     defined as:
 T       "Ada Lovelace"
-T       |> String.contains("Grace")
+T       |> String.contains?("Grace")
 T     pipeline values:
 T       "Ada Lovelace"
 T         = "Ada Lovelace"
 T       "Ada Lovelace"
-T       |> String.contains("Grace")
+T       |> String.contains?("Grace")
 T         = False
 T FAIL <root>/internal/irbuild/testdata/pipe_stages.nomi :: a three-stage binding prints one row per cumulative prefix
 T   line 71: assertion failed
@@ -942,7 +942,7 @@ T     assert shouted
 T     defined as:
 T       "ada"
 T       |> shout()
-T       |> String.contains("GRACE")
+T       |> String.contains?("GRACE")
 T     pipeline values:
 T       "ada"
 T         = "ada"
@@ -951,25 +951,25 @@ T       |> shout()
 T         = "ADA"
 T       "ada"
 T       |> shout()
-T       |> String.contains("GRACE")
+T       |> String.contains?("GRACE")
 T         = False
 T FAIL <root>/internal/irbuild/testdata/pipe_stages.nomi :: a piped check carries its stages on the whole-subject row
 T   line 75: pattern did not match
 T     assert Ok(True) = piped_check()
-T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", pipeline: [AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains(\"Grace\")", value: "False"}], value: "False"}]})
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", pipeline: [AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", value: "False"}], value: "False"}]})
 T FAIL <root>/internal/irbuild/testdata/pipe_stages.nomi :: an unpiped check beside it carries no pipeline at all
 T   line 79: pattern did not match
 T     assert Ok(True) = unpiped_check()
-T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
 T test result: FAILED. 0 passed, 4 failed
 T
 C sibimpl/report_test.nomi
 E 1
 N 2
-H ae118e976f40bca91db1aa70d570d8740c7e111ce9442fd79b4bfbeba9873911
+H 80f5783282ae24059a7a741b0536a200aacb7fb537a3150a7bec489b27abd5b8
 T FAIL <root>/internal/irbuild/testdata/sibimpl/report_test.nomi :: a type-qualified sibling call shows its arguments
 T   line 12: assertion failed
-T     assert Status.is_active(Status.inactive("holiday"))
+T     assert Status.active?(Status.inactive("holiday"))
 T     values:
 T       Status.inactive("holiday")
 T         = Inactive("holiday")
@@ -1064,14 +1064,14 @@ T
 C subtests_names_report.nomi
 E 1
 N 12
-H e1d12a709cd9f3f82cfb6ab27fcc94f1662fce3d75f1c71d0521ba7da5136ed7
+H 6e3a4249be0bd08d703fbfef518bd89a2206a7ed8c216ce0112df49988df6ffe
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a failed row reports its name
 T   subtest "year divisible by 400 is leap year": line 20: assertion failed
-T     assert is_leap_year(year) == expected
+T     assert leap_year?(year) == expected
 T     values:
 T       year
 T         = 2000
-T       is_leap_year(year)
+T       leap_year?(year)
 T         = False
 T       expected
 T         = True
@@ -1094,7 +1094,7 @@ T         = 4
 T   2 of 3 subtests failed
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a name that traps fails its row without running it
 T   subtest 0: line 31: its name trapped: `NonZeroInt.try_from(n)` found nothing
-T     "${10 / NonZeroInt.try_from(n)!}"
+T     "${10 / NonZeroInt.try_from(n)!!}"
 T   subtest "10": line 32: assertion failed
 T     assert n > 1
 T     values:
@@ -1111,23 +1111,23 @@ T
 C subtests_report.nomi
 E 1
 N 14
-H 601d4751c8fd51040791ec0ce579b8b72e9d309dcd275389ab48b897d7206fff
+H e4e256f46e76e4c69d7801673b9b7ca1df11a17592a6081f4820490a70274989
 T FAIL <root>/internal/irbuild/testdata/subtests_report.nomi :: two of four rows fail
 T   subtest ("abc", True): line 18: assertion failed
-T     assert is_palindrome(line) == known_palindrome
+T     assert palindrome?(line) == known_palindrome
 T     values:
 T       line
 T         = "abc"
-T       is_palindrome(line)
+T       palindrome?(line)
 T         = False
 T       known_palindrome
 T         = True
 T   subtest ("ab", True): line 18: assertion failed
-T     assert is_palindrome(line) == known_palindrome
+T     assert palindrome?(line) == known_palindrome
 T     values:
 T       line
 T         = "ab"
-T       is_palindrome(line)
+T       palindrome?(line)
 T         = False
 T       known_palindrome
 T         = True
@@ -1176,10 +1176,10 @@ T
 C tests_call_boundary.nomi
 E 1
 N 1
-H de306ba68b0cd2b58012748edfde7228e2ca25c6e22fbcf7cee41ec0f2ce2b85
+H 824039a9e8b2e81cf5b5932b9b9871acfd203ebe19b48c181accbf7dfeda806f
 T FAIL <root>/internal/irbuild/testdata/tests_call_boundary.nomi :: a callee's comparisons stay inside it
 T   line 12: assertion failed
-T     assert holds(3, 4)
+T     assert holds?(3, 4)
 T     values:
 T       3
 T         = 3
@@ -1295,11 +1295,11 @@ T
 C tests_inspect_vs_display.nomi
 E 1
 N 1
-H 2aece951066cf586873c6c4a32e302e133eabdf44383909190adf9a3e38d59aa
+H db9013bd5c131033d09b1c7702cdc3cdd24399b380c650d8252cd2b16646fc70
 T FAIL <root>/internal/irbuild/testdata/tests_inspect_vs_display.nomi :: the same list, two renderings
 T   [a, b]
 T   line 15: assertion failed
-T     assert no(xs)
+T     assert no?(xs)
 T     values:
 T       xs
 T         = ["a", "b"]
@@ -1308,10 +1308,10 @@ T
 C tests_lambda_boundary.nomi
 E 1
 N 5
-H 418e0e9cafea540201c3e14035605ca1a5bdbd85105c6665bb972eacac02f566
+H ecb9457daebf2e4cb7e02115c037292eb8c8e525fd2513bd18510f0abb878795
 T FAIL <root>/internal/irbuild/testdata/tests_lambda_boundary.nomi :: a lambda body's comparison stays out of the report
 T   line 22: assertion failed
-T     assert applies(2, fn x -> x * 5 > 90)
+T     assert applies?(2, fn x -> x * 5 > 90)
 T     values:
 T       2
 T         = 2
@@ -1329,7 +1329,7 @@ T       2 > 3
 T         = False
 T FAIL <root>/internal/irbuild/testdata/tests_lambda_boundary.nomi :: a case scrutinee inside a lambda body stays out too
 T   line 39: assertion failed
-T     assert applies(2, fn v ->
+T     assert applies?(2, fn v ->
 T         case v
 T             1 -> True
 T             _ -> v > 90
@@ -1361,130 +1361,130 @@ T
 C tests_operands.nomi
 E 1
 N 21
-H 25c57920ffabf5509ab3637515cdc59fa115452ca8ed3909aab3a6d9b6d2bd8f
+H d852362dff4275ac9c4aa0abf5a15ce7f5ce5aabd1c029ec7ad9263abe8d250c
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
-T     assert no_list(xs)
+T     assert no_list?(xs)
 T     values:
 T       xs
 T         = [1, 2, 3]
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a list of String keeps its quotes
 T   line 108: assertion failed
-T     assert no_strings(xs)
+T     assert no_strings?(xs)
 T     values:
 T       xs
 T         = ["a", "b"]
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: an empty list
 T   line 113: assertion failed
-T     assert no_list(xs)
+T     assert no_list?(xs)
 T     values:
 T       xs
 T         = []
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a nested list
 T   line 118: assertion failed
-T     assert no_nested(xs)
+T     assert no_nested?(xs)
 T     values:
 T       xs
 T         = [[1, 2], [3]]
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a tuple
 T   line 123: assertion failed
-T     assert no_pair(p)
+T     assert no_pair?(p)
 T     values:
 T       p
 T         = (1, "two")
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a map
 T   line 128: assertion failed
-T     assert no_map(m)
+T     assert no_map?(m)
 T     values:
 T       m
 T         = {"a" => 1, "b" => 2}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: an empty map
 T   line 133: assertion failed
-T     assert no_map(m)
+T     assert no_map?(m)
 T     values:
 T       m
 T         = {}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a struct renders every field
 T   line 148: assertion failed
-T     assert no_point(p)
+T     assert no_point?(p)
 T     values:
 T       p
 T         = Point{x: 1, y: "two"}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a struct with no fields
 T   line 153: assertion failed
-T     assert no_nothing(n)
+T     assert no_nothing?(n)
 T     values:
 T       n
 T         = Nothing{}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a nested struct
 T   line 158: assertion failed
-T     assert no_outer(o)
+T     assert no_outer?(o)
 T     values:
 T       o
 T         = Outer{p: Point{x: 1, y: "two"}, tag: 9}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a distinct type
 T   line 163: assertion failed
-T     assert no_user(u)
+T     assert no_user?(u)
 T     values:
 T       u
 T         = UserId(42)
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a bare enum variant
 T   line 168: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Dot
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a positional enum variant
 T   line 173: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Sized(7)
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a struct-shaped enum variant
 T   line 178: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Box{h: "tall", w: 1}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: an embedded struct variant
 T   line 183: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Wrapped{n: 4}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: an embedded marker variant carries nothing
 T   line 188: assertion failed
-T     assert no_shape(s)
+T     assert no_shape?(s)
 T     values:
 T       s
 T         = Expired
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: Some
 T   line 193: assertion failed
-T     assert no_option(m)
+T     assert no_option?(m)
 T     values:
 T       m
 T         = Some(5)
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: None
 T   line 198: assertion failed
-T     assert no_option(m)
+T     assert no_option?(m)
 T     values:
 T       m
 T         = None
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: Ok
 T   line 203: assertion failed
-T     assert no_result(r)
+T     assert no_result?(r)
 T     values:
 T       r
 T         = Ok(3)
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: Err
 T   line 208: assertion failed
-T     assert no_result(r)
+T     assert no_result?(r)
 T     values:
 T       r
 T         = Err("bad")
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a prelude enum over a struct
 T   line 213: assertion failed
-T     assert no_option_point(m)
+T     assert no_option_point?(m)
 T     values:
 T       m
 T         = Some(Point{x: 1, y: "two"})
@@ -1532,11 +1532,11 @@ T
 C try_attached.nomi
 E 1
 N 3
-H fabcb86521592f156d203511655c39a67a89fc80e9797bfd62542bd482ffb3ed
+H 44dd26a3a33a1d30263f0a558ea5a1770a364eb35ff6e458be2f14ed528029ea
 T ok <root>/internal/irbuild/testdata/try_attached.nomi :: passing //! test lines 26-27
 T FAIL <root>/internal/irbuild/testdata/try_attached.nomi :: propagating //! test lines 33-34
 T   line 33: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative")
 T ok <root>/internal/irbuild/testdata/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
@@ -1545,7 +1545,7 @@ T
 C try_check_in_test.nomi
 E 1
 N 5
-H 35323745ace5d8e2f9177d7b4937bfcfe7b7a5e7e5eff891d86dc58ee2898bc5
+H 637083ef56c95687a2ff3ad71be6f09b5bb53bef542a9a4f793a9b9e11814790
 T ok <root>/internal/irbuild/testdata/try_check_in_test.nomi :: a passing check unwraps and the case runs on
 T   after the passing check
 T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: a failing check reports the check and not an early return
@@ -1556,9 +1556,9 @@ T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: a failing chec
 T   line 68: check failed
 T     check shape(-3)
 T     actual: Err("bad -3")
-T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: an ordinary `?` still reports test returned early
+T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: an ordinary `??` still reports test returned early
 T   line 76: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative -1")
 T ok <root>/internal/irbuild/testdata/try_check_in_test.nomi :: the case after a propagating one still runs
@@ -1567,30 +1567,30 @@ T
 C try_in_test.nomi
 E 1
 N 7
-H a6acb59b69be284e3ea80a5708e2022576e8ef1c761d008d531f22d8dd5445a5
+H 28c6e1b929f0b2ad6d5f0709e83dcb9c696f287f1f9b98cde200e54533d258f9
 T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: succeeds?
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: propagates?
 T   before the ?
 T   line 46: test returned early
-T     parse(-1)?
+T     parse(-1)??
 T     returned:
 T       Err("negative -1")
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: propagates? None
 T   line 53: test returned early
-T     find(4)?
+T     find(4)??
 T     returned:
 T       None
-T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` inside a nested construct
+T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `??` inside a nested construct
 T   line 62: test returned early
-T     parse(-7)?
+T     parse(-7)??
 T     returned:
 T       Err("negative -7")
-T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` in pipe position
+T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `??` in pipe position
 T   line 71: test returned early
-T     -1 |> parse()?
+T     -1 |> parse()??
 T     returned:
 T       Err("negative -1")
-T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` inside a lambda
+T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: `??` inside a lambda
 T   after the lambda
 T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed

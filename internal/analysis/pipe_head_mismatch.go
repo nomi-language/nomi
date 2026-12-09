@@ -145,7 +145,7 @@ func (c *checker) pipeHeadError(p *pipeHead, msg string, want, have Type) TypeEr
 		e = e.WithHint(c.pipeHeadHint(want, have, ungroupExpr(p.pipe.Left)))
 		// The stage to insert goes before a stage that is a call the pipe
 		// fills at its first argument: not before a `&1`, and not inside a
-		// stage prefixed with `?`, `dbg` or `then`.
+		// stage prefixed with `??`, `dbg` or `then`.
 		if c.pipeNeedsToString(resolveTypeVar(want), resolveTypeVar(have)) && p.hole == nil && p.call != nil && p.pipe.Right == ast.Node(p.call) && e.Line > 0 && e.EndLine == e.Line {
 			e.Fix = parser.Replace("Add `|> Display.to_string()` before this stage", e.Line, e.Col, e.Line, e.Col, "Display.to_string() |> ")
 		}
@@ -173,9 +173,9 @@ func (c *checker) pipeHeadHint(want, have Type, value ast.Node) string {
 	if et, ok := h.(*EnumType); ok && len(et.TypeArgs) > 0 && TypesEqual(resolveTypeVar(et.TypeArgs[0]), w) {
 		switch {
 		case isStdType(et, stdOptionType) && len(et.TypeArgs) == 1:
-			return "an Option may be None; handle it before this stage: give a fallback with `|> Option.with_default(...)`, match it with `case`, or propagate it with `?` in a function that returns an Option"
+			return "an Option may be None; handle it before this stage: give a fallback with `|> Option.with_default(...)`, match it with `case`, or propagate it with `??` in a function that returns an Option"
 		case isStdType(et, stdResultType) && len(et.TypeArgs) == 2:
-			return "a Result may be an Err; handle it before this stage: give a fallback with `|> Result.with_default(...)`, match it with `case`, or propagate it with `?` in a function that returns a Result"
+			return "a Result may be an Err; handle it before this stage: give a fallback with `|> Result.with_default(...)`, match it with `case`, or propagate it with `??` in a function that returns a Result"
 		}
 	}
 	conversions := map[[2]Type]string{

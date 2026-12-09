@@ -4,12 +4,12 @@
 // unequal across concrete types, through a hand-written Equatable otherwise.
 import protocols.{Labeled, Name, Point, Show, Spot}
 
-fn has<T>(xs: List<T>, x: T) -> Bool where T: Equatable
-    List.contains(xs, x)
+fn has?<T>(xs: List<T>, x: T) -> Bool where T: Equatable
+    List.contains?(xs, x)
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn kinds<T>(xs: List<T>) -> Int where T: Hashable
@@ -18,7 +18,7 @@ fn kinds<T>(xs: List<T>) -> Int where T: Hashable
     |> Set.size()
 end
 
-fn hashes_alike<T>(a: T, b: T) -> Bool where T: Hashable
+fn hashes_alike?<T>(a: T, b: T) -> Bool where T: Hashable
     Hashable.hash(a) == Hashable.hash(b)
 end
 
@@ -27,11 +27,11 @@ test "List.contains and Iter.contains find a value by its own equality"
     spot: Show = Spot{x: 1, y: 2}
     ada: Show = Name{text: "ADA"}
     four: Show = [4]
-    refute List.contains(xs, spot)
-    assert List.contains(xs, ada)
-    assert List.contains(xs, four)
-    assert Iter.contains(xs, ada)
-    refute Iter.contains(xs, spot)
+    refute List.contains?(xs, spot)
+    assert List.contains?(xs, ada)
+    assert List.contains?(xs, four)
+    assert Iter.contains?(xs, ada)
+    refute Iter.contains?(xs, spot)
 end
 
 test "a generic function bounded by Equatable takes interface values"
@@ -39,12 +39,12 @@ test "a generic function bounded by Equatable takes interface values"
     ada: Show = Name{text: "ada"}
     point: Show = Point{x: 1, y: 2}
     spot: Show = Spot{x: 1, y: 2}
-    assert has(xs, ada)
-    refute has(xs, point)
-    assert same(ada, Name{text: "ADA"})
-    refute same(point, spot)
-    assert Equatable.equal(ada, ada)
-    refute Equatable.equal(point, spot)
+    assert has?(xs, ada)
+    refute has?(xs, point)
+    assert same?(ada, Name{text: "ADA"})
+    refute same?(point, spot)
+    assert Equatable.equal?(ada, ada)
+    refute Equatable.equal?(point, spot)
 end
 
 test "a generic function bounded by Hashable takes interface values"
@@ -58,7 +58,7 @@ test "a generic function bounded by Hashable takes interface values"
 
     assert kinds(xs) == 4
     ada: Show = Name{text: "Ada"}
-    assert hashes_alike(ada, Name{text: "aDa"})
+    assert hashes_alike?(ada, Name{text: "aDa"})
     assert Hashable.hash(ada) == Hashable.hash(Name{text: "ADA"})
 end
 
@@ -74,7 +74,7 @@ test "a derived Equatable and Hashable compare an interface-typed field by its v
     d = Labeled{label: Spot{x: 1, y: 2}, count: 1}
     assert a == b
     assert c != d
-    assert Equatable.equal(a, b)
+    assert Equatable.equal?(a, b)
     assert Hashable.hash(a) == Hashable.hash(b)
     m = {a => "ada", c => "point"}
     assert Map.get(m, b) == Some("ada")

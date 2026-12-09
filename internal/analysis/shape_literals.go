@@ -348,7 +348,7 @@ func (c *checker) checkSetPattern(n *ast.ListPattern, expectedTy Type) {
 			c.addError(v.Line, v.Col, fmt.Sprintf(setPatternElementMessage, "`_` names no value; `..` matches the other elements"))
 			continue
 		case *ast.IdentPattern:
-			c.addError(v.Line, v.Col, fmt.Sprintf(setPatternElementMessage, fmt.Sprintf("`%s` would bind a name; `..%s` binds the other elements, and a guard tests a value in scope (`when Set.contains(s, %s)`)", v.Name, v.Name, v.Name)))
+			c.addError(v.Line, v.Col, fmt.Sprintf(setPatternElementMessage, fmt.Sprintf("`%s` would bind a name; `..%s` binds the other elements, and a guard tests a value in scope (`when Set.contains?(s, %s)`)", v.Name, v.Name, v.Name)))
 			continue
 		}
 		if !setPatternElement(e) {

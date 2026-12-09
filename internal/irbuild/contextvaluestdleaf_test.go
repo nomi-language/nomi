@@ -22,7 +22,7 @@ fn main()
     case Regex.compile("a+")
         Ok(re) ->
             c2 = Context.with_value(c, re)
-            io.inspect(Option.is_some(Context.value(c2, Regex)))
+            io.inspect(Option.some?(Context.value(c2, Regex)))
             io.inspect(Context.value(c2, Duration))
         Err(_) -> io.print("bad")
     end

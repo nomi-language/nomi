@@ -42,6 +42,13 @@ func TestReplVM_BindingsCarryBetweenInputs(t *testing.T) {
 		"6\n\"two\"\n10\n[1, 2, 3]\n")
 }
 
+// A Bool binding and a Bool `once` are read in a later input through a
+// session host function that answers a Bool, so it is named with a `?`.
+func TestReplVM_BoolBindingsCarryBetweenInputs(t *testing.T) {
+	replExpect(t, "x = True\nonce z: Bool = False\nnot x\nx and z\n",
+		"False\nFalse\n")
+}
+
 func TestReplVM_AFunctionDefinedEarlierIsCalledLater(t *testing.T) {
 	replExpect(t, "fn double(n: Int) -> Int\n  n * 2\nend\ndouble(21)\nx = double(2)\nx\n",
 		"42\n4\n")
@@ -94,7 +101,7 @@ func TestReplVM_AClosureKeepsItsCapturedValue(t *testing.T) {
 // An input that fails to check or faults prints its error and changes
 // nothing; the session goes on.
 func TestReplVM_AnErrorDoesNotPoisonTheSession(t *testing.T) {
-	replExpect(t, "x = 5\nundefined_name + 1\nx + 1\ny = x / NonZeroInt.try_from(x - x)!\ny\nx\n",
+	replExpect(t, "x = 5\nundefined_name + 1\nx + 1\ny = x / NonZeroInt.try_from(x - x)!!\ny\nx\n",
 		"6\n5\n",
 		"undefined variable 'undefined_name'", "`NonZeroInt.try_from(x - x)` found nothing", "undefined variable 'y'")
 }
@@ -361,7 +368,7 @@ func TestReplVM_PositionsAreTheLinesTheUserTyped(t *testing.T) {
 		"m = begin\n  a = k + 1\n  dbg a\nend\n"+
 		"fn traced(n: Int) -> Int\n  t = n + k\n  dbg t\nend\ntraced(5)\n"+
 		"fn checked(n: Int) -> Result<Int, AssertionFailure>\n  _ = k\n  assert n > k\n  Ok(n)\nend\n"+
-		"Result.is_err(checked(0))\n"+
+		"Result.err?(checked(0))\n"+
 		"case checked(0)\n  Ok(_) -> 0\n  Err(e) -> e.line\nend\n"+
 		"fn bad() -> Int\n  _ = k\n  missing_name\nend\n"+
 		"k + missing_name\n")

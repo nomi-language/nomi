@@ -57,7 +57,7 @@ fn mandelbrot(size: Int) -> Int
                     Acc{sum: acc.sum ^^^ byte_acc, byte_acc: 0, bit_num: 0}
                 else if x == size - 1 then
                     // bit_num is below 8 here.
-                    shift = NonNegativeInt.try_from(8 - bit_num)!
+                    shift = NonNegativeInt.try_from(8 - bit_num)!!
                     Acc{sum: acc.sum ^^^ (byte_acc <<< shift), byte_acc: 0, bit_num: 0}
                 else
                     {..acc, byte_acc:, bit_num:}
@@ -68,7 +68,7 @@ fn mandelbrot(size: Int) -> Int
     acc.sum
 end
 
-fn verify(result: Int, inner: Int) -> Bool
+fn verify?(result: Int, inner: Int) -> Bool
     case inner
         500 -> result == 191
         750 -> result == 50
@@ -78,5 +78,5 @@ fn verify(result: Int, inner: Int) -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Mandelbrot", App.config, fn inner -> verify(mandelbrot(inner), inner))
+    harness.run("Mandelbrot", App.config, fn inner -> verify?(mandelbrot(inner), inner))
 end

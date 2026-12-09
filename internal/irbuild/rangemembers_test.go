@@ -13,8 +13,8 @@ func TestIRRangeAsKeyAndOverBool_Run(t *testing.T) {
 fn main()
     io.inspect(Iter.to_set([1..2, 3..4, 1..2]))
     io.inspect(Iter.to_map([(1..2, "a"), (3..=4, "b")]) |> Map.get(3..=4))
-    io.inspect(Range.contains(False..True, True))
-    io.inspect(Range.contains(False..=True, True))
+    io.inspect(Range.contains?(False..True, True))
+    io.inspect(Range.contains?(False..=True, True))
     io.inspect(False..=True)
 end
 `
@@ -28,7 +28,7 @@ end
 
 // A Range's own members named by the type run: `Range.to_string` and
 // `Range.inspect` (std's Debug for a Range is its Display), and the Iter
-// impl's `known_count` and `each_while`.
+// impl's `known_count` and `each_while?`.
 func TestIRRangeMembers_Run(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -41,7 +41,7 @@ fn main()
     io.print(Range.to_string(1.5..2.5))
     io.inspect(Range.known_count(1..4))
     io.inspect(Range.known_count(Range.from(1)))
-    io.inspect(Range.each_while(1..=4, fn n -> n < 3))
+    io.inspect(Range.each_while?(1..=4, fn n -> n < 3))
 end
 `
 	const want = "1..4\n" +

@@ -4,7 +4,7 @@ package irbuild
 //
 // The block lowers as a zero-parameter function value whose body is the
 // block's statements, passed to the `concurrent` host crossing. The body is a
-// separate `ir.Func`, so a `?` or `return` in it ends the block, as the
+// separate `ir.Func`, so a `??` or `return` in it ends the block, as the
 // checker's boundary says. The VM's adapter opens an `rt` scope on the caller's
 // runtime frame, runs the body on it, and exits the scope on every path. Go
 // reads the pair back as an immediately invoked func literal whose scope exit
@@ -197,6 +197,15 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		v, k, _, ok := bl.lower(a)
 		if !ok {
 			return no()
+		}
+		if want, wider := bl.qualCheckedFuncWant(t, plan.slots[i], k); wider {
+			// `count(xs: List<Display>)` over a source of `List<Int>`: the
+			// function enters through an adapter of the type the checker
+			// instantiated `f` at, as a qualified call's argument does
+			// (irQualLowerArgs).
+			if adapted, widened := bl.funcWiden(a, v, k, want); widened {
+				v, k = adapted, want
+			}
 		}
 		temps[plan.slots[i]], kinds[plan.slots[i]] = v, k
 	}

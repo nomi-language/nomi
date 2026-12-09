@@ -1,12 +1,12 @@
 // Named `subtests` rows: a failed row's report shows its name as a String
 // literal where the rendered row would be, a name that traps fails its row
 // under the rendered row, and a row with no name reports as before.
-fn is_leap_year(year: Int) -> Bool
+fn leap_year?(year: Int) -> Bool
     Int.remainder(year, 4) == 0 and Int.remainder(year, 100) != 0
 end
 
 fn label(n: Int) -> String
-    "${100 / NonZeroInt.try_from(n)!}"
+    "${100 / NonZeroInt.try_from(n)!!}"
 end
 
 test "a failed row reports its name"
@@ -17,7 +17,7 @@ test "a failed row reports its name"
     ]
 
     subtests cases, (description, year, expected), description
-        assert is_leap_year(year) == expected
+        assert leap_year?(year) == expected
     end
 end
 
@@ -28,7 +28,7 @@ test "a built name, shared by two rows"
 end
 
 test "a name that traps fails its row without running it"
-    subtests [2, 0, 1], n, "${10 / NonZeroInt.try_from(n)!}"
+    subtests [2, 0, 1], n, "${10 / NonZeroInt.try_from(n)!!}"
         assert n > 1
     end
 end

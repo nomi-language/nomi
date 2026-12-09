@@ -8,7 +8,7 @@ import (
 // Value shapes and call forms a VM-only test body retains, one case per
 // shape: prelude constructors whose
 // unconstrained type arguments the checker closed, a bare None with no expected
-// type, Result.equal, the prelude predicates as variant tests, one prelude
+// type, Result.equal?, the prelude predicates as variant tests, one prelude
 // wrapper nested in another, a tuple pattern in a variant payload, a bare std
 // variant constructor, literal-attach forms, a user enum's List and Map
 // payloads, user enum map values, partial application, a distinct lambda
@@ -70,16 +70,16 @@ test "unsolved prelude arguments and bare variants"
   refute Ok(1) == Ok(2)
   assert None
     |> Debug.inspect()
-    |> String.equal("None")
-  assert Result.equal(Ok(4), Ok(4))
-  refute Result.equal(Ok(4), Err("bad"))
+    |> String.equal?("None")
+  assert Result.equal?(Ok(4), Ok(4))
+  refute Result.equal?(Ok(4), Err("bad"))
 end
 
 test "prelude predicates"
-  assert Result.is_err(Err("x"))
-  refute Result.is_ok(Err("x"))
-  assert Option.is_some(Some(1))
-  refute Option.is_none(Some(1))
+  assert Result.err?(Err("x"))
+  refute Result.ok?(Err("x"))
+  assert Option.some?(Some(1))
+  refute Option.none?(Some(1))
 end
 
 test "nested prelude payloads and tuple payload patterns"
@@ -162,7 +162,7 @@ test "lists of a distinct compare structurally"
 end
 
 test "failing reports"
-  assert Result.is_err(Ok(1))
+  assert Result.err?(Ok(1))
 end
 `
 	got, exit := irShapesRun(t, src, []string{
@@ -195,7 +195,7 @@ end
 	}
 	want.WriteString(`FAIL <path> :: failing reports
   line 145: assertion failed
-    assert Result.is_err(Ok(1))
+    assert Result.err?(Ok(1))
     values:
       Ok(1)
         = Ok(1)

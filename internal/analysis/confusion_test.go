@@ -30,8 +30,8 @@ func TestConfusion_CheckerNamesNomisSpelling(t *testing.T) {
 			"did you mean `List.first`?", "fn f() -> Option<Int>\n  xs = [1, 2]\n  List.first(xs)\nend\n"},
 		{"nil", "fn f() -> Option<Int>\n  x: Option<Int> = nil\n  x\nend\n",
 			"Nomi has no null", "fn f() -> Option<Int>\n  x: Option<Int> = None\n  x\nend\n"},
-		{"true", "fn f() -> Bool\n  x: Bool = true\n  x\nend\n",
-			"the Bool literal is 'True'", "fn f() -> Bool\n  x: Bool = True\n  x\nend\n"},
+		{"true", "fn f?() -> Bool\n  x: Bool = true\n  x\nend\n",
+			"the Bool literal is 'True'", "fn f?() -> Bool\n  x: Bool = True\n  x\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

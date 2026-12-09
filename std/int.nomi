@@ -150,7 +150,7 @@ impl Int
     pub host fn to_decimal(n: Int) -> Decimal
 
     /// `n` as a Byte, or `None` when `n` is outside 0 to 255.
-    //! b = Int.to_byte(65)?
+    //! b = Int.to_byte(65)??
     //! assert Byte.to_int(b) == 65
     //! assert Int.to_byte(-1) == None
     //! assert Int.to_byte(256) == None
@@ -426,7 +426,7 @@ impl Int
     //! assert Int.sqrt(15) == 3
     //! assert Int.sqrt(0) == 0
     //! assert Int.sqrt(9_223_372_036_854_775_807) == 3_037_000_499
-    //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!) == Int.pow(10, 20)
+    //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!!) == Int.pow(10, 20)
     //
     pub host fn sqrt(n: NonNegativeInt) -> NonNegativeInt
 
@@ -620,7 +620,7 @@ impl Divide<NonZeroInt, Int> for Int
     //! assert share(10, 4) == 2
     //! assert share(10, 0) == 0
     //!
-    //! nz = NonZeroInt.try_from(3)!
+    //! nz = NonZeroInt.try_from(3)!!
     //! assert Int.divide(10, nz) == 3
     //
     host fn divide(lhs: Int, rhs: NonZeroInt) -> Int
@@ -719,7 +719,7 @@ impl Debug for Int
 end
 
 impl Equatable for Int
-    fn equal(a: Int, b: Int) -> Bool
+    fn equal?(a: Int, b: Int) -> Bool
         a == b
     end
 end

@@ -176,7 +176,8 @@ end
 //! assert binary_value(.Timestamptz, Bytes.from_list([0, 0, 0, 0, 0, 0, 0, 1]))
 //!     == Ok(Value.Timestamptz(Instant.from_nanos(946_684_800_000_001_000)))
 //!
-//! assert binary_value(.Jsonb, Bytes.from_list([1, 91, 49, 93])) == Ok(Value.Json(Json.decode("[1]")!))
+//! assert binary_value(.Jsonb, Bytes.from_list([1, 91, 49, 93]))
+//!     == Ok(Value.Json(Json.decode("[1]")!!))
 //
 pub fn binary_value(kind: Kind, data: Bytes) -> Result<Value, String>
     read =
@@ -297,10 +298,10 @@ end
 //! |> Option.map(Value.kind) == Some("Float")
 //
 pub fn numeric_value(data: Bytes) -> Option<Value>
-    count = Bytes.int16_be_at(data, 0)?
-    weight = Bytes.int16_be_at(data, 2)?
-    sign = Bytes.uint16_be_at(data, 4)?
-    scale = Bytes.uint16_be_at(data, 6)?
+    count = Bytes.int16_be_at(data, 0)??
+    weight = Bytes.int16_be_at(data, 2)??
+    sign = Bytes.uint16_be_at(data, 4)??
+    scale = Bytes.uint16_be_at(data, 6)??
 
     case sign
         0xC000 -> return Some(Value.Float(Float.nan()))
@@ -310,7 +311,7 @@ pub fn numeric_value(data: Bytes) -> Option<Value>
     end
 
     // The digits as one integer, and the power of 10000 it is scaled by.
-    whole = numeric_digits(data, 0, count, 0)?
+    whole = numeric_digits(data, 0, count, 0)??
     shift = weight - count + 1
     text = place_point(whole, shift * 4, scale)
     signed = if sign == 0x4000 then "-" + text else text
@@ -325,7 +326,7 @@ end
 // The base-10000 digits from the `at`th on, after `whole`, as one integer.
 fn numeric_digits(data: Bytes, at: Int, count: Int, whole: Int) -> Option<Int>
     if at >= count then return Some(whole)
-    digit = Bytes.int16_be_at(data, 8 + 2 * at)?
+    digit = Bytes.int16_be_at(data, 8 + 2 * at)??
     numeric_digits(data, at + 1, count, whole * 10_000 + digit)
 end
 
@@ -357,14 +358,14 @@ end
 // element's length (-1 for NULL) and bytes.
 fn array_value(kind: Kind, data: Bytes) -> Result<Value, String>
     malformed = "an array that does not read as one"
-    dimensions = Bytes.int32_be_at(data, 0) |> Option.to_result(malformed)?
+    dimensions = Bytes.int32_be_at(data, 0) |> Option.to_result(malformed)??
 
     case dimensions
         0 ->
             Ok(Value.Array([]))
 
         1 ->
-            count = Bytes.int32_be_at(data, 12) |> Option.to_result(malformed)?
+            count = Bytes.int32_be_at(data, 12) |> Option.to_result(malformed)??
             elements(kind, data, 20, count, []) |> Result.map(Value.Array)
 
         _ ->
@@ -381,12 +382,12 @@ fn elements(
 ) -> Result<List<Value>, String>
     if left <= 0 then return Ok(Iter.reverse(done))
 
-    length = Bytes.int32_be_at(data, at) |> Option.to_result("an array that ends too soon")?
+    length = Bytes.int32_be_at(data, at) |> Option.to_result("an array that ends too soon")??
 
     if length < 0 then
         elements(kind, data, at + 4, left - 1, [Value.Null, ..done])
     else
-        value = binary_value(kind, Bytes.slice(data, at + 4, at + 4 + length))?
+        value = binary_value(kind, Bytes.slice(data, at + 4, at + 4 + length))??
         elements(kind, data, at + 4 + length, left - 1, [value, ..done])
     end
 end
@@ -476,13 +477,13 @@ pub fn encode(value: Value, oid: Int) -> Result<(Int, Option<Bytes>), String>
             )
 
         .Timestamp(t) when kind == .Timestamp ->
-            Ok((1, Some(micros_bytes(NaiveDateTime.to_instant(t))?)))
+            Ok((1, Some(micros_bytes(NaiveDateTime.to_instant(t))??)))
 
         .Timestamptz(at) when kind == .Timestamptz ->
-            Ok((1, Some(micros_bytes(at)?)))
+            Ok((1, Some(micros_bytes(at)??)))
 
         .Array(values) ->
-            Ok((0, Some(String.to_bytes(array_text(values)?))))
+            Ok((0, Some(String.to_bytes(array_text(values)??))))
 
         _ ->
             Ok((0, Some(String.to_bytes(text(value)))))
@@ -515,7 +516,7 @@ end
 
 /// A value that is not an array as Postgres reads it in text.
 //! assert text(Value.Date(Date"2026-10-19")) == "2026-10-19"
-//! assert text(Value.Date(Date.new(-44, 3, 15)!)) == "0045-03-15 BC"
+//! assert text(Value.Date(Date.new(-44, 3, 15)!!)) == "0045-03-15 BC"
 //! assert text(Value.Timestamptz(Instant.from_seconds(0))) == "1970-01-01 00:00:00+00"
 //! assert text(Value.Float(Float.nan())) == "NaN"
 //
@@ -540,7 +541,7 @@ end
 
 fn float_text(x: Float) -> String
     case
-        Float.is_nan(x)                -> "NaN"
+        Float.nan?(x)                  -> "NaN"
         x == Float.positive_infinity() -> "Infinity"
         x == Float.negative_infinity() -> "-Infinity"
         _                              -> "${x}"

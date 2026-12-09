@@ -5,7 +5,7 @@ import "testing"
 func TestIRBareReturn_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"named sequential guards", `import std::io
-fn check(n: Int) -> Bool
+fn check?(n: Int) -> Bool
     io.print("check")
     n > 0
 end
@@ -16,7 +16,7 @@ fn visit(n: Int)
     return
   end
 
-  if n > 0 and check(n) then return
+  if n > 0 and check?(n) then return
   io.print("zero")
 end
 fn main()

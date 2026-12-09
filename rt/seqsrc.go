@@ -9,7 +9,7 @@ import (
 //
 // # What this file holds
 //
-// A source needs a Go `each_while`, and every one of these needs the same
+// A source needs a Go `each_while?`, and every one of these needs the same
 // three lines; an adapter needs a wrapper whose per-run state is a local. See
 // internal/irbuild/iter.go for the builder half.
 //
@@ -59,7 +59,7 @@ func EachGraphemeCluster(s string, yield func(cluster string) bool) bool {
 }
 
 // StringEachWhile is `impl Iter for String`'s
-// `host fn each_while(s: String, yield: (String) -> Bool) -> Bool`.
+// `host fn each_while?(s: String, yield: (String) -> Bool) -> Bool`.
 func StringEachWhile(fr *Frame, s string, yield func(fr *Frame, item string) bool) bool {
 	return EachGraphemeCluster(s, func(cluster string) bool { return yield(fr, cluster) })
 }
@@ -74,7 +74,7 @@ func StringSeq(s string) Seq[string] {
 // --- Bytes ------------------------------------------------------------------
 
 // BytesEachWhile is `impl Iter for Bytes`'s
-// `host fn each_while(data: Bytes, yield: (Byte) -> Bool) -> Bool`.
+// `host fn each_while?(data: Bytes, yield: (Byte) -> Bool) -> Bool`.
 //
 // Octets, not grapheme clusters and not runes, and the distinction from
 // StringSeq above is the
@@ -97,7 +97,7 @@ func BytesEachWhile(fr *Frame, data Bytes, yield func(fr *Frame, item Byte) bool
 	return true
 }
 
-// OptionSeq is `impl Iter for Option<T>`'s `each_while`: Some(x) pushes x,
+// OptionSeq is `impl Iter for Option<T>`'s `each_while?`: Some(x) pushes x,
 // and None pushes nothing.
 func OptionSeq[T any](m Option[T]) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
@@ -128,7 +128,7 @@ func BytesSeq(data Bytes) Seq[Byte] {
 // --- Map --------------------------------------------------------------------
 
 // MapEachWhile is `impl Iter for Map<K, V>`'s
-// `host fn each_while(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool`.
+// `host fn each_while?(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool`.
 //
 // `pair` builds the caller's `(K, V)` tuple: the VM passes the constructor
 // of its own tuple value (internal/vm/lend.go). The closure is allocated
@@ -186,7 +186,7 @@ func MapKnownCount[K, V any](m Map[K, V]) Option[int64] { return Some(MapSize(m)
 // source would never answer at all.
 //
 // A String inherits it for a different reason, and the difference matters:
-// std/strings declares `each_while` and no `known_count`, because a grapheme
+// std/strings declares `each_while?` and no `known_count`, because a grapheme
 // cluster count is inherently O(n) — the boundary rule has to be run. Answering
 // `Some(int64(len(s)))` here would be O(1) and wrong (bytes are not clusters),
 // and answering `Some(StringLength(s))` would be a correct number obtained by
@@ -216,7 +216,7 @@ func StringKnownCount(s string) Option[int64] { return None[int64]() }
 
 // --- the protocol primitive --------------------------------------------------
 
-// SeqEachWhile is `Iter.each_while(source, yield)` over a lowered source: the
+// SeqEachWhile is `Iter.each_while?(source, yield)` over a lowered source: the
 // interface function itself, called by name rather than through an adapter.
 func SeqEachWhile[T any](fr *Frame, src Seq[T], yield func(fr *Frame, item T) bool) bool {
 	return src.Run(fr, yield)
@@ -265,7 +265,7 @@ func SeqGet[T any](fr *Frame, src Seq[T], index int64) Option[T] {
 
 // --- lazy adapters with per-run state ----------------------------------------
 
-// DropEach is `host fn drop_each<T>(source: Iter<T>, n: Int, yield) -> Bool`.
+// DropEach is `host fn drop_each?<T>(source: Iter<T>, n: Int, yield) -> Bool`.
 //
 // `skip` counts elements the source produced, not elements the consumer
 // accepted, and it is decremented before the consumer is ever consulted — so a
@@ -289,7 +289,7 @@ func SeqDrop[T any](src Seq[T], n int64) Seq[T] {
 	}, Endless: src.Endless}
 }
 
-// WithIndexEach is `host fn with_index_each<T>(source: Iter<T>, yield) -> Bool`.
+// WithIndexEach is `host fn with_index_each?<T>(source: Iter<T>, yield) -> Bool`.
 //
 // `pair` builds the `(Int, T)` tuple, as MapEachWhile's does.
 //
@@ -327,7 +327,7 @@ func SeqConcat[T any](a, b Seq[T]) Seq[T] {
 	}, Endless: endlessEither(a, b)}
 }
 
-// CycleEach is `host fn cycle_each<T>(source: Iter<T>, yield) -> Bool`.
+// CycleEach is `host fn cycle_each?<T>(source: Iter<T>, yield) -> Bool`.
 //
 // The empty-source guard is the load-bearing line: a source that yields nothing
 // must answer True immediately rather than spinning forever asking it again.
@@ -355,7 +355,7 @@ func SeqCycle[T any](src Seq[T]) Seq[T] {
 	}, Endless: cycleEndless(src)}
 }
 
-// RepeatEach is `host fn repeat_each<T>(x: T, yield) -> Bool`.
+// RepeatEach is `host fn repeat_each?<T>(x: T, yield) -> Bool`.
 //
 // Unbounded, and it can only end by the consumer refusing an element — so it
 // returns False or it does not return. There is no True branch and that is
@@ -375,7 +375,7 @@ func SeqRepeat[T any](x T) Seq[T] {
 	}, Endless: endlessRepeat}
 }
 
-// IterateEach is `host fn iterate_each<T>(seed: T, step: (T) -> T, yield) -> Bool`.
+// IterateEach is `host fn iterate_each?<T>(seed: T, step: (T) -> T, yield) -> Bool`.
 //
 // The element yielded is the current state and the callback's answer is the
 // next one, so `iterate(1, fn x -> x * 2)` yields 1 before it yields 2. Getting
@@ -437,7 +437,7 @@ func SeqIterate[T any](seed T, step func(fr *Frame, state T) T) Seq[T] {
 	}, Endless: endlessIterate}
 }
 
-// FlatMapEach is `host fn flat_map_each<T, U>(source, f: (T) -> Iter<U>, yield) -> Bool`.
+// FlatMapEach is `host fn flat_map_each?<T, U>(source, f: (T) -> Iter<U>, yield) -> Bool`.
 //
 // The inner source's "consumer stopped" answer is the outer one: a downstream
 // `take` that fills up inside an inner sequence must shut the outer source down
@@ -475,7 +475,7 @@ func SeqFlatMapList[T, U any](src Seq[T], f func(fr *Frame, item T) *List[U]) Se
 	}, Endless: src.Endless}
 }
 
-// ChunksEach is `host fn chunks_each<T>(source: Iter<T>, size: Int, yield) -> Bool`.
+// ChunksEach is `host fn chunks_each?<T>(source: Iter<T>, size: Int, yield) -> Bool`.
 //
 // std declares size a PositiveInt. Two details are observable:
 //
@@ -684,7 +684,7 @@ func SeqSortWithCells[T any, N ListCellShape[T, N]](fr *Frame, src Seq[T], compa
 	return SortSliceToListCells[T, N](items, func(a, b T) bool { return compare(fr, a, b).Tag == TagLess })
 }
 
-// ChunkByEach is `host fn chunk_by_each<T, K>(source, key_fn, yield) -> Bool`.
+// ChunkByEach is `host fn chunk_by_each?<T, K>(source, key_fn, yield) -> Bool`.
 //
 // Adjacent runs only: unlike `group_by` it never reorders or merges
 // non-adjacent elements, so one key and one buffer is the whole state. The

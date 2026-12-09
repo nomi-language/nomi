@@ -1,7 +1,7 @@
 // The tail-call family, at modest depths, so every shape runs side by side
 // in one recorded transcript.
 //
-// `count` and `fact` are self-recursion, lowered as a loop. `is_even`/`is_odd`
+// `count` and `fact` are self-recursion, lowered as a loop. `even?`/`odd?`
 // are a two-member cycle, lowered as one shared driver with a member selector.
 // `sum_up_to` is the control that must NOT be trampolined: its recursive call
 // is an OPERAND of `+`, so it is not in tail position, MarkTailCalls never
@@ -26,12 +26,12 @@ fn fact(n: Int, acc: Int) -> Int
     end
 end
 
-fn is_even(n: Int) -> Bool
-    if n == 0 then True else is_odd(n - 1)
+fn even?(n: Int) -> Bool
+    if n == 0 then True else odd?(n - 1)
 end
 
-fn is_odd(n: Int) -> Bool
-    if n == 0 then False else is_even(n - 1)
+fn odd?(n: Int) -> Bool
+    if n == 0 then False else even?(n - 1)
 end
 
 fn sum_up_to(n: Int) -> Int
@@ -48,8 +48,8 @@ end
 fn main()
     io.print("count = ${count(1000000)}")
     io.print("fact = ${fact(20, 1)}")
-    io.print("even = ${is_even(1000001)}")
-    io.print("odd = ${is_odd(1000001)}")
+    io.print("even = ${even?(1000001)}")
+    io.print("odd = ${odd?(1000001)}")
     io.print("sum = ${sum_up_to(1000)}")
     io.print("swap even = ${swap(3, 8, 4)}")
     io.print("swap odd = ${swap(3, 8, 5)}")

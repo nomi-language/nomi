@@ -24,7 +24,7 @@ fn fill(
     grid = set_cell(grid, position, value)
 
     heading =
-        if is_empty(grid, step(position, heading)) then
+        if empty?(grid, step(position, heading)) then
             heading
         else
             turn(heading)
@@ -42,18 +42,18 @@ fn turn((dr, dc): (Int, Int)) -> (Int, Int)
 end
 
 /// Whether `position` is on the grid and not written yet.
-fn is_empty(grid: Vector<Vector<Int>>, position: (Int, Int)) -> Bool
+fn empty?(grid: Vector<Vector<Int>>, position: (Int, Int)) -> Bool
     cell_at(grid, position) == Some(0)
 end
 
 fn cell_at(grid: Vector<Vector<Int>>, (row, column): (Int, Int)) -> Option<Int>
-    cells = Vector.get(grid, row)?
+    cells = Vector.get(grid, row)??
     Vector.get(cells, column)
 end
 
 /// `grid` with `value` at `position`, which is on the grid: `fill` only
-/// steps onto a square `is_empty` accepted.
+/// steps onto a square `empty?` accepted.
 fn set_cell(grid: Vector<Vector<Int>>, (row, column): (Int, Int), value: Int) -> Vector<Vector<Int>>
-    cells = Vector.get(grid, row)! |> Vector.set(column, value)!
-    Vector.set(grid, row, cells)!
+    cells = Vector.get(grid, row)!! |> Vector.set(column, value)!!
+    Vector.set(grid, row, cells)!!
 end

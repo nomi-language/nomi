@@ -40,7 +40,7 @@ func TestIs_Precedence(t *testing.T) {
 		{"a + 1 is 2", "{(a + 1) is IntLit}"},
 		{"a &&& 1 is 0", "{(a &&& 1) is IntLit}"},
 		{"x.kind is .A", "{x.kind is EnumPattern}"},
-		{"f(x)! is .A", "{f(x)! is EnumPattern}"},
+		{"f(x)!! is .A", "{f(x)!! is EnumPattern}"},
 		{"kind is (.Circle or .Square)", "{kind is OrPattern}"},
 		{"(x is .A) == b", "([{x is EnumPattern}] == b)"},
 		{"a == (x is .A)", "(a == [{x is EnumPattern}])"},

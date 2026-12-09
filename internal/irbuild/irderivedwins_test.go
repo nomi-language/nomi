@@ -17,7 +17,7 @@ const derivedOverLoose = `struct Loose
 end
 
 impl Equatable for Loose
-    fn equal(a: Loose, b: Loose) -> Bool
+    fn equal?(a: Loose, b: Loose) -> Bool
         Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
     end
 end
@@ -66,15 +66,15 @@ derive Hashable for GBox<T>
 // derivedOverLooseMain prints, for one value of each type and the value
 // one Loose digit away, whether the two hash alike called directly,
 // through a bound, as Option's Some, as Result's Err and as a one-element
-// list's, then whether they are equal by `==`, `Equatable.equal`, a bound,
-// `Option.equal` and `List.contains`. A derived hash's Int is not
+// list's, then whether they are equal by `==`, `Equatable.equal?`, a bound,
+// `Option.equal?` and `List.contains?`. A derived hash's Int is not
 // specified, so the rows compare.
 const derivedOverLooseMain = `fn h<T>(x: T) -> Int where T: Hashable
     Hashable.hash(x)
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    Equatable.equal(a, b)
+fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+    Equatable.equal?(a, b)
 end
 
 fn main()
@@ -93,11 +93,11 @@ fn main()
     io.print("${Hashable.hash(d) == Hashable.hash(d2)} ${h(d) == h(d2)} ${Option.hash(Some(d)) == Option.hash(Some(d2))} ${Result.hash(Err(d)) == Result.hash(Err(d2))} ${Hashable.hash([d]) == Hashable.hash([d2])}")
     io.print("${Hashable.hash(t) == Hashable.hash(t2)} ${h(t) == h(t2)} ${Option.hash(Some(t)) == Option.hash(Some(t2))} ${Result.hash(Err(t)) == Result.hash(Err(t2))} ${Hashable.hash([t]) == Hashable.hash([t2])}")
     io.print("${Hashable.hash(g) == Hashable.hash(g2)} ${h(g) == h(g2)} ${Option.hash(Some(g)) == Option.hash(Some(g2))} ${Result.hash(Err(g)) == Result.hash(Err(g2))} ${Hashable.hash([g]) == Hashable.hash([g2])}")
-    io.print("${s == s2} ${Equatable.equal(s, s2)} ${same(s, s2)} ${Option.equal(Some(s), Some(s2))} ${List.contains([s], s2)}")
-    io.print("${e == e2} ${Equatable.equal(e, e2)} ${same(e, e2)} ${Option.equal(Some(e), Some(e2))} ${List.contains([e], e2)}")
-    io.print("${d == d2} ${Equatable.equal(d, d2)} ${same(d, d2)} ${Option.equal(Some(d), Some(d2))} ${List.contains([d], d2)}")
-    io.print("${t == t2} ${Equatable.equal(t, t2)} ${same(t, t2)} ${Option.equal(Some(t), Some(t2))} ${List.contains([t], t2)}")
-    io.print("${g == g2} ${Equatable.equal(g, g2)} ${same(g, g2)} ${Option.equal(Some(g), Some(g2))} ${List.contains([g], g2)}")
+    io.print("${s == s2} ${Equatable.equal?(s, s2)} ${same?(s, s2)} ${Option.equal?(Some(s), Some(s2))} ${List.contains?([s], s2)}")
+    io.print("${e == e2} ${Equatable.equal?(e, e2)} ${same?(e, e2)} ${Option.equal?(Some(e), Some(e2))} ${List.contains?([e], e2)}")
+    io.print("${d == d2} ${Equatable.equal?(d, d2)} ${same?(d, d2)} ${Option.equal?(Some(d), Some(d2))} ${List.contains?([d], d2)}")
+    io.print("${t == t2} ${Equatable.equal?(t, t2)} ${same?(t, t2)} ${Option.equal?(Some(t), Some(t2))} ${List.contains?([t], t2)}")
+    io.print("${g == g2} ${Equatable.equal?(g, g2)} ${same?(g, g2)} ${Option.equal?(Some(g), Some(g2))} ${List.contains?([g], g2)}")
 end
 `
 
@@ -105,7 +105,7 @@ end
 // struct, an enum, a distinct type, a named tuple and a generic struct:
 // called directly, through a generic bound, and inside std's generic
 // bodies (Option's and Result's derived hash, List's hash fold,
-// `Option.equal`, `List.contains`), which are lowered by std instance gens
+// `Option.equal?`, `List.contains?`), which are lowered by std instance gens
 // that hold none of the program's impls.
 func TestIRDerivedImplWinsOverStructural_Runs(t *testing.T) {
 	if testing.Short() {
@@ -128,7 +128,7 @@ func TestIRDerivedImplWinsOverStructural_AnotherFile(t *testing.T) {
     f = Far{a: Loose{n: 1}}
     f2 = Far{a: Loose{n: 11}}
     io.print("${Hashable.hash(f) == Hashable.hash(f2)} ${h(f) == h(f2)} ${Option.hash(Some(f)) == Option.hash(Some(f2))} ${Result.hash(Err(f)) == Result.hash(Err(f2))} ${Hashable.hash([f]) == Hashable.hash([f2])}")
-    io.print("${f == f2} ${Equatable.equal(f, f2)} ${same(f, f2)} ${Option.equal(Some(f), Some(f2))} ${List.contains([f], f2)}")
+    io.print("${f == f2} ${Equatable.equal?(f, f2)} ${same?(f, f2)} ${Option.equal?(Some(f), Some(f2))} ${List.contains?([f], f2)}")
 `, 1)
 	files := map[string]string{
 		"main.nomi":   "import std::io\nimport shapes.{Loose, SPair, EBox, DLoose, TPair, GBox}\nimport far.{Far}\n\n" + main,

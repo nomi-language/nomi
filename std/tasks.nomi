@@ -52,7 +52,7 @@ end
 
 /// The handle of a running or finished task. `T` is the type its body
 /// returns. A body that can fail returns a `Result`, and
-/// `Task.await(task)?` propagates its `Err` as any call's.
+/// `Task.await(task)??` propagates its `Err` as any call's.
 ///
 /// A task belongs to the `concurrent` block it was spawned in, and the
 /// compiler holds it there. A `Task.spawn` that can run outside every
@@ -81,7 +81,7 @@ impl Task<T>
     /// Waits for `task` and returns its value.
     ///
     /// An `Err` the body returned is a value and arrives here like any
-    /// other, so `Task.await(t)?` propagates it.
+    /// other, so `Task.await(t)??` propagates it.
     ///
     /// A task that failed has no value, because its body trapped. Awaiting
     /// it traps with the task's fault, as the trap would have ended the
@@ -106,7 +106,7 @@ impl Task<T>
     /// queries at once, and only the program knows the right number.
     ///
     /// It consumes the whole source and returns a `List`. As with
-    /// `Iter.to_list`, a source that is `Iter.is_infinite` traps before any
+    /// `Iter.to_list`, a source that is `Iter.infinite?` traps before any
     /// task is spawned, and one that never ends without saying so hangs.
     //! results =
     //!     concurrent
@@ -212,7 +212,7 @@ impl Task<T>
                     max_running: size,
                 )
 
-            first = Receiver.receive(finished.receiver)!
+            first = Receiver.receive(finished.receiver)!!
 
             runners
             |> Iter.with_index()
@@ -220,7 +220,7 @@ impl Task<T>
             |> Iter.map(.second)
             |> stop_all()
 
-            Task.await(Iter.get(runners, first)!)
+            Task.await(Iter.get(runners, first)!!)
         end
     end
 
@@ -308,7 +308,7 @@ impl Task<T>
     //! // A body that traps is `Failed`, and the program carries on.
     //! failed =
     //!     concurrent
-    //!         task = Task.spawn(fn -> Iter.find([1, 2], &(&1 > 5))!)
+    //!         task = Task.spawn(fn -> Iter.find([1, 2], &(&1 > 5))!!)
     //!         Task.outcome(task)
     //!     end
     //!
@@ -362,7 +362,7 @@ opaque struct Streamed<T, U>
 end
 
 impl Iter for Streamed<T, U>
-    fn each_while(stream: Streamed<T, U>, yield: (U) -> Bool) -> Bool
+    fn each_while?(stream: Streamed<T, U>, yield: (U) -> Bool) -> Bool
         // With `ordered: False`, each task reports its number here as it
         // ends. Only a task in the window has a report not yet read, so no
         // report waits for room.
@@ -405,7 +405,7 @@ impl Iter for Streamed<T, U>
             // tasks it did not read are stopped.
             read_all =
                 if reading then
-                    read_rest(window, stream.ordered, finished.receiver, yield)
+                    read_rest?(window, stream.ordered, finished.receiver, yield)
                 else
                     False
                 end
@@ -419,8 +419,8 @@ impl Iter for Streamed<T, U>
         Iter.known_count(stream.source)
     end
 
-    fn is_infinite(stream: Streamed<T, U>) -> Bool
-        Iter.is_infinite(stream.source)
+    fn infinite?(stream: Streamed<T, U>) -> Bool
+        Iter.infinite?(stream.source)
     end
 end
 
@@ -436,30 +436,30 @@ fn read_next<U>(
 ) -> (List<(Int, Task<U>)>, Bool)
     number =
         if ordered then
-            (oldest, _) = List.first(window)!
+            (oldest, _) = List.first(window)!!
             oldest
         else
-            Receiver.receive(finished)!
+            Receiver.receive(finished)!!
         end
 
-    (_, task) = Iter.find(window, fn (n, _) -> n == number)!
+    (_, task) = Iter.find(window, fn (n, _) -> n == number)!!
     rest = window |> Iter.reject(fn (n, _) -> n == number) |> Iter.to_list()
     (rest, yield(Task.await(task)))
 end
 
 // Hands each of the window's results to `yield` in read_next's order until
 // the consumer stops, and answers whether it read them all.
-fn read_rest<U>(
+fn read_rest?<U>(
     window:   List<(Int, Task<U>)>,
     ordered:  Bool,
     finished: Receiver<NonNegativeInt>,
     yield:    (U) -> Bool,
 ) -> Bool
-    if Iter.is_empty(window) then
+    if Iter.empty?(window) then
         True
     else
         (rest, reading) = read_next(window, ordered, finished, yield)
-        reading and read_rest(rest, ordered, finished, yield)
+        reading and read_rest?(rest, ordered, finished, yield)
     end
 end
 
@@ -501,8 +501,8 @@ fn read_reports<U, E>(
     if left == 0 then
         Ok(Unit)
     else
-        index = Receiver.receive(finished)!
-        _ = Task.await(Vector.get(watchers, index)!)?
+        index = Receiver.receive(finished)!!
+        _ = Task.await(Vector.get(watchers, index)!!)??
         read_reports(finished, watchers, left - 1)
     end
 end

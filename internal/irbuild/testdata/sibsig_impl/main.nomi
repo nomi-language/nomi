@@ -15,12 +15,12 @@ import
     money.{self, Money}
 end
 
-fn same(a: Money, b: Money) -> Bool
+fn same?(a: Money, b: Money) -> Bool
     a == b
 end
 
 fn main()
     a = money.at(1, "x")
     b = money.at(1, "y")
-    io.print("eq = ${Bool.to_string(same(a, b))}")
+    io.print("eq = ${Bool.to_string(same?(a, b))}")
 end

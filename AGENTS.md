@@ -118,7 +118,7 @@ the same in the background. Details:
   [files](internal/stdio/doc.go),
   [processes](internal/stdprocess/doc.go),
   [terminals](internal/stdterminal/doc.go) (`std/terminal` and
-  `io.is_terminal`),
+  `io.terminal?`),
   [HTTP, TLS and sockets](internal/stdhttp/doc.go) (`std/http`,
   `std/tls`, `std/net` and `std/udp` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
@@ -268,7 +268,7 @@ corpus by default and every input under the variable
   (`internal/irbuild/operatorform_ratchet_test.go`).
 - Every comparator a sort, a Range or a tuple orders by is chosen from
   the checker's record of `Comparable.compare`, and every tuple slot's
-  and distinct's inner equality from the record of `Equatable.equal` at
+  and distinct's inner equality from the record of `Equatable.equal?` at
   the part's type; the distinct sites of an element with no checker type
   or an unresolved per-instance record, chosen by kind, only go down:
   `noteElemImpl`, `NOMI_SUBST_VERIFY=1`, `maxElemImplSites`, checked
@@ -845,10 +845,17 @@ the doctest:
   closed bar there, a button reading "Your program" and "Open here", which moves the block's editor, with its picture and
   output, to that place, and leaves a button where it was. The editor is marked "Your program"
   in its bar. What the reader
-  typed and a run in flight move with it. Without a script no button shows
+  typed and a run in flight move with it. A ` ```nomi-step ` fence right
+  after a marker, with only blank lines between, is the program after that
+  step: the build block's files in the same order, differing only in Nomi
+  files, with no expect block. The page keeps it hidden in the marker's
+  place, and while the editor is there its bar shows Stuck?, which asks and
+  then types the step's program into the editor as an edit. Without a
+  script no button shows
   and the block stays where it was written. The doctest fails a marker with
-  no build block above it on its page and a build block with no marker
-  after it. It combines with none of `lesson`, `predict`, `compile-only`
+  no build block above it on its page, a build block with no marker
+  after it, and a step fence that follows no build block's marker or does
+  not compile. It combines with none of `lesson`, `predict`, `compile-only`
   and `error`.
 - **`frame`**: the editor mutes the lines every program has, the frame:
   each line of an import declaration, the line that opens `fn main` and the

@@ -20,8 +20,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `s.strip()`, `len(xs)` | `String.trim(s)`, `List.length(xs)`: functions are called through their owner |
 | `class User:` with `self.name` | `struct User` with a `name: String` field, read as `user.name`; behavior goes in `impl User` |
 | `None` | `None`, but only in an `Option<T>`: a value that may be missing says so in its type |
-| `raise ValueError(..)`, `try:` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
-| `if xs:` on any value | `if` takes a `Bool`: `if not Iter.is_empty(xs)`, `if count > 0` |
+| `raise ValueError(..)`, `try:` | Return `Result<T, E>`; a postfix `??` passes an `Err` up |
+| `if xs:` on any value | `if` takes a `Bool`: `if not Iter.empty?(xs)`, `if count > 0` |
 | `match`, which does nothing when no case matches | `case`, which must cover every value; the checker rejects one that does not |
 | `pair[0]` | `pair.first`, `pair.second`, ...: a tuple's items are read by name |
 | `1 / 2` is `0.5`; `-7 // 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero: `1 / 2` is `0` and `-7 / 2` is `-3`. Convert an operand with `Int.to_float` for a `Float` result. Nomi has no `%` operator: `Int.floor_div` and `Int.modulo` are Python's `//` and `%`, so `Int.modulo(-7, 3)` is `2`, and `Int.remainder(-7, 3)` is `-1`, with the sign of its left operand. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |

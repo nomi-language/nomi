@@ -266,7 +266,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	// worth showing, and the redundancy rule that drops `1 = 1` is rt's to
 	// apply. Recorded before any route is chosen, so a comparison answered
 	// by an impl call shows its operands too. The `==` that an assertion
-	// subject's `Option.equal(a, b)` is lowered as (asOperator), whose
+	// subject's `Option.equal?(a, b)` is lowered as (asOperator), whose
 	// operands are the call's own nodes, hands them to the call instead,
 	// which records them as its rows (recordedQualCall).
 	if c := bl.qualRecord; c != nil && len(c.Args) == 2 && t.Left == argExpr(c.Args[0]) && t.Right == argExpr(c.Args[1]) {

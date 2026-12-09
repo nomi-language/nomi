@@ -12,7 +12,7 @@ once startup_reply = Bytes.from_list([
 
 fn all_frames(data: Bytes, at: Int) -> List<Message>
     case messages.frame_at(data, at)
-        Some((kind, body, next)) -> [messages.decode(kind, body)!, ..all_frames(data, next)]
+        Some((kind, body, next)) -> [messages.decode(kind, body)!!, ..all_frames(data, next)]
         None                     -> []
     end
 end
@@ -100,6 +100,6 @@ test "a ParameterDescription reads each parameter's type"
 end
 
 test "a message that does not read as its kind is an error"
-    assert messages.decode(90, Bytes.from_list([88])) |> Result.is_err()
-    assert messages.decode(68, Bytes.from_list([0, 1, 0, 0, 0, 9, 1])) |> Result.is_err()
+    assert messages.decode(90, Bytes.from_list([88])) |> Result.err?()
+    assert messages.decode(68, Bytes.from_list([0, 1, 0, 0, 0, 9, 1])) |> Result.err?()
 end

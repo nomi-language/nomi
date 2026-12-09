@@ -8,14 +8,14 @@ import (
 // whatever the lambda does with it.
 func TestPipeTapStage_AnswersThePipedValue(t *testing.T) {
 	for name, src := range map[string]string{
-		"unit call":       "import std::io\n\nfn f() -> Int\n    1\n    |> tap fn n -> io.print(Int.to_string(n))\nend\n",
-		"mid pipeline":    "import std::io\n\nfn f() -> List<String>\n    [1, 2]\n    |> tap fn xs -> io.print(Int.to_string(Iter.count(xs)))\n    |> Iter.map(Int.to_string)\n    |> Iter.to_list()\nend\n",
-		"block body":      "import std::io\n\nfn f() -> Int\n    3\n    |> tap fn n ->\n        io.print(\"a\")\n        io.print(Int.to_string(n))\n    end\nend\n",
-		"binding tail":    "fn f() -> Int\n    3\n    |> tap fn n ->\n        _ = n + 1\n    end\nend\n",
-		"dbg tail":        "fn f() -> Int\n    3\n    |> tap fn n -> dbg n * 2\nend\n",
-		"piped dbg tail":  "fn f() -> Int\n    3\n    |> tap fn n ->\n        n |> Int.to_string() |> dbg\n    end\nend\n",
-		"todo body":       "fn f() -> Int\n    3\n    |> tap fn _ -> todo\nend\n",
-		"after a ? stage": "import std::io\n\nfn f(r: Result<Int, String>) -> Result<Int, String>\n    x =\n        r\n        |> Result.map_err(fn e -> e)?\n        |> tap fn n -> io.print(Int.to_string(n))\n\n    Ok(x)\nend\n",
+		"unit call":        "import std::io\n\nfn f() -> Int\n    1\n    |> tap fn n -> io.print(Int.to_string(n))\nend\n",
+		"mid pipeline":     "import std::io\n\nfn f() -> List<String>\n    [1, 2]\n    |> tap fn xs -> io.print(Int.to_string(Iter.count(xs)))\n    |> Iter.map(Int.to_string)\n    |> Iter.to_list()\nend\n",
+		"block body":       "import std::io\n\nfn f() -> Int\n    3\n    |> tap fn n ->\n        io.print(\"a\")\n        io.print(Int.to_string(n))\n    end\nend\n",
+		"binding tail":     "fn f() -> Int\n    3\n    |> tap fn n ->\n        _ = n + 1\n    end\nend\n",
+		"dbg tail":         "fn f() -> Int\n    3\n    |> tap fn n -> dbg n * 2\nend\n",
+		"piped dbg tail":   "fn f() -> Int\n    3\n    |> tap fn n ->\n        n |> Int.to_string() |> dbg\n    end\nend\n",
+		"todo body":        "fn f() -> Int\n    3\n    |> tap fn _ -> todo\nend\n",
+		"after a ?? stage": "import std::io\n\nfn f(r: Result<Int, String>) -> Result<Int, String>\n    x =\n        r\n        |> Result.map_err(fn e -> e)??\n        |> tap fn n -> io.print(Int.to_string(n))\n\n    Ok(x)\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(src)

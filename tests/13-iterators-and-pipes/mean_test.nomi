@@ -39,7 +39,7 @@ test "a Float mean sums with compensation"
     assert Iter.mean([2.0, Float.positive_infinity()]) == Some(Float.positive_infinity())
 
     both = Iter.mean([Float.positive_infinity(), Float.negative_infinity()])
-    assert Option.map(both, Float.is_nan) == Some(True)
+    assert Option.map(both, Float.nan?) == Some(True)
 end
 
 test "a Decimal mean divides the exact sum with Decimal's /"

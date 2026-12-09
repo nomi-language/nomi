@@ -47,7 +47,7 @@ end`)
 
 func TestSubtypeLiteral_AnIfOfALiteralTests(t *testing.T) {
 	_, errs := checkSourceWithStdlib(subtypeLiteralDecl + `
-fn is_http(p: Port) -> Bool
+fn http?(p: Port) -> Bool
     if 80 = p then
         True
     else

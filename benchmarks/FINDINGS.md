@@ -261,7 +261,7 @@ iteration, most of it the call through a closure).
 | `Iter.map([i], f) \|> Iter.to_list()` | | 891 ns |
 | `Iter.map([i, i], f) \|> Iter.to_list()` | | 1,225 ns |
 | `Iter.reduce([i, i], 0, +)` | | 638 ns |
-| `Iter.any_match([i, i], > 5)` | | 498 ns |
+| `Iter.any_match?([i, i], > 5)` | | 498 ns |
 | `Iter.sum([i, i])` | | 602 ns |
 | `Iter.count([i, i])` | | 180 ns |
 | `case (a, b)` over four tuple arms | 280 ns more than nested | 162 ns, 101 ns more than nested `case`s (61 ns) |
@@ -295,9 +295,9 @@ Each was reported to the compiler's maintainers with a reproducer. The
 three are fixed on `next`, and the ports no longer work around them.
 
 - **A bare self-call in a generic impl is refused** (fixed). Inside `impl Tree<K>`,
-  a function with a `where` bound that calls itself as `has(left, key)` is
+  a function with a `where` bound that calls itself as `has?(left, key)` is
   accepted by the front end and refused by `nomi run` with "this call to
-  `has` is not supported yet". `Tree.has(left, key)` works.
+  `has?` is not supported yet". `Tree.has?(left, key)` works.
 - **`String.slice` is O(length of the string) per call** (fixed: a
   left-to-right scan is now linear).
   `rt.StringSlice` splits the whole string into grapheme clusters on

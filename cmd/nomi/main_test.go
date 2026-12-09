@@ -566,8 +566,8 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 		"test \"regex literals compile and match\"\n"+
 		"  digits = Regex`\\d+`\n"+
 		"  assert Regex.pattern(digits) == `\\d+`\n"+
-		"  assert String.contains(\"room 42\", digits)\n"+
-		"  refute String.contains(\"room\", digits)\n"+
+		"  assert String.contains?(\"room 42\", digits)\n"+
+		"  refute String.contains?(\"room\", digits)\n"+
 		"end\n\n"+
 		"test \"regex search helpers return Nomi shapes\"\n"+
 		"  digits = Regex`\\d+`\n"+
@@ -617,14 +617,14 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 	badPath := filepath.Join(dir, "bad_test.nomi")
 	mustWrite(t, badPath, "import std::regex.Regex\n\n"+
 		"test \"an invalid backtick literal does not compile\"\n"+
-		"  assert String.contains(\"[\", Regex`[`)\n"+
+		"  assert String.contains?(\"[\", Regex`[`)\n"+
 		"end\n")
 	for _, cmd := range []string{"check", "test"} {
 		out, err = runNomi(t, cacheRoot, cmd, badPath)
 		if err == nil {
 			t.Fatalf("nomi %s admits an invalid backtick regex:\n%s", cmd, out)
 		}
-		if want := "bad_test.nomi:4:31"; !strings.Contains(out, want) || !strings.Contains(out, "typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[`") {
+		if want := "bad_test.nomi:4:32"; !strings.Contains(out, want) || !strings.Contains(out, "typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[`") {
 			t.Fatalf("nomi %s: expected the literal's error at %s, got:\n%s", cmd, want, out)
 		}
 	}
@@ -1169,7 +1169,7 @@ func TestTestCommand_TryEarlyReturnShowsSourceAndValue(t *testing.T) {
 end
 
 test "formats parsed id"
-  id = parse_id("42x")?
+  id = parse_id("42x")??
   assert id == 42
 end
 `)
@@ -1178,7 +1178,7 @@ end
 		t.Fatalf("expected nomi test to fail, output:\n%s", out)
 	}
 	if !strings.Contains(out, "line 6: test returned early") ||
-		!strings.Contains(out, `parse_id("42x")?`) ||
+		!strings.Contains(out, `parse_id("42x")??`) ||
 		!strings.Contains(out, "returned:") ||
 		!strings.Contains(out, `Err("expected a numeric id")`) {
 		t.Fatalf("expected early?-return context, got:\n%s", out)
@@ -1197,7 +1197,7 @@ func TestTestCommand_AssertionFailureShowsPipelineValues(t *testing.T) {
 test "fails"
   passes =
     [1, 2, 3]
-    |> Iter.any_match(fn n -> n == 4)
+    |> Iter.any_match?(fn n -> n == 4)
 
   assert passes
 end
@@ -1208,7 +1208,7 @@ end
 	}
 	if !strings.Contains(out, "pipeline values:") ||
 		!strings.Contains(out, "[1, 2, 3]") ||
-		!strings.Contains(out, "Iter.any_match") ||
+		!strings.Contains(out, "Iter.any_match?") ||
 		!strings.Contains(out, "= False") {
 		t.Fatalf("expected assertion pipeline values, got:\n%s", out)
 	}
@@ -1320,7 +1320,7 @@ func TestTestCommand_AssertionFailureShowsOrPredicateDecider(t *testing.T) {
 
 test "fails"
   left = False
-  assert left or Option.is_some(None)
+  assert left or Option.some?(None)
 end
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)
@@ -1329,7 +1329,7 @@ end
 	}
 	if !strings.Contains(out, "left") ||
 		!strings.Contains(out, "= False") ||
-		!strings.Contains(out, "Option.is_some(None)\n        = False") {
+		!strings.Contains(out, "Option.some?(None)\n        = False") {
 		t.Fatalf("expected or decider values, got:\n%s", out)
 	}
 	if strings.Contains(out, "None\n        = None") {
@@ -1348,7 +1348,7 @@ func TestTestCommand_AssertionFailureShowsNegatedPredicateInput(t *testing.T) {
 
 test "fails"
   value: Option<Int> = None
-  assert not Option.is_none(value)
+  assert not Option.none?(value)
 end
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)
@@ -1372,7 +1372,7 @@ func TestTestCommand_RefuteFailureShowsPredicateInput(t *testing.T) {
 
 test "fails"
   outcome = Ok(42)
-  refute Result.is_ok(outcome)
+  refute Result.ok?(outcome)
 end
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)
@@ -1397,7 +1397,7 @@ func TestTestCommand_AssertionFailureShowsPredicateCallValues(t *testing.T) {
 
 test "fails"
   body = "created"
-  assert String.contains(body, "ok")
+  assert String.contains?(body, "ok")
 end
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)
@@ -1424,7 +1424,7 @@ func TestTestCommand_AssertionFailureDoesNotLeakCallbackComparisons(t *testing.T
 
 test "fails"
   items = [1, 2, 3]
-  assert Iter.any_match(items, fn n -> n == 4)
+  assert Iter.any_match?(items, fn n -> n == 4)
 end
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)
@@ -1636,7 +1636,7 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	cacheRoot := t.TempDir()
 	stdPath := copyStdTree(t, t.TempDir())
 	calendar := filepath.Join(stdPath, "calendar.nomi")
-	const prompt = "//! assert Time.new(8, 30)? == Time\"08:30:00\""
+	const prompt = "//! assert Time.new(8, 30)?? == Time\"08:30:00\""
 	line := strconv.Itoa(lineNumberContaining(t, calendar, prompt))
 
 	out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
@@ -1645,13 +1645,13 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	}
 
 	t.Run("edited prompt", func(t *testing.T) {
-		replaceInFile(t, calendar, "Time.new(8, 30)? ==", "Time.new(8, 31)? ==")
-		defer replaceInFile(t, calendar, "Time.new(8, 31)? ==", "Time.new(8, 30)? ==")
+		replaceInFile(t, calendar, "Time.new(8, 30)?? ==", "Time.new(8, 31)?? ==")
+		defer replaceInFile(t, calendar, "Time.new(8, 31)?? ==", "Time.new(8, 30)?? ==")
 		out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
 		if err == nil {
 			t.Fatalf("an edited prompt that no longer holds passed, so the embedded one ran:\n%s", out)
 		}
-		if !strings.Contains(out, "assert Time.new(8, 31)? == Time\"08:30:00\"") ||
+		if !strings.Contains(out, "assert Time.new(8, 31)?? == Time\"08:30:00\"") ||
 			!strings.Contains(out, "0 passed, 1 failed") {
 			t.Fatalf("the edited prompt did not fail as itself:\n%s", out)
 		}
@@ -2122,7 +2122,7 @@ func vmCorpusNonPassing(out string) string {
 
 func TestColorizeNomiLinePreservesStringLiteralSource(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "always")
-	line := `String.contains(diagnostic.message, "type 'List' has no member 'empty'x")`
+	line := `String.contains?(diagnostic.message, "type 'List' has no member 'empty'x")`
 	got := termcolor.StripANSI(termcolor.NomiLineFor(os.Stdout, line))
 	if got != line {
 		t.Fatalf("colorized line did not preserve source\nwant: %q\n got: %q", line, got)

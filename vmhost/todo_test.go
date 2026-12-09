@@ -196,7 +196,7 @@ func TestTodo_AnOperandTodoTrapsAtTheTodo(t *testing.T) {
 		"x = not (todo)",
 		"x = not not todo",
 		"x: Bool = not todo",
-		"x = g(not todo)",
+		"x = g?(not todo)",
 		"x = not (if True then todo else todo)",
 		"x = todo and True",
 		"x = False or todo",
@@ -216,7 +216,7 @@ func TestTodo_AnOperandTodoTrapsAtTheTodo(t *testing.T) {
 		t.Run(form, func(t *testing.T) {
 			path, out, err := runTodo(t, `import std::io
 
-fn g(b: Bool) -> Bool
+fn g?(b: Bool) -> Bool
     b
 end
 

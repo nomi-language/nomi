@@ -20,7 +20,7 @@ repository: `nomi add ../nomi/lib/image`.
 import image.{self, Image}
 
 fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error>
-    picture = image.decode(upload)?
+    picture = image.decode(upload)??
 
     Ok(
         Image.fit(picture, 300, 200)

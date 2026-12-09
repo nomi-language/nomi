@@ -11,11 +11,11 @@ fn bits(byte: Int) -> List<Int>
     Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
 end
 
-fn is_prime(number: Int) -> Bool
+fn prime?(number: Int) -> Bool
     number > 1
         and Iter.from(2)
         |> Iter.take_while(fn d -> d * d <= number)
-        |> Iter.all_match(fn d -> Int.remainder(number, d) != 0)
+        |> Iter.all_match?(fn d -> Int.remainder(number, d) != 0)
 end
 
 fn half(n: Int, by: PositiveInt) -> Int
@@ -25,7 +25,7 @@ end
 test "a range's elements divide"
     assert divisors(12) == [1, 2, 3, 4, 6, 12]
     assert bits(5) == [0, 0, 0, 0, 0, 1, 0, 1]
-    assert Iter.filter(2..=20, is_prime) |> Iter.to_list() == [2, 3, 5, 7, 11, 13, 17, 19]
+    assert Iter.filter(2..=20, prime?) |> Iter.to_list() == [2, 3, 5, 7, 11, 13, 17, 19]
 end
 
 test "the fact passes through adapters and into captures"

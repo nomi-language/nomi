@@ -204,7 +204,7 @@ end
 /// returns the balance after them or the refusal.
 fn replay(steps: List<Step>) -> Result<Int, Error>
     bank_account.with_account(fn account ->
-        _ = steps |> Iter.map(&run(account, &1)) |> Result.collect()?
+        _ = steps |> Iter.map(&run(account, &1)) |> Result.collect()??
         Account.balance(account)
     end)
 end
@@ -271,7 +271,7 @@ test "Can handle concurrent transactions"
                 1..=1000
                 |> Task.spawn_all(
                     fn _ ->
-                        Account.deposit(account, 1)?
+                        Account.deposit(account, 1)??
                         Account.withdraw(account, 1)
                     end,
                     max_running: 100,
@@ -283,7 +283,7 @@ test "Can handle concurrent transactions"
     end)
 
     assert opened == Ok(Unit)
-    assert transactions |> Iter.all_match(Result.is_ok)
+    assert transactions |> Iter.all_match?(Result.ok?)
     assert balance == Ok(0)
 end
 

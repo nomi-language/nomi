@@ -55,77 +55,7 @@ func (gap loweringGap) check(dir string) lowerOutcome {
 	return o
 }
 
-var knownLoweringGaps = []loweringGap{
-	{
-		name: "gapHandleOfMutuallyRecursiveTypes",
-		fix: "the builder: irReachesNominalChannel answers true for every cycle of declarations a handle's element reaches, " +
-			"one through plain fields (`P{q: List<Q>}`, `Q{p: List<P>}`) as well as one through another handle, " +
-			"so a struct with a field `Channel<P>` is outside the value domain; only a cycle through a handle needs refusing",
-		reason: "a once of a kind outside the domain: WP",
-		noSkip: true,
-		src: `import
-    std::channels.Channel
-    std::io
-end
-
-struct P
-    q: List<Q>
-end
-
-struct Q
-    p: List<P>
-end
-
-struct WP
-    c: Channel<P>
-end
-
-once plain: WP = WP{c: Channel.buffered(1)}
-
-fn main()
-    _ = plain
-    io.print("ok")
-end
-`,
-	},
-	{
-		name: "gapBlocksNameEachOthersLargerInstance",
-		fix: "the builder: registering an instance of a generic type resolves the signatures of its blocks' functions, " +
-			"and `fn wrap(b: Box<T>) -> Wrap<Box<T>>` in `impl Box<T>` builds `Wrap<Box<Int>>`, whose block's " +
-			"`fn box(w: Wrap<T>) -> Box<Wrap<T>>` builds `Box<Wrap<Box<Int>>>`, until the instance bounds refuse the " +
-			"chain (typeInstCap); expansiveImplItem withholds only a function that names its own block's type at a " +
-			"larger argument, so a function that names another template's larger instance must be withheld too, or " +
-			"its block registered only when something asks for the instance's impls",
-		reason: "a struct literal: Box",
-		noSkip: true,
-		src: `import std::io
-
-struct Box<T>
-    t: T
-end
-
-struct Wrap<T>
-    w: T
-end
-
-impl Box<T>
-    fn wrap(b: Box<T>) -> Wrap<Box<T>>
-        Wrap{w: b}
-    end
-end
-
-impl Wrap<T>
-    fn box(w: Wrap<T>) -> Box<Wrap<T>>
-        Box{t: w}
-    end
-end
-
-fn main()
-    io.print(Box.wrap(Box{t: 1}).w.t)
-end
-`,
-	},
-}
+var knownLoweringGaps []loweringGap
 
 // knownGapFor is the known gap every one of reasons matches, or nil. A gap
 // of a std module's own tests excuses nothing here: knownGapIn.

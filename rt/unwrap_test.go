@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A `!` trap names the expression, cut after 60 characters.
+// A `!!` trap names the expression, cut after 60 characters.
 func TestBangTraps(t *testing.T) {
 	if got := BangNoneError(9, `Map.get(counts, "z")`).Error(); got != "line 9: `Map.get(counts, \"z\")` found nothing" {
 		t.Errorf("None: %q", got)

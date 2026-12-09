@@ -4,7 +4,7 @@ import "strings"
 
 // SeqJoin is `String.join`: the source's strings in push order, separator
 // between each element and nowhere else. An empty source joins to "". The
-// source is driven once through its `each_while`, so a lazy adapter chain
+// source is driven once through its `each_while?`, so a lazy adapter chain
 // fuses into the one walk and no intermediate List is built.
 //
 // ok is false when an element is not a string, which a checked program never

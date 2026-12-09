@@ -110,7 +110,7 @@ test "a date of any year"
     assert Date.days_between(Date"2026-01-01", Date"+25252734927768580-07-27")
         == 9_223_372_036_854_775_807
 
-    assert "${Date.new(-44, 3, 15)?}" == "-000044-03-15"
+    assert "${Date.new(-44, 3, 15)??}" == "-000044-03-15"
     assert Date.parse("10000-01-01") == Ok(Date"+010000-01-01")
     assert Date.parse("-000000-01-01") is Err(Error.InvalidFormat(_))
 end

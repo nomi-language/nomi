@@ -60,7 +60,7 @@ test "a preflight from another origin gets no CORS headers and no handler"
     assert r.status == Status.no_content
     assert Headers.get(r.headers, "Access-Control-Allow-Origin") == None
     assert Headers.get(r.headers, "Access-Control-Allow-Methods") == None
-    assert String.contains(Headers.get(r.headers, "Vary")!, "Access-Control-Request-Method")
+    assert String.contains?(Headers.get(r.headers, "Vary")!!, "Access-Control-Request-Method")
 end
 
 test "an OPTIONS request that is no preflight reaches the handler"
@@ -126,7 +126,7 @@ test "an origin matches exactly"
         "https://app.example.com.evil.example",
     ]
 
-    assert Iter.all_match(near, fn o ->
+    assert Iter.all_match?(near, fn o ->
         Headers.get(app(from(Method.Get, o)).headers, "Access-Control-Allow-Origin") == None
     end)
 end
@@ -148,9 +148,9 @@ test "a stack reads as a pipe, the last stage outermost"
 
     r = app(from(Method.Get, "https://app.example.com"))
     assert r.status == Status.accepted
-    assert Headers.has(r.headers, "Access-Control-Allow-Origin")
+    assert Headers.has?(r.headers, "Access-Control-Allow-Origin")
     assert Headers.get(r.headers, "X-Frame-Options") == Some("DENY")
-    assert Headers.has(r.headers, "X-Request-Id")
+    assert Headers.has?(r.headers, "X-Request-Id")
 end
 
 fn gzip_request(method: Method, target: String) -> Request
@@ -210,7 +210,7 @@ end
 test "compress leaves a body with no content, a HEAD and a 304 alone, with Vary"
     statuses = [Status.no_content, Status.not_modified]
 
-    assert Iter.all_match(statuses, fn status ->
+    assert Iter.all_match?(statuses, fn status ->
         app = (fn _: Request -> Response{status:}) |> http.compress()
         r = app(gzip_request(Method.Get, "/"))
 
@@ -301,7 +301,7 @@ test "a compressed response reaches a client whole"
     got = testing.with_server(app, fn server ->
         fetched =
             fn path: String ->
-                response = Client.get(server.client, {..server.url, path:})!
+                response = Client.get(server.client, {..server.url, path:})!!
                 (response.uncompressed, Response.text(response))
             end
 

@@ -24,7 +24,7 @@ struct Tag
 end
 
 impl Equatable for Tag
-  fn equal(a: Tag, b: Tag) -> Bool
+  fn equal?(a: Tag, b: Tag) -> Bool
     String.lowercase(a.name) == String.lowercase(b.name)
   end
 end
@@ -33,7 +33,7 @@ struct Point
   x: Int
 end
 
-fn bigger<T>(a: T, b: T) -> Bool where T: Comparable
+fn bigger?<T>(a: T, b: T) -> Bool where T: Comparable
   a > b
 end
 
@@ -79,7 +79,7 @@ func TestHover_Operators(t *testing.T) {
 			[]string{"Version < Version -> Bool", "Derived: `derive Comparable for Version`, which compares field by field in declaration order."}, nil},
 		{"a std Comparable", "fn main()\n  io.inspect(\"a\" ▮<= \"b\")\nend\n",
 			[]string{"String <= String -> Bool", "`impl Comparable for String` in `std/strings`."}, nil},
-		{"a type parameter's bound", "fn main()\n  io.inspect(bigger(1, 2))\nend\n\nfn more<T>(a: T, b: T) -> Bool where T: Comparable\n  a ▮>= b\nend\n",
+		{"a type parameter's bound", "fn main()\n  io.inspect(bigger?(1, 2))\nend\n\nfn more?<T>(a: T, b: T) -> Bool where T: Comparable\n  a ▮>= b\nend\n",
 			[]string{"T >= T -> Bool", "Through the bound `T: Comparable`."}, nil},
 		{"and", "fn main()\n  io.inspect(True ▮and False)\nend\n",
 			[]string{"Bool and Bool -> Bool", "the right side runs only when the left is `True`."}, nil},
@@ -87,14 +87,14 @@ func TestHover_Operators(t *testing.T) {
 			[]string{"the right side runs only when the left is `False`."}, nil},
 		{"not", "fn main()\n  io.inspect(▮not True)\nend\n",
 			[]string{"not Bool -> Bool"}, []string{"Short-circuits"}},
-		{"a not stage", "fn main()\n  io.inspect(\"\" |> n▮ot String.is_empty())\nend\n",
+		{"a not stage", "fn main()\n  io.inspect(\"\" |> n▮ot String.empty?())\nend\n",
 			[]string{"not Bool -> Bool"}, nil},
 		{"is", "fn main()\n  io.inspect(Some(1) ▮is Some(_))\nend\n",
 			[]string{"Option<Int> is Some(_) -> Bool", "as a `case` arm would. It binds nothing."}, nil},
 		{"is over a parenthesized or", "fn main()\n  io.inspect(1 i▮s (1 or 2))\nend\n",
 			[]string{"Int is 1 or 2 -> Bool"}, nil},
 		{"in", "fn main()\n  io.inspect(1 ▮in Set[1, 2])\nend\n",
-			[]string{"Int in Set<Int> -> Bool", "`Contains.contains(c, x)`, with the value evaluated first."}, []string{"A map holds its keys."}},
+			[]string{"Int in Set<Int> -> Bool", "`Contains.contains?(c, x)`, with the value evaluated first."}, []string{"A map holds its keys."}},
 		{"in at its second column", "fn main()\n  io.inspect(\"a\" i▮n {\"a\" => 1})\nend\n",
 			[]string{"String in Map<String, Int> -> Bool", "A map holds its keys."}, nil},
 		{"..", "fn main()\n  io.inspect(0▮..3)\nend\n",

@@ -6,7 +6,7 @@
 // Backend here. std/path cleans, joins and splits with Go's path package
 // through std/path/host (rt/path.go, pure, so a typed literal's handler may
 // reach it); `extension`, `stem` (no leading dot, none for `.bashrc`),
-// `is_absolute` (drives too), `relative` and `matches` (`**`, the
+// `absolute?` (drives too), `relative` and `matches` (`**`, the
 // hidden-name rule) are Nomi.
 //
 // rt is linked by everything that runs Nomi, and it makes no file system

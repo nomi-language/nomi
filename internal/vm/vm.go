@@ -498,7 +498,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"List.first":            {fn: listHost("List.first"), pure: true},
 		"List.tail":             {fn: listHost("List.tail"), pure: true},
 		"List.concat":           {fn: listHost("List.concat"), pure: true},
-		"List.contains":         {fn: listContainsHost, pure: true},
+		"List.contains?":        {fn: listContainsHost, pure: true},
 		"List.remove_at":        {fn: listRemoveAtHost, pure: true},
 
 		// Waiting on several channel operations at once (channelselect).
@@ -511,7 +511,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// Feeding a channel from the process's signals (signals.go).
 		"Signal.subscribe": {fn: signalSubscribeHost, world: outside, std: "signals"},
 
-		// The two traps of a failed postfix `!` (unwrap.go).
+		// The two traps of a failed postfix `!!` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
 		"vm.bang_none":   {fn: bangNoneHost, pure: true},
 		"vm.when_rule":   {fn: subtypeRuleHost, pure: true},
@@ -524,22 +524,22 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"List.compare":               {fn: containerCompareHost("List.compare"), pure: true},
 		"Vector.compare":             {fn: containerCompareHost("Vector.compare"), pure: true},
 
-		"Range.contains":      {fn: rangeHost(true), pure: true},
+		"Range.contains?":     {fn: rangeHost(true), pure: true},
 		"Range.step_by":       {fn: rangeStepBy, pure: true},
 		"Range.known_count":   {fn: rangeKnownCount, pure: true},
-		"Range.is_bounded":    {fn: rangeHost(false), pure: true},
+		"Range.bounded?":      {fn: rangeHost(false), pure: true},
 		"Range.containsFloat": {fn: floatRangeHost, pure: true},
 		"Range.start":         {fn: rangePartHost("Range.start"), pure: true},
 		"Range.stop":          {fn: rangePartHost("Range.stop"), pure: true},
-		"Range.is_inclusive":  {fn: rangePartHost("Range.is_inclusive"), pure: true},
+		"Range.inclusive?":    {fn: rangePartHost("Range.inclusive?"), pure: true},
 		"Set.size":            {fn: setHost("Set.size"), pure: true},
-		"Set.contains":        {fn: setHost("Set.contains"), pure: true},
+		"Set.contains?":       {fn: setHost("Set.contains?"), pure: true},
 		"Set.insert":          {fn: setHost("Set.insert"), pure: true},
 		"Set.remove":          {fn: setHost("Set.remove"), pure: true},
 		"Set.union":           {fn: setHost("Set.union"), pure: true},
 		"Set.intersection":    {fn: setHost("Set.intersection"), pure: true},
 		"Set.difference":      {fn: setHost("Set.difference"), pure: true},
-		"Set.is_subset_of":    {fn: setHost("Set.is_subset_of"), pure: true},
+		"Set.subset_of?":      {fn: setHost("Set.subset_of?"), pure: true},
 		"Vector.length":       {fn: vectorHost("Vector.length"), pure: true},
 		"Vector.get":          {fn: vectorHost("Vector.get"), pure: true},
 		"Vector.push":         {fn: vectorHost("Vector.push"), pure: true},
@@ -547,14 +547,14 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Vector.set":          {fn: vectorHost("Vector.set"), pure: true},
 		"Vector.next_item":    {fn: vectorHost("Vector.next_item"), pure: true},
 		"Vector.slice":        {fn: vectorHost("Vector.slice"), pure: true},
-		"Vector.contains":     {fn: vectorContainsHost, pure: true},
+		"Vector.contains?":    {fn: vectorContainsHost, pure: true},
 		"Map.get":             {fn: mapHost("Map.get"), pure: true},
 		"Map.put":             {fn: mapHost("Map.put"), pure: true},
 		"Map.size":            {fn: mapHost("Map.size"), pure: true},
 		"Context.with_value":  {fn: contextWithValueHost, pure: true},
 		"Context.value":       {fn: contextValueHost, pure: true},
 		"Map.remove":          {fn: mapHost("Map.remove"), pure: true},
-		"Map.contains":        {fn: mapHost("Map.contains"), pure: true},
+		"Map.contains?":       {fn: mapHost("Map.contains?"), pure: true},
 		"Map.merge":           {fn: mapHost("Map.merge"), pure: true},
 		"Map.keys":            {fn: mapHost("Map.keys"), pure: true},
 		"Map.values":          {fn: mapHost("Map.values"), pure: true},
@@ -1107,7 +1107,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 		if f.host != nil {
 			if m.dbg != nil {
 				// A host-backed function value is the machine's own (an
-				// each_while's yield), so a replay runs it again.
+				// each_while?'s yield), so a replay runs it again.
 				th, prev, prevName := m.dbg.crossIn(fr, "<host function>")
 				defer m.dbg.crossOut(th, prev, prevName)
 			}
@@ -1475,7 +1475,7 @@ type functionValue struct {
 	// were in force (rt.KeptFields).
 	kept *rt.AppFields
 	// host is a callable a runtime driver hands the program instead of an IR
-	// body: the `yield` rt.UserSeq passes to a user source's `each_while`.
+	// body: the `yield` rt.UserSeq passes to a user source's `each_while?`.
 	host func(runtime *rt.Frame, args []any) (any, error)
 }
 
@@ -1523,7 +1523,7 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 // activation of its body over args and its captures, on runtime with the
 // app fields the value kept in force (rt.EnterKeptFields). The caller's
 // frame is untouched, so its fields are back in force however the body
-// leaves: a return, a `?`, a failure or a cancellation's unwind. owned is
+// leaves: a return, a `??`, a failure or a cancellation's unwind. owned is
 // activateOwned's.
 func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
 	runtime, release := rt.EnterKeptFields(runtime, f.kept)

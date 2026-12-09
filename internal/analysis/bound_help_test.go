@@ -30,8 +30,8 @@ interface Shape
     end
 end
 
-fn has<M>(text: String, m: M) -> Bool where M: Matcher
-    Matcher.is_contained_in(m, text)
+fn has?<M>(text: String, m: M) -> Bool where M: Matcher
+    Matcher.contained_in?(m, text)
 end
 
 fn total<S>(s: S) -> Float where S: Shape
@@ -52,7 +52,7 @@ end
 	}{
 		{
 			"std interface, std type",
-			`has("abc", 3)`,
+			`has?("abc", 3)`,
 			"Int does not implement Matcher (required by `where M: Matcher`)",
 			"only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it",
 		},

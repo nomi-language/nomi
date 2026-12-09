@@ -63,7 +63,7 @@ fn main()
     io.print(show(Json.decode_as<Window>("{\"lo\": 30}")))
     io.print(show(Json.decode_as<Window>("{\"lo\": 30, \"hi\": 40, \"label\": \"x\"}")))
     broken = FromJson.from_json<Span>(Json.Obj{"lo" => Json.Int(5), "hi" => Json.Int(1)})
-    io.print(Debug.inspect(Result.is_ok(broken)))
+    io.print(Debug.inspect(Result.ok?(broken)))
 end
 `)
 	want := "Ok(Span{lo: 1, hi: 2})\n" +

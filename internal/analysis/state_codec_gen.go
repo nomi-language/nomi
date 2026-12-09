@@ -102,6 +102,7 @@ func stateGlobalValues() []any {
 		toJSONIface,
 		triviaTypes,
 		typeVarID,
+		valueNameKinds,
 	}
 }
 
@@ -510,6 +511,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAast_Node_POperatorUse(x.Operators)
 	e.stMAast_Node_PCoercion(x.Coercions)
 	e.stMAast_Node_PIterView(x.IterViews)
+	e.stMAast_Node_bool(x.OwnTypeSpreads)
 	e.stMAast_Node_PConversion(x.Conversions)
 	e.stMAast_Node_PDefaultedCall(x.DefaultedRefs)
 	e.stMAPos_bool(x.StandIns)
@@ -568,6 +570,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.Operators = d.stMAast_Node_POperatorUse()
 	x.Coercions = d.stMAast_Node_PCoercion()
 	x.IterViews = d.stMAast_Node_PIterView()
+	x.OwnTypeSpreads = d.stMAast_Node_bool()
 	x.Conversions = d.stMAast_Node_PConversion()
 	x.DefaultedRefs = d.stMAast_Node_PDefaultedCall()
 	x.StandIns = d.stMAPos_bool()
@@ -9880,6 +9883,7 @@ func (e *stateEncoder) stparser_Fix(x *parser.Fix) {
 	e.stSparser_Edit(x.Edits)
 	e.str(string(x.Title))
 	e.str(string(x.Path))
+	e.w.Bool(x.Rename)
 }
 
 func (d *stateDecoder) stparser_Fix(x *parser.Fix) {
@@ -9887,6 +9891,7 @@ func (d *stateDecoder) stparser_Fix(x *parser.Fix) {
 	x.Edits = d.stSparser_Edit()
 	x.Title = string(d.str())
 	x.Path = string(d.str())
+	x.Rename = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stparser_Pos(x *parser.Pos) {
@@ -10023,4 +10028,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "6faabf29906ef099"
+const stateCodecDigest = "c95c23a1936a470a"

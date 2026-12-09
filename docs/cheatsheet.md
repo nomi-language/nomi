@@ -2,8 +2,8 @@
 
 Nomi is a statically typed language where every value is immutable. This page
 holds the rules most often written wrong by someone coming from Rust, Go,
-Elixir, TypeScript or Python. Every example is a test that the
-compiler checks. The full rules are in the
+Elixir, TypeScript or Python. The compiler checks every example.
+The full rules are in the
 [specification](https://nomi-lang.org/spec/), and the idiom is in
 [Writing Nomi](https://nomi-lang.org/writing/).
 
@@ -19,8 +19,8 @@ compiler checks. The full rules are in the
   `then` are reserved words.
 - There is no `let`, `var`, `const` or `:=`. A binding is `name = expr`, with
   an optional type: `total: Int = 0`. A later `name = ...` binds the name again.
-- Values are immutable. A struct or collection is "changed" by building a new
-  one. Closures capture values when they are created.
+- A struct or collection is "changed" by building a new one. Closures
+  capture values when they are created.
 - A named function writes its parameter types and any return type other than
   `Unit`. Its body's last expression is its result. `return` is there for an
   early exit.
@@ -39,8 +39,8 @@ compiler checks. The full rules are in the
   on first use, even when several tasks read it together.
 - ``embed site `static` `` is a file-level `embed.Files` holding the files
   under `static/` at compile time, so a built executable carries them.
-  `Files.read_text(site, "static/index.html")` reads a file's bytes when it
-  is called, not at startup.
+  `Files.read_text(site, "static/index.html")` reads a file's bytes when
+  called, not at startup.
 
 ```nomi-run
 fn area(width: Int, height: Int = 1) -> Int
@@ -95,9 +95,10 @@ test result: ok. 1 passed, 0 failed
 - A field or a named argument whose value is a binding of its own name is
   punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
   status:)`. The name alone is no field: `Point{x}` is an error.
-- Patterns use the same forms as literals. `[first, ..rest]` takes apart the
-  list, vector or set its subject is; over a set its elements are constants
-  the set must hold: `["admin", ..rest]`.
+- Patterns use the same forms as literals. `[first, ..rest]` takes apart a list,
+  vector or set; over a set its elements are constants it must hold:
+  `["admin", ..rest]`. A struct pattern names each field or ends in `..`:
+  `User{name:, ..}`.
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
@@ -245,8 +246,8 @@ end
 impl Named for Shape
     fn name(shape: Shape) -> String
         case shape
-            .Circle{} -> "circle"
-            .Square{} -> "square"
+            .Circle{..} -> "circle"
+            .Square{..} -> "square"
         end
     end
 end
@@ -286,7 +287,7 @@ test result: ok. 1 passed, 0 failed
   right as it can, so `(if c then a else b) |> f` pipes the whole `if`.
 - `case x`, one arm per line, then `end`. An arm is `pattern -> expr`, or
   `pattern ->` at the line's end with its statements below, up to the next
-  arm or `end`. `case` must cover every shape the value can take. A guard is
+  arm or `end`. `case` must cover every shape of the value. A guard is
   written `when`: `Some(n) when n > 0 -> ...`.
 - A name in a pattern binds a new variable; it never compares. A pattern
   name that names a `once` is an error, so write the comparison as a guard:
@@ -296,7 +297,7 @@ test result: ok. 1 passed, 0 failed
   parameter or a declared result names that interface:
   `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
 - An `if` without `else` is a statement, as in Rust: its branch is `Unit`,
-  leaves (`return`, `?`) or ends in `assert` or `dbg`, and so is an `else
+  leaves (`return`, `??`) or ends in `assert` or `dbg`, and so is an `else
   if` chain with no final `else`. Any other branch is an error, even an
   `Option`: write `if n > 0 then Some("positive") else None`, or `_ = ...`
   in a statement's branch that drops a value. In an `Html` literal,
@@ -306,36 +307,35 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
-  or test. A postfix `!` traps on one. A program's `main` may return a
-  `Result`.
-- When the `Err`'s type is not the function's declared error type, `?`
+- A postfix `??` returns an `Err` or `None` from the enclosing function, lambda
+  or test. `!!` traps on one. A program's `main` may return a `Result`.
+- When the `Err`'s type is not the function's declared error type, `??`
   applies the declared type's `From` impl: with `impl From<DbError> for
-  ApiError`, `count()?` in a function returning `Result<_, ApiError>`
+  ApiError`, `count()??` in a function returning `Result<_, ApiError>`
   returns `Err(ApiError.from(e))`. The impl is written on the target type,
   one per wrapped error; there is no `Into` and no chaining. A lambda with no
   declared result does not convert. Without an impl, convert at the site
-  with `|> Result.map_err(...)?`.
+  with `|> Result.map_err(...)??`.
 - A field that must tell a JSON key left out from one set to `null`, as in a
   PATCH body, is std::presence's `Presence<Option<T>>`: `Absent`,
   `Present(None)` or `Present(Some(v))`. An `Option<T>` field reads both as
-  `None`. `Presence.with_default(p, current)` merges it, and `?` and `!` do
+  `None`. `Presence.with_default(p, current)` merges it, and `??` and `!!` do
   not take a `Presence`.
-- Inside a lambda, `return` and `?` leave the lambda.
-- In a pipe, `text |> parse()?` passes up a failure of that stage, and
-  `|> then? fn v -> ...` does the same for a lambda's result.
+- Inside a lambda, `return` and `??` leave the lambda.
+- In a pipe, `text |> parse()??` passes up a failure of that stage, and
+  `|> then?? fn v -> ...` does the same for a lambda's result.
 - `x is Pattern` is a `Bool`.
 - A resource is closed by a `defer` on the line after it is acquired; std
   has no `with_*` function taking a lambda. A deferred call returns `Unit`,
-  so a writer's success path ends with `Writer.close(w)?`, which commits and
+  so a writer's success path ends with `Writer.close(w)??`, which commits and
   reports a failed close, after `defer Writer.discard(w)`, which drops the
   output on an `Err` or a trap. Compile errors: an opened resource with no
-  deferred release, one dropped with `_ = fs.open(p)?`, and a deferred
+  deferred release, one dropped with `_ = fs.open(p)??`, and a deferred
   discard on a path that returns `Ok` without the close.
 - A function that opens a resource and returns it releases it with
   `defer on error sql.close_quietly(conn)` on the line after opening it,
-  which runs only if the function then fails (a `?`, a `return` of `Err` or
-  `None`, or a trap). A `?` before the value is handed on with no such
+  which runs only if the function then fails (a `??`, a `return` of `Err` or
+  `None`, or a trap). A `??` before the value is handed on with no such
   release is a compile error, and so is a normal return without the value
   (`return Ok(None)`) that does not call the release first.
 
@@ -346,7 +346,7 @@ import
 end
 
 fn parse_age(text: String) -> Result<Int, String>
-    age = String.to_int(text) |> Option.to_result("not a number: ${text}")?
+    age = String.to_int(text) |> Option.to_result("not a number: ${text}")??
 
     if age < 0 then
         Err("negative: ${age}")
@@ -374,7 +374,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, ApiError>
-    n = count()?
+    n = count()??
     Ok(n)
 end
 
@@ -392,10 +392,10 @@ test "branching and errors"
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
     assert (if 12 > 18 then Some("adult") else None) == None
-    assert String.to_int("7")! == 7
+    assert String.to_int("7")!! == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!
+    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!!
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 end
@@ -424,7 +424,7 @@ test result: ok. 1 passed, 0 failed
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
 - `Iter` is a push protocol: a type is iterable through an `impl Iter` whose
-  `each_while` hands out its elements.
+  `each_while?` hands out its elements.
 
 ```nomi-run
 test "iteration and pipes"
@@ -465,8 +465,8 @@ test result: ok. 1 passed, 0 failed
   path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
   Two imports of one short name are an error; import their directories
   instead, or alias one.
-- Names are snake_case, types PascalCase. A predicate is `is_<state>`,
-  `has_<thing>` or a bare verb (`contains`, `starts_with`).
+- Names are snake_case, types PascalCase. A `Bool` function ends in `?`
+  (`empty?`), a `Bool` value may (`near?`), nothing else.
 
 ```nomi-run
 // FILE: shapes.nomi

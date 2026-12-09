@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// IsTerminal is std/io's `stream_is_terminal`: whether the frame's standard
+// IsTerminal is std/io's `stream_is_terminal?`: whether the frame's standard
 // stream (0 input, 1 output, 2 error) is a terminal.
 func IsTerminal(fr *rt.Frame, stream int64) bool {
 	_, ok := terminalOf(fr, stream)
@@ -42,7 +42,7 @@ func Size(fr *rt.Frame, stream int64) (int64, int64) {
 	return int64(columns), int64(rows)
 }
 
-// SupportsColor is std/terminal/host's `supports_color`: false for a
+// SupportsColor is std/terminal/host's `supports_color?`: false for a
 // stream that is not a file (a capture's, a test case's, a browser's),
 // else what the environment chooses (rt.ColorChosen), else whether the
 // stream is a terminal.

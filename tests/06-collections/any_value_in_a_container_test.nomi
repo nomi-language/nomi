@@ -108,5 +108,5 @@ test "interface values in tasks and channels"
     assert Display.to_string(d) == "7"
     ch = Channel.buffered<Display>(1)
     assert Ok(_) = Sender.send(ch.sender, (8 as Display))
-    assert Display.to_string(Receiver.receive(ch.receiver)!) == "8"
+    assert Display.to_string(Receiver.receive(ch.receiver)!!) == "8"
 end

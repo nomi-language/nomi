@@ -16,20 +16,20 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// Whether every bracket, brace and parenthesis in `text` is closed by its
 /// own kind, in the right order. Other characters are ignored.
-pub fn is_paired(text: String) -> Bool
-    is_balanced(String.to_codepoints(text), [])
+pub fn paired?(text: String) -> Bool
+    balanced?(String.to_codepoints(text), [])
 end
 
 /// `awaited` holds the closer each open bracket waits for, innermost first.
-fn is_balanced(rest: List<Codepoint>, awaited: List<Codepoint>) -> Bool
+fn balanced?(rest: List<Codepoint>, awaited: List<Codepoint>) -> Bool
     case (rest, awaited)
         ([], _)            -> awaited == []
-        (['(', ..rest], _) -> is_balanced(rest, [')', ..awaited])
-        (['[', ..rest], _) -> is_balanced(rest, [']', ..awaited])
-        (['{', ..rest], _) -> is_balanced(rest, ['}', ..awaited])
-        ([cp, ..rest], [next, ..awaited]) when cp == next -> is_balanced(rest, awaited)
+        (['(', ..rest], _) -> balanced?(rest, [')', ..awaited])
+        (['[', ..rest], _) -> balanced?(rest, [']', ..awaited])
+        (['{', ..rest], _) -> balanced?(rest, ['}', ..awaited])
+        ([cp, ..rest], [next, ..awaited]) when cp == next -> balanced?(rest, awaited)
         ([')' or ']' or '}', ..], _)                      -> False
-        ([_, ..rest], _)                                  -> is_balanced(rest, awaited)
+        ([_, ..rest], _)                                  -> balanced?(rest, awaited)
     end
 end
 
@@ -64,7 +64,7 @@ test "checks bracket pairing"
         ),
     ]
     |> subtests (description, text, expected), description
-        assert matching_brackets.is_paired(text) == expected
+        assert matching_brackets.paired?(text) == expected
     end
 end
 ```

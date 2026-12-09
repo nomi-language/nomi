@@ -11,6 +11,10 @@ hard_tabs = false
 # and `nomi test` tasks into debug sessions for (extension.toml).
 debuggers = ["Nomi"]
 autoclose_before = ";:.,=}])>"
+# A function that returns Bool is named with a `?` (`empty?`), so a double
+# click or a word motion takes the `?` with the name. Zed reads a set of
+# characters, so a `found??` is one word too.
+word_characters = ["?"]
 brackets = [
     { start = "{", end = "}", close = true, newline = true },
     { start = "[", end = "]", close = true, newline = true },

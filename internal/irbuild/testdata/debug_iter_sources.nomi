@@ -16,8 +16,8 @@ struct Count
 end
 
 impl Iter for Count
-    fn each_while(c: Count, yield: (Int) -> Bool) -> Bool
-        Iter.each_while(1..=c.n, yield)
+    fn each_while?(c: Count, yield: (Int) -> Bool) -> Bool
+        Iter.each_while?(1..=c.n, yield)
     end
 end
 

@@ -26,7 +26,7 @@ fn divide(a: Int, b: NonZeroInt) -> Int
   a / b
 end
 
-fn is_ready(n: Int) -> Bool
+fn ready?(n: Int) -> Bool
   n > 1
 end
 
@@ -157,52 +157,52 @@ end
   io.inspect(n)
 end
 `, "`Int` → `tap io.inspect` → `Int`\n\n`io.inspect` runs on the `Int` for its effect and the value passes on unchanged."},
-		{"a ? in a function", `fn parse(s: String) -> Result<Int, String>
-  n = s |> String.to_int() ▮|> Option.to_result("bad")?
+		{"a ?? in a function", `fn parse(s: String) -> Result<Int, String>
+  n = s |> String.to_int() ▮|> Option.to_result("bad")??
   Ok(n)
 end
 
 fn main()
   io.inspect(parse("1"))
 end
-`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
-		{"a ? in a lambda", `fn main()
+`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `??` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
+		{"a ?? in a lambda", `fn main()
   f = fn s: String ->
-    n = s ▮|> String.to_int()?
+    n = s ▮|> String.to_int()??
     Some(n)
   end
   io.inspect(f("1"))
 end
-`, "`String` → `String.to_int(s)` → `Option<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from the enclosing lambda."},
-		{"a ? in a test body", `fn main() {}
+`, "`String` → `String.to_int(s)` → `Option<Int>` → `??` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from the enclosing lambda."},
+		{"a ?? in a test body", `fn main() {}
 
 test "parses"
-  n = "4" |> String.to_int() ▮|> Option.to_result("no")?
+  n = "4" |> String.to_int() ▮|> Option.to_result("no")??
   assert n == 4
 end
-`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
-		{"a ? after a call", `fn parse(s: String) -> Option<Int>
-  n = s ▮|> String.to_int()?
+`, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `??` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
+		{"a ?? after a call", `fn parse(s: String) -> Option<Int>
+  n = s ▮|> String.to_int()??
   Some(n)
 end
 
 fn main()
   io.inspect(parse("1"))
 end
-`, "`String` → `String.to_int(s)` → `Option<Int>` → `?` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from `fn parse`."},
+`, "`String` → `String.to_int(s)` → `Option<Int>` → `??` → `Int`\n\n```nomi\nfn to_int(s: String) -> Option<Int>\n```\n\nThe piped value fills `s`.\n\nAnswers the success value, or returns `None` from `fn parse`."},
 		{"dbg", `fn main()
   n = 3 ▮|> dbg
   io.inspect(n)
 end
 `, "`Int` → `dbg` → `Int`\n\nPrints the value with its source line and passes it on unchanged."},
 		{"a bare if", `fn main()
-  io.inspect(3 |> is_ready() ▮|> if then 1 else 2)
+  io.inspect(3 |> ready?() ▮|> if then 1 else 2)
 end
 `, "`Bool` → `if` → `Int`\n\nBranches on the piped `Bool`."},
 		{"if prefixing its condition", `fn main()
-  io.inspect(3 ▮|> if is_ready() then "y" else "n")
+  io.inspect(3 ▮|> if ready?() then "y" else "n")
 end
-`, "`Int` → `is_ready(n)` → `Bool` → `if` → `String`\n\n```nomi\nfn is_ready(n: Int) -> Bool\n```\n\nThe piped value fills `n`.\n\nBranches on the piped `Bool`."},
+`, "`Int` → `ready?(n)` → `Bool` → `if` → `String`\n\n```nomi\nfn ready?(n: Int) -> Bool\n```\n\nThe piped value fills `n`.\n\nBranches on the piped `Bool`."},
 		{"case prefixing its subject", `fn main()
   t = 3
   ▮|> case divide(1)

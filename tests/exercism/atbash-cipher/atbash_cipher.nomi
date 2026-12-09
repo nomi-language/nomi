@@ -31,7 +31,7 @@ fn translate(text: String) -> List<String>
 end
 
 fn swap(cp: Codepoint) -> Option<Codepoint>
-    if Codepoint.is_digit(cp) then
+    if Codepoint.digit?(cp) then
         Some(cp)
     else
         Map.get(mirror, cp)

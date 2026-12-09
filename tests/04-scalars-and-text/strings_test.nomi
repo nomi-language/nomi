@@ -5,8 +5,8 @@ end
 
 test "strings report length containment and slices"
     assert String.length("hello") == 5
-    assert String.contains("hello world", "world")
-    refute String.contains("hello world", "nomi")
+    assert String.contains?("hello world", "world")
+    refute String.contains?("hello world", "nomi")
     assert String.slice("hello world", 0, 5) == "hello"
 end
 
@@ -35,7 +35,7 @@ test "strings expose bytes, graphemes, and codepoints"
         |> String.to_codepoints()
         |> Iter.map(Codepoint.to_int)
         |> Iter.to_list()
-        |> List.equal([97, 98, 99])
+        |> List.equal?([97, 98, 99])
 end
 
 test "prefixes and suffixes can be stripped when present"
@@ -63,12 +63,12 @@ test "grapheme transforms materialize back to strings"
     assert "abc"
         |> Iter.map(fn g -> g + g)
         |> String.join()
-        |> String.equal("aabbcc")
+        |> String.equal?("aabbcc")
 
     assert "a1b2c3"
         |> Iter.filter(fn g -> g == "1" or g == "2" or g == "3")
         |> String.join()
-        |> String.equal("123")
+        |> String.equal?("123")
 end
 
 test "normalization is explicit before byte-based equality"
@@ -97,7 +97,7 @@ test "join reads any iterator of strings and defaults to no separator"
         |> Iter.map(Int.to_string)
         |> Iter.take(3)
         |> String.join(" ")
-        |> String.equal("2 4 6")
+        |> String.equal?("2 4 6")
 
     assert {"k" => 1}
     |> Iter.map(fn (k, v) -> k + "=" + Int.to_string(v))
@@ -134,7 +134,7 @@ test "a pattern whose every group is named gives a struct"
 
     assert String.captures("on 2024-05", date) == Some({year: "2024", month: "05", day: None})
 
-    {year:, month:, day:} = String.captures("2024-05-17", date)!
+    {year:, month:, day:} = String.captures("2024-05-17", date)!!
     assert year == "2024"
     assert month == "05"
     assert day == Some("17")
@@ -144,7 +144,7 @@ test "a pattern whose every group is named gives a struct"
 end
 
 test "a regex compiled while the program runs lists its groups"
-    re = Regex.compile("(\\d)(\\d)?")!
+    re = Regex.compile("(\\d)(\\d)?")!!
     assert String.captures("7", re) == Some([Some("7"), None])
     assert String.captures_all("1 23", re) == [[Some("1"), None], [Some("2"), Some("3")]]
 end
@@ -166,8 +166,8 @@ test "a typed regex passes through a generic function"
     assert first_groups(Regex`(\w)=(\d)`, ["a=1", "none", "b=2"]) == [("a", "1"), ("b", "2")]
     assert first_groups(Regex`(\d)`, ["x", "7"]) == ["7"]
     assert match_count(Regex`\d`, "1 2 3") == 3
-    assert match_count(Regex.compile("(\\d)")!, "1 2") == 2
-    assert String.contains("a=1", Regex`(\w)=(\d)`)
+    assert match_count(Regex.compile("(\\d)")!!, "1 2") == 2
+    assert String.contains?("a=1", Regex`(\w)=(\d)`)
     assert String.split("a1b2c", Regex`(\d)`) == ["a", "b", "c"]
 
     rule = Rule{name: "pair", re: Regex`(\w)=(\d)`}

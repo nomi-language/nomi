@@ -200,7 +200,7 @@ fn hh(h: Hashable) -> Int
   Hashable.hash(h)
 end
 
-fn eq(a: Equatable, b: Equatable) -> Bool
+fn eq?(a: Equatable, b: Equatable) -> Bool
   a == b
 end
 
@@ -212,8 +212,8 @@ end
 		`_ = hh((1, 2))`,
 		`_ = hh((P{a: 1}, "x"))`,
 		`_ = hh({a: 1, b: (2, 3)})`,
-		`_ = eq((1, 2), (1, 2))`,
-		`_ = eq({a: 1}, 3)`,
+		`_ = eq?((1, 2), (1, 2))`,
+		`_ = eq?({a: 1}, 3)`,
 		`_ = show((1, "a"))`,
 		`_ = show({a: 1})`,
 		"xs: List<Hashable> = [(1, 2), 3]\n  _ = xs",

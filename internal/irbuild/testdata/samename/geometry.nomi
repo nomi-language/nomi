@@ -14,6 +14,6 @@ pub fn at(lat: Float, lon: Float) -> Point
 end
 
 /// `==` on geometry.Point, resolved against GEOMETRY's declaration.
-pub fn same(a: Point, b: Point) -> Bool
+pub fn same?(a: Point, b: Point) -> Bool
     a == b
 end

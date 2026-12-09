@@ -63,7 +63,7 @@ import (
 //	None                      a stepped range is a `Seq`, so known_count DECLINES
 //	                          even though the underlying range could answer. std's
 //	                          own disagreement: `impl Iter for StepByRange`
-//	                          declares only `each_while`.
+//	                          declares only `each_while?`.
 //	97-98-99-100-. …          Codepoint: the element's OWN predicate. 55295 and
 //	                          57344 are the neighbors across the UTF-16
 //	                          surrogate block, so a naive `n + 1` successor

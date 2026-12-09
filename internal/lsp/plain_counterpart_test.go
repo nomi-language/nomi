@@ -7,12 +7,12 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// `List.first(names)!` with `names` a NonEmptyList is a hint over the
-// callee, and its quick fix calls `NonEmptyList.first` and drops the `!`:
+// `List.first(names)!!` with `names` a NonEmptyList is a hint over the
+// callee, and its quick fix calls `NonEmptyList.first` and drops the `!!`:
 // the fixed program checks clean and has no hint.
 func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	s := NewServer()
-	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    List.first(names)!\nend\n"
+	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    List.first(names)!!\nend\n"
 	want := "pub fn lead(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n"
 	s.docs.Open(parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
@@ -52,12 +52,12 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	actions, _ := res.([]protocol.CodeAction)
 	var fix *protocol.CodeAction
 	for i, a := range actions {
-		if a.Title == "Call `NonEmptyList.first` and drop the `!`" {
+		if a.Title == "Call `NonEmptyList.first` and drop the `!!`" {
 			fix = &actions[i]
 		}
 	}
 	if fix == nil {
-		t.Fatalf("no fix titled \"Call `NonEmptyList.first` and drop the `!`\" among %+v", actions)
+		t.Fatalf("no fix titled \"Call `NonEmptyList.first` and drop the `!!`\" among %+v", actions)
 	}
 	got := applyAllEdits(src, *fix)
 	if got != want {

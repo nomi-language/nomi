@@ -65,13 +65,13 @@ type setFn struct {
 // intersection 1, difference 1, subset? 1, remove 0.
 var setFuncs = map[string]setFn{
 	"size":         {args: 1, sets: 1, result: "int"},
-	"contains":     {args: 2, sets: 1, result: "bool"},
+	"contains?":    {args: 2, sets: 1, result: "bool"},
 	"insert":       {args: 2, sets: 1, result: "set"},
 	"remove":       {args: 2, sets: 1, result: "set"},
 	"union":        {args: 2, sets: 2, result: "set"},
 	"intersection": {args: 2, sets: 2, result: "set"},
 	"difference":   {args: 2, sets: 2, result: "set"},
-	"is_subset_of": {args: 2, sets: 2, result: "bool"},
+	"subset_of?":   {args: 2, sets: 2, result: "bool"},
 }
 
 // setKindOf is the Set kind for element kind elem, or kindInvalid.

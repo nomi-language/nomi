@@ -164,10 +164,13 @@ func evalError(err error) string {
 	var unbounded *vm.UnboundedError
 	var exprErr *vmhost.ExprError
 	var failure *vmhost.EvalFailure
+	// The synthesized function is `nomi_debug_eval?` when the expression is
+	// a Bool.
+	expression := strings.NewReplacer("nomi_debug_eval?", "the expression", "nomi_debug_eval", "the expression")
 	what := func(calls []string) string {
 		var out []string
 		for _, e := range calls {
-			out = append(out, strings.ReplaceAll(e, "nomi_debug_eval", "the expression"))
+			out = append(out, expression.Replace(e))
 		}
 		return strings.Join(out, "; ")
 	}

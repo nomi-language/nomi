@@ -1546,7 +1546,7 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 	g.implEmitting = d
 	defer func() { g.implEmitting = prevImpl }()
 	// A bare call in this body may name one of this block's own members:
-	// `each_while(left, yield)` inside `impl Iter for Tree`.
+	// `each_while?(left, yield)` inside `impl Iter for Tree`.
 	prevSelf := g.implBlock
 	g.implBlock = d
 	defer func() { g.implBlock = prevSelf }()

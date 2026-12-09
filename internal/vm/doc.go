@@ -167,7 +167,7 @@
 //     every crossing boxed, and a debug machine records its operands, so it
 //     takes a fresh slice.
 //   - A call answering an Option or a Result that every use takes apart
-//     (variant tests, the payload read, `?`, `Option.with_default` and
+//     (variant tests, the payload read, `??`, `Option.with_default` and
 //     `Result.with_default`) keeps it fused (optionfuse.go): the payload of
 //     a Some or an Ok goes in a register of the payload's bank, or a tuple
 //     payload's components each in one, the None or Err record in the
@@ -188,7 +188,7 @@
 //     call of a Nomi function fuses always: its return delivers the parts,
 //     which a callee returning a Some or an Ok of a tuple it builds returns
 //     with `opRetP` (tuplesplit.go), building neither. Vector.set's writes an owned vector in place
-//     as opHost's in-place form does, so `Vector.set(v, i, x)!` on an owned
+//     as opHost's in-place form does, so `Vector.set(v, i, x)!!` on an owned
 //     vector allocates nothing. The fast paths read the vector and index,
 //     or the map and a scalar key, from their registers: an Int key of any
 //     size, a Float or a String is hashed and compared where it sits
@@ -280,7 +280,7 @@
 // view does, code.place) the activation's code at the view's depth, and
 // any other is `opTailV`: the view leaves and its caller makes the call
 // into the call's destination.
-// So a trap, a `?`, an assertion's line, the call depth, a stopped case's
+// So a trap, a `??`, an assertion's line, the call depth, a stopped case's
 // stack and an update in place are what the call would have made them.
 //
 // What compiles in (planInlines, inlinable): a direct call that is not a
@@ -359,7 +359,7 @@
 //     the operation copies it, and the copy is the activation's own
 //     (ir.Callees.Builds; a remove of a missing key answers its receiver
 //     and is the exception), so a borrowed collection is copied by its
-//     first update and written in place from then on. `Vector.set` answers an Option; the vector a `!` or
+//     first update and written in place from then on. `Vector.set` answers an Option; the vector a `!!` or
 //     a `Some` pattern reads out of it is owned as the Option is (ir package
 //     doc, "Updates written in place"), so the next set writes it too. The lookups (`Vector.get`, `Map.size`, the
 //     others in borrowingHosts) keep nothing of their operands, so they do
@@ -415,7 +415,7 @@
 // run-time type. Values of two types (two box names) are unequal. Values of
 // one type compare through its hand-written `Equatable` and `Hashable` when
 // the module records them, and structurally otherwise (keys.go), so
-// `Equatable.equal` and `Hashable.hash` on interface values agree with `==`
+// `Equatable.equal?` and `Hashable.hash` on interface values agree with `==`
 // and hashing.
 //
 // # App fields and function values
@@ -438,7 +438,7 @@
 // registers then (valuecall.go), and callValue makes every other call. A
 // function value the builder makes to
 // call the program's impl functions on a caller's behalf (an Iter view's
-// `each_while`, a comparator) keeps nothing, and its calls run under the
+// `each_while?`, a comparator) keeps nothing, and its calls run under the
 // caller's fields as a dispatched call's do. A supervised task starts from
 // its body's kept fields with their deadline dropped, and runs the body
 // under them as they are (supervisedOn).
@@ -457,7 +457,7 @@
 // surrogate block (rt.CodepointRangeSeq): each element costs its Codepoint
 // record and no call. A Range of any other element calls its linked impls
 // per element. A Range's parts (`Range.start`, `Range.stop`,
-// `Range.is_inclusive`) are pure hosts over its record (rangehosts.go),
+// `Range.inclusive?`) are pure hosts over its record (rangehosts.go),
 // so a subtype rule that reads them runs when a literal is checked.
 //
 // `Iter.zip` pulls its right side one element per left element. When the
@@ -503,10 +503,10 @@
 // passes the value inside, and a host handle, a Regex, by its TypeName,
 // which is its type's symbol name): an assertion's `values:` rows, a
 // subtest's row,
-// and the `returned:` block of a case a `?` or its group's boot ended
+// and the `returned:` block of a case a `??` or its group's boot ended
 // early (returnedText, on a frame detached from the case's activation).
 // So an assertion reaches the hand-written Debug bodies of the declared
-// types its values are or hold, as a Display rendering does, and a `?` and
+// types its values are or hold, as a Display rendering does, and a `??` and
 // a boot's result those of the types their `Err` payload holds
 // (returnedHeld).
 // On a machine Extend extended (the REPL's) a rendering also reaches the

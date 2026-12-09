@@ -50,7 +50,7 @@ func ColorEnabledFor(w io.Writer) bool {
 // ColorChosen is what the process's environment says of color before any
 // device is asked: NOMI_COLOR first, then NO_COLOR or TERM=dumb (off), then
 // CLICOLOR_FORCE (on). decided is false when none of them says. std::terminal's
-// `supports_color` asks it before it asks whether the stream is a terminal,
+// `supports_color?` asks it before it asks whether the stream is a terminal,
 // so a program's color follows the rule the runtime's own output does.
 func ColorChosen() (on, decided bool) {
 	switch strings.ToLower(os.Getenv("NOMI_COLOR")) {

@@ -9,7 +9,7 @@ import (
 // A monomorphic std body the cache declines because it reaches a generic
 // template, directly or through other bodies declined for that reason, is
 // built per program (stdUnretainedMonoBody). `String.strip_prefix` calls
-// the generic `String.starts_with`; without a per-program route a program
+// the generic `String.starts_with?`; without a per-program route a program
 // that reaches it is BLOCKED.
 //
 // Every Nomi-bodied monomorphic std function the cache did not retain must

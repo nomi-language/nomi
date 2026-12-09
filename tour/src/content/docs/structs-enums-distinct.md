@@ -353,11 +353,11 @@ dbg line 16: home = Path(Vector[0, 0])
 Where a `Path` is expected, as on the annotated `home`, the bare `[0, 0]`
 builds one, as `{x: 1}` builds the struct its place expects.
 
-`Pair(1, "one")` builds a `Pair` from its two values, and the pattern
-`Pair(n, word)` takes it apart again. With one argument, `Pair` takes the
-whole tuple instead, `Pair((1, "one"))`, as any distinct type takes the one
-value it wraps. A `Path` or `Scores` prints in its call form, the type's
-name around the collection it wraps.
+`Pair(1, "one")` builds a `Pair` from its two values, and the pattern `Pair(n, word)` takes
+it apart again. With one argument, `Pair` takes the whole tuple instead, `Pair((1, "one"))`,
+as any distinct type takes the one value it wraps. A `Path` or `Scores` prints in its call
+form, the type's name around the collection it wraps. A type over a struct takes its braces:
+with `type Admin User`, `Admin{name: "Ada"}` builds an `Admin` and `Admin{name:, ..}` opens it.
 
 A type that belongs under another can take a dotted name:
 `type Civil.Days Int` declares `Civil.Days`, written in full wherever it is
@@ -617,7 +617,7 @@ any other, with an arm such as `.Click{x:, y:} -> ...`. See
 [Pattern Matching](/pattern-matching/).
 
 Matching also narrows. In an arm whose pattern matches one embedded variant,
-the matched name has that variant's type, so `.Click{} -> handle_click(e)`
+the matched name has that variant's type, so `.Click{..} -> handle_click(e)`
 passes `e` to a function that takes a `Click`.
 
 <div class="tour-details">

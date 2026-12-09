@@ -54,27 +54,27 @@ end
 fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: steered(game.ship, input)}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+fn has_caught?(game: Game) -> Bool
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -312,7 +312,7 @@ end
 fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: kept_in(steered(game.ship, input))}
 
-    if has_caught(moved) then scored(moved) else moved
+    if has_caught?(moved) then scored(moved) else moved
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -326,23 +326,23 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 
 fn steered(ship: Ship, input: Input) -> Ship
-    right = if is_key_down(input, .ArrowRight) then ship.speed else 0
-    left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
-    up = if is_key_down(input, .ArrowUp) then ship.speed else 0
-    down = if is_key_down(input, .ArrowDown) then ship.speed else 0
+    right = if key_down?(input, .ArrowRight) then ship.speed else 0
+    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
+    up = if key_down?(input, .ArrowUp) then ship.speed else 0
+    down = if key_down?(input, .ArrowDown) then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: Input, key: Key) -> Bool
-    Set.contains(input.keys, key)
+fn key_down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
 end
 
-fn has_caught(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+fn has_caught?(game: Game) -> Bool
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -454,7 +454,7 @@ Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: N
 Restore
 -->
 
-Nothing else in the game had to change. `has_caught`, `scored` and `scene`
+Nothing else in the game had to change. `has_caught?`, `scored` and `scene`
 never knew where the ship came from.
 
 ## Changes to try

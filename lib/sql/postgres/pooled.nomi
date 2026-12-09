@@ -96,7 +96,7 @@ end
 
 /// One connection, opened now.
 pub fn single(config: Config) -> Result<Db, sql.Error>
-    link = wire.open(config)?
+    link = wire.open(config)??
     opened = db(Ok(config), True, 1)
     Cell.update(opened.idle, fn _ -> ([link], Unit))
     Ok(opened)
@@ -124,7 +124,7 @@ pub fn statement<T>(
     work:  (Link) -> Result<T, sql.Error>,
 ) -> Result<T, sql.Error>
     wire.flush_cancels()
-    open_db(db)?
+    open_db(db)??
 
     case level
         None ->
@@ -144,7 +144,7 @@ pub fn statement<T>(
 end
 
 /// Whether the pool has been closed.
-pub fn is_closed(db: Db) -> Bool
+pub fn closed?(db: Db) -> Bool
     Cell.read(db.state).closed
 end
 
@@ -189,7 +189,7 @@ end
 fn with_link<T>(db: Db, work: (Link) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     _ = Receiver.receive(db.permits.receiver)
     defer give_permit(db)
-    link = obtain(db)?
+    link = obtain(db)??
     defer give_back(db, link)
     work(link)
 end
@@ -251,13 +251,13 @@ end
 
 // Makes `link` fit for a statement, or answers why it is not.
 fn fit(db: Db, link: Link) -> Result<Unit, sql.Error>
-    if wire.ready(link)? != .Idle then
-        _ = session.simple(link, "ROLLBACK")?
+    if wire.ready(link)?? != .Idle then
+        _ = session.simple(link, "ROLLBACK")??
     end
 
     if db.single then return Ok(Unit)
 
-    config = db.config |> Result.map_err(fn reason -> sql.Error.Connection{message: reason})?
+    config = db.config |> Result.map_err(fn reason -> sql.Error.Connection{message: reason})??
     now = Instant.now()
     idle = Instant.between(wire.used(link), now)
 
@@ -266,7 +266,7 @@ fn fit(db: Db, link: Link) -> Result<Unit, sql.Error>
     end
 
     if idle > idle_check then
-        _ = session.simple(link, "")?
+        _ = session.simple(link, "")??
     end
 
     Ok(Unit)
@@ -290,12 +290,12 @@ end
 /// transaction ends.
 pub fn start(db: Db) -> Result<Level, sql.Error>
     wire.flush_cancels()
-    open_db(db)?
+    open_db(db)??
     _ = Receiver.receive(db.permits.receiver)
     defer on error give_permit(db)
-    link = obtain(db)?
+    link = obtain(db)??
     defer on error give_back(db, link)
-    _ = session.simple(link, "BEGIN")?
+    _ = session.simple(link, "BEGIN")??
     cell = Cell.new(TxState{open: True, tokens: [1], next_token: 2})
 
     registered = Cell.update(db.state, fn state ->
@@ -322,7 +322,7 @@ end
 /// Begins a savepoint inside the level `at`, which must be the innermost.
 pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
     wire.flush_cancels()
-    open_db(db)?
+    open_db(db)??
 
     Cell.update(at.tx.cell, fn state ->
         case usable(db, state, at) |> Result.flat_map(fn link -> innermost(state, at, link))
@@ -435,7 +435,7 @@ fn conclude(
             Err(e)
 
         Ok(link) ->
-            if wire.owes(link) and command == "ROLLBACK" then return Ok(Unit)
+            if wire.owes?(link) and command == "ROLLBACK" then return Ok(Unit)
             session.simple(link, command) |> Result.map(fn _ -> Unit)
     end
 end
@@ -468,7 +468,7 @@ end
 /// open, it asks through the transaction.
 pub fn ping(db: Db, level: Option<Level>) -> Result<Unit, sql.Error>
     wire.flush_cancels()
-    open_db(db)?
+    open_db(db)??
 
     through =
         case level
@@ -496,7 +496,7 @@ end
 
 // A transaction open on the pool, and its link.
 fn open_one(db: Db) -> Option<(Cell<TxState>, Link)>
-    entry = List.first(Cell.read(db.open))?
+    entry = List.first(Cell.read(db.open))??
     Some((entry.cell, entry.link))
 end
 
@@ -524,7 +524,7 @@ fn end_closed(db: Db, entry: Entry)
     defer Cell.put(entry.cell, {..state, open: False, tokens: []})
 
     if state.open then
-        if not wire.owes(link) then
+        if not wire.owes?(link) then
             _ = session.simple(link, "ROLLBACK")
         end
 

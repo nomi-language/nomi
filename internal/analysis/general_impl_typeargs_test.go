@@ -9,7 +9,7 @@ import (
 // TestStdlibIterTypeArgsSolve pins the general ImplTypeArgs registry's
 // Iter element type for the built-in sources — the cases the deleted
 // `next`-shape extractor used to hard-code in unify.go. Under the push
-// protocol the element type is solved from `each_while`'s `yield: (T) -> Bool`
+// protocol the element type is solved from `each_while?`'s `yield: (T) -> Bool`
 // parameter rather than an `Option<(T, self)>` return, and `Seq` (the lone
 // carrier behind every lazy adapter) has to solve through the nested function
 // type in its `run` field. The behavioral iter.* tests in

@@ -29,7 +29,7 @@ fn search<T>(
     if low >= high then return Err("value not in array")
 
     middle = (low + high) / 2
-    item = Vector.get(items, middle)!
+    item = Vector.get(items, middle)!!
 
     case Comparable.compare(value, item)
         .Less    -> search(items, value, low, middle)
@@ -98,5 +98,5 @@ test result: ok. 11 passed, 0 failed
 - The function is generic over `T: Comparable` and branches on `Comparable.compare` returning `Ordering`, so all three outcomes are one exhaustive `case`.
 - A missing value is `Err("value not in array")`, the canonical message. `Option<Int>` would have been as natural for "not found".
 - Recursion over a half-open range `low..high`; each recursive call is in tail position.
-- The middle element is read with `Vector.get(items, middle)!`, which returns the element and traps on an index outside the vector. `middle` is in `low..high` by construction, so there is no miss to handle.
+- The middle element is read with `Vector.get(items, middle)!!`, which returns the element and traps on an index outside the vector. `middle` is in `low..high` by construction, so there is no miss to handle.
 - Two `subtests` tables: found values, and missing values, which assert a different shape.

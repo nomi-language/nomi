@@ -46,23 +46,23 @@ changes.
 
 ## Your turn
 
-This time the function is right, and you write the tests. `is_teen` says
+This time the function is right, and you write the tests. `teen?` says
 whether someone is a teenager: 13 to 19, both included.
 
-Check runs your tests twice: first on this `is_teen`, where they should
+Check runs your tests twice: first on this `teen?`, where they should
 all pass, and then on a copy with a mistake hidden in it, where at least
 one should fail. The test below passes on both, so it can't tell them
 apart. Add asserts until yours do.
 
 ```nomi-run lesson
-fn is_teen(age: Int) -> Bool
+fn teen?(age: Int) -> Bool
     age >= 13 and age <= 19
 end
 
-// Write your tests below. Check runs them on this is_teen and on one with a mistake.
+// Write your tests below. Check runs them on this teen? and on one with a mistake.
 test "a teen and a child"
-    assert is_teen(15)
-    assert not is_teen(10)
+    assert teen?(15)
+    assert not teen?(10)
 end
 ```
 
@@ -72,26 +72,26 @@ Test the ages on each side of both edges: 12, 13, 19 and 20.
 ```
 
 ```nomi-bug
-fn is_teen(age: Int) -> Bool
+fn teen?(age: Int) -> Bool
     age >= 13 and age < 19
 end
 ```
 
 ```nomi-solution
-fn is_teen(age: Int) -> Bool
+fn teen?(age: Int) -> Bool
     age >= 13 and age <= 19
 end
 
-// Write your tests below. Check runs them on this is_teen and on one with a mistake.
+// Write your tests below. Check runs them on this teen? and on one with a mistake.
 test "a teen and a child"
-    assert is_teen(15)
-    assert not is_teen(10)
+    assert teen?(15)
+    assert not teen?(10)
 end
 
 test "the edges"
-    assert not is_teen(12)
-    assert is_teen(13)
-    assert is_teen(19)
-    assert not is_teen(20)
+    assert not teen?(12)
+    assert teen?(13)
+    assert teen?(19)
+    assert not teen?(20)
 end
 ```

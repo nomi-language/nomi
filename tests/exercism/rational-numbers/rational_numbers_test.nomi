@@ -2,7 +2,7 @@ import rational_numbers.{NonZeroRational, Rational}
 
 /// The rational a canonical `[numerator, denominator]` pair writes.
 fn rational((numerator, denominator): (Int, Int)) -> Rational
-    Rational.new(numerator, NonZeroInt.try_from(denominator)!)
+    Rational.new(numerator, NonZeroInt.try_from(denominator)!!)
 end
 
 test "addition"
@@ -71,7 +71,7 @@ test "division"
         ("Divide a rational number by 1",        (1, 2),  (1, 1),  (1, 2)),
     ]
     |> subtests (description, a, b, expected), description
-        assert rational(a) / NonZeroRational.try_from(rational(b))! == rational(expected)
+        assert rational(a) / NonZeroRational.try_from(rational(b))!! == rational(expected)
     end
 end
 
@@ -131,7 +131,7 @@ test "a real number to a rational power"
         ("Raise a real number to a zero rational number",     2.0, (0, 1),  1.0),
     ]
     |> subtests (description, x, r, expected), description
-        assert x |> Rational.raise(rational(r)) |> Float.equal_within(expected, 1e-12)
+        assert x |> Rational.raise(rational(r)) |> Float.equal_within?(expected, 1e-12)
     end
 end
 

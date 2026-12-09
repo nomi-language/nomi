@@ -129,11 +129,13 @@ fn described(
 ) -> Result<Description, Description>
     settings =
         config.parse(url)
-        |> Result.map_err(fn reason -> failed("the development server does not answer: ${reason}"))?
+        |> Result.map_err(fn reason ->
+            failed("the development server does not answer: ${reason}")
+        end)??
 
     admin =
         wire.open(settings)
-        |> Result.map_err(fn e -> failed("the development server does not answer: ${message(e)}"))?
+        |> Result.map_err(fn e -> failed("the development server does not answer: ${message(e)}"))??
 
     defer wire.close(admin)
     name = scratch_name(migrations, statements)
@@ -142,7 +144,7 @@ fn described(
         session.simple(admin, "CREATE DATABASE ${quoted(name)}")
         |> Result.map_err(fn e ->
             failed("cannot make the scratch database ${name}: ${message(e)}")
-        end)?
+        end)??
 
     // Dropped whatever happens, so a run that fails or is stopped leaves
     // no database behind.
@@ -152,15 +154,15 @@ fn described(
         wire.open({..settings, database: name})
         |> Result.map_err(fn e ->
             failed("cannot connect to the scratch database ${name}: ${message(e)}")
-        end)?
+        end)??
 
     defer wire.close(link)
 
     made = Iter.try_reduce(migrations, Made{tables: {}, columns: {}}, fn made, m ->
         migrate(link, made, m)
-    end)?
+    end)??
 
-    tables = tables_of(link) |> Result.map_err(fn e -> failed(message(e)))?
+    tables = tables_of(link) |> Result.map_err(fn e -> failed(message(e)))??
 
     annotated =
         tables
@@ -219,7 +221,7 @@ end
 fn migrate(link: Link, made: Made, m: Migration) -> Result<Made, Description>
     answers =
         session.exchange(link, messages.query(m.text))
-        |> Result.map_err(fn e -> failed(message(e)))?
+        |> Result.map_err(fn e -> failed(message(e)))??
 
     case first_error(answers)
         Some(report) ->
@@ -235,7 +237,7 @@ fn migrate(link: Link, made: Made, m: Migration) -> Result<Made, Description>
             Unit
     end
 
-    tables = tables_of(link) |> Result.map_err(fn e -> {..failed(message(e)), migration: m.path})?
+    tables = tables_of(link) |> Result.map_err(fn e -> {..failed(message(e)), migration: m.path})??
 
     Ok(
         Iter.reduce(tables, made, fn so_far, t ->
@@ -307,7 +309,7 @@ once tables_query = "\nSELECT c.relname, a.attname, format_type(a.atttypid, a.at
 // Every table of the current schema, in name order, with its columns in
 // their order.
 fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
-    found = rows(link, tables_query, [])?
+    found = rows(link, tables_query, [])??
 
     grouped =
         found
@@ -317,9 +319,9 @@ fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
             column = TableColumn{
                 name:        text_at(row, 1),
                 type_name:   text_at(row, 2),
-                not_null:    bool_at(row, 3),
-                primary_key: bool_at(row, 4),
-                has_default: bool_at(row, 5),
+                not_null:    bool_at?(row, 3),
+                primary_key: bool_at?(row, 4),
+                has_default: bool_at?(row, 5),
                 values:      allowed(text_at(row, 1), texts_at(row, 6), texts_at(row, 7)),
                 migration:   "",
             }
@@ -398,7 +400,7 @@ fn type_name(
                 link,
                 "SELECT format_type($1::oid, NULLIF($2::int, -1))",
                 [Value.Int(oid), Value.Int(modifier)],
-            )?
+            )??
 
             name =
                 found
@@ -457,7 +459,7 @@ fn statement_of(
     failing = fn d: Describer -> fn e: sql.Error -> (d, e)
 
     answers =
-        session.exchange(link, session.parse_describe("", text)) |> Result.map_err(failing(ds))?
+        session.exchange(link, session.parse_describe("", text)) |> Result.map_err(failing(ds))??
 
     case session.described(answers)
         Err(report) ->
@@ -466,19 +468,19 @@ fn statement_of(
         Ok((oids, fields)) ->
             (with_params, params) =
                 Iter.try_reduce(oids, (ds, []), fn (d, names), oid ->
-                    (next, name) = type_name(link, d, oid, -1)?
+                    (next, name) = type_name(link, d, oid, -1)??
                     Ok((next, names + [name]))
                 end)
-                |> Result.map_err(failing(ds))?
+                |> Result.map_err(failing(ds))??
 
             (outer, planned) = outer_joined(link, text, Iter.count(oids))
 
             (with_columns, columns) =
                 Iter.try_reduce(fields, (with_params, []), fn (d, cols), f ->
-                    (next, c) = column_of(link, d, f, outer, planned, depth)?
+                    (next, c) = column_of(link, d, f, outer, planned, depth)??
                     Ok((next, cols + [c]))
                 end)
-                |> Result.map_err(failing(with_params))?
+                |> Result.map_err(failing(with_params))??
 
             Ok((with_columns, Statement{columns:, params:, error: "", offset: -1}))
     end
@@ -494,7 +496,7 @@ fn column_of(
     planned: Bool,
     depth:   Int,
 ) -> Result<(Describer, Column), sql.Error>
-    (named, type_name) = type_name(link, ds, f.type_oid, f.type_modifier)?
+    (named, type_name) = type_name(link, ds, f.type_oid, f.type_modifier)??
     expression = Column{name: f.name, type_name:, table: "", column: "", nullable: True}
 
     if f.table == 0 or f.attribute <= 0 then return Ok((named, expression))
@@ -503,14 +505,14 @@ fn column_of(
         link,
         "SELECT c.relname, a.attname, a.attnotnull, c.relkind IN ('v', 'm') FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE a.attrelid = $1 AND a.attnum = $2",
         [Value.Int(f.table), Value.Int(f.attribute)],
-    )?
+    )??
 
     Some(row) = List.first(found) else
         None -> return Ok((named, expression))
     end
 
     read = {..expression, table: text_at(row, 0), column: text_at(row, 1)}
-    not_null = bool_at(row, 2)
+    not_null = bool_at?(row, 2)
 
     // A view's column is its defining query's column of the same position:
     // the table column that one reads (none for an expression), NOT NULL
@@ -518,7 +520,7 @@ fn column_of(
     // this statement, so an outer join here that may leave the view out
     // marks them.
     (after, through, through_not_null) =
-        if bool_at(row, 3) and depth < max_view_depth then
+        if bool_at?(row, 3) and depth < max_view_depth then
             (seen, v) = view(link, named, f.table, depth)
 
             case (v.error, Iter.get(v.columns, f.attribute - 1))
@@ -529,7 +531,7 @@ fn column_of(
             (named, read, not_null)
         end
 
-    if bool_at(row, 3) and through.table == "" then return Ok((after, through))
+    if bool_at?(row, 3) and through.table == "" then return Ok((after, through))
 
     // Without a plan nothing says which tables an outer join may leave
     // out, so every table column may be NULL.
@@ -710,7 +712,7 @@ end
 fn rows(link: Link, sql: String, params: List<Value>) -> Result<List<List<Value>>, sql.Error>
     (found, _) = session.run(link, sql, sql, params, [], fn acc, row ->
         ([Row.values(row), ..acc], True)
-    end)?
+    end)??
 
     Ok(Iter.reverse(found))
 end
@@ -722,7 +724,7 @@ fn text_at(row: List<Value>, i: Int) -> String
     end
 end
 
-fn bool_at(row: List<Value>, i: Int) -> Bool
+fn bool_at?(row: List<Value>, i: Int) -> Bool
     Iter.get(row, i) == Some(Value.Bool(True))
 end
 

@@ -8,7 +8,7 @@ import "strconv"
 // # The push protocol does not appear here
 //
 // `Iter` is push, not pull: `Seq<T>` is
-// `opaque struct Seq<T> { run: ((T) -> Bool) -> Bool }` and `each_while` is
+// `opaque struct Seq<T> { run: ((T) -> Bool) -> Bool }` and `each_while?` is
 // the whole interface, so a closure is a total representation of an `Iter<T>`.
 // A push protocol threads a callback through every adapter, which is why a
 // lowered iteration looked as though it might not be a sequence of
@@ -80,7 +80,7 @@ import "strconv"
 // `Signaling` reports that this operation's callback answers a CONTROL SIGNAL
 // rather than a plain value — `break`, `continue` or `return` inside an
 // `Iter.map`, `filter`, `take_while`, `drop_while`, `flat_map`, `each`,
-// `reduce`, `find`, `any_match`, `all_match` or `iterate` callback, which is the set
+// `reduce`, `find`, `any_match?`, `all_match?` or `iterate` callback, which is the set
 // `analysis/iter_sensitive.go`'s `iterCallbackSlots` sanctions apart from
 // `Iter.loop` (inlined) and `Map.map_values` / `map_keys` (host calls).
 //
@@ -265,7 +265,7 @@ const (
 	// the source, the seed and the callback, answering the outputs and the
 	// final state.
 	IterMapReduce
-	// IterInfinite is `Iter.is_infinite`: whether the sequence never ends.
+	// IterInfinite is `Iter.infinite?`: whether the sequence never ends.
 	IterInfinite
 	// IterSort is `Iter.sort`: IterSortWith's operands, the comparator
 	// being the element's `Comparable.compare`. It is its own operation so
@@ -304,7 +304,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// it unchanged with no instruction at all.
 	// A Range view also takes the element's `Comparable.compare` and
 	// `Discrete.next`, because walking a Range calls both, and a user source
-	// takes the `each_while` its impl declares, because walking it calls that;
+	// takes the `each_while?` its impl declares, because walking it calls that;
 	// newIter holds every other domain to its one operand.
 	IterView: {name: "(source view)", form: IterFormSource, min: 1, max: 4, over: []IterDomain{
 		IterOverList, IterOverEmptyList, IterOverString, IterOverMap, IterOverSet,
@@ -343,18 +343,18 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	IterKnownCount: {name: "known_count", form: IterFormTerminal, min: 1, max: 1, over: []IterDomain{
 		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector, IterOverOption,
 	}},
-	IterEmpty: {name: "is_empty", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterEmpty: {name: "empty?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterFirst: {name: "first", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterLast:  {name: "last", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterGet:   {name: "get", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
 	IterEach:  {name: "each", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
-	IterAny:   {name: "any_match", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
-	IterAll:   {name: "all_match", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
+	IterAny:   {name: "any_match?", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
+	IterAll:   {name: "all_match?", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
 	IterFind:  {name: "find", form: IterFormTerminal, min: 2, max: 2, over: overSeq, signal: true},
 	// `reduce` takes the source, the seed (the call's `from`) and the
 	// callback.
 	IterReduce:    {name: "reduce", form: IterFormTerminal, min: 3, max: 3, over: overSeq, signal: true},
-	IterEachWhile: {name: "each_while", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
+	IterEachWhile: {name: "each_while?", form: IterFormTerminal, min: 2, max: 2, over: overSeq},
 	IterToSet:     {name: "to_set", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterToVector:  {name: "to_vector", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterToMap:     {name: "to_map", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
@@ -374,9 +374,9 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// as `reduce` does.
 	IterScan:      {name: "scan", form: IterFormStage, min: 3, max: 3, over: overSeq, signal: true},
 	IterMapReduce: {name: "map_reduce", form: IterFormTerminal, min: 3, max: 3, over: overSeq, signal: true},
-	// `is_infinite` reads the sequence's own answer and drives nothing; every
+	// `infinite?` reads the sequence's own answer and drives nothing; every
 	// source family reaches it through its view.
-	IterInfinite: {name: "is_infinite", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterInfinite: {name: "infinite?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterSort:     {name: "sort", form: IterFormTerminal, min: 2, max: 3, over: overSeq},
 }
 
@@ -428,11 +428,11 @@ type Iter struct {
 // IterViewOperands is the operand count of a source view over domain d: the
 // source, plus a Range's comparator and successor functions (an Int
 // Range, IterOverIntRange or IterOverCodepointRange, has neither), or a user
-// source's own `each_while`. A Range view may carry one more operand, the
+// source's own `each_while?`. A Range view may carry one more operand, the
 // element's `Discrete.steps_between`, when the view enters a declared
 // `Iter<T>` position and must answer the Range's `known_count`, and a user
 // source's view one or two more: the `known_count` its impl writes, then the
-// `is_infinite` it writes. A view that carries `is_infinite` and inherits
+// `infinite?` it writes. A view that carries `infinite?` and inherits
 // `known_count` holds Unit in its place, so each operand has one position.
 func IterViewOperands(d IterDomain) int {
 	switch d {

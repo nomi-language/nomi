@@ -23,14 +23,14 @@ end
 /// to 2023 without a 29 February, so every day of the year is as likely.
 once new_years_days =
     1900..=2023
-    |> Iter.reject(Date.is_leap_year)
-    |> Iter.map(fn year -> Date.new(year, 1, 1)!)
+    |> Iter.reject(Date.leap_year?)
+    |> Iter.map(fn year -> Date.new(year, 1, 1)!!)
     |> Iter.to_vector()
 
 /// Whether two of `birthdates` fall on the same day of the year, whatever
 /// the years.
-pub fn has_shared_birthday(birthdates: List<Date>) -> Bool
-    repeats(birthdates, [])
+pub fn has_shared_birthday?(birthdates: List<Date>) -> Bool
+    repeats?(birthdates, [])
 end
 
 /// `group_size` birthdates, each a uniformly random day of a random year
@@ -46,7 +46,7 @@ pub fn estimated_probability_of_shared_birthday(
     trials:     NonNegativeInt = 10000,
 ) -> Generator<Float>
     random_birthdates(group_size)
-    |> Generator.map(has_shared_birthday)
+    |> Generator.map(has_shared_birthday?)
     |> Generator.list(trials)
     |> Generator.map(fn shared ->
         hits = Iter.count_by(shared, fn yes -> yes)
@@ -57,7 +57,7 @@ end
 /// Whether a date in `birthdates` falls on a day of the year in `seen`, or
 /// on the day of an earlier date in `birthdates`. It stops at the first
 /// repeat.
-fn repeats(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
+fn repeats?(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
     case birthdates
         [] ->
             False
@@ -65,7 +65,7 @@ fn repeats(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool
         [date, ..rest] ->
             day = (Date.month(date), Date.day(date))
 
-            day in seen or repeats(rest, Set.insert(seen, day))
+            day in seen or repeats?(rest, Set.insert(seen, day))
     end
 end
 
@@ -74,8 +74,8 @@ end
 fn birthdate() -> Generator<Date>
     // The number of years is computed, so the range goes through try_from;
     // the list of years is never empty.
-    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!)
-    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)! + Days(Int.remainder(n, 365)))
+    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!!)
+    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)!! + Days(Int.remainder(n, 365)))
 end
 
 // FILE: baffling_birthdays_test.nomi
@@ -142,7 +142,7 @@ test "shared birthday"
         ),
     ]
     |> subtests (description, birthdates, expected), description
-        assert baffling_birthdays.has_shared_birthday(birthdates) == expected
+        assert baffling_birthdays.has_shared_birthday?(birthdates) == expected
     end
 end
 
@@ -152,13 +152,13 @@ group "random birthdates"
     test "generate requested number of birthdates"
         // Each element of the literal range is 1 or more: a NonNegativeInt.
         assert 1..=20
-            |> Iter.all_match(fn size ->
+            |> Iter.all_match?(fn size ->
                 Iter.count(draw(baffling_birthdays.random_birthdates(size))) == size
             end)
     end
 
     test "years are not leap years", birthdates
-        refute birthdates |> Iter.any_match(fn date -> date |> Date.year() |> Date.is_leap_year())
+        refute birthdates |> Iter.any_match?(fn date -> date |> Date.year() |> Date.leap_year?())
     end
 
     test "months are random", birthdates
@@ -182,7 +182,7 @@ test "estimated probability of at least one shared birthday"
     |> subtests (description, group_size, expected), description
         estimate = draw(baffling_birthdays.estimated_probability_of_shared_birthday(group_size))
 
-        assert Float.equal_within(estimate, expected, 1.0)
+        assert Float.equal_within?(estimate, expected, 1.0)
     end
 end
 ```
@@ -198,9 +198,9 @@ test result: ok. 17 passed, 0 failed
 
 ## How it's written
 
-- Birthdates are `std::calendar` `Date`s, written in the tests as `Date"2000-01-01"` literals, which the compiler checks. `has_shared_birthday` walks the group with a set of the `(month, day)` pairs it has seen and stops at the first repeat, so a large group is seldom read to the end.
+- Birthdates are `std::calendar` `Date`s, written in the tests as `Date"2000-01-01"` literals, which the compiler checks. `has_shared_birthday?` walks the group with a set of the `(month, day)` pairs it has seen and stops at the first repeat, so a large group is seldom read to the end.
 - Randomness is `std::random`'s. `random_birthdates` and `estimated_probability_of_shared_birthday` return `Generator`s, and the tests run them against one fixed `Seed`, so every run checks the same draws.
-- A birthdate is a uniformly random day of a year from 1900 to 2023 that `Date.is_leap_year` says has no 29 February. With no 29 February, every year has 365 days, so one `Generator.int` draw `n` below 365 times the number of years picks both: the year's 1 January is `new_years_days`'s entry `n / 365`, and the day is `Int.remainder(n, 365)` days after it. Every day of the year is equally likely, and each date costs one draw.
-- The estimate draws `trials` groups (10,000 by default), checks each with `has_shared_birthday`, and returns the percentage that share. The four estimate cases draw over a million dates, which takes seconds in a browser, so the page shows the recorded report and runs the example only when you press Run. The canonical expectations are the exact probabilities; the tests accept an estimate within one percentage point, which the canonical comments leave to the track.
+- A birthdate is a uniformly random day of a year from 1900 to 2023 that `Date.leap_year?` says has no 29 February. With no 29 February, every year has 365 days, so one `Generator.int` draw `n` below 365 times the number of years picks both: the year's 1 January is `new_years_days`'s entry `n / 365`, and the day is `Int.remainder(n, 365)` days after it. Every day of the year is equally likely, and each date costs one draw.
+- The estimate draws `trials` groups (10,000 by default), checks each with `has_shared_birthday?`, and returns the percentage that share. The four estimate cases draw over a million dates, which takes seconds in a browser, so the page shows the recorded report and runs the example only when you press Run. The canonical expectations are the exact probabilities; the tests accept an estimate within one percentage point, which the canonical comments leave to the track.
 - The canonical "generate requested number of birthdates" case names no size; the test draws groups of 1 to 20. The other three random cases share one group of 100, drawn in the group's `setup`.
 - The shared-birthday and estimate cases are `subtests` tables named by the description column; the random-birthdates cases are a `group` of that name, since each checks something different of the same draw.

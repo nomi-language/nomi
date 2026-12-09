@@ -16,7 +16,7 @@ start with [First Steps](/learn/values/).
 - **Functional style.** Functions are values, types can be sums of variants,
   and [`case`](/pattern-matching/) must cover every shape a value can take.
   Tail calls run in constant stack space.
-- **Plain control flow.** `return`, `break`, `continue` and a postfix `?` are
+- **Plain control flow.** `return`, `break`, `continue` and a postfix `??` are
   there when they make a function easier to read.
 - **Explicit interfaces.** A type implements an interface with
   `impl Interface for Type`, or gets a generated implementation with

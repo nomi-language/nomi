@@ -106,7 +106,7 @@ func TestParseErrorsToDiagnostics_Empty(t *testing.T) {
 func TestAttachedTestDiagnosticsAllowOrdinaryAssert(t *testing.T) {
 	content := strings.Join([]string{
 		"//! assert 1 == 1",
-		"fn ready() -> Bool\n    True\nend",
+		"fn ready?() -> Bool\n    True\nend",
 	}, "\n")
 	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
 	if len(parseErrs) != 0 {

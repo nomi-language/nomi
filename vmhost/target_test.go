@@ -19,8 +19,8 @@ fn save(text: String) -> Result<Unit, io.Error>
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("notes.txt")?
-    save(text + "!")?
+    text = fs.read_text("notes.txt")??
+    save(text + "!")??
     io.print("saved")
     Ok(Unit)
 end
@@ -128,7 +128,7 @@ func TestCheckTarget_WebAssemblyRefusesProcesses(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = process.run(Command{program: "make"})?
+    _ = process.run(Command{program: "make"})??
     Ok(Unit)
 end
 `
@@ -183,7 +183,7 @@ func TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient(t *testing.T) {
 	server := load(`import std::http
 
 fn main() -> Result<Unit, http.Error>
-    listener = http.listen()?
+    listener = http.listen()??
     dbg http.Listener.address(listener)
     Ok(Unit)
 end
@@ -194,7 +194,7 @@ end
 end
 
 fn main() -> Result<Unit, http.Error>
-    _ = http.get(Url.parse("https://example.com")!)?
+    _ = http.get(Url.parse("https://example.com")!!)??
     Ok(Unit)
 end
 `)
@@ -234,7 +234,7 @@ func TestCheckTarget_WebAssemblyRefusesDatagramsAndUnixSockets(t *testing.T) {
 		{`net.inherited_listeners()`, "std::net", "`net.inherited_listeners` calls `http/host.inherited_listeners`", "this program serves network requests"},
 		{`udp.inherited_sockets()`, "std::udp", "`udp.inherited_sockets` calls `http/host.inherited_sockets`", "this program serves network requests"},
 	} {
-		src := "import\n    " + c.imports + "\n    std::io\nend\n\nfn main()\n    io.print(" + c.call + " |> Result.is_ok())\nend\n"
+		src := "import\n    " + c.imports + "\n    std::io\nend\n\nfn main()\n    io.print(" + c.call + " |> Result.ok?())\nend\n"
 		path := filepath.Join(t.TempDir(), "sockets.nomi")
 		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 			t.Fatal(err)

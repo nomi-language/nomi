@@ -56,7 +56,7 @@ type OperatorUse struct {
 func operatorIface(op string) (string, string, bool) {
 	switch op {
 	case "==", "!=":
-		return "Equatable", "equal", true
+		return "Equatable", "equal?", true
 	case "<", "<=", ">", ">=":
 		return "Comparable", "compare", true
 	}
@@ -197,7 +197,7 @@ func operatorUseOf(fa *FileAnalysis, n ast.Node) *OperatorUse {
 // operator (operatorUseOf), an operator at an instance (OperatorUseAt)
 // and a call of the interface's function (interfaceImplAt, at the types
 // the call is checked with and at an instance's) are answered by, so
-// `a == b` and `Equatable.equal(a, b)` agree wherever they are asked. In
+// `a == b` and `Equatable.equal?(a, b)` agree wherever they are asked. In
 // order:
 //
 //   - A declared type or collection whose type arguments hold a type

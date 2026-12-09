@@ -131,7 +131,7 @@ group "Arithmetic"
             ),
         ]
         |> subtests (description, z1, z2, expected), description
-            assert Complex.equal_within(z1 / z2, expected, tolerance)
+            assert Complex.equal_within?(z1 / z2, expected, tolerance)
         end
     end
 end
@@ -189,7 +189,7 @@ test "Complex exponential function"
         ),
     ]
     |> subtests (description, z, expected), description
-        assert z |> Complex.exp() |> Complex.equal_within(expected, tolerance)
+        assert z |> Complex.exp() |> Complex.equal_within?(expected, tolerance)
     end
 end
 
@@ -229,6 +229,6 @@ test "Operations between real numbers and complex numbers"
         ),
     ]
     |> subtests (description, actual, expected), description
-        assert Complex.equal_within(actual, expected, tolerance)
+        assert Complex.equal_within?(actual, expected, tolerance)
     end
 end

@@ -12,7 +12,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// TestRtFuncs_TerminalRowsOffATerminal holds std/io's `stream_is_terminal`
+// TestRtFuncs_TerminalRowsOffATerminal holds std/io's `stream_is_terminal?`
 // and std/terminal/host's rows to what they answer through the generated
 // adapters where no stream is a terminal: standard input over a file and
 // over memory, output into a buffer, and a frame with no streams. No stream
@@ -46,13 +46,13 @@ func TestRtFuncs_TerminalRowsOffATerminal(t *testing.T) {
 	}
 	for name, fr := range frames {
 		for _, stream := range []int64{0, 1, 2} {
-			if got := call(fr, "io.stream_is_terminal", stream); got != "Bool(false)" {
+			if got := call(fr, "io.stream_is_terminal?", stream); got != "Bool(false)" {
 				t.Errorf("%s: stream %d is a terminal: %s", name, stream, got)
 			}
 			if got := call(fr, "terminal/host.size", stream); got != "/3{0=Int(0), 1=Int(0)}" {
 				t.Errorf("%s: stream %d has a size: %s", name, stream, got)
 			}
-			if got := call(fr, "terminal/host.supports_color", stream); got != "Bool(false)" {
+			if got := call(fr, "terminal/host.supports_color?", stream); got != "Bool(false)" {
 				t.Errorf("%s: stream %d supports color: %s", name, stream, got)
 			}
 		}

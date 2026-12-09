@@ -383,9 +383,11 @@ func TestNamedShapeLiterals(t *testing.T) {
 	wantKinds(t, "t = Tags[\"a\", \"b\"]", "bracket Tags")
 	wantKinds(t, "p = Point{x: {1 => 2}}", "struct Point map")
 	wantKinds(t, "p = Point{f: fn x -> case x\n    1 -> 2\n    _ -> 3\nend}", "struct Point block")
-	wantParseError(t, "k = Kvs{..m, \"a\" => 1}", "map spread `..` has no named form; write `{..base, key => value}`")
+	// A named list, vector, set or map literal takes spreads; the checker
+	// says where its name allows them. A struct update has no named form.
+	wantKinds(t, "k = Kvs{..m, \"a\" => 1}", "map Kvs")
+	wantKinds(t, "v = Path[..v, 1]", "bracket-spread Path")
 	wantParseError(t, "p = Point{..q, x: 1}", "struct spread `..` has no named form; write `{..base, field: value}`")
-	wantParseError(t, "v = Path[..v, 1]", "spread `..` has no named form; write `[..base, item]`")
 }
 
 // A name with a `{` on its line opens a literal in an `if` condition or a

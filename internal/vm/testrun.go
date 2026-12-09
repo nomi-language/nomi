@@ -264,7 +264,7 @@ func (m *Machine) limitedTestFn(fn *ir.Func, group ir.TestGroup, unrunnable *[]s
 			var failed *BootError
 			if errors.As(err, &failed) {
 				// A boot that returned `Err` ends the case before its body,
-				// reported as a `?` on the `boot` line that returned the
+				// reported as a `??` on the `boot` line that returned the
 				// `Err` would be. rt's case cleanup runs what boot deferred.
 				text, renderErr := m.returnedText(fn, fr, failed.result)
 				if renderErr == nil {
@@ -290,15 +290,15 @@ func (m *Machine) limitedTestFn(fn *ir.Func, group ir.TestGroup, unrunnable *[]s
 			// stop's doing.
 			return limit.failure(fn, err)
 		}
-		// A `?` whose boundary is the test body: the case ended early, and
+		// A `??` whose boundary is the test body: the case ended early, and
 		// the report is an rt.EarlyReturnFailure — the try's line, its text
 		// as the formatter renders it, and the propagated variant
 		// (returnedText).
 		var early *tryReturn
 		if errors.As(err, &early) && early.at != nil {
-			// A `?` that carried an AssertionFailure (`testing.check(e)?`)
+			// A `??` that carried an AssertionFailure (`testing.check(e)??`)
 			// is that assertion's failure, so the report is the check's own,
-			// and the `?` was only transport.
+			// and the `??` was only transport.
 			if f, isFailure := rowVerdict(err); isFailure {
 				return f
 			}
@@ -327,7 +327,7 @@ func (m *Machine) limitedTestFn(fn *ir.Func, group ir.TestGroup, unrunnable *[]s
 }
 
 // returnedText is how the value that ended case fn early reads under its
-// report's `returned:`: a `?`'s `Err` or `None`, or the `Err` a group's boot
+// report's `returned:`: a `??`'s `Err` or `None`, or the `Err` a group's boot
 // returned, rendered as an assertion's `values:` row renders a value
 // (rowText). The case's activation is gone, so a written Debug runs as the
 // callee of a frame detached from it, on the case's runtime frame, as a

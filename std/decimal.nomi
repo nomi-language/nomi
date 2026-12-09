@@ -107,7 +107,7 @@ impl Decimal
 
     /// `d` at exactly `scale` fractional digits when that loses no digit:
     /// `Some` of it, and `None` when reaching `scale` would round. Increasing
-    /// the scale pads trailing zeros, so it is always `Some`. Write `!` after
+    /// the scale pads trailing zeros, so it is always `Some`. Write `!!` after
     /// it where the digits are known to fit.
     //! assert Decimal.round_exact(1.50d, 1) == Some(1.5d)
     //! assert Decimal.round_exact(1.5d, 3) |> Option.map(Decimal.to_string) == Some("1.500")
@@ -229,10 +229,10 @@ impl Decimal
     end
 
     /// True if `d` is exactly zero (at any scale: `0d`, `0.00d` are both zero).
-    //! assert Decimal.is_zero(0.00d)
-    //! refute Decimal.is_zero(1.50d)
+    //! assert Decimal.zero?(0.00d)
+    //! refute Decimal.zero?(1.50d)
     //
-    pub fn is_zero(d: Decimal) -> Bool
+    pub fn zero?(d: Decimal) -> Bool
         d == 0d
     end
 
@@ -290,7 +290,7 @@ impl Decimal
     //! assert Decimal.allocate(1.5d, [1, 1], 0) == [0.8d, 0.7d]
     //!
     //! prices = [3, 1]
-    //! shares = Ratios.try_from(prices)!
+    //! shares = Ratios.try_from(prices)!!
     //! assert Decimal.allocate(1d, shares, 2) == [0.75d, 0.25d]
     //
     pub fn allocate(d: Decimal, ratios: Ratios, scale: NonNegativeInt) -> NonEmptyList<Decimal>
@@ -352,7 +352,7 @@ impl Decimal
     ) -> String
         // d times 100 ends in two more zeros than d has digits to lose,
         // so the scale drops by two without rounding.
-        percent = Decimal.round_exact(d * 100d, Int.max(Decimal.scale(d) - 2, 0))!
+        percent = Decimal.round_exact(d * 100d, Int.max(Decimal.scale(d) - 2, 0))!!
         (min, max) = fraction_bounds(fraction, Decimal.scale(d) - 2)
         shown = Decimal.fraction_digits(percent, min, max, mode)
         decimal_format_percent(locale, Display.to_string(shown), min, max)
@@ -452,7 +452,7 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> NonEmptyLi
     magnitude = Int.abs(units)
     // Ratios keeps a ratio above zero and none below, so the sum is above
     // zero.
-    total = PositiveInt.try_from(Iter.sum(ratios))!
+    total = PositiveInt.try_from(Iter.sum(ratios))!!
     left = magnitude - Iter.sum_by(ratios, fn r -> magnitude * r / total)
 
     // How many nonzero ratios come up to and including each one.
@@ -467,7 +467,7 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> NonEmptyLi
     end)
     |> Iter.to_list()
     // A part per ratio, and Ratios keeps at least one.
-    |> NonEmptyList.try_from()!
+    |> NonEmptyList.try_from()!!
 end
 
 host fn decimal_format(
@@ -583,7 +583,7 @@ impl Equatable for Decimal
     // rt.EqDecimal, the runtime's equality of two Decimals, which `==` and
     // map keys compare with too, so all three converge on one
     // function.
-    host fn equal(a: Decimal, b: Decimal) -> Bool
+    host fn equal?(a: Decimal, b: Decimal) -> Bool
 end
 
 impl Hashable for Decimal
@@ -650,7 +650,7 @@ pub subtype PositiveDecimal NonNegativeDecimal and NonZeroDecimal when fn d -> d
 //! assert Ratios.try_from([0, 2]) == Some([0, 2])
 //
 pub subtype Ratios List<Int> when fn ratios ->
-    Iter.all_match(ratios, fn r -> r >= 0) and Iter.any_match(ratios, fn r -> r > 0)
+    Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)
 end
 
 /// How a Decimal operation rounds. `Decimal.divide`, `Decimal.round` and

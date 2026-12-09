@@ -102,8 +102,8 @@ host fn body_reader(exchange: Exchange) -> Reader
 host fn close_body(exchange: Exchange) -> Unit
 host fn content_length(exchange: Exchange) -> Int
 host fn transfer_encoding(exchange: Exchange) -> List<String>
-host fn closes(exchange: Exchange) -> Bool
-host fn uncompressed(exchange: Exchange) -> Bool
+host fn closes?(exchange: Exchange) -> Bool
+host fn uncompressed?(exchange: Exchange) -> Bool
 host fn final_url(exchange: Exchange) -> String
 
 /// Go's `CanonicalHeaderKey`.
@@ -192,7 +192,7 @@ host fn in_headers(incoming: Incoming) -> List<String>
 host fn in_trailers(incoming: Incoming) -> List<String>
 host fn in_content_length(incoming: Incoming) -> Int
 host fn in_transfer_encoding(incoming: Incoming) -> List<String>
-host fn in_close(incoming: Incoming) -> Bool
+host fn in_close?(incoming: Incoming) -> Bool
 host fn in_body(incoming: Incoming) -> Reader
 
 /// The server address the request came in on.
@@ -245,7 +245,7 @@ host fn produce(
 host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
 
 /// Whether `finish` has run.
-host fn answered_already(incoming: Incoming) -> Bool
+host fn answered_already?(incoming: Incoming) -> Bool
 
 /// Go's `ServeMux` over a router's patterns.
 host type Mux
@@ -547,7 +547,7 @@ host fn conn_no_delay(conn: Conn, on: Bool) -> Unit
 host fn conn_linger(conn: Conn, seconds: Int) -> Unit
 
 host fn conn_keep_alive(conn: Conn, enabled: Bool, idle: Int, interval: Int, count: Int) -> Unit
-host fn conn_multipath(conn: Conn) -> Bool
+host fn conn_multipath?(conn: Conn) -> Bool
 
 /// The listening stream sockets the process was started with (systemd's
 /// socket activation), in order, those named `name` alone when it is
@@ -734,7 +734,7 @@ host fn close_connections(listener: Listener) -> Unit
 host fn ws_accept_key(key: String) -> String
 
 /// Whether `key` is a Sec-WebSocket-Key: 16 bytes in base64.
-host fn ws_valid_key(key: String) -> Bool
+host fn ws_valid_key?(key: String) -> Bool
 
 /// A WebSocket over `conn`, its handshake done; durations in nanoseconds,
 /// 0 for none, and a `max` message size of 0 or less for no limit.

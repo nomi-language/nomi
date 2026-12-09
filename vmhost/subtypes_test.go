@@ -11,11 +11,11 @@ import (
 
 const subtypeSrc = `import std::io
 
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn email?(s: String) -> Bool
+    String.contains?(s, "@")
 end
 
-type Email String when is_email
+type Email String when email?
 
 type UserId PositiveInt
 
@@ -72,7 +72,7 @@ end
 func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Email(\"nope\"))\n",
-			"\"nope\" is not an Email: `is_email` is false"},
+			"\"nope\" is not an Email: `email?` is false"},
 		{"    io.inspect(UserId(0))\n",
 			"0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    io.inspect(third(-3))\n",

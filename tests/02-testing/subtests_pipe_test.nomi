@@ -113,7 +113,7 @@ test "the stage is checked as the statement is"
         """
     )
 
-    assert String.contains(error.message, "a `subtests` pattern must match every row")
+    assert String.contains?(error.message, "a `subtests` pattern must match every row")
 end
 
 test "the stage's keyword hovers as the statement's does"
@@ -125,7 +125,7 @@ test "the stage's keyword hovers as the statement's does"
           end
         end
         """
-    )?
+    )??
 
     assert hover.signature == "subtests: List<Int> -> Unit"
 end

@@ -285,7 +285,7 @@ end
 /// A failure's message, and the byte of the SQL it is at (-1 for none).
 fn reason(f: Failure) -> (String, Int)
     case f
-        .Reported{message:, at:} -> (message, at)
-        .Fault{message:}         -> ("the SQLite engine failed: ${message}", -1)
+        .Reported{message:, at:, ..} -> (message, at)
+        .Fault{message:}             -> ("the SQLite engine failed: ${message}", -1)
     end
 end

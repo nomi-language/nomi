@@ -9,35 +9,35 @@ import
 end
 
 test "the disk keeps the rules the sandbox models"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     assert testing.conformance(dir) == []
 end
 
 test "a temporary directory is gone afterward"
-    made = made_and_removed()?
+    made = made_and_removed()??
 
     assert fs.exists(made) == Ok(False)
 end
 
 fn made_and_removed() -> Result<String, io.Error>
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
-    fs.write_text(path.join(dir, "x.txt"), "x")?
+    fs.write_text(path.join(dir, "x.txt"), "x")??
     Ok(dir)
 end
 
 test "each write mode"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     p = path.join(dir, "notes.txt")
-    fs.write_text(p, "milk\n")?
-    fs.write_text(p, "eggs\n", mode: .Append)?
+    fs.write_text(p, "milk\n")??
+    fs.write_text(p, "eggs\n", mode: .Append)??
     refused = fs.write_text(p, "x", mode: .New)
-    fs.write_text(path.join(dir, "atomic.txt"), "whole", mode: .ReplaceAtomically)?
+    fs.write_text(path.join(dir, "atomic.txt"), "whole", mode: .ReplaceAtomically)??
 
     assert fs.read_text(p) == Ok("milk\neggs\n")
     assert refused == Err(io.Error.AlreadyExists{path: p})
@@ -45,18 +45,18 @@ test "each write mode"
 end
 
 test "a writer buffers until it closes, and a reader reads it back"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     p = path.join(dir, "out.txt")
-    w = fs.create(p)?
+    w = fs.create(p)??
     defer Writer.discard(w)
 
-    Writer.print(w, "one")?
-    Writer.write(w, String.to_bytes("two\n"))?
-    Writer.close(w)?
+    Writer.print(w, "one")??
+    Writer.write(w, String.to_bytes("two\n"))??
+    Writer.close(w)??
 
-    r = fs.open(p)?
+    r = fs.open(p)??
     defer Reader.close_quietly(r)
 
     assert Reader.read_line(r) == Ok(Some("one"))
@@ -64,14 +64,14 @@ test "a writer buffers until it closes, and a reader reads it back"
 end
 
 test "a discarded atomic writer leaves the old file and nothing beside it"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     p = path.join(dir, "a.txt")
-    fs.write_text(p, "old")?
-    w = fs.create(p, mode: .ReplaceAtomically)?
+    fs.write_text(p, "old")??
+    w = fs.create(p, mode: .ReplaceAtomically)??
     defer Writer.discard(w)
-    Writer.write_text(w, "half")?
+    Writer.write_text(w, "half")??
     Writer.discard(w)
 
     assert fs.read_text(p) == Ok("old")
@@ -79,13 +79,13 @@ test "a discarded atomic writer leaves the old file and nothing beside it"
 end
 
 test "a listing is sorted and names each entry's kind"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
-    fs.write_text(path.join(dir, "b.txt"), "")?
-    fs.create_dir(path.join(dir, "a"))?
+    fs.write_text(path.join(dir, "b.txt"), "")??
+    fs.create_dir(path.join(dir, "a"))??
 
-    entries = fs.list(dir)?
+    entries = fs.list(dir)??
 
     assert entries
     |> Iter.map(fn e -> (e.name, e.kind))
@@ -93,25 +93,25 @@ test "a listing is sorted and names each entry's kind"
 end
 
 test "metadata answers the size, and copy and rename move contents"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     a = path.join(dir, "a.txt")
-    fs.write_text(a, "four")?
-    fs.copy(a, path.join(dir, "b.txt"))?
-    fs.rename(a, path.join(dir, "c.txt"))?
+    fs.write_text(a, "four")??
+    fs.copy(a, path.join(dir, "b.txt"))??
+    fs.rename(a, path.join(dir, "c.txt"))??
 
-    assert (fs.metadata(path.join(dir, "b.txt"))?).size == 4
+    assert (fs.metadata(path.join(dir, "b.txt"))??).size == 4
     assert fs.exists(a) == Ok(False)
     assert fs.read_text(path.join(dir, "c.txt")) == Ok("four")
 end
 
 test "errors name the path the program passed"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
     missing = path.join(dir, "none/x.txt")
-    fs.write_text(path.join(dir, "kept.txt"), "")?
+    fs.write_text(path.join(dir, "kept.txt"), "")??
 
     assert fs.read_text(missing) == Err(io.Error.NotFound{path: missing})
     assert fs.write_text(missing, "x") == Err(io.Error.NotFound{path: path.join(dir, "none")})
@@ -120,29 +120,29 @@ test "errors name the path the program passed"
 end
 
 test "symlinks, modes, a File and within on the disk"
-    dir = fs.make_temp_dir()?
+    dir = fs.make_temp_dir()??
     defer fs.remove_all_quietly(dir)
 
-    fs.create_dir(path.join(dir, "site/pages"), parents: True)?
-    fs.write_text(path.join(dir, "site/pages/a.txt"), "a")?
-    fs.write_text(path.join(dir, "secret.txt"), "s")?
-    fs.create_symlink(path.join(dir, "site/current"), target: "pages")?
-    fs.set_mode(path.join(dir, "secret.txt"), 0o444)?
+    fs.create_dir(path.join(dir, "site/pages"), parents: True)??
+    fs.write_text(path.join(dir, "site/pages/a.txt"), "a")??
+    fs.write_text(path.join(dir, "secret.txt"), "s")??
+    fs.create_symlink(path.join(dir, "site/current"), target: "pages")??
+    fs.set_mode(path.join(dir, "secret.txt"), 0o444)??
 
     walked =
         fs.walk(path.join(dir, "site"))
         |> Iter.map(fn e -> Result.map(e, fn e -> (e.name, e.kind)))
         |> Result.collect()
 
-    f = fs.open_file(path.join(dir, "site/pages/a.txt"), access: .ReadWrite)?
+    f = fs.open_file(path.join(dir, "site/pages/a.txt"), access: .ReadWrite)??
     defer File.close_quietly(f)
 
-    File.write_at(f, 1, String.to_bytes("bc"))?
+    File.write_at(f, 1, String.to_bytes("bc"))??
     patched = File.size(f)
-    File.close(f)?
+    File.close(f)??
 
     inside = fs.within(path.join(dir, "site"), fn ->
-        Ok((fs.read_text("current/a.txt"), Result.is_ok(fs.read_text("../secret.txt"))))
+        Ok((fs.read_text("current/a.txt"), Result.ok?(fs.read_text("../secret.txt"))))
     end)
 
     assert walked
@@ -150,5 +150,5 @@ test "symlinks, modes, a File and within on the disk"
 
     assert patched == Ok(3)
     assert inside == Ok((Ok("abc"), False))
-    assert (fs.metadata(path.join(dir, "secret.txt"))?).mode == 0o444
+    assert (fs.metadata(path.join(dir, "secret.txt"))??).mode == 0o444
 end

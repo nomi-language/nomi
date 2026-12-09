@@ -31,7 +31,7 @@ type Kvs Map<String, Int> when fn m -> Map.size(m) < 2
 
 type Scores NonEmptyMap<String, Int>
 
-type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
 
 type UserId PositiveInt
 
@@ -115,7 +115,7 @@ func TestCheckedTypeLiteral_AComputedPartIsRefused(t *testing.T) {
 		{"a map's value", "fn f(n: Int) -> Kvs\n    Kvs{\"a\" => n}\nend\n", "n}", part("Kvs", "n"),
 			"build a Kvs from values known only when the program runs with `Kvs.try_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`"},
 		{"a generic validated type", "fn f(n: Int) -> Loud<Int>\n    Loud[n]\nend\n", "n]", part("Loud", "n"),
-			"build a Loud from values known only when the program runs with `Loud.try_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.is_empty(xs)`"},
+			"build a Loud from values known only when the program runs with `Loud.try_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`"},
 		{"a type over a subtype with a rule of its own", "fn f(n: Int) -> Two\n    Two[1, n]\nend\n", "n]", part("Two", "n"),
 			"build a Two from values known only when the program runs with `Two.try_from(...)`, an `Option<Two>`, which checks the rules of Pair"},
 		{"a type over a subtype, where it is expected", "fn f(n: Int) -> Two\n    [1, n]\nend\n", "n]", part("Two", "n"),

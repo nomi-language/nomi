@@ -2,9 +2,9 @@ package irbuild
 
 import "github.com/nomi-language/nomi/internal/ast"
 
-// seqContainsPlan is `List.contains(xs, x)` and `Vector.contains(v, x)`,
+// seqContainsPlan is `List.contains?(xs, x)` and `Vector.contains?(v, x)`,
 // the `Contains<T>` impls std declares as host functions: one crossing by
-// name (`List.contains`, `Vector.contains`) that the VM answers with rt's
+// name (`List.contains?`, `Vector.contains?`) that the VM answers with rt's
 // scan, comparing each element with x as `==` does. owner is "List" or
 // "Vector".
 //
@@ -42,6 +42,6 @@ func (bl *irScalarBuilder) seqContainsPlan(t *ast.Call, args irQualArgs, owner s
 		return nil
 	}
 	args.temps[1], args.kinds[1] = v, got
-	name := owner + ".contains"
+	name := owner + ".contains?"
 	return &irQualPlan{token: name, name: name, result: kindBool, host: true}
 }

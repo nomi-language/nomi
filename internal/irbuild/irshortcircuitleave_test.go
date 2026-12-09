@@ -5,7 +5,7 @@ import "testing"
 // A right operand of `and` or `or` that leaves runs as the `if` the
 // operator is: `is_ready or { return Err(..) }` in a Result function, `x and {
 // return 1 }`, a `case` whose arms all leave, the same `case` as a call's
-// argument, in parentheses and under `not`, a chain `a or b or { return c }`, a `?` that fails, and
+// argument, in parentheses and under `not`, a chain `a or b or { return c }`, a `??` that fails, and
 // `continue` and `break` in an `Iter.map` callback. Where the operand does
 // not run, the value is the left operand's.
 func TestIRShortCircuitLeavingOperand_Runs(t *testing.T) {
@@ -28,32 +28,32 @@ fn early(x: Bool) -> Int
     if y then 3 else 2
 end
 
-fn both(x: Int) -> Bool
+fn both?(x: Int) -> Bool
     x > 0 and case x
         1 -> return True
         _ -> return False
     end
 end
 
-fn id(b: Bool) -> Bool
+fn id?(b: Bool) -> Bool
     b
 end
 
-fn wrapped(x: Int) -> Bool
-    x > 0 and id(case x
+fn wrapped?(x: Int) -> Bool
+    x > 0 and id?(case x
         1 -> return True
         _ -> return False
     end)
 end
 
-fn grouped(x: Int) -> Bool
+fn grouped?(x: Int) -> Bool
     x > 0 and (case x
         1 -> return True
         _ -> return False
     end)
 end
 
-fn negated(x: Int) -> Bool
+fn negated?(x: Int) -> Bool
     x > 0 and not case x
         1 -> return True
         _ -> return False
@@ -77,7 +77,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 
 fn halves(n: Int) -> Result<Bool, String>
-    ok = n > 0 and half(n)? > 0
+    ok = n > 0 and half(n)?? > 0
     Ok(ok)
 end
 
@@ -86,13 +86,13 @@ fn main()
     io.inspect(check(False))
     io.inspect(early(True))
     io.inspect(early(False))
-    io.inspect(both(1))
-    io.inspect(both(2))
-    io.inspect(both(0))
-    io.inspect(wrapped(1))
-    io.inspect(wrapped(0))
-    io.inspect(grouped(1))
-    io.inspect(negated(2))
+    io.inspect(both?(1))
+    io.inspect(both?(2))
+    io.inspect(both?(0))
+    io.inspect(wrapped?(1))
+    io.inspect(wrapped?(0))
+    io.inspect(grouped?(1))
+    io.inspect(negated?(2))
     io.inspect(either(0))
     io.inspect(either(-1))
     io.inspect(either(3))

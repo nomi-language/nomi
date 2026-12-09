@@ -17,7 +17,7 @@ fn wrap(a: Int, b: Int) -> Int
 end
 
 fn classify(x: Float) -> String
-  if Float.is_nan(x) then
+  if Float.nan?(x) then
     "nan"
   else if x == Float.positive_infinity() then
     "inf"
@@ -52,7 +52,7 @@ fn shout(s: String) -> String
 end
 
 fn trimmed(s: String) -> String
-  if String.starts_with(s, "<") and String.ends_with(s, ">") then
+  if String.starts_with?(s, "<") and String.ends_with?(s, ">") then
     String.slice(s, 1, String.length(s) - 1)
   else
     s
@@ -139,7 +139,7 @@ fn main()
   io.inspect(lookup(xs, "a"))
   io.inspect(lookup(xs, "z"))
   io.inspect(values(xs, "a"))
-  io.inspect(Iter.any_match(xs, fn entry -> entry_value(entry) == "2"))
+  io.inspect(Iter.any_match?(xs, fn entry -> entry_value(entry) == "2"))
   io.inspect(values(put(xs, "a", "9"), "a"))
   io.inspect(Iter.count(put(xs, "c", "4")))
 end
@@ -202,7 +202,7 @@ fn configured(p: Project) -> Project
   {..p, manifest: Some("[package]\nname = \"demo\"\n")}
 end
 
-fn has_manifest(p: Project) -> Bool
+fn has_manifest?(p: Project) -> Bool
   case p.manifest
     Some(_) -> True
     None -> False
@@ -210,12 +210,12 @@ fn has_manifest(p: Project) -> Bool
 end
 
 fn main()
-  io.print(has_manifest(project()))
-  io.print(has_manifest(configured(project())))
+  io.print(has_manifest?(project()))
+  io.print(has_manifest?(configured(project())))
   io.print(project().entry_point)
 end
 `, "False\nTrue\nmain\n",
-			[]string{"project", "configured", "has_manifest", "main"}},
+			[]string{"project", "configured", "has_manifest?", "main"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			irLeftoversRetained(t, tc.src, tc.retained...)

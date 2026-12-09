@@ -69,7 +69,7 @@ type defaultSite struct {
 	// or "" elsewhere.
 	owner string
 	// what is "field" or "parameter"; name is its name; exitless says
-	// where a `?` in the default would have nowhere to return to.
+	// where a `??` in the default would have nowhere to return to.
 	what, name string
 	exitless   *exitlessSite
 	value      ast.Node

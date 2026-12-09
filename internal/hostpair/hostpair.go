@@ -69,7 +69,7 @@ type Pairing struct {
 	// dropping the instantiation collapses eleven declarations onto one key.
 	Interface string
 	// Name is the declaration's own name, exactly as written, a trailing
-	// `?` or `!` included.
+	// `??` or `!!` included.
 	Name string
 }
 

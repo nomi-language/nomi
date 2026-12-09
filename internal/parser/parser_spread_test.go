@@ -60,9 +60,10 @@ func nodeText(n ast.Node) string {
 	return n.NodeType()
 }
 
-// TestParseCollectionSpreadsAnywhere: a list, vector, set or anonymous map
-// literal takes any number of spreads, anywhere among its elements, each
-// recorded with the number of elements before it.
+// TestParseCollectionSpreadsAnywhere: a list, vector, set or map literal,
+// named or not, takes any number of spreads, anywhere among its elements,
+// each recorded with the number of elements before it. The checker says
+// which names take them.
 func TestParseCollectionSpreadsAnywhere(t *testing.T) {
 	for _, tc := range []struct {
 		src, want string
@@ -83,6 +84,12 @@ func TestParseCollectionSpreadsAnywhere(t *testing.T) {
 		{`{..m, ..n}`, "..m ..n"},
 		{`{..m, "a" => 1, ..n, "b" => 2}`, "..m a ..n b"},
 		{"{\n  \"a\" => 1,\n  ..m,\n  ..n,\n}", "a ..m ..n"},
+		{`Tags["a", ..s]`, "a ..s"},
+		{`Path[1, ..v]`, "1 ..v"},
+		{`Ids[..a, 0, ..b]`, "..a 0 ..b"},
+		{`Kvs{"a" => 1, ..m}`, "a ..m"},
+		{`Kvs{..m, "a" => 1}`, "..m a"},
+		{`Kvs{..m, ..n}`, "..m ..n"},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
 			var got string
@@ -102,22 +109,6 @@ func TestParseCollectionSpreadsAnywhere(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tc.want)
 			}
 		})
-	}
-}
-
-// TestParseNamedLiteralsRefuseSpreads: a literal that names its type takes
-// no spread anywhere; the spread's head carries the type.
-func TestParseNamedLiteralsRefuseSpreads(t *testing.T) {
-	for _, tc := range []struct{ src, want string }{
-		{`Kvs{"a" => 1, ..m}`, "map spread `..` has no named form"},
-		{`Kvs{..m, "a" => 1}`, "map spread `..` has no named form"},
-		{`Tags["a", ..s]`, "spread `..` has no named form; write `[..base, item]`"},
-		{`Path[1, ..v]`, "spread `..` has no named form; write `[..base, item]`"},
-	} {
-		err := parseError(t, tc.src)
-		if !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("%q: %v, want %q", tc.src, err, tc.want)
-		}
 	}
 }
 

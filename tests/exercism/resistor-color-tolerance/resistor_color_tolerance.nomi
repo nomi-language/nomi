@@ -78,11 +78,11 @@ fn make(digits: List<Color>, multiplier: Color, tolerance: Color) -> Option<Labe
     number =
         digits
         |> Iter.map(digit)
-        |> Option.collect()?
-        |> Int.from_digits()!
+        |> Option.collect()??
+        |> Int.from_digits()!!
 
-    zeros = digit(multiplier)?
-    percent = tolerance_of(tolerance)?
+    zeros = digit(multiplier)??
+    percent = tolerance_of(tolerance)??
     ohms = number * Int.pow(10, zeros)
     (value, unit) = in_largest_unit(ohms)
     Some({value:, unit:, tolerance: Some(percent)})

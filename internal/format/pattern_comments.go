@@ -193,6 +193,7 @@ func takeParens(moved []ast.Trivia, root ast.Node) []ast.Trivia {
 		for i := range sp.Fields {
 			moved = takeItemParens(moved, &sp.Fields[i].Comments)
 		}
+		moved = takeItemParens(moved, &sp.RestComments)
 	}
 	ast.Children(root, func(c ast.Node) { moved = takeParens(moved, c) })
 	return moved

@@ -195,7 +195,7 @@ func cryptoCases() map[string][]hostCase {
 			args(hBytes(sigRSA), hInt(1), hBytes(sigRSAOAEP), hBytes("nomi")),
 			args(hBytes(sigRSA), hInt(0), hBytes("short"), hBytes("nomi")),
 		),
-		"signatures/host.is_valid": cases(
+		"signatures/host.valid?": cases(
 			args(hBytes(sigEdPub), hInt(0), message, hBytes(edSig)),
 			args(hBytes(sigEdPub), hInt(0), hBytes("hellO"), hBytes(edSig)),
 			args(hBytes(sigEdPub), hInt(1), message, hBytes(edSig)),

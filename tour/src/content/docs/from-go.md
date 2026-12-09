@@ -9,7 +9,7 @@ formatter for all code, tasks and channels, and a single executable from
 `nomi build`. A Nomi program calls no Go packages of its own: the standard
 library covers what Go's does, and a library that needs native code carries
 it as WebAssembly and runs it through [std::wasm](/reference/wasm/). What
-differs most: values never change, errors pass up with a postfix `?`, and a
+differs most: values never change, errors pass up with a postfix `??`, and a
 type implements an interface by saying so.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
@@ -23,7 +23,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | An interface is satisfied implicitly | `impl Interface for Type` |
 | `nil` | `None`, from `Option<T>` |
 | `func f() (int, string)`, `n, s := f()` | `fn f() -> (Int, String)`, a tuple, and `(n, s) = f()`. Its items are also read as `t.first`, `t.second`, ... |
-| `if err != nil { return err }` | A postfix `?` on a `Result` or `Option` |
+| `if err != nil { return err }` | A postfix `??` on a `Result` or `Option` |
 | `switch x { case 1: .. }` | `case x`, then an arm per line such as `1 -> ..`, then `end`; it must cover every value |
 | `defer f.Close()` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, where Go's waits for the function to return, and the checker requires it for a resource. `defer on error` runs only when the function fails. |
 | `for i, x := range xs { .. }`, `for cond { .. }` | `Iter` functions: `Iter.each`, `Iter.map`, `Iter.reduce`, `Iter.with_index`. A loop over no collection is recursion or `Iter.loop`. |
@@ -48,6 +48,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `fmt.Sprintf("%d items", n)` | `"${n} items"` |
 | `decimal.RequireFromString("1.50")` from `shopspring/decimal` | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `func Map[T any](..)` | `fn map<T>(..)` |
+| `func IsValid(f Form) bool` | `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 | `_test.go` files | `test "name"` ... `end` blocks beside the code |
 | `import "app/db/posts"`, then `posts.Find(1)` | `import db::posts`, then `posts.find(1)`; where `posts` is taken, `import db` imports the directory and `db::posts.find(1)` reaches the file, instead of an import alias |
 | `mux.HandleFunc("GET /users/{id}", show)`, then `r.PathValue("id")` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. `Route"GET /users/{id}"` on its own has a `String` field, as `PathValue` returns. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
@@ -122,7 +123,7 @@ fn parse_port(text: String) -> Result<Int, String>
     n =
         text
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> Option.to_result("not a number: ${text}")??
 
     if n < 1 or n > 65535 then
         Err("out of range: ${n}")

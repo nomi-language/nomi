@@ -43,10 +43,10 @@ func TestTypeParamBound_UnboundedUseIsAnError(t *testing.T) {
 		},
 		{
 			name:  "ordering",
-			decl:  "fn f<T>(a: T, b: T) -> Bool{bound}\n    a < b\nend\n",
+			decl:  "fn f?<T>(a: T, b: T) -> Bool{bound}\n    a < b\nend\n",
 			bound: " where T: Comparable",
-			want:  "main.nomi:2:5: `a` is a `T`, and `f` does not require Comparable of `T`",
-			help:  "`fn f<T>(a: T, b: T) -> Bool where T: Comparable`",
+			want:  "main.nomi:2:5: `a` is a `T`, and `f?` does not require Comparable of `T`",
+			help:  "`fn f?<T>(a: T, b: T) -> Bool where T: Comparable`",
 		},
 		{
 			name:  "hash",

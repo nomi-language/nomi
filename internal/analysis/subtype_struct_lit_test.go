@@ -74,11 +74,11 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Square{})
+subtype Round Shape when fn s -> not (s is .Square{..})
 
 subtype Shapes List<Shape> when fn ss -> List.length(ss) < 4
 
-subtype Present<T> Option<T> when fn o -> Option.is_some(o)
+subtype Present<T> Option<T> when fn o -> Option.some?(o)
 
 struct Other
     x: Int
@@ -127,6 +127,9 @@ func TestSubtypeOfStruct_EachLiteralFormIsRecordedForItsRules(t *testing.T) {
 		{"a validated type over a struct", "_a = Checked(Point{x: 1, y: 1})", []string{"Checked: Checked"}},
 		{"a validated type over a struct, from the unnamed literal", "_a = Checked({x: 1, y: 1})", []string{"Checked: Checked"}},
 		{"a type over a subtype of a struct, as the subtype's literal", "_a = Kept(Point{x: 1})", []string{"Right: Right"}},
+		{"a subtype of a type over a struct, under its name", "_a = Good{x: 1, y: 1}", []string{"Good: Good"}},
+		{"a validated type over a struct, under its name", "_a = Checked{x: 1, y: 1}", []string{"Checked: Checked"}},
+		{"a type over a subtype of a struct, under its name", "_a = Kept{x: 1}", []string{"Kept: Right"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(subtypeOfStructDecls + "fn main()\n    " + tc.body + "\nend\n")
@@ -266,7 +269,6 @@ func TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused(t *testing.T) {
 		{"a field of another type", `_a = Right{x: "s"}`, "field 'x' of Point: expected Int, got String"},
 		{"a field with no default left out", "_a = Right{y: 2}", "missing field 'x' of Point"},
 		{"a generic struct's literal of another instance", `_a: Full<Int> = Box{item: "a", n: 1}`, "type mismatch: expected Full<Int>, got Box<String>"},
-		{"the name of a subtype of a type over a struct", "_a = Good{x: 1, y: 1}", "`Good` is a subtype of Wrapped, not a struct, so a struct literal cannot build it"},
 		{"the name of a subtype of an Int", "_a = Port{x: 1}", "`Port` is a subtype of Int, not a struct, so a struct literal cannot build it"},
 		{"a variant called on a computed value where the subtype is expected", "_a: Round = .Circle(fl)", "type mismatch: expected Round, got Shape"},
 		{"a qualified variant called on a computed value", "_a: Round = Shape.Circle(fl)", "type mismatch: expected Round, got Shape"},

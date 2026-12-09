@@ -32,7 +32,7 @@
 //#   until a terminal asks it for elements.
 //# - **Terminals** read the source and return a value: `reduce`,
 //#   `try_reduce`, `map_reduce`, `find`, `find_index`, `find_map`, `each`,
-//#   `any_match`, `all_match`, `contains`, `is_empty`, `first`, `last`,
+//#   `any_match?`, `all_match?`, `contains?`, `empty?`, `first`, `last`,
 //#   `get`, `count`, `count_by`, `min`, `max`, `min_by`, `max_by`, `sum`,
 //#   `sum_by`, `product`, `product_by`, `mean`, `mean_by`, `sort`, `sort_by`,
 //#   `sort_with`, `partition`, `group_by`, `frequencies`, `reverse`,
@@ -91,7 +91,7 @@
 //#
 //# `Iter.from(0)`, `Iter.iterate(seed, step)`, `Iter.repeat(x)`,
 //# `Iter.cycle(xs)`, `Range.from(n)` and `Range.naturals` never end on their
-//# own, and say so: `Iter.is_infinite` is `True` for them. A terminal that
+//# own, and say so: `Iter.infinite?` is `True` for them. A terminal that
 //# has to reach the end (`to_list`, `count`, `reduce`, `sum`, `max`, `sort`,
 //# `String.join`, ...) traps on such a source before it reads anything,
 //# instead of running until memory runs out:
@@ -105,10 +105,10 @@
 //#
 //# Limit an infinite source with `Iter.take(n)` or `Iter.take_while(pred)`
 //# before such a terminal, or use a terminal that stops early: `Iter.find`,
-//# `any_match`, `all_match`, `first`, `get`, `contains`, `is_empty`, or a
+//# `any_match?`, `all_match?`, `first`, `get`, `contains?`, `empty?`, or a
 //# `reduce` whose callback can `break`.
 //#
-//# `is_infinite` is `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
+//# `infinite?` is `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
 //# (whose step cannot `break`), `Range.from`, `Range.naturals`,
 //# `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle`
 //# of a source that is infinite or knows a non-zero count. The adapters carry
@@ -136,8 +136,8 @@
 //# `String.join`, `Result.partition`, `Task.spawn_all`,
 //# `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their
 //# callback cannot `break`. The ones that may stop early do not: `first`,
-//# `find`, `any_match`, `all_match`, `contains`, `get`, `is_empty`,
-//# `each_while`, `Option.collect`, `Result.collect`, and a `reduce`, `each` or
+//# `find`, `any_match?`, `all_match?`, `contains?`, `get`, `empty?`,
+//# `each_while?`, `Option.collect`, `Result.collect`, and a `reduce`, `each` or
 //# `map_reduce` whose callback can `break`.
 //#
 //# A source that never ends and does not say so, such as a `take_while` whose
@@ -194,15 +194,15 @@ import
     vectors.Vector
 end
 
-/// What every source implements: one function, `each_while`, that walks the
+/// What every source implements: one function, `each_while?`, that walks the
 /// source's own elements and hands each one to `yield`.
 ///
-/// `yield` returns `False` to ask the source to stop. `each_while` returns
+/// `yield` returns `False` to ask the source to stop. `each_while?` returns
 /// `True` when the source ran to its end and `False` when the consumer
 /// stopped it early. Every function in this module is built on it, so a type
-/// that implements `each_while` gets all of them.
+/// that implements `each_while?` gets all of them.
 ///
-/// `each_while` reads a value that never changes, so running the same source
+/// `each_while?` reads a value that never changes, so running the same source
 /// twice yields the same elements. A stream's iterators (`Reader.lines`) read
 /// the stream as they run, and do not.
 ///
@@ -217,21 +217,21 @@ end
 /// end
 ///
 /// impl Iter for Countdown
-///     fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+///     fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
 ///         if c.from <= 0 then
 ///             True
 ///         else
-///             if yield(c.from) then each_while(Countdown{from: c.from - 1}, yield) else False
+///             if yield(c.from) then each_while?(Countdown{from: c.from - 1}, yield) else False
 ///         end
 ///     end
 /// end
 /// ```
 pub interface Iter<T>
-    fn each_while(collection: self, yield: (T) -> Bool) -> Bool
+    fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
 
     /// `Some(n)` when the source can say how many elements it yields without
     /// walking them, as a `List` or a bounded `Int` range can. `None` when it
-    /// cannot (a filtered chain, a `String`) or never ends (`is_infinite`
+    /// cannot (a filtered chain, a `String`) or never ends (`infinite?`
     /// reports that). `Iter.count` asks it first. `Iter.take(n)` knows its
     /// count when its source does or never ends.
     open fn known_count(_collection: self) -> Option<Int>
@@ -249,7 +249,7 @@ pub interface Iter<T>
     ///
     /// A type of your own returns `False` unless its impl writes this
     /// function.
-    open fn is_infinite(_collection: self) -> Bool
+    open fn infinite?(_collection: self) -> Bool
         False
     end
 end
@@ -297,8 +297,8 @@ impl Iter<T>
     // ---------------------------------------------------------------------------
     // Terminals. Owner functions over any `Iter<T>` — `Iter.reduce(xs, 0, f)`,
     // `Iter.find(xs, p)`, `Iter.to_list(xs)`, … — live beside the protocol
-    // functions `each_while` and `known_count`. Streaming terminals (`reduce`/
-    // `find`/`each`/`any_match`/`all_match`/`is_empty`/…) produce a scalar
+    // functions `each_while?` and `known_count`. Streaming terminals (`reduce`/
+    // `find`/`each`/`any_match?`/`all_match?`/`empty?`/…) produce a scalar
     // without building a collection; materializing terminals (`to_list`/`to_set`/`sort`/…) consume the
     // iterator and produce a concrete collection.
     //
@@ -434,7 +434,7 @@ impl Iter<T>
     /// the state and each element in turn, and returns `Ok` of the final
     /// state, or the first `Err` the step gives. Stops at that element, so it
     /// reads no further and ends on an infinite source that fails. An empty
-    /// source returns `Ok(from)`. Use it, not `Iter.reduce` with `?` on the
+    /// source returns `Ok(from)`. Use it, not `Iter.reduce` with `??` on the
     /// accumulator, which visits every element.
     //
     //! fn add_digit(total: Int, text: String) -> Result<Int, String>
@@ -577,11 +577,11 @@ impl Iter<T>
     /// first one that matches. An empty source has none, so the result is
     /// `False`.
     //
-    //! assert Iter.any_match([1, 2, 3], fn n -> n > 2)
-    //! refute Iter.any_match([1, 2], fn n -> n > 99)
-    //! refute Iter.any_match([], fn n -> n > 0)
+    //! assert Iter.any_match?([1, 2, 3], fn n -> n > 2)
+    //! refute Iter.any_match?([1, 2], fn n -> n > 99)
+    //! refute Iter.any_match?([], fn n -> n > 0)
     //
-    pub fn any_match<T>(source: Iter<T>, f: (T) -> Bool) -> Bool
+    pub fn any_match?<T>(source: Iter<T>, f: (T) -> Bool) -> Bool
         reduce(source, False, fn _acc, item ->
             if f(item) then
                 break True
@@ -594,13 +594,13 @@ impl Iter<T>
     /// Whether an element is `==` to `x`. It checks each element in turn and
     /// stops at the first match, so it ends on an infinite source that holds
     /// `x`. It works on any source, a lazy chain included; a collection's own
-    /// `contains` (the `Contains` interface, which `in` uses) may be faster.
+    /// `contains?` (the `Contains` interface, which `in` uses) may be faster.
     //
-    //! assert Iter.contains([1, 2, 3], 2)
-    //! refute Iter.contains(Iter.map([1, 2], &(&1 * 10)), 2)
-    //! assert Iter.contains(Iter.from(0), 1_000)
+    //! assert Iter.contains?([1, 2, 3], 2)
+    //! refute Iter.contains?(Iter.map([1, 2], &(&1 * 10)), 2)
+    //! assert Iter.contains?(Iter.from(0), 1_000)
     //
-    pub fn contains<T>(source: Iter<T>, x: T) -> Bool where T: Equatable
+    pub fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable
         reduce(source, False, fn _acc, item ->
             if item == x then
                 break True
@@ -614,11 +614,11 @@ impl Iter<T>
     /// one that does not match. An empty source has none that fail, so the
     /// result is `True`.
     //
-    //! assert Iter.all_match([2, 4, 6], fn n -> n > 0)
-    //! refute Iter.all_match([2, -4, 6], fn n -> n > 0)
-    //! assert Iter.all_match([], fn n -> n > 0)
+    //! assert Iter.all_match?([2, 4, 6], fn n -> n > 0)
+    //! refute Iter.all_match?([2, -4, 6], fn n -> n > 0)
+    //! assert Iter.all_match?([], fn n -> n > 0)
     //
-    pub fn all_match<T>(source: Iter<T>, f: (T) -> Bool) -> Bool
+    pub fn all_match?<T>(source: Iter<T>, f: (T) -> Bool) -> Bool
         reduce(source, True, fn _acc, item ->
             if f(item) then
                 True
@@ -631,10 +631,10 @@ impl Iter<T>
     /// Whether the source yields no element. It reads at most one, so it
     /// works on an infinite source.
     //
-    //! assert Iter.is_empty([])
-    //! refute Iter.is_empty([1])
+    //! assert Iter.empty?([])
+    //! refute Iter.empty?([1])
     //
-    pub fn is_empty<T>(source: Iter<T>) -> Bool
+    pub fn empty?<T>(source: Iter<T>) -> Bool
         reduce(source, True, fn _acc, _item ->
             break False
         end)
@@ -760,7 +760,7 @@ impl Iter<T>
     /// The elements of `source` as a List, in order. It is the step that ends
     /// a chain of lazy adapters and runs it. A `List` is returned as it is.
     ///
-    /// An infinite source (`Iter.is_infinite`) traps before anything is read
+    /// An infinite source (`Iter.infinite?`) traps before anything is read
     /// from it, since the List could never be finished.
     //
     //! assert [1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.to_list() == [2, 4, 6]
@@ -814,7 +814,7 @@ impl Iter<T>
     //! assert ["a", "b", "c"] |> Iter.with_index() |> Iter.to_list() == [(0, "a"), (1, "b"), (2, "c")]
     //
     pub fn with_index<T>(source: Iter<T>) -> Iter<(NonNegativeInt, T)>
-        Seq{run: fn yield: ((NonNegativeInt, T)) -> Bool -> with_index_each(source, yield)}
+        Seq{run: fn yield: ((NonNegativeInt, T)) -> Bool -> with_index_each?(source, yield)}
     end
 
     /// Lazy: yields the first `n` elements of `source`, or all of them when
@@ -828,16 +828,16 @@ impl Iter<T>
     /// of `n` and the source's own count when it has one.
     //
     //! assert Iter.from(0) |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
-    //! refute Iter.repeat("x") |> Iter.take(3) |> Iter.is_infinite()
+    //! refute Iter.repeat("x") |> Iter.take(3) |> Iter.infinite?()
     //! assert Iter.repeat("x") |> Iter.take(3) |> Iter.known_count() == Some(3)
     //! assert [1, 2] |> Iter.take(5) |> Iter.known_count() == Some(2)
     //
     pub fn take<T>(source: Iter<T>, n: NonNegativeInt) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> take_each(source, n, yield)}
+        Seq{run: fn yield: (T) -> Bool -> take_each?(source, n, yield)}
     end
 
     /// Lazy: yields the elements of `source` over and over. An empty source
-    /// yields nothing. It is `is_infinite` when `source` is, or when `source`
+    /// yields nothing. It is `infinite?` when `source` is, or when `source`
     /// knows its count and it is not zero; a source that may be empty (a
     /// filtered one) leaves it unknown.
     //
@@ -846,19 +846,19 @@ impl Iter<T>
     //! |> Iter.take(7)
     //! |> Iter.to_list() == [1, 2, 3, 1, 2, 3, 1]
     //!
-    //! assert [1, 2] |> Iter.cycle() |> Iter.is_infinite()
-    //! refute [] |> Iter.cycle() |> Iter.is_infinite()
+    //! assert [1, 2] |> Iter.cycle() |> Iter.infinite?()
+    //! refute [] |> Iter.cycle() |> Iter.infinite?()
     //! assert [1, 2] |> Iter.filter(&(&1 > 5)) |> Iter.cycle() |> Iter.to_list() == []
     //
     pub fn cycle<T>(source: Iter<T>) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> cycle_each(source, yield)}
+        Seq{run: fn yield: (T) -> Bool -> cycle_each?(source, yield)}
     end
 
     /// Lazy: yields all elements of `a`, then all of `b`. Infinite when
     /// either is.
     //
     //! assert Iter.concat([1, 2], [3, 4]) |> Iter.to_list() == [1, 2, 3, 4]
-    //! assert Iter.concat([1, 2], Iter.from(3)) |> Iter.is_infinite()
+    //! assert Iter.concat([1, 2], Iter.from(3)) |> Iter.infinite?()
     //
     pub fn concat<T>(a: Iter<T>, b: Iter<T>) -> Iter<T>
         // The one adapter that needs no host help: "drive a, then drive b, unless
@@ -867,7 +867,7 @@ impl Iter<T>
         Seq{
             run:
                 fn yield: (T) -> Bool ->
-                    if Iter.each_while(a, yield) then Iter.each_while(b, yield) else False
+                    if Iter.each_while?(a, yield) then Iter.each_while?(b, yield) else False
                 end,
         }
     end
@@ -898,16 +898,16 @@ impl Iter<T>
     //
     //! assert Iter.zip([1, 2, 3], ["a", "b"]) |> Iter.to_list() == [(1, "a"), (2, "b")]
     //! assert Iter.zip(["a", "b"], Iter.from(0)) |> Iter.to_list() == [("a", 0), ("b", 1)]
-    //! assert Iter.zip(Iter.repeat("a"), Iter.from(0)) |> Iter.is_infinite()
+    //! assert Iter.zip(Iter.repeat("a"), Iter.from(0)) |> Iter.infinite?()
     //
     pub fn zip<T, U>(a: Iter<T>, b: Iter<U>) -> Iter<(T, U)>
         // The lone adapter a push protocol cannot express directly: two sources
         // must advance in lockstep, and only one of them can be the one driving.
-        // `zip_each` therefore runs `b` as a pull cursor: a List, a Vector or an
+        // `zip_each?` therefore runs `b` as a pull cursor: a List, a Vector or an
         // Int range steps directly, and any other `b` runs on a coroutine with
         // a handoff per element, the only way to keep `zip` working when
         // *either* side is infinite.
-        Seq{run: fn yield: ((T, U)) -> Bool -> zip_each(a, b, yield)}
+        Seq{run: fn yield: ((T, U)) -> Bool -> zip_each?(a, b, yield)}
     end
 
     /// Lazy: yields the elements of `source` up to the first for which `pred`
@@ -921,10 +921,10 @@ impl Iter<T>
     //! |> Iter.take_while(&(&1 < 4))
     //! |> Iter.to_list() == [1, 2, 3]
     //!
-    //! refute Iter.from(1) |> Iter.take_while(&(&1 < 4)) |> Iter.is_infinite()
+    //! refute Iter.from(1) |> Iter.take_while(&(&1 < 4)) |> Iter.infinite?()
     //
     pub fn take_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> take_while_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> take_while_each?(source, pred, yield)}
     end
 
     /// Lazy: yields `f(x)` for each element `x` of `source`, in order. The
@@ -941,7 +941,7 @@ impl Iter<T>
     //! assert 1..=3 |> Iter.map(fn n -> n * n) |> Iter.sum() == 14
     //
     pub fn map<T, U>(source: Iter<T>, f: (T) -> U) -> Iter<U>
-        Seq{run: fn yield: (U) -> Bool -> map_each(source, f, yield)}
+        Seq{run: fn yield: (U) -> Bool -> map_each?(source, f, yield)}
     end
 
     /// Lazy: yields the elements for which `pred` returns `True`, in order,
@@ -959,10 +959,10 @@ impl Iter<T>
     //! assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Iter.to_list() == [3, 4]
     //! assert ["fig", "", "pear"] |> Iter.filter(fn s -> s != "") |> Iter.to_list() == ["fig", "pear"]
     //! assert 1..=10 |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.count() == 5
-    //! assert Iter.from(0) |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.is_infinite()
+    //! assert Iter.from(0) |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.infinite?()
     //
     pub fn filter<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> filter_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> filter_each?(source, pred, yield)}
     end
 
     /// Lazy: drops the elements where `pred` returns true and keeps the rest,
@@ -971,7 +971,7 @@ impl Iter<T>
     /// The reject of an infinite source is infinite even if nothing is kept.
     //
     //! assert [1, 2, 3, 4] |> Iter.reject(&(&1 > 2)) |> Iter.to_list() == [1, 2]
-    //! assert Iter.from(0) |> Iter.reject(&(Int.remainder(&1, 2) == 0)) |> Iter.is_infinite()
+    //! assert Iter.from(0) |> Iter.reject(&(Int.remainder(&1, 2) == 0)) |> Iter.infinite?()
     //
     pub fn reject<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Iter.filter(source, fn item -> not pred(item))
@@ -986,7 +986,7 @@ impl Iter<T>
     //! assert [1, 2] |> Iter.drop(5) |> Iter.to_list() == []
     //
     pub fn drop<T>(source: Iter<T>, n: NonNegativeInt) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> drop_each(source, n, yield)}
+        Seq{run: fn yield: (T) -> Bool -> drop_each?(source, n, yield)}
     end
 
     /// Lazy: skips elements while `pred` returns `True`, then yields the
@@ -995,7 +995,7 @@ impl Iter<T>
     //! assert [1, 2, 3, 1] |> Iter.drop_while(&(&1 < 3)) |> Iter.to_list() == [3, 1]
     //
     pub fn drop_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> drop_while_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> drop_while_each?(source, pred, yield)}
     end
 
     /// Lazy: calls `f` with each element of `source` and yields every element
@@ -1011,7 +1011,7 @@ impl Iter<T>
     //! assert ["1", "x", "3"] |> Iter.flat_map(String.to_int) |> Iter.to_list() == [1, 3]
     //
     pub fn flat_map<T, U>(source: Iter<T>, f: (T) -> Iter<U>) -> Iter<U>
-        Seq{run: fn yield: (U) -> Bool -> flat_map_each(source, f, yield)}
+        Seq{run: fn yield: (U) -> Bool -> flat_map_each?(source, f, yield)}
     end
 
     /// Lazy: yields adjacent chunks of `size` elements as NonEmptyLists. The
@@ -1021,8 +1021,8 @@ impl Iter<T>
     //! assert [1, 2, 3] |> Iter.chunks(2) |> Iter.map(&NonEmptyList.last(&1)) |> Iter.to_list() == [2, 3]
     //
     pub fn chunks<T>(source: Iter<T>, size: PositiveInt) -> Iter<NonEmptyList<T>>
-        Seq{run: fn yield: (List<T>) -> Bool -> chunks_each(source, size, yield)}
-        |> map(fn chunk -> NonEmptyList.try_from(chunk)!)
+        Seq{run: fn yield: (List<T>) -> Bool -> chunks_each?(source, size, yield)}
+        |> map(fn chunk -> NonEmptyList.try_from(chunk)!!)
     end
 
     /// Lazy: yields every run of `size` neighboring elements as a
@@ -1046,7 +1046,7 @@ impl Iter<T>
         source
         |> Iter.scan([], fn window: List<T>, item -> slide(window, item, size))
         |> Iter.filter(fn window -> Iter.count(window) == size)
-        |> Iter.map(fn window -> NonEmptyList.try_from(window)!)
+        |> Iter.map(fn window -> NonEmptyList.try_from(window)!!)
     end
 
     /// Lazy: yields adjacent runs whose elements produce equal keys, each a
@@ -1061,16 +1061,16 @@ impl Iter<T>
     //! ]
     //!
     //! assert ["ant", "ape", "bee", "bat", "cat"]
-    //!     |> Iter.chunk_by(&String.contains(&1, "a"))
+    //!     |> Iter.chunk_by(&String.contains?(&1, "a"))
     //!     |> Iter.to_list()
-    //!     |> List.equal([["ant", "ape"], ["bee"], ["bat", "cat"]])
+    //!     |> List.equal?([["ant", "ape"], ["bee"], ["bat", "cat"]])
     //
     pub fn chunk_by<T, K>(
         source: Iter<T>,
         key_fn: (T) -> K,
     ) -> Iter<NonEmptyList<T>> where K: Equatable
-        Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each(source, key_fn, yield)}
-        |> map(fn run -> NonEmptyList.try_from(run)!)
+        Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each?(source, key_fn, yield)}
+        |> map(fn run -> NonEmptyList.try_from(run)!!)
     end
 
     /// Lazy: yields each run of equal neighboring elements as a NonEmptyList,
@@ -1147,19 +1147,19 @@ impl Iter<T>
     /// before collecting it.
     //
     //! assert Iter.from(10) |> Iter.take(3) |> Iter.to_list() == [10, 11, 12]
-    //! assert Iter.is_infinite(Iter.from(10))
+    //! assert Iter.infinite?(Iter.from(10))
     //
     pub fn from(start: Int) -> Iter<Int>
-        Seq{run: fn yield: (Int) -> Bool -> from_each(start, yield)}
+        Seq{run: fn yield: (Int) -> Bool -> from_each?(start, yield)}
     end
 
     /// An infinite source that yields `x` over and over.
     //
     //! assert Iter.repeat("ha") |> Iter.take(3) |> Iter.to_list() == ["ha", "ha", "ha"]
-    //! assert Iter.repeat("ha") |> Iter.map(&String.length(&1)) |> Iter.is_infinite()
+    //! assert Iter.repeat("ha") |> Iter.map(&String.length(&1)) |> Iter.infinite?()
     //
     pub fn repeat<T>(x: T) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> repeat_each(x, yield)}
+        Seq{run: fn yield: (T) -> Bool -> repeat_each?(x, yield)}
     end
 
     /// An infinite source that starts at `seed` and applies `step` to get
@@ -1175,12 +1175,12 @@ impl Iter<T>
     ///   so there is nothing to continue to. Skip states after the step
     ///   instead, with `Iter.iterate(...) |> Iter.filter(...)`.
     ///
-    /// It is `is_infinite` unless the step can `break`, which may end it.
+    /// It is `infinite?` unless the step can `break`, which may end it.
     //! assert Iter.iterate(1, &(&1 * 2))
     //! |> Iter.take(4)
     //! |> Iter.to_list() == [1, 2, 4, 8]
     //!
-    //! assert Iter.is_infinite(Iter.iterate(1, &(&1 * 2)))
+    //! assert Iter.infinite?(Iter.iterate(1, &(&1 * 2)))
     //!
     //! assert Iter.iterate(0, fn n ->
     //!     if n > 5 then
@@ -1190,10 +1190,10 @@ impl Iter<T>
     //!     end
     //! end)
     //!     |> Iter.to_list()
-    //!     |> List.equal([0, 1, 2, 3, 4, 5, 6])
+    //!     |> List.equal?([0, 1, 2, 3, 4, 5, 6])
     //
     pub fn iterate<T>(seed: T, step: (T) -> T) -> Iter<T>
-        Seq{run: fn yield: (T) -> Bool -> iterate_each(seed, step, yield)}
+        Seq{run: fn yield: (T) -> Bool -> iterate_each?(seed, step, yield)}
     end
 
     /// The `(key, value)` pairs of `source` as a Map. A later pair with a key
@@ -1413,7 +1413,7 @@ impl Iter<T>
     //! assert Iter.mean(none) == None
     //
     pub fn mean<T, R>(source: Iter<T>) -> Option<R> where T: Averageable<R>
-        if Iter.is_infinite(source) then
+        if Iter.infinite?(source) then
             // The impl's fold would trap naming the impl; `count` traps
             // here first, naming `Iter.mean`, the call the program wrote.
             _ = count(source)
@@ -1435,7 +1435,7 @@ impl Iter<T>
     //! assert Iter.mean_by(none, String.length) == None
     //
     pub fn mean_by<T, N, R>(source: Iter<T>, key: (T) -> N) -> Option<R> where N: Averageable<R>
-        if Iter.is_infinite(source) then
+        if Iter.infinite?(source) then
             // As in `Iter.mean`: trap naming the call the program wrote.
             _ = count(source)
         end
@@ -1515,7 +1515,7 @@ fn transpose_columns<T>(
             left
             |> Iter.flat_map(fn row -> Iter.take(row, 1))
             |> Iter.to_list()
-            |> NonEmptyList.try_from()!
+            |> NonEmptyList.try_from()!!
 
         rests = left |> Iter.map(fn row -> row |> Iter.drop(1) |> Iter.to_list()) |> Iter.to_list()
         transpose_columns(rests, [column, ..columns])
@@ -1532,7 +1532,7 @@ end
 // The IR builder lowers the constructors and adapters above itself, as
 // intrinsics over rt.Seq, and a program runs none of their bodies
 // (`concat`'s push loop is Nomi). A `Seq` that another body builds is walked
-// through `impl Iter for Seq`'s `each_while`, which the builder instantiates
+// through `impl Iter for Seq`'s `each_while?`, which the builder instantiates
 // with that body.
 // ---------------------------------------------------------------------------
 /// A source that is nothing but its own push loop: `run` takes the consumer's
@@ -1543,7 +1543,7 @@ opaque struct Seq<T>
 end
 
 impl Iter for Seq<T>
-    fn each_while(s: Seq<T>, yield: (T) -> Bool) -> Bool
+    fn each_while?(s: Seq<T>, yield: (T) -> Bool) -> Bool
         s.run(yield)
     end
 end
@@ -1558,40 +1558,40 @@ end
 // downstream `yield`, and returns the protocol's Bool: True when the source
 // exhausted, False when the consumer stopped it.
 // ---------------------------------------------------------------------------
-host fn from_each(start: Int, yield: (Int) -> Bool) -> Bool
+host fn from_each?(start: Int, yield: (Int) -> Bool) -> Bool
 
-host fn repeat_each<T>(x: T, yield: (T) -> Bool) -> Bool
+host fn repeat_each?<T>(x: T, yield: (T) -> Bool) -> Bool
 
-host fn iterate_each<T>(seed: T, step: (T) -> T, yield: (T) -> Bool) -> Bool
+host fn iterate_each?<T>(seed: T, step: (T) -> T, yield: (T) -> Bool) -> Bool
 
-host fn map_each<T, U>(source: Iter<T>, f: (T) -> U, yield: (U) -> Bool) -> Bool
+host fn map_each?<T, U>(source: Iter<T>, f: (T) -> U, yield: (U) -> Bool) -> Bool
 
-host fn filter_each<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
+host fn filter_each?<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
 
-host fn take_each<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool
+host fn take_each?<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool
 
-host fn drop_each<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool
+host fn drop_each?<T>(source: Iter<T>, n: Int, yield: (T) -> Bool) -> Bool
 
-host fn take_while_each<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
+host fn take_while_each?<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
 
-host fn drop_while_each<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
+host fn drop_while_each?<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Bool) -> Bool
 
-host fn flat_map_each<T, U>(source: Iter<T>, f: (T) -> Iter<U>, yield: (U) -> Bool) -> Bool
+host fn flat_map_each?<T, U>(source: Iter<T>, f: (T) -> Iter<U>, yield: (U) -> Bool) -> Bool
 
-host fn with_index_each<T>(source: Iter<T>, yield: ((NonNegativeInt, T)) -> Bool) -> Bool
+host fn with_index_each?<T>(source: Iter<T>, yield: ((NonNegativeInt, T)) -> Bool) -> Bool
 
 // as_count is a count this module made, by adding 1s to 0 or from a
 // source's `known_count`, as the NonNegativeInt it is, without running
 // the rule again.
 host fn as_count(n: Int) -> NonNegativeInt
 
-host fn cycle_each<T>(source: Iter<T>, yield: (T) -> Bool) -> Bool
+host fn cycle_each?<T>(source: Iter<T>, yield: (T) -> Bool) -> Bool
 
-host fn zip_each<T, U>(left: Iter<T>, right: Iter<U>, yield: ((T, U)) -> Bool) -> Bool
+host fn zip_each?<T, U>(left: Iter<T>, right: Iter<U>, yield: ((T, U)) -> Bool) -> Bool
 
-host fn chunks_each<T>(source: Iter<T>, size: PositiveInt, yield: (List<T>) -> Bool) -> Bool
+host fn chunks_each?<T>(source: Iter<T>, size: PositiveInt, yield: (List<T>) -> Bool) -> Bool
 
-host fn chunk_by_each<T, K>(
+host fn chunk_by_each?<T, K>(
     source: Iter<T>,
     key_fn: (T) -> K,
     yield:  (List<T>) -> Bool,
@@ -1600,14 +1600,14 @@ host fn chunk_by_each<T, K>(
 // Each ordering of `left`, as `permutations` yields them: each element in
 // turn first, before each ordering of the others.
 fn permutations_of<T>(left: List<T>) -> Iter<List<T>>
-    if Iter.is_empty(left) then
+    if Iter.empty?(left) then
         none: List<T> = []
         Iter.repeat(none) |> Iter.take(1)
     else
         left
         |> Iter.with_index()
         |> Iter.flat_map(fn (index, item) ->
-            List.remove_at(left, index)!
+            List.remove_at(left, index)!!
             |> permutations_of()
             |> Iter.map(fn rest -> [item, ..rest])
         end)

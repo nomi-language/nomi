@@ -58,7 +58,7 @@ pub fn evaluate(instructions: List<String>) -> Result<List<Int>, Error>
         |> Iter.map(String.lowercase)
         |> Iter.to_list()
 
-    stack = run([], builtins, tokens)?
+    stack = run([], builtins, tokens)??
 
     stack
     |> Iter.reverse()
@@ -76,7 +76,7 @@ fn run(
             Ok(stack)
 
         [":", name, ..rest] ->
-            if String.to_int(name) |> Option.is_some() then return Err(.IllegalOperation)
+            if String.to_int(name) |> Option.some?() then return Err(.IllegalOperation)
 
             body = rest |> Iter.take_while(&(&1 != ";")) |> Iter.to_list()
             after = rest |> Iter.drop(Iter.count(body) + 1) |> Iter.to_list()
@@ -84,7 +84,7 @@ fn run(
             ops =
                 body
                 |> Iter.map(&resolve(words, &1))
-                |> Result.collect()?
+                |> Result.collect()??
 
             run(
                 stack,
@@ -100,8 +100,8 @@ fn run(
             )
 
         [word, ..rest] ->
-            ops = resolve(words, word)?
-            stack = execute(stack, ops)?
+            ops = resolve(words, word)??
+            stack = execute(stack, ops)??
             run(stack, words, rest)
     end
 end
@@ -117,7 +117,7 @@ end
 fn execute(stack: List<Int>, ops: List<Op>) -> Result<List<Int>, Error>
     case ops
         []           -> Ok(stack)
-        [op, ..rest] -> execute(apply(stack, op)?, rest)
+        [op, ..rest] -> execute(apply(stack, op)??, rest)
     end
 end
 
@@ -349,7 +349,7 @@ test result: ok. 55 passed, 0 failed
 
 - The program is one list of lower-cased tokens, every line's words in order, so a definition is read the same wherever it falls and case never matters again.
 - A word means a list of `Op` steps (`Push(n)`, `Add`, `Dup`, ...), and the dictionary is a `Map<String, List<Op>>` that starts as `builtins`, each built-in word one step. A definition resolves its body against the dictionary as it stands and stores the steps, so a later redefinition of a word it uses changes nothing, and `: foo foo 1 + ;` reads the old `foo`. Built-in words are entries like any other, so overriding `swap` or `+` needs no special case.
-- `run` walks the tokens with list patterns, `[":", name, ..rest]` for a definition and `[word, ..rest]` for anything else, and threads the stack and the dictionary through its own recursion. Each step can fail, so `execute` is a recursive function with `?` rather than an `Iter.reduce`, whose state would have to be a `Result`.
+- `run` walks the tokens with list patterns, `[":", name, ..rest]` for a definition and `[word, ..rest]` for anything else, and threads the stack and the dictionary through its own recursion. Each step can fail, so `execute` is a recursive function with `??` rather than an `Iter.reduce`, whose state would have to be a `Result`.
 - The stack is a `List<Int>` with its top first, so every built-in is one list pattern. `apply` matches the step and the stack as a tuple, `(op, stack)`: an empty stack and a stack of one are an arm each before the arms that need two values, and the compiler checks the `case` covers every step and stack.
 - Errors are an `Error` enum, one variant per canonical message.
 - A number cannot be redefined: a definition whose name `String.to_int` reads is `IllegalOperation`. `String.to_int` reads `-1` too, so negative numbers push themselves, as the canonical data asks, though its prose says a number is digits only.

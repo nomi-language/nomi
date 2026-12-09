@@ -18,8 +18,8 @@ test "a signed token round-trips through base64 and checks in constant time"
     )}"
 
     assert [body, sent] = String.split(token, ".")
-    received = base64.decode_url(body)!
-    assert hash.equal_in_constant_time(base64.decode_url(sent)!, hash.hmac_sha256(key, received))
+    received = base64.decode_url(body)!!
+    assert hash.equal_in_constant_time?(base64.decode_url(sent)!!, hash.hmac_sha256(key, received))
 
     assert Bytes.to_string(received) == Ok("{\"user\":42}")
 end

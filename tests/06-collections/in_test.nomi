@@ -9,15 +9,15 @@ struct Shelf
 end
 
 impl Contains<String> for Shelf
-    fn contains(c: Shelf, x: String) -> Bool
+    fn contains?(c: Shelf, x: String) -> Bool
         x in c.names
     end
 end
 
 // Every value in `wanted` is in `c`, for any collection that implements
 // `Contains`.
-fn all_in<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match(wanted, &(&1 in c))
+fn all_in?<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
+    Iter.all_match?(wanted, &(&1 in c))
 end
 
 // `label` printed, then `value`.
@@ -64,9 +64,9 @@ test "a program's own Contains impl answers in"
 end
 
 test "a type parameter bounded by Contains answers in"
-    assert all_in(Set["a", "b", "c"], ["a", "c"])
-    refute all_in(1..10, [10])
-    assert all_in(Shelf{names: ["x"]}, ["x"])
+    assert all_in?(Set["a", "b", "c"], ["a", "c"])
+    refute all_in?(1..10, [10])
+    assert all_in?(Shelf{names: ["x"]}, ["x"])
 end
 
 test "in binds like ==, under not, and, or and a pipe's result"

@@ -21,7 +21,7 @@ func TestDefaultSelfOperator_RunsAtEachImplementor(t *testing.T) {
 interface Ranked
     fn rank(value: self) -> Int
 
-    fn beats(a: self, b: self) -> Bool where self: Comparable and Equatable
+    fn beats?(a: self, b: self) -> Bool where self: Comparable and Equatable
         a > b and a != b
     end
 end
@@ -62,8 +62,8 @@ impl Ranked for Pair
 end
 
 fn main()
-    io.print("${Ranked.beats(Card{n: 2}, Card{n: 1})} ${Card.beats(Card{n: 1}, Card{n: 1})}")
-    io.print("${Pair.beats(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
+    io.print("${Ranked.beats?(Card{n: 2}, Card{n: 1})} ${Card.beats?(Card{n: 1}, Card{n: 1})}")
+    io.print("${Pair.beats?(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats?(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
 end
 `
 	path := filepath.Join(t.TempDir(), "main.nomi")
