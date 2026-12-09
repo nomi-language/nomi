@@ -801,156 +801,233 @@ pre.nomi-tour {
 .nomi-interactive.is-static.is-lesson {
   margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
 }
-/* A build block's closed bar (bringBuild in tour-client.mjs), at each
-   place of the block that does not hold its editor: the editor's own bar,
-   with its border and corners, as one button. "Your program" and the
-   file's name are on the left as on the open editor, and "Open here" with
-   a right chevron is on the right. */
+/* A build block's places (bringBuild and holds in tour-client.mjs). Each
+   has a header, "Your program", which is not a button, and joined under
+   it either the block or, in a place without it, a row of the program's
+   tabs and a few fading lines of it.
+   The block is first in the page and the header is drawn above it. */
+.nomi-edit-place {
+  display: flex;
+  flex-direction: column;
+  margin: 2em 0 0;
+}
+.nomi-edit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  order: -1;
+  padding: 0.85em 1em;
+  border: 1px solid var(--sl-color-hairline);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--tour-out-bg);
+  color: var(--sl-color-accent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: normal;
+  text-transform: uppercase;
+}
+.nomi-edit-head[hidden] {
+  display: none;
+}
 .nomi-edit-here {
   display: flex;
-  align-items: center;
+  box-sizing: border-box;
   width: 100%;
-  margin: 2em 0 1.75em;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--sl-color-hairline);
-  border-radius: 8px;
   background: var(--tour-out-bg);
   color: var(--tour-fg);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: inherit;
-  line-height: normal;
-  text-align: left;
-  cursor: pointer;
 }
 .nomi-edit-here[hidden] {
   display: none;
 }
-.nomi-edit-label {
-  flex: none;
-  padding: 0 0.4em 0 1em;
-  color: var(--sl-color-accent);
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* The row's tabs (nameBuild) look as the editor's own (.nomi-tab), the
+   open one underlined, at the same size and in the same places, since the
+   editor's bar takes the row's place. They are names, not buttons: the
+   row and the lines under it are one thing to press. */
+.nomi-edit-here {
+  cursor: pointer;
+}
+/* A place with no editor is one thing to press, its header, row and
+   lines together. Under the pointer the header and the row take the tint
+   the lines below them start with (.nomi-edit-peek). */
+.nomi-edit-place:not(.is-held) > .nomi-edit-head {
+  cursor: pointer;
+}
+/* The tint lies over the text, not behind it. */
+.nomi-edit-place:not(.is-held) > :is(.nomi-edit-head, .nomi-edit-here),
+.nomi-edit-peek > div {
+  position: relative;
+}
+.nomi-edit-place:not(.is-held):has(> :is(.nomi-edit-head, .nomi-edit-here):hover, > .nomi-edit-peek:is(:hover, :focus-visible)) > :is(.nomi-edit-head, .nomi-edit-here)::after {
+  content: "";
+  position: absolute;
+  /* Out over the box's own borders, so the lines between the header, the
+     row and the code are tinted too. */
+  inset: -1px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+  pointer-events: none;
 }
 .nomi-edit-file {
+  display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.85em 1em;
-  border-bottom: 2px solid transparent;
-  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
-  font-size: 0.82em;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-/* The open editor's bar starts with the same "Your program". */
-.nomi-edit-place > .nomi-interactive .nomi-bar::before {
-  content: "Your program";
-  flex: none;
-  align-self: center;
-  padding: 0 0.4em 0 1em;
-  color: var(--sl-color-accent);
+.nomi-edit-tab {
+  padding: 0.45em 1em;
+  border-bottom: 2px solid transparent;
+  color: var(--tour-fg);
+  font-size: 0.82em;
+  white-space: nowrap;
+  opacity: 0.65;
+}
+.nomi-edit-tab.is-active {
+  opacity: 1;
+  border-bottom-color: var(--tour-caret);
+}
+.nomi-edit-place.is-held > :is(.nomi-interactive, pre) {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* Under a row with no editor, the first lines of the program (nameBuild)
+   fade out, as the top of an editor not opened yet. A press on them
+   brings the editor, and under the pointer they fade less. */
+.nomi-edit-peek {
+  position: relative;
+  margin: 0 0 1.75em;
+  cursor: pointer;
+  user-select: none;
+}
+.nomi-edit-peek:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.nomi-edit-peek > div {
+  height: 6.2em;
+  padding: 0.75em 1em 0;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-hairline);
+  border-top: 0;
+  border-bottom: 0;
+  background: var(--tour-bg);
+  color: var(--tour-fg);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  font-size: 0.82em;
+  line-height: 1.6;
+  white-space: pre;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent);
 }
-.nomi-edit-open {
-  flex: none;
-  padding: 0 1em;
-  color: var(--sl-color-accent);
+.nomi-edit-place:not(.is-held):has(> :is(.nomi-edit-head, .nomi-edit-here):hover, > .nomi-edit-peek:is(:hover, :focus-visible)) > .nomi-edit-peek > div {
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+/* The header has no bottom border: the row's top border is the line
+   between them, and the row's tint covers it. */
+.nomi-edit-place:not(.is-held):has(> :is(.nomi-edit-head, .nomi-edit-here):hover, > .nomi-edit-peek:is(:hover, :focus-visible)) > .nomi-edit-head::after {
+  bottom: 0;
+}
+/* Under the pointer, a tint in the accent color comes down from the tabs
+   and fades out toward the bottom of the lines. It lies over the code,
+   inside the box that fades, so it fades with the lines and is strongest
+   at the top. */
+.nomi-edit-place:not(.is-held):has(> :is(.nomi-edit-head, .nomi-edit-here):hover, > .nomi-edit-peek:is(:hover, :focus-visible)) > .nomi-edit-peek > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--sl-color-accent) 30%, transparent), transparent 80%);
+  pointer-events: none;
+}
+/* And what a press does, in a pill centered at the bottom of the lines,
+   where they have faded. */
+.nomi-edit-place:not(.is-held):has(> :is(.nomi-edit-head, .nomi-edit-here):hover, > .nomi-edit-peek:is(:hover, :focus-visible)) > .nomi-edit-peek::after {
+  content: attr(data-hint);
+  position: absolute;
+  bottom: 0.5em;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3em 0.95em;
+  border-radius: 999px;
+  background: var(--sl-color-accent);
+  color: var(--sl-color-text-invert, #fff);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.75em;
   font-weight: 700;
+  line-height: normal;
+  white-space: nowrap;
 }
-.nomi-edit-open::after {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
-  margin-left: 0.7em;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-0.05em) rotate(-45deg); /* a chevron, pointing right, as the sidebar's closed groups have */
-  transition: transform 160ms ease-out;
+.nomi-edit-place.is-held > .nomi-edit-peek {
+  display: none;
 }
-/* Pressed: the chevron turns down, and then the editor opens (bringBuild). */
-.nomi-edit-here.is-opening .nomi-edit-open::after {
-  transform: translateY(-0.2em) rotate(45deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .nomi-edit-open::after {
-    transition: none;
-  }
-}
-.nomi-edit-here:hover {
-  border-color: var(--sl-color-accent);
-  background: color-mix(in srgb, var(--tour-out-bg) 88%, var(--sl-color-accent) 12%);
-}
-.nomi-edit-here:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 1px;
-}
-/* At a step that carries its program, the open editor's bar offers it
-   (offerStep in tour-client.mjs): a small Stuck? before the icon buttons,
-   and under the bar a row that asks before Replace puts the step's
-   program in the editor. */
-/* Stuck? sits at the left of the bar, after the file's name or tabs, away
-   from the keys hint's mark and the icon buttons at the right. It is drawn
-   as the page's links are, so it reads as something to press and not as
-   part of the file's name. */
-.nomi-stuck {
+/* At a step that carries its program, the place's header offers it at
+   its right (offerStep in tour-client.mjs): "Reset to this step", which
+   reads "Are you sure?" after one press and resets on the next. */
+.nomi-reset {
   flex: none;
-  align-self: center;
-  margin-left: 0.6em;
+  margin: 0 0 0 0.6em;
   padding: 0;
   border: 0;
   background: none;
   color: var(--sl-color-text-accent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.72em;
+  font-size: 1em; /* the header's own size */
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: normal;
+  text-transform: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
-.nomi-stuck:hover {
+.nomi-reset:hover {
   text-decoration-thickness: 2px;
 }
-.nomi-stuck-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5em 0.9em;
-  padding: 0.45em 1em;
-  border-top: 1px solid var(--sl-color-hairline);
-  background: var(--tour-out-bg);
-  color: var(--tour-fg);
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.78em;
+.nomi-reset.is-sure {
+  color: var(--tour-err);
+  font-weight: 700;
 }
-.nomi-stuck-choices {
-  display: inline-flex;
-  gap: 0.6em;
-  white-space: nowrap;
+.nomi-reset:disabled {
+  text-decoration: none;
+  cursor: default;
 }
-.nomi-stuck-row button {
-  padding: 0.15em 0.7em;
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 6px;
-  background: var(--tour-bg);
-  color: var(--tour-fg);
-  font: inherit;
-  cursor: pointer;
-}
-.nomi-stuck-row button:hover {
-  border-color: var(--sl-color-accent);
-}
-.nomi-stuck[hidden],
-.nomi-stuck-row[hidden] {
+.nomi-reset[hidden] {
   display: none;
+}
+/* The editor as it is reset: its border and a ring around it flash in the
+   accent color and fade, and its code dims and comes back. */
+.nomi-interactive.is-reset {
+  animation: nomi-reset-ring 550ms ease-out;
+}
+.nomi-interactive.is-reset .nomi-editors {
+  animation: nomi-reset-dim 550ms ease-out;
+}
+@keyframes nomi-reset-ring {
+  from {
+    border-color: var(--sl-color-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+@keyframes nomi-reset-dim {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nomi-interactive.is-reset,
+  .nomi-interactive.is-reset .nomi-editors {
+    animation: none;
+  }
 }
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's

@@ -4,9 +4,10 @@
 // (rehype-shiki.mjs's stepAfter), and leaves one anywhere else as a plain
 // code block. The first test holds the build's HTML to that. The second
 // loads tour-client.mjs into headless Chrome, with a run worker faked to
-// record each message: the widget's bar shows Stuck? only while the widget
-// is in a place with a step program, Keep mine and Escape close the row
-// Stuck? opens and leave the reader's text, and Replace types the step's
+// record each message: the place's header shows "Reset to this step" only
+// while the widget is in a place with a program, one press makes it ask
+// "Are you sure?", Escape or leaving the button takes that back and
+// leaves the reader's text, and a second press types the step's
 // program into the editor, each file into the editor of its name, which
 // runs it as an edit does, and focuses the editor (offerStep). It needs
 // the staged assets in public/nomi/ (scripts/build-tour-wasm.sh) and
@@ -31,7 +32,7 @@ const blank = { type: "text", value: "\n\n" };
 const marker = { type: "comment", value: " edit here " };
 const stepFence = (source) => fence("nomi-step", "", source);
 
-const BUTTON = '<button type="button" class="nomi-edit-here" hidden data-pagefind-ignore=""><span class="nomi-edit-label">Your program</span><span class="nomi-edit-file"></span><span class="nomi-edit-open">Open here</span></button>';
+const BUTTON = '<div class="nomi-edit-head" hidden data-pagefind-ignore="">Your program</div><div class="nomi-edit-here" hidden data-pagefind-ignore=""><span class="nomi-edit-file"></span></div>';
 
 test("a step fence after a marker is kept hidden in the marker's place, and one anywhere else stays a code block", async () => {
   const html = await built([
@@ -99,15 +100,14 @@ const waitFor = async (what, ok, tries = 300) => {
 const places = (id) => [...document.querySelectorAll('.nomi-edit-place[data-nomi-build="' + id + '"]')];
 const widget = (id) => places(id).map((p) => p.querySelector(":scope > .nomi-interactive")).find(Boolean);
 const shown = (el) => Boolean(el) && !el.hidden && el.getClientRects().length > 0;
-const stuck = (id) => widget(id)?.querySelector(".nomi-stuck");
-const row = (id) => widget(id)?.querySelector(".nomi-stuck-row");
+const reset = (id) => places(id).map((p) => p.querySelector(":scope > .nomi-edit-head > .nomi-reset")).find(Boolean);
 const bring = async (id, at) => {
-  places(id)[at].querySelector(":scope > .nomi-edit-here").click();
+  places(id)[at].querySelector(":scope > .nomi-edit-here .nomi-edit-tab").click();
   await waitFor("the move to place " + at, () => places(id)[at].querySelector(":scope > .nomi-interactive"));
 };
 `;
 
-test("Stuck? offers a step's program, and Replace puts it in the editor as an edit", async (t) => {
+test("Reset to this step asks, and then puts the step's program in the editor as an edit", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
   if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
@@ -120,69 +120,79 @@ test("Stuck? offers a step's program, and Replace puts it in the editor as an ed
     page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
     const first = await page.evaluate(`(async () => {${IN_PAGE}
       await waitFor("the first block's editor", () => places(1)[0].querySelector("textarea"));
-      const atFirst = shown(stuck(1));
+      await waitFor("the reset where the block was written", () => reset(1));
+      const atFirst = shown(reset(1));
+      window.written = places(1)[0].querySelector("textarea").value;
       await bring(1, 1);
-      const atPlain = shown(stuck(1));
+      const atPlain = shown(reset(1));
       await bring(1, 2);
-      const controls = widget(1).querySelector(".nomi-bar .nomi-live-controls");
-      return { atFirst, atPlain, atStep: shown(stuck(1)), label: stuck(1).textContent, before: stuck(1).parentElement === controls.parentElement && !controls.contains(stuck(1)), row: shown(row(1)) };
+      return { atFirst, atPlain, atStep: shown(reset(1)), label: reset(1).textContent, inHead: reset(1).parentElement === places(1)[2].querySelector(":scope > .nomi-edit-head") };
     })()`);
-    assert.equal(first.atFirst, false, "no Stuck? in the block's own place");
-    assert.equal(first.atPlain, false, "no Stuck? at a marker with no step program");
-    assert.equal(first.atStep, true, "Stuck? at the step with a program");
-    assert.equal(first.label, "Stuck?");
-    assert.ok(first.before, "Stuck? is in the bar, outside its icon buttons");
-    assert.equal(first.row, false, "the row is closed until Stuck? is pressed");
+    assert.equal(first.atFirst, true, "the reset in the block's own place, for the program as written");
+    assert.equal(first.atPlain, false, "no reset at a marker with no step program");
+    assert.equal(first.atStep, true, "the reset at the step with a program");
+    assert.equal(first.label, "Reset to this step");
+    assert.ok(first.inHead, "the reset is in the header of the place that holds the block");
 
-    // The reader types at the top of the editor, then asks and keeps it.
+    // The reader types at the top of the editor, then asks and leaves it.
     await page.evaluate(`(() => { const ta = document.querySelector('.nomi-edit-place[data-nomi-build="1"] textarea'); ta.focus(); ta.setSelectionRange(0, 0); })()`);
     await page.send("Input.insertText", { text: "// mine\n" });
-    const kept = await page.evaluate(`(async () => {${IN_PAGE}
-      stuck(1).click();
-      const opened = shown(row(1)) && row(1).previousElementSibling.matches(".nomi-bar");
-      const prompt = row(1).querySelector(".nomi-stuck-prompt").textContent;
-      const buttons = [...row(1).querySelectorAll("button")].map((b) => b.textContent);
-      row(1).querySelector(".nomi-stuck-keep").click();
-      return { opened, prompt, buttons, closed: !shown(row(1)), text: widget(1).querySelector("textarea").value };
+    const asked = await page.evaluate(`(async () => {${IN_PAGE}
+      const ta = widget(1).querySelector("textarea");
+      reset(1).focus();
+      reset(1).click();
+      const sure = reset(1).textContent;
+      ta.focus();
+      return { sure, after: reset(1).textContent, text: ta.value };
     })()`);
-    assert.ok(kept.opened, "Stuck? opens the row under the bar");
-    assert.equal(kept.prompt, "Replace your program with this step's?");
-    assert.deepEqual(kept.buttons, ["Replace", "Keep mine"]);
-    assert.ok(kept.closed, "Keep mine closes the row");
-    assert.equal(kept.text, "// mine\n" + one, "Keep mine leaves the reader's text");
+    assert.deepEqual(asked, { sure: "Are you sure?", after: "Reset to this step", text: "// mine\n" + one }, "one press asks, and leaving the button changes nothing");
 
-    await page.evaluate(`(async () => {${IN_PAGE} stuck(1).click(); })()`);
+    await page.evaluate(`(async () => {${IN_PAGE} reset(1).focus(); reset(1).click(); })()`);
     await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     const escaped = await page.evaluate(`(async () => {${IN_PAGE}
-      return { closed: !shown(row(1)), text: widget(1).querySelector("textarea").value };
+      return { label: reset(1).textContent, text: widget(1).querySelector("textarea").value };
     })()`);
-    assert.deepEqual(escaped, { closed: true, text: "// mine\n" + one }, "Escape closes the row and leaves the reader's text");
+    assert.deepEqual(escaped, { label: "Reset to this step", text: "// mine\n" + one }, "Escape takes the question back and leaves the reader's text");
 
     const replaced = await page.evaluate(`(async () => {${IN_PAGE}
       const ta = widget(1).querySelector("textarea");
-      stuck(1).click();
-      row(1).querySelector(".nomi-stuck-replace").click();
+      reset(1).click();
+      reset(1).click();
       const focused = document.activeElement === ta;
+      const doing = { label: reset(1).textContent, disabled: reset(1).disabled, flash: widget(1).classList.contains("is-reset") };
       await waitFor("the edit's run", () => window.posted.some((m) => m.source === ta.value));
-      return { text: ta.value, closed: !shown(row(1)), focused };
+      await waitFor("the button as it was", () => reset(1).textContent === "Reset to this step");
+      return { text: ta.value, doing, after: { disabled: reset(1).disabled, flash: widget(1).classList.contains("is-reset") }, focused };
     })()`);
-    assert.equal(replaced.text, stepOne, "Replace makes the editor's text the step's program");
-    assert.ok(replaced.closed, "Replace closes the row");
+    assert.equal(replaced.text, stepOne, "a second press makes the editor's text the step's program");
+    assert.deepEqual(replaced.doing, { label: "Resetting...", disabled: true, flash: true }, "the button says so and the editor flashes");
+    assert.deepEqual(replaced.after, { disabled: false, flash: false }, "and then both are as they were");
     assert.ok(replaced.focused, "the editor has focus");
 
-    // Moving away closes the row and hides Stuck?.
+    // Moving away takes the question back and hides the reset.
     const away = await page.evaluate(`(async () => {${IN_PAGE}
-      stuck(1).click();
+      reset(1).click();
       await bring(1, 1);
-      return { stuck: shown(stuck(1)), row: shown(row(1)) };
+      return { shown: shown(reset(1)), label: reset(1).textContent };
     })()`);
-    assert.deepEqual(away, { stuck: false, row: false }, "a place with no step program hides Stuck? and its row");
+    assert.deepEqual(away, { shown: false, label: "Reset to this step" }, "a place with no step program hides the reset");
+
+    // Back where it was written, the reset gives the program as written.
+    const fresh = await page.evaluate(`(async () => {${IN_PAGE}
+      await bring(1, 0);
+      const ta = widget(1).querySelector("textarea");
+      const before = ta.value;
+      reset(1).click();
+      reset(1).click();
+      return { shown: shown(reset(1)), changed: before !== window.written, text: ta.value === window.written };
+    })()`);
+    assert.deepEqual(fresh, { shown: true, changed: true, text: true }, "the reset in the block's own place puts back the program as written");
 
     // A block of several files takes each of the step's files by its name.
     const files = await page.evaluate(`(async () => {${IN_PAGE}
       await bring(2, 1);
-      stuck(2).click();
-      row(2).querySelector(".nomi-stuck-replace").click();
+      reset(2).click();
+      reset(2).click();
       return Object.fromEntries([...widget(2).querySelectorAll("textarea")].map((ta) => [ta.dataset.file, ta.value]));
     })()`);
     assert.deepEqual(files, { "main.nomi": stepOne, "nomi.toml": toml }, "each file of the step in the editor of its name");

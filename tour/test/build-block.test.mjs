@@ -2,7 +2,7 @@
 // each `<!-- edit here -->` line after it, before the next build block, is
 // a step's place. The build puts the block in a div.nomi-edit-place and
 // makes each marker an empty one, all named by the block's number on the
-// page, each with an "Open here" button, hidden (rehype-shiki.mjs's
+// page, each with a row for the program's tabs, hidden (rehype-shiki.mjs's
 // editPlace). The first test holds the build's HTML to that, for a block of
 // one file and one of several, and leaves a marker no build block comes
 // before as it was. The second loads tour-client.mjs into headless Chrome,
@@ -38,9 +38,9 @@ const marker = { type: "comment", value: " edit here " };
 const rawMarker = { type: "raw", value: "<!-- edit here -->" };
 const spacer = { type: "element", tagName: "div", properties: { style: "height: 3000px" }, children: [] };
 
-const BUTTON = '<button type="button" class="nomi-edit-here" hidden data-pagefind-ignore=""><span class="nomi-edit-label">Your program</span><span class="nomi-edit-file"></span><span class="nomi-edit-open">Open here</span></button>';
+const BUTTON = '<div class="nomi-edit-head" hidden data-pagefind-ignore="">Your program</div><div class="nomi-edit-here" hidden data-pagefind-ignore=""><span class="nomi-edit-file"></span></div>';
 
-test("a build block and each marker after it are its places, each with a hidden Open here button", async () => {
+test("a build block and each marker after it are its places, each with a hidden header and row of tabs", async () => {
   const html = await built([
     marker,
     ...fence("nomi-run", "build", still, stillFrame),
@@ -51,8 +51,8 @@ test("a build block and each marker after it are its places, each with a hidden 
     ...fence("nomi-run", "build", twoFiles, twoRecord),
     rawMarker,
   ]);
-  const places = [...html.matchAll(/<div class="nomi-edit-place" data-nomi-build="(\d)">(<pre|<div|<button)/g)].map((m) => `${m[1]}${m[2]}`);
-  assert.deepEqual(places, ["1<pre", "1<button", "1<button", "2<div", "2<button"], "each block's places, the block in its first");
+  const places = [...html.matchAll(/<div class="nomi-edit-place" data-nomi-build="(\d)">(<pre|<div class="nomi-edit-head"|<div)/g)].map((m) => `${m[1]}${m[2]}`);
+  assert.deepEqual(places, ["1<pre", '1<div class="nomi-edit-head"', '1<div class="nomi-edit-head"', "2<div", '2<div class="nomi-edit-head"'], "each block's places, the block in its first");
   assert.ok(html.startsWith("<!-- edit here -->"), "a marker with no build block above it stays as it was");
   assert.match(html, new RegExp(`<div class="nomi-edit-place" data-nomi-build="1"><pre class="nomi-code-nomi nomi-tour" data-nomi-draws="1">[\\s\\S]*</pre>${BUTTON}</div>`), "the one-file block in its place, its button after it");
   assert.match(html, new RegExp(`<div class="nomi-edit-place" data-nomi-build="2"><div class="nomi-interactive nomi-multifile is-static">[\\s\\S]*</div>${BUTTON}</div>`), "the block of several files, its static view in its place");
@@ -164,7 +164,7 @@ async function pixel(page, x, y) {
   return [row[1], row[2], row[3]];
 }
 
-test("Open here moves the build block's widget, its edits and its run, to the step", async (t) => {
+test("a press at a step moves the build block's widget, its edits and its run, to the step", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
   if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
@@ -202,7 +202,7 @@ test("Open here moves the build block's widget, its edits and its run, to the st
     // The reader scrolls down to the second step, past the picture, which
     // pauses, and presses its button.
     const moved = await page.evaluate(`(async () => {${IN_PAGE}
-      const button = places(1)[2].querySelector(".nomi-edit-here");
+      const button = places(1)[2].querySelector(".nomi-edit-here .nomi-edit-tab");
       button.scrollIntoView({ block: "center" });
       const calls = () => window.posted.filter((m) => m.op === "display" && (m.call === "pause" || m.call === "resume")).map((m) => m.call);
       await waitFor("the picture's pause", () => calls().at(-1) === "pause");
@@ -211,6 +211,8 @@ test("Open here moves the build block's widget, its edits and its run, to the st
       await waitFor("the move", () => places(1)[2].querySelector(".nomi-interactive"));
       await waitFor("the picture's resume", () => calls().at(-1) === "resume");
       const w = places(1)[2].firstElementChild;
+      // The widget opens downward in its place; it is measured once open.
+      await waitFor("the widget open", () => w.getAnimations().length === 0);
       const ta = w.querySelector("textarea");
       return {
         same: w === window.kept.widget && ta === window.kept.ta && w.querySelector("canvas") === window.kept.canvas && w.querySelector(".nomi-out-panel") === window.kept.out,
@@ -249,9 +251,10 @@ test("Open here moves the build block's widget, its edits and its run, to the st
 
     // The second block, never enhanced, comes to its step; the first stays.
     const second = await page.evaluate(`(async () => {${IN_PAGE}
-      places(2)[1].querySelector(".nomi-edit-here").click();
+      places(2)[1].querySelector(".nomi-edit-here .nomi-edit-tab").click();
       await waitFor("the second move", () => places(2)[1].querySelector(".nomi-interactive"));
       const w = places(2)[1].firstElementChild;
+      await waitFor("the widget open", () => w.getAnimations().length === 0);
       return {
         className: w.className,
         holders: [holders(1), holders(2)],
@@ -271,7 +274,7 @@ test("Open here moves the build block's widget, its edits and its run, to the st
 
     // And back to where it was written.
     const back = await page.evaluate(`(async () => {${IN_PAGE}
-      places(1)[0].querySelector(".nomi-edit-here").click();
+      places(1)[0].querySelector(".nomi-edit-peek").click(); // the fading lines bring it too
       await waitFor("the move back", () => places(1)[0].querySelector(".nomi-interactive"));
       return { holders: holders(1), buttons: buttons(1), text: places(1)[0].querySelector("textarea").value.split("\\n")[0] };
     })()`);

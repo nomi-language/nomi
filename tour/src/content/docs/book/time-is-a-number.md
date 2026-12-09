@@ -131,10 +131,11 @@ fn ground() -> picture.Picture
 end
 ```
 
-**Open here** opens your program at this step, with everything you have
-typed in it. Each step has one. If your program stops working at any
-step, press **Stuck?** in its bar and choose **Replace**: your program
-becomes the one that step should leave.
+Press the lines under **Your program** and your program opens at this
+step, with everything you have typed in it. Every step has them. If your
+program stops working at any step, press **Reset to this step** above
+it, and then **Are you sure?**: your program becomes the one that step
+should leave.
 
 Press **Run**. The picture is the one you started with, because 0 - 200
 is -200, the left edge. Now change the `0` in `main` and press **Run**

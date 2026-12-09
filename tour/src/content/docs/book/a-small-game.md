@@ -473,9 +473,9 @@ picture.
    `down` with `.ArrowDown`. Then add `y: ship.y + up - down` after the
    `x` part, with a comma between them. The ship flies in four
    directions.
-4. Press **Stuck?** in the bar of your program and choose **Replace**.
-   Your program is back as it was before these changes, ready for the
-   next part.
+4. Press **Reset to this step** above your program, and then **Are you
+   sure?**. Your program is back as it was before these changes, ready
+   for the next part.
 
 <!-- edit here -->
 

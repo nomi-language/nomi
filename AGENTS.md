@@ -841,15 +841,14 @@ the doctest:
   `error`, `no-run`, `compile-only` and `manual`.
 - **`build`**: the program a chapter's steps change, an editable block like
   any other. Each line after it that reads exactly `<!-- edit here -->`,
-  before the next build block, is a step's place: the page shows the editor's
-  closed bar there, a button reading "Your program" and "Open here", which moves the block's editor, with its picture and
-  output, to that place, and leaves a button where it was. The editor is marked "Your program"
-  in its bar. What the reader
+  before the next build block, is a step's place: the page shows a header there, "Your program", and joined under it the
+  program's tabs and its first lines, fading, a press on which brings the block's editor, with its picture and
+  output, to that place under the header, and leaves the tabs and lines where it was. What the reader
   typed and a run in flight move with it. A ` ```nomi-step ` fence right
   after a marker, with only blank lines between, is the program after that
   step: the build block's files in the same order, differing only in Nomi
   files, with no expect block. The page keeps it hidden in the marker's
-  place, and while the editor is there its bar shows Stuck?, which asks and
+  place, and while the editor is there the header shows "Reset to this step", which asks and
   then types the step's program into the editor as an edit. Without a
   script no button shows
   and the block stays where it was written. The doctest fails a marker with

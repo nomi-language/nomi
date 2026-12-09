@@ -354,9 +354,9 @@ your program, and press **Play** after each.
 3. In `step`, change `x: ship.x + ship.speed` to
    `y: ship.y + ship.speed`. The ship now rises or sinks, and its `x`
    stays where it started, as **Output** shows.
-4. Press **Stuck?** in the bar of your program and choose **Replace**.
-   Your program is back as it was before these changes, ready for the
-   next part.
+4. Press **Reset to this step** above your program, and then **Are you
+   sure?**. Your program is back as it was before these changes, ready
+   for the next part.
 
 <!-- edit here -->
 

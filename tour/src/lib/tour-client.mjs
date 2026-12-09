@@ -13,7 +13,7 @@
 //              only on the picture's Run (drawingStage). A ```nomi-run predict
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
-//              block's widget moves to the place of each "Open here" button
+//              block's widget moves to the place whose tab the reader presses
 //              the reader presses (bringBuild), and at a step that carries
 //              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
@@ -3245,7 +3245,16 @@ function frameSeed(block) {
 // widget, once: it answers the one enhancement's promise, which settles
 // once the widget has taken the block's place.
 function enhance(pre) {
-  pre.enhanced ??= enhanceBlock(pre);
+  if (!pre.enhanced) {
+    // A build block's widget offers its reset where it was written (offerStep).
+    const place = pre.parentElement?.matches(".nomi-edit-place") ? pre.parentElement : null;
+    pre.enhanced = enhanceBlock(pre);
+    const offer = () => {
+      const widget = place?.firstElementChild;
+      if (widget?.matches(".nomi-interactive:not(.is-static)")) offerStep(widget, place);
+    };
+    pre.enhanced.then(offer, () => {});
+  }
   return pre.enhanced;
 }
 
@@ -3322,6 +3331,7 @@ async function enhanceBlock(pre) {
   const hl = widget.querySelector(".nomi-hl");
   const ta = widget.querySelector(".nomi-src");
   ta.value = source;
+  ta.written = source;
   ta.dataset.file = SINGLE_FILE;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
@@ -3966,6 +3976,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     // A base64 file's tab is one line saying what it holds; the run reads
     // the section as the block wrote it (stitchSource).
     ta.value = file.base64 ? base64Placeholder(file.body) : file.body;
+    if (!file.base64) ta.written = file.body;
     // Setting the value leaves the caret at the end, and focusing the pane
     // later would scroll the textarea and the page to it.
     ta.setSelectionRange(0, 0);
@@ -4767,17 +4778,21 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // A ```nomi-run build block arrives in the first of its places, and each
 // `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
 // editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
-// with an "Open here" button, hidden. One place holds the block at a time,
-// and every other shows its button. bringBuild moves the widget, the same
+// with a "Your program" header and a row, both hidden. Every place shows
+// its header. One place holds the block at a time, under the header, and
+// every other has its row there, the program's tabs, and under the row
+// the first lines of the program, fading out, as the top of an editor
+// not opened yet. A press anywhere on the two brings the block. bringBuild moves the widget, the same
 // nodes and not a copy, to the place whose button the reader pressed, as
 // openModal moves it into the large view: what the reader typed, the open
 // tab, the output and a run in flight stay with it. A canvas handed to the
 // worker keeps drawing where it is moved, and its observers keep watching
-// it there. A block not enhanced yet is enhanced first. The widget opens
-// where the button was on the screen, with its editor focused.
+// it there. A block not enhanced yet is enhanced first. The widget arrives
+// where the row of tabs was on the screen, with its editor focused, and
+// opens downward from it.
 async function bringBuild(to) {
   const places = [...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === to.dataset.nomiBuild);
-  const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-here"));
+  const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-head"));
   const first = holder()?.firstElementChild;
   if (!first) return;
   if (first.matches("pre, .is-static")) {
@@ -4785,15 +4800,7 @@ async function bringBuild(to) {
     await enhance(first).catch(() => {});
   }
   if (!holder() || holder() === to) return;
-  // The pressed bar's chevron turns down, and then the editor opens.
-  const bar = to.querySelector(":scope > .nomi-edit-here");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!still) {
-    if (bar.classList.contains("is-opening")) return;
-    bar.classList.add("is-opening");
-    await new Promise((done) => setTimeout(done, 160));
-    bar.classList.remove("is-opening");
-  }
   const from = holder();
   if (!from || from === to) return;
   const widget = from.firstElementChild;
@@ -4804,112 +4811,202 @@ async function bringBuild(to) {
   // The widget opens where the pressed button was on the screen, so what
   // the reader was reading above it, the step's code, stays in sight: the
   // place the widget left closes, which moves everything under it up.
-  const was = to.getBoundingClientRect().top;
-  const closed = to.querySelector(":scope > .nomi-edit-here").getBoundingClientRect().height;
+  const head = to.querySelector(":scope > .nomi-edit-head");
+  const was = head.getBoundingClientRect().top;
+  // What the place shows under its header before the editor: the row of
+  // tabs and the fading lines.
+  const shut = [...to.querySelectorAll(":scope > .nomi-edit-here, :scope > .nomi-edit-peek")].reduce((h, el) => h + el.getBoundingClientRect().height, 0);
   to.prepend(widget);
-  for (const p of places) p.querySelector(":scope > .nomi-edit-here").hidden = p === to;
+  for (const p of places) holds(p, p === to);
   nameBuild(places, widget);
   offerStep(widget, to);
   restoreScroll();
-  scrollBy({ top: to.getBoundingClientRect().top - was, behavior: "instant" });
-  const top = to.getBoundingClientRect().top;
+  scrollBy({ top: head.getBoundingClientRect().top - was, behavior: "instant" });
+  const top = head.getBoundingClientRect().top;
   const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   if (top < covered || top >= innerHeight) to.scrollIntoView({ block: "start" });
   editorOf(widget, focused)?.focus({ preventScroll: true });
-  // The editor opens downward from the closed bar the reader pressed.
-  if (closed > 0 && !still) {
-    const open = widget.getBoundingClientRect().height;
-    widget.animate([{ maxHeight: `${closed}px` }, { maxHeight: `${open}px` }], { duration: 220, easing: "ease-out" });
+  // The place's row of tabs becomes the editor's own bar, which has the
+  // same tabs in the same places and more after them, and the editor
+  // opens downward under it, from the height the row and its fading lines
+  // had to its own, which moves the text under it down. An editor is
+  // often taller than the window, so it opens only as far as the window
+  // shows.
+  if (!still && shut > 0) {
+    const at = widget.getBoundingClientRect();
+    const open = Math.min(at.height, Math.max(innerHeight - at.top, shut));
+    widget.animate([{ maxHeight: `${shut}px` }, { maxHeight: `${open}px` }], { duration: 280, easing: "ease-out" });
   }
 }
-// nameBuild writes the file the block shows into each of its closed bars,
-// as the editor's own bar names it.
+// holds marks whether place has the block. Every place shows its header,
+// "Your program", which is not a button. Joined under it is the block in
+// the place that has it, and in any other the row of tabs that bring the
+// block there.
+function holds(place, has) {
+  place.querySelector(":scope > .nomi-edit-head").hidden = false;
+  place.querySelector(":scope > .nomi-edit-here").hidden = has;
+  place.classList.toggle("is-held", has);
+}
+// nameBuild writes the block's files into each of its places' rows, as
+// the editor's own bar has them: a name for each tab, the open one
+// marked, or for the one file. Under each row it writes the open file's
+// first lines (PEEK_LINES), which the page fades out: a picture of an
+// editor, not one. The row and the lines together are one thing to press,
+// which brings the block to the place.
+const PEEK_LINES = 5;
+const PEEK_HINT = "Edit your program here";
 function nameBuild(places, block) {
-  const name = block.querySelector(".nomi-path, .nomi-tab[aria-selected='true']")?.textContent || SINGLE_FILE;
-  for (const p of places) p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").textContent = name;
+  const open = [...block.querySelectorAll("textarea.nomi-src")].find((ta) => !ta.closest("[hidden]"))?.value ?? block.querySelector("code")?.textContent ?? "";
+  // A block not enhanced yet has its files in one text, each under its
+  // `// FILE:` line, which is not part of the first file.
+  const peek = open.replace(/^\/\/ FILE:.*\n/, "").split("\n").slice(0, PEEK_LINES).join("\n");
+  const tabs = [...block.querySelectorAll(".nomi-tab")].map((t) => ({ name: t.textContent, open: t.getAttribute("aria-selected") === "true" }));
+  const files = tabs.length ? tabs : [{ name: block.querySelector(".nomi-path")?.textContent || SINGLE_FILE, open: true }];
+  // A block not enhanced yet marks no tab; its first file is the one shown.
+  if (!files.some((f) => f.open)) files[0].open = true;
+  for (const p of places) {
+    p.querySelector(":scope > .nomi-edit-here > .nomi-edit-file").replaceChildren(
+      ...files.map((f) => {
+        const tab = document.createElement("span");
+        tab.className = f.open ? "nomi-edit-tab is-active" : "nomi-edit-tab";
+        tab.textContent = f.name;
+        return tab;
+      }),
+    );
+    const row = p.querySelector(":scope > .nomi-edit-here");
+    if (!row.nextElementSibling?.matches(".nomi-edit-peek")) {
+      const el = document.createElement("div");
+      el.className = "nomi-edit-peek";
+      el.dataset.pagefindIgnore = "";
+      // The row and the lines are one thing to press, and the lines are
+      // the button a keyboard reaches, named by what a press does.
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+      el.setAttribute("aria-label", PEEK_HINT);
+      el.addEventListener("click", () => bringBuild(p));
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        bringBuild(p);
+      });
+      row.addEventListener("click", () => bringBuild(p));
+      // The header is part of it too, while the place has no editor: the
+      // one that has it shows Reset there.
+      p.querySelector(":scope > .nomi-edit-head").addEventListener("click", () => {
+        if (!p.classList.contains("is-held")) bringBuild(p);
+      });
+      // The lines fade in a box of their own, so that the words the page
+      // shows under the pointer (PEEK_HINT, tour.css) do not fade with them.
+      el.append(document.createElement("div"));
+      el.firstElementChild.setAttribute("aria-hidden", "true");
+      el.dataset.hint = PEEK_HINT;
+      row.after(el);
+    }
+    row.nextElementSibling.firstElementChild.textContent = peek;
+  }
 }
 // A marker's place may keep the block's program after that step, a hidden
 // div[data-nomi-step] (rehype-shiki.mjs's stepAfter). While the widget is
-// in such a place its bar shows Stuck?, after the file's name or tabs, and in
-// any other place it hides it. Stuck? opens a row under the bar that asks
-// whether to replace the reader's program with the step's: Keep mine,
-// Escape or moving the widget closes it and changes nothing, and Replace
-// types each of the step's files into the editor of its name (typeText),
-// closes it and focuses the editor. offerStep makes the button and the
-// row the first time the widget moves, and points them at place's step.
-const STUCK_LABEL = "Stuck?";
-const STUCK_PROMPT = "Replace your program with this step's?";
+// in such a place, or in the place it was written in, whose program is
+// the block as written, the place's header shows "Reset to this step" at
+// its right, and in any other place it hides it. A press makes the button
+// read "Are you sure?", and a second press types each of the step's files
+// into the editor of its name (typeText) and focuses the editor; the
+// button reads "Resetting..." for a moment, pressed to no effect, and the
+// editor's border flashes (.is-reset in tour.css), so the reader sees
+// that something happened even when little of the text changed. Escape,
+// leaving the button or moving the widget puts its first words back and
+// changes nothing. offerStep makes the button the first time the widget
+// is in a place, puts it in the place's header, and points it at the
+// place's step.
+const RESET_LABEL = "Reset to this step";
+const RESET_SURE = "Are you sure?";
+const RESET_DOING = "Resetting...";
+// What the button does, in the page's tooltip under the pointer or focus.
+const RESET_HELP_HTML =
+  "<p><strong>Reset to this step.</strong> Replaces your program with the one it should be at this step.</p>" +
+  "<p>Use it when your program stops working, or to start the step again.</p>";
+const RESET_SHOWN_MS = 550;
 function offerStep(widget, place) {
   widget.stepOffer ??= stepOffer(widget);
-  widget.stepOffer.at(place.querySelector(":scope > [data-nomi-step]")?.textContent ?? null);
+  place.querySelector(":scope > .nomi-edit-head").append(widget.stepOffer.reset);
+  // The place the block was written in offers the program as written, each
+  // editor's first text, so a reader can start again.
+  const home = document.querySelector(`.nomi-edit-place[data-nomi-build="${place.dataset.nomiBuild}"]`) === place;
+  const written = () => [...widget.querySelectorAll("textarea.nomi-src")].filter((ta) => ta.written !== undefined).map((ta) => ({ name: ta.dataset.file, body: ta.written }));
+  widget.stepOffer.at(place.querySelector(":scope > [data-nomi-step]")?.textContent ?? (home ? written() : null));
 }
 function stepOffer(widget) {
-  const bar = widget.querySelector(".nomi-bar");
-  const make = (tag, className, label) => {
-    const el = document.createElement(tag);
-    el.className = className;
-    el.textContent = label;
-    if (tag === "button") el.type = "button";
-    return el;
-  };
-  const stuck = make("button", "nomi-stuck", STUCK_LABEL);
-  const row = make("div", "nomi-stuck-row", "");
-  row.setAttribute("role", "group");
-  row.setAttribute("aria-label", STUCK_PROMPT);
-  const replace = make("button", "nomi-stuck-replace", "Replace");
-  const keep = make("button", "nomi-stuck-keep", "Keep mine");
-  // The two buttons are one item of the row, so a narrow bar puts them
-  // both under the question and never one beside it and one below.
-  const choices = make("span", "nomi-stuck-choices", "");
-  choices.append(replace, keep);
-  row.append(make("span", "nomi-stuck-prompt", STUCK_PROMPT), choices);
-  bar.append(stuck);
-  bar.after(row);
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "nomi-reset";
   let step = null;
-  const close = () => {
-    row.hidden = true;
-    stuck.setAttribute("aria-expanded", "false");
+  let doing = 0;
+  const ask = (sure) => {
+    if (doing) return;
+    reset.textContent = sure ? RESET_SURE : RESET_LABEL;
+    reset.classList.toggle("is-sure", sure);
   };
-  stuck.addEventListener("click", () => {
-    row.hidden = false;
-    stuck.setAttribute("aria-expanded", "true");
-    replace.focus({ preventScroll: true });
-  });
-  keep.addEventListener("click", () => {
-    close();
-    stuck.focus({ preventScroll: true });
-  });
-  const escape = (ev) => {
-    if (ev.key !== "Escape" || row.hidden) return;
-    ev.preventDefault();
-    claimEscape();
-    close();
-    stuck.focus({ preventScroll: true });
+  const done = () => {
+    clearTimeout(doing);
+    doing = 0;
+    reset.disabled = false;
+    widget.classList.remove("is-reset");
+    ask(false);
   };
-  row.addEventListener("keydown", escape);
-  stuck.addEventListener("keydown", escape);
-  replace.addEventListener("click", () => {
-    close();
-    const files = splitFiles(step) ?? [{ name: SINGLE_FILE, body: step }];
+  ask(false);
+  reset.addEventListener("click", () => {
+    hideTooltip();
+    if (!reset.classList.contains("is-sure")) return ask(true);
+    ask(false);
+    reset.textContent = RESET_DOING;
+    reset.disabled = true;
+    widget.classList.add("is-reset");
+    doing = setTimeout(done, RESET_SHOWN_MS);
+    const files = Array.isArray(step) ? step : (splitFiles(step) ?? [{ name: SINGLE_FILE, body: step }]);
     for (const ta of widget.querySelectorAll("textarea.nomi-src")) {
       const file = files.find((f) => f.name === ta.dataset.file);
       if (file && !file.base64 && file.body !== ta.value) typeText(ta, 0, ta.value.length, file.body, "start");
     }
     editorOf(widget)?.focus({ preventScroll: true });
   });
+  // The help is for the button as it first reads, not for its question
+  // or while it resets.
+  const help = () => {
+    if (!doing && !reset.classList.contains("is-sure")) showAnchoredTooltip(RESET_HELP_HTML, reset);
+  };
+  reset.addEventListener("mouseenter", help);
+  reset.addEventListener("mouseleave", scheduleHideTooltip);
+  reset.addEventListener("focus", help);
+  reset.addEventListener("blur", () => {
+    hideTooltip();
+    ask(false);
+  });
+  reset.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || !reset.classList.contains("is-sure")) return;
+    ev.preventDefault();
+    claimEscape();
+    ask(false);
+  });
   return {
+    reset,
     at(text) {
       step = text;
-      close();
-      stuck.hidden = text === null;
+      done();
+      reset.hidden = text === null;
     },
   };
 }
+// Each place's header also says which it is, counted down the page from
+// where the block was written: "Step 1", "Step 2" and so on.
+const stepsSeen = new Map();
 for (const place of document.querySelectorAll(".nomi-edit-place")) {
-  const button = place.querySelector(":scope > .nomi-edit-here");
-  button.hidden = place.firstElementChild !== button;
-  if (button.hidden) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
-  button.addEventListener("click", () => bringBuild(place));
+  const head = place.querySelector(":scope > .nomi-edit-head");
+  const n = (stepsSeen.get(place.dataset.nomiBuild) ?? 0) + 1;
+  stepsSeen.set(place.dataset.nomiBuild, n);
+  head.textContent = `${head.textContent}: Step ${n}`;
+  holds(place, !place.firstElementChild.matches(".nomi-edit-head"));
+  if (place.classList.contains("is-held")) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
 }
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---
