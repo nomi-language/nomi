@@ -118,7 +118,7 @@ fn main() -> Result<Unit, Error>
     _ = Child.wait(child)??
 
     io.print("${printed == Some("${Child.id(child)}")}")
-    io.print("${Child.signal(child, Signal.Kill) is Err(Error.Other{code: "ESRCH"})}")
+    io.print("${Child.signal(child, Signal.Kill) is Err(Error.Other{code: "ESRCH", ..})}")
     io.print("${Child.stop(child, Duration.seconds(5))}")
     io.print("${process.id() >= 1}")
     Ok(Unit)

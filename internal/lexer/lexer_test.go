@@ -1555,7 +1555,7 @@ func TestLexDoubledMarks(t *testing.T) {
 		tok(token.IDENT, "y"),
 		tok(token.EOF, ""),
 	})
-	for _, src := range []string{"x?", "x ? y", "x???"} {
+	for _, src := range []string{"x ? y", "x???"} {
 		tokens := Lex(src)
 		var lone *token.Token
 		for i := range tokens {

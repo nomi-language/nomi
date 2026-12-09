@@ -70,9 +70,9 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 		typed         int
 	}{
 		{"a package and a dot at the end of a line", "import play\n\nfn main()\n    play." + cursor + "\nend\n",
-			[]string{"game", "near", "idle", "Input", "width"}, []string{"Add", "Ok", "main", "stage", "input_of", "canvas"}, 0},
+			[]string{"game", "near?", "idle", "Input", "width"}, []string{"Add", "Ok", "main", "stage", "input_of", "canvas"}, 0},
 		{"a package member's first letters", "import play\n\nfn main()\n    play.ga" + cursor + "\nend\n",
-			[]string{"game"}, []string{"near", "idle"}, 2},
+			[]string{"game"}, []string{"near?", "idle"}, 2},
 		{"a std module member's first letters", "import std::io\n\nfn main()\n    io.pr" + cursor + "\nend\n",
 			[]string{"print"}, []string{"stdout", "main"}, 2},
 		{"a local's first letters", "import play\n\nfn main()\n    radius = 3\n    rad" + cursor + "\nend\n",
@@ -129,12 +129,12 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 func TestCompleteIn_AnItemsFields(t *testing.T) {
 	c := highlight.NewCompleter(filepath.Join(t.TempDir(), "block"))
 	res, _ := completeAt(t, c, "// FILE: main.nomi\nimport play\n\nfn main()\n    play.ne"+cursor+"\nend\n\n"+playToml)
-	i := slices.IndexFunc(res.Items, func(it highlight.Completion) bool { return it.Label == "near" })
+	i := slices.IndexFunc(res.Items, func(it highlight.Completion) bool { return it.Label == "near?" })
 	if i < 0 {
 		t.Fatalf("no near among %v", labels(res))
 	}
 	it := res.Items[i]
-	if it.Kind != "function" || !strings.HasPrefix(it.Detail, "fn near(") || it.Insert != "near" || it.Doc == "" || strings.Contains(it.Doc, "\n\n") {
+	if it.Kind != "function" || !strings.HasPrefix(it.Detail, "fn near?(") || it.Insert != "near?" || it.Doc == "" || strings.Contains(it.Doc, "\n\n") {
 		t.Errorf("near = %+v; want a function, its signature, its name and one paragraph", it)
 	}
 }

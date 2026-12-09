@@ -102,6 +102,7 @@ func stateGlobalValues() []any {
 		toJSONIface,
 		triviaTypes,
 		typeVarID,
+		valueNameKinds,
 	}
 }
 
@@ -10027,4 +10028,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "64ca21fbc18a4b1c"
+const stateCodecDigest = "c95c23a1936a470a"
