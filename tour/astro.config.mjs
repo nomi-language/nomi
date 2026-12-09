@@ -277,6 +277,7 @@ export default defineConfig({
 								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
 								{ label: '20. Keeping some', link: '/book/keeping-some/' },
 								{ label: '21. Boiling it down', link: '/book/boiling-it-down/' },
+								{ label: '22. Lists from numbers', link: '/book/lists-from-numbers/' },
 							],
 						},
 					],

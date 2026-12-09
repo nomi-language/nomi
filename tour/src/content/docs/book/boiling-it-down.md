@@ -1,7 +1,6 @@
 ---
 title: "21. Boiling it down"
 description: "Learn Programming with Nomi, chapter 21: boil a list down to one number, or one True or False, with Iter.count, Iter.sum, Iter.any_match? and Iter.empty?, and end the game after five crashes."
-next: false
 ---
 
 In [chapter 20](/book/keeping-some/) a rock that hit the ship broke, and
@@ -2450,4 +2449,5 @@ Restore
 - A number worked out from the list always agrees with the list. A field
   kept beside the list has to be changed with it, every time.
 
-Chapter 22, Lists from numbers, is not written yet.
+Next: [Lists from numbers](/book/lists-from-numbers/), where thirty rocks
+come from a range of numbers.

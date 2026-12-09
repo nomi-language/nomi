@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 553
-declared-cases 221
-failing 29
+records 559
+declared-cases 223
+failing 31
 C app-fields.md:L105
 E 0
 N 1
@@ -496,7 +496,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L1578
+C book/boiling-it-down.md:L1577
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -506,7 +506,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L1623
+C book/boiling-it-down.md:L1622
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -516,7 +516,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L1662
+C book/boiling-it-down.md:L1661
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -535,7 +535,7 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1713
+C book/boiling-it-down.md:L1712
 E 1
 N 1
 H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
@@ -558,12 +558,12 @@ T         = 2
 T ok no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1797
+C book/boiling-it-down.md:L1796
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L19
+C book/boiling-it-down.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -808,6 +808,79 @@ N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/keeping-some.md:L980
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/lists-from-numbers.md:L1672
+E 0
+N 0
+H afbf0394d2292aa681ef33febe08d7351bdd444bd2602d3ba78529fc174b07eb
+T dbg line 4: Iter.count(1..=30) = 30
+T dbg line 5: Iter.count("rocks") = 5
+T dbg line 6: Iter.count(held) = 2
+T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
+T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
+T
+C book/lists-from-numbers.md:L1714
+E 0
+N 0
+H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
+T dbg line 2: Iter.to_list(3..=6) = [3, 4, 5, 6]
+T dbg line 3: Iter.count(3..=6) = 4
+T dbg line 4: Iter.sum(3..=6) = 18
+T dbg line 5: tens(3) = [10, 20, 30]
+T dbg line 6: tens(0) = []
+T
+C book/lists-from-numbers.md:L1750
+E 1
+N 1
+H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
+T FAIL three squares
+T   line 9: assertion failed
+T     assert squares(3) == [1, 4, 9]
+T     values:
+T       squares(3)
+T         = [2, 4, 6]
+T FAIL one square
+T   line 13: assertion failed
+T     assert squares(1) == [1]
+T     values:
+T       squares(1)
+T         = [2]
+T ok no squares
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/lists-from-numbers.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/lists-from-numbers.md:L1805
+E 1
+N 1
+H 50a23d1cc3e08cd653088701b989f49d905fc56e59cfa4c65dcf1b4d6cb8273c
+T FAIL up to ten
+T   line 7: assertion failed
+T     assert sum_to(10) == 55
+T     values:
+T       sum_to(10)
+T         = 54
+T FAIL up to four
+T   line 11: assertion failed
+T     assert sum_to(4) == 10
+T     values:
+T       sum_to(4)
+T         = 9
+T FAIL up to one
+T   line 15: assertion failed
+T     assert sum_to(1) == 1
+T     values:
+T       sum_to(1)
+T         = 0
+T test result: FAILED. 0 passed, 3 failed
+T
+C book/lists-from-numbers.md:L1857
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

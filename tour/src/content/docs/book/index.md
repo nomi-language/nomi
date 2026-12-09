@@ -64,7 +64,7 @@ was.
 
 ### Part 3: Data
 
-Only the first four of these chapters are written.
+Only the first five of these chapters are written.
 
 18. [A list of rocks](/book/a-list-of-rocks/): five rocks fall through
     the sky, from one field
@@ -74,6 +74,8 @@ Only the first four of these chapters are written.
     breaks
 21. [Boiling it down](/book/boiling-it-down/): crashes counted from the
     rocks, and a game that ends
+22. [Lists from numbers](/book/lists-from-numbers/): thirty rocks from a
+    range of numbers
 
 ### Parts still to come
 
