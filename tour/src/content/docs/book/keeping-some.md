@@ -100,10 +100,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -291,10 +291,10 @@ Add it to `main.nomi`, below `all_moved`:
 
 ```nomi
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 ```
 
@@ -366,10 +366,10 @@ fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -408,10 +408,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -606,10 +606,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -648,10 +648,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -832,10 +832,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -874,10 +874,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1102,7 +1102,7 @@ end
 ```
 
 ```nomi-hint
-Iter.filter(small?) keeps the numbers is_small answers True for.
+Iter.filter(small?) keeps the numbers small? answers True for.
 ```
 
 ```nomi-hint
@@ -1150,10 +1150,10 @@ fn rocks_left(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -1210,10 +1210,10 @@ fn rocks_left(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -1314,10 +1314,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -1356,10 +1356,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1541,7 +1541,7 @@ Restore
 -->
 
 ```nomi-hint
-is_landed takes one rock and answers rock.y < -140.
+landed? takes one rock and answers rock.y < -140.
 ```
 
 ```nomi-hint
@@ -1600,10 +1600,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn landed?(rock: Rock) -> Bool
@@ -1646,10 +1646,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game

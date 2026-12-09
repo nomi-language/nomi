@@ -1008,7 +1008,7 @@ Restore
 -->
 
 ```nomi-hint
-This ship moves along y, and is_at_wall asks about x, so its answer is never True.
+This ship moves along y, and at_wall? asks about x, so its answer is never True.
 ```
 
 ```nomi-hint

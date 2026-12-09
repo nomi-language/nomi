@@ -66,10 +66,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -108,10 +108,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -378,10 +378,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -420,10 +420,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -636,10 +636,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -678,10 +678,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -897,10 +897,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -939,10 +939,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1147,10 +1147,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -1189,10 +1189,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1411,10 +1411,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -1453,10 +1453,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1855,10 +1855,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -1897,10 +1897,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -2179,10 +2179,10 @@ fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
 end
 
 fn hit?(rock: Rock, ship: Ship) -> Bool
-    is_near_x = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    is_near_y = rock.y > ship.y - 30 and rock.y < ship.y + 30
+    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn fallen(rock: Rock) -> Rock
@@ -2221,10 +2221,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game

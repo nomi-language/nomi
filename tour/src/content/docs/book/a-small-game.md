@@ -927,6 +927,8 @@ end
   handed back before.
 - `has_caught?` answers `True` when the star is close to the ship: less than
   50 away to the left or right, and less than 30 away up or down.
+  It keeps its two answers in `near_x?` and `near_y?`: a name that holds a
+  `True` or `False` may end in `?` too.
 - `scored` hands back a game with the next star and one more point.
 
 When the star is not caught, `step` hands back `moved` as it is.
@@ -936,10 +938,10 @@ one. Add `has_caught?`, `scored` and `next_star` below `key_down?`:
 
 ```nomi
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -993,10 +995,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1138,10 +1140,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1503,10 +1505,10 @@ struct Game
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -1618,10 +1620,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1768,10 +1770,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game

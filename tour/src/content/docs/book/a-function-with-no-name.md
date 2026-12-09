@@ -91,10 +91,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -370,10 +370,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -597,10 +597,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -825,10 +825,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1233,10 +1233,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1266,9 +1266,9 @@ fn draw_rocks(rocks: List<Rock>) -> Picture
 end
 
 fn warning(rock: Rock, ship: Ship) -> Picture
-    is_near = rock.x > ship.x - 100 and rock.x < ship.x + 100
+    near? = rock.x > ship.x - 100 and rock.x < ship.x + 100
 
-    if is_near then
+    if near? then
         picture.circle(14)
         |> picture.fill(.Red)
         |> picture.move(rock.x, rock.y)
@@ -1513,10 +1513,10 @@ fn key_down?(input: Input, key: Key) -> Bool
 end
 
 fn has_caught?(game: Game) -> Bool
-    is_near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    is_near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
+    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
+    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
 
-    is_near_x and is_near_y
+    near_x? and near_y?
 end
 
 fn scored(game: Game) -> Game
@@ -1546,9 +1546,9 @@ fn draw_rocks(rocks: List<Rock>, ship: Ship) -> Picture
 end
 
 fn warning(rock: Rock, ship: Ship) -> Picture
-    is_near = rock.x > ship.x - 100 and rock.x < ship.x + 100
+    near? = rock.x > ship.x - 100 and rock.x < ship.x + 100
 
-    if is_near then
+    if near? then
         picture.circle(14)
         |> picture.fill(.Red)
         |> picture.move(rock.x, rock.y)
