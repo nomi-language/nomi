@@ -26,9 +26,7 @@ once random_key_length: NonNegativeInt = 100
 /// A cipher with its key, a non-empty string of lowercase letters.
 pub opaque struct Cipher
     key: String
-end
 
-impl Cipher
     /// The cipher with `key`, a non-empty string of lowercase letters.
     pub fn new(key: String) -> Cipher
         {key:}

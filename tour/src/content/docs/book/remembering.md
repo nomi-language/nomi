@@ -49,9 +49,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -158,9 +156,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -269,9 +265,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -394,9 +388,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -451,9 +443,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -571,9 +561,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -648,9 +636,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -735,9 +721,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -824,9 +808,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -887,9 +869,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -958,9 +938,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1055,9 +1033,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)

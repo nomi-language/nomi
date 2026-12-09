@@ -18,8 +18,6 @@ once minutes_per_day: PositiveInt = 1_440
 /// A time of day without a date, held as minutes past midnight. Two clocks
 /// that show the same time are equal.
 pub opaque type Clock Int
-
-impl Clock
     /// Builds the clock that `hour` hours and `minute` minutes past midnight
     /// shows. Either may be negative or past a day; the clock wraps.
     pub fn new(hour: Int, minute: Int) -> Clock

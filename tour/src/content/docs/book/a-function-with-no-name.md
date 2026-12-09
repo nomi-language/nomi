@@ -128,9 +128,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -150,9 +148,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -163,9 +159,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -274,10 +268,13 @@ Restore
 rock from one rock, and it needs nothing else. The new rule is `drifted`.
 It cannot know where the ship is unless it is told, so it takes two
 inputs: a rock and a ship. It belongs to `Rock` too. In `space.nomi`,
-add it to `impl Rock`, after `fallen`, so that `impl Rock` reads:
+add it to `Rock`, after `fallen`, so that `Rock` reads:
 
 ```nomi
-impl Rock
+struct Rock
+    x: Float
+    y: Float
+
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -420,9 +417,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -442,9 +437,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -455,9 +448,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -648,9 +639,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -670,9 +659,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -683,9 +670,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -876,9 +861,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -898,9 +881,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -911,9 +892,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1296,9 +1275,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1318,9 +1295,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1331,9 +1306,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1576,9 +1549,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1598,9 +1569,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1611,9 +1580,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)

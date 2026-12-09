@@ -7,8 +7,8 @@ This chapter covers the ways to declare your own data:
 
 - A `struct` is a record with named fields.
 - A tuple groups a few values by position.
-- A `type` wraps an existing type under a new name (`type Id Int`), or declares
-  a tag with no data at all (`type Expired`).
+- A `type` wraps an existing type under a new name (`type Id Int end`), or declares
+  a tag with no data at all (`type Expired end`).
 - An `enum` is a value that is one of several variants.
 
 In a declaration, each struct field and each enum variant goes on its own line,
@@ -223,7 +223,7 @@ write one as `(a, b)`, with at least two values, and its type the same way,
 `(String, Int)`. One value in parentheses is only grouped. You read an item by its
 ordinal, `.first`, `.second` and so on, counting from one as `&1` does, or
 take the tuple apart with a pattern like `(name, _)`. A named tuple,
-`type Pair (String, Int)`, reads its items the same way.
+`type Pair (String, Int) end`, reads its items the same way.
 
 Tuples suit small groupings used in one place, where the positions are
 obvious. When the values travel further, such as through a public function,
@@ -282,8 +282,8 @@ Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
 ## Distinct types
 
 ```nomi-run
-type Id Int
-type Email String
+type Id Int end
+type Email String end
 
 fn main()
     id = Id(42)
@@ -306,7 +306,7 @@ dbg line 10: n = 42
 dbg line 12: raw(id) = 42
 -->
 
-`type Id Int` declares a new type, `Id`, that holds an `Int`. At run time an
+`type Id Int end` declares a new type, `Id`, that holds an `Int`. At run time an
 `Id` is stored just like an `Int`. The compiler still treats them as different
 types, so a function that takes an `Id` will not accept a plain `Int`. That
 catches mix-ups, like passing a user's ID where an order's ID belongs, before
@@ -323,9 +323,9 @@ A distinct type over a tuple or a collection is built the way its literal is,
 with the type's name in front:
 
 ```nomi-run
-type Pair (Int, String)
-type Path Vector<Int>
-type Scores Map<String, Int>
+type Pair (Int, String) end
+type Path Vector<Int> end
+type Scores Map<String, Int> end
 
 fn main()
     p = Pair(1, "one")
@@ -357,10 +357,10 @@ builds one, as `{x: 1}` builds the struct its place expects.
 it apart again. With one argument, `Pair` takes the whole tuple instead, `Pair((1, "one"))`,
 as any distinct type takes the one value it wraps. A `Path` or `Scores` prints in its call
 form, the type's name around the collection it wraps. A type over a struct takes its braces:
-with `type Admin User`, `Admin{name: "Ada"}` builds an `Admin` and `Admin{name:, ..}` opens it.
+with `type Admin User end`, `Admin{name: "Ada"}` builds an `Admin` and `Admin{name:, ..}` opens it.
 
 A type that belongs under another can take a dotted name:
-`type Civil.Days Int` declares `Civil.Days`, written in full wherever it is
+`type Civil.Days Int end` declares `Civil.Days`, written in full wherever it is
 used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 
 <div class="tour-details">
@@ -368,9 +368,9 @@ used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 
 - The wrapped value must have the wrapped type: `Id("42")` is
   `Id wraps Int, so Id(...) takes an Int; got String`.
-- Destructuring reads one level. For `type A Int` and `type B A`,
+- Destructuring reads one level. For `type A Int end` and `type B A end`,
   `B(a) = b` binds an `A`.
-- A distinct type can't contain itself: `type L List<L>` is an error. A
+- A distinct type can't contain itself: `type L List<L> end` is an error. A
   recursive type is a struct or an enum.
 - A dotted name is a declaration of its own, not an item inside its
   parent. Impls, derives and patterns use the full name.
@@ -378,7 +378,7 @@ used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 ```nomi
 struct Civil end
 
-type Civil.Days Int
+type Civil.Days Int end
 
 fn days_value(Civil.Days(n)) -> Int
     n
@@ -400,8 +400,8 @@ covers them, and how a check in the code narrows a value to a subtype.
 ## Bare types
 
 ```nomi-run
-type Expired
-type Online
+type Expired end
+type Online end
 
 fn main()
     // A bare type's value is its name, with no parentheses or fields.
@@ -540,9 +540,7 @@ Spec: [Variant Resolution](/spec/types/#variant-resolution),
 struct User
     first: String
     last:  String
-end
 
-impl User
     fn full_name(user: User) -> String
         "${user.first} ${user.last}"
     end
@@ -561,18 +559,19 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 18: User.full_name(alice) = "Ada Lovelace"
-dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
+dbg line 16: User.full_name(alice) = "Ada Lovelace"
+dbg line 19: User.full_name(renamed) = "Augusta Lovelace"
 -->
 
-An `impl User` block holds functions that belong to `User`. You call
-them with the type's name in front: `User.full_name(user)`. Nomi has no
+Functions written in `User`'s body, after its fields, belong to `User`.
+You call them with the type's name in front: `User.full_name(user)`. Nomi has no
 `value.method()` syntax, so the type is always visible where you call. The
 stdlib works the same way: `String.trim(text)`, `List.concat(xs, ys)`.
 
 Put functions here that build, read, check, convert or change values of the
-type. An `impl` block works for any type you declare: structs, enums, distinct
-types, and generic types such as `impl Box<T>`.
+type. Every type you declare takes functions in its body: structs, enums,
+distinct types, subtypes and generic types such as `struct Box<T>`. `impl`
+is for interfaces ([Interfaces & Dispatch](/interfaces-and-dispatch/)).
 
 ## Embedding existing types
 
@@ -586,7 +585,7 @@ struct KeyDown
     key: String
 end
 
-type FocusLost // a bare type: no data
+type FocusLost end // a bare type: no data
 
 enum Event
     embeds Click

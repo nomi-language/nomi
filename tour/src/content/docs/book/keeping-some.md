@@ -133,9 +133,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -155,9 +153,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -168,9 +164,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -288,7 +282,7 @@ the ship. It answers `True` when that rock is close to the ship: less
 than 50 away to the left or right, and less than 30 away up or down.
 
 It is a rule about a rock, so it goes with the others. In `space.nomi`,
-add it inside `impl Rock`, below `draw`:
+add it inside `struct Rock`, below `draw`:
 
 ```nomi
 fn hit?(rock: Rock, ship: Ship) -> Bool
@@ -435,9 +429,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -457,9 +449,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -470,9 +460,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -675,9 +663,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -697,9 +683,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -710,9 +694,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -901,9 +883,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -923,9 +903,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -936,9 +914,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1260,7 +1236,7 @@ The function's name says what it tests, and the `not` says what to keep.
 In the game, a rock that falls past the bottom of the sky comes back at
 the top. A sixth rock starts low on the right. In the goal, a rock that
 reaches the ground breaks, so the sixth rock is gone while the others
-still fall. In `impl Rock`, write a function `landed?` that answers
+still fall. In `Rock`, write a function `landed?` that answers
 `True` for a rock whose `y` is less than -140, and add a stage to
 `next_rocks` that keeps the rocks that have not landed.
 
@@ -1383,9 +1359,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1405,9 +1379,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1418,9 +1390,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1542,7 +1512,7 @@ Restore
 -->
 
 ```nomi-hint
-landed? takes one rock and answers rock.y < -140. Write it in impl Rock, in space.nomi, below hit?.
+landed? takes one rock and answers rock.y < -140. Write it in struct Rock, in space.nomi, below hit?.
 ```
 
 ```nomi-hint
@@ -1669,9 +1639,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1691,9 +1659,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1704,9 +1670,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)

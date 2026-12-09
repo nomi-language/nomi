@@ -358,7 +358,7 @@ the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
   update.
 - A [distinct type](/structs-enums-distinct/#distinct-types) over a
   collection writes its name before its literal, and that form takes no
-  spread: with `type Kvs Map<String, Int>`, `Kvs{..base, "a" => 1}` is an
+  spread: with `type Kvs Map<String, Int> end`, `Kvs{..base, "a" => 1}` is an
   error, since the base already carries the type.
 
 Spec: [Spreads](/spec/literals/#spreads).

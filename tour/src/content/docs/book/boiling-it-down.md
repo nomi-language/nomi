@@ -133,9 +133,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -155,9 +153,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -168,9 +164,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -445,9 +439,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -467,9 +459,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -480,9 +470,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -714,9 +702,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -736,9 +722,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -749,9 +733,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -975,9 +957,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -997,9 +977,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1010,9 +988,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1235,9 +1211,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1257,9 +1231,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1270,9 +1242,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1499,9 +1469,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1521,9 +1489,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1534,9 +1500,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1943,9 +1907,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1965,9 +1927,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1978,9 +1938,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -2267,9 +2225,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -2289,9 +2245,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -2302,9 +2256,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)

@@ -345,9 +345,9 @@ where each function comes from without looking it up.
 
 One more refactoring. `draw_ship` only makes sense for a ship: it takes a
 `Ship` and draws it. A function like that can belong to the type. In the
-program below, `space.nomi` has a new block, `impl Ship`, and `draw_ship`
-has moved inside it under a shorter name, `draw`. Read both tabs, then
-press **Play**.
+program below, `draw_ship` has moved inside `struct Ship` in
+`space.nomi`, below the fields, under a shorter name, `draw`. Read both
+tabs, then press **Play**.
 
 ```nomi-run
 // FILE: main.nomi
@@ -381,9 +381,7 @@ struct Ship
     x:    Float
     y:    Float
     size: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -437,12 +435,11 @@ Restore
 Restore
 -->
 
-### impl
+### A type's functions
 
-`impl` is short for **implementation**: the code that makes a type do
-something. `impl Ship` is where the functions that belong to `Ship` go,
-between `impl Ship` and its `end`. A function in there is called with the type's
-name and a dot in front: `Ship.draw(ship)`. That reads as "the ship's own
+The functions that belong to `Ship` go inside `struct Ship`, after its
+fields and a blank line, before its `end`. A function in there is called
+with the type's name and a dot in front: `Ship.draw(ship)`. That reads as "the ship's own
 `draw`", so the name no longer needs `_ship` on its end.
 
 When the program gets a second thing to draw, a star, it can have a
@@ -459,12 +456,20 @@ imported by name, and each call with its type or its module in front.
 ## Predict it
 
 This program draws nothing. It has a type, `Box`, with two functions of
-its own in `impl Box`. Decide the four numbers, then press **Show me**.
+its own inside `struct Box`. Decide the four numbers, then press **Show me**.
 
 ```nomi-run predict
 struct Box
     width:  Float
     height: Float
+
+    fn area(box: Box) -> Float
+        box.width * box.height
+    end
+
+    fn doubled(box: Box) -> Box
+        {..box, width: box.width * 2}
+    end
 end
 
 fn main()
@@ -476,22 +481,12 @@ fn main()
     dbg wide.width
     dbg small.width
 end
-
-impl Box
-    fn area(box: Box) -> Float
-        box.width * box.height
-    end
-
-    fn doubled(box: Box) -> Box
-        {..box, width: box.width * 2}
-    end
-end
 ```
 <!-- expect
-dbg line 10: Box.area(small) = 12.0
-dbg line 11: Box.area(wide) = 24.0
-dbg line 12: wide.width = 6.0
-dbg line 13: small.width = 3.0
+dbg line 18: Box.area(small) = 12.0
+dbg line 19: Box.area(wide) = 24.0
+dbg line 20: wide.width = 6.0
+dbg line 21: small.width = 3.0
 -->
 
 The answers are 12.0, 24.0, 6.0 and 3.0. `Box.area(small)` is 3 times 4.
@@ -500,14 +495,14 @@ and its area is 24. `small` is still 3 wide: a changed copy leaves the
 first value as it was.
 
 Each call names the type and then the function, so you can find the code
-that runs: `Box.area` is the `area` inside `impl Box`.
+that runs: `Box.area` is the `area` inside `struct Box`.
 
 ## What goes where
 
 There is no one right way to sort a program into files. These habits
 help.
 
-- A function that works on one type goes in that type's `impl`.
+- A function that works on one type goes inside that type's declaration.
 - Put together what belongs together. `space.nomi` is about the things
   in the scene and how they look.
 - `main.nomi` holds `main` and what this one program does.
@@ -573,9 +568,7 @@ struct Ship
     x:    Float
     y:    Float
     size: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -596,9 +589,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -688,9 +679,7 @@ struct Ship
     x:    Float
     y:    Float
     size: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -711,9 +700,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -769,7 +756,7 @@ Restore
 
 `Ship.grown` should hand back a ship twice the size. The tests in
 `main.nomi` say it does not. The tests are right, and `grown` is in
-`space.nomi`, in `impl Ship`. Fix it there until both tests pass.
+`space.nomi`, inside `struct Ship`. Fix it there until both tests pass.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -794,9 +781,7 @@ struct Ship
     x:    Float
     y:    Float
     size: Float
-end
 
-impl Ship
     fn grown(ship: Ship) -> Ship
         {..ship, size: ship.size + 10%}
     end
@@ -834,9 +819,7 @@ struct Ship
     x:    Float
     y:    Float
     size: Float
-end
 
-impl Ship
     fn grown(ship: Ship) -> Ship
         {..ship, size: ship.size * 2}
     end
@@ -847,8 +830,9 @@ end
 
 - **Refactoring** is changing how a program is written without changing
   what it does.
-- `impl`, short for implementation, holds the functions that belong to a
-  type. One in `impl Ship` is called through the type: `Ship.draw(ship)`.
+- A type's declaration holds the functions that belong to it, after its
+  fields. One inside `struct Ship` is called through the type:
+  `Ship.draw(ship)`.
 - A **module** is a file of code. `import space` brings in `space.nomi`,
   and `space.sky()` calls the `sky` in it.
 - `import space.{self, Ship}` also brings the type `Ship` in by name.

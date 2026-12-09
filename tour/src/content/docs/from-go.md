@@ -19,7 +19,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Go | Nomi |
 |---|---|
 | `x := 1`, `var x int`, `x++` | `x = 1`, `x: Int = 1`. Nothing is mutable; a later `x = ...` binds the name again. |
-| `func (s Shape) Area() int`, `s.Area()` | `fn area(shape: Shape) -> Int` in an `impl Shape` block, `Shape.area(s)`: there are no method calls on a value |
+| `func (s Shape) Area() int`, `s.Area()` | `fn area(shape: Shape) -> Int` in `Shape`'s body, `Shape.area(s)`: there are no method calls on a value |
 | An interface is satisfied implicitly | `impl Interface for Type` |
 | `nil` | `None`, from `Option<T>` |
 | `func f() (int, string)`, `n, s := f()` | `fn f() -> (Int, String)`, a tuple, and `(n, s) = f()`. Its items are also read as `t.first`, `t.second`, ... |
@@ -64,7 +64,9 @@ makes counts too: inside `if n >= 1 and n <= 65535`, `n` is a `Port`. See
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg listen(8080)
@@ -83,8 +85,8 @@ fn open(n: Int) -> String
 end
 ```
 <!-- expect
-dbg line 4: listen(8080) = "listening on 8080"
-dbg line 5: open(70000) = "70000 is not a port"
+dbg line 6: listen(8080) = "listening on 8080"
+dbg line 7: open(70000) = "70000 is not a port"
 -->
 
 ## The same program

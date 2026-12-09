@@ -102,9 +102,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -124,9 +122,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -191,16 +187,14 @@ section the rocks stand still. Later in this chapter they fall.
 
 `Rock` is a struct in `space.nomi`, beside `Star`. It has an `x` and a
 `y`, as `Star` does, and its own `draw`, which makes a brown circle. Open
-`space.nomi`, the second tab, and add `Rock` below `Star`'s `impl`, above
+`space.nomi`, the second tab, and add `Rock` below `Star`, above
 `sky`:
 
 ```nomi
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -363,9 +357,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -385,9 +377,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -398,9 +388,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -558,9 +546,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -580,9 +566,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -593,9 +577,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -762,9 +744,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -784,9 +764,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -797,9 +775,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -926,13 +902,16 @@ Go on with your program, the standing rocks.
 
 `fallen` makes the next rock from one rock: two lower, or back at the top
 once it is below the bottom edge. It is a rule about one rock and knows
-nothing about lists. A function that belongs to `Rock` goes in
-`impl Rock`, beside `draw`, as in
+nothing about lists. A function that belongs to `Rock` goes inside
+`struct Rock`, beside `draw`, as in
 [chapter 14](/book/more-than-one-file/). In `space.nomi`, add `fallen`
-there, so that `impl Rock` reads:
+there, so that `Rock` reads:
 
 ```nomi
-impl Rock
+struct Rock
+    x: Float
+    y: Float
+
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1090,9 +1069,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1112,9 +1089,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1125,9 +1100,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1372,9 +1345,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1394,9 +1365,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1407,9 +1376,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1648,9 +1615,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1670,9 +1635,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1683,9 +1646,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1833,7 +1794,7 @@ Restore
 list. `slid` hands its rock back as it was, so the rocks stand still. In
 the goal each rock moves 3 to the right every tick, and one that goes past
 the right edge, where `x` is more than 200, comes back at the left edge.
-Change only `slid`, in `impl Rock` in `space.nomi`: the list code stays
+Change only `slid`, in `Rock` in `space.nomi`: the list code stays
 as it is, because `Iter.map` does not care what the rule is.
 
 ```nomi-run lesson
@@ -1951,9 +1912,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1973,9 +1932,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1986,9 +1943,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -2209,9 +2164,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -2231,9 +2184,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -2244,9 +2195,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)

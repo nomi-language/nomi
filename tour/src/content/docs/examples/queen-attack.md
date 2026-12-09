@@ -17,9 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub opaque struct Queen
     row:    Int
     column: Int
-end
 
-impl Queen
     /// Places a queen, or says which coordinate is off the board.
     pub fn new(row: Int, column: Int) -> Result<Queen, Error>
         case

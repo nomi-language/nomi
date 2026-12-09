@@ -60,7 +60,7 @@ into a clause, and the body knows nothing more about it. In Nomi the check
 narrows the value's type: in the arm `_ when n > 0` below, `n` is a
 `PositiveInt`, the prelude's subtype of `Int`, so it passes to `stars`,
 which takes one. A `subtype` names a rule of your own, as
-`subtype Port Int when fn p -> p >= 1 and p <= 65535`. See
+`subtype Port Int` whose rule is `fn p -> p >= 1 and p <= 65535`. See
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
 
 ```nomi-run

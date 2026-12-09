@@ -180,13 +180,13 @@ test result: ok. 1 passed, 0 failed
   nothing: with `x: Int`, `x as Float` is an error; write `Int.to_float(x)`.
 - A type parameter may have a default, `Route<P = Unit>`: `route: Route`
   takes only a `Route<Unit>`, never a type to infer.
-- Behavior goes in top-level `impl Type`, `impl Interface for Type` and
-  `derive Interface for Type` declarations.
-- `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
+- A type's functions and `once`s go in its body; `impl` takes an
+  interface. Every type but a `typealias` ends with `end`.
+- `type UserId Int end` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
-- `subtype Port Int when fn p -> p >= 1` is an Int. A literal Port is
+- `subtype Port Int` with `when fn p -> p >= 1` is an Int. A literal Port is
   checked when compiling; another Int needs `Port.try_from(n)` or the
-  pattern `Port(p)`. `type Email String when ...` converts to nothing.
+  pattern `Port(p)`. A validated `type` converts to nothing.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
@@ -226,9 +226,7 @@ import std::json.{FromJson, Json}
 enum Shape
     Circle {radius: Float}
     Square {side: Float}
-end
 
-impl Shape
     fn area(shape: Shape) -> Float
         case shape
             .Circle{radius:} -> 3.0 * radius * radius
@@ -252,7 +250,7 @@ impl Named for Shape
     end
 end
 
-type UserId Int
+type UserId Int end
 
 fn label(value: Named) -> String
     "a ${Named.name(value)}"

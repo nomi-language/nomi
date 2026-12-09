@@ -27,9 +27,7 @@ enum Outcome
     Win
     Draw
     Loss
-end
 
-impl Outcome
     fn parse(word: String) -> Option<Outcome>
         case word
             "win"  -> Some(.Win)
@@ -55,9 +53,7 @@ struct Standing
     won:   Int
     drawn: Int
     lost:  Int
-end
 
-impl Standing
     fn played(standing: Standing) -> Int
         standing.won + standing.drawn + standing.lost
     end

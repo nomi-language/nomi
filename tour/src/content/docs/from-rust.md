@@ -5,10 +5,11 @@ description: What carries over from Rust to Nomi, what differs, and the same pro
 
 Much of Rust carries over: enums with payloads, exhaustive matching,
 `Option`-style and `Result` values passed up by a postfix operator, interfaces
-with `impl` blocks, generics with bounds, `derive`, and blocks that are
-expressions. What differs most: every value is immutable, so values are shared
-freely and there are no ownership rules, borrows, lifetimes or `mut`, and
-functions are called through their owner rather than as methods.
+with `impl Iface for Type` blocks, generics with bounds, `derive`, and blocks
+that are expressions. What differs most: every value is immutable, so values
+are shared freely and there are no ownership rules, borrows, lifetimes or
+`mut`; a type's own functions go in its declaration, not an `impl Type`
+block; and functions are called through their owner rather than as methods.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
@@ -69,7 +70,9 @@ the `return` below, `n` is a `Percent`. See
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
 
 ```nomi-run
-subtype Percent Int when fn p -> p >= 0 and p <= 100
+subtype Percent Int
+    when fn p -> p >= 0 and p <= 100
+end
 
 fn main()
     dbg bar(70)
@@ -86,8 +89,8 @@ fn show(n: Int) -> String
 end
 ```
 <!-- expect
-dbg line 4: bar(70) = "#######"
-dbg line 5: show(30) = "###"
+dbg line 6: bar(70) = "#######"
+dbg line 7: show(30) = "###"
 -->
 
 ## The same program
@@ -123,9 +126,7 @@ fn parse_square(text: &str) -> Result<Shape, String> {
 enum Shape
     Circle {radius: Int}
     Square {side: Int}
-end
 
-impl Shape
     fn area(shape: Shape) -> Int
         case shape
             .Circle{radius:} -> 3 * radius * radius
@@ -163,6 +164,7 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`impl Shape` holds functions called through the type, `Shape.area(shape)`,
+A function in `Shape`'s body, after its variants, takes the place of
+Rust's `impl Shape` and is called through the type, `Shape.area(shape)`,
 which is also how `Iter.sum_by` takes it. The function's first parameter is a
 plain parameter: there is no `self` receiver outside an interface.

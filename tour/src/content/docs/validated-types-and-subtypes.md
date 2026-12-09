@@ -9,7 +9,7 @@ code narrows a value to a subtype so that it needs no conversion.
 
 ## Validated types
 
-The `type Email String` declared in
+The `type Email String end` declared in
 [Distinct types](/structs-enums-distinct/#distinct-types) accepts any
 `String`, even one with no `@`. A `when` rule after the wrapped type says
 which values the type accepts, and every value is checked before it exists.
@@ -21,7 +21,9 @@ and returns an `Option<Email>`: `Some` when the value passes, `None` when it
 doesn't.
 
 ```nomi-run
-type Email String when fn s -> String.contains?(s, "@")
+type Email String
+    when fn s -> String.contains?(s, "@")
+end
 
 fn main()
     dbg Email("ada@example.com")
@@ -37,16 +39,18 @@ fn sign_up(typed: String) -> String
 end
 ```
 <!-- expect
-dbg line 4: Email("ada@example.com") = Email("ada@example.com")
-dbg line 5: sign_up("bo@example.com") = "welcome, bo@example.com"
-dbg line 6: sign_up("bo") = "bo is not an email address"
+dbg line 6: Email("ada@example.com") = Email("ada@example.com")
+dbg line 7: sign_up("bo@example.com") = "welcome, bo@example.com"
+dbg line 8: sign_up("bo") = "bo is not an email address"
 -->
 
 Inside `sign_up`, `typed` is whatever `String` a caller passes, so the
 compiler can't check it, and the literal form is an error there:
 
 ```nomi-run error
-type Email String when fn s -> String.contains?(s, "@")
+type Email String
+    when fn s -> String.contains?(s, "@")
+end
 
 fn main()
     dbg sign_up("bo@example.com")
@@ -57,8 +61,8 @@ fn sign_up(typed: String) -> Email
 end
 ```
 <!-- expect
-main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains?(s, "@")`
-main.nomi:8:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
+main.nomi:10:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains?(s, "@")`
+main.nomi:10:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
 -->
 
 A function that needs an `Email` takes one. With
@@ -80,7 +84,9 @@ able to print it or compare it as an `Int`. A `subtype` is the values of
 another type that a `when` rule allows, and its values remain that type.
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg serve(8080)
@@ -105,11 +111,11 @@ fn scale(x: Float, by: NonNegativeFloat) -> Float
 end
 ```
 <!-- expect
-dbg line 4: serve(8080) = "listening on 8080"
-dbg line 8: Port.try_from(base + 80) = Some(8080)
-dbg line 9: Port.try_from(base * 10) = None
-dbg line 13: scale(10.0, half) = 5.0
-dbg line 14: Float.floor(half) = 0.0
+dbg line 6: serve(8080) = "listening on 8080"
+dbg line 10: Port.try_from(base + 80) = Some(8080)
+dbg line 11: Port.try_from(base * 10) = None
+dbg line 15: scale(10.0, half) = 5.0
+dbg line 16: Float.floor(half) = 0.0
 -->
 
 A `Port` is stored and used as an `Int`, so `serve` can interpolate it, and
@@ -122,7 +128,9 @@ A literal where a `Port` is expected, as in `serve(8080)`, is checked while
 the program compiles, so a bad one never runs:
 
 ```nomi-run error
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg serve(0)
@@ -133,8 +141,8 @@ fn serve(port: Port) -> String
 end
 ```
 <!-- expect
-main.nomi:4:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
-main.nomi:4:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
+main.nomi:6:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
+main.nomi:6:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
 -->
 
 Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
@@ -243,7 +251,9 @@ value that passes the rule and binds it as a `Port`. As a condition,
 of the `if`:
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg start(8080)
@@ -267,9 +277,9 @@ fn restart(n: Int) -> String
 end
 ```
 <!-- expect
-dbg line 4: start(8080) = "listening on 8080"
-dbg line 5: start(0) = "0 is not a port"
-dbg line 6: restart(443) = "listening on 443"
+dbg line 6: start(8080) = "listening on 8080"
+dbg line 7: start(0) = "0 is not a port"
+dbg line 8: restart(443) = "listening on 443"
 -->
 
 ### A call of the rule
@@ -283,7 +293,9 @@ fn main()
     dbg halve(7)
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
 fn halve(n: Int) -> Int
     if even?(n) then half(n) else n
@@ -329,7 +341,9 @@ dbg line 3: last_index(0) = 1
 ## Check once, pass it along
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg connect("localhost", "8080")
@@ -358,9 +372,9 @@ fn address(host: String, port: Port) -> String
 end
 ```
 <!-- expect
-dbg line 4: connect("localhost", "8080") = "localhost:8080, a user port"
-dbg line 5: connect("example.com", "443") = "example.com:443, a system port"
-dbg line 6: connect("localhost", "99999") = "bad port: 99999"
+dbg line 6: connect("localhost", "8080") = "localhost:8080, a user port"
+dbg line 7: connect("example.com", "443") = "example.com:443, a system port"
+dbg line 8: connect("localhost", "99999") = "bad port: 99999"
 -->
 
 `connect` checks the text once, where it enters the program, with the
@@ -422,9 +436,13 @@ struct Span
     high: Int
 end
 
-subtype Wide Span when fn s -> s.high - s.low >= 10
+subtype Wide Span
+    when fn s -> s.high - s.low >= 10
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 fn main()
     dbg width(Wide{low: 1, high: 20})
@@ -444,9 +462,9 @@ fn sum(xs: List<Int>) -> Int
 end
 ```
 <!-- expect
-dbg line 11: width(Wide{low: 1, high: 20}) = 19
-dbg line 12: sum(Pair[3, 4]) = 7
-dbg line 13: sum([1, 2, 3]) = 0
+dbg line 15: width(Wide{low: 1, high: 20}) = 19
+dbg line 16: sum(Pair[3, 4]) = 7
+dbg line 17: sum([1, 2, 3]) = 0
 -->
 
 <div class="tour-details">
@@ -460,11 +478,11 @@ dbg line 13: sum([1, 2, 3]) = 0
   `when fn s -> s.low <= s.high`.
 - A subtype can't be `opaque`. It may take type parameters, which its
   parents name, bounded with `where` before `when`:
-  `subtype Sorted<T> List<T> where T: Comparable when ...`.
+  `subtype Sorted<T> List<T> where T: Comparable`.
 - A subtype must narrow: one with no rule of its own needs two parents,
-  as `subtype Strict NonNegativeInt and NonZeroInt`, and a value of every
+  as `subtype Strict NonNegativeInt and NonZeroInt end`, and a value of every
   parent converts into it.
-- A `type` over a subtype is a validated type: `type UserId PositiveInt`
+- A `type` over a subtype is a validated type: `type UserId PositiveInt end`
   has `UserId.try_from`, and converts to nothing.
 - `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
   values that are both.

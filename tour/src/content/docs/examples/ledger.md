@@ -31,9 +31,7 @@ end
 pub enum Style
     American
     Dutch
-end
 
-impl Style
     fn locale(style: Style) -> Locale
         case style
             .American -> Locale"en-US"

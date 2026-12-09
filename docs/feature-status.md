@@ -28,7 +28,7 @@ match each item above.
 - **Interface composition / `extends`.** Multi-bound `where` clauses (`where T: A and B`) cover consumer-side composition, and `embeds` enums cover heterogeneous collections, so an interface-inheritance mechanism would add a second way to say both.
 - **Variants as types.** A variant declared inside an enum is not a type (spec §4 *Variants as Parameter Types*). `embeds` already makes a struct or distinct type declared on its own a variant, a subtype of the enum and a narrowing target, so a function that takes one variant takes that type. Making inline variants types too would add a second way to say it, and a rule for whether `Shape.Rectangle{...}` builds a `Rectangle` or a `Shape`. Rust, Swift, Haskell, F#, Elm and Gleam make the same choice and write the wrapping struct; Scala 3 and Kotlin, whose enum cases are classes, do not.
 - **Read-only (matchable but not constructable) fields.** `opaque` stays all-or-nothing: a type either exposes its fields for construction, matching and access, or hides all three behind its own functions.
-- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ... when ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `try_from`, and is not checked again at each instance of that declaration (spec §4 *Literals, `try_from` and `unchecked`*).
+- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `try_from`, and is not checked again at each instance of that declaration (spec §4 *Literals, `try_from` and `unchecked`*).
 
 ## Known quirks and open defects
 
@@ -198,7 +198,7 @@ Not yet implemented:
 
 ## Embedding
 
-- [ ] A `host fn` in an `impl` block of a program's own file has no key and is not lowered: a call to it is reported as not supported yet.
+- [ ] A `host fn` in a type's body or an `impl` block of a program's own file has no key and is not lowered: a call to it is reported as not supported yet.
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] A host that answers a program's `host fn`s through the wasip1 reactor's `nomi.host_call` receives JSON values only: it cannot call back a Nomi function value or hold an opaque `host type` or a stream. Such a `host fn` is answered only by a Go table.

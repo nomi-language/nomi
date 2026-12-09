@@ -163,9 +163,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -185,9 +183,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -198,9 +194,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -430,23 +424,27 @@ end
 `Kind` is a new type with two values, `Gold` and `Silver`. A value of
 `Kind` is one of those two, the way a `Bool` is `true` or `false`.
 
-A star now has a kind. Change `Star` to this:
+A star now has a kind. Add a `kind` field to `Star`, below `y`, so that
+its fields read:
 
 ```nomi
 struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 ```
 
 The star's color comes from its kind. A `case` looks at a value and has
 one line, an **arm**, for each thing the value can be. `color` is a
-function that belongs to `Kind`, and an enum has an `impl` for those, as
-a struct does. Add this below `Kind`:
+function that belongs to `Kind`, so it goes inside `enum Kind`, after
+the values and a blank line, as a struct's functions go after its fields.
+Change `Kind` to this:
 
 ```nomi
-impl Kind
+enum Kind
+    Gold
+    Silver
+
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold   -> .Yellow
@@ -465,12 +463,16 @@ end
 
 `Star.draw` filled every star with `.Yellow`. It can ask `Kind.color`
 now. `next_star` makes each new star, so it needs a kind too, and it
-belongs to `Star`: take it out of `main.nomi` and write it in `impl Star`,
-where its name is `next`. For now the new star takes the kind of the old
-one. Change `impl Star` to this:
+belongs to `Star`: take it out of `main.nomi` and write it inside
+`struct Star`, where its name is `next`. For now the new star takes the
+kind of the old one. Change `Star` to this:
 
 ```nomi
-impl Star
+struct Star
+    x:    Float
+    y:    Float
+    kind: Kind
+
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -649,9 +651,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -671,9 +671,7 @@ end
 enum Kind
     Gold
     Silver
-end
 
-impl Kind
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold   -> .Yellow
@@ -686,9 +684,7 @@ struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -707,9 +703,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -761,10 +755,13 @@ The star is yellow. Put `.Silver` back.
 After a silver star should come a gold one, and after a gold star a
 silver one. That is a function from a kind to a kind, and a `case` can
 hand back a `Kind` as well as it hands back a color. In `space.nomi`,
-add `after` to `impl Kind`, so that it reads:
+add `after` to `Kind`, so that it reads:
 
 ```nomi
-impl Kind
+enum Kind
+    Gold
+    Silver
+
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold   -> .Yellow
@@ -781,7 +778,7 @@ impl Kind
 end
 ```
 
-In `impl Star`, change the `kind` line of `next`, so that the function
+In `Star`, change the `kind` line of `next`, so that the function
 reads:
 
 ```nomi
@@ -940,9 +937,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -962,9 +957,7 @@ end
 enum Kind
     Gold
     Silver
-end
 
-impl Kind
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold   -> .Yellow
@@ -984,9 +977,7 @@ struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -1005,9 +996,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1056,7 +1045,7 @@ the next gold, then silver again.
 ### Worth more
 
 A gold star should be worth more than a silver one. `points` is one more
-`case`. Add it to `impl Kind`, below `after`:
+`case`. Add it to `Kind`, below `after`:
 
 ```nomi
 fn points(kind: Kind) -> Int
@@ -1233,9 +1222,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1255,9 +1242,7 @@ end
 enum Kind
     Gold
     Silver
-end
 
-impl Kind
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold   -> .Yellow
@@ -1284,9 +1269,7 @@ struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -1305,9 +1288,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1355,15 +1336,15 @@ silver star and three for each gold one.
 
 ### A third kind
 
-Now add an emerald star, green and worth five. Start with the enum. In
-`space.nomi`, change `Kind` to this:
+Now add an emerald star, green and worth five. Start with the values. In
+`space.nomi`, add `Emerald` to `Kind`, below `Silver`, so that its
+values read:
 
 ```nomi
 enum Kind
     Gold
     Silver
     Emerald
-end
 ```
 
 Press **Play**. The program does not run. The error says "non-exhaustive
@@ -1375,12 +1356,16 @@ That error is the reason to use an enum. You changed one line, and Nomi
 found every place that has to change with it. None of them can be
 forgotten.
 
-Give each `case` its new arm. All three are in `impl Kind`, right under
-the enum. An emerald star is green, it comes after a gold one, and a
-silver star comes after it. Change `impl Kind` to this:
+Give each `case` its new arm. All three are in `Kind`, right under its
+values. An emerald star is green, it comes after a gold one, and a
+silver star comes after it. Change `Kind` to this:
 
 ```nomi
-impl Kind
+enum Kind
+    Gold
+    Silver
+    Emerald
+
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold    -> .Yellow
@@ -1553,9 +1538,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1576,9 +1559,7 @@ enum Kind
     Gold
     Silver
     Emerald
-end
 
-impl Kind
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold    -> .Yellow
@@ -1608,9 +1589,7 @@ struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -1629,9 +1608,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -1836,9 +1813,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1859,9 +1834,7 @@ enum Kind
     Gold
     Silver
     Emerald
-end
 
-impl Kind
     fn color(kind: Kind) -> picture.Color
         case kind
             .Gold    -> .Yellow
@@ -1891,9 +1864,7 @@ struct Star
     x:    Float
     y:    Float
     kind: Kind
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(Kind.color(star.kind))
@@ -1912,9 +1883,7 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
@@ -2334,8 +2303,8 @@ Restore
   which enum is meant. The whole name is `Kind.Gold`.
 - A `case` looks at a value and has one arm for each thing it can be.
   It hands back a value, as `if` does.
-- An enum has an `impl` for the functions that belong to it, as a struct
-  does: `Kind.color`, `Kind.points`.
+- An enum holds the functions that belong to it after its values, as a
+  struct holds them after its fields: `Kind.color`, `Kind.points`.
 - A `case` over an enum must have an arm for every value. Add a value to
   the enum, and Nomi points at every `case` that needs a new arm.
 - A wrong name, such as `.Sliver`, is an error before the program runs.

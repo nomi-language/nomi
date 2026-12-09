@@ -1642,11 +1642,14 @@ payloads, one-line literals and pipelines are not aligned.
 ### Declarations and imports
 
 - Declarations with bodies get a blank line between them.
-- Bodyless declarations of one kind (`once`, `type`, `typealias`, `host
-  type`, `host fn`, a run of `derive`s for one type) may sit together.
-  Different kinds are separated by a blank line, and a bodyless
-  declaration with a doc comment stands apart. The same holds inside
-  `impl` and `interface` blocks.
+- One-line declarations of one kind (`once`, a `type` or `host type` whose
+  body is empty, `typealias`, `host fn`, a run of `derive`s for one type)
+  may sit together. Different kinds are separated by a blank line, and a
+  one-line declaration with a doc comment stands apart. The same holds
+  inside a type's body and `impl` and `interface` blocks.
+- In a type's body, a blank line separates the fields or variants from the
+  `when` rule, the rule from the first function or `once`, and the last
+  field or variant from the first function when there is no rule.
 - A test group's `clock`, `boot` and `setup` move to the top of the group,
   in that order.
 

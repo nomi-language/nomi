@@ -18,9 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub enum Tree<T>
     Leaf
     Node {left: Tree<T>, value: T, right: Tree<T>}
-end
 
-impl Tree<T>
     /// The tree that inserting `values` one after another into an empty
     /// tree builds.
     pub fn from(values: List<T>) -> Tree<T> where T: Comparable
@@ -129,6 +127,6 @@ test result: ok. 10 passed, 0 failed
 - `from` builds a tree by `Iter.reduce` over the values from an empty tree, and `sorted` reads it in order, left subtree, value, right subtree.
 - The functions are generic over any `T: Comparable`. The canonical data writes the values as strings (`"4"`), to stay out of each language's number types; the tests use `Int`s, which is what the strings stand for.
 - The shape cases compare the built tree with the expected one, written as nested `.Node{...}` literals, with `==`, which compares enums structurally and needs no `derive Equatable`.
-- The functions are in `impl Tree<T>`, called `Tree.from(values)` and `Tree.sorted(tree)` after `import binary_search_tree.Tree`. Each names the block's `T`, so a call takes it from its tree or its values, and `where T: Comparable` narrows the two that compare.
+- The functions are in the body of `struct Tree<T>`, called `Tree.from(values)` and `Tree.sorted(tree)` after `import binary_search_tree.Tree`. Each names the type's `T`, so a call takes it from its tree or its values, and `where T: Comparable` narrows the two that compare.
 - An empty tree is `.Leaf` wherever a `Tree<T>` is expected: in `insert`'s new node and in every expected tree of the tests. `from` starts its `Iter.reduce` from `Tree.Leaf`, qualified, since nothing there says what type the starting value has.
 - The two canonical properties are two `subtests` tables. The shape table names the enum once, in its first row's `Tree.Node{...}`; the bare `.Node{...}` and `.Leaf` in the later rows and inside each node take `Tree<Int>` from it.

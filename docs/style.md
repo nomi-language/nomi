@@ -42,14 +42,15 @@ The normal file shape is:
 
 1. imports, when needed
 2. file-level `once` values
-3. public types, each followed by its `impl` block, derives and interface impls
+3. public types, each with its functions in its body, followed by its
+   derives and interface impls
 4. file-level functions: entry points first, then helpers
 5. standalone named tests
 
-A type's own operations and constants go in an `impl Type` block right
-after the type, and its derives and interface implementations follow that
-block. A `once` that describes a type (`Float.pi`, `Status.ok`,
-`RetryPolicy.default`) belongs in that block, so a caller reaches it
+A type's own operations and constants go in its body, and its derives and
+interface implementations follow the type. A `once` that describes a type
+(`Float.pi`, `Status.ok`, `RetryPolicy.default`) belongs in the type's
+body, so a caller reaches it
 through the type; a file-level `once` is for a value that belongs to the
 file, such as its configuration or a lookup table its functions share:
 
@@ -57,9 +58,7 @@ file, such as its configuration or a lookup table its functions share:
 pub struct RetryPolicy
     attempts: Int
     delay:    Duration
-end
 
-impl RetryPolicy
     pub once default = RetryPolicy{
         attempts: 3,
         delay:    Duration.seconds(1),
@@ -442,7 +441,8 @@ type is known, call through the type: `Date.year(on)`, not
 thing to name, or when two interfaces share a function name on the same
 type.
 
-Inside an `impl` block, call a sibling function of the same block bare:
+Inside a type's body or an `impl` block, call a sibling function of the
+same block bare:
 
 ```nomi
 impl Speech for Dog
@@ -506,7 +506,7 @@ Where a function only wraps its argument, pass the constructor itself (spec
 §7 *Constructors as Function Values*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#enums)): a positional variant (`Some`, `Ok`,
 `Shape.Circle`) or a distinct type that wraps a value (`Id` for
-`type Id Int`). The lambda says the same thing with a parameter name to
+`type Id Int end`). The lambda says the same thing with a parameter name to
 invent:
 
 ```nomi
@@ -544,9 +544,8 @@ A run of guards like these keeps the main path unindented, where an
 
 ### 13. Keep a type's impls beside it
 
-A type's shape, its inherent `impl Type` block and each
-`impl Iface for Type` are separate top-level declarations (spec §12
-*Implementations*; tour:
+A type's own functions are in its body, and each `impl Iface for Type` is
+a separate top-level declaration (spec §12 *Implementations*; tour:
 [Interfaces & Dispatch](/interfaces-and-dispatch/#defining-and-implementing-an-interface)).
 Put the impls of a type you declare right after it, where §2 places them, so
 a reader finds everything the type can do in one place:
@@ -554,9 +553,7 @@ a reader finds everything the type can do in one place:
 ```nomi
 struct Dog
     name: String
-end
 
-impl Dog
     fn rename(_d: Dog, new_name: String) -> Dog
         Dog{name: new_name}
     end
@@ -583,9 +580,7 @@ that apply only there:
 struct Span<T> where T: Comparable
     start: T
     stop:  T
-end
 
-impl Span<T>
     fn longer?(a: Span<T>, b: Span<T>) -> Bool
         a.stop > b.stop
     end
@@ -612,7 +607,7 @@ Write one `derive Iface for Type` declaration per interface (spec §12
 where §2 places them:
 
 ```nomi
-type Off
+type Off end
 
 derive Comparable for Off
 derive Equatable for Off
@@ -803,16 +798,14 @@ A distinct is read with the pattern that mirrors its construction (spec §10
 *Distinct Type Destructuring*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#distinct-types)):
 `Balance(n) = balance`, a `case` arm, or a parameter
-(`fn cents(Balance(n)) -> Int`). The pattern names the distinct, so changing `type Balance Int` to
-`type Balance Decimal` leaves each one correct and only retypes `n`.
+(`fn cents(Balance(n)) -> Int`). The pattern names the distinct, so changing `type Balance Int end` to
+`type Balance Decimal end` leaves each one correct and only retypes `n`.
 
 When other code reads the value in many places, give the type an accessor in
 its own file and call that:
 
 ```nomi
 type Balance Int
-
-impl Balance
     fn cents(Balance(n)) -> Int
         n
     end
@@ -1890,7 +1883,7 @@ fn startup() -> Startup
     Startup{env: {"SENDER" => "test@example.com"}}
 end
 
-type FakeMailer
+type FakeMailer end
 
 impl Mailer for FakeMailer
     fn send(_mailer: FakeMailer, to: String) -> Result<Unit, String>
@@ -1989,8 +1982,6 @@ nothing downstream checks it again:
 
 ```nomi
 pub opaque type Clock Int
-
-impl Clock
     pub fn new(hour: Int, minute: Int) -> Clock
         Clock(Int.modulo(hour * 60 + minute, 1_440))
     end
@@ -2018,7 +2009,9 @@ is checked when the program compiles, and a computed one goes through
 `try_from` where it is made, once:
 
 ```nomi
-pub subtype Port Int when fn p -> p >= 1 and p <= 65535
+pub subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 pub fn listen(port: Port) -> String
     "listening on ${port}"
@@ -2034,7 +2027,7 @@ rules; a parameter that needs two of them takes `NonNegativeInt and
 NonZeroInt` rather than a new subtype for one function. When the value is
 a thing of its own that callers must not mix with other values of its
 base (an email address, a user id), declare a validated type, `type Email
-String when email?` or `type UserId PositiveInt`, which converts to
+String` whose rule is `email?` or `type UserId PositiveInt end`, which converts to
 nothing. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
@@ -2100,7 +2093,9 @@ reference renders them as runnable examples, so an example that goes stale
 fails. The stdlib does this throughout (`std/sets.nomi`, `std/iter.nomi`):
 
 ```nomi
-impl Set<T>
+pub opaque struct Set<T>
+    items: Map<T, Bool>
+
     /// Returns a new set with `elem` added (no-op if already present).
     //! assert Set.insert([1, 2], 3) == [1, 2, 3]
     //! assert Set.insert([1, 2], 2) == [1, 2]

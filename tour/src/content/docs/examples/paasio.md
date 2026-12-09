@@ -20,9 +20,7 @@ import std::io.{self, Reader, Writer}
 pub struct Stats
     bytes:      Int = 0
     operations: Int = 0
-end
 
-impl Stats
     /// `stats` after one more operation that carried `bytes` bytes.
     fn add(stats: Stats, bytes: Int) -> Stats
         {bytes: stats.bytes + bytes, operations: stats.operations + 1}
@@ -35,9 +33,7 @@ end
 pub struct MeteredReader
     reader: Reader
     stats:  Stats = Stats{}
-end
 
-impl MeteredReader
     /// A meter over `reader` that has counted nothing.
     pub fn new(reader: Reader) -> MeteredReader
         {reader:}
@@ -63,9 +59,7 @@ end
 pub struct MeteredWriter
     writer: Writer
     stats:  Stats = Stats{}
-end
 
-impl MeteredWriter
     /// A meter over `writer` that has counted nothing.
     pub fn new(writer: Writer) -> MeteredWriter
         {writer:}

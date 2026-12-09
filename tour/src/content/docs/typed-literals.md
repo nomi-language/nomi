@@ -27,7 +27,7 @@ import
     std::literals.{Fragment, Literal}
 end
 
-type Html String
+type Html String end
 
 fn main()
     name = "Tom & <Jerry>"
@@ -99,7 +99,7 @@ Spec: [Typed literals](/spec/typed-literals-and-keyword-declarations/#typed-lite
 
 The prefix can be any type, so you have two choices:
 
-- A new distinct type, like `type Html String` above. It names the literal
+- A new distinct type, like `type Html String end` above. It names the literal
   and holds the value it builds.
 - A type you already have. Then the literal reads like a constructor.
   `Box"x"` builds a `Box`, the same as `Box{contents: "x"}`:

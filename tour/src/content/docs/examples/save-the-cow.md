@@ -45,9 +45,7 @@ pub opaque struct Game
     revealed:           Set<Codepoint>
     remaining_failures: Int
     state:              State
-end
 
-impl Game
     /// A new game whose secret is `word`, with no letters revealed.
     pub fn new(word: String) -> Game
         {

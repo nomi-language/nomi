@@ -19,9 +19,7 @@ pub enum Direction
     East
     South
     West
-end
 
-impl Direction
     /// The direction a quarter turn clockwise.
     pub fn right(direction: Direction) -> Direction
         case direction
@@ -53,9 +51,7 @@ end
 pub struct Robot
     position:  Position
     direction: Direction
-end
 
-impl Robot
     /// Runs a string of instructions, one letter each: `R` turns right, `L`
     /// turns left and `A` advances one step. Stops at the first letter it
     /// does not know.

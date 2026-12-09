@@ -152,12 +152,12 @@ Spec: [Captures](/spec/functions-and-closures/#captures),
 
 Two functions in the same scope can't have the same name. Nomi never picks
 between functions by the types of the arguments, so this is an error.
-(`type UserId String` declares a distinct type, which
+(`type UserId String end` declares a distinct type, which
 [Structs, Enums, Distinct Types](/structs-enums-distinct/#distinct-types)
 covers.)
 
 ```nomi-run error
-type UserId String
+type UserId String end
 
 fn parse(_text: String) -> Int
     0
@@ -285,7 +285,7 @@ Spec: [Named Arguments](/spec/functions-and-closures/#named-arguments).
 ## Destructuring parameters
 
 ```nomi-run
-type Dur Int
+type Dur Int end
 
 struct Point
     x: Int
