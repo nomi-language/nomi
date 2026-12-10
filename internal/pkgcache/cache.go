@@ -228,7 +228,8 @@ func filesUnder(files []RepoFile, subdir string) bool {
 // Prune removes if this process stops, so no reader sees part of one. The
 // list stays: Install replaces it. A fetch calls it right before it
 // installs, and checks again here, so a copy another process installed in
-// the meantime stays.
+// the meantime stays. When another fetch is removing the same tree, the
+// one that loses the rename returns nil.
 func RemoveIncomplete(cache string, m Package) error {
 	if _, held := Lookup(cache, m); held != Incomplete {
 		return nil
@@ -236,14 +237,33 @@ func RemoveIncomplete(cache string, m Package) error {
 	repo := RepoDir(cache, m.Repo, m.Version)
 	aside := filepath.Join(filepath.Dir(repo),
 		fmt.Sprintf("%s%s-%d-%d", artifactcache.TempPrefix, filepath.Base(repo), os.Getpid(), time.Now().UnixNano()))
-	if err := os.Rename(repo, aside); err != nil {
+	// Windows refuses to rename a directory while another process holds a
+	// file under it open, as a second fetch repairing the same entry does
+	// while it reads the tree. That fetch closes the file within
+	// milliseconds, so the rename is tried again until the entry is no
+	// longer Incomplete or renameAsideWait has passed.
+	deadline := time.Now().Add(renameAsideWait)
+	for {
+		err := os.Rename(repo, aside)
+		if err == nil {
+			return artifactcache.RemoveTree(aside)
+		}
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}
-		return err
+		if _, held := Lookup(cache, m); held != Incomplete {
+			return nil
+		}
+		if !errors.Is(err, fs.ErrPermission) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	return artifactcache.RemoveTree(aside)
 }
+
+// renameAsideWait is how long RemoveIncomplete keeps trying a rename the
+// system refuses for lack of permission.
+const renameAsideWait = 2 * time.Second
 
 // Install puts tmp, repository repo extracted at tag whose tag named
 // commit and whose regular files are files, into the cache: the tree made
