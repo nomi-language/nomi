@@ -451,7 +451,7 @@ func TestReplVM_PrivateAndOpaqueReachLaterInputs(t *testing.T) {
 // though nothing called it when its input was lowered: by position, past a
 // named argument, from a later function, a default that calls an earlier
 // function and reads an earlier once, a generic function's and an
-// inherent impl function's.
+// function's in a type's body.
 func TestReplVM_ALaterInputLeavesAnEarlierDefaultOut(t *testing.T) {
 	for _, mod := range []string{"", "pub ", "private "} {
 		replExpect(t, mod+"fn e(a: Int, b: Int = 10, c: Int = 100) -> Int\n  a + b + c\nend\n"+
@@ -459,7 +459,7 @@ func TestReplVM_ALaterInputLeavesAnEarlierDefaultOut(t *testing.T) {
 			"once t: Int = 7\nfn ten() -> Int\n  10\nend\n"+
 			mod+"fn f(a: Int, b: Int = ten() + t) -> Int\n  a + b\nend\nf(1)\n"+
 			mod+"fn g<T>(a: T, b: Int = 10) -> (T, Int)\n  (a, b)\nend\ng(\"x\")\n"+
-			mod+"struct P\n  x: Int\nend\nimpl P\n  "+mod+"fn add(p: P, b: Int = 10) -> Int\n    p.x + b\n  end\nend\nP.add(P{x: 1})\n",
+			mod+"struct P\n  x: Int\n\n  "+mod+"fn add(p: P, b: Int = 10) -> Int\n    p.x + b\n  end\nend\nP.add(P{x: 1})\n",
 			"111\n16\n112\n18\n(\"x\", 10)\n11\n")
 	}
 }
@@ -515,4 +515,16 @@ func TestReplVM_APrivateDeclarationIsReadToItsEnd(t *testing.T) {
 			mod+"once p: Int = begin\n  3\nend\n",
 			"")
 	}
+}
+
+// A type's functions are in its declaration in the REPL as in a file:
+// `impl P` of a type is refused whether P is this input's or an earlier
+// one's, and an input that declares P again with a function in its body
+// gives P that function.
+func TestReplVM_ATypeTakesItsFunctionsInItsBody(t *testing.T) {
+	replExpect(t, "struct P\n  x: Int\nend\n"+
+		"impl P\n  fn dbl(p: P) -> Int\n    p.x * 2\n  end\nend\n"+
+		"struct P\n  x: Int\n\n  fn tri(p: P) -> Int\n    p.x * 3\n  end\nend\n"+
+		"P.tri(P{x: 2})\n",
+		"6\n", "`P` is a type, and `impl P` takes an interface")
 }

@@ -101,7 +101,7 @@ func TestReplVM_EveryTopLevelDeclarationIsADeclaration(t *testing.T) {
 		"typealias Id Int",
 		"interface Shape\n    fn area(value: self) -> Float\nend",
 		"host type Handle end",
-		"impl P\n    fn get(p: P) -> Int\n        p.x\n    end\nend",
+		"impl Shape\n    fn one() -> Int\n        1\n    end\nend",
 		"impl Literal for P\n    fn from_fragments(fragments: List<Fragment<String>>) -> P\n        P{x: 1}\n    end\nend",
 		"derive Debug for P",
 		"import std::io",

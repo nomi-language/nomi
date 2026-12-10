@@ -35,7 +35,7 @@ func TestSessionFiles_ALaterFileCallsAnEarlierOne(t *testing.T) {
 
 // Each kind of declaration an earlier file makes is read by a later one
 // checked against its interface and lowered against its module: a generic
-// function instantiated at new types, an inherent or interface impl in a
+// function instantiated at new types, an interface impl in a
 // file other than its type's, a once, a generic struct and an enum.
 func TestSessionFiles_EarlierDeclarationsCarry(t *testing.T) {
 	cases := []struct {
@@ -46,10 +46,6 @@ func TestSessionFiles_EarlierDeclarationsCarry(t *testing.T) {
 		{"generic", []string{
 			"pub\nfn id<T>(x: T) -> T\n  x\nend\nfn main()\n  Unit\nend\n",
 			"import std::io\nimport repl::in1.{id}\nfn main()\n  io.inspect(id(5))\n  io.inspect(id(\"s\"))\nend\n"}, "5\n\"s\"\n"},
-		{"inherent impl elsewhere", []string{
-			"pub\nstruct P\n  x: Int\nend\nfn main()\n  Unit\nend\n",
-			"import repl::in1.{P}\nimpl P\n  pub fn sum(p: P) -> Int\n    p.x + 1\n  end\nend\nfn main()\n  Unit\nend\n",
-			"import std::io\nimport repl::in1.{P}\nimport repl::in2\nfn main()\n  io.inspect(P.sum(P{x: 2}))\nend\n"}, "3\n"},
 		{"interface impl elsewhere", []string{
 			"pub\nstruct P\n  x: Int\nend\nfn main()\n  Unit\nend\n",
 			"import repl::in1.{P}\nimpl Display for P\n  fn to_string(_: P) -> String\n    \"P!\"\n  end\nend\nfn main()\n  Unit\nend\n",

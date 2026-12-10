@@ -1118,9 +1118,10 @@
 // `impl Name` with no `for` gives an interface its own functions. One
 // whose Name its file declares as a type is an error at the block
 // (ImplOfTypeCode, detectInherentImplsOfTypes); one whose Name another
-// file declares is an orphan (detectInherentImplBlockOrphans). A REPL session
-// skips the first check, since an input may give a type an earlier input
-// declared more functions. A type declared in a function body holds no
+// file declares is an orphan (detectInherentImplBlockOrphans). In a REPL
+// session, whose inputs are one file, a type an earlier input declared
+// counts as the input's own, and an input that declares the type again
+// with functions in its body replaces it. A type declared in a function body holds no
 // items (LocalTypeFunctionsCode). A subtype's `try_from` and `unchecked`
 // are a block of their own in the synthesized band (subtype_synthesis.go),
 // beside the body's block, since a `type` with no rule withholds that
