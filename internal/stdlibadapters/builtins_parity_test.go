@@ -60,7 +60,7 @@ var builtinCheckedRows = map[string]bool{
 	"int.int_to_digits": true, "int.int_from_digits": true,
 	"float.float_round": true, "float.Float.pow": true, "float.Float.sqrt": true, "float.Float.exp": true,
 	"float.Float.log": true, "float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true,
-	"float.Float.cos": true, "float.Float.tan": true, "float.Float.atan2": true,
+	"float.Float.cos": true, "float.Float.tan": true, "float.Float.atan2": true, "float.Float.hypot": true,
 	"decimal.Decimal.pow": true, "decimal.Decimal.sqrt": true,
 }
 
@@ -433,6 +433,7 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		for _, y := range specials {
 			cases["float.Float.pow"] = append(cases["float.Float.pow"], []any{fv(x), fv(y)})
 			cases["float.Float.atan2"] = append(cases["float.Float.atan2"], []any{fv(x), fv(y)})
+			cases["float.Float.hypot"] = append(cases["float.Float.hypot"], []any{fv(x), fv(y)})
 		}
 	}
 	for _, d := range append(decimals, dec(t, "-1.5"), dec(t, "6.25"), dec(t, "0.0625"), dec(t, "2")) {
@@ -572,6 +573,7 @@ var transcendental = map[string]bool{
 	"float.Float.exp": true, "float.Float.log": true, "float.Float.log2": true,
 	"float.Float.log10": true, "float.Float.sin": true, "float.Float.cos": true,
 	"float.Float.tan": true, "float.Float.pow": true, "float.Float.atan2": true,
+	"float.Float.hypot": true,
 }
 
 // withinOneULP reports whether two recorded outcomes are both Float values,

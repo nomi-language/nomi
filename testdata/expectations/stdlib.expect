@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1624
+declared-cases 1625
 failing 0
 C actors
 E 0
@@ -604,8 +604,8 @@ T test result: ok. 12 passed, 0 failed
 T
 C float
 E 0
-N 51
-H 79885ac386f12a30b58ec2e61868f6770548f732b77a3d5c7a36baf57a9498cc
+N 52
+H 4174eab86cb9e47907e919ed70b78ef55e424a8629916e92af25df053774d92a
 T ok <root>/std/float.nomi :: impl / nan //! test line 47
 T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 53
 T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 59
@@ -635,29 +635,30 @@ T ok <root>/std/float.nomi :: impl / sin //! test lines 305-307
 T ok <root>/std/float.nomi :: impl / cos //! test lines 312-313
 T ok <root>/std/float.nomi :: impl / tan //! test lines 318-319
 T ok <root>/std/float.nomi :: impl / atan2 //! test lines 328-330
-T ok <root>/std/float.nomi :: impl / format //! test lines 341-347
-T ok <root>/std/float.nomi :: impl / format_percent //! test lines 365-369
-T ok <root>/std/float.nomi :: impl / parse_in //! test lines 383-387
-T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 401-405
-T ok <root>/std/float.nomi :: impl / to_bits //! test lines 421-423
-T ok <root>/std/float.nomi :: impl / from_bits //! test lines 429-431
-T ok <root>/std/float.nomi :: impl / to_bits_32 //! test lines 441-444
-T ok <root>/std/float.nomi :: impl / from_bits_32 //! test lines 450-451
-T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 484-487
-T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 498-502
-T ok <root>/std/float.nomi :: impl / sqrt //! test lines 509-510
-T ok <root>/std/float.nomi :: PositiveFloat //! test lines 520-521
-T ok <root>/std/float.nomi :: impl / sqrt //! test line 528
-T ok <root>/std/float.nomi :: impl / to_string //! test lines 539-540
-T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 552-553
-T ok <root>/std/float.nomi :: impl / empty_product //! test lines 571-572
-T ok <root>/std/float.nomi :: impl / divide //! test lines 582-584
-T ok <root>/std/float.nomi :: impl / remainder //! test lines 594-599
-T ok <root>/std/float.nomi :: impl / inspect //! test line 607
-T ok <root>/std/float.nomi :: impl / min //! test lines 676-679
-T ok <root>/std/float.nomi :: impl / max //! test lines 696-698
-T ok <root>/std/float.nomi :: impl / clamp //! test lines 719-724
-T test result: ok. 51 passed, 0 failed
+T ok <root>/std/float.nomi :: impl / hypot //! test lines 338-341
+T ok <root>/std/float.nomi :: impl / format //! test lines 352-358
+T ok <root>/std/float.nomi :: impl / format_percent //! test lines 376-380
+T ok <root>/std/float.nomi :: impl / parse_in //! test lines 394-398
+T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 412-416
+T ok <root>/std/float.nomi :: impl / to_bits //! test lines 432-434
+T ok <root>/std/float.nomi :: impl / from_bits //! test lines 440-442
+T ok <root>/std/float.nomi :: impl / to_bits_32 //! test lines 452-455
+T ok <root>/std/float.nomi :: impl / from_bits_32 //! test lines 461-462
+T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 495-498
+T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 509-513
+T ok <root>/std/float.nomi :: impl / sqrt //! test lines 520-521
+T ok <root>/std/float.nomi :: PositiveFloat //! test lines 531-532
+T ok <root>/std/float.nomi :: impl / sqrt //! test line 539
+T ok <root>/std/float.nomi :: impl / to_string //! test lines 550-551
+T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 563-564
+T ok <root>/std/float.nomi :: impl / empty_product //! test lines 582-583
+T ok <root>/std/float.nomi :: impl / divide //! test lines 593-595
+T ok <root>/std/float.nomi :: impl / remainder //! test lines 605-610
+T ok <root>/std/float.nomi :: impl / inspect //! test line 618
+T ok <root>/std/float.nomi :: impl / min //! test lines 687-690
+T ok <root>/std/float.nomi :: impl / max //! test lines 707-709
+T ok <root>/std/float.nomi :: impl / clamp //! test lines 730-735
+T test result: ok. 52 passed, 0 failed
 T
 C fs
 E 0

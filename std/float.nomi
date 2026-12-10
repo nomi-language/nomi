@@ -331,6 +331,17 @@ pub host type Float
     //
     pub host fn atan2(y: Float, x: Float) -> Float
 
+    /// The distance from 0, 0 to the point (`x`, `y`): the square root of
+    /// `x * x + y * y`, without the overflow that sum has for large values.
+    /// The distance between two points is `Float.hypot(a.x - b.x, a.y - b.y)`.
+    /// Infinity when either is an infinity, else NaN when either is NaN.
+    //! assert Float.hypot(3.0, 4.0) == 5.0
+    //! assert Float.hypot(-3.0, 4.0) == 5.0
+    //! assert Float.hypot(0.0, 0.0) == 0.0
+    //! assert Float.hypot(3.0e200, 4.0e200) < 6.0e200
+    //
+    pub host fn hypot(x: Float, y: Float) -> Float
+
     /// `f` as a reader of `locale` writes it, with the digits after the
     /// decimal point held within `fraction`: rounded half to even to its
     /// end and padded with zeros to its start. `fraction` is one
