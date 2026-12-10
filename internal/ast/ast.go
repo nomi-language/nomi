@@ -2887,12 +2887,12 @@ func (*ExternFunc) isImplMethodDecl() {}
 type ExternType struct {
 	TriviaCarrier
 	SpanCarrier
-	Name           string
-	Visibility     Visibility
-	TypeParams     []TypeParam
-	WhereClauses   []WhereConstraint
-	AttachedTests  []AttachedTest // prompt tests attached to this declaration
-	Decorators     []Decorator    // `derive` decorators the derive lowering adds; nil when none
+	Name          string
+	Visibility    Visibility
+	TypeParams    []TypeParam
+	WhereClauses  []WhereConstraint
+	AttachedTests []AttachedTest // prompt tests attached to this declaration
+	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
 	// Items are the type's own functions and `once`s, written in its body.
 	// Mirrors StructDef.Items.
 	Items []Node

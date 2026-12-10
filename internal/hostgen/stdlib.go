@@ -131,6 +131,9 @@ func (ms *Modules) Load(name string) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("module %s: %w", name, err)
 	}
+	// A type's body functions are read in the block the front end makes
+	// of them.
+	nodes = ast.LowerTypeBodies(nodes)
 	m := &Module{Name: name, Nodes: nodes}
 	ms.byName[name] = m
 	for _, imported := range importedModules(nodes) {
