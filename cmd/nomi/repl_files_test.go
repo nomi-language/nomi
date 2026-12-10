@@ -16,43 +16,14 @@ func TestReplVM_AnEarlierGenericIsInstantiatedLater(t *testing.T) {
 // inputs after it, and an interface declared in one input is implemented
 // and called in others.
 func TestReplVM_ARedefinedImplReplacesTheEarlierOne(t *testing.T) {
-	replExpect(t, "struct P\n"+
-		"  x: Int\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x\n"+
-		"  end\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x * 10\n"+
-		"  end\n"+
-		"end\n"+
-		"impl Display for P\n"+
-		"  fn to_string(p: P) -> String\n"+
-		"    \"one ${p.x}\"\n"+
-		"  end\n"+
-		"end\n"+
-		"\"${P{x: 1}}\"\n"+
-		"impl Display for P\n"+
-		"  fn to_string(p: P) -> String\n"+
-		"    \"two ${p.x}\"\n"+
-		"  end\n"+
-		"end\n"+
-		"\"${P{x: 2}}\"\n"+
-		"P.get(P{x: 3})\n"+
-		"P.get(P{x: 3})\n"+
-		"interface Shape\n"+
-		"  fn area(s: self) -> Int\n"+
-		"end\n"+
-		"impl Shape for P\n"+
-		"  fn area(p: P) -> Int\n"+
-		"    p.x * p.x\n"+
-		"  end\n"+
-		"end\n"+
-		"fn total(s: Shape) -> Int\n"+
-		"  Shape.area(s)\n"+
-		"end\n"+
-		"total(P{x: 4})\n",
+	replExpect(t, "struct P\n  x: Int\nend\n"+
+		"impl Display for P\n  fn to_string(p: P) -> String\n    \"one ${p.x}\"\n  end\nend\n\"${P{x: 1}}\"\n"+
+		"impl Display for P\n  fn to_string(p: P) -> String\n    \"two ${p.x}\"\n  end\nend\n\"${P{x: 2}}\"\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\nP.get(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nP.get(P{x: 3})\n"+
+		"interface Shape\n  fn area(s: self) -> Int\nend\n"+
+		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x * p.x\n  end\nend\n"+
+		"fn total(s: Shape) -> Int\n  Shape.area(s)\nend\ntotal(P{x: 4})\n",
 		"\"one 1\"\n\"two 2\"\n3\n30\n16\n")
 }
 
@@ -94,59 +65,18 @@ func TestReplVM_ALaterInputDerivesForAnEarlierType(t *testing.T) {
 // through string interpolation or dispatched on an interface value it
 // already called it through, calls the new one.
 func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
-	replExpect(t, "struct P\n"+
-		"  x: Int\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x\n"+
-		"  end\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x * 10\n"+
-		"  end\n"+
-		"end\n"+
-		"impl Display for P\n"+
-		"  fn to_string(p: P) -> String\n"+
-		"    \"one ${p.x}\"\n"+
-		"  end\n"+
-		"end\n"+
-		"fn show(p: P) -> String\n"+
-		"  \"${p}\"\n"+
-		"end\n"+
-		"show(P{x: 1})\n"+
-		"impl Display for P\n"+
-		"  fn to_string(p: P) -> String\n"+
-		"    \"two ${p.x}\"\n"+
-		"  end\n"+
-		"end\n"+
-		"show(P{x: 1})\n"+
-		"fn use_get(p: P) -> Int\n"+
-		"  P.get(p)\n"+
-		"end\n"+
-		"use_get(P{x: 3})\n"+
-		"use_get(P{x: 3})\n"+
-		"interface Shape\n"+
-		"  fn area(s: self) -> Int\n"+
-		"end\n"+
-		"impl Shape for P\n"+
-		"  fn area(p: P) -> Int\n"+
-		"    p.x\n"+
-		"  end\n"+
-		"end\n"+
-		"fn total(s: Shape) -> Int\n"+
-		"  Shape.area(s) + 1\n"+
-		"end\n"+
-		"total(P{x: 4})\n"+
-		"area_of = fn s: Shape -> Shape.area(s) + 2\n"+
-		"p = P{x: 4}\n"+
-		"area_of(p)\n"+
-		"impl Shape for P\n"+
-		"  fn area(p: P) -> Int\n"+
-		"    p.x * 10\n"+
-		"  end\n"+
-		"end\n"+
-		"total(P{x: 4})\n"+
-		"area_of(p)\n",
+	replExpect(t, "struct P\n  x: Int\nend\n"+
+		"impl Display for P\n  fn to_string(p: P) -> String\n    \"one ${p.x}\"\n  end\nend\n"+
+		"fn show(p: P) -> String\n  \"${p}\"\nend\nshow(P{x: 1})\n"+
+		"impl Display for P\n  fn to_string(p: P) -> String\n    \"two ${p.x}\"\n  end\nend\nshow(P{x: 1})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"fn use_get(p: P) -> Int\n  P.get(p)\nend\nuse_get(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nuse_get(P{x: 3})\n"+
+		"interface Shape\n  fn area(s: self) -> Int\nend\n"+
+		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"fn total(s: Shape) -> Int\n  Shape.area(s) + 1\nend\ntotal(P{x: 4})\n"+
+		"area_of = fn s: Shape -> Shape.area(s) + 2\np = P{x: 4}\narea_of(p)\n"+
+		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x * 10\n  end\nend\ntotal(P{x: 4})\narea_of(p)\n",
 		"\"one 1\"\n\"two 1\"\n3\n30\n5\n6\n41\n42\n")
 }
 
@@ -157,27 +87,11 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 // never compiled in, and g's is a call through a value, which runs the
 // code twice was compiled to before the redefinition.
 func TestReplVM_ARedefinedFunctionCompiledIntoAnEarlierOneIsReplaced(t *testing.T) {
-	replExpect(t, "struct P\n"+
-		"  x: Int\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x\n"+
-		"  end\n"+
-		"\n"+
-		"  fn get(p: P) -> Int\n"+
-		"    p.x * 10\n"+
-		"  end\n"+
-		"end\n"+
-		"fn use_get(p: P) -> Int\n"+
-		"  P.get(p) + 1\n"+
-		"end\n"+
-		"fn twice(p: P) -> Int\n"+
-		"  use_get(p) * 2\n"+
-		"end\n"+
-		"g = twice\n"+
-		"g(P{x: 3})\n"+
-		"g(P{x: 3})\n"+
-		"use_get(P{x: 3})\n",
+	replExpect(t, "struct P\n  x: Int\nend\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"fn use_get(p: P) -> Int\n  P.get(p) + 1\nend\n"+
+		"fn twice(p: P) -> Int\n  use_get(p) * 2\nend\ng = twice\ng(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\ng(P{x: 3})\nuse_get(P{x: 3})\n",
 		"8\n62\n31\n")
 }
 
