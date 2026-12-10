@@ -31,6 +31,10 @@
 #
 #	scripts/release-tags.sh <version>             print the tag and check the libraries
 #	scripts/release-tags.sh --create <version>    then create it, annotated, at HEAD
+#	scripts/release-tags.sh --create --at <commit> <version>
+#	                                              create it at <commit>, whose tree
+#	                                              is the checkout's, as
+#	                                              scripts/publish-main.sh does
 #
 # It never pushes. After --create it prints the `git push` that publishes
 # the tag. scripts/release.sh builds the archives and makes no tag.
@@ -41,23 +45,31 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 this_repo="github.com/nomi-language/nomi"
 
 usage() {
-	echo "usage: scripts/release-tags.sh [--create] <version>" >&2
+	echo "usage: scripts/release-tags.sh [--create [--at <commit>]] <version>" >&2
 	exit 2
 }
 
 create=false
 version=""
-for arg in "$@"; do
-	case "$arg" in
+at=HEAD
+while [ $# -gt 0 ]; do
+	case "$1" in
 	--create) create=true ;;
+	--at)
+		[ $# -ge 2 ] || usage
+		at="$2"
+		shift
+		;;
 	-*) usage ;;
 	*)
 		[ -z "$version" ] || usage
-		version="$arg"
+		version="$1"
 		;;
 	esac
+	shift
 done
 [ -n "$version" ] || usage
+[ "$at" = HEAD ] || [ "$create" = "true" ] || usage
 
 # A release version is a vX.Y.Z tag, or a prerelease vX.Y.Z-..., not a Go
 # pseudo-version and not `git describe`'s name for a commit past a tag, as
@@ -126,7 +138,11 @@ if git -C "$repo_root" rev-parse -q --verify "refs/tags/$version" >/dev/null; th
 	echo "release-tags.sh: the tag $version exists already" >&2
 	exit 1
 fi
-git -C "$repo_root" tag -a "$version" -m "nomi $version"
+if [ "$(git -C "$repo_root" rev-parse "$at^{tree}")" != "$(git -C "$repo_root" rev-parse 'HEAD^{tree}')" ]; then
+	echo "release-tags.sh: $at does not hold the checkout's tree, which the checks above read" >&2
+	exit 1
+fi
+git -C "$repo_root" tag -a "$version" -m "nomi $version" "$at"
 echo
-echo "created $version at $(git -C "$repo_root" rev-parse --short HEAD); publish it with:"
+echo "created $version at $(git -C "$repo_root" rev-parse --short "$at^{commit}"); publish it with:"
 echo "  git push origin $version"

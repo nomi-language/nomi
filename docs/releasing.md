@@ -71,13 +71,15 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    makes no tag for another version.
 
    Gather the release's notes in `next-notes.txt` as for any batch.
-2. **The whole-tree check.** `make check-full` on `next`, then
-   `RELEASE=v0.0.1 make publish-main`, which pushes `next`'s tree to `main`
-   as one commit. With `RELEASE` it first refuses a `tour/release.txt` that
-   holds another version, a tag that exists, and what
-   `scripts/release-tags.sh v0.0.1` refuses, so the commit on `main` is one
-   step 3 can tag.
-3. **The tag.** In a clean checkout of the new `main` commit:
+2. **The whole-tree check and the publish.** `make check-full` on `next`,
+   then `RELEASE=v0.0.1 make publish-main`. Before it pushes anything it
+   refuses a `tour/release.txt` that holds another version, a tag that
+   exists, and what `scripts/release-tags.sh v0.0.1` refuses. It then
+   pushes `next`'s tree to `main` as one commit, tags that commit and
+   pushes the tag. `publish-main` refuses to run without `RELEASE`;
+   `RELEASE=none` publishes without a tag, for a change to the site alone.
+3. **The tag, when step 2 could not make it.** In a clean checkout of the
+   new `main` commit:
 
    ```console
    $ scripts/release-tags.sh v0.0.1
