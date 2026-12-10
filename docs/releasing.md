@@ -111,10 +111,11 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    before):
 
    ```console
-   $ NOMI_INSTALL_DIR="$(mktemp -d)" sh scripts/install.sh
+   $ NOMI_NO_MODIFY_PATH=1 NOMI_INSTALL_DIR="$(mktemp -d)" sh scripts/install.sh
    ```
 
-   It must name `v0.0.1` and run `nomi --version`.
+   It must name `v0.0.1` and run `nomi --version`. `NOMI_NO_MODIFY_PATH=1`
+   keeps the scratch directory out of your shell profile.
 6. **The Homebrew formula, by hand.** The tap is the repository
    `nomi-language/homebrew-nomi`, which `brew install
    nomi-language/nomi/nomi` reads; make it, public and empty, before the
