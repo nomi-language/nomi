@@ -758,8 +758,8 @@
 10-generics-and-type-wrappers/std_subtypes_test.nomi:divisor	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:exponent	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:first_error	ran
-10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m" at 113:31 failure	ran
-10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
+10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m" at 115:31 failure	ran
+10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m30s" at 83:31 failure	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:paced	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.unchecked	ran
@@ -2919,9 +2919,9 @@ exercism/ledger/ledger.nomi:Style.sign	ran
 exercism/ledger/ledger.nomi:format_change	ran
 exercism/ledger/ledger.nomi:format_entries	ran
 exercism/ledger/ledger.nomi:format_entry	ran
-exercism/ledger/ledger.nomi:literal DateFields"yMMdd" at 64:51 failure	ran
-exercism/ledger/ledger.nomi:literal Locale"en-US" at 26:26 failure	ran
-exercism/ledger/ledger.nomi:literal Locale"nl-NL" at 27:26 failure	ran
+exercism/ledger/ledger.nomi:literal DateFields"yMMdd" at 62:51 failure	ran
+exercism/ledger/ledger.nomi:literal Locale"en-US" at 24:26 failure	ran
+exercism/ledger/ledger.nomi:literal Locale"nl-NL" at 25:26 failure	ran
 exercism/ledger/ledger.nomi:row	ran
 exercism/ledger/ledger.nomi:truncate	ran
 exercism/ledger/ledger_test.nomi:literal Currency"EUR" at 116:13 failure	ran
@@ -4505,9 +4505,9 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 410:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1457:37 failure	ran
-std/jobs.nomi:literal Duration"1h" at 335:48 failure	ran
+std/jobs.nomi:literal Duration"15m" at 383:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1447:37 failure	ran
+std/jobs.nomi:literal Duration"1h" at 328:48 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:moment_in	ran
 std/jobs.nomi:month_field	ran
@@ -5193,7 +5193,7 @@ std/storage/testing.nomi:Store.url for Failing	ran
 std/storage/testing.nomi:Store.url for Memory	ran
 std/storage/testing.nomi:all_bytes	ran
 std/storage/testing.nomi:bytes	ran
-std/storage/testing.nomi:check Url literal at 58:35 failure	ran
+std/storage/testing.nomi:check Url literal at 52:35 failure	ran
 std/storage/testing.nomi:checks	ran
 std/storage/testing.nomi:conformance	ran
 std/storage/testing.nomi:expect	ran
