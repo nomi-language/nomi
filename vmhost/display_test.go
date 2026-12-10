@@ -102,6 +102,7 @@ fn main()
         picture.circle(9.5) |> picture.fill(.Red),
         picture.rectangle(2, 3.25) |> edged(),
         picture.line(1, -2.5) |> picture.outline(.Red, thickness: 0.5),
+        picture.ring(4.5) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
         picture.text("🚀") |> edged(),
         picture.text("two") |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
@@ -133,6 +134,7 @@ Opacity{amount: 0.25}
 Circle{radius: 9.5, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Rectangle{width: 2.0, height: 3.25, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
+Ring{radius: 4.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}
 Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}

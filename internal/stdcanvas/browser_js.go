@@ -601,6 +601,13 @@ func (b *Browser) step(s Step, depth int) int {
 			c.Call("lineTo", s.X, s.Y)
 			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
+	case OpRing:
+		// Its edge alone, with nothing filled inside.
+		if s.Radius > 0 && s.Thickness > 0 {
+			c.Call("beginPath")
+			c.Call("arc", 0, 0, s.Radius, 0, 2*math.Pi)
+			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
+		}
 	case OpText:
 		// Upright: the stage's y grows upward, a glyph's downward.
 		c.Call("save")

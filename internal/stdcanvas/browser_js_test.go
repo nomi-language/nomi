@@ -95,7 +95,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	red := Paint{Red: 255}
 	blue := Paint{Blue: 255}
 	edge := &Outline{Color: blue, Thickness: 3}
-	newBrowser(ctx.value, nil).Present(on400([]Step{
+	steps := []Step{
 		{Op: OpSave},
 		{Op: OpMove, X: 10.5, Y: -20},
 		{Op: OpTurn, Degrees: 90},
@@ -106,8 +106,20 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
 		{Op: OpText, Words: "🚀", Fill: red, Outline: edge},
 		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: blue, Outline: edge},
+		{Op: OpRing, Radius: 7, Color: red, Thickness: 1.5},
 		{Op: OpRestore},
-	}))
+	}
+	// One step of every kind: a kind added to Op without a step here fails.
+	seen := map[Op]bool{}
+	for _, s := range steps {
+		seen[s.Op] = true
+	}
+	for op := OpSave; op.known(); op++ {
+		if !seen[op] {
+			t.Errorf("no step of kind %s", op)
+		}
+	}
+	newBrowser(ctx.value, nil).Present(on400(steps))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
 		"translate(10.5, -20)",
@@ -151,6 +163,11 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		"fill()",
 		`strokeStyle = "rgb(0, 0, 255)"`,
 		"lineWidth = 3",
+		"stroke()",
+		"beginPath()",
+		"arc(0, 0, 7, 0, 6.283)",
+		`strokeStyle = "rgb(255, 0, 0)"`,
+		"lineWidth = 1.5",
 		"stroke()",
 		"restore()",
 		"restore()",
@@ -199,14 +216,16 @@ func TestBrowser_SavesNestAndBalance(t *testing.T) {
 	}
 }
 
-// A circle of no radius, a polygon of fewer than three points and an edge
-// of no thickness draw nothing, and an opacity past its range is held to
+// A circle or a ring of no radius, a polygon of fewer than three points
+// and an edge of no thickness draw nothing, and an opacity past its range is held to
 // it.
 func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	ctx := newFakeContext(400, 300)
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: -4},
 		{Op: OpLine, X: 1, Y: 1, Thickness: 0},
+		{Op: OpRing, Radius: 0, Thickness: 2},
+		{Op: OpRing, Radius: 3, Thickness: 0},
 		{Op: OpOpacity, Amount: 1.5},
 		{Op: OpCircle, Radius: 2, Outline: &Outline{Thickness: 0}},
 		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}},

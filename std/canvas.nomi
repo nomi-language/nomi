@@ -428,6 +428,9 @@ fn step_codes(step: Step) -> List<Int>
         .Line{x:, y:, color:, thickness:} ->
             [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
 
+        .Ring{radius:, color:, thickness:} ->
+            [12, Float.to_bits(radius), ..paint_codes(color), Float.to_bits(thickness)]
+
         .Text{fill:, outline:, ..} ->
             [10, ..paint_codes(fill), ..outline_codes(outline)]
 
@@ -527,6 +530,15 @@ test "each step crosses as its code and its numbers"
         9,
         bits(1),
         bits(2),
+        255,
+        0,
+        0,
+        bits(5),
+    ]
+
+    assert step_codes(.Ring{radius: 3, color: red, thickness: 5}) == [
+        12,
+        bits(3),
         255,
         0,
         0,
