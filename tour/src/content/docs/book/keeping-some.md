@@ -268,6 +268,7 @@ Save
 Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
+reads input
 -->
 
 ## Rocks that break
@@ -1509,6 +1510,7 @@ Save
 Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
+reads input
 -->
 
 ```nomi-hint

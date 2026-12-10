@@ -129,6 +129,7 @@ Save
 Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
+reads input
 -->
 
 A build block is the program a chapter's steps change. Under each step are
