@@ -5,13 +5,15 @@
 // frame, on the same canvas and the same run, playing and at the tick
 // shown; Pause holds the run, the slider seeks it, and the next start is
 // Play. A run the reader gives a key keeps only its button until the next
-// start. A run on a picture with the time control that ends on its own
-// having drawn tick 0 alone brings the Run button back. A still run as
-// recorded keeps its Run button.
+// start, and a game, a block whose record says its program reads its
+// input, has only its button from the start and in every run. A run on a
+// picture with the time control that ends on its own having drawn tick 0
+// alone brings the Run button back. A still run as recorded keeps its Run
+// button.
 //
 // The test loads tour-client.mjs into headless Chrome over the DevTools
-// protocol, on a page holding a block recorded as a still and one recorded
-// as an animation, with a run worker faked to record each message: a
+// protocol, on a page holding a block recorded as a still, one recorded as
+// an animation and one as a game, with a run worker faked to record each message: a
 // drawing run draws the frame of tick 0, then the ticks the test sends
 // (frame), answers a seek with the frame of its tick, and ends when the
 // page stops it or the test ends it (end). It needs the staged assets in
@@ -29,6 +31,8 @@ import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 const animation = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) - 100, 0))\nend`;
 const at = (x) => `Save\nMove{x: ${x}.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore`;
 const animationFrame = `first frame:\nStage{width: 400, height: 300}\n${at(-100)}\nlater frame:\nStage{width: 400, height: 300}\n${at(-70)}`;
+// A game: an animation whose record says its program reads its input.
+const gameFrame = `${animationFrame}\nreads input`;
 const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> canvas.show()\nend`;
 const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 
@@ -92,6 +96,7 @@ window.end = (id, error = "") => {
 </head><body>
 ${await built(fence("nomi-run", "", still, stillFrame))}
 ${await built(fence("nomi-run", "", animation, animationFrame))}
+${await built(fence("nomi-run", "", animation, gameFrame))}
 </body></html>`;
 
 const IN_PAGE = `
@@ -102,7 +107,8 @@ const waitFor = async (what, ok, tries = 300) => {
   }
   throw new Error("timed out waiting for " + what + ": " + JSON.stringify(window.posted));
 };
-// block 0 was recorded as a still, block 1 as an animation.
+// block 0 was recorded as a still, block 1 as an animation, block 2 as a
+// game.
 const block = (i) => document.querySelectorAll(".nomi-interactive")[i];
 const stageOf = (i) => block(i)?.querySelector(".nomi-stage");
 const button = (i) => stageOf(i)?.querySelector(".nomi-run-button") ?? null;
@@ -263,6 +269,34 @@ test("a picture's control follows whether its program runs on", async (t) => {
       again: { run: "Run", control: null },
       againEnded: { run: "Run", control: null },
     }, "a run that ends on its own at tick 0 brings the Run button back; a stopped or failed run does not");
+
+    // A game's control is its button alone before any run, while a run
+    // goes on, and in the next run, with no key given.
+    const game = await page.evaluate(`(async () => {${IN_PAGE}
+      await waitFor("the game's picture", () => hold(2));
+      block(2).scrollIntoView();
+      await frames();
+      const bare = () => ({ hold: hold(2).textContent, slider: slider(2).hidden, readout: controlOf(2).querySelector(".nomi-stage-tick").hidden });
+      const said = { before: bare() };
+      await started(hold(2));
+      said.running = bare();
+      window.frame(1);
+      await frames();
+      said.atTick1 = bare();
+      await edit(2);
+      said.edited = bare();
+      await started(hold(2));
+      said.again = bare();
+      await edit(2);
+      return said;
+    })()`);
+    assert.deepEqual(game, {
+      before: { hold: "Play", slider: true, readout: true },
+      running: { hold: "Pause", slider: true, readout: true },
+      atTick1: { hold: "Pause", slider: true, readout: true },
+      edited: { hold: "Play", slider: true, readout: true },
+      again: { hold: "Pause", slider: true, readout: true },
+    }, "a game's time control is its button alone from the start and in every run");
   } finally {
     await page?.close();
     server.close();

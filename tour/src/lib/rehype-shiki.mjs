@@ -314,22 +314,29 @@ function holdAnswer(parent, index) {
 // TestTourDoctests holds this to): the section is the last such line and
 // the lines after it. A program still running at the recording screen's
 // last tick, an animation, a goal lesson's goal that moves among them,
-// ends the section with its frame there, under a line that reads
-// LATER_FRAME_HEADING (doctest's LaterFrameHeading). splitFrame answers the output before the
+// has its frame there in the section too, under a line that reads
+// LATER_FRAME_HEADING (doctest's LaterFrameHeading). A program that reads
+// its input ends the section with a line that reads INPUT_HEADING
+// (doctest's InputHeading). splitFrame answers the output before the
 // section, the first frame's text, or null for a block that draws nothing,
-// and the later frame's text, or null for none.
+// the later frame's text, or null for none, and whether the program reads
+// its input. Neither frame holds that line.
 const FRAME_HEADING = "first frame:";
 const LATER_FRAME_HEADING = "later frame:";
+const INPUT_HEADING = "reads input";
 function splitFrame(text) {
   const lines = text.split("\n");
   const at = lines.lastIndexOf(FRAME_HEADING);
-  if (at < 0) return { output: text, frame: null, later: null };
-  const section = lines.slice(at + 1);
+  if (at < 0) return { output: text, frame: null, later: null, readsInput: false };
+  let section = lines.slice(at + 1);
+  const readsInput = section.at(-1) === INPUT_HEADING;
+  if (readsInput) section = section.slice(0, -1);
   const cut = section.indexOf(LATER_FRAME_HEADING);
   return {
     output: lines.slice(0, at).join("\n"),
     frame: (cut < 0 ? section : section.slice(0, cut)).join("\n"),
     later: cut < 0 ? null : section.slice(cut + 1).join("\n"),
+    readsInput,
   };
 }
 
@@ -345,7 +352,8 @@ const text = (value) => ({ type: "text", value });
 // (firstFile) alone, in pre, whose <code> still holds the block's whole
 // text with every other line hidden (shownFile), since the editor reads
 // its source from there; and the output panel, with the block's picture
-// (a goal lesson's two) and its grid, an animation's time control, and its recorded
+// (a goal lesson's two) and its grid, an animation's time control, a
+// game's picture with no grid and its control's button alone, and its recorded
 // output, or a predict block's question in their place. A lesson (lesson, lessonAfter's, or null) whose
 // bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
 // room under it. The block's data attributes and its frame move from pre
@@ -362,38 +370,59 @@ function staticView(pre, code, sections, record, frame, lesson) {
     const shape = stageOf(shown);
     return shape ? `--stage-width:${shape[0]};--stage-height:${shape[1]}` : undefined;
   };
+  // A program that reads its input (data-nomi-reads-input; a goal
+  // lesson's pair follows its lesson's) is played with keys.
+  const keyed = data.dataNomiReadsInput === "1";
   // An animation's time control, as the editor first shows it
-  // (tour-client.mjs's timeControl): Play, the slider at 0 and tick 0.
+  // (tour-client.mjs's timeControl): Play, the slider at 0 and tick 0,
+  // and for a program that reads its input Play alone, the slider and the
+  // tick hidden.
   const control = (shown) =>
     element("div", { className: "nomi-stage-control", style: shapeOf(shown), dataPagefindIgnore: "" }, [
       element("span", { className: "nomi-hold-button is-held" }, [text("Play")]),
-      element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "1000", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
-      element("span", { className: "nomi-stage-tick" }, [text("tick 0")]),
+      element("input", {
+        type: "range",
+        className: "nomi-stage-time",
+        min: "0",
+        max: "1000",
+        value: "0",
+        disabled: true,
+        ariaHidden: "true",
+        tabIndex: -1,
+        hidden: keyed,
+      }),
+      element("span", { className: "nomi-stage-tick", hidden: keyed }, [text("tick 0")]),
     ]);
+  // The grid over a picture of shown's stage (tour-client.mjs's stageGrid).
+  const grid = (shown) =>
+    element(
+      "div",
+      { className: "nomi-stage-grid", style: shapeOf(shown), ariaHidden: "true", dataPagefindIgnore: "" },
+      gridLines(stageOf(shown) ?? DEFAULT_STAGE).map((line) =>
+        element(
+          "span",
+          { className: `nomi-grid-${line.axis}` + (line.value === 0 ? " is-origin" : ""), style: `${line.axis === "x" ? "left" : "top"}:${line.at}%` },
+          [text(String(line.value))],
+        ),
+      ),
+    );
   // A picture, as the editor first shows it (tour-client.mjs's
   // drawingStage): its heading with the pointer's readout, empty, and the
   // Grid button, pressed, which a goal lesson's goal (toggle false) leaves
   // to the reader's picture beside it; the canvas's place; and the grid
-  // over it.
+  // over it. A program that reads its input has no grid, so its picture
+  // has no Grid button and no readout either.
   const stage = (title, shown, animates = false, toggle = true) =>
     element("div", { className: "nomi-stage" }, [
       element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [
         element("span", { className: "nomi-out-title" }, [text(title)]),
-        ...(toggle ? [element("span", { className: "nomi-grid-button" }, [text(GRID_LABEL)])] : []),
-        element("span", { className: "nomi-stage-where" }),
+        ...(keyed ? [] : [
+          ...(toggle ? [element("span", { className: "nomi-grid-button" }, [text(GRID_LABEL)])] : []),
+          element("span", { className: "nomi-stage-where" }),
+        ]),
       ]),
       element("div", { className: "nomi-stage-canvas", style: shapeOf(shown) }),
-      element(
-        "div",
-        { className: "nomi-stage-grid", style: shapeOf(shown), ariaHidden: "true", dataPagefindIgnore: "" },
-        gridLines(stageOf(shown) ?? DEFAULT_STAGE).map((line) =>
-          element(
-            "span",
-            { className: `nomi-grid-${line.axis}` + (line.value === 0 ? " is-origin" : ""), style: `${line.axis === "x" ? "left" : "top"}:${line.at}%` },
-            [text(String(line.value))],
-          ),
-        ),
-      ),
+      ...(keyed ? [] : [grid(shown)]),
       ...(animates ? [control(shown)] : []),
     ]);
 
@@ -697,9 +726,12 @@ export default function rehypeShiki() {
               // view (staticView), built once the page's blocks are read.
               const sections = fileSections(textContent(code).replace(/\n+$/, ""));
               if (sections && sections.files.length > 1) {
-                const { output, frame, later } = words.includes("no-run") ? { output: null, frame: null, later: null } : splitFrame(recordedOutput(node, i) ?? "");
+                const { output, frame, later, readsInput } = words.includes("no-run")
+                  ? { output: null, frame: null, later: null, readsInput: false }
+                  : splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
+                if (readsInput) props.dataNomiReadsInput = "1";
                 views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
                 if (words.includes("predict")) holdAnswer(node, i);
                 continue;
@@ -711,12 +743,14 @@ export default function rehypeShiki() {
               // clock, so it has no record, and it runs on load. A block
               // that draws carries data-nomi-draws and its first frame's
               // text in a second span, which the client draws as its
-              // picture before any run, and an animation, one whose record
-              // holds a later frame, carries data-nomi-animates.
+              // picture before any run, an animation, one whose record
+              // holds a later frame, carries data-nomi-animates, and a
+              // program that reads its input carries data-nomi-reads-input.
               if (!words.includes("no-run")) {
-                const { output, frame, later } = splitFrame(recordedOutput(node, i) ?? "");
+                const { output, frame, later, readsInput } = splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
+                if (readsInput) props.dataNomiReadsInput = "1";
                 recorded.push({ pre: child, text: output, frame });
               }
               if (words.includes("predict")) holdAnswer(node, i);

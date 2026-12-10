@@ -1,6 +1,12 @@
 package vmhost
 
-import "github.com/nomi-language/nomi/internal/stdcanvas"
+import (
+	"slices"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
+)
 
 // Display is a screen a program draws on through std::canvas: Present
 // shows a frame, and NextInput waits for the next tick and answers the
@@ -33,4 +39,62 @@ func NewRecordingDisplay(script ...DisplayInput) *RecordingDisplay {
 // `canvas.next_input` stop the program.
 func WithDisplay(d Display) Option {
 	return func(c *config) { c.display = d }
+}
+
+// ReadsInput reports whether the program reads the input its screen gives
+// it: whether a file of the program outside std (its own, and those of
+// the packages it depends on) reads a field of a std::canvas `Input`, in
+// a field access, a field accessor or a struct pattern that binds one, or
+// calls `canvas.next_input`. It answers from what the checker recorded for
+// each file: the types of expressions and patterns, and the function each
+// call reaches. So a program that calls `canvas.run` and never looks at
+// the `Input` its update is given answers false, and so does one that
+// calls `canvas.animate`, which std builds on `run`. A program relinked
+// from a record has no check at hand, and answers false.
+func (p *Program) ReadsInput() bool {
+	for i := range p.prog.Modules {
+		mod := &p.prog.Modules[i]
+		if mod.FA == nil || analysis.IsStdlibKey(mod.FA.Origin) {
+			continue
+		}
+		for _, top := range mod.Nodes {
+			reads := false
+			analysis.WalkNodes(top, func(n ast.Node) {
+				reads = reads || readsCanvasInput(mod.FA, n)
+			})
+			if reads {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// readsCanvasInput reports whether n, a node of the file fa checked, reads
+// a field of a std::canvas `Input` or calls `canvas.next_input`.
+func readsCanvasInput(fa *analysis.FileAnalysis, n ast.Node) bool {
+	switch n := n.(type) {
+	case *ast.FieldAccess:
+		input, ok := canvasInput(fa.ExprTypes[n.Object])
+		return ok && n.Field != nil && slices.ContainsFunc(input.Fields, func(f analysis.FieldDef) bool { return f.Name == n.Field.Name })
+	case *ast.FieldAccessor:
+		_, ok := canvasInput(fa.FieldAccessors[n])
+		return ok
+	case *ast.StructPattern:
+		_, ok := canvasInput(fa.PatternTypes[n])
+		return ok && slices.ContainsFunc(n.Fields, func(f ast.StructPatternField) bool {
+			_, discarded := f.Pattern.(*ast.WildcardPattern)
+			return !discarded
+		})
+	case *ast.Call:
+		call := fa.Calls[n]
+		return call != nil && call.Callee.Std == analysis.StdFunc{Module: "std/canvas", Name: "next_input"}
+	}
+	return false
+}
+
+// canvasInput is t as std::canvas's `Input`, or false for another type.
+func canvasInput(t analysis.Type) (*analysis.StructType, bool) {
+	s, ok := t.(*analysis.StructType)
+	return s, ok && s.Origin == "std/canvas" && s.Name == "Input"
 }
