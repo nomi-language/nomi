@@ -1228,8 +1228,9 @@ func (g *gen) divergingBlock(sc []gvar) string {
 	case 2:
 		loopBody = "if di == " + limit + " then\n" + leave(stop, "di") + "\nelse\n" + leave(next, "di") + "\nend"
 	case 3:
-		// A binding whose arms all leave: what follows it never runs.
-		loopBody = "dy = case di\n" + arms("di", limit, stop, next) + "end\nio.inspect(di)\ndy"
+		// A binding whose arms all leave, the body's last statement: code
+		// after it is unreachable, which the checker refuses.
+		loopBody = "dy = case di\n" + arms("di", limit, stop, next) + "end"
 	default:
 		loopBody = "case di > " + limit + "\nTrue -> " + leave("break di", "di") + "\nFalse -> " + leave(next, "di") + "\nend"
 	}
@@ -1708,7 +1709,7 @@ func (g *gen) patternBlock(inTest bool) string {
 		if r.Intn(2) == 0 {
 			head = stack + head
 		}
-		fmt.Fprintf(&out, "%s = {r: %d, q: %s([%d, %d])}\nio.inspect(case %s\n{q: %s} -> h\n_ -> 0\nend)\n", name("pr"), a, stack, b, a, name("pr"), head)
+		fmt.Fprintf(&out, "%s = {r: %d, q: %s([%d, %d])}\nio.inspect(case %s\n{q: %s, ..} -> h\n_ -> 0\nend)\n", name("pr"), a, stack, b, a, name("pr"), head)
 		fmt.Fprintf(&out, "io.inspect(case %s([%d])\n%s -> h\n_ -> 0\nend)\n", stack, b, head)
 	case 6:
 		en, alias := name("Pa"), name("PaAlias")
@@ -1722,7 +1723,7 @@ func (g *gen) patternBlock(inTest bool) string {
 			name("pa"), en, vals[r.Intn(len(vals))], name("pa"), alias, r.Intn(4), alias, alias)
 	case 9:
 		en := name("Pop")
-		fmt.Fprintf(&out, "enum %s\nUn {f: (Int) -> Int, k: Int}\nBi {f: (Int) -> Int, k: Int, m: Int}\nNo\nend\n", en)
+		fmt.Fprintf(&out, "enum %s\nUn {f: (Int) -> Int, k: Int}\nBi {f: (Int) -> Int, k: Int, m: Int}\nend\n", en)
 		vals := []string{
 			fmt.Sprintf("%s.Un{f: fn x -> x + %d, k: %d}", en, a, b),
 			fmt.Sprintf("%s.Bi{f: fn x -> x * %d, k: %d, m: 1}", en, a, b),
