@@ -86,20 +86,7 @@ end
 //
 pub opaque struct Html
     text: String
-end
 
-derive Equatable for Html
-
-impl Debug for Html
-    /// The rendered text, as `Html("<p>hi</p>")`.
-    //! assert Debug.inspect(Html"<p>hi</p>") == "Html(\"<p>hi</p>\")"
-    //
-    fn inspect(html: Html) -> String
-        "Html(${Debug.inspect(html.text)})"
-    end
-end
-
-impl Html
     /// Markup inserted as written, unescaped: for HTML a trusted renderer
     /// produced, such as Markdown. Never for text from a user, which
     /// `Html.text` or a template's slot escapes.
@@ -155,6 +142,17 @@ impl Html
     //
     pub fn write_to(html: Html, writer: Writer) -> Result<Unit, Error>
         Writer.write_text(writer, html.text)
+    end
+end
+
+derive Equatable for Html
+
+impl Debug for Html
+    /// The rendered text, as `Html("<p>hi</p>")`.
+    //! assert Debug.inspect(Html"<p>hi</p>") == "Html(\"<p>hi</p>\")"
+    //
+    fn inspect(html: Html) -> String
+        "Html(${Debug.inspect(html.text)})"
     end
 end
 
@@ -284,7 +282,7 @@ end
 //! data = SafeUrl("data:text/plain,a&b")
 //! assert Html.to_string(Html"<a href='${data}'>x</a>") == "<a href='data:text/plain,a&amp;b'>x</a>"
 //
-pub type SafeUrl String
+pub type SafeUrl String end
 
 impl UrlValue for SafeUrl
     fn to_url(SafeUrl(value)) -> String
@@ -334,7 +332,7 @@ end
 //! bar = Html"<i style='color: ${Css("red")}; width: ${40}%'></i>"
 //! assert Html.to_string(bar) == "<i style='color: red; width: 40%'></i>"
 //
-pub type Css String
+pub type Css String end
 
 impl CssValue for Css
     fn to_css(Css(value)) -> String

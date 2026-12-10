@@ -36,7 +36,7 @@ impl ToAnswer for Failure
     end
 end
 
-type Code Int
+type Code Int end
 
 impl ToAnswer for Code
     fn to_answer(value: Code) -> Answer

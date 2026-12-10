@@ -5,8 +5,8 @@ import (
 )
 
 func TestIRUserOperator_CoercedOperandPreservesFallback(t *testing.T) {
-	p, err := AnalyzeSource("main.nomi", `type Score Int
-type Points Int
+	p, err := AnalyzeSource("main.nomi", `type Score Int end
+type Points Int end
 interface Numeric
  fn number(value: self) -> Int
 end

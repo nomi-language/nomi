@@ -12,11 +12,17 @@ import (
 // form's refusal of that value stands on the whole argument, `Small(m)`,
 // never at a position inside it.
 
-const nestedCallFormDecls = `subtype Small Int when fn n -> n < 100
+const nestedCallFormDecls = `subtype Small Int
+    when fn n -> n < 100
+end
 
-type Percent Small when fn n -> n <= 50
+type Percent Small
+    when fn n -> n <= 50
+end
 
-subtype Smallest Small when fn n -> n < 10
+subtype Smallest Small
+    when fn n -> n < 10
+end
 
 struct Span
     low:  Int
@@ -122,7 +128,7 @@ func indexOf(t *testing.T, text, part string) int {
 // argument is that call form's one error: the literal finds the same part
 // and adds nothing, whether the part is a name or an operation.
 func TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal(t *testing.T) {
-	const decls = nestedCallFormDecls + "subtype Pair List<Small> when fn xs -> List.length(xs) == 2\n\n"
+	const decls = nestedCallFormDecls + "subtype Pair List<Small>\n    when fn xs -> List.length(xs) == 2\nend\n\n"
 	for _, tc := range []struct{ form, arg, got string }{
 		{"[Small(n), Small(1)]", "n", "an Int"},
 		{"[Small(n + 1), Small(1)]", "n + 1", "an Int"},
@@ -147,13 +153,17 @@ func TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal(t *testing.T) {
 // call is underlined from its callee, not from its parenthesis, piped or
 // not, by the type's own name and through an enum that embeds a struct.
 func TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument(t *testing.T) {
-	const decls = `type Id Int
+	const decls = `type Id Int end
 
-type UserId Int
+type UserId Int end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 struct Point
     x: Int

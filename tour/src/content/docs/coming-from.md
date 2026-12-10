@@ -8,8 +8,9 @@ will trip you up and what is only spelled differently, then shows one
 program written in both languages.
 
 **[Rust](/from-rust/).** Enums with payloads, exhaustive matching, `Result`
-with a postfix `??`, `impl` blocks, bounded generics and `derive` carry over,
-and a trait is an `interface`. There is no ownership, no `mut`, no
+with a postfix `??`, trait impls, bounded generics and `derive` carry over,
+and a trait is an `interface`. A type's own functions go in its
+declaration. There is no ownership, no `mut`, no
 `value.method()` call and no macros: a library
 [generates code](/generating-code/) into ordinary files instead.
 

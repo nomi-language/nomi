@@ -176,7 +176,8 @@ func compactDeclKind(n ast.Node) (string, bool) {
 		}
 		return "once", true
 	case *ast.TypeDef:
-		if v.Doc != "" || len(v.Decorators) > 0 {
+		// A declaration with a body below its header is no run's member.
+		if v.Doc != "" || len(v.Decorators) > 0 || v.Rule != nil || len(v.Items) > 0 || trailingHasComment(v.EndTrivia) {
 			return "", false
 		}
 		return "type", true
@@ -186,7 +187,7 @@ func compactDeclKind(n ast.Node) (string, bool) {
 		}
 		return "typealias", true
 	case *ast.ExternType:
-		if v.Doc != "" || len(v.Decorators) > 0 {
+		if v.Doc != "" || len(v.Decorators) > 0 || len(v.Items) > 0 || trailingHasComment(v.EndTrivia) {
 			return "", false
 		}
 		return "host type", true
@@ -4859,11 +4860,16 @@ func emitDeriveInterfaceList(conf *ast.ImplConformance) string {
 }
 
 // emitStructDef renders a struct declaration: its fields one per line (no
-// commas), then its `when` rule if it has one, closed by `end`:
+// commas), then its `when` rule if it has one, then its functions as an
+// impl block lays them out (emitBodyItems), closed by `end`:
 //
 //	[pub ][opaque ]struct Name[<T, ...>]
 //	  one: Type
 //	  two: Type = default
+//
+//	  fn total(n: Name) -> Type
+//	    ...
+//	  end
 //	end
 //
 // `pub` precedes `opaque` when both are present (spec §4, *Opaque distinct
@@ -4887,26 +4893,34 @@ func emitStructDef(v *ast.StructDef) Doc {
 	for _, f := range v.Fields {
 		members = append(members, emitStructDeclField(f, fields.item()))
 	}
-	if v.Rule != nil {
-		// The rule is the body's last item, on its own line below the
-		// fields and outside their alignment block.
-		rule := emitLeadingComments(v.RuleLeading)
-		rule = append(rule, Text("when "), emit(v.Rule))
-		rule = append(rule, emitSameLineComments(v.RuleTrailing)...)
-		members = append(members, Concat(rule...))
-	}
+	// The rule is on its own line below the fields and outside their
+	// alignment block.
+	members = emitBodyRule(members, v.Rule, v.RuleLeading, v.RuleTrailing)
+	members = emitBodyItems(members, v.Items)
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
 
-// emitSubtypeRule renders a `type`'s ` when <rule>` on the line its
-// header ends on. The rule is an ordinary expression, so a long lambda
-// body breaks as any boolean does. Nothing for a declaration with no rule.
-func emitSubtypeRule(rule ast.Node) []Doc {
+// emitBodyRule appends to members, a type declaration's fields, the line
+// of its `when` rule with the comments above it and the one after it. A
+// blank line separates the rule from a field above it, and none goes
+// above the first line of a `type`'s or `subtype`'s body. The rule is an
+// ordinary expression, so a long lambda body breaks as any boolean does.
+// members unchanged for a declaration with no rule.
+func emitBodyRule(members []Doc, rule ast.Node, leading, trailing []ast.Trivia) []Doc {
 	if rule == nil {
-		return nil
+		return members
 	}
-	return []Doc{Text(" when "), emit(rule)}
+	for len(leading) > 0 && leading[0].Kind == ast.TriviaBlankLine {
+		leading = leading[1:]
+	}
+	parts := emitLeadingComments(leading)
+	if len(members) > 0 {
+		parts = append([]Doc{HardLine()}, parts...)
+	}
+	parts = append(parts, Text("when "), emit(rule))
+	parts = append(parts, emitSameLineComments(trailing)...)
+	return append(members, Concat(parts...))
 }
 
 // emitEnumVariant renders one enum variant: bare (`North`), positional
@@ -4948,8 +4962,8 @@ func emitEnumDeclVariant(v ast.EnumVariant) Doc {
 	return Concat(parts...)
 }
 
-// emitEnumDef renders an enum declaration: its variants one per line,
-// closed by `end`:
+// emitEnumDef renders an enum declaration: its variants one per line, then
+// its functions as emitStructDef lays a struct's out, closed by `end`:
 //
 //	[pub ][opaque ]enum Option<T>
 //	  None
@@ -4977,6 +4991,7 @@ func emitEnumDef(v *ast.EnumDef) Doc {
 	for _, va := range v.Variants {
 		members = append(members, emitEnumDeclVariant(va))
 	}
+	members = emitBodyItems(members, v.Items)
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
@@ -5119,9 +5134,16 @@ func emitImplBlock(v *ast.ImplBlock) Doc {
 		parts = append(parts, Text("impl"), emitTypeParams(v.Generics), Text(" "), emitTypeExpr(v.Receiver))
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
+	parts = append(parts, emitDeclBody(emitBodyItems(nil, v.Items), v.EndTrivia))
+	return Concat(parts...)
+}
 
-	members := make([]Doc, 0, len(v.Items))
-	for i, item := range v.Items {
+// emitBodyItems appends to members the functions and `once`s of an impl
+// block's body or of a type's body, below the members already
+// there (a type's fields, variants and rule). A blank line separates every
+// item from the member above it.
+func emitBodyItems(members []Doc, items []ast.Node) []Doc {
+	for i, item := range items {
 		// emitWithTrivia (not emit) so each item's leading `//` comments and
 		// blank-line separation round-trip — mirroring how emitFile renders
 		// top-level declarations. emitFuncDef itself only emits the `///` doc
@@ -5129,16 +5151,18 @@ func emitImplBlock(v *ast.ImplBlock) Doc {
 		d := emitWithTrivia(item)
 		// Force a blank line between adjacent items so every function —
 		// including one-line `host fn`s — is separated, regardless of how
-		// the author spaced them. Mirrors emitFile's top-level rule; the
-		// braced list emits the first HardLine, this adds the blank. Skipped
-		// when the item already carries a leading blank (avoids doubling).
-		if i > 0 && wantsBlankBetween(v.Items[i-1], item) && !hasLeadingBlank(item) {
+		// the author spaced them, and between a type's last field, variant
+		// or rule and its first function. Mirrors emitFile's top-level rule;
+		// the braced list emits the first HardLine, this adds the blank.
+		// Skipped when the item already carries a leading blank (avoids
+		// doubling).
+		first := i == 0 && len(members) > 0
+		if (first || i > 0 && wantsBlankBetween(items[i-1], item)) && !hasLeadingBlank(item) {
 			d = Concat(HardLine(), d)
 		}
 		members = append(members, d)
 	}
-	parts = append(parts, emitDeclBody(members, v.EndTrivia))
-	return Concat(parts...)
+	return members
 }
 
 // emitImplConformance renders one derive declaration line:
@@ -5207,8 +5231,10 @@ func emitTypeAlias(v *ast.TypeAlias) Doc {
 }
 
 // emitTypeDef renders a distinct type or a subtype: `[pub ][opaque ]type Name [InnerType]`,
-// `[pub ]subtype Name Parent [and Parent...]`.
-// A zero-sized type (`type Expired`) has no inner type. The `opaque`
+// `[pub ]subtype Name Parent [and Parent...]`, then its body: its `when`
+// rule on the first line, then its functions as emitStructDef lays a
+// struct's out, then `end`, or ` end` on the header's line when the body
+// is empty. A zero-sized type (`type Expired end`) has no inner type. The `opaque`
 // modifier (only valid on distinct types) renders after `pub` when both
 // are present.
 func emitTypeDef(v *ast.TypeDef) Doc {
@@ -5235,7 +5261,9 @@ func emitTypeDef(v *ast.TypeDef) Doc {
 		parts = append(parts, Text(" and "), emitTypeExpr(parent))
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
-	parts = append(parts, emitSubtypeRule(v.Rule)...)
+	members := emitBodyRule(nil, v.Rule, v.RuleLeading, v.RuleTrailing)
+	members = emitBodyItems(members, v.Items)
+	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
 
@@ -5309,7 +5337,8 @@ func emitEmbedDecl(v *ast.EmbedDecl) Doc {
 	return Concat(parts...)
 }
 
-// emitExternType renders `[pub ]host type Name[<T, ...>]`.
+// emitExternType renders `[pub ]host type Name[<T, ...>]` and its body, its
+// functions as emitStructDef lays a struct's out, closed by `end`.
 func emitExternType(v *ast.ExternType) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.
@@ -5321,6 +5350,7 @@ func emitExternType(v *ast.ExternType) Doc {
 	}
 	parts = append(parts, Text("host type "), Text(v.Name), emitTypeParams(v.TypeParams))
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
+	parts = append(parts, emitDeclBody(emitBodyItems(nil, v.Items), v.EndTrivia))
 	return Concat(parts...)
 }
 

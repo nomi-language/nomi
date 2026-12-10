@@ -1326,6 +1326,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			programErrs,
 			detectInherentImplBlockOrphans(inherentBlocks, inherentDeclaredLocally, pathOf)...,
 		)
+		if in == nil || !in.session {
+			programErrs = append(programErrs, detectInherentImplsOfTypes(inherentBlocks, pathOf)...)
+		}
 		return repointSynthBandErrors(programErrs, func(each func(path string, nodes []ast.Node)) {
 			for _, fb := range all {
 				each(pathOf(fb.key), fb.nodes)

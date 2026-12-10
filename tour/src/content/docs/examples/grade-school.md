@@ -17,14 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// enrolled at most once, in one grade.
 pub opaque struct School
     grades: Map<String, Int>
-end
 
-/// Why a student cannot be added.
-pub enum Error
-    AlreadyEnrolled
-end
-
-impl School
     /// A school with no students.
     pub fn new() -> School
         {grades: {}}
@@ -55,6 +48,11 @@ impl School
         |> Iter.map(.first)
         |> Iter.sort()
     end
+end
+
+/// Why a student cannot be added.
+pub enum Error
+    AlreadyEnrolled
 end
 
 // FILE: grade_school_test.nomi

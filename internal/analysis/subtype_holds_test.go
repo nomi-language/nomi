@@ -8,17 +8,29 @@ import "testing"
 // subtype of its base is expected and still where its own type is. Each
 // body is holdsSource's.
 
-const holdsDecls = `subtype Short List<Int> when fn xs -> Iter.count(xs) < 4
+const holdsDecls = `subtype Short List<Int>
+    when fn xs -> Iter.count(xs) < 4
+end
 
-subtype Lower String when fn s -> String.lowercase(s) == s
+subtype Lower String
+    when fn s -> String.lowercase(s) == s
+end
 
-subtype Few<T> Vector<T> when fn v -> Vector.length(v) < 4
+subtype Few<T> Vector<T>
+    when fn v -> Vector.length(v) < 4
+end
 
-subtype Tags Set<String> when fn s -> Set.size(s) < 9
+subtype Tags Set<String>
+    when fn s -> Set.size(s) < 9
+end
 
-subtype Scores Map<String, Int> when fn m -> Map.size(m) < 9
+subtype Scores Map<String, Int>
+    when fn m -> Map.size(m) < 9
+end
 
-subtype Pair NonEmptyList<Int> when fn xs -> List.length(xs) == 2
+subtype Pair NonEmptyList<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 fn ne_list(NonEmptyList<Int>) -> Int
     1

@@ -1,6 +1,10 @@
 pub struct Post
     id:    Int
     title: String
+
+    pub fn blank() -> Post
+        Post{id: 0, title: ""}
+    end
 end
 
 pub enum Kind
@@ -10,10 +14,4 @@ end
 
 pub fn post(id: Int) -> Post
     Post{id:, title: "post ${id}"}
-end
-
-impl Post
-    pub fn blank() -> Post
-        Post{id: 0, title: ""}
-    end
 end

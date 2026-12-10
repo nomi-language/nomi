@@ -23,7 +23,7 @@ end
 // EffectsApp chooses between this and FakeClock by storing a `clock: Clock`
 // value. Callers read the active clock as `EffectsApp.clock`; the impl itself
 // receives all state through `value`.
-pub type SystemClock
+pub type SystemClock end
 
 impl Clock for SystemClock
     fn now(_value: SystemClock) -> Int

@@ -8,7 +8,7 @@ import std::io
 /// `Map<K, V>`), so this map holds one entry: the literal's second key is the
 /// first one again, which keeps its position and takes the later value, and
 /// every `Map.get` answers `Some(two)`.
-type Id Int
+type Id Int end
 
 impl Hashable for Id
     fn hash(x: Id) -> Int

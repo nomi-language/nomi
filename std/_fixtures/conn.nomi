@@ -90,9 +90,7 @@ end
 pub struct Pool
     conn: Conn
     log:  (String) -> String
-end
 
-impl Pool
     /// The first column of every row the query answers, decoded.
     pub fn column<T>(pool: Pool, sql: String) -> Result<List<T>, Error> where T: FromValue
         rows = Conn.query(pool.conn, sql)??

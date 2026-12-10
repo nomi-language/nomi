@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -25,6 +26,7 @@ end
 func TestTapName_HoverAndDefinition(t *testing.T) {
 	lib := loadStd()
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(tapNameSrc))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	typeErrs := analysis.BuildTypes(file, nodes)
 	checkErrs := analysis.CheckTypes(file, nodes)

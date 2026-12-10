@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -18,6 +19,7 @@ func TestRestatedPathHint(t *testing.T) {
 		"    moved = {..ada, address: {.., street: ada.address.street + \"!\", city: ada.address.street + bob.address.city}}\n" +
 		"    _ = moved\nend\n"
 	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}

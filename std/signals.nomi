@@ -54,6 +54,13 @@ pub enum Signal
     /// `SIGWINCH`: the terminal the program runs in changed size, which
     /// std::terminal's `terminal.size()` then answers.
     WindowChange
+
+    /// Sends `values[i]` on `sender` for each arrival of the signal
+    /// `names[i]` names, until the calling task ends or the program
+    /// drains, then closes the channel; `Some` of why when this system
+    /// delivers no signals. Generic, as every function over a channel
+    /// half is, so the checker records the instantiation it lowers by.
+    host fn subscribe<T>(sender: Sender<T>, values: List<T>, names: List<String>) -> Option<String>
 end
 
 derive Equatable for Signal
@@ -73,15 +80,6 @@ impl Display for Signal
             .WindowChange -> "SIGWINCH"
         end
     end
-end
-
-impl Signal
-    /// Sends `values[i]` on `sender` for each arrival of the signal
-    /// `names[i]` names, until the calling task ends or the program
-    /// drains, then closes the channel; `Some` of why when this system
-    /// delivers no signals. Generic, as every function over a channel
-    /// half is, so the checker records the instantiation it lowers by.
-    host fn subscribe<T>(sender: Sender<T>, values: List<T>, names: List<String>) -> Option<String>
 end
 
 /// Why a program cannot receive signals.

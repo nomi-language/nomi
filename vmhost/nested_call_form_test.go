@@ -12,9 +12,13 @@ import (
 // the whole argument, `Small(m)`. With an Int nothing is known of, the one
 // diagnostic is Small's, at the Int.
 func TestCallForm_ANestedCallFormIsOneDiagnosticAtItsArgument(t *testing.T) {
-	const decls = `subtype Small Int when fn n -> n < 100
+	const decls = `subtype Small Int
+    when fn n -> n < 100
+end
 
-type Percent Small when fn n -> n <= 50
+type Percent Small
+    when fn n -> n <= 50
+end
 
 `
 	const sound = `fn main()
@@ -33,9 +37,9 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 7: Small(m) = 5`,
-		`dbg line 8: Percent(Small(5)) = Percent(5)`,
-		`dbg line 9: Percent.try_from(Small(m)) = Some(Percent(5))`,
+		`dbg line 11: Small(m) = 5`,
+		`dbg line 12: Percent(Small(5)) = Percent(5)`,
+		`dbg line 13: Percent.try_from(Small(m)) = Some(Percent(5))`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -79,11 +83,17 @@ func TestCallForm_ALiteralThatIsACallBreaksItsRuleOnTheWholeCall(t *testing.T) {
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
-subtype Low Held when fn Held(s) -> s.low < 5
+subtype Low Held
+    when fn Held(s) -> s.low < 5
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 `
 	for _, tc := range []struct{ name, body, at string }{

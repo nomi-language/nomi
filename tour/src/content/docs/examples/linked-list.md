@@ -23,9 +23,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub opaque struct LinkedList<T>
     front: List<T>
     back:  List<T>
-end
 
-impl LinkedList<T>
     /// A list with no values.
     pub fn new() -> LinkedList<T>
         {front: [], back: []}

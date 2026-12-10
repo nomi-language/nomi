@@ -10,7 +10,7 @@ end
 /// meaning as a zero-sized value or a constructor.
 /// Two witnesses are equal when they name the same type, and a witness
 /// inspects as `Type<TraceId>`.
-pub host type Type<T>
+pub host type Type<T> end
 
 impl Debug for Type<T>
     /// `Type<TraceId>`: the type the witness names. No Nomi body can spell

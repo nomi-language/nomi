@@ -74,7 +74,7 @@ func TestHostTypeIdentity_StdHostTypeAcrossTwoLoads(t *testing.T) {
 	}
 }
 
-const handlesSrc = "pub host type Handle\n\npub host fn open() -> Handle\n"
+const handlesSrc = "pub host type Handle end\n\npub host fn open() -> Handle\n"
 
 // buildHostProject runs BuildProject over main.nomi plus siblings and answers
 // the per-file analyses and the entry's errors.
@@ -93,6 +93,7 @@ func buildHostProject(t *testing.T, entry string, siblings map[string]string) (m
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := std.Load()

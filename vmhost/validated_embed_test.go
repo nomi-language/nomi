@@ -12,13 +12,19 @@ import (
 // the program is compiled, prefix or piped, and a computed value does not
 // compile.
 
-const validatedEmbeds = `type Percent Int when fn n -> n >= 0 and n <= 100
+const validatedEmbeds = `type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Short List<Int> when fn xs -> List.length(xs) < 3
+type Short List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
 enum Amount
     embeds Percent

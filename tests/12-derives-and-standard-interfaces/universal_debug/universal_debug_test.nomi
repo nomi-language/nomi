@@ -11,7 +11,7 @@ enum UniversalShape
     Nothing
 end
 
-type UniversalId Int
+type UniversalId Int end
 
 fn debug_show<T>(value: T) -> String
     Debug.inspect(value)

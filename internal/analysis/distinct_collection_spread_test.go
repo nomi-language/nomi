@@ -14,21 +14,23 @@ import (
 // value of that type, which contributes the collection it wraps:
 // `Ids[..ids, 3]`, and `more: Ids = [..ids, 3]`.
 
-const distinctSpreadDecls = `type Ids List<Int>
+const distinctSpreadDecls = `type Ids List<Int> end
 
-type Other List<Int>
+type Other List<Int> end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type Scores Map<String, Int>
+type Scores Map<String, Int> end
 
-type Bag<T> List<T>
+type Bag<T> List<T> end
 
-type Checked List<Int> when fn xs -> List.length(xs) < 5
+type Checked List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-type Top Ids
+type Top Ids end
 
 enum Shape
     Items(List<Int>)
@@ -151,7 +153,7 @@ func TestDistinctCollectionSpread_IsRejected(t *testing.T) {
 // Outside an opaque type's file a named literal with spreads builds
 // nothing, as the one without does not.
 func TestDistinctCollectionSpread_OpaqueOutsideItsFile(t *testing.T) {
-	const lib = `pub opaque type Ids List<Int>
+	const lib = `pub opaque type Ids List<Int> end
 
 pub fn ids() -> Ids
     Ids[1, 2]

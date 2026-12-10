@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -173,6 +174,7 @@ test "second"
 end`
 	tokens := lexer.Lex(withStdlibTestImports(src))
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)

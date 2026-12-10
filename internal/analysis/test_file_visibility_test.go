@@ -22,7 +22,7 @@ private fn area(h: Hidden) -> Int
     h.size * h.size
 end
 
-opaque type Area Int
+opaque type Area Int end
 
 fn area_of(n: Int) -> Area
     Area(n + area(Hidden{size: 1}))

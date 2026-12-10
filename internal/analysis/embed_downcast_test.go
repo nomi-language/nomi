@@ -19,7 +19,7 @@ const embedDowncastDecls = `struct Circle
   radius: Float
 end
 
-type Id Int
+type Id Int end
 
 enum Shape
   embeds Circle

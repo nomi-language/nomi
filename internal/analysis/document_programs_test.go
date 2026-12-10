@@ -94,7 +94,9 @@ fn main()
     _ = ports.fallback()
 end
 `,
-		"ports": `pub subtype Port Int when fn n -> n > "0"
+		"ports": `pub subtype Port Int
+    when fn n -> n > "0"
+end
 
 pub fn fallback() -> Port
     Port.unchecked(80)
@@ -113,8 +115,8 @@ func TestOpenDocument_AnImportedFilesSubtypeRuleIsChecked(t *testing.T) {
 	uri := fileuri.FromPath(filepath.Join(dir, "ports.nomi"))
 	for _, kept := range []bool{false, true} {
 		b := analysis.BuildForTest(newManager(), uri, p.texts["ports"], kept)
-		if len(b.TypeErrors) != 1 || b.TypeErrors[0].Message != "comparison type mismatch: Int vs String" || b.TypeErrors[0].Line != 1 {
-			t.Errorf("through its program %v: want one error on line 1, `comparison type mismatch: Int vs String`, got:\n%s", kept, renderBuild(b))
+		if len(b.TypeErrors) != 1 || b.TypeErrors[0].Message != "comparison type mismatch: Int vs String" || b.TypeErrors[0].Line != 2 {
+			t.Errorf("through its program %v: want one error on line 2, `comparison type mismatch: Int vs String`, got:\n%s", kept, renderBuild(b))
 		}
 	}
 }

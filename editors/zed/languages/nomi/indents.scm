@@ -9,6 +9,8 @@
 (_ (body "end" @end)) @indent
 (struct_definition (struct_body "end" @end)) @indent
 (enum_definition (enum_body "end" @end)) @indent
+(type_definition (type_body "end" @end)) @indent
+(extern_type_definition (type_body "end" @end)) @indent
 (group_declaration (group_body "end" @end)) @indent
 (group_subtests (group_body "end" @end)) @indent
 (else_binding (else_arms "end" @end)) @indent

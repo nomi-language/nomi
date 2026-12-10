@@ -12,9 +12,7 @@ import std::io
 
 struct Duration
     n: Int
-end
 
-impl Duration
     fn value(x: Duration) -> Int
         x.n
     end
@@ -28,9 +26,7 @@ end
 
 struct Date
     n: Int
-end
 
-impl Date
     fn value(x: Date) -> Int
         x.n
     end
@@ -44,9 +40,7 @@ end
 
 struct Request
     n: Int
-end
 
-impl Request
     fn value(x: Request) -> Int
         x.n
     end
@@ -60,9 +54,7 @@ end
 
 struct Response
     n: Int
-end
 
-impl Response
     fn value(x: Response) -> Int
         x.n
     end
@@ -76,9 +68,7 @@ end
 
 struct Header
     n: Int
-end
 
-impl Header
     fn value(x: Header) -> Int
         x.n
     end
@@ -92,9 +82,7 @@ end
 
 struct Json
     n: Int
-end
 
-impl Json
     fn value(x: Json) -> Int
         x.n
     end
@@ -108,9 +96,7 @@ end
 
 struct Seed
     n: Int
-end
 
-impl Seed
     fn value(x: Seed) -> Int
         x.n
     end
@@ -124,9 +110,7 @@ end
 
 struct Task
     n: Int
-end
 
-impl Task
     fn value(x: Task) -> Int
         x.n
     end
@@ -152,9 +136,7 @@ end
 
 struct Sender
     n: Int
-end
 
-impl Sender
     fn value(x: Sender) -> Int
         x.n
     end
@@ -172,9 +154,7 @@ end
 
 struct Receiver
     n: Int
-end
 
-impl Receiver
     fn value(x: Receiver) -> Int
         x.n
     end
@@ -192,9 +172,7 @@ end
 
 struct Channel
     n: Int
-end
 
-impl Channel
     fn value(x: Channel) -> Int
         x.n
     end
@@ -212,9 +190,7 @@ end
 
 struct Supervisor
     n: Int
-end
 
-impl Supervisor
     fn value(x: Supervisor) -> Int
         x.n
     end

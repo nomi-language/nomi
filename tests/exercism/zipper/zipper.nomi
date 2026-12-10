@@ -15,16 +15,7 @@ end
 pub opaque struct Zipper<T>
     focus: Tree<T>
     path:  List<Crumb<T>>
-end
 
-/// One step up from a focus: the parent's value and the parent's other
-/// subtree, on the side the focus was not.
-enum Crumb<T>
-    FromLeft {value: T, right: Option<Tree<T>>}
-    FromRight {value: T, left: Option<Tree<T>>}
-end
-
-impl Zipper<T>
     /// A zipper on `tree` with its root in focus.
     pub fn from_tree(tree: Tree<T>) -> Zipper<T>
         {focus: tree, path: []}
@@ -85,4 +76,11 @@ impl Zipper<T>
     pub fn set_right(zipper: Zipper<T>, right: Option<Tree<T>>) -> Zipper<T>
         {..zipper, focus: {.., right:}}
     end
+end
+
+/// One step up from a focus: the parent's value and the parent's other
+/// subtree, on the side the focus was not.
+enum Crumb<T>
+    FromLeft {value: T, right: Option<Tree<T>>}
+    FromRight {value: T, left: Option<Tree<T>>}
 end

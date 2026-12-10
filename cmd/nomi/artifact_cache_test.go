@@ -740,16 +740,17 @@ func TestCachedBuildMatchesFreshAfterTemplateEdits(t *testing.T) {
 }
 
 // TestCachedBuildReportsASecondImplBlock edits a kept program's library
-// to hold a second type-owned impl block of its struct, which a file may
-// not, first leaving the entry as it was and then calling the new block's
-// function. Each command reports the duplicate block as a fresh one does,
+// to hold an `impl Box` block of its struct, which a file may not write
+// since a type's functions are in its body,
+// first leaving the entry as it was and then calling the new block's
+// function. Each command reports the block as a fresh one does,
 // where a relink that read each file's own diagnostics alone ran the
 // program.
 func TestCachedBuildReportsASecondImplBlock(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs nomi several times per edit; -short")
 	}
-	lib := "pub struct Box\n    v: Int\nend\n\nimpl Box\n    pub fn one(bx: Box) -> Int\n        bx.v + 1\n    end\nend\n"
+	lib := "pub struct Box\n    v: Int\n\n    pub fn one(bx: Box) -> Int\n        bx.v + 1\n    end\nend\n"
 	second := lib + "\nimpl Box\n    pub fn two(bx: Box) -> Int\n        bx.v + 2\n    end\nend\n"
 	main := func(fn string) string {
 		return "import\n    std::io\n    lib\nend\n\nfn main()\n    io.print(\"${lib.Box." + fn + "(lib.Box{v: 0})}\")\nend\n"
@@ -775,8 +776,8 @@ func TestCachedBuildReportsASecondImplBlock(t *testing.T) {
 		requireCachedMatchesFresh(t, dir, "main.nomi", cache, step.what)
 		for _, args := range commandsFor("main.nomi") {
 			got := runFreshIn(t, dir, cache, args...)
-			if got.exit == 0 || !strings.Contains(got.stderr, "duplicate type-owned impl: `impl Box` appears 2 times") {
-				t.Fatalf("after %s, a fresh `nomi %s` does not report the duplicate impl block:\n%s", step.what, strings.Join(args, " "), got)
+			if got.exit == 0 || !strings.Contains(got.stderr, "`Box` is a type, and `impl Box` takes an interface") {
+				t.Fatalf("after %s, a fresh `nomi %s` does not report the impl of a type:\n%s", step.what, strings.Join(args, " "), got)
 			}
 		}
 	}

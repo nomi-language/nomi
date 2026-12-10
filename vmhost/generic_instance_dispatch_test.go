@@ -17,7 +17,7 @@ import (
 func TestGenericInstanceDispatch_ADistinctDispatchesThroughItsInstance(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Wrap<T> T
+type Wrap<T> T end
 
 interface Named
     fn name(value: self) -> String
@@ -88,7 +88,7 @@ end
 func TestGenericInstanceDispatch_PhantomInstancesDispatchApart(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Tagged<P> Int
+type Tagged<P> Int end
 
 struct Meters
 end
@@ -147,7 +147,7 @@ end
 func TestGenericInstanceDispatch_PhantomInstancesChooseByTheTypeArgument(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Tagged<P> Int
+type Tagged<P> Int end
 
 struct Meters
 end
@@ -206,7 +206,7 @@ end
 // way once its instances were recorded.
 func TestGenericInstanceDispatch_MapKeysHashThroughTheirInstance(t *testing.T) {
 	for _, c := range []struct{ name, decl, build, open string }{
-		{"distinct", "type Wrap<T> T", "Wrap(%)", "Wrap(n) = w"},
+		{"distinct", "type Wrap<T> T end", "Wrap(%)", "Wrap(n) = w"},
 		{"struct", "struct Wrap<T>\n    v: T\nend", "Wrap{v: %}", "n = w.v"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

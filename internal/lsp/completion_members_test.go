@@ -11,9 +11,7 @@ import (
 const pointDecls = `struct Point
     x: Int
     y: Int
-end
 
-impl Point
     fn origin() -> Point
         Point{x: 0, y: 0}
     end
@@ -182,9 +180,7 @@ func TestCompletion_UserFileMembersAndImports(t *testing.T) {
 const appDecls = `struct App
     port: Int
     context: Context
-end
 
-impl App
     fn describe() -> String
         "app"
     end

@@ -381,7 +381,7 @@ func TestIRTestBody_WalkOnlyBoundaries(t *testing.T) {
 	// `==` on two Vectors compares structurally (ir.Compare's container
 	// shape, rt.Equal in the VM) and retains, and so does `==` over two
 	// lists of a user distinct, whose literal backlog-types builds.
-	const src = `type Id Int
+	const src = `type Id Int end
 
 test "two vectors compared with =="
   assert Vector[1, 2] == Vector[1, 2]

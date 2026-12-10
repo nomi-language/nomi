@@ -19,6 +19,7 @@ func codeActionFixture(t *testing.T, src string) (string, []ast.Node, *analysis.
 	t.Helper()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	diags := typeErrorsToDiagnostics(fa.TypeErrors)
@@ -263,6 +264,7 @@ func addImportFixture(t *testing.T, src string) (string, []ast.Node, *analysis.F
 	t.Helper()
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -410,6 +412,7 @@ func TestCodeAction_IgnoresNonUnusedDiagnostics(t *testing.T) {
 	content := "fn bad() -> Int\n    \"x\"\nend\n"
 	tokens := lexer.Lex(content)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	diags := typeErrorsToDiagnostics(fa.TypeErrors)

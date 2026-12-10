@@ -18,7 +18,7 @@ import (
 // declaration order.
 //
 // The rows are spelling by layout. There are two spellings of a second
-// `from_fragments` on a receiver: an inherent `impl Pick` block, and a second
+// `from_fragments` on a receiver: one in `Pick`'s own body, and a second
 // INTERFACE that declares the name (`defineImplBlockAnnotations` admits both).
 // There are two layouts because the entry-file and sibling-file cases are
 // different resolutions in the front end (per-file table vs project index),
@@ -26,8 +26,8 @@ import (
 func TestLiteralSibling_TwoProvidersOfOneHandlerAreRejectedByTheFrontEnd(t *testing.T) {
 	const handler = "impl Literal for Pick\n" +
 		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    _ = fragments\n    \"iface\"\n  end\nend\n\n"
-	const inherentRival = "impl Pick\n" +
-		"  pub fn from_fragments(_fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\nend\n"
+	const inherentRival = "pub type Pick\n" +
+		"  pub fn from_fragments(_fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\nend\n\n"
 	const ifaceRival = "interface Other\n  fn from_fragments(fragments: List<Fragment<String>>) -> Int\nend\n\n" +
 		"impl Other for Pick\n" +
 		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    _ = fragments\n    7\n  end\nend\n"
@@ -35,8 +35,8 @@ func TestLiteralSibling_TwoProvidersOfOneHandlerAreRejectedByTheFrontEnd(t *test
 		name  string
 		decls string
 	}{
-		{"inherent rival", "pub type Pick\n\n" + handler + inherentRival},
-		{"second interface rival", "pub type Pick\n\n" + handler + ifaceRival},
+		{"inherent rival", inherentRival + handler},
+		{"second interface rival", "pub type Pick end\n\n" + handler + ifaceRival},
 	} {
 		for _, tc := range []struct {
 			name    string

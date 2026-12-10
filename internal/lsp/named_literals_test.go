@@ -26,7 +26,7 @@ func TestCompletion_InsideNamedCollectionLiteralsOffersValues(t *testing.T) {
 // The name written in front of a literal is a reference to the type it
 // names, so hover, go-to-definition and semantic tokens read it as a type.
 func TestHover_NamedShapeLiteralHeads(t *testing.T) {
-	const decls = "type Path Vector<Int>\ntype Tags Set<String>\ntype Kvs Map<String, Int>\ntype Pair (Int, Int)\nstruct Point\n    x: Int\nend\n\n"
+	const decls = "type Path Vector<Int> end\ntype Tags Set<String> end\ntype Kvs Map<String, Int> end\ntype Pair (Int, Int) end\nstruct Point\n    x: Int\nend\n\n"
 	for _, tc := range []struct{ src, want string }{
 		{decls + "fn f() -> Path\n    ▮Path[1]\nend\n", "Path"},
 		{decls + "fn f() -> Tags\n    ▮Tags[\"a\"]\nend\n", "Tags"},

@@ -9,8 +9,12 @@ import (
 // as one says so, the type shows its rule and chain, and `try_from` is a
 // member to complete.
 
-const subtypeDoc = `subtype NonNegative Float when fn x -> x >= 0.0
-subtype Positive NonNegative when fn x -> x > 0.0
+const subtypeDoc = `subtype NonNegative Float
+    when fn x -> x >= 0.0
+end
+subtype Positive NonNegative
+    when fn x -> x > 0.0
+end
 
 fn main()
     p: Positive = 2.5
@@ -46,7 +50,7 @@ func TestSubtype_HoverOnTheTypeShowsItsRuleAndChain(t *testing.T) {
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"subtype Positive NonNegative when fn x -> x > 0.0", "`Positive` is a subtype of `NonNegative` is a subtype of `Float`"} {
+	for _, want := range []string{"subtype Positive NonNegative\n    when fn x -> x > 0.0\nend", "`Positive` is a subtype of `NonNegative` is a subtype of `Float`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}
@@ -58,7 +62,7 @@ func TestSubtype_CompletionOffersTryFrom(t *testing.T) {
 	s := NewServer()
 	uri := "file:///test.nomi"
 	s.docs.Open(uri, src)
-	labels := completionLabels(t, s, uri, 5, len("    _ = Positive."))
+	labels := completionLabels(t, s, uri, 9, len("    _ = Positive."))
 	if !labels["try_from"] {
 		t.Errorf("completion after `Positive.` lacks try_from: %v", labels)
 	}
@@ -76,8 +80,8 @@ func TestSubtype_CompletionOffersTryFromOnlyOverASubtype(t *testing.T) {
 		name, decl string
 		want       bool
 	}{
-		{"a prelude type that is no subtype", "type Wrap Ordering\n", false},
-		{"a subtype through an alias", "subtype Small Int when fn n -> n < 10\n\ntypealias Tiny Small\n\ntype Wrap Tiny\n", true},
+		{"a prelude type that is no subtype", "type Wrap Ordering end\n", false},
+		{"a subtype through an alias", "subtype Small Int\n    when fn n -> n < 10\nend\n\ntypealias Tiny Small\n\ntype Wrap Tiny end\n", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := tc.decl + "\nfn main()\n    _ = Wrap.\nend\n"
@@ -94,7 +98,7 @@ func TestSubtype_CompletionOffersTryFromOnlyOverASubtype(t *testing.T) {
 }
 
 func TestSubtype_HoverOnASubtypeOfSeveralParentsShowsThemAll(t *testing.T) {
-	src := "subtype NonNeg Int when fn n -> n >= 0\nsubtype NonZ Int when fn n -> n != 0\nsubtype Pos NonNeg and NonZ when fn n -> n > 0\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
+	src := "subtype NonNeg Int\n    when fn n -> n >= 0\nend\nsubtype NonZ Int\n    when fn n -> n != 0\nend\nsubtype Pos NonNeg and NonZ\n    when fn n -> n > 0\nend\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
 	input, pos := hoverMarkerPosition(t, src)
 	s := NewServer()
 	s.docs.Open("file:///test.nomi", input)
@@ -104,7 +108,7 @@ func TestSubtype_HoverOnASubtypeOfSeveralParentsShowsThemAll(t *testing.T) {
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"subtype Pos NonNeg and NonZ when fn n -> n > 0", "`Pos` is a subtype of `NonNeg` and `NonZ`, and through them `Int`"} {
+	for _, want := range []string{"subtype Pos NonNeg and NonZ\n    when fn n -> n > 0\nend", "`Pos` is a subtype of `NonNeg` and `NonZ`, and through them `Int`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}
@@ -114,7 +118,9 @@ func TestSubtype_HoverOnASubtypeOfSeveralParentsShowsThemAll(t *testing.T) {
 // A generic subtype's hover shows its type parameters, their bounds and
 // its rule, and its chain at the arguments the hovered use names.
 func TestSubtype_HoverOnAGenericSubtype(t *testing.T) {
-	const src = `subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+	const src = `subtype Ascending<T> List<T> where T: Comparable
+    when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+end
 
 fn main()
     xs: Ascending<Int> = [1, 2]
@@ -130,7 +136,7 @@ end
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"subtype Ascending<T> List<T> where T: Comparable when fn xs ->", "*subtype*", "`Ascending.try_from(...)`"} {
+	for _, want := range []string{"subtype Ascending<T> List<T> where T: Comparable\n    when fn xs ->", "*subtype*", "`Ascending.try_from(...)`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}
@@ -144,7 +150,9 @@ const subtypeStdDoc = `import
     std::option.Option
 end
 
-pub subtype Positive Int when fn n -> n > 0
+pub subtype Positive Int
+    when fn n -> n > 0
+end
 
 pub fn one() -> Positive
     Positive.unchecked(1)

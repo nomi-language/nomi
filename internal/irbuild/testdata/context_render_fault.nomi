@@ -50,7 +50,7 @@ fn boot() -> Result<Run, String>
     Ok(Run{context: Context.root()})
 end
 
-type TraceId String
+type TraceId String end
 
 fn main()
     // The rendering, at the top level and nested in a container, because the two

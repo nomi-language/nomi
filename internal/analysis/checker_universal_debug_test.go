@@ -37,6 +37,7 @@ func checkUniversalDebugProject(t *testing.T, src string) []analysis.TypeError {
 		}
 		ft := lexer.Lex(string(data))
 		nodes, _ := parser.ParseWithRecovery(ft)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	entryFA, _, _ := analysis.BuildProjectWithCache(entryNodes, lib.Primitives, lib.Modules, lib.Files, tmp, loader)

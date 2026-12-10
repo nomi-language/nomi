@@ -25,7 +25,7 @@ func TestParseTopLevelOnlyDeclarationsInABody(t *testing.T) {
 		{"test in a group's test", "group \"g\"\n    test \"a\"\n        test \"inner\"\n            assert 1 == 1\n        end\n        assert 1 == 1\n    end\nend\n", nestedTestMessage, 3, 9},
 		{"test in a group's setup", "group \"g\"\n    setup begin\n        test \"x\"\n            assert 1 == 1\n        end\n        1\n    end\n\n    test \"a\", n\n        assert n == 1\n    end\nend\n", nestedTestMessage, 3, 9},
 		{"test in a once", "once v = begin\n    test \"inner\"\n        assert 1 == 1\n    end\n    1\nend\n", nestedTestMessage, 2, 5},
-		{"test in an impl function", "struct S\n    x: Int\nend\nimpl S\n    fn get(s: S) -> Int\n        test \"x\"\n            assert 1 == 1\n        end\n        s.x\n    end\nend\n", nestedTestMessage, 6, 9},
+		{"test in a type body function", "struct S\n    x: Int\n\n    fn get(s: S) -> Int\n        test \"x\"\n            assert 1 == 1\n        end\n        s.x\n    end\nend\n", nestedTestMessage, 5, 9},
 		{"test in an attached prompt", "//! test \"x\"\n//!     assert 1 == 1\n//! end\n//! assert answer() == 42\n//\nfn answer() -> Int\n    42\nend\n", nestedTestMessage, 1, 5},
 		{"group in a test", "test \"outer\"\n    group \"g\"\n        test \"a\"\n            assert 1 == 1\n        end\n    end\n    assert 1 == 1\nend\n", nestedGroupMessage, 2, 5},
 		{"group in a function", "fn main()\n    group \"g\"\n        test \"a\"\n            assert 1 == 1\n        end\n    end\nend\n", nestedGroupMessage, 2, 5},

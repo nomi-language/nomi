@@ -332,6 +332,7 @@ func checkProjectWithFiles(t *testing.T, src string, files map[string]string) (*
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()

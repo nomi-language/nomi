@@ -22,15 +22,15 @@ type Block struct {
 }
 
 // EditHere is a line of a tour page that marks a step of a chapter: the
-// page shows an "Open here" button there, which brings the editor of the
+// page shows the program's tabs there, each of which brings the editor of the
 // nearest ```nomi-run InfoBuild block above it to that place.
 const EditHere = "<!-- edit here -->"
 
 // StepLang is the language of the fence that may follow an EditHere line,
 // with only blank lines between: the build block's program as it is after
 // the step, one file or the build block's files in the `// FILE:` form,
-// with no expect block. While the editor is at the marker's place its bar
-// offers Stuck?, which replaces the reader's program with this one.
+// with no expect block. While the editor is at the marker's place the
+// page offers "Reset to this step", which replaces the reader's program with this one.
 const StepLang = "nomi-step"
 
 // Marker is one EditHere line: its 1-based line, and the StepLang fence

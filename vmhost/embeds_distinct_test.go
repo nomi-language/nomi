@@ -16,11 +16,11 @@ const embedsCompositeDecls = `struct Circle
     r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
-type Tagged Color
+type Tagged Color end
 
-type Boxed Box<Int>
+type Boxed Box<Int> end
 
 enum Color
     Red
@@ -118,9 +118,9 @@ func TestEmbedsDistinct_OverAStructAnEnumAndAGenericStruct(t *testing.T) {
 func TestEmbedsDistinct_GenericEnumConstructionTakesItsInstance(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type UserId Int
+type UserId Int end
 
-type Expired
+type Expired end
 
 struct Circle
     r: Int

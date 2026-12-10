@@ -115,7 +115,7 @@ end
 			name: "a distinct type's inner type under derive FromJson",
 			src: `import std::json.FromJson
 
-type Id Nope
+type Id Nope end
 
 derive FromJson for Id
 
@@ -126,7 +126,9 @@ end
 		},
 		{
 			name: "a subtype's base",
-			src: `subtype Port Nope when fn p -> p > 0
+			src: `subtype Port Nope
+    when fn p -> p > 0
+end
 
 fn open(port: Port) -> Port
     port
@@ -173,7 +175,7 @@ end
 		},
 		{
 			name: "a distinct type of an unknown inner type, built and taken apart",
-			src: `type Id Nope
+			src: `type Id Nope end
 
 fn f(i: Id) -> Id
     Id(n) = i
@@ -197,7 +199,9 @@ struct S
     port: Port
 end
 
-subtype Port Nope when fn p -> p > 0
+subtype Port Nope
+    when fn p -> p > 0
+end
 
 derive FromJson for S
 

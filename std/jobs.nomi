@@ -175,9 +175,7 @@ pub struct Job<A>
     timeout:      Duration
     priority:     Int
     handler:      (A) -> Result<Unit, Failure>
-end
 
-impl Job<A>
     /// A job of `kind`, handled by `handler`. A program declares each kind
     /// once, as a file-level `once`, and enqueues and starts that value.
     /// The handler comes last, so it goes in its slot whichever options a
@@ -252,7 +250,7 @@ impl Display for Failure
 end
 
 /// A stored job's id, as its queue numbers it.
-pub type JobId Int
+pub type JobId Int end
 
 derive Equatable for JobId
 derive Debug for JobId
@@ -323,12 +321,7 @@ pub struct Unique
     key:    String
     across: UniqueStates = UniqueStates.Live
     period: Option<PositiveDuration> = None
-end
 
-derive Equatable for Unique
-derive Debug for Unique
-
-impl Unique
     /// The key a job of `kind` stores for `unique` when enqueued at `now`:
     /// the kind, the key, and with a period the start of the period `now`
     /// falls in, counted from the Unix epoch.
@@ -354,6 +347,9 @@ impl Unique
     end
 end
 
+derive Equatable for Unique
+derive Debug for Unique
+
 /// The states in which a stored job holds its unique key.
 pub enum UniqueStates
     /// While the job is available or running: once it completes or is
@@ -376,30 +372,7 @@ pub opaque struct Schedule
     timing: Timing
     job:    NewJob
     missed: Missed
-end
 
-// When a schedule ticks. A cron schedule's `clock` is a moment in its
-// zone, which constructing it checked: the search reads wall clocks and
-// offsets in its zone.
-enum Timing
-    Every {interval: PositiveDuration}
-    Cron {cron: Cron, clock: DateTime}
-end
-
-/// What a scheduler does when it finds that it missed several of a
-/// schedule's ticks, as after a restart.
-pub enum Missed
-    /// Enqueue one job, for the latest tick missed.
-    RunLatest
-
-    /// Enqueue nothing for the ticks missed, and wait for the next one.
-    Skip
-end
-
-derive Equatable for Missed
-derive Debug for Missed
-
-impl Schedule
     /// A schedule that enqueues `job` for `args` every `interval`, at the
     /// whole multiples of it since the Unix epoch, so every process
     /// agrees on the ticks. The interval is a `PositiveDuration`: a typed
@@ -468,6 +441,27 @@ impl Schedule
     end
 end
 
+// When a schedule ticks. A cron schedule's `clock` is a moment in its
+// zone, which constructing it checked: the search reads wall clocks and
+// offsets in its zone.
+enum Timing
+    Every {interval: PositiveDuration}
+    Cron {cron: Cron, clock: DateTime}
+end
+
+/// What a scheduler does when it finds that it missed several of a
+/// schedule's ticks, as after a restart.
+pub enum Missed
+    /// Enqueue one job, for the latest tick missed.
+    RunLatest
+
+    /// Enqueue nothing for the ticks missed, and wait for the next one.
+    Skip
+end
+
+derive Equatable for Missed
+derive Debug for Missed
+
 // The job a schedule enqueues, before its tick gives it a time and a key.
 fn template<A>(job: Job<A>, args: A) -> NewJob where A: ToJson
     NewJob{
@@ -507,39 +501,7 @@ pub opaque struct Cron
     weekdays:    Set<Int>
     any_day:     Bool
     any_weekday: Bool
-end
 
-derive Equatable for Cron
-
-impl Display for Cron
-    fn to_string(cron: Cron) -> String
-        cron.text
-    end
-end
-
-impl Debug for Cron
-    fn inspect(cron: Cron) -> String
-        String.to_typed_literal(cron.text, "Cron")
-    end
-end
-
-/// Why `Cron.parse` refused an expression: `message`, about the text
-/// `offset` code points in.
-pub struct CronError
-    offset:  Int
-    message: String
-end
-
-derive Equatable for CronError
-derive Debug for CronError
-
-impl Display for CronError
-    fn to_string(error: CronError) -> String
-        error.message
-    end
-end
-
-impl Cron
     /// Reads a cron expression, or returns what is wrong with it and
     /// where.
     //! assert Result.ok?(Cron.parse("@hourly"))
@@ -637,6 +599,36 @@ impl Cron
     ) -> Result<Instant, calendar.Error>
         clock = DateTime.from_instant_in(at, zone)??
         Ok(cron_next(cron, clock, at))
+    end
+end
+
+derive Equatable for Cron
+
+impl Display for Cron
+    fn to_string(cron: Cron) -> String
+        cron.text
+    end
+end
+
+impl Debug for Cron
+    fn inspect(cron: Cron) -> String
+        String.to_typed_literal(cron.text, "Cron")
+    end
+end
+
+/// Why `Cron.parse` refused an expression: `message`, about the text
+/// `offset` code points in.
+pub struct CronError
+    offset:  Int
+    message: String
+end
+
+derive Equatable for CronError
+derive Debug for CronError
+
+impl Display for CronError
+    fn to_string(error: CronError) -> String
+        error.message
     end
 end
 
@@ -1071,16 +1063,7 @@ pub opaque struct Worker
     runs:   Supervisor
     wake:   Channel<Unit>
     slots:  Channel<Unit>
-end
 
-// What the claim loop does next.
-enum Next
-    Claim
-    Wait
-    Stop
-end
-
-impl Worker
     /// A worker for `queue`'s queues `queues`, running up to `max_running`
     /// jobs at once. Call it while boot builds the app value, since it
     /// creates the worker's two supervisors: one for its claim loop and
@@ -1176,6 +1159,13 @@ impl Worker
 
         Ok(Unit)
     end
+end
+
+// What the claim loop does next.
+enum Next
+    Claim
+    Wait
+    Stop
 end
 
 /// Where jobs are stored. `lib/jobs/postgres` and `std::jobs::testing.Inline`

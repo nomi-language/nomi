@@ -92,12 +92,7 @@ pub enum Method
     Options
     Trace
     Other String
-end
 
-derive Equatable for Method
-derive Hashable for Method
-
-impl Method
     /// The method as it is written on the wire: `GET`, or `Other`'s text.
     //! import std::http.Method
     //!
@@ -141,6 +136,9 @@ impl Method
     end
 end
 
+derive Equatable for Method
+derive Hashable for Method
+
 impl Display for Method
     fn to_string(method: Method) -> String
         Method.text(method)
@@ -150,11 +148,6 @@ end
 /// An HTTP status code. Any code from 100 to 999 is a `Status`; the
 /// constants name the codes that have a standard phrase (`Status.text`).
 pub type Status Int
-
-derive Equatable for Status
-derive Hashable for Status
-
-impl Status
     pub once continue_status                 = Status(100)
     pub once switching_protocols             = Status(101)
     pub once processing                      = Status(102)
@@ -292,6 +285,9 @@ impl Status
     end
 end
 
+derive Equatable for Status
+derive Hashable for Status
+
 impl Display for Status
     /// The status line's code and text, as `Status.line`.
     fn to_string(status: Status) -> String
@@ -302,10 +298,6 @@ end
 /// Header fields in order. A name may appear more than once, and names
 /// compare without case.
 pub type Headers List<(String, String)>
-
-derive Equatable for Headers
-
-impl Headers
     /// `name` as HTTP writes header names, each word capitalized:
     /// `content-type` is `Content-Type`. A name that holds a space or other
     /// character a header name cannot is returned as it is.
@@ -409,6 +401,8 @@ impl Headers
     end
 end
 
+derive Equatable for Headers
+
 /// A request's or response's body.
 pub enum Body
     Empty
@@ -435,9 +429,7 @@ pub enum Body
     /// the writer passes bytes on, at `Writer.flush` or when its buffer
     /// fills. A server's response only; a request refuses it.
     Produce (io.Writer) -> Result<Unit, io.Error>
-end
 
-impl Body
     /// A `Reader` over the body.
     pub fn reader(body: Body) -> Reader
         case body
@@ -489,9 +481,7 @@ pub enum FormPart
     }
     /// A part with headers of its own.
     Raw {headers: Headers, content: Bytes}
-end
 
-impl FormPart
     /// `parts` as a multipart body, and the `Content-Type` that names its
     /// boundary. The boundary is a digest of the parts, so the same parts
     /// always encode to the same bytes.
@@ -541,9 +531,7 @@ pub struct FormFile
     headers:  Headers = Headers[]
     size:     Int = 0
     content:  Bytes
-end
 
-impl FormFile
     /// The file's content as a stream.
     pub fn open(file: FormFile) -> Reader
         Reader.from_bytes(file.content)
@@ -655,11 +643,7 @@ end
 pub struct Protocol
     major: Int = 1
     minor: Int = 1
-end
 
-derive Equatable for Protocol
-
-impl Protocol
     /// Whether the version is `major.minor` or later.
     //! import std::http.Protocol
     //!
@@ -685,6 +669,8 @@ impl Protocol
         end
     end
 end
+
+derive Equatable for Protocol
 
 impl Display for Protocol
     /// `HTTP/1.1`.
@@ -733,9 +719,7 @@ pub struct Request
     /// Records what happens while the client sends this request
     /// (`Tracer.events`).
     trace: Option<Tracer> = None
-end
 
-impl Request
     /// The form's fields: those of the body (`post_form`) and then the
     /// URL's query. It reads the body, which a request can do once, so keep
     /// what it returns.
@@ -1224,9 +1208,7 @@ pub struct Response
     /// Set by `Response.upgrade`: the server responds, then hands the
     /// connection to this function.
     upgrade: Option<(net.Connection) -> Unit> = None
-end
 
-impl Response
     /// Reads one response from `r`, to a request like `request`, its body
     /// read whole.
     pub fn read(r: Reader, request: Request) -> Result<Response, Error>
@@ -1717,11 +1699,7 @@ pub enum Error
     Pattern {pattern: String, reason: String}
     /// The target has no network.
     Unsupported {reason: String}
-end
 
-derive Equatable for Error
-
-impl Error
     /// Whether the error is a timeout: `Error.Timeout`.
     pub fn timeout?(error: Error) -> Bool
         case error
@@ -1773,6 +1751,8 @@ impl Error
         end
     end
 end
+
+derive Equatable for Error
 
 impl Display for Error
     fn to_string(error: Error) -> String
@@ -1872,6 +1852,9 @@ pub struct Transport
     /// API and other local daemons take requests: the URL's host is then
     /// only the `Host` header, and no proxy is used.
     unix_socket: Option<String> = None
+
+    /// Every option at its default.
+    pub once default = Transport{}
 end
 
 /// The HTTP protocols a server accepts or a transport speaks, HTTP/1 and
@@ -1958,11 +1941,6 @@ fn ignore_text(_text: String) -> Unit
     Unit
 end
 
-impl Transport
-    /// Every option at its default.
-    pub once default = Transport{}
-end
-
 /// A response whose body is still arriving: what `http.stream` and
 /// `Client.stream` return. It holds its connection until its body is
 /// closed, so `defer StreamedResponse.close(response)` follows it (spec §9
@@ -1979,9 +1957,7 @@ pub struct StreamedResponse
     /// What the TLS handshake of the connection agreed on; `None` over
     /// plain HTTP.
     tls: Option<tls.ConnectionState>
-end
 
-impl StreamedResponse
     /// Closes the body, so its connection is released.
     pub fn close(response: StreamedResponse) -> Unit
         Reader.close_quietly(response.body)
@@ -2034,9 +2010,7 @@ end
 pub opaque struct Client
     handle:  http_host.Client
     options: ClientOptions
-end
 
-impl Client
     /// A client with `options`.
     pub fn new(options: ClientOptions = ClientOptions{}) -> Client
         t = options.transport
@@ -2557,9 +2531,7 @@ end
 pub opaque struct Listener
     handle: http_host.Listener
     server: Server
-end
 
-impl Listener
     /// The address the server is bound to, with the port it picked when
     /// its address asked for port 0.
     pub fn address(listener: Listener) -> String
@@ -2902,11 +2874,6 @@ end
 //! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.ok?()
 //
 pub opaque type Route<P = Unit> String
-
-derive Equatable for Route
-derive Hashable for Route
-
-impl Route<P>
     /// The route `text` names, or `Error.Pattern` with the reason
     /// when it breaks `Route`'s rules or its wildcards are not
     /// `P`'s fields. The method, when there is one, is a standard
@@ -3074,6 +3041,9 @@ impl Route<P>
         }
     end
 end
+
+derive Equatable for Route
+derive Hashable for Route
 
 /// A route and the handler it sends requests to, for `Router.new`:
 /// `Route.to` and `Route.to_with` make one. It leaves out the route's
@@ -3495,9 +3465,7 @@ end
 pub opaque struct Router
     mux:      http_host.Mux
     handlers: List<(Request) -> Option<Response>>
-end
 
-impl Router
     /// A router over `routes`, each a route and its handler from `Route.to` or
     /// `Route.to_with`, in order. A pattern that conflicts with an earlier one,
     /// matching the same requests with neither more specific, is
@@ -3736,11 +3704,6 @@ end
 //! assert Origin.parse("app.example.com") |> Result.err?()
 //
 pub opaque type Origin String
-
-derive Equatable for Origin
-derive Hashable for Origin
-
-impl Origin
     /// The origin `text` names, or `Error.InvalidUrl` when it is not
     /// `scheme://host[:port]`.
     //! import std::http.{Error, Origin}
@@ -3769,6 +3732,9 @@ impl Origin
         end
     end
 end
+
+derive Equatable for Origin
+derive Hashable for Origin
 
 impl Literal for Origin
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Origin, Error>
@@ -3802,9 +3768,7 @@ pub struct CrossOrigin
     /// The handler a refused request goes to; `None` returns `403
     /// Forbidden`.
     deny: Option<Handler> = None
-end
 
-impl CrossOrigin
     /// Whether `request` passes: a safe method passes; then a
     /// `Sec-Fetch-Site` of `same-origin` or `none`, or else an `Origin`
     /// whose host is the request's `Host`, or none at all (not a
@@ -5337,11 +5301,7 @@ pub struct Cookie
     partitioned: Bool = False
     raw:         Option<String> = None
     unparsed:    List<String> = []
-end
 
-derive Equatable for Cookie
-
-impl Cookie
     /// The cookies of a `Cookie` header's value, `name=value` pairs split
     /// by `;`. An empty value, a pair with no `=`, a name that is not a
     /// token or a value a cookie cannot hold is an `Err`.
@@ -5474,6 +5434,8 @@ impl Cookie
     end
 end
 
+derive Equatable for Cookie
+
 /// The `Set-Cookie` value, or "" for a cookie that cannot be written
 /// (`Cookie.validate`).
 impl Display for Cookie
@@ -5487,9 +5449,7 @@ end
 /// is sent. Give it to a client with `ClientOptions.cookies`.
 pub opaque struct CookieJar
     handle: http_host.Jar
-end
 
-impl CookieJar
     /// An empty jar.
     pub fn new() -> CookieJar
         CookieJar{handle: http_host.new_jar()}
@@ -5579,9 +5539,7 @@ end
 pub struct ProxyRequest
     incoming: Request
     outgoing: Request
-end
 
-impl ProxyRequest
     /// Sends the outgoing request to `target`: its scheme and host, its
     /// path joined before the request's, its query before the request's.
     /// The `Host` sent is the target's.
@@ -5669,9 +5627,7 @@ pub struct ReverseProxy
     /// Told each error the proxy meets: a request that failed, a copy that
     /// broke. `None` writes them to standard error.
     on_error_log: Option<(String) -> Unit> = None
-end
 
-impl ReverseProxy
     /// A proxy to one host: each request goes to `target`, its path joined
     /// after the target's and its query joined to the target's, with
     /// `X-Forwarded-*` set.
@@ -5837,9 +5793,7 @@ end
 /// than callbacks.
 pub opaque struct Tracer
     handle: http_host.Handle
-end
 
-impl Tracer
     /// A tracer that has recorded nothing. A request names it in its
     /// `trace` field.
     pub fn new() -> Tracer
@@ -5880,9 +5834,7 @@ pub enum TraceEvent
     /// It waits for `100 Continue` before sending the body.
     WaitContinue
     WroteRequest {error: Option<String>}
-end
 
-impl TraceEvent
     fn of_parts(parts: List<List<String>>) -> Option<TraceEvent>
         error = fn text: String -> if text == "" then None else Some(text)
 
@@ -6038,9 +5990,7 @@ pub opaque struct Part
     headers: Headers
     body:    Reader
     handle:  http_host.Handle
-end
 
-impl Part
     /// The part's own headers.
     pub fn headers(part: Part) -> Headers
         part.headers

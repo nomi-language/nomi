@@ -17,7 +17,7 @@ func TestCallee_EachCallIsClassified(t *testing.T) {
     fn show(value: self) -> String
 end
 
-type Id Int
+type Id Int end
 
 enum Color
     Red

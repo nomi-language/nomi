@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 401
+records 405
 declared-cases 0
-failing 95
+failing 98
 C assert_subject_test.nomi@c74c8e88a8205df1
 E 1
 N 0
@@ -225,16 +225,16 @@ T ok <dir>/boot_test.nomi :: group / reads the group's app
 T   booted!
 T test result: ok. 1 passed, 0 failed
 T
-C context_value_test.nomi@85da209ff195e63a
+C context_value_test.nomi@55845f2c8d9cc8dd
 E 1
 N 0
 H d520bf05e8041c0b1ac37dfe07a0e575c6f3083710aed3227066531cca897c78
-S -- context_value_test.nomi 1513 --
-S type UserId Int
+S -- context_value_test.nomi 1525 --
+S type UserId Int end
 S
-S type RequestId Int
+S type RequestId Int end
 S
-S type Flag
+S type Flag end
 S
 S struct Tag
 S   name: String
@@ -315,6 +315,89 @@ T         = Some(UserId(3))
 T       id
 T         = 3
 T test result: FAILED. 4 passed, 2 failed
+T
+C context_value_test.nomi@85da209ff195e63a
+E 1
+N 0
+H 96919f9d9638a608b3e456c5c30255cea4c1b4d9bf1bc43f12f0c43b755a9b1c
+S -- context_value_test.nomi 1513 --
+S type UserId Int
+S
+S type RequestId Int
+S
+S type Flag
+S
+S struct Tag
+S   name: String
+S end
+S
+S fn user_of(c: Context) -> Option<UserId>
+S   Context.value(c, UserId)
+S end
+S
+S fn find_in(c: Context, witness: Type<Tag>) -> Option<Tag>
+S   Context.value(c, witness)
+S end
+S
+S test "two distincts over one scalar keep two slots"
+S   c = Context.with_value(Context.root(), UserId(1))
+S   both = Context.with_value(c, RequestId(2))
+S   assert user_of(both) == Some(UserId(1))
+S   assert Context.value(both, RequestId) == Some(RequestId(2))
+S end
+S
+S test "a primitive is keyed by its own type"
+S   c = Context.with_value(Context.root(), 5)
+S   assert Context.value(c, Int) == Some(5)
+S   assert Context.value(c, String) == None
+S end
+S
+S test "a child shadows and the parent is unchanged"
+S   parent = Context.with_value(Context.root(), Tag{name: "a"})
+S   child = Context.with_value(parent, Tag{name: "b"})
+S   assert find_in(child, Tag) == Some(Tag{name: "b"})
+S   assert find_in(parent, Tag) == Some(Tag{name: "a"})
+S end
+S
+S test "markers compare equal and are values"
+S   c = Context.with_value(Context.root(), Flag)
+S   assert Flag == Flag
+S   refute Flag != Flag
+S   assert Context.value(c, Flag) == Some(Flag)
+S end
+S
+S test "a failing lookup reports its operands"
+S   c = Context.with_value(Context.root(), UserId(3))
+S   assert Context.value(c, UserId) == Some(UserId(4))
+S end
+S
+S test "a case subject records its scrutinee and the arm that ran"
+S   c = Context.with_value(Context.root(), UserId(3))
+S   assert case Context.value(c, UserId)
+S     Some(UserId(id)) -> id == 4
+S     None -> False
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: expected `end` to close type `UserId`: a type declaration ends with `end`, on its header's line when its body is empty (`type UserId Int end`)
+T  --> <dir>/context_value_test.nomi:1:1
+T   |
+T 1 | type UserId Int
+T   | ^^^^
+T
+T error: expected `end` to close type `RequestId`: a type declaration ends with `end`, on its header's line when its body is empty (`type RequestId Int end`)
+T  --> <dir>/context_value_test.nomi:3:1
+T   |
+T 3 | type RequestId Int
+T   | ^^^^
+T
+T error: expected `end` to close type `Flag`: a type declaration ends with `end`, on its header's line when its body is empty (`type Flag end`)
+T  --> <dir>/context_value_test.nomi:5:1
+T   |
+T 5 | type Flag
+T   | ^^^^
 T
 C control_test.nomi@043b992d60617c12
 E 1
@@ -425,9 +508,9 @@ T     check 1 == 2
 T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@15890d571c7191cf
-E 0
+E 1
 N 0
-H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+H 7f18ceff477b9b92414e46b6814efe7f4307734a63b00b8fdcfb748b629ad3ab
 S -- control_test.nomi 327 --
 S pub struct Sq
 S     s: Int
@@ -449,8 +532,13 @@ S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
 S end
 S
 S
-T ok <dir>/control_test.nomi :: a default calls a sibling bare
-T test result: ok. 1 passed, 0 failed
+T FAIL <dir>/control_test.nomi
+T error: `Sq` is a type, and `impl Sq` takes an interface: write these functions in the body of `Sq`'s declaration, before its `end`
+T  --> <dir>/control_test.nomi:5:1
+T   |
+T 5 | impl Sq
+T   | ^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@17965da5a95b32ad
 E 1
@@ -1332,7 +1420,7 @@ T
 C control_test.nomi@8793e47d54f1510e
 E 1
 N 0
-H ab2ffc38b40483d18c24d5fdaf00e03372f1a88633ebfbde540ed6cea153d4ee
+H 49c5bd3a4920ac9b22049eacfbd3ddaa69cc14a5e73035f51c372c60b13ca0ec
 S -- control_test.nomi 429 --
 S struct Duration
 S     ms: Int
@@ -1356,16 +1444,13 @@ S     assert Duration.seconds(1).ms == 7
 S end
 S
 S
-T FAIL <dir>/control_test.nomi :: a block import that rebinds a module-level name
-T   line 15: assertion failed
-T     assert Duration.as_millis(d) == 999
-T     values:
-T       d
-T         = 1s
-T       Duration.as_millis(d)
-T         = 1000
-T ok <dir>/control_test.nomi :: the module-level name outside the block
-T test result: FAILED. 1 passed, 1 failed
+T FAIL <dir>/control_test.nomi
+T error: `Duration` is a type, and `impl Duration` takes an interface: write these functions in the body of `Duration`'s declaration, before its `end`
+T  --> <dir>/control_test.nomi:5:1
+T   |
+T 5 | impl Duration
+T   | ^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@88605ada4ea0ceea
 E 1
@@ -1415,6 +1500,32 @@ T     values:
 T       String.join_list(["a", "b"], Locale"en", width: w)
 T         = "a & b"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@94a216657b06afa9
+E 0
+N 0
+H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+S -- control_test.nomi 315 --
+S pub struct Sq
+S     s: Int
+S
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Sq.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@9784eeafa4dc3912
 E 1
@@ -1517,6 +1628,42 @@ T       String.length
 T         = <builtin: strings.String.length>
 T       Iter.sort_by(["bb", "a"], key: String.length)
 T         = ["a", "bb"]
+T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@a0b596ea94081669
+E 1
+N 0
+H a842074ab7c98f7b3c12252fed606a75b4d809bd781655db78918317a7c51e34
+S -- control_test.nomi 411 --
+S struct Duration
+S     ms: Int
+S
+S     fn seconds(n: Int) -> Duration
+S         Duration{ms: n * 7}
+S     end
+S end
+S
+S test "a block import that rebinds a module-level name"
+S     import std::duration.Duration
+S     d: Duration = Duration.seconds(1)
+S     assert d == Duration.milliseconds(1000)
+S     assert Duration.as_millis(d) == 999
+S end
+S
+S test "the module-level name outside the block"
+S     assert Duration.seconds(1).ms == 7
+S end
+S
+S
+T FAIL <dir>/control_test.nomi :: a block import that rebinds a module-level name
+T   line 13: assertion failed
+T     assert Duration.as_millis(d) == 999
+T     values:
+T       d
+T         = 1s
+T       Duration.as_millis(d)
+T         = 1000
+T ok <dir>/control_test.nomi :: the module-level name outside the block
 T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@a631361f37b55c81
@@ -1662,7 +1809,7 @@ T
 C control_test.nomi@afae4addd8b7bddd
 E 1
 N 0
-H e8f6bc9c09252c5811c28cb9b6504cc63bb9287a2d07721a145658fce1d31ef4
+H 6ba0e225aa1e6307c7d3be9733238b40c54bed1c99bb1778145b0ad053324d5e
 S -- control_test.nomi 659 --
 S struct Date
 S   year: Int
@@ -1696,23 +1843,13 @@ S   assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
 S end
 S
 S
-T ok <dir>/control_test.nomi :: an omitted default in an assertion subject
-T ok <dir>/control_test.nomi :: a named argument past an omitted default
-T FAIL <dir>/control_test.nomi :: a failing named call reports the written arguments
-T   line 29: assertion failed
-T     assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
-T     values:
-T       y
-T         = 2026
-T       d
-T         = 4
-T       y
-T         = 2026
-T       Date.new(y, day: d)
-T         = Date{day: 4, month: 1, year: 2026}
-T       Date.new(y)
-T         = Date{day: 1, month: 1, year: 2026}
-T test result: FAILED. 2 passed, 1 failed
+T FAIL <dir>/control_test.nomi
+T error: `Date` is a type, and `impl Date` takes an interface: write these functions in the body of `Date`'s declaration, before its `end`
+T  --> <dir>/control_test.nomi:7:1
+T   |
+T 7 | impl Date
+T   | ^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@c58310b9073b637c
 E 1
@@ -1887,6 +2024,59 @@ T         = Range{inclusive: True, start: 1, stop: Some(5)}
 T       Iter.count(r)
 T         = 5
 T test result: FAILED. 0 passed, 2 failed
+T
+C control_test.nomi@e1d991393db107f7
+E 1
+N 0
+H 9513927c0666088be1d657263b8a36f887d6c194039556b214f0e26bf9ad73b5
+S -- control_test.nomi 645 --
+S struct Date
+S   year: Int
+S   month: Int
+S   day: Int
+S
+S   fn new(year: Int, month: Int = 1, day: Int = 1) -> Date
+S     Date{year:, month:, day:}
+S   end
+S
+S   fn same?(a: Date, b: Date, strict: Bool = True) -> Bool
+S     a.year == b.year and (not strict or a.day == b.day)
+S   end
+S end
+S
+S test "an omitted default in an assertion subject"
+S   assert Date.new(2026).month == 1
+S end
+S
+S test "a named argument past an omitted default"
+S   assert Date.new(2026, day: 5).day == 5
+S   assert Date.new(2026, day: 5).month == 1
+S end
+S
+S test "a failing named call reports the written arguments"
+S   y = 2026
+S   d = 4
+S   assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
+S end
+S
+S
+T ok <dir>/control_test.nomi :: an omitted default in an assertion subject
+T ok <dir>/control_test.nomi :: a named argument past an omitted default
+T FAIL <dir>/control_test.nomi :: a failing named call reports the written arguments
+T   line 27: assertion failed
+T     assert Date.same?(Date.new(y, day: d), Date.new(y), strict: True)
+T     values:
+T       y
+T         = 2026
+T       d
+T         = 4
+T       y
+T         = 2026
+T       Date.new(y, day: d)
+T         = Date{day: 4, month: 1, year: 2026}
+T       Date.new(y)
+T         = Date{day: 1, month: 1, year: 2026}
+T test result: FAILED. 2 passed, 1 failed
 T
 C control_test.nomi@ef5a064016279d67
 E 0
@@ -2365,7 +2555,7 @@ T
 C control_test.nomi@fe4dafd42607b020
 E 1
 N 0
-H 610664c3d80ce5284e8b9d713ab932e52384d485051b143eb3c248a462922651
+H 47cf331c29a3238f84c2f252b332fd990876529eecacfa3bb964c5ed86bd391e
 S -- control_test.nomi 663 --
 S struct Date
 S   year: Int
@@ -2406,6 +2596,12 @@ T    |
 T 12 |   fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool
 T    |      ^^^^^^^
 T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: `Date` is a type, and `impl Date` takes an interface: write these functions in the body of `Date`'s declaration, before its `end`
+T  --> <dir>/control_test.nomi:7:1
+T   |
+T 7 | impl Date
+T   | ^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
 C dbg_host_test.nomi@9c60c9dbaf95faff
@@ -4023,7 +4219,7 @@ T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier 
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@5892ea71f50f9efc
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@1bb61812bdbb3d29
 E 0
 N 0
 H f0c4785ad586ae053e983f9508cd3ef5582fa69cb578e4aa03f88c7f5c7960ec
@@ -4295,7 +4491,7 @@ T (200, 100)
 T (200, 100)
 T 6
 T
-C internal/irbuild/testdata/block_local_types.nomi@55473ae692d660c5
+C internal/irbuild/testdata/block_local_types.nomi@b62e0354fd5bb68b
 E 0
 N 0
 H 0dba865b4176980092287ec36e28c291e155d82d8e2b151bfa33cac66d414fc6
@@ -4577,7 +4773,7 @@ T test b
 T test c
 T d
 T
-C internal/irbuild/testdata/case_distinct.nomi@98dc16300e78ac2e
+C internal/irbuild/testdata/case_distinct.nomi@2ecfa2362d43e832
 E 0
 N 0
 H c44428b5d5a39166bc2edd9fadab9e4697b381c2d61b857622ca720e59aa514d
@@ -4669,7 +4865,7 @@ T wildcard
 T wildcard
 T medium
 T
-C internal/irbuild/testdata/case_zero_sized.nomi@51aefcca22aef2ac
+C internal/irbuild/testdata/case_zero_sized.nomi@efe6c6708c502d0e
 E 0
 N 0
 H a23b2c18a38cf74666180d5377ca6a5c5cfe5a10bfe7287009aaafece71b9411
@@ -4862,7 +5058,7 @@ T passed remaining = Some(0s)
 T returned remaining = Some(0s)
 T name = svc
 T
-C internal/irbuild/testdata/context_render_fault.nomi@7221922069151442
+C internal/irbuild/testdata/context_render_fault.nomi@d4873eeae45b880d
 E 1
 N 0
 H e04d492cfed4c7147602bcb41d17c5999a1e164f6b11d71f7fb178526f229729
@@ -4873,7 +5069,7 @@ T value:  Some(TraceId("t-1"))
 T --- stderr ---
 T line 69: deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run
 T
-C internal/irbuild/testdata/context_values_report.nomi@9f70a98d972f822d
+C internal/irbuild/testdata/context_values_report.nomi@4228892080cd120e
 E 1
 N 0
 H c426b79affa739c0e3a3bbd646c2f8c1a480fddd78ad0f92e82919bdea39701c
@@ -4909,7 +5105,7 @@ T       marker_of(c, Marker)
 T         = None
 T test result: FAILED. 5 passed, 3 failed
 T
-C internal/irbuild/testdata/cotenant_existential/main.nomi@a318cd853834dbfb
+C internal/irbuild/testdata/cotenant_existential/main.nomi@5dc407347bfd71bd
 E 0
 N 0
 H e0a6a56aca41d803ab9aa28b05bb3787e0f2db7ad36007775bf730125f07ae3c
@@ -4960,7 +5156,7 @@ T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
 T h=first
 T second	third
 T
-C internal/irbuild/testdata/dbg_surfaces.nomi@87955e1c671a7cab
+C internal/irbuild/testdata/dbg_surfaces.nomi@95c34185002679d9
 E 1
 N 0
 H 9f2f45b32b599e3a4f23ee0af2a7ca7a0bf0efe0849057a54053fdb84428c71f
@@ -5042,7 +5238,7 @@ T Some(Pt{zz: 1, a: 2})
 T [Some(1), None]
 T Some([1, 2])
 T
-C internal/irbuild/testdata/debug_display_surfaces.nomi@49990dba05a370fc
+C internal/irbuild/testdata/debug_display_surfaces.nomi@e237709ec43bbf5d
 E 1
 N 0
 H 2a26fc1800e62b79b0d5bbcfe73e2331dc04c2cede970f077f71256c6d188dd4
@@ -5097,7 +5293,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 6 failed
 T
-C internal/irbuild/testdata/debug_embeds.nomi@a073bbe9f0a56dae
+C internal/irbuild/testdata/debug_embeds.nomi@7f6fc76b4a944fdd
 E 1
 N 0
 H 74c4880bd107421ddbb6f41edfd235f0c3ad2bdcd2903cf81f04a27fe8b0a732
@@ -5144,7 +5340,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 5 failed
 T
-C internal/irbuild/testdata/debug_erased.nomi@2857d8f6563fa7ef
+C internal/irbuild/testdata/debug_erased.nomi@3d8aa88496a52f03
 E 1
 N 0
 H f395f34b5afe43af0420427be5bc7455d6ae35d63c9169362bf9cb377c927009
@@ -5376,7 +5572,7 @@ H 59fba8b313058b33684d63c5faf4044f659158c5dfdbb6c4228aa4191f3875da
 T entry widget here
 T other widget 7
 T
-C internal/irbuild/testdata/distinct_impl_equality.nomi@750dce0367500222
+C internal/irbuild/testdata/distinct_impl_equality.nomi@99e5d470517f010a
 E 0
 N 0
 H 8057e640e80465a7509405171b721b1cf0e5afc87ca4e5144222e6dc542407bf
@@ -5388,7 +5584,7 @@ T distinct diff: True
 T duration eq: True
 T duration ne: True
 T
-C internal/irbuild/testdata/distinct_tuple_and_container.nomi@f603b2cc2e7bb57b
+C internal/irbuild/testdata/distinct_tuple_and_container.nomi@bac775addfcbb103
 E 0
 N 0
 H ab3b562d03cdcce0093404463f532c46b6ac47deb7a04d29a7fb12aa943d60ed
@@ -5421,7 +5617,7 @@ T gear-drive-7
 T exact-42
 T missing
 T
-C internal/irbuild/testdata/dotted_distinct.nomi@78cf4bdac50f4156
+C internal/irbuild/testdata/dotted_distinct.nomi@bc18b64f3daed702
 E 0
 N 0
 H 9f91e6ba82aebec8913a91a3046e4da102044a205d0c5801e3124fae4d0eb90f
@@ -5431,7 +5627,7 @@ T ok <dir>/dotted_distinct.nomi :: a namespaced enum's variants keep the variant
 T ok <dir>/dotted_distinct.nomi :: the unwrap direction still reaches the inner scalar
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/dotted_distinct_shadow.nomi@da73df2129108355
+C internal/irbuild/testdata/dotted_distinct_shadow.nomi@429400db7be2a13f
 E 0
 N 0
 H 61ce0682956b93e79a27185a355432dbeeffc72e26dd246ae1a81a85ce253716
@@ -5526,7 +5722,7 @@ T 2/B/Qz
 T A/none
 T B/none
 T
-C internal/irbuild/testdata/erased_operand.nomi@4a536cf8ef65e9ad
+C internal/irbuild/testdata/erased_operand.nomi@4a2932dbb311de23
 E 1
 N 0
 H 0131c1ea92a4dae71e33bb8e80481c6077ff3863b18e0343a697ceb5a776920a
@@ -5594,7 +5790,7 @@ T       d
 T         = Dog{name: "Bo"}
 T test result: FAILED. 0 passed, 6 failed
 T
-C internal/irbuild/testdata/existential/main.nomi@e6bc56dfa90ba6e1
+C internal/irbuild/testdata/existential/main.nomi@40b58a890610ef01
 E 0
 N 0
 H 2d6a4ddf0a25a9e1d325fda377b01e332bfbe965e83cf802ba6ecefb9a78d5cd
@@ -5647,7 +5843,7 @@ T 1.0 / 0.0: +Inf
 T -1.0 / 0.0: -Inf
 T literal nan == itself: True
 T
-C internal/irbuild/testdata/fn_destructure.nomi@0c72610c856a3bb3
+C internal/irbuild/testdata/fn_destructure.nomi@0d116c9b47a337f2
 E 0
 N 0
 H 248b21943c282c647e4849475ce5ba66ee58aac0b266825611490ef37cae78e6
@@ -5658,7 +5854,7 @@ T plus = 42
 T twice = 42
 T weighted = 35
 T
-C internal/irbuild/testdata/fn_destructure_shapes.nomi@46724cb32d5b3a26
+C internal/irbuild/testdata/fn_destructure_shapes.nomi@a32dfcdceb8d71ee
 E 0
 N 0
 H 43c21f38fa7d6c3e2371478e70d98ada256539b982c125d1e7ab59605f9be8c7
@@ -5680,7 +5876,7 @@ T lambda_anon = [102, 304]
 T lambda_tuple = [9, 17]
 T seeded = (3, 0)
 T
-C internal/irbuild/testdata/fn_destructure_variant.nomi@758ab6aa3287aae9
+C internal/irbuild/testdata/fn_destructure_variant.nomi@f34c0488fd6c54d9
 E 0
 N 0
 H bab6d26e819c4594bf8ae2a51eb505455e8f758e9dc93da295699d9874e43f9f
@@ -5693,7 +5889,7 @@ T scaled = 35
 T coerced = 409
 T sums = [205, 304]
 T
-C internal/irbuild/testdata/foreign/main.nomi@45dad9338071f211
+C internal/irbuild/testdata/foreign/main.nomi@b3268f04a172e92a
 E 0
 N 0
 H d9d6338800dc285a0b4c7ab44b4623ebe3e3100b205916f062e32114d06653b6
@@ -6024,7 +6220,7 @@ T 9
 T 3
 T 9
 T
-C internal/irbuild/testdata/impl_call_operand_row.nomi@b0614835fdb52c36
+C internal/irbuild/testdata/impl_call_operand_row.nomi@70b15f10e6f93251
 E 1
 N 0
 H 10c7fbcf58daf392e313a30dddcf8c3b6170bf8b8334295e11a5c5266844523e
@@ -6100,7 +6296,7 @@ T       day_value(Day.add(ten, four))
 T         = 14
 T test result: FAILED. 0 passed, 7 failed
 T
-C internal/irbuild/testdata/impl_default.nomi@0beec22f3288d773
+C internal/irbuild/testdata/impl_default.nomi@a767d3d139a16284
 E 0
 N 0
 H 8ec255ef10e565889fe9a8759ddf41d201c2f1557fd6d666239cbe3cacc34878
@@ -6214,7 +6410,7 @@ T ok <dir>/io_files.nomi :: a write whose parent is not a directory reports NotA
 T ok <dir>/io_files.nomi :: io.Error values compare by variant and payload
 T test result: ok. 7 passed, 0 failed
 T
-C internal/irbuild/testdata/io_inspect_surfaces.nomi@6df76c839870ecb3
+C internal/irbuild/testdata/io_inspect_surfaces.nomi@fd866d3de8d0b19e
 E 0
 N 0
 H c8ee0791cca17f69c5ef723ac6ed9767e8f20c232b58ccb361a73cc30548bba5
@@ -6583,7 +6779,7 @@ T unread: 3
 T unread: [2, 4]
 T unread: 103
 T
-C internal/irbuild/testdata/lambda_destructure.nomi@c515eaceddd8770a
+C internal/irbuild/testdata/lambda_destructure.nomi@3db6402b2b6aeea2
 E 0
 N 0
 H f4889ca71318254e95371aa7d9921d4427ba29c7a1fb55a77a65f824c2feadd9
@@ -6594,7 +6790,7 @@ T plus = 42
 T twice = 42
 T offset = 105
 T
-C internal/irbuild/testdata/lambda_inferred.nomi@9c16f8e60d1afdd1
+C internal/irbuild/testdata/lambda_inferred.nomi@efe9a56848baf4c2
 E 0
 N 0
 H 635a7087319c897f55f234325a2a0c089bf9ede7e83e4f970005e73b85c586f3
@@ -6756,7 +6952,7 @@ T static/c
 T dynamic/7
 T |static/a|dynamic/b|static/z
 T
-C internal/irbuild/testdata/literal_sibling_impl/main.nomi@c805015508b84383
+C internal/irbuild/testdata/literal_sibling_impl/main.nomi@e60f737c09033e69
 E 0
 N 0
 H 00614806df1427eb8d57357fea2abc13b892f808b61d01df1c56f0b13874e563
@@ -6774,7 +6970,7 @@ T slot/b
 T slot/c
 T <[a][b][c]>
 T
-C internal/irbuild/testdata/map_pattern_key_class.nomi@82fae73e5ac237c5
+C internal/irbuild/testdata/map_pattern_key_class.nomi@7a20cfff89195153
 E 0
 N 0
 H a08311ce618e25f6b292ae5adbd1f0deeb45bc6752f754c98cae57cdb0cc22d5
@@ -6800,7 +6996,7 @@ T later arm still matches:
 T   eval k
 T   answer = second arm yes
 T
-C internal/irbuild/testdata/map_patterns.nomi@00d25b6466f05097
+C internal/irbuild/testdata/map_patterns.nomi@7689cd6367bc540a
 E 0
 N 0
 H 170d1e1c61a88731d105649826a2cd18f43bc7754fb0a42dadd9fe209785e113
@@ -6871,7 +7067,7 @@ T evaluating mode
 T ordered = localhost debug
 T nested = 8080
 T
-C internal/irbuild/testdata/map_user_hashable.nomi@0a57fa29de000ea1
+C internal/irbuild/testdata/map_user_hashable.nomi@e3a0068b95cfd686
 E 0
 N 0
 H c5e89b7b66fb927bbf048858a23e061522e3033bb084097429ec76195fb3d616
@@ -6955,7 +7151,7 @@ T L0
 T aa/bb
 T xy/z
 T
-C internal/irbuild/testdata/named_equality.nomi@275070df81e55127
+C internal/irbuild/testdata/named_equality.nomi@afe9e130bc58c135
 E 0
 N 0
 H 746fa0ad7992a5310b1774ab3f2562e2bab5ff6aff7ea89de265977e470c4068
@@ -6990,7 +7186,7 @@ T ok <dir>/named_type_arith.nomi :: std/duration's package is pulled in transiti
 T   shifted = 105
 T test result: ok. 5 passed, 0 failed
 T
-C internal/irbuild/testdata/namespaced_types.nomi@8d7b884129d0803d
+C internal/irbuild/testdata/namespaced_types.nomi@15815550fe6d7b9e
 E 0
 N 0
 H b42115fe08e2be67da82efc87142f40b9e2a2ef78f98cf3039cf9ec23c0faeda
@@ -7398,7 +7594,7 @@ T   b = 102
 T passed:  10
 T chained: 10
 T
-C internal/irbuild/testdata/predicate_field_names.nomi@d2b028715b01b9f1
+C internal/irbuild/testdata/predicate_field_names.nomi@edd16dd5daff620b
 E 0
 N 0
 H 8a9439d2df72486d187161b6da81b3e5d3dedc8110cff79364d6ccd836d1a6ff
@@ -7409,7 +7605,7 @@ T fns = 30
 T impl = 3
 T debug = Flags{is_ok: 1, ok_: 2}
 T
-C internal/irbuild/testdata/predicate_names.nomi@642da56633e3b0b4
+C internal/irbuild/testdata/predicate_names.nomi@9288466f4191dbe7
 E 0
 N 0
 H 2fe703f55b2020ce41fddadc465a39023826fe865ca1b6bcbedf1d23e14c3d8f
@@ -7733,7 +7929,7 @@ T op self True
 T loose True
 T tag 1
 T
-C internal/irbuild/testdata/sibiface/main.nomi@cf9c0a82b589054e
+C internal/irbuild/testdata/sibiface/main.nomi@65eb870b57492db5
 E 0
 N 0
 H c6dea968eb273d7ad586b8bed08bee4c18d6247574f3e1300073ec5751fcd18a
@@ -7765,7 +7961,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@61345abb8a83db88
+C internal/irbuild/testdata/sibimpl/main.nomi@a9f6b33586f018a0
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15
@@ -7777,7 +7973,7 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C internal/irbuild/testdata/sibimpl/report_test.nomi@55a73b07b5fb5d19
+C internal/irbuild/testdata/sibimpl/report_test.nomi@0f276e73727da2ce
 E 1
 N 0
 H c77a79ed618550ee1d843f10e5953406d3934141d1b394da138453a4b36bfdca
@@ -7930,7 +8126,7 @@ H 333a888acc2fcc97b74ec53cbd245abbd7b05ddcd41c90b8ea1d9ab6e4a1ead9
 T alpha = True
 T beta  = False
 T
-C internal/irbuild/testdata/single_variant_binding.nomi@80d37d16d9372cd7
+C internal/irbuild/testdata/single_variant_binding.nomi@e9fd72e569f872ee
 E 0
 N 0
 H 1128b6fa3f19c89ea00990db06f9658922cd032f45e5f27b9a8ea5c6da0f37d8
@@ -8365,7 +8561,7 @@ T sum = 1000
 T swap even = -5
 T swap odd = 5
 T
-C internal/irbuild/testdata/tail_impl_boundary.nomi@a29f1a9ad363308a
+C internal/irbuild/testdata/tail_impl_boundary.nomi@33ac2ba63ab32198
 E 0
 N 0
 H 1307c80650376a374990f73ae2a54a711323491e6e4169e4920b6e232465e98d
@@ -8621,7 +8817,7 @@ T     assert 1 == 2
 T ok <dir>/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_operands.nomi@a0b9135f9ef83bd1
+C internal/irbuild/testdata/tests_operands.nomi@17e7f9ca5a6350bb
 E 1
 N 0
 H 8a129b9a50e642cff1036a70706e78f0926907a130ff9c0296dd249d9b28eb95
@@ -8962,7 +9158,7 @@ T row=disk:3
 T some=7
 T none=9
 T
-C internal/irbuild/testdata/typed_attach.nomi@1484ae3654fadd8b
+C internal/irbuild/testdata/typed_attach.nomi@4971e04e296223c8
 E 0
 N 0
 H ff2b695a412c2ef78153619728335082ab0b5a45e1cff78279296cb2a6f0f8cc
@@ -8990,7 +9186,7 @@ T wrong_tag = fell through
 T wrong_arity = fell through
 T wrong_items = fell through
 T
-C internal/irbuild/testdata/typed_literal.nomi@96d3868310c1ede6
+C internal/irbuild/testdata/typed_literal.nomi@f3af4b1b2ed52d81
 E 0
 N 0
 H e39d929f63b8f7e04638e3efdb73f794a49e4471cf48bd450e9e5f910772d13c
@@ -10473,16 +10669,83 @@ T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: an Iter from another file
 T test result: ok. 2 passed, 0 failed
 T
-C main_test.nomi@4a111474049e9288
+C main_test.nomi@2a658c1dd572e91b
+E 0
+N 0
+H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
+S -- main_test.nomi 1229 --
+S import util
+S import util.{plus}
+S
+S struct Money
+S   cents: Int
+S
+S   fn sum(a: Money, b: Money) -> Money
+S     Money{cents: a.cents + b.cents}
+S   end
+S
+S   fn double(n: Int) -> Int
+S     n * 2
+S   end
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn longer(a: String, b: String) -> String
+S   if String.length(b) > String.length(a) then b else a
+S end
+S
+S fn even?(n: Int) -> Bool
+S   Int.remainder(n, 2) == 0
+S end
+S
+S test "a top-level fn as a reduction"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
+S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
+S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
+S end
+S
+S test "a top-level fn as an adapter"
+S   assert Iter.filter([1, 2, 3, 4], even?) |> Iter.to_list() == [2, 4]
+S end
+S
+S test "an imported fn"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
+S   assert Iter.filter([1, 2, 3, 4], util.small?) |> Iter.to_list() == [1, 2]
+S end
+S
+S test "an owner-qualified impl fn"
+S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
+S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
+S end
+S
+S -- util.nomi 90 --
+S pub fn plus(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S pub fn small?(n: Int) -> Bool
+S   n < 3
+S end
+S
+S
+T ok <dir>/main_test.nomi :: a top-level fn as a reduction
+T ok <dir>/main_test.nomi :: a top-level fn as an adapter
+T ok <dir>/main_test.nomi :: an imported fn
+T ok <dir>/main_test.nomi :: an owner-qualified impl fn
+T test result: ok. 4 passed, 0 failed
+T
+C main_test.nomi@38b4de8177bfe292
 E 0
 N 0
 H 03b75005bf646e5de086fc3f8769a68221060cb512213f775eebb22fdc11d428
-S -- boxes.nomi 229 --
+S -- boxes.nomi 216 --
 S pub struct Box
 S     n: Int
-S end
 S
-S impl Box
 S     pub fn total(boxes: Iter<Box>) -> Int
 S         Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
 S     end
@@ -10669,77 +10932,6 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
-T
-C main_test.nomi@f6b1408a91886b2c
-E 0
-N 0
-H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
-S -- main_test.nomi 1244 --
-S import util
-S import util.{plus}
-S
-S struct Money
-S   cents: Int
-S end
-S
-S impl Money
-S   fn sum(a: Money, b: Money) -> Money
-S     Money{cents: a.cents + b.cents}
-S   end
-S
-S   fn double(n: Int) -> Int
-S     n * 2
-S   end
-S end
-S
-S fn add(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S fn longer(a: String, b: String) -> String
-S   if String.length(b) > String.length(a) then b else a
-S end
-S
-S fn even?(n: Int) -> Bool
-S   Int.remainder(n, 2) == 0
-S end
-S
-S test "a top-level fn as a reduction"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
-S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
-S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
-S end
-S
-S test "a top-level fn as an adapter"
-S   assert Iter.filter([1, 2, 3, 4], even?) |> Iter.to_list() == [2, 4]
-S end
-S
-S test "an imported fn"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
-S   assert Iter.filter([1, 2, 3, 4], util.small?) |> Iter.to_list() == [1, 2]
-S end
-S
-S test "an owner-qualified impl fn"
-S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
-S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
-S end
-S
-S -- util.nomi 90 --
-S pub fn plus(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S pub fn small?(n: Int) -> Bool
-S   n < 3
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a top-level fn as a reduction
-T ok <dir>/main_test.nomi :: a top-level fn as an adapter
-T ok <dir>/main_test.nomi :: an imported fn
-T ok <dir>/main_test.nomi :: an owner-qualified impl fn
-T test result: ok. 4 passed, 0 failed
 T
 C pattern_test.nomi@6f5dc6719913f2cb
 E 1
@@ -11000,15 +11192,15 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@f17075b8916942a5
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@87b9ea97aa9fab5a
 E 0
 N 0
-H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31
+H 91530eda9ae5f6e0b8e4e81434270d64e5627c8f88b269c5d5b6ff6ec15ba9b6
 T ok <dir>/once_bindings_test.nomi :: once bindings are available across the file
 T ok <dir>/once_bindings_test.nomi :: once bindings can hold declared values
 T ok <dir>/once_bindings_test.nomi :: ordinary local bindings can shadow file once bindings
 T ok <dir>/once_bindings_test.nomi :: duplicate same-scope once bindings are rejected
-T ok <dir>/once_bindings_test.nomi :: type body once bindings are rejected
+T ok <dir>/once_bindings_test.nomi :: a field after a type body's once binding is rejected
 T ok <dir>/once_bindings_test.nomi :: impl block once bindings are rejected
 T ok <dir>/once_bindings_test.nomi :: compiler hover can assert once signatures with a marker
 T test result: ok. 7 passed, 0 failed
@@ -11031,7 +11223,7 @@ T ok <dir>/dbg_test.nomi :: dbg expression prints source and returns value
 T ok <dir>/dbg_test.nomi :: dbg pipe stage prints source and passes the value through
 T test result: ok. 2 passed, 0 failed
 T
-C tests/03-tooling-and-diagnostics/formatting_test.nomi@5ef04ba72f7127e4
+C tests/03-tooling-and-diagnostics/formatting_test.nomi@94f46ac72f506646
 E 0
 N 0
 H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
@@ -11181,7 +11373,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@c6cc4e1c25c4854d
+C tests/12-derives-and-standard-interfaces/add_test.nomi@0d72d7f118b6d5b8
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0
@@ -11204,7 +11396,7 @@ T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface d
 T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
 T test result: ok. 5 passed, 0 failed
 T
-C tests/15-app-and-defer/context_values_test.nomi@231b28be50d550b0
+C tests/15-app-and-defer/context_values_test.nomi@5a06a1a6c621ad41
 E 0
 N 0
 H 26327c0eeae26f152d41c62c3cfb2484bdd241dcfa1fe5ab48d0d06372a4458c
@@ -11220,7 +11412,7 @@ H 8a57c41f6038372c81d0861b50ece456653c0489a46d51dc2e03789560b87c15
 T ok <dir>/defer_cleanup_test.nomi :: defer runs on normal exit failed acquire and early return
 T test result: ok. 1 passed, 0 failed
 T
-C tests/15-app-and-defer/effects/main.nomi@ae9fe5ba6d4f91bd
+C tests/15-app-and-defer/effects/main.nomi@a3ae045def9242e5
 E 0
 N 0
 H 8e835e79d2fe27c7feabcfd38fff8829d60a226662ccab1c3822542f98020511

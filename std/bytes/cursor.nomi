@@ -45,11 +45,7 @@ end
 pub opaque struct Cursor
     data:     Bytes
     position: NonNegativeInt
-end
 
-derive Equatable for Cursor
-
-impl Cursor
     /// A Cursor at the start of `data`.
     //! assert Cursor.new(Bytes.from_list([1, 2])) |> Cursor.position() == 0
     //
@@ -325,6 +321,8 @@ impl Cursor
         Some((value, {..c, position: next}))
     end
 end
+
+derive Equatable for Cursor
 
 /// What a read at the Cursor's position answered, with the Cursor `width`
 /// bytes further on.

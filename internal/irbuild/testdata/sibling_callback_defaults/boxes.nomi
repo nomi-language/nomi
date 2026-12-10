@@ -7,14 +7,7 @@ end
 
 pub struct Box<T>
     v: T
-end
 
-fn pause() -> Duration
-    io.print("default pause")
-    Duration.seconds(5)
-end
-
-impl Box<T>
     /// A generic member: `wait` defaults to a call of this file's private
     /// `pause`, which names a type the caller never imports.
     pub fn apply<R>(b: Box<T>, wait: Duration = pause(), f: (T) -> R) -> R
@@ -27,4 +20,9 @@ impl Box<T>
     pub fn grow(b: Box<T>, by: Int = 1, step: Int = by * 10, f: (T, Int) -> T) -> Box<T>
         Box{v: f(b.v, by + step)}
     end
+end
+
+fn pause() -> Duration
+    io.print("default pause")
+    Duration.seconds(5)
 end

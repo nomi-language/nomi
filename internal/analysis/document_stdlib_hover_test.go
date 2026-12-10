@@ -24,7 +24,7 @@ func TestDocumentManager_StdlibFileTypesDistinctDestructure(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	dm.SetStdlib(lib.Primitives, lib.Modules, nil)
 
-	src := "import std::int.{Int}\n\nopaque type Dur Int\n\nfn unwrap(x: Dur) -> Int\n  Dur(n) = x\n  n\nend"
+	src := "import std::int.{Int}\n\nopaque type Dur Int end\n\nfn unwrap(x: Dur) -> Int\n  Dur(n) = x\n  n\nend"
 	uri := "file:///path/to/std/dur.nomi"
 	dm.Open(uri, src)
 
@@ -61,7 +61,7 @@ pub interface Show
   fn show(value: self) -> String
 end
 
-pub opaque type Thing Int
+pub opaque type Thing Int end
 
 impl Show for Thing
   fn show(_value: Thing) -> String
@@ -196,7 +196,9 @@ const stdSubtypeDoc = `import
     std::option.Option
 end
 
-pub subtype Positive Int when fn n -> n > 0
+pub subtype Positive Int
+    when fn n -> n > 0
+end
 
 pub struct Span
     low: Int
@@ -204,7 +206,9 @@ pub struct Span
     when fn span -> span.low <= span.high
 end
 
-pub opaque type Even Int when fn n -> Int.remainder(n, 2) == 0
+pub opaque type Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
 pub fn one() -> Positive
     Positive.unchecked(1)

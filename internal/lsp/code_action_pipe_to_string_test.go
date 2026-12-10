@@ -7,8 +7,18 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const pipeToStringDecls = "type Fahrenheit Decimal\n\nimpl Display for Fahrenheit\n    fn to_string(Fahrenheit(n)) -> String\n        \"${n} F\"\n    end\nend\n\n" +
-	"fn label(width: NonNegativeInt, text: String) -> String\n    String.pad_start(text, width)\nend\n\n"
+const pipeToStringDecls = "type Fahrenheit Decimal end\n" +
+	"\n" +
+	"impl Display for Fahrenheit\n" +
+	"    fn to_string(Fahrenheit(n)) -> String\n" +
+	"        \"${n} F\"\n" +
+	"    end\n" +
+	"end\n" +
+	"\n" +
+	"fn label(width: NonNegativeInt, text: String) -> String\n" +
+	"    String.pad_start(text, width)\n" +
+	"end\n" +
+	"\n"
 
 // pipeToStringActions opens src and returns its published diagnostics and
 // the "Add `|> Display.to_string()`" fixes offered over them.

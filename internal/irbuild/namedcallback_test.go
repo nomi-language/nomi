@@ -27,9 +27,7 @@ import util.{plus}
 
 struct Money
   cents: Int
-end
 
-impl Money
   fn sum(a: Money, b: Money) -> Money
     Money{cents: a.cents + b.cents}
   end
@@ -272,9 +270,7 @@ func TestNamedCallback_LocalOwnerSharingAStdNameWithDefaults(t *testing.T) {
   year: Int
   month: Int
   day: Int
-end
 
-impl Date
   fn new(year: Int, month: Int = 1, day: Int = 1) -> Date
     Date{year:, month:, day:}
   end

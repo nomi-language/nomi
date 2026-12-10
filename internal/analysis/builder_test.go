@@ -15,6 +15,7 @@ func TestBuildScopes_Function(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("add")
@@ -35,6 +36,7 @@ func TestBuildScopes_FunctionParams(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// Params should NOT be in module scope
@@ -51,6 +53,7 @@ func TestBuildScopes_Binding(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	if file.ModuleScope.Lookup("main") == nil {
@@ -71,6 +74,7 @@ func TestBuildScopes_InterfaceSelfStaysInTheInterface(t *testing.T) {
 		"interface Conv<U>\n    fn conv(value: self) -> U\nend",
 	} {
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(input))
+		nodes = ast.LowerTypeBodies(nodes)
 		file := BuildFile(nodes)
 		if sym := file.ModuleScope.Lookup("self"); sym != nil {
 			t.Errorf("%q: the module scope binds `self` to %s", input, sym.Name)
@@ -85,6 +89,7 @@ func TestBuildScopes_Struct(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("User")
@@ -104,6 +109,7 @@ func TestBuildScopes_Enum(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("Shape")
@@ -126,9 +132,10 @@ end`
 }
 
 func TestBuildScopes_TypeDef(t *testing.T) {
-	input := `type UserId Int`
+	input := `type UserId Int end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("UserId")
@@ -146,6 +153,7 @@ func TestBuildScopes_Interface(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("Display")
@@ -164,6 +172,7 @@ func TestBuildScopes_InterfaceMethodMembers(t *testing.T) {
 		"end"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	ifaceSym := file.ModuleScope.Lookup("Display")
@@ -203,6 +212,7 @@ fn main()
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// The "greet" in Greeting.greet should be a reference to the method symbol
@@ -267,6 +277,7 @@ func TestBuildScopes_References(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// Should have references to "x" that resolve to the parameter
@@ -292,6 +303,7 @@ fn helper() -> Int
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	// "helper" used in Use's body should resolve
@@ -340,6 +352,7 @@ func TestPrimitivesScope_SymbolsVisible(t *testing.T) {
 	input := `x = Some(42)`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, primitives, nil, "", nil)
 
 	found := false
@@ -378,6 +391,7 @@ func TestModuleQualifiedResolution(t *testing.T) {
 	input := `io.inspect(42)`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, primitives, modules, "", nil)
 
 	found := false
@@ -403,6 +417,7 @@ fn demo() -> Int
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlibAtPath(nodes, nil, nil, "", nil, "/tmp/sample.nomi")
 
 	self := file.ModuleScope.LookupLocal("sample")
@@ -434,6 +449,7 @@ func TestImplicitSelfModuleAliasYieldsToTopLevelDeclaration(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlibAtPath(nodes, nil, nil, "", nil, "/tmp/main.nomi")
 
 	sym := file.ModuleScope.LookupLocal("main")
@@ -449,6 +465,7 @@ func TestExternFuncInScope(t *testing.T) {
 	input := `host fn print(value: String) -> Unit`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("print")
@@ -461,9 +478,10 @@ func TestExternFuncInScope(t *testing.T) {
 }
 
 func TestExternTypeInScope(t *testing.T) {
-	input := `host type Int`
+	input := `host type Int end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("Int")
@@ -476,9 +494,10 @@ func TestExternTypeInScope(t *testing.T) {
 }
 
 func TestTypeExprResolution_StructField(t *testing.T) {
-	input := "host type Int\nstruct Point\n    x: Int\n    y: Int\nend"
+	input := "host type Int end\nstruct Point\n    x: Int\n    y: Int\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	count := 0
@@ -500,6 +519,7 @@ func TestTypeExprResolution_GenericType(t *testing.T) {
 	input := "fn foo(x: List<Int>) -> Int\n    x\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, primitives, nil, "", nil)
 
 	foundList := false
@@ -528,6 +548,7 @@ func TestTypeExprResolution_FuncType(t *testing.T) {
 	input := "fn apply(f: (Int) -> String) -> String\n    f(1)\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, primitives, nil, "", nil)
 
 	foundInt := false
@@ -552,6 +573,7 @@ func TestTypeExprResolution_EnumVariantField(t *testing.T) {
 	input := "enum Bool\n    True\n    False\nend\nenum Error\n    HttpError{retryable: Bool}\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	found := false
@@ -574,6 +596,7 @@ func TestEnumPatternVariantReference(t *testing.T) {
 	input := "x = case Some(1)\n  Some(v) -> v\n  None -> 0\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, primitives, nil, "", nil)
 
 	// The variant name "Some" in the pattern should be a reference
@@ -599,6 +622,7 @@ func TestBuildScopes_ImportSelective(t *testing.T) {
 	input := `import models.{User, Point}`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	user := file.ModuleScope.Lookup("User")
@@ -638,6 +662,7 @@ end`
 	src := "import math\nfn main()\n    math.double(21)\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	var doubleSym *Symbol
@@ -673,6 +698,7 @@ func TestCrossFile_SelectiveImportResolvesKindAndDoc(t *testing.T) {
 	src := "import math.{double}"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	sym := file.ModuleScope.Lookup("double")
@@ -705,6 +731,7 @@ func TestCrossFile_CycleDetection(t *testing.T) {
 		}
 		tokens := lexer.Lex(src)
 		nodes, _ := parser.ParseWithRecovery(tokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -722,6 +749,7 @@ func TestCrossFile_NilLoaderFallsBack(t *testing.T) {
 	src := "import math: math\nfn main()\n    Unit\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	// nil loader — should behave like before (no resolution, no crash)
 	file := BuildFileWithStdlib(nodes, nil, nil, "", nil)
 	if file == nil {
@@ -751,6 +779,7 @@ func TestCrossFile_TransitiveImport(t *testing.T) {
 	src := "import math\nfn main()\n    math.double(21)\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	var doubleSym *Symbol
@@ -785,6 +814,7 @@ func TestCrossFile_CacheHit(t *testing.T) {
 	src := "import math\nimport math.{double}"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if callCount != 1 {
@@ -810,6 +840,7 @@ fn make() -> Error
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 	BuildTypes(file, nodes)
 	errs := CheckTypes(file, nodes)
@@ -847,6 +878,7 @@ fn make() -> Shape
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 	BuildTypes(file, nodes)
 	errs := CheckTypes(file, nodes)
@@ -893,6 +925,7 @@ once a = Circle(1.0)
 once b = Empty`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if len(file.TypeErrors) != 0 {
@@ -940,6 +973,7 @@ end`
 once j = Json.Null
 once c = Camel`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	for _, err := range file.TypeErrors {
@@ -992,6 +1026,7 @@ end
 once w = make(1)`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if len(file.TypeErrors) != 0 {
@@ -1035,6 +1070,7 @@ end`
 	src := `import shape.{Circle}`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if len(file.TypeErrors) == 0 {
@@ -1073,6 +1109,7 @@ end`
 
 	src := `import clock.{NonexistentClock}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if len(file.TypeErrors) != 1 {
@@ -1103,6 +1140,7 @@ end`
 
 	src := `import shape.Shape.{Bogus}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	if len(file.TypeErrors) != 1 {
@@ -1140,6 +1178,7 @@ fn make() -> Expr
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	var letRef, litRef *Symbol
@@ -1190,7 +1229,7 @@ end`
 // type's constructor. `UserId("alice")` inside the enum's module
 // should resolve to the distinct type's constructor.
 func TestEmbeds_VariantDoesNotShadowDistinctType(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -1213,6 +1252,7 @@ func TestBuilderInlinePubOnce(t *testing.T) {
 	input := `pub once max_retries: Int = 3`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("max_retries")
@@ -1236,6 +1276,7 @@ func TestBuilderInlinePubFn(t *testing.T) {
 end`
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFile(nodes)
 
 	sym := file.ModuleScope.Lookup("foo")
@@ -1284,6 +1325,7 @@ end`,
 
 	src := `pub import other.{thing}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	for _, e := range file.TypeErrors {
@@ -1313,6 +1355,7 @@ end`,
 
 	src := `pub import other.{thing as t}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	for _, e := range file.TypeErrors {
@@ -1347,6 +1390,7 @@ end`,
 
 	src := `pub import other.{a, b}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	for _, e := range file.TypeErrors {
@@ -1374,6 +1418,7 @@ end`,
 
 	src := `import other.{thing}`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	sym := file.ModuleScope.Lookup("thing")
@@ -1418,6 +1463,7 @@ fn use_it() -> Int
     deep()
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(srcOK))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 	typeErrs := BuildTypes(file, nodes)
 	for _, e := range file.TypeErrors {
@@ -1498,6 +1544,7 @@ pub fn use_it() -> Int
     thing()
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	file := BuildFileWithStdlib(nodes, nil, nil, "/project", loader)
 
 	// The downstream consumer's import should succeed — no "private" /

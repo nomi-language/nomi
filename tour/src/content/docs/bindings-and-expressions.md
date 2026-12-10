@@ -491,15 +491,13 @@ for constants and configuration.
   functions it calls, is a compile error naming the chain. A cycle through
   a function value or an interface value traps when it runs instead:
   `cyclic 'once' binding: 'a' depends on itself`.
-- A `once` may also stand in an inherent `impl` block and is read through
-  its type: `Money.zero`.
+- A `once` may also stand in a type's body and is read through its type:
+  `Money.zero`.
 
 ```nomi
 struct Money
     cents: Int
-end
 
-impl Money
     once zero = Money{cents: 0}
 end
 ```

@@ -13,21 +13,21 @@ enum Shape
     Point
 end
 
-type UserId String
+type UserId String end
 
 enum Identifier
     embeds UserId
     Anonymous
 end
 
-type Expired
+type Expired end
 
 enum SessionState
     embeds Expired
     Active
 end
 
-type NumericUserId Int
+type NumericUserId Int end
 
 enum NumericIdentifier
     embeds NumericUserId

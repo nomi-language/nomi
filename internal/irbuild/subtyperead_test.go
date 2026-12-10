@@ -20,49 +20,7 @@ func TestSubtypeRead_EachReaderChecksTheSubtype(t *testing.T) {
 		t.Skip("integration; -short")
 	}
 	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `import
-    std::http.{Body, Method, Response, Route, Router, Status}
-    std::http::testing
-    std::io
-    std::json.{FromJson, Json}
-    std::parse
-end
-
-subtype Port Int when fn p -> p >= 1 and p <= 65535
-
-subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)
-
-struct Server
-    ports: Map<String, Port>
-    hosts: Many<String>
-end
-
-derive FromJson for Server
-
-fn shown<A>(r: Result<A, Json.Error>) -> String
-    case r
-        Ok(_)  -> "ok"
-        Err(e) -> "${e}"
-    end
-end
-
-fn main()
-    io.print("${Json.decode_as<{port: Port}>(` + "`" + `{"port": 80}` + "`" + `) == Ok({port: 80})}")
-    io.print(shown(Json.decode_as<{port: Port}>(` + "`" + `{"port": 0}` + "`" + `)))
-    io.print("${Json.decode_as<{port: Int}>(` + "`" + `{"port": 0}` + "`" + `) == Ok({port: 0})}")
-    io.print(shown(Json.decode_as<List<Port>>("[1, 0]")))
-    io.print(shown(Json.decode_as<Server>(` + "`" + `{"ports": {"a": 1}, "hosts": ["h"]}` + "`" + `)))
-    io.print(shown(Json.decode_as<Server>(` + "`" + `{"ports": {"a": 0}, "hosts": ["h"]}` + "`" + `)))
-    io.print(shown(Json.decode_as<Server>(` + "`" + `{"ports": {"a": 1}, "hosts": []}` + "`" + `)))
-    io.print("${parse.read_fields<{v: Port}>({"v" => "80"}) == Some({v: 80})}")
-    io.print("${parse.read_fields<{v: Port}>({"v" => "0"}) == None}")
-    io.print("${parse.read_fields<{v: Int}>({"v" => "0"}) == Some({v: 0})}")
-    item: Route<{id: Port}> = "GET /items/{id}"
-    router = Router.new([Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id}")})])!!
-    io.print("${Router.serve(router, testing.request(Method.Get, "/items/7")) |> Response.text() == Ok("item 7")}")
-    io.print("${Router.serve(router, testing.request(Method.Get, "/items/0")).status == Status.not_found}")
-end
-`
+	src := "import\n" + "    std::http.{Body, Method, Response, Route, Router, Status}\n" + "    std::http::testing\n" + "    std::io\n" + "    std::json.{FromJson, Json}\n" + "    std::parse\n" + "end\n" + "\n" + "subtype Port Int\n" + "    when fn p -> p >= 1 and p <= 65535\n" + "end\n" + "\n" + "subtype Many<A> List<A>\n" + "    when fn xs -> not Iter.empty?(xs)\n" + "end\n" + "\n" + "struct Server\n" + "    ports: Map<String, Port>\n" + "    hosts: Many<String>\n" + "end\n" + "\n" + "derive FromJson for Server\n" + "\n" + "fn shown<A>(r: Result<A, Json.Error>) -> String\n" + "    case r\n" + "        Ok(_)  -> \"ok\"\n" + "        Err(e) -> \"${e}\"\n" + "    end\n" + "end\n" + "\n" + "fn main()\n" + "    io.print(\"${Json.decode_as<{port: Port}>(`{\"port\": 80}`) == Ok({port: 80})}\")\n" + "    io.print(shown(Json.decode_as<{port: Port}>(`{\"port\": 0}`)))\n" + "    io.print(\"${Json.decode_as<{port: Int}>(`{\"port\": 0}`) == Ok({port: 0})}\")\n" + "    io.print(shown(Json.decode_as<List<Port>>(\"[1, 0]\")))\n" + "    io.print(shown(Json.decode_as<Server>(`{\"ports\": {\"a\": 1}, \"hosts\": [\"h\"]}`)))\n" + "    io.print(shown(Json.decode_as<Server>(`{\"ports\": {\"a\": 0}, \"hosts\": [\"h\"]}`)))\n" + "    io.print(shown(Json.decode_as<Server>(`{\"ports\": {\"a\": 1}, \"hosts\": []}`)))\n" + "    io.print(\"${parse.read_fields<{v: Port}>({\"v\" => \"80\"}) == Some({v: 80})}\")\n" + "    io.print(\"${parse.read_fields<{v: Port}>({\"v\" => \"0\"}) == None}\")\n" + "    io.print(\"${parse.read_fields<{v: Int}>({\"v\" => \"0\"}) == Some({v: 0})}\")\n" + "    item: Route<{id: Port}> = \"GET /items/{id}\"\n" + "    router = Router.new([Route.to_with(item, fn _, p -> Response{body: Body.Text(\"item ${p.id}\")})])!!\n" + "    io.print(\"${Router.serve(router, testing.request(Method.Get, \"/items/7\")) |> Response.text() == Ok(\"item 7\")}\")\n" + "    io.print(\"${Router.serve(router, testing.request(Method.Get, \"/items/0\")).status == Status.not_found}\")\n" + "end\n"
 	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}

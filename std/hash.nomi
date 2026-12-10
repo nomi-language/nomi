@@ -268,8 +268,6 @@ end
 //! assert Hasher.finish(head) == hash.sha256(String.to_bytes("ab"))
 //
 pub host type Hasher
-
-impl Hasher
     /// A Hasher of `algorithm` that has read nothing.
     //! import std::hash.{self, Algorithm, Hasher}
     //!

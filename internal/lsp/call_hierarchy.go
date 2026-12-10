@@ -167,7 +167,8 @@ func callSites(body ast.Node) []analysis.Pos {
 }
 
 // fileNodes is a file's parse and text: an open document's, else the
-// file on disk's.
+// file on disk's, a type's body functions in its inherent block as an open
+// document's are.
 func (s *Server) fileNodes(uri string) ([]ast.Node, string, bool) {
 	if s.docs.IsOpen(uri) {
 		if snap := s.docs.Snapshot(uri); snap != nil {
@@ -179,7 +180,7 @@ func (s *Server) fileNodes(uri string) ([]ast.Node, string, bool) {
 		return nil, "", false
 	}
 	nodes, _, _ := parser.ParseResilient(lexer.Lex(string(data)))
-	return nodes, string(data), true
+	return ast.LowerTypeBodies(nodes), string(data), true
 }
 
 // callFile is one file's callables and line index.

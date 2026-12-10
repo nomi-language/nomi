@@ -44,7 +44,7 @@ enum Box
     embeds Extent
 end
 
-type Meters Int
+type Meters Int end
 
 enum Distance
     embeds Meters

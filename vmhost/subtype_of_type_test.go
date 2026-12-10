@@ -19,47 +19,73 @@ import (
 // checked against the type's rules and then the subtype's when the program
 // is compiled.
 
-const subtypesOfTypes = `type UserId Int
+const subtypesOfTypes = `type UserId Int end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-subtype Root Admin when fn UserId(n) -> n < 2
+subtype Root Admin
+    when fn UserId(n) -> n < 2
+end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-subtype Good Pair when fn Pair(n, _) -> n > 0
+subtype Good Pair
+    when fn Pair(n, _) -> n > 0
+end
 
-type Name String
+type Name String end
 
-subtype Brief Name when fn Name(s) -> String.length(s) < 5
+subtype Brief Name
+    when fn Name(s) -> String.length(s) < 5
+end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-subtype FewKvs Kvs when fn Kvs(m) -> Map.size(m) < 3
+subtype FewKvs Kvs
+    when fn Kvs(m) -> Map.size(m) < 3
+end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-subtype ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+subtype ShortPath Path
+    when fn Path(v) -> Vector.length(v) < 3
+end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-subtype FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+subtype FewTags Tags
+    when fn Tags(s) -> Set.size(s) < 3
+end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) == 1
+subtype One Few
+    when fn Few(xs) -> List.length(xs) == 1
+end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
-subtype FewIds<T> Ids<T> when fn Ids(xs) -> List.length(xs) < 3
+subtype FewIds<T> Ids<T>
+    when fn Ids(xs) -> List.length(xs) < 3
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Tight Ordered when fn Ordered(a, b) -> b - a < 3
+subtype Tight Ordered
+    when fn Ordered(a, b) -> b - a < 3
+end
 
-type Lots NonEmptyList<Int>
+type Lots NonEmptyList<Int> end
 
-subtype TwoLots Lots when fn Lots(xs) -> List.length(xs) == 2
+subtype TwoLots Lots
+    when fn Lots(xs) -> List.length(xs) == 2
+end
 
 struct Team
     lead: Admin
@@ -236,25 +262,35 @@ func TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled(t *testing.T) {
 // through its module, and a literal that would build an opaque type
 // outside the type's file is refused as the type's own forms are.
 func TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes(t *testing.T) {
-	const lib = `pub type Ids List<Int>
+	const lib = `pub type Ids List<Int> end
 
-pub subtype FewIds Ids when fn Ids(xs) -> List.length(xs) < 3
+pub subtype FewIds Ids
+    when fn Ids(xs) -> List.length(xs) < 3
+end
 
-pub type UserId Int
+pub type UserId Int end
 
-pub subtype Admin UserId when fn UserId(n) -> n < 10
+pub subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-pub opaque type Secret List<Int>
+pub opaque type Secret List<Int> end
 
-pub subtype FewSecret Secret when fn Secret(xs) -> List.length(xs) < 3
+pub subtype FewSecret Secret
+    when fn Secret(xs) -> List.length(xs) < 3
+end
 
-pub opaque type Hidden (Int, String)
+pub opaque type Hidden (Int, String) end
 
-pub subtype FewHidden Hidden when fn Hidden(n, _) -> n > 0
+pub subtype FewHidden Hidden
+    when fn Hidden(n, _) -> n > 0
+end
 
-pub opaque type Bag Map<String, Int>
+pub opaque type Bag Map<String, Int> end
 
-pub subtype FewBag Bag when fn Bag(m) -> Map.size(m) < 3
+pub subtype FewBag Bag
+    when fn Bag(m) -> Map.size(m) < 3
+end
 
 pub fn few() -> FewSecret
     FewSecret[1, 2]
@@ -319,21 +355,37 @@ end
 // the subtype of the type reads the type. Every literal form runs, and a
 // literal that breaks one of the three rules is that rule's one error.
 func TestSubtypeOfType_OverATypeOverASubtype(t *testing.T) {
-	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 4
+	const decls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Sub Over when fn Over(xs) -> List.length(xs) < 2
+subtype Sub Over
+    when fn Over(xs) -> List.length(xs) < 2
+end
 
-type Outer Sub when fn Over(xs) -> List.length(xs) < 2
+type Outer Sub
+    when fn Over(xs) -> List.length(xs) < 2
+end
 
-subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+subtype Top Outer
+    when fn Outer(Over(xs)) -> List.length(xs) < 2
+end
 
-subtype P Int when fn n -> n > 0
+subtype P Int
+    when fn n -> n > 0
+end
 
-type Id P when fn n -> n < 100
+type Id P
+    when fn n -> n < 100
+end
 
-subtype Low Id when fn Id(n) -> n < 10
+subtype Low Id
+    when fn Id(n) -> n < 10
+end
 
 `
 	const sound = `fn main()
@@ -359,15 +411,15 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 18: Sub(["a"]) = Over(["a"])`,
-		`dbg line 19: Sub(Over(["b"])) = Over(["b"])`,
-		`dbg line 20: Sub(Over["c"]) = Over(["c"])`,
-		`dbg line 21: Sub["d"] = Over(["d"])`,
-		`dbg line 23: x = Over(["e"])`,
-		`dbg line 24: Outer(["f"]) = Outer(Over(["f"]))`,
-		`dbg line 26: t = Outer(Over(["g"]))`,
-		`dbg line 27: Low(Id(5)) = Id(5)`,
-		`dbg line 28: Sub.try_from(Over(["a", "b"])) = None`,
+		`dbg line 34: Sub(["a"]) = Over(["a"])`,
+		`dbg line 35: Sub(Over(["b"])) = Over(["b"])`,
+		`dbg line 36: Sub(Over["c"]) = Over(["c"])`,
+		`dbg line 37: Sub["d"] = Over(["d"])`,
+		`dbg line 39: x = Over(["e"])`,
+		`dbg line 40: Outer(["f"]) = Outer(Over(["f"]))`,
+		`dbg line 42: t = Outer(Over(["g"]))`,
+		`dbg line 43: Low(Id(5)) = Id(5)`,
+		`dbg line 44: Sub.try_from(Over(["a", "b"])) = None`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -408,13 +460,21 @@ func TestSubtypeOfType_OverATypeOverAValidatedStruct(t *testing.T) {
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
-subtype Low Held when fn Held(s) -> s.low < 5
+subtype Low Held
+    when fn Held(s) -> s.low < 5
+end
 
-subtype Lowest Low when fn Held(s) -> s.low < 3
+subtype Lowest Low
+    when fn Held(s) -> s.low < 3
+end
 
-type Outer Held when fn Held(s) -> s.high < 100
+type Outer Held
+    when fn Held(s) -> s.high < 100
+end
 
 `
 	const sound = `fn main()
@@ -438,12 +498,12 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 17: l = Held(Span{low: 2, high: 3})`,
-		`dbg line 18: Low(Held({low: 2, high: 4})) = Held(Span{low: 2, high: 4})`,
-		`dbg line 20: m = Held(Span{low: 2, high: 5})`,
-		`dbg line 21: Outer(Held({low: 1, high: 6})) = Outer(Held(Span{low: 1, high: 6}))`,
-		`dbg line 23: n = Held(Span{low: 2, high: 7})`,
-		`dbg line 24: Low.try_from(Held({low: 9, high: 9})) = None`,
+		`dbg line 25: l = Held(Span{low: 2, high: 3})`,
+		`dbg line 26: Low(Held({low: 2, high: 4})) = Held(Span{low: 2, high: 4})`,
+		`dbg line 28: m = Held(Span{low: 2, high: 5})`,
+		`dbg line 29: Outer(Held({low: 1, high: 6})) = Outer(Held(Span{low: 1, high: 6}))`,
+		`dbg line 31: n = Held(Span{low: 2, high: 7})`,
+		`dbg line 32: Low.try_from(Held({low: 9, high: 9})) = None`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -476,15 +536,25 @@ end
 // `Top(["a"])` is a mismatch whose help names Outer's call form, and the
 // form it names runs.
 func TestSubtypeOfType_ATypeOverASubtypeOfATypeNamesItsCallForm(t *testing.T) {
-	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 6
+	const decls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 6
+end
 
-type Over S when fn xs -> List.length(xs) < 5
+type Over S
+    when fn xs -> List.length(xs) < 5
+end
 
-subtype Sub Over when fn Over(xs) -> List.length(xs) < 4
+subtype Sub Over
+    when fn Over(xs) -> List.length(xs) < 4
+end
 
-type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+type Outer Sub
+    when fn Over(xs) -> List.length(xs) < 3
+end
 
-subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+subtype Top Outer
+    when fn Outer(Over(xs)) -> List.length(xs) < 2
+end
 
 `
 	ds := literalDiagnostics(t, decls+"fn main()\n    dbg Top([\"a\"])\nend\n")
@@ -504,7 +574,7 @@ subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), "dbg line 12: Top(Outer([\"a\"])) = Outer(Over([\"a\"]))\n"; got != want {
+	if got, want := out.String(), "dbg line 22: Top(Outer([\"a\"])) = Outer(Over([\"a\"]))\n"; got != want {
 		t.Errorf("output = %q, want %q", got, want)
 	}
 }
@@ -518,7 +588,9 @@ func TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside(t *testing.T) {
     when fn span -> span.low <= span.high
 end
 
-type Held Span when fn s -> s.low > 0
+type Held Span
+    when fn s -> s.low > 0
+end
 
 `
 	p, err := LoadSource("main", decls+"fn main()\n    dbg Held(({low: 1, high: 2}))\nend\n")
@@ -529,7 +601,7 @@ type Held Span when fn s -> s.low > 0
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), "dbg line 10: Held(({low: 1, high: 2})) = Held(Span{low: 1, high: 2})\n"; got != want {
+	if got, want := out.String(), "dbg line 12: Held(({low: 1, high: 2})) = Held(Span{low: 1, high: 2})\n"; got != want {
 		t.Errorf("output = %q, want %q", got, want)
 	}
 	const want = "this Held literal breaks the rule of Span: Held wraps Span, and its rule `fn span -> span.low <= span.high` is false"

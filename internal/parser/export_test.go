@@ -41,7 +41,8 @@ func TestParseExportRefusals(t *testing.T) {
 		{"host", "export host fn f() -> Int\n", "a `host fn` is supplied by the host and cannot be exported; an `export fn` has a body", 1, 1},
 		{"host type", "export host type Conn\n", "`export` marks a function: `export fn name(...)`", 1, 1},
 		{"in a body", "fn main()\n    export fn g() end\nend\n", "`export` applies to top-level functions only", 2, 5},
-		{"in an impl", "struct P\n    x: Int\nend\nimpl P\n    export fn g() end\nend\n", "a function in an `impl Type` block cannot be exported: `export fn` declares a top-level function", 5, 5},
+		{"in a type's body", "struct P\n    x: Int\n\n    export fn g() end\nend\n", "a function in a type's body cannot be exported: `export fn` declares a top-level function", 4, 5},
+		{"in an interface's impl", "interface Shape\n    fn area(s: self) -> Int\nend\n\nimpl Shape\n    export fn g() end\nend\n", "a function in an `impl Interface` block cannot be exported: `export fn` declares a top-level function", 6, 5},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

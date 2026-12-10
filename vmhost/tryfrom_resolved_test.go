@@ -37,24 +37,26 @@ func runProject(t *testing.T, files map[string]string) string {
 
 const kindsSrc = `import std::duration.{PositiveDuration}
 
-pub subtype Small Int when fn n -> n < 10
+pub subtype Small Int
+    when fn n -> n < 10
+end
 
 pub typealias Tiny Small
 
 pub typealias Wait PositiveDuration
 
-pub type Plain Int
+pub type Plain Int end
 `
 
 func TestTryFrom_ATypeOverAnotherFilesSubtypeImplementsIt(t *testing.T) {
 	got := runProject(t, map[string]string{"kinds.nomi": kindsSrc, "main.nomi": `import std::io
 import kinds.{Small, Tiny, Plain}
 
-type Code Small
+type Code Small end
 
-type Bit Tiny
+type Bit Tiny end
 
-type Wrapper Plain
+type Wrapper Plain end
 
 impl TryFrom<Plain> for Wrapper
     fn try_from(value: Plain) -> Option<Wrapper>
@@ -88,11 +90,13 @@ func TestTryFrom_ATypeOverAnImportedAliasOfASubtype(t *testing.T) {
 import std::duration.{Duration}
 import kinds.{Tiny, Wait}
 
-type Bit Tiny
+type Bit Tiny end
 
-subtype Mid Tiny when fn n -> n > 2
+subtype Mid Tiny
+    when fn n -> n > 2
+end
 
-type Delay Wait
+type Delay Wait end
 
 fn main()
     io.inspect(Bit.try_from(3))
@@ -111,9 +115,11 @@ end
 func TestTryFrom_GenericValidatedTypesImplementIt(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-type Short<T> List<T> when fn xs -> List.length(xs) < 3
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Some2<T> NonEmptyList<T>
+type Some2<T> NonEmptyList<T> end
 
 fn load<T>(xs: List<Int>) -> Option<T> where T: TryFrom<List<Int>>
     T.try_from(xs)
@@ -145,12 +151,22 @@ end
 // subtype's is: its `try_from` is in `impl TryFrom<base(Loud)> for
 // Loud<T>`, whose every instance the check finds.
 func TestTryFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
-	ds := literalDiagnostics(t, "import std::io\n\n"+
-		"type Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.empty?(xs)\nend\n\n"+
-		"fn main()\n    io.inspect(Loud.try_from([1]))\n    io.inspect(Loud([\"a\"]))\nend\n")
+	ds := literalDiagnostics(t, "import std::io\n"+
+		"\n"+
+		"type Loud<T> List<T>\n"+
+		"    when fn xs ->\n"+
+		"        io.print(\"checking\")\n"+
+		"        not Iter.empty?(xs)\n"+
+		"    end\n"+
+		"end\n"+
+		"\n"+
+		"fn main()\n"+
+		"    io.inspect(Loud.try_from([1]))\n"+
+		"    io.inspect(Loud([\"a\"]))\n"+
+		"end\n")
 	const want = "the rule of Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks"
-	if len(ds) != 1 || ds[0].Line != 3 || ds[0].Message != want || ds[0].Code != InvalidSubtypeCode {
-		t.Fatalf("diagnostics = %v, want one at line 3: %q", ds, want)
+	if len(ds) != 1 || ds[0].Line != 4 || ds[0].Message != want || ds[0].Code != InvalidSubtypeCode {
+		t.Fatalf("diagnostics = %v, want one at line 4: %q", ds, want)
 	}
 }
 
@@ -161,7 +177,9 @@ func TestTryFrom_ARuleThatReadsValue(t *testing.T) {
 
 once value = 5
 
-type Under Int when fn n -> n < value
+type Under Int
+    when fn n -> n < value
+end
 
 fn main()
     io.inspect(Under.try_from(4))

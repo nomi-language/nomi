@@ -59,7 +59,7 @@ interface Handler
     fn handle(handler: self, input: String) -> String
 end
 
-type Callback (String) -> String
+type Callback (String) -> String end
 
 impl Handler for Callback
     fn handle(handler: Callback, input: String) -> String

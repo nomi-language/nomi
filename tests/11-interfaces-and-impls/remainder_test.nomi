@@ -3,7 +3,7 @@ import
     std::duration.Duration
 end
 
-type Minutes Int
+type Minutes Int end
 
 // Minutes take a remainder by a count that is not zero, as an Int does.
 impl Remainder<NonZeroInt, Minutes> for Minutes
@@ -99,7 +99,7 @@ end
 test "a type without a Remainder impl is refused at the call"
     diagnostics =
         """
-        type Score Int
+        type Score Int end
 
         fn main()
           dbg Remainder.remainder(Score(5), Score(2))

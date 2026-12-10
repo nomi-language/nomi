@@ -5,51 +5,7 @@ import "testing"
 // The formatter prints `private` where `pub` goes, on every declaration
 // that takes a modifier, and keeps it through a second pass.
 func TestFormat_PrivateOnEveryDeclaration(t *testing.T) {
-	roundTrip(t, `private fn helper(n: Int) -> Int
-    n + 1
-end
-
-private struct Point
-    x: Int
-end
-
-private opaque struct Token
-    raw: String
-end
-
-private enum Kind
-    A
-    B
-end
-
-private type Meters Int
-
-private opaque type Secret Int
-
-private subtype Small Int when fn n -> n < 10
-
-private interface Shape
-    fn area(s: self) -> Int
-end
-
-private typealias Count Int
-
-private once limit: Int = 3
-
-private host fn now() -> Int
-
-private host type Handle
-
-private phrase greeting `+"`Hello`"+`
-
-impl Point
-    private fn origin() -> Point
-        Point{x: 0}
-    end
-
-    private once zero: Int = 0
-end
-`)
+	roundTrip(t, "private fn helper(n: Int) -> Int\n"+"    n + 1\n"+"end\n"+"\n"+"private struct Point\n"+"    x: Int\n"+"\n"+"    private fn origin() -> Point\n"+"        Point{x: 0}\n"+"    end\n"+"\n"+"    private once zero: Int = 0\n"+"end\n"+"\n"+"private opaque struct Token\n"+"    raw: String\n"+"end\n"+"\n"+"private enum Kind\n"+"    A\n"+"    B\n"+"end\n"+"\n"+"private type Meters Int end\n"+"\n"+"private opaque type Secret Int end\n"+"\n"+"private subtype Small Int\n"+"    when fn n -> n < 10\n"+"end\n"+"\n"+"private interface Shape\n"+"    fn area(s: self) -> Int\n"+"end\n"+"\n"+"private typealias Count Int\n"+"\n"+"private once limit: Int = 3\n"+"\n"+"private host fn now() -> Int\n"+"\n"+"private host type Handle end\n"+"\n"+"private phrase greeting `Hello`\n")
 }
 
 // Extra spaces after `private` collapse to one, as after `pub`.

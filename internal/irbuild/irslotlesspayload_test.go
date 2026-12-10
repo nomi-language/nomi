@@ -11,7 +11,7 @@ func TestIRSlotlessPayload_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Mark
+type Mark end
 
 derive Equatable for Mark
 derive Hashable for Mark

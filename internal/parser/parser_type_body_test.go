@@ -460,31 +460,6 @@ func TestParseEnumBody_PipeFormRejected(t *testing.T) {
 	}
 }
 
-func TestParseStructBody_OnceItemRejected(t *testing.T) {
-	err := parseError(t, `struct Cache
-  seed: Int
-
-  pub once Default: Int = 1
-end
-`)
-	if !strings.Contains(err.Error(), "once bindings are declarations outside type bodies") {
-		t.Fatalf("expected once rejection, got %q", err.Error())
-	}
-}
-
-func TestParseEnumBody_FnItemRejected(t *testing.T) {
-	src := `enum Status
-  Active
-
-  pub fn label(s: self) -> String { "x" }
-end
-`
-	err := parseError(t, src)
-	if !strings.Contains(err.Error(), "functions are declarations outside type bodies") {
-		t.Fatalf("expected enum fn rejection, got %q", err.Error())
-	}
-}
-
 // --- conformance-line rejections -----------------------------------------
 
 func TestParseConformanceLine_ForClauseRejected(t *testing.T) {
@@ -521,24 +496,43 @@ impl iter for Box<T> where T: Display end
 // --- host type bodies ---------------------------------------------------
 
 func TestParseExternType_BodilessUnchanged(t *testing.T) {
-	nodes := parse(t, "pub host type Handle\n")
+	nodes := parse(t, "pub host type Handle end\n")
 	_, ok := nodes[0].(*ast.ExternType)
 	if !ok {
 		t.Fatalf("expected *ast.ExternType, got %T", nodes[0])
 	}
 }
 
-func TestParseExternType_FieldItemRejected(t *testing.T) {
+func TestParseExternType_BracesRejected(t *testing.T) {
 	err := parseError(t, "pub host type List<T> {\n  field len: Int\n}\n")
-	if !strings.Contains(err.Error(), "host type declarations do not take bodies") {
-		t.Errorf("expected field-in-extern-type rejection, got %q", err.Error())
+	want := "line 1, col 23: a `host type` declaration has no braces: its functions go on the lines below its header, then `end`"
+	if err.Error() != want {
+		t.Errorf("got %q, want %q", err.Error(), want)
+	}
+}
+
+// A host type's body holds its functions, host and written.
+func TestParseExternType_BodyHoldsFunctions(t *testing.T) {
+	nodes := parse(t, "pub host type Bytes\n    pub host fn size(b: Bytes) -> Int\n\n    pub fn empty?(b: Bytes) -> Bool\n        Bytes.size(b) == 0\n    end\nend\n")
+	et, ok := nodes[0].(*ast.ExternType)
+	if !ok {
+		t.Fatalf("expected *ast.ExternType, got %T", nodes[0])
+	}
+	if len(et.Items) != 2 {
+		t.Fatalf("items = %d, want 2", len(et.Items))
+	}
+	if ef, ok := et.Items[0].(*ast.ExternFunc); !ok || ef.Name != "size" {
+		t.Errorf("item 0 = %T, want host fn size", et.Items[0])
+	}
+	if fd, ok := et.Items[1].(*ast.FuncDef); !ok || fd.Name != "empty?" {
+		t.Errorf("item 1 = %T, want fn empty?", et.Items[1])
 	}
 }
 
 // --- distinct / zero-sized type bodies -------------------------------------
 
 func TestParseTypeDef_OpaqueDistinctWithBody(t *testing.T) {
-	src := `pub opaque type NonZeroInt Int
+	src := `pub opaque type NonZeroInt Int end
 
 impl Display for NonZeroInt
   fn to_string(_n: self) -> String
@@ -565,7 +559,7 @@ end
 }
 
 func TestParseTypeDef_ZeroSizedWithLiteralImpl(t *testing.T) {
-	src := `type Sql
+	src := `type Sql end
 
 impl Literal for Sql
   fn from_fragments(_fragments: List<Fragment<String>>) -> String
@@ -589,19 +583,78 @@ end
 }
 
 func TestParseTypeDef_BodilessUnchanged(t *testing.T) {
-	nodes := parse(t, "type Expired\n")
+	nodes := parse(t, "type Expired end\n")
 	_, ok := nodes[0].(*ast.TypeDef)
 	if !ok {
 		t.Fatalf("expected *ast.TypeDef, got %T", nodes[0])
 	}
 }
 
-// A distinct `type` with an inner type takes no body, so a stray item inside
-// braces is rejected at the declaration rather than parsed as a member.
-func TestParseTypeDef_StrayBodyItemRejected(t *testing.T) {
+// A distinct `type`'s body has no braces: a brace after its header is
+// rejected at the brace.
+func TestParseTypeDef_BracesRejected(t *testing.T) {
 	err := parseError(t, "type Id Int {\n  Foo\n}\n")
-	if !strings.Contains(err.Error(), "distinct `type` declarations do not take bodies") {
-		t.Errorf("expected body-on-a-distinct-type rejection, got %q", err.Error())
+	want := "line 1, col 13: a `type` declaration has no braces: its `when` rule and its functions go on the lines below its header, then `end`"
+	if err.Error() != want {
+		t.Errorf("got %q, want %q", err.Error(), want)
+	}
+}
+
+// A subtype's body holds its rule on its first line, then its functions
+// and onces; the rule keeps its same-line comment.
+func TestParseTypeDef_BodyHoldsRuleAndItems(t *testing.T) {
+	nodes := parse(t, "pub subtype Port Int\n    when fn p -> p >= 1 // a port\n\n    pub once http: Port = 80\n\n    pub fn next(p: Port) -> Option<Port>\n        Port.try_from(p + 1)\n    end\nend\n")
+	td, ok := nodes[0].(*ast.TypeDef)
+	if !ok {
+		t.Fatalf("expected *ast.TypeDef, got %T", nodes[0])
+	}
+	if !td.Subtype || td.Rule == nil {
+		t.Fatalf("subtype = %v, rule = %v", td.Subtype, td.Rule)
+	}
+	if len(td.RuleTrailing) == 0 {
+		t.Errorf("the rule's same-line comment is lost")
+	}
+	if len(td.Items) != 2 {
+		t.Fatalf("items = %d, want 2", len(td.Items))
+	}
+	if _, ok := td.Items[0].(*ast.OnceBinding); !ok {
+		t.Errorf("item 0 = %T, want a once", td.Items[0])
+	}
+	if fd, ok := td.Items[1].(*ast.FuncDef); !ok || fd.Name != "next" {
+		t.Errorf("item 1 = %T, want fn next", td.Items[1])
+	}
+}
+
+// The body's rules for `type`, `subtype` and `host type`, each refused at
+// the token that breaks it, with the message that says what to write.
+func TestParseTypeDefBody_Refusals(t *testing.T) {
+	cases := []struct{ name, src, want string }{
+		{"rule on the header", "subtype Port Int when fn p -> p > 0\n",
+			"line 1, col 18: a `when` rule is the first line of its type's body: write `subtype Port Int` on its own line, the rule on the line below it and `end` after the body"},
+		{"rule on a generic header", "subtype Sorted<T> List<T> where T: Comparable when fn xs -> True\n",
+			"line 1, col 47: a `when` rule is the first line of its type's body: write `subtype Sorted<T> List<T> where T: Comparable` on its own line, the rule on the line below it and `end` after the body"},
+		{"no end", "type Meters Int\n\nfn f() -> Int\n    1\nend\n",
+			"line 1, col 1: expected `end` to close type `Meters`: a type declaration ends with `end`, on its header's line when its body is empty (`type Meters Int end`)"},
+		{"no end on a host type", "host type Conn\n",
+			"line 1, col 1: expected `end` to close host type `Conn`: a type declaration ends with `end`, on its header's line when its body is empty (`host type Conn end`)"},
+		{"rule after a function", "type Id Int\n    fn f() -> Int\n        1\n    end\n\n    when fn n -> n > 0\nend\n",
+			"line 6, col 5: a type's `when` rule comes before its functions"},
+		{"two rules", "type Id Int\n    when fn n -> n > 0\n    when fn n -> n < 9\nend\n",
+			"line 3, col 5: a type has one `when` rule"},
+		{"a rule on a host type", "host type Conn\n    when fn c -> True\nend\n",
+			"line 2, col 5: a host type takes no `when` rule"},
+		{"a rule after end", "type Id Int end when fn n -> n > 0\n",
+			"line 1, col 17: a type's `when` rule goes inside its body, on the line below its header"},
+		{"a field in a type", "type Id Int\n    n: Int\nend\n",
+			"line 2, col 5: a type has no fields: a type with fields is a `struct`"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := parseError(t, c.src)
+			if err.Error() != c.want {
+				t.Errorf("got  %q\nwant %q", err.Error(), c.want)
+			}
+		})
 	}
 }
 
@@ -656,8 +709,8 @@ func TestParseSourceDeriveDecoratorRejected(t *testing.T) {
 	for _, src := range []string{
 		"@derive Equatable\nstruct Point\n  x: Int\nend\n",
 		"@derive Debug\nenum Color\n  Red\nend\n",
-		"@derive Hashable\ntype Id Int\n",
-		"@derive Equatable, Hashable\npub host type Tok\n",
+		"@derive Hashable\ntype Id Int end\n",
+		"@derive Equatable, Hashable\npub host type Tok end\n",
 	} {
 		err := parseError(t, src)
 		if !strings.Contains(err.Error(), "`@derive` is not supported") {

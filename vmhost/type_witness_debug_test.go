@@ -12,7 +12,7 @@ import "testing"
 func TestTypeWitnessInspect_EverySpellingPrintsTheTypeItNames(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-type TraceId String
+type TraceId String end
 
 fn show<T>(x: T) -> String
     Debug.inspect(x)

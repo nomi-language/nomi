@@ -23,21 +23,21 @@ struct Circle
   r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
-type UserId String
+type UserId String end
 
-type Pair (Int, Int)
+type Pair (Int, Int) end
 
-type Ids List<Int>
+type Ids List<Int> end
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Meters Int
+type Meters Int end
 
-type Twice Meters
+type Twice Meters end
 
-type Again Wrapped
+type Again Wrapped end
 
 enum Shape
   embeds Wrapped
@@ -237,7 +237,7 @@ struct Circle
   r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Shape
   embeds Wrapped
@@ -305,7 +305,7 @@ struct Circle
   r: Int
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Shape
   embeds Wrapped

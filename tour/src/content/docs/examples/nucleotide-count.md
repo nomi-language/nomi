@@ -19,9 +19,7 @@ pub enum Nucleotide
     C
     G
     T
-end
 
-impl Nucleotide
     /// The nucleotide a one-letter code names.
     pub fn parse(letter: String) -> Result<Nucleotide, String>
         case letter

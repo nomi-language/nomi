@@ -21,7 +21,7 @@ var keywordShapes = map[string]keywordShape{
 	"fn":     {"fn ${1:name}(${2}) -> ${3:Unit}\n\t$0\nend", "fn name(…) -> Type … end"},
 	"struct": {"struct ${1:Name}\n\t$0\nend", "struct Name … end"},
 	"enum":   {"enum ${1:Name}\n\t$0\nend", "enum Name … end"},
-	"impl":   {"impl ${1:Type}\n\t$0\nend", "impl Type … end"},
+	"impl":   {"impl ${1:Interface} for ${2:Type}\n\t$0\nend", "impl Interface for Type … end"},
 	"test":   {"test \"${1:name}\"\n\tassert $0\nend", "test \"name\" … end"},
 	"group":  {"group \"${1:name}\"\n\t$0\nend", "group \"name\" … end"},
 }

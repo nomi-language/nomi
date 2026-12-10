@@ -9,8 +9,8 @@ is for an early exit. Blocks and `Enumerable` chains become lambdas and
 keeps its shape, `case`/`in` pattern matching becomes `case`, and
 `Struct` or `Data.define` becomes a `struct`. What differs most: types are
 checked before the program runs, values never change, and there are no
-methods. A function is called through its owner, and a type gets behavior
-from `impl` blocks rather than by reopening a class.
+methods. A function is called through its owner, and a type's functions
+are written in its declaration, which no other file reopens.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 

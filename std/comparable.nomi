@@ -12,12 +12,7 @@ pub enum Ordering
     Less
     Equal
     Greater
-end
 
-derive Display for Ordering
-derive Variants for Ordering
-
-impl Ordering
     /// `first`, unless it is `Equal`; then `next`. Chains two comparisons
     /// into one, so a comparator orders by one key and breaks ties with a
     /// second, each in its own direction: below, points descending (the
@@ -50,6 +45,9 @@ impl Ordering
         end
     end
 end
+
+derive Display for Ordering
+derive Variants for Ordering
 
 /// Direction selects ascending or descending order along a `Comparable`
 /// type. Used as a modifier on sort APIs (`Iter.sort`, `Iter.sort_by`)

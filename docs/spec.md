@@ -163,8 +163,8 @@ A name ends in `?` only when it holds a `Bool` or a function that returns
 `Bool`. The name of a function whose result type is `Bool` always ends in
 `?`: `fn empty?(xs: List<Int>) -> Bool`. The checker holds this rule
 both ways where a function is declared: a file-level or nested `fn`, a
-`host fn`, an `export fn`, an interface function and a function of an
-inherent `impl`. A function of an interface's impl has the name its
+`host fn`, an `export fn`, an interface function and a function in a
+type's body. A function of an interface's impl has the name its
 interface gives it, so the rule is checked at the interface.
 `fn empty(xs: List<Int>) -> Bool` is the error
 ``a function that returns Bool is named with a `?`: `empty` is `empty?` ``,
@@ -773,8 +773,8 @@ the struct a brace literal with no name builds does:
 
 - Where the expected type is a `Vector<T>` or a `Set<T>`, `[...]` is that
   collection, its elements checked against `T`. Where it is a distinct type
-  over a list, vector or set (`type Path Vector<Int>`), or over a subtype
-  of one (`type Ids NonEmptyList<Int>`), `[...]` builds that type, its
+  over a list, vector or set (`type Path Vector<Int> end`), or over a subtype
+  of one (`type Ids NonEmptyList<Int> end`), `[...]` builds that type, its
   elements checked against the collection it wraps, and the literal
   against the type's rules where it has any (§4 *Validated types*); an
   opaque distinct type is built so only in its own file. Anywhere else, a `List<T>`
@@ -822,8 +822,8 @@ defaults, `Kvs{}` the empty map of a type over one.
   `Kvs{..kvs, "c" => 3}` (§3 *Spreads*).
 - A subtype of a list, vector, set or map takes the named literal in
   every form a `type` over that collection does, the empty forms
-  included: with `subtype Short<T> List<T> when ...` and `subtype Scores
-  Map<String, Int> when ...`, `Short[1, 2]`, `Short[]`, `Scores{"a" =>
+  included: with `subtype Short<T> List<T>` and `subtype Scores
+  Map<String, Int>`, `Short[1, 2]`, `Short[]`, `Scores{"a" =>
   1}` and `Scores{}`, and std's own, `NonEmptyList[1, 2]`. A subtype adds
   no type to build, since its values are its base's (§4 *Subtypes*), so
   the named literal is the unnamed one where the subtype is expected: it
@@ -833,13 +833,12 @@ defaults, `Kvs{}` the empty map of a type over one.
   passes where the base is expected, `xs: List<Int> = Short[1, 2]`. A
   subtype of a tuple writes no name before a bracket or a brace: its
   elements in parentheses after its name are its call form, so with
-  `subtype Asc (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`. A
+  `subtype Asc (Int, Int)`, `Asc(1, 2)` is `Asc((1, 2))`. A
   subtype of a `type` is written as that type is: with `type Ids
-  List<Int>` and `subtype FewIds Ids when ...`, `FewIds[1, 2]` builds an
-  `Ids`, and with `type Pair (Int, String)` and `subtype Good Pair when
-  ...`, `Good(1, "x")` builds a `Pair`.
+  List<Int>` and `subtype FewIds Ids`, `FewIds[1, 2]` builds an
+  `Ids`, and with `type Pair (Int, String) end` and `subtype Good Pair`, `Good(1, "x")` builds a `Pair`.
 - A subtype of a struct takes the struct's literal the same way: with
-  `subtype Right Point when ...`, `Right{x: 1, y: 2}` is `{x: 1, y: 2}`
+  `subtype Right Point`, `Right{x: 1, y: 2}` is `{x: 1, y: 2}`
   where a `Right` is expected. It builds a `Point`, takes the struct's
   field defaults, and is checked against Right's rules when the program
   is compiled. A subtype of an enum has no named literal: a variant names
@@ -975,7 +974,7 @@ A named literal takes spreads where its name is a collection or a type
 over one. The std collections' names fix the collection where a spread of
 another `Iter` does not: `Vector[..iter, 1]`, `Set[..option]`. A literal
 named for a `type` over a list, vector, set or map is the unnamed literal
-where that type is expected: with `type Ids List<Int>` and `type Kvs
+where that type is expected: with `type Ids List<Int> end` and `type Kvs
 Map<String, Int>`, `Ids[..xs, 3]` is `ids: Ids = [..xs, 3]`, and
 `Kvs{..m, "c" => 3}` is a `Kvs`, each spread what the unnamed literal of
 the collection takes. A variant's literal takes none, since its call form
@@ -1144,22 +1143,53 @@ Regex`\d{3,4}`
 
 ## 4. Types
 
-Every declared type is named. Four keywords declare types:
+Every declared type is named. These keywords declare types:
 
 - `struct` declares a nominal record type with named fields (*Structs*).
 - `enum` declares a nominal sum type (*Enums (Algebraic Data Types)*).
 - `type` declares a distinct type over another type, or a zero-sized type
   (*Distinct Types*).
+- `subtype` declares a narrower set of another type's values (*Subtypes*).
+- `host type` declares a type the host provides (§19).
 - `typealias` declares another name for an existing type (*Type Aliases*).
 
-A type body holds only its fields or variants. Functions and `once` values a
-type owns go in an inherent `impl Type` block, interface implementations in
-`impl Iface for Type` blocks, and derived ones in
-`derive Iface for Type` declarations, all at top level beside the type
-(§12).
+Every declaration but a `typealias` has a body below its header and ends
+with `end`. The body holds, in this order, the struct's fields or the
+enum's variants, the type's `when` rule (*Subtypes*, *Validated types*),
+and the functions, `host fn`s and `once` values the type owns. In a
+`type` or `subtype` body the rule is the first line. A type with an empty
+body is one line, `end` on its header's line: `pub type Days Int end`,
+`pub type Expired end`, `pub host type Float end`. Interface
+implementations go in `impl Iface for Type` blocks and derived ones in
+`derive Iface for Type` declarations, at top level beside the type (§12).
+A type's functions are written in its body and nowhere else: `impl Port`,
+where `Port` is a type, is
+`` `Port` is a type, and `impl Port` takes an interface: write these functions in the body of `Port`'s declaration, before its `end` ``
+(§12 *Implementations*).
+
+```nomi
+pub subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+
+    /// The port an HTTP server listens on unless told otherwise.
+    pub once http = Port(80)
+
+    pub fn privileged?(p: Port) -> Bool
+        p < 1024
+    end
+end
+
+fn main()
+    dbg Port.privileged?(Port.http) // True
+end
+```
+
+The formatter puts a blank line between the fields or variants and the
+rule, between the rule and the first function, and between the last field
+and the first function when there is no rule.
 
 A type's name may be a dotted PascalCase path when the type belongs under a
-parent type: `type Civil.Days Int` declares the type `Civil.Days`. It is a
+parent type: `type Civil.Days Int end` declares the type `Civil.Days`. It is a
 declaration of its own, not an item inside `Civil`, and `Civil` must be in
 scope. Construction, destructuring, derives, owner calls and impls all use
 the full name, which is the type's identity.
@@ -1167,7 +1197,7 @@ the full name, which is the type's identity.
 ```nomi
 struct Civil end
 
-type Civil.Days Int
+type Civil.Days Int end
 
 fn main()
     dbg days_value(Civil.Days(3)) // 3
@@ -1237,7 +1267,7 @@ a lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
 *Codepoint literals*). std declares it as an opaque validated type,
-`pub opaque type Codepoint Int64 when ...` (*Validated types*), whose rule
+`pub opaque type Codepoint Int64` (*Validated types*), whose rule
 admits `0` through `0x10FFFF` except the surrogates `0xD800` through
 `0xDFFF`, so every Codepoint is one: `Int.to_codepoint(n)` answers `None`
 for an Int the rule refuses. There is no character type: one character of text is a
@@ -1395,7 +1425,7 @@ struct with those fields. A field name shared by two types is not a shared
 meaning, so code that works across shapes declares an interface, builds an
 anonymous struct at the call, or converts explicitly.
 
-`type Foo {...}` is an error whose message says a type over an anonymous
+`type Foo {...} end` is an error whose message says a type over an anonymous
 struct is a struct, declared with `struct Foo`, one field per line, and
 `end`. An anonymous struct has at least one field: `{}` as a literal, a type
 or a pattern is `an anonymous struct has at least one field`.
@@ -1435,7 +1465,8 @@ A bracket pattern over a set tests membership and never covers every set
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs).
 
 A `struct` body is a list of fields, one `name: Type` per line (or separated
-by `;`), with an optional default. Field names are snake_case.
+by `;`), with an optional default, then the struct's rule and its functions
+(§4). Field names are snake_case.
 
 ```nomi
 struct User
@@ -1536,10 +1567,10 @@ struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
-`type Admin User`, `Admin{name: "Ada", age: 36}` is
+`type Admin User end`, `Admin{name: "Ada", age: 36}` is
 `Admin(User{name: "Ada", age: 36})`, with the struct's punning, defaults and
 field checks, and its messages name `Admin`. A distinct type over anything
-else, `type Super Admin` included, is
+else, `type Super Admin end` included, is
 `` `Super` is a distinct type, not a struct, so a struct literal cannot build it ``.
 A subtype of a struct is named in front of the braces as the struct is (§3
 *Literal forms*); a subtype of any other type is
@@ -2171,11 +2202,11 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#distinct-ty
 A `type` declaration makes a new nominal type, distinct from every other
 type, its representation included. What follows the name decides its kind:
 
-- a tuple type (`type Pair (Int, String)`), at least two items;
-- a generic type (`type Kvs Map<String, Int>`, `type Ids List<Int>`);
-- a single type name (`type Id Int`, `type Origin Point`, `type Twice Meters`);
-- a function type (`type Handler (Request) -> Response`);
-- nothing: a zero-sized type (`type Expired`).
+- a tuple type (`type Pair (Int, String) end`), at least two items;
+- a generic type (`type Kvs Map<String, Int> end`, `type Ids List<Int> end`);
+- a single type name (`type Id Int end`, `type Origin Point end`, `type Twice Meters end`);
+- a function type (`type Handler (Request) -> Response end`);
+- nothing: a zero-sized type (`type Expired end`).
 
 A `type` declaration may add a `when` rule, which makes it a validated
 type (*Validated types* below), and a `type` over a subtype is built the
@@ -2183,12 +2214,13 @@ same checked way. A `subtype` declaration is no new identity: its values
 are values of the types it names (*Subtypes* below). The rest of this
 section is about distinct types without a rule.
 
-A `type` declaration has no body. `type Wrap (Int)` is `type Wrap Int`,
-since parentheses only group. No `=` comes between the name and the
-inner type: `type Id = Int` is ``a type has no `=`: write `type X T` ``.
+A `type` declaration's body holds its rule and its functions (§4).
+`type Wrap (Int) end` is `type Wrap Int end`, since parentheses only
+group. No `=` comes between the name and the
+inner type: `type Id = Int` is ``a type has no `=`: write `type X T end` ``.
 
 A distinct type may take type parameters after its name, which its inner
-type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
+type names: `type Tagged<T> (String, T) end`, `type Ids<T> List<T> end`. Its call
 form solves them from the value it wraps, as a generic struct's literal
 does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
 to be an instance of the type, it builds that instance, and the value is
@@ -2199,16 +2231,16 @@ An instance at a type parameter of the declaration around it is one too:
 in `fn none<T>`, `ids: Ids<Option<T>> = Ids[None, None]` builds an
 `Ids<Option<T>>`. A
 zero-sized type takes none:
-`type Marker<T>` is
+`type Marker<T> end` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
 The wrapped type is the representation, so it cannot contain the type
-itself, directly or through other distinct types: `type L List<L>` is
+itself, directly or through other distinct types: `type L List<L> end` is
 `type 'L' is defined in terms of itself`. A recursive type is a struct or an
 enum, and a distinct type may wrap one.
 
 Every distinct type that wraps a value satisfies the prelude interface
-`Distinct<T>` for exactly the type it wraps: `type Twice Meters` is a
+`Distinct<T>` for exactly the type it wraps: `type Twice Meters end` is a
 `Distinct<Meters>`, not a `Distinct<Int>`. A zero-sized type is none.
 `Distinct<T>` declares no functions; it is a bound, and on an interface
 default it lets the body take `self` apart and build one (§12). A type
@@ -2218,7 +2250,7 @@ types*).
 `` `Distinct` is a built-in marker and cannot be implemented; every distinct type satisfies `Distinct<T>` for the type it wraps — remove this `impl Distinct for X` ``.
 
 ```nomi
-type Id Int
+type Id Int end
 
 fn main()
     id = Id(42)
@@ -2244,7 +2276,7 @@ takes its tuple, `Pair((1, "x"))`, or the tuple's elements,
 A distinct's value is read by destructuring, in any pattern: a binding
 (`Id(n) = id`), a `case` arm, an `if` pattern, a binding with `else`, a
 parameter (`fn raw(Id(n))`). Destructuring reads one level: for
-`type A Int` and `type B A`, `B(a) = b` binds an `A`.
+`type A Int end` and `type B A end`, `B(a) = b` binds an `A`.
 
 A zero-sized type is its own one value, written bare: `Expired`. It has no
 call form: `Expired()` is
@@ -2283,15 +2315,15 @@ none.
 
 | Declaration | Named literal | Call form |
 |---|---|---|
-| `type Id Int` | none | `Id(42)` |
-| `type Pair (Int, String)` | `Pair(1, "x")` | `Pair((1, "x"))` |
-| `type Ids List<Int>` | `Ids[1, 2]` | `Ids(xs)` |
-| `type Path Vector<Int>` | `Path[1, 2]` | `Path(v)` |
-| `type Tags Set<String>` | `Tags["a", "b"]` | `Tags(s)` |
-| `type Kvs Map<String, Int>` | `Kvs{"a" => 1}` | `Kvs(m)` |
+| `type Id Int end` | none | `Id(42)` |
+| `type Pair (Int, String) end` | `Pair(1, "x")` | `Pair((1, "x"))` |
+| `type Ids List<Int> end` | `Ids[1, 2]` | `Ids(xs)` |
+| `type Path Vector<Int> end` | `Path[1, 2]` | `Path(v)` |
+| `type Tags Set<String> end` | `Tags["a", "b"]` | `Tags(s)` |
+| `type Kvs Map<String, Int> end` | `Kvs{"a" => 1}` | `Kvs(m)` |
 | `struct User` | `User{name: "Ada"}` | `User({name: "Ada"})` |
-| `type Admin User` | `Admin{name: "Ada"}` | `Admin(u)` |
-| `type Expired` | `Expired` | `Expired` |
+| `type Admin User end` | `Admin{name: "Ada"}` | `Admin(u)` |
+| `type Expired end` | `Expired` | `Expired` |
 
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
@@ -2323,7 +2355,7 @@ Taught in [Modules & Imports](/modules-and-imports/#opaque-types).
 
 `opaque` before `struct`, `enum` or `type` keeps a type's representation
 private to its defining file. It is written with `pub`, which makes the
-name visible to other packages; `opaque type T Int` without `pub` is
+name visible to other packages; `opaque type T Int end` without `pub` is
 internal, its name seen by the other files of its package and its inside by none. Outside
 the defining file the type may be named in signatures, fields and type
 arguments, passed around, compared with `==` and given to interface
@@ -2374,7 +2406,7 @@ reports it.
 
 ```nomi
 // positive.nomi
-pub opaque type PositiveInt Int
+pub opaque type PositiveInt Int end
 
 pub fn positive(n: Int) -> Option<PositiveInt>
     if n > 0 then Some(PositiveInt(n)) else None
@@ -2413,18 +2445,26 @@ caller outside can reach it (§14).
 Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes).
 
 A `subtype` declaration names a narrower set of another type's values:
-its name, the types it narrows, its *parents*, joined by `and`, and a
-rule, `when` and a function from its first parent to `Bool`, a lambda or
-a function's name. A struct may declare a rule too, as its body's last
-item, on its own line after every field; a rule over several lines keeps
-its own `end` inside the struct's. Such a struct is a *validated struct*.
+its name, the types it narrows, its *parents*, joined by `and`, and in
+its body a rule, `when` and a function from its first parent to `Bool`, a
+lambda or a function's name. The rule is the body's first line, and the
+subtype's functions follow it. A rule over several lines keeps its own
+`end` inside the type's. A struct may declare a rule too, on its own line
+after every field and before its functions. Such a struct is a
+*validated struct*.
 
 ```nomi
-subtype NonNegative Float when fn x -> x >= 0.0
+subtype NonNegative Float
+    when fn x -> x >= 0.0
+end
 
-subtype Positive NonNegative when fn x -> x > 0.0
+subtype Positive NonNegative
+    when fn x -> x > 0.0
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 fn main()
     p: Positive = 2.5
@@ -2435,11 +2475,14 @@ fn main()
     dbg Span.try_from({low: 3, high: 1}) // None
 end
 
-subtype Tag String when tag?
+subtype Tag String
+    when tag?
+end
 
 struct Span
     low:  Int
     high: Int
+
     when fn span -> span.low <= span.high
 end
 
@@ -2474,13 +2517,13 @@ A subtype is declared at the top of a file. It cannot be `opaque`, since its poi
 
 A subtype narrows. Its `when` is optional only where its parents narrow
 already: a subtype of two or more parents with a rule among them is
-their intersection, `subtype PositiveInt NonNegativeInt and NonZeroInt`,
+their intersection, `subtype PositiveInt NonNegativeInt and NonZeroInt end`,
 and needs no rule of its own. A subtype with no rule anywhere in its
 chain is an error that names the alias it amounts to,
 ``a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one`` with the help
-``name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the subtype a rule with `when` ``,
+``name it with `typealias Celsius Float`, declare a new type with `type Celsius Float end`, or give the subtype a rule with `when` ``,
 and so is one of a single parent with no `when` of its own, whose rule
-is all in the parent: `subtype Small Digit` is
+is all in the parent: `subtype Small Digit end` is
 ``a subtype of one parent with no rule of its own has the same values as Digit: `Small` adds no `when` ``,
 with the help naming `typealias Small Digit`. A `where` bounds the type
 arguments, not the values, so `subtype Sortable<T> NonEmptyList<T> where
@@ -2491,8 +2534,8 @@ T: Comparable` with no `when` is that error too, whose help names
 
 A subtype's parent may itself be a subtype, as `Positive` narrows
 `NonNegative`, and a subtype may have several parents joined by
-`and`: with `subtype NonZero Int when fn n -> n != 0` and `subtype Count
-Int when fn n -> n >= 0`, `subtype Size Count and NonZero when fn n -> n
+`and`: with `subtype NonZero Int` whose rule is `fn n -> n != 0` and `subtype Count
+Int` whose rule is `fn n -> n >= 0`, `subtype Size Count and NonZero` whose rule is `fn n -> n
 > 0` is a `Count` and a `NonZero`. Its parents, their parents and so on
 are its *ancestors*. Following parents from a subtype reaches its *base*,
 the first type that is no subtype (`Float` for `Positive`), and every
@@ -2500,18 +2543,17 @@ parent of a subtype reaches the same base, since the subtype's value is
 that one value at run time:
 ``the parents of Mixed narrow different types: Count is an Int and Tag is a String``.
 A parent named twice, and a parent that reaches the subtype itself
-(`subtype A B and C when ...` with `subtype C A when ...`), are errors at
+(`subtype A B and C` with `subtype C A`), are errors at
 the declaration. A value of a subtype is a value of each of its
 ancestors: it converts to each of them and to its base wherever one is
 expected, implicitly, at the top and at every position a value converts
 at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
 and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
 a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
-subtypes of one parent, `subtype Even Int when ...` and `subtype Odd Int
-when ...`, neither converts to the other. The one conversion down is into
+subtypes of one parent, `subtype Even Int` and `subtype Odd Int`, neither converts to the other. The one conversion down is into
 a subtype with no rule of its own: its values are exactly the values of
 all its parents, so a value of every parent converts into it. With
-`subtype Strict NonNegativeInt and NonZeroInt`, a `PositiveInt` passes
+`subtype Strict NonNegativeInt and NonZeroInt end`, a `PositiveInt` passes
 where a `Strict` is expected, and a `NonNegativeInt` does not.
 
 Where values meet with no type written for them (the branches of an `if`
@@ -2540,8 +2582,7 @@ satisfies, which the compiler decides as it checks the program, and the
 values join as that type: with `n` a `NonNegativeInt`, `if c then n else
 0`, `if c then 0 else n`, `[0, n]` and `Option.with_default(Iter.find_index(xs,
 f), 0)` are `NonNegativeInt`s, with `ps` a `List<PositiveInt>`, `[..ps, 0]`
-and `[0, ..ps]` are `List<NonNegativeInt>`s, and with `s` a `subtype Small NonNegativeInt
-when fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
+and `[0, ..ps]` are `List<NonNegativeInt>`s, and with `s` a `subtype Small NonNegativeInt` whose rule is `fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
 literal that satisfies none is its base's, so
 `Option.with_default(Iter.find_index(xs, f), -1)` is an `Int`, and so is a
 literal beside a subtype whose rule only the built program runs: with `p`
@@ -2567,8 +2608,8 @@ Vector, Set or String is iterated, spread, matched and tested with `in`
 as its base is (`Iter.sum(p)` with `p: Pair`), and implements no
 interface of its own: `impl Display for Port` is
 ``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
-and so is a `derive`. Functions in an inherent block, `impl Port`, are
-allowed. An interface impl whose interface takes a subtype as an
+and so is a `derive`. Functions in the subtype's body are allowed. An
+interface impl whose interface takes a subtype as an
 argument (`impl Add<Port, Int> for Int`) is an error, since the impl at
 the base serves the subtype already. The right operand of `/`, `<<<` and
 `>>>`, and the divisor of `Remainder.remainder`, are the exception: an
@@ -2582,14 +2623,13 @@ with `names` a `NonEmptyVector<String>` adds two Vectors), and a
 literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
 `_` or `Port(n)` arm. A read and a pattern take the value as its base's
-too. With `subtype Right Point when ...` over a struct, `r.x` reads the
+too. With `subtype Right Point` over a struct, `r.x` reads the
 field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
 `{x:, ..} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
 nothing has checked the update against Right's rule. A subtype of an enum
 is matched by the enum's variants, a subtype of a tuple by a tuple
 pattern, a subtype of a String by a string prefix, and a subtype of a
-distinct type by that type's own pattern: with `subtype SmallId Id when
-...` over `type Id Int`, `Id(n) = small` binds the Int. A `case` over a
+distinct type by that type's own pattern: with `subtype SmallId Id` over `type Id Int end`, `Id(n) = small` binds the Int. A `case` over a
 subtype of an enum covers every variant of the enum, since no rule tells
 the compiler which variants a value of the subtype can be:
 ``non-exhaustive case on Round: missing Rect{..}``. What such a read or
@@ -2661,7 +2701,9 @@ none.
 ```nomi
 import std::parse.Parse
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 fn main()
     ports: List<Port> = [80, 443]
@@ -2682,7 +2724,9 @@ end
 ```nomi
 import std::json.{FromJson, Json}
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 struct Server
     host:  String
@@ -2707,9 +2751,9 @@ members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
 Each member takes the value as it would alone, so the value's type may
 give one member and its range another (*Value ranges*, *Narrowing*): with
-`subtype Even Int when fn n -> Int.remainder(n, 2) == 0` and a `Port` of 1 to 65535, an
+`subtype Even Int` whose rule is `fn n -> Int.remainder(n, 2) == 0` and a `Port` of 1 to 65535, an
 `Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
-is expected, as it does where a declared `subtype EvenPort Even and Port`
+is expected, as it does where a declared `subtype EvenPort Even and Port end`
 is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
@@ -2747,20 +2791,26 @@ ancestor they share.
 #### Generic subtypes
 
 A subtype may take type parameters, which its parents name:
-`subtype NonEmpty<T> List<T> when fn xs -> not Iter.empty?(xs)`. A rule
+`subtype NonEmpty<T> List<T>` whose rule is `fn xs -> not Iter.empty?(xs)`. A rule
 that needs an operation on the elements bounds a parameter with `where`,
 written after the parents and before `when`, as a generic function's
 `where` follows its signature. Parents may carry type arguments, and a
-subtype may fix its parent's (`subtype IntPair List<Int> when ...`).
+subtype may fix its parent's (`subtype IntPair List<Int>`).
 
 ```nomi
-subtype NonEmpty<T> List<T> when fn xs -> not Iter.empty?(xs)
-
-subtype Ascending<T> List<T> where T: Comparable when fn xs ->
-    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+subtype NonEmpty<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
 end
 
-subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
+subtype Ascending<T> List<T> where T: Comparable
+    when fn xs ->
+        Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+    end
+end
+
+subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable
+    when fn _ -> True
+end
 
 fn main()
     r: Run<Int> = [1, 4, 9]
@@ -2820,7 +2870,7 @@ as a function's parameter converts the other way, and one held both ways
 compares exactly. A join is at the nearest shared ancestor with its type
 arguments joined: `Run<Int>` beside `Ascending<Int>` is an
 `Ascending<Int>`. A validated struct takes no type parameters:
-``a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Span<T> ... when ...` ``.
+``a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Span<T> ...` with a `when` rule``.
 
 #### Literals, `try_from` and `unchecked`
 
@@ -2836,7 +2886,7 @@ A value enters a subtype three ways:
   literal is one too, and so is a list, vector, set or map literal where a
   subtype of a collection is expected whose every element, key and
   value is a literal, through nested collection and tuple literals: with
-  `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
   What a literal is has one rule, the same for a whole literal and for
@@ -2845,13 +2895,13 @@ A value enters a subtype three ways:
   literal, a variant of an enum whose payload, when it has one, is
   written from literals (`.Red`, `Shape.Circle(1.0)`, `.Square{side:
   1.0}`, `Some(1)`), or the call form or named literal of a `type` or a
-  subtype whose every part is a literal. So with `type UserId Int` and
-  `subtype Team List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team
+  subtype whose every part is a literal. So with `type UserId Int end` and
+  `subtype Team List<UserId>` whose rule is `fn xs -> List.length(xs) < 3`, `t: Team
   = [UserId(1), UserId(2)]` is checked, as `{UserId(1) => "ada"}` and
   `(UserId(1), [UserId(2)])` are where a subtype of that map or tuple is
   expected, and a field of a validated struct's literal may be written
   the same way. `[UserId(n)]` there is the error naming `n` and
-  `Team.try_from`. With `subtype Line List<Point> when ...`, `[Point{x:
+  `Team.try_from`. With `subtype Line List<Point>`, `[Point{x:
   1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a literal
   as a map's value, a tuple's item and a struct's field the same way. A
   struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
@@ -2859,7 +2909,7 @@ A value enters a subtype three ways:
   A struct literal whose every field is a literal is one where a subtype
   of that struct is expected and in the subtype's call form, written with
   the struct's name, with no name, or with the subtype's own name (§3
-  *Literal forms*): with `subtype Right Point when fn p -> p.x >= 0`, `r:
+  *Literal forms*): with `subtype Right Point` whose rule is `fn p -> p.x >= 0`, `r:
   Right = Point{x: 1, y: 2}`, `r: Right = {x: 1, y: 2}`,
   `Right(Point{x: 1, y: 2})` and `Right{x: 1, y: 2}` each build a `Point`
   checked against Right's rule, and `Right{x: -1, y: 2}` is
@@ -2872,7 +2922,7 @@ A value enters a subtype three ways:
   ``Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not``,
   whose help names `Right.try_from(...)` and the pattern `Right(name)`. A
   subtype of a validated struct is checked against the struct's rule and
-  then its own: with `subtype Tight Span when ...`, `Tight{low: 3, high:
+  then its own: with `subtype Tight Span`, `Tight{low: 3, high:
   1}` is
   ``this Tight literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false``.
   A subtype of a generic struct takes its type arguments from the fields
@@ -2881,7 +2931,7 @@ A value enters a subtype three ways:
   outside its file is refused as the struct's own literal is.
   A variant of an enum whose payload is written from literals is a
   literal of a subtype of that enum, where the subtype is expected and in
-  its call form: with `subtype Round Shape when ...`, `r: Round =
+  its call form: with `subtype Round Shape`, `r: Round =
   .Circle(1.0)`, `r: Round = Shape.Dot` and `Round(.Circle(1.0))` are
   checked. A variant called on a computed value is a value of the enum,
   as a `type`'s call form on one is: `r: Round = .Circle(x)` is `type
@@ -2910,12 +2960,12 @@ A value enters a subtype three ways:
   the error naming `n` and `Pair.try_from`, and `NonEmptyList[a, b]`
   holds something by its shape.
   A range literal whose endpoints are both literals is one where a subtype
-  of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
+  of `Range` is expected: with `subtype Wide Range<Int>` whose rule is `fn r ->
   Range.contains?(r, 0) and Range.contains?(r, 5)`, `w: Wide = 0..10` and
   `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
   `Wide.try_from`.
   A tuple literal whose every element is a literal is one where a subtype
-  of a tuple is expected: with `subtype Asc (Int, Int) when fn p ->
+  of a tuple is expected: with `subtype Asc (Int, Int)` whose rule is `fn p ->
   p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
   `(2, 1)` there is
   ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
@@ -2927,21 +2977,21 @@ A value enters a subtype three ways:
   the type's named literal, the type's call form on a literal and, for a
   type over a list, vector, set or map, the unnamed literal, each where
   the subtype is expected or as the argument of the subtype's call form.
-  With `type UserId Int` and `subtype Admin UserId when fn UserId(n) -> n
+  With `type UserId Int end` and `subtype Admin UserId` whose rule is `fn UserId(n) -> n
   < 10`, `a: Admin = UserId(5)` and `Admin(UserId(5))` are checked;
   `Admin(5)` is `type mismatch: expected Admin, got Int`, since an Int is
   no UserId, with a help that names `UserId(...)`. With `type Ids
-  List<Int>` and `subtype FewIds Ids when fn Ids(xs) -> List.length(xs) <
+  List<Int>` and `subtype FewIds Ids` whose rule is `fn Ids(xs) -> List.length(xs) <
   3`, `f: FewIds = [1, 2]`, `f: FewIds = Ids[1, 2]`, `f: FewIds = Ids([1,
   2])`, `FewIds([1, 2])` and `FewIds(Ids[1, 2])` each build an `Ids`
   checked against FewIds' rule, and so does the subtype's own name in
-  front of the brackets, `FewIds[1, 2]`. With `type Pair (Int, String)`
-  and `subtype Good Pair when ...`, the forms are `Good(1, "x")`, `g: Good
+  front of the brackets, `FewIds[1, 2]`. With `type Pair (Int, String) end`
+  and `subtype Good Pair`, the forms are `Good(1, "x")`, `g: Good
   = Pair(1, "x")` and `Good(Pair(1, "x"))`; `Good((1, "x"))` is a type
   mismatch, since a tuple is no Pair. A type with rules of its own, a
   validated type or a `type` over a subtype (*Validated types*), has them
-  checked first: with `type Few List<Int> when fn xs -> List.length(xs) <
-  3` and `subtype One Few when fn Few(xs) -> List.length(xs) == 1`,
+  checked first: with `type Few List<Int>` whose rule is `fn xs -> List.length(xs) <
+  3` and `subtype One Few` whose rule is `fn Few(xs) -> List.length(xs) == 1`,
   `One[1, 2, 3]` is
   ``this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false``.
   The type called on a computed value is no literal: `a: Admin =
@@ -2965,7 +3015,7 @@ A value enters a subtype three ways:
   parents are written, and `None` when it does not. A rule two parents
   reach through their own parents runs once for each; a rule is pure, so
   that changes nothing but time. A rule that traps on `x` counts as false:
-  with `subtype Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
+  with `subtype Ratio Int` whose rule is `fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
   `None`, and the program goes on. It takes a value of the base, or for a
   validated struct the record of its fields:
   `Span.try_from({low: 1, high: 2})`. A subtype implements no interface,
@@ -3037,24 +3087,22 @@ expects the subtype takes: a value that is a `Port` already, by its type,
 a check or its range, passes, and `Port(p)` with `p` a `Port` is `p`.
 A literal of another type given to a call form is refused as a literal,
 with the type whose literal the call form takes: with `subtype Smallest
-Small when ...` over a subtype of Int, `Smallest(Small(5))` is
+Small` over a subtype of Int, `Smallest(Small(5))` is
 ``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
-and with `type Other Int`, `Admin(Other(5))` is
+and with `type Other Int end`, `Admin(Other(5))` is
 ``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
 A generic call form's error names the instance the argument gives it:
-with `subtype Short<T> List<T> when ...` and `subtype Tiny<T> Short<T>
-when ...`, `Tiny(Short(["a"]))` is
+with `subtype Short<T> List<T>` and `subtype Tiny<T> Short<T>`, `Tiny(Short(["a"]))` is
 ``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
 A type argument the argument does not decide is written as its parameter:
 `Tiny(5)` is `type mismatch: expected Tiny<T>, got Int`.
 A call form refused this way is the one error for it. It builds nothing,
 so the position that holds it reports no mismatch, and a literal it is a
-part of does not name the same part again: with `subtype One Few when ...`
+part of does not name the same part again: with `subtype One Few`
 over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
 `One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
 The call form spelled through an enum that embeds the type is the same
-call form: with `enum Held` embedding `Few` and `subtype Low Held when
-...`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
+call form: with `enum Held` embedding `Few` and `subtype Low Held`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
 that one error. A field with no default that a validated struct's literal
 leaves out is the struct's one error, `missing field 'high' of Span`, in
 the struct's literal and in a literal of a subtype of it.
@@ -3071,8 +3119,8 @@ against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
 compare Lists, and with `names` a `NonEmptyList<String>`, `names == []`,
 `[] == names` and `Some(names) == Some([])` are `False`. A subtype named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
-The names `try_from` and `unchecked` are the subtype's: an inherent
-block that declares either is an error.
+The names `try_from` and `unchecked` are the subtype's: a function of
+either name in its body is an error.
 
 The prelude holds subtypes of the numeric types and of String:
 `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (`NonNegativeInt and
@@ -3161,10 +3209,9 @@ forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
 `Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
 Over a `List<Int>` each tests Short's rule and then the list's shape, and
 over a `Short` only the shape. A subtype of a `type` over one of them
-does the same over a value of that type: with `subtype FewIds Ids when
-...` over `type Ids List<Int>`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
+does the same over a value of that type: with `subtype FewIds Ids` over `type Ids List<Int> end`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
 A subtype of a struct writes its name in front of a brace pattern the
-same way: with `subtype Right Point when ...`, `Right{x:, y:}` is
+same way: with `subtype Right Point`, `Right{x:, y:}` is
 `Right({x:, y:})`, which over a `Point` tests Right's rule and then takes
 the struct apart, and over a `Right` only takes it apart.
 A name the pattern binds for the whole
@@ -3173,9 +3220,13 @@ base. An annotation does: `json: Json = object` with `object` a
 `JsonObject`.
 
 ```nomi
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 fn main()
     dbg halve(10)             // 5
@@ -3233,7 +3284,7 @@ A pattern that tests is refutable, and covers only the values that pass:
   `try_from`, so a rule that traps on the value counts as not matching.
 - A generic subtype is named with no type arguments and tested at the
   value's: `NonEmptyList(some)` over a `List<String>` binds a
-  `NonEmptyList<String>`, and a `subtype Short<T> List<T> when ...` is
+  `NonEmptyList<String>`, and a `subtype Short<T> List<T>` is
   matched as `Short(xs)`.
 - The name must be a subtype of the value's base. A subtype of another
   type is ``pattern names Even, but the value is a String``. A validated
@@ -3346,7 +3397,7 @@ the subtype's rules, with nothing run when the program does: a std
 numeric subtype, an intersection of them, or an Int subtype whose only
 parent is `Int` and whose rule is comparisons of its parameter with Int
 literals joined by `and`, as std::int's `Int64` is. With `k = 60 * 60`,
-`Int.pow(2, k)` needs no `try_from`, and with `subtype Digit Int when fn
+`Int.pow(2, k)` needs no `try_from`, and with `subtype Digit Int` whose rule is `fn
 n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
 <= 9`. A subtype whose rule is of any other form, or whose parent is
 another subtype, is checked through `try_from` as before.
@@ -3361,8 +3412,8 @@ expected, `Ok(n)` a `Result<Port, E>`, and `wrap(n)` a `List<Port>` for a
 alone.
 
 A user-declared subtype gets no arithmetic of its own; its value is a
-value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
-fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
+value of its ancestors, so with `s` a `subtype Small NonNegativeInt` whose rule is
+`fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 
 The elements of some iterables have a range, and a lambda or capture
 that a std `Iter` function calls with them takes it for the parameter
@@ -3495,7 +3546,9 @@ fn main()
     dbg deliver("ada")             // "no address"
 end
 
-subtype Email String when email?
+subtype Email String
+    when email?
+end
 
 fn deliver(text: String) -> String
     if email?(text) then send(text) else "no address"
@@ -3515,8 +3568,8 @@ end
   that declares the function declares. Two of them make `x` both.
 - A subtype whose parent is itself a subtype is proved only of an `x`
   whose type is that parent already, by its declaration or by a check
-  that guards the call: with `subtype EvenPositive PositiveInt when
-  even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
+  that guards the call: with `subtype EvenPositive PositiveInt` whose rule is
+  `even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
   inside `if n > 0`. A check in the same condition, `n > 0 and
   even?(n)`, does not count.
 - The call is the function's own, whatever it is written as:
@@ -3651,9 +3704,11 @@ fn main()
     dbg UserId.try_from(0)     // None
 end
 
-type Email String when email?
+type Email String
+    when email?
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
 fn user(e: Email) -> String
     Email(s) = e
@@ -3690,13 +3745,13 @@ on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
 String`, whose help names `Email.try_from`. A validated type over a tuple
 takes the tuple or its elements, as any type over a tuple does, and each
-is a literal checked the same way: with `type Ordered (Int, Int) when fn p
+is a literal checked the same way: with `type Ordered (Int, Int)` whose rule is `fn p
 -> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
 ``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
 and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The
 call form is checked the same way piped and through an enum that embeds
 the type (*Embedded Types*): with `enum Amount` embedding `type Percent
-Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
+Int` whose rule is `fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
 and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. A
 validated struct an enum embeds is checked the same way in each spelling:
@@ -3715,11 +3770,11 @@ with the help that names `Percent.try_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does, and a
 `type` over a subtype of a list, vector, set or map is taken apart by its
 name before a bracket or brace pattern, as a `type` over the collection
-is: with `type Ids NonEmptyList<Int>`, `Ids[first, ..]` and, over an
+is: with `type Ids NonEmptyList<Int> end`, `Ids[first, ..]` and, over an
 `Ids`, `[first, ..]`. A plain
-`type UserId Int`, with no rule anywhere, keeps its plain call form and
+`type UserId Int end`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype
-without being one, `type Ids List<PositiveInt>`: its call form takes a
+without being one, `type Ids List<PositiveInt> end`: its call form takes a
 `List<PositiveInt>`, whose elements are checked already, as `type Contact
 Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
 their inner type's name resolves to, so a subtype another file declares,
@@ -3729,7 +3784,7 @@ A validated type over a list, vector, set, map or tuple, and a `type` over
 a subtype of one, has the literals a `type` over that shape has
 (*Distinct Types Over Tuples and Maps*): the named literal, and the
 unnamed literal where the type is expected. With `type Ids
-NonEmptyList<Int>` and `type Few List<Int> when fn xs -> List.length(xs) <
+NonEmptyList<Int>` and `type Few List<Int>` whose rule is `fn xs -> List.length(xs) <
 3`, `Ids[1, 2]`, `ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build
 one. Each is a literal checked as the call form's is, against the rules of
 what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
@@ -3750,7 +3805,7 @@ that type, as the call form of a subtype of that type does (*Literals,
 `try_from` and `unchecked`*): the type's named literal, the type's call
 form on a literal and, for a type over a list, vector, set or map, the
 unnamed literal. The literal is checked against every rule on the way,
-the innermost first, and then the type's own. With `type B Few when fn f -> f != Few[]`,
+the innermost first, and then the type's own. With `type B Few` whose rule is `fn f -> f != Few[]`,
 `B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
@@ -3762,9 +3817,8 @@ builds a `B`, and `B(One[1, 2])` is
 The subtype's call form on a literal is that literal in its other
 spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
 same error, as `Percent(Small(5))` is checked as a `Small` and then as a
-`Percent` for `subtype Small Int when ...` and `type Percent Int when ...`.
-Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
-when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
+`Percent` for `subtype Small Int` and `type Percent Int`.
+Its `try_from` takes a `Few`. With `type Inner Int end` and `type Outer Inner` whose rule is `fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
 does. A literal of what the wrapped type wraps is no literal of it:
 `Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
@@ -3774,7 +3828,7 @@ The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
 is the error that names `Outer.try_from(Inner(n))`. A literal that would
 build an opaque type outside its file is refused as that type's own forms
 are (*Opaque distinct types*), and a help names only forms the file can
-write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
+write: with `Secret` opaque in `lib.nomi` and `type Mine Secret`
 in another file, the help for `Mine(5)` is
 ``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
 and a subtype of `Secret` is helped the same way. Every help that says how
@@ -3785,21 +3839,21 @@ as it is for an opaque struct or enum named as a value.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
-impl cannot stand in a body. Inside a body, `type Local PositiveInt` is
+impl cannot stand in a body. Inside a body, `type Local PositiveInt end` is
 ``a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from` ``,
-and `type Code String when code?` is
+and `type Code String` with the rule `code?` in a body is
 ``a type with a rule is declared at the top of a file: move `Code` out of the body``.
 
 A validated type, and a `type` over a subtype, implements `TryFrom` of its
 base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 `TryFrom`'s function, with a body the compiler supplies, which checks the
 base's rules, then the type's own, and answers `Some` or `None`. A
-generic one implements it at its parameters: `type Short<T> List<T> when
-fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
+generic one implements it at its parameters: `type Short<T> List<T>` whose rule is
+`fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
 `Short<T>`. An interface default that builds its implementor with
 `self(x)` checks no rule, so a validated type and a `type` over a subtype
 write that function in their impl (§12 *Defaults over distinct types*).
-`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`impl TryFrom<Int> for Percent`, with `type Percent Int` and a rule, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 `unchecked` stays the type's own function.
 
@@ -3843,11 +3897,12 @@ A use without its arguments, `Pair`, is
 
 An alias has no rule, since it is its target under another name:
 `typealias Small Int when fn n -> n < 10` is
-``a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int when ...` ``.
+``a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int` with a `when` rule as the first line of its body``.
 
 Functions do not hang off an alias. `impl P`, `impl Display for P` and
 `derive Debug for P`, where `P` is an alias, are errors that name the target
-(`` `P` is a typealias for `Pt`; write `impl Pt` ``), and so is a call
+(`` `P` is a typealias for `Pt`; write these functions in the body of `Pt`'s declaration ``,
+`` `P` is a typealias for `Pt`; write `impl Display for Pt` ``), and so is a call
 through one, `P.get(p)` (`` `P` is a typealias for `Pt`; call `Pt.get` ``).
 
 ### Generics
@@ -3867,7 +3922,7 @@ none: `S<Int>` for `struct S` is
 #### Default type arguments
 
 A struct, enum, distinct type, host type or interface may give a type
-parameter a default type, written after `=`: `pub opaque type Route<P = Unit> String`.
+parameter a default type, written after `=`: `pub opaque type Route<P = Unit> String end`.
 A use that leaves the argument out takes the default, so `Route` is
 `Route<Unit>`, and `Pair<Int>` is `Pair<Int, String>` for
 `struct Pair<A, B = String>`.
@@ -3930,12 +3985,12 @@ parameter that does (`fn any?<I, T>(items: I) -> Bool where I: Iter<T>`). A
 error at its declaration:
 ``type parameter `U` is not used in the signature of `f`, so no call can determine it``.
 
-A function in an inherent `impl Span<T>` block may use the block's `T`, or
+A function in the body of `struct Span<T>` may use the type's `T`, or
 declare its own, which shadows it. A function whose signature does not name
-the block's `T` does not depend on it, and a call to it names no instance
+the type's `T` does not depend on it, and a call to it names no instance
 (`Span.seven()`). Its body may not name that `T` either:
 `` `T` is `Span`'s type parameter, and `seven`'s signature does not determine it ``.
-The same holds in an inherent block on an interface (`impl Iter<T>`). A
+The same holds in an `impl` block on an interface (`impl Iter<T>`). A
 function of an interface impl may use the block's `T` whatever its
 signature names, since a call through the interface names the implementor,
 and so `T`: in `impl Unit for Wrap<T> where T: Unit`, `fn symbol() -> String`
@@ -4008,7 +4063,7 @@ nothing else. A type name is a value of `Type<T>` where a `Type<T>` is
 expected, as a function lets a caller pass a type rather than a value of it:
 
 ```nomi
-type TraceId String
+type TraceId String end
 
 fn main()
     dbg first_of([TraceId("a")], TraceId) // Some(TraceId("a"))
@@ -4151,7 +4206,7 @@ The rule applies again inside each type argument, at any depth.
 
 Nothing is written to declare a parameter's variance. It is read off where
 the parameter appears in the type's fields, its variants' payloads, or a
-distinct type's inner type (`type Ids<T> List<T>` is covariant in `T`): a
+distinct type's inner type (`type Ids<T> List<T> end` is covariant in `T`): a
 parameter that appears only where a value is held (a field, a collection's
 element, a function type's result) is covariant; one that appears only in a
 function type's parameter is contravariant, and two such flips cancel; one
@@ -4333,7 +4388,7 @@ a variant's are its enum's, so `Err<Int, String>("bad")` is a
 `Result<Int, String>`. The argument is then checked against that instance:
 `Box<String>({v: 1})` is `field 'v' of Box: expected String, got Int`. A
 parameter with a default may be left out, as in a written type. A type
-with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int`
+with no type parameters takes none: `UserId<Int>(5)` for `type UserId Int end`
 is `expected 0 type argument(s), got 1`.
 
 A binding whose type carries any concrete information is determined, even
@@ -4856,8 +4911,8 @@ too (§14). There is no last-wins rule.
 Taught in [Bindings & Expressions](/bindings-and-expressions/#file-level-values-with-once).
 
 `once name = expression` declares a value computed the first time it is
-read and kept for every later read. It stands at file scope or in an
-inherent `impl` block, and is read like any value (`config.value`,
+read and kept for every later read. It stands at file scope, in a type's
+body or in an interface's `impl` block, and is read like any value (`config.value`,
 `Money.zero_usd`), with no call. It is the only file-level value computed
 by code; an `embed` declaration (§18 *Embedded files*) names a value of
 files read when the program is compiled.
@@ -4867,9 +4922,7 @@ once max_retries = 3
 
 struct Money
     cents: Int
-end
 
-impl Money
     once zero = Money{cents: 0}
 end
 
@@ -4886,10 +4939,9 @@ end
   ``once 'a' has no type annotation and its value depends on its own type (a → b → a) — annotate it (`a: T = …`)``,
   at each.
 - **Where.** In a function body it is
-  `'once x' must appear at file level or in an inherent impl block — function bodies use ordinary 'name = value' bindings`.
+  ``'once x' must appear at file level, in a type's body or in an interface's `impl` block — function bodies use ordinary 'name = value' bindings``.
   In an `impl Iface for Type` block it is
-  ``interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration``.
-  It may not stand in a type body either.
+  ``interface impl blocks hold only `fn` / `host fn` implementation items; write `once` at file level or in the body of a type's declaration``.
 - **Effects.** The initializer may do anything a function call may. Its
   effects happen once, on the first read, even when several tasks read it at
   once.
@@ -5539,7 +5591,7 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#enums).
 
 A positional variant named without a call is its constructor:
 `Shape.Circle` is a `(Float) -> Shape`, and `Some` a `(T) -> Option<T>`. So is
-a distinct type that wraps a value: `Id` for `type Id Int` is an
+a distinct type that wraps a value: `Id` for `type Id Int end` is an
 `(Int) -> Id`. A value built through the function equals the one the call
 builds.
 
@@ -5823,9 +5875,9 @@ end
 - **Top level only.** `export` is the only modifier and comes first.
   Before anything but `fn` it is
   `` `export` marks a function: `export fn name(...)` ``. Inside a body it
-  is `` `export` applies to top-level functions only ``, and in an `impl`
-  block
-  ``a function in an `impl Type` block cannot be exported: `export fn` declares a top-level function``.
+  is `` `export` applies to top-level functions only ``, and in a type's
+  body
+  ``a function in a type's body cannot be exported: `export fn` declares a top-level function``.
   A `host fn` has no body to export
   (``a `host fn` is supplied by the host and cannot be exported; an `export fn` has a body``).
 - **Not `pub`.** `pub` makes a function visible to the program's other
@@ -6177,8 +6229,8 @@ interface Add<Rhs, Out>
 end
 ```
 ```nomi
-type Day Int
-type Days Int
+type Day Int end
+type Days Int end
 
 impl Add<Days, Day> for Day
     fn add(lhs: Day, rhs: Days) -> Day
@@ -6221,7 +6273,7 @@ end
   that is defined.
 - An operand type with no impl is an error at the operator that names the
   interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
-  operator `&&&`)``, and for a `type Score Int` with no `Divide`, ``no impl
+  operator `&&&`)``, and for a `type Score Int end` with no `Divide`, ``no impl
   of `Divide` for `Score` (required via divide operator `/`)``.
 
 **Summable.** A type whose `+` takes two of its values and returns one may
@@ -6310,7 +6362,7 @@ for its operation (`fn bitwise_and(lhs: self, rhs: Rhs) -> Out`), and
 opts in with an impl:
 
 ```nomi
-type Flags Int
+type Flags Int end
 
 impl BitwiseOr<Flags, Flags> for Flags
     fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags
@@ -6552,12 +6604,12 @@ names a file, a type, an interface or a bounded type parameter:
 
 - A file-level function is qualified by its file: `io.print(x)`,
   `users.create(name, age)`.
-- An inherent function (in an `impl Type` block) is qualified by its
-  type: `String.trim(s)`, `Duration.seconds(1)`.
+- A function in a type's body is qualified by its type:
+  `String.trim(s)`, `Duration.seconds(1)`.
 - An interface impl's function is qualified by the implementing type
   (`User.to_string(u)`), by the interface (`Display.to_string(u)`) or by a type
   parameter bounded by the interface (`T.to_string(x)`, §12).
-- File qualification never reaches into an `impl` block. `users.to_string(u)`
+- File qualification never reaches into a type's body or an `impl` block. `users.to_string(u)`
   is the error `file 'users' has no member 'to_string'`, whose help names the
   owner: `it implements Display for User, so call it as User.to_string(...) or
   Display.to_string(...)`.
@@ -6596,7 +6648,7 @@ stage's.
   pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
   Display>)`, `[number, word] |> show()` builds that list as
   `show([number, word])` does. The call form of a type is a call the same
-  way: with `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  way: with `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
   `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
   rule when the program is compiled, and a computed list piped into it is
   the error `Pair(xs)` is (§4 *Literals, `try_from` and `unchecked`*).
@@ -7634,7 +7686,7 @@ either the named literal pattern (`Pair(a, b)`, `Kvs{...}`, `Path[...]`,
 `Kvs({...})`, `Admin(User{name:, ..})`).
 
 ```nomi
-type Pair (Int, String)
+type Pair (Int, String) end
 
 fn main()
     dbg show(Pair(1, "hello"))  // "1, hello"
@@ -7685,7 +7737,9 @@ over a subtype of a collection, and a distinct type's pattern over a
 subtype of that type.
 
 ```nomi
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
 fn main()
     dbg describe(0) // "zero"
@@ -7784,7 +7838,7 @@ end
   ..]``, and `[1, .., 3]` alone is ``non-exhaustive case on Vector<Int>:
   missing []``.
 - A type built on a vector names itself before the bracket, as its literal
-  does: `Path[a, .., z]` for a `type Path Vector<Int>`, and `.Items[x, ..]`
+  does: `Path[a, .., z]` for a `type Path Vector<Int> end`, and `.Items[x, ..]`
   for a vector-payload variant. Over the type itself, `[a, .., z]` takes it
   apart too.
 
@@ -8715,7 +8769,7 @@ fn main()
 end
 ```
 - An operation with no `self` that belongs with the interface goes in an
-  inherent `impl Iface` block beside it and is called owner-qualified
+  `impl Iface` block beside it and is called owner-qualified
   (`Iter.from(0)`).
 
 ```nomi
@@ -8815,7 +8869,7 @@ implementor, so `self(p)` is that implementor's own destructuring and `self(x)`
 its constructor.
 
 ```nomi
-type Celsius Decimal
+type Celsius Decimal end
 
 interface Temperature
     fn unit(t: self) -> String
@@ -8870,7 +8924,7 @@ end
   breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
   even when the default is final. A default that only takes `self` apart
   stays the type's, since reading breaks no rule. A `type` with no rule of
-  its own over a subtype or a validated type, `type Count PositiveInt`,
+  its own over a subtype or a validated type, `type Count PositiveInt end`,
   keeps the default: it is a `Distinct<PositiveInt>`, so `self(x)` takes a
   value whose rule is already checked. A subtype implements no
   interface (§4 *Subtypes*), so no default builds one: a call on a subtype
@@ -8922,9 +8976,11 @@ Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defining-and-imple
 interface for one type. Its body holds that interface's functions as plain
 `fn` or `host fn` items, with the implementing type written where the
 interface writes `self`. An impl with nothing to write, for a marker or a
-default-only interface, is one line: `impl Marker for P end`. `impl Type`
-with its functions below is an inherent impl: functions owned by the type,
-called `Type.f(...)` (§8 *Calls and qualification*).
+default-only interface, is one line: `impl Marker for P end`. `impl Iface`
+with its functions below holds functions owned by the interface, called
+`Iface.f(...)`. Functions owned by a type go in the type's body (§4),
+called `Type.f(...)` (§8 *Calls and qualification*), and `impl Type` is
+`` `Type` is a type, and `impl Type` takes an interface: write these functions in the body of `Type`'s declaration, before its `end` ``.
 
 ```nomi
 interface Formatted
@@ -8949,7 +9005,7 @@ end
 ```
 
 - Impls, derives and the type are sibling top-level declarations. An impl block
-  holds only its interface's functions: no inherent `fn`, no nested `impl`, no
+  holds only its interface's functions: no other `fn`, no nested `impl`, no
   `derive`.
 - Implementation functions do not write `self`. Inside the block, sibling
   functions are called bare; outside, a call is qualified.
@@ -9090,16 +9146,16 @@ end
   `a.Show.show(u)`.
 - A type's own function may not share a name with a function its interface
   impls write, in any file or order, since Nomi does not overload. Beside `impl
-  Multiply<Int, Box> for Box`, an inherent `fn multiply` is the error ``
+  Multiply<Int, Box> for Box`, a `fn multiply` in `Box`'s body is the error ``
   `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and
   Nomi does not overload, so a call `Box.multiply(...)` would name both; give
-  this function another name `` at the inherent function's name. Every type
-  implements `Debug`, so an inherent `fn inspect` is this error for every
+  this function another name `` at the type's function's name. Every type
+  implements `Debug`, so a `fn inspect` in a type's body is this error for every
   type, with an `impl Debug` or none: `` `Point.inspect` is already
   `Debug`'s `inspect` for `Point` ``.
 - The same holds for a default the type gets from an interface whose impl
   does not write it. Beside `impl Ord2 for Odd`, where `Ord2` declares `open fn
-  least`, an inherent `fn least` is the error `` `Odd.least` shadows the
+  least`, a `fn least` in `Odd`'s body is the error `` `Odd.least` shadows the
   default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a
   call `Odd.least(...)` would name both; to override the default, write `fn
   least` in `impl Ord2 for Odd` instead ``. For a final default the error ends
@@ -9190,7 +9246,7 @@ it in the signature: `fn wrap<T>(v: T) -> String where T: Display` ``.
   Display`. A value that holds `T` is reported as `` `xs` holds values of `T`,
   and `f` does not require Display of `T` ``.
 - On an interface impl the hint puts the bound on the block (`impl Display for
-  Box<T> where T: Display`). On an inherent impl it puts it on the function.
+  Box<T> where T: Display`). On a function in a type's body it puts it on the function.
 - `Debug` needs no bound, since every type implements it, and neither does
   `==`.
 
@@ -9630,7 +9686,7 @@ rule and its base, as every distinct type satisfies `Distinct<T>`:
 `try_from` is `TryFrom`'s function, with a body the compiler supplies,
 which checks the base's rules, then the type's own, and answers `Some`
 or `None`. That impl cannot be written by hand:
-`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`impl TryFrom<Int> for Percent`, with `type Percent Int` and a rule, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 An impl from any other source type is the program's to write, one per
 source type as `From`'s are, and `T.try_from(x)` picks by the argument's
@@ -9638,9 +9694,13 @@ type. A subtype implements no interface of its own (§4 *Subtypes*), so
 its `try_from` is its own function and no `TryFrom` impl.
 
 ```nomi
-type Celsius Float when fn c -> c >= -273.15
+type Celsius Float
+    when fn c -> c >= -273.15
+end
 
-type Kelvin Float when fn k -> k >= 0.0
+type Kelvin Float
+    when fn k -> k >= 0.0
+end
 
 impl TryFrom<Celsius> for Kelvin
     fn try_from(Celsius(c)) -> Option<Kelvin>
@@ -9675,7 +9735,7 @@ fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
 end
 ```
 
-A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
+A `type` with no rule anywhere, `type Plain Int end`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 For an opaque type the impl the compiler supplies is construction, so it
@@ -10004,7 +10064,7 @@ over a `Hold<Bare>` is ``no impl of `Unit2` for `Bare` ``.
 
 #### Distinct types
 
-A derive goes through the inner value: with `type Id Int` and `derive
+A derive goes through the inner value: with `type Id Int end` and `derive
 Equatable for Id`, `Id(m) == Id(n)` exactly when `m == n`.
 
 #### Opaque types
@@ -10583,22 +10643,22 @@ end // private to this file
 ```
 
 - **Placement.** A visibility modifier is the first one: `pub [opaque] <keyword> <name> ...` or `private [opaque] <keyword> <name> ...`. `private` is a contextual keyword: it is a modifier only where a declaration's keyword follows it, and a name everywhere else. A declaration takes one: `pub private fn` and `private pub fn` are each the error `` a declaration has one visibility: write `pub` or `private`, not both ``.
-- **What takes a modifier.** `fn`, `struct`, `enum`, `type`, `interface`, `typealias`, `once`, `host fn`, `host type`, a function or `once` of an inherent `impl Type` block, and a keyword declaration (`phrase`, `noun`, `embed`). `pub` also stands on `import`, which then re-exports (*Re-exporting imported names* below); `private import` is the error `` an import takes no `private`: it binds its names in this file only; write `import` ``, since an import binds names in its file and nowhere else.
+- **What takes a modifier.** `fn`, `struct`, `enum`, `type`, `interface`, `typealias`, `once`, `host fn`, `host type`, a function or `once` in a type's body or an interface's `impl` block, and a keyword declaration (`phrase`, `noun`, `embed`). `pub` also stands on `import`, which then re-exports (*Re-exporting imported names* below); `private import` is the error `` an import takes no `private`: it binds its names in this file only; write `import` ``, since an import binds names in its file and nowhere else.
 - **What does not.** Interface impl functions take their interface's visibility, and struct fields and enum variants their owner's. A declaration inside a body (a function's, a lambda's, a test's, a `once` initializer's) is local to that body, and a modifier there is the error `` `pub` applies to top-level declarations only ``, or the same for `private`. An `export fn` (§7 *Exported Functions*) is callable from outside the program, which is a different thing; `pub export fn` is the error `` an exported function takes no `pub`: write `export fn` ``, and `private export fn` the same with `private`.
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
-- **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
+- **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in a type's body or an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another package is `` `checksum` is internal to package `sqlite` ``, whose hint says to write `pub`. The hint is shown only when the declaring package is one the reader can edit: the program's own, or a dependency named by `dir`. A dependency fetched into the package cache gets the message with no hint, since its files are not the reader's to change.
 - **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the package does.
 
 - **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
-- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the package. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
+- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner end` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the package. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
 - **Std's internals.** All of the standard library is one package, so a std declaration without `pub` is internal to it, as any package's is. Naming one from a program is the error `` `compiled` is internal to package `std` ``, with the help `` `compiled` is not part of std's public surface ``, since no program can change std; when one public std module declares a type of the name, the help gives that module's reference page. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
 
 ### Visibility consistency
 
-A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` of an inherent `impl` block is held to its own level as a top-level one is. It also may not be seen by more files than see its type, whatever its signature names: a `pub` member of an internal or private type, or an internal member of a private type, is one error at the member's name, in place of an error at each place its signature names its type. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
+A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` in a type's body is held to its own level as a top-level one is. It also may not be seen by more files than see its type, whatever its signature names: a `pub` member of an internal or private type, or an internal member of a private type, is one error at the member's name, in place of an error at each place its signature names its type. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
 
 | Exposure | Error |
 |---|---|
@@ -10612,8 +10672,8 @@ A declaration may not expose a type fewer files see than see the declaration: a 
 | An internal `fn`'s result | `function return exposes private type Secret` |
 | An internal `struct`'s field | `internal struct field exposes private type Secret` |
 | A `pub once` whose type is declared in a body | `public once binding exposes private type Box, which is declared inside a body` |
-| A `pub fn` or `pub once` of an internal type's inherent `impl` | `` `double` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money` `` |
-| An internal `fn` or `once` of a private type's inherent `impl` | `` `double` is internal, but its type `Money` is private: write `private fn double`, or drop `private` from `struct Money` `` |
+| A `pub fn` or `pub once` in an internal type's body | `` `double` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money` `` |
+| An internal `fn` or `once` in a private type's body | `` `double` is internal, but its type `Money` is private: write `private fn double`, or drop `private` from `struct Money` `` |
 
 ```nomi
 struct Secret
@@ -10654,7 +10714,7 @@ end
 - **A tuple** and a named tuple read their items by ordinal name: `pair.first`, `pair.second`. Reads chain left to right, so `nested.second.first` is `(nested.second).first`. An ordinal past the last item is an error that names the last (§4 *Tuples*), and `pair.0` is the error that writes `pair.first`.
 - **A value of interface type** has no fields, since an interface declares functions only: `interface 'Struct' has no field 'x'`. A required value is read through a function requirement (§12 *Requiring a Value*), qualified by the interface: `n.name` is `interface 'HasName' has no field 'name'` even when `HasName` declares `fn name`.
 - **A value of type-parameter type** has no fields, bounded or not: ``type parameter `T` has no field 'name'``. Call the bound's function, `T.name(x)`.
-- **A type qualifier** must name a real member: an inherent or interface function, a `once`, or a variant. `List.empty()` is `type 'List' has no member 'empty'`, and `Option.Bogus` is `type 'Option' has no member 'Bogus'`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the empty literal (`write the empty map as {}`). Members of imported types are checked the same way.
+- **A type qualifier** must name a real member: a function in the type's body or an interface function, a `once`, or a variant. `List.empty()` is `type 'List' has no member 'empty'`, and `Option.Bogus` is `type 'Option' has no member 'Bogus'`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the empty literal (`write the empty map as {}`). Members of imported types are checked the same way.
 
 How `X.Y` resolves:
 
@@ -10688,7 +10748,7 @@ fn run() -> Result<Unit, String>
 end // as `main`: prints `error: config file not found` and exits 1
 ```
 
-To choose the status, `main` returns std::process's `Exit` in its `Err`. `Exit` is a struct with the fields `code: ExitCode = 1` and `message: String = ""`, where `ExitCode` is std::process's `subtype ExitCode Int when fn code -> code >= 0 and code <= 255`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to standard error, with no `error: ` before it, when the message is not empty, and exits with `e.code`. A code of 0 exits 0, and its message still prints. A literal code outside 0 to 255 does not compile (`300 is not an ExitCode: ...`), and a computed one goes through `ExitCode.try_from`.
+To choose the status, `main` returns std::process's `Exit` in its `Err`. `Exit` is a struct with the fields `code: ExitCode = 1` and `message: String = ""`, where `ExitCode` is std::process's `subtype ExitCode Int`, whose rule is `fn code -> code >= 0 and code <= 255`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to standard error, with no `error: ` before it, when the message is not empty, and exits with `e.code`. A code of 0 exits 0, and its message still prints. A literal code outside 0 to 255 does not compile (`300 is not an ExitCode: ...`), and a computed one goes through `ExitCode.try_from`.
 
 ```nomi
 import std::process.Exit
@@ -10893,7 +10953,7 @@ A value's Nomi type is its key. `Context.with_value(c, v)` returns a child of `c
 ```nomi
 import std::io
 
-type TraceId String
+type TraceId String end
 
 struct App
     context: Context
@@ -11568,7 +11628,7 @@ Neither `Literal`, `Fragment` nor `Fragment`'s variants are in the prelude. Only
 
 #### The prefix
 
-The prefix is a type, found by ordinary name lookup, and its `Literal` or `CheckedLiteral` impl supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql`, then `Sql"SELECT ..."`).
+The prefix is a type, found by ordinary name lookup, and its `Literal` or `CheckedLiteral` impl supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql end`, then `Sql"SELECT ..."`).
 
 - A prefix that is not a type in scope is the error ``tag 'Nope' is not in scope — a typed literal `Nope"..."` requires `Nope` to be a type with an `impl Literal for Nope` block``.
 - A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain { fn from_fragments(fragments: List<Fragment<I>>) -> R }` ``.
@@ -11576,13 +11636,13 @@ The prefix is a type, found by ordinary name lookup, and its `Literal` or `Check
 
 **`Html` is a prefix the compiler knows.** std::html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (§18 *HTML templates*), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
 
-**One `from_fragments` per prefix.** A typed literal names no interface, so its prefix type may declare `from_fragments` only once. When another of its impls, or its inherent block, also declares `from_fragments`, the literal is an error at the prefix that names the rival declaration:
+**One `from_fragments` per prefix.** A typed literal names no interface, so its prefix type may declare `from_fragments` only once. When another of its impls, or its body, also declares `from_fragments`, the literal is an error at the prefix that names the rival declaration:
 
 ```console
 typed literal 'Pick"..."' is ambiguous: `impl Other for Pick` also declares `from_fragments`, at line 16, and a typed literal has no way to say which one it means — rename one of them, or drop `impl Other for Pick`
 ```
 
-The error is about the literal: two impls that both declare `from_fragments` are legal while nothing writes `Pick"..."`. An inherent `from_fragments` beside the impl is also an error at its own declaration, since a type's own function may not share a name with one of its impls' functions (§12 *Function Name Collisions*). The rule matches the call the literal stands for, which §12's ambiguity check already rejects.
+The error is about the literal: two impls that both declare `from_fragments` are legal while nothing writes `Pick"..."`. A `from_fragments` in the type's body beside the impl is also an error at its own declaration, since a type's own function may not share a name with one of its impls' functions (§12 *Function Name Collisions*). The rule matches the call the literal stands for, which §12's ambiguity check already rejects.
 
 #### Desugaring
 
@@ -12052,14 +12112,14 @@ A `host` declaration gives a signature whose implementation is outside Nomi:
 
 ```nomi
 /// An integer of any size.
-host type Int
+host type Int end
 
 /// Returns the absolute value of n.
 host fn abs(n: Int) -> Int
 ```
 
-- `host type Name` declares a type with no visible fields or body. Its operations are `host fn` declarations or functions in `impl` blocks, and its derives and impls are sibling `derive` and `impl` declarations.
-- `host fn name(params) -> R` declares a function with no body. It may also be an item of an `impl` block, where its host key is `module.Type.function`.
+- `host type Name end` declares a type with no visible fields or body. Its operations are `host fn` declarations or functions in `impl` blocks, and its derives and impls are sibling `derive` and `impl` declarations.
+- `host fn name(params) -> R` declares a function with no body. It may also be an item of a type's body or an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
 **`host` for the standard library and for embedders.** Every std declaration the runtime implements is a `host fn` or `host type`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a program that embeds Nomi and implements its `host fn` declarations (below).

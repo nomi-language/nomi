@@ -23,8 +23,14 @@ const appType = "struct App\n    limit: Int\n    label: String\nend\n\n" +
 func TestSubtype_ARuleThatReadsAnAppFieldIsAnError(t *testing.T) {
 	for _, tc := range []struct{ name, decls, body, want string }{
 		{"a subtype's rule, through a function",
-			"fn below_limit?(n: Int) -> Bool\n    n < App.limit\nend\n\n" +
-				"subtype Bounded Int when fn n -> below_limit?(n)\n\n",
+			"fn below_limit?(n: Int) -> Bool\n" +
+				"    n < App.limit\n" +
+				"end\n" +
+				"\n" +
+				"subtype Bounded Int\n" +
+				"    when fn n -> below_limit?(n)\n" +
+				"end\n" +
+				"\n",
 			"    b: Bounded = 2\n    io.inspect(b)\n",
 			"the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs"},
 		{"a validated struct's rule, two fields",
@@ -43,7 +49,7 @@ func TestSubtype_ARuleThatReadsAnAppFieldIsAnError(t *testing.T) {
 			}
 		})
 	}
-	pure := appDecls + "subtype Small Int when fn n -> n < 10\n\nfn main()\n    s: Small = 2\n    io.inspect((s, App.limit))\nend\n"
+	pure := appDecls + "subtype Small Int\n    when fn n -> n < 10\nend\n\nfn main()\n    s: Small = 2\n    io.inspect((s, App.limit))\nend\n"
 	if _, err := LoadSource("main", pure); err != nil {
 		t.Fatalf("a rule that reads no app field does not load beside code that does: %v", err)
 	}
@@ -70,7 +76,8 @@ func TestLiteralWithoutSlots_AHandlerThatReadsAnAppFieldIsAnError(t *testing.T) 
 // check, naming the field.
 func TestCheckedLiteral_ACheckThatReadsAnAppFieldIsAnError(t *testing.T) {
 	const decls = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragment, LiteralError}\nend\n\n" + appType +
-		"type Short\n\n" +
+		"type Short end\n" +
+		"\n" +
 		"impl CheckedLiteral<String, String> for Short\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        if Iter.count(statics) > App.limit then\n" +
@@ -78,11 +85,13 @@ func TestCheckedLiteral_ACheckThatReadsAnAppFieldIsAnError(t *testing.T) {
 		"        else\n" +
 		"            Ok(Unit)\n" +
 		"        end\n" +
-		"    end\n\n" +
+		"    end\n" +
+		"\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"${Iter.count(fragments)}\"\n" +
 		"    end\n" +
-		"end\n\n"
+		"end\n" +
+		"\n"
 	src := decls + "fn main()\n    io.print(Short\"a\")\n    io.print(Short\"b\")\nend\n"
 	ds := literalDiagnostics(t, src)
 	want := "Short.check reads `App.limit`: a literal is built when the program is checked, and an app field exists only while the program runs"

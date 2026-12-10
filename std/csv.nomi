@@ -57,8 +57,10 @@ end
 //! assert Delimiter.try_from('\n') == None
 //! assert Delimiter.try_from(';') == Some(';')
 //
-pub subtype Delimiter Codepoint when fn c ->
-    c != '"' and c != '\r' and c != '\n' and c != '\u{0}' and Codepoint.to_int(c) != 0xFFFD
+pub subtype Delimiter Codepoint
+    when fn c ->
+        c != '"' and c != '\r' and c != '\n' and c != '\u{0}' and Codepoint.to_int(c) != 0xFFFD
+    end
 end
 
 /// How many fields each record must have.
@@ -144,12 +146,7 @@ pub struct Row
     header: List<String>
     fields: List<String>
     line:   Int
-end
 
-derive Equatable for Row
-derive Debug for Row
-
-impl Row
     /// The field in the column named `column`, the first such column when
     /// the header names it twice, or `None` when the header does not name
     /// it.
@@ -177,6 +174,9 @@ impl Row
         end)
     end
 end
+
+derive Equatable for Row
+derive Debug for Row
 
 /// Every record in `text`, each a list of its fields.
 //! assert decode("a,b\r\n\"c,\"\"d\"\"\",\"e\nf\"\n") == Ok([["a", "b"], ["c,\"d\"", "e\nf"]])

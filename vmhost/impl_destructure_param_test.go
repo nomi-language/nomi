@@ -18,8 +18,6 @@ func TestImplDestructuringParams_Run(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
 type Balance Int
-
-impl Balance
     fn cents(Balance(n)) -> Int
         n * 100
     end
@@ -28,7 +26,7 @@ impl Balance
     end
 end
 
-type Slug String
+type Slug String end
 
 impl Equatable for Slug
     fn equal?(Slug(a), Slug(b)) -> Bool
@@ -39,9 +37,7 @@ end
 struct Point
     x: Int
     y: Int
-end
 
-impl Point
     fn sum(Point{x:, y:}) -> Int
         x + y
     end
@@ -72,9 +68,7 @@ end
 struct Box<T>
     value: T
     count: Int
-end
 
-impl Box<T>
     fn get(Box{value:, ..}: Box<T>) -> T
         value
     end
@@ -136,8 +130,6 @@ first
 func TestImplDestructuringParams_RunFromAnotherFile(t *testing.T) {
 	entry, name, files, manifest, err := vmhost.SplitMultiFile(`// FILE: money.nomi
 pub type Balance Int
-
-impl Balance
     pub fn cents(Balance(n)) -> Int
         n * 100
     end
@@ -146,9 +138,7 @@ end
 pub struct Pair
     left: Int
     right: Int
-end
 
-impl Pair
     pub fn total(Pair{left:, right:}) -> Int
         left + right
     end

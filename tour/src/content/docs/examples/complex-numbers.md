@@ -17,9 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub opaque struct Complex
     real:      Float
     imaginary: Float
-end
 
-impl Complex
     /// `real + imaginary * i`.
     pub fn new(real: Float, imaginary: Float) -> Complex
         {real:, imaginary:}

@@ -6,7 +6,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const accessorHoverDecls = `type Pair (Int, String)
+const accessorHoverDecls = `type Pair (Int, String) end
 
 struct Address
   city: String

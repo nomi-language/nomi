@@ -174,9 +174,7 @@ end
 
 struct Foo
     n: Int
-end
 
-impl Foo
     fn again(foo: Foo) -> Int
         Foo.again(foo)
     end
@@ -200,8 +198,8 @@ end
 		{12, 4, "every path through arms calls arms(x) " + tail},
 		{19, 4, "every path through branches calls branches(x, s) " + tail},
 		{24, 4, "every path through piped calls piped(x) " + tail},
-		{33, 8, "every path through again calls Foo.again(foo) " + tail},
-		{39, 8, "every path through inner calls inner(y) " + tail},
+		{31, 8, "every path through again calls Foo.again(foo) " + tail},
+		{37, 8, "every path through inner calls inner(y) " + tail},
 	})
 }
 
@@ -522,9 +520,7 @@ end
 
 struct Foo
     n: Int
-end
 
-impl Foo
     fn size(foo: Foo) -> Int
         measure(foo)
     end
@@ -572,9 +568,9 @@ end
 		{3, 4, "ping calls pong, which calls ping with the same arguments, so neither returns" + hint},
 		{11, 4, "a calls b, which calls c, which calls a with the same arguments, so none of them returns" + hint},
 		{23, 4, "up calls down, which calls up with the same arguments, so neither returns" + hint},
-		{32, 8, "Foo.size calls measure, which calls Foo.size with the same arguments, so neither returns" + hint},
-		{48, 8, "Shape.first calls Shape.second, which calls Shape.first with the same arguments, so neither returns" + hint},
-		{56, 13, "Shape.size calls Shape.helper, which calls Shape.size with the same arguments, so neither returns" + hint},
+		{30, 8, "Foo.size calls measure, which calls Foo.size with the same arguments, so neither returns" + hint},
+		{46, 8, "Shape.first calls Shape.second, which calls Shape.first with the same arguments, so neither returns" + hint},
+		{54, 13, "Shape.size calls Shape.helper, which calls Shape.size with the same arguments, so neither returns" + hint},
 	})
 	errs := diagnosticsFor(t, src)
 	for _, e := range errs {

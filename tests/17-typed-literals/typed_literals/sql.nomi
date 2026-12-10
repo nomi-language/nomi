@@ -14,7 +14,7 @@ end
 /// dispatches its `Literal` impl — Static fragments become SQL
 /// text verbatim; Dynamic fragments become `?` placeholders, with the
 /// slot value pushed onto the params list in source order.
-pub type SQL
+pub type SQL end
 
 impl Literal for SQL
     fn from_fragments(fragments: List<Fragment<Display>>) -> Query

@@ -278,14 +278,13 @@ A `build` block is the program a chapter's steps change, and each line
 after it that reads `<!-- edit here -->`, before the next build block, is
 a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
 `div.nomi-edit-place` and makes each marker an empty one, both named by
-the block's number on the page (`data-nomi-build`), each with a button,
-hidden, that looks like the editor closed (its bar, reading "Your program",
-the file's name and "Open here"), and the editor in a place has "Your
-program" in its bar (tour.css), so without a script the block stays where it was
-written and no button shows. `bringBuild` in `tour-client.mjs` shows the
-button of every place that does not hold the block, and a button, once
-its chevron has turned down (160 ms, none under reduced motion), moves
-the block's widget, the same nodes, into its place, as `openModal` moves
+the block's number on the page (`data-nomi-build`), each with a header, "Your program", and a
+row for the program's tabs, both hidden, so without
+a script the block stays where it was written and neither shows. The client
+shows every place's header, with the block or the row joined under it
+(tour.css), and writes the program's first lines under a row, which fade out; a press anywhere on the row and the lines brings the block: `bringBuild` in `tour-client.mjs` moves
+the block's widget, the same nodes, into its place,
+where it opens downward (at once under reduced motion), as `openModal` moves
 it into the large view: the text, the open tab, the cursor, the output
 and a run in flight stay with it, its canvas keeps drawing, and its
 observers keep watching it there. A block not enhanced yet is enhanced
@@ -296,12 +295,13 @@ client to this.
 A ` ```nomi-step ` fence right after a marker, with only blank lines
 between, is the block's program after that step. `rehype-shiki.mjs`
 (`stepAfter`) takes it out of the page's flow into the marker's place, a
-hidden `div[data-nomi-step]` after the button, and leaves one anywhere else
-as a plain code block. While the widget is in a place with one, its bar
-shows Stuck? after the file's name or tabs (`offerStep` in `tour-client.mjs`).
-Stuck? opens a row under the bar, "Replace your program with this step's?"
-with Replace and Keep mine. Keep mine, Escape or moving the widget closes
-it. Replace types each of the step's files into the editor of its name
+hidden `div[data-nomi-step]` after the row, and leaves one anywhere else
+as a plain code block. While the widget is in a place with one, or in the
+place it was written in, whose program is the block as written, the place's
+header has "Reset to this step" at its right (`offerStep` in
+`tour-client.mjs`). One press makes it read "Are you sure?"; Escape, leaving
+the button or moving the widget takes that back. A second press types each
+of the step's files into the editor of its name
 (`typeText`, the path Tab's indent takes), so the editor paints, analyzes
 and runs it as an edit, and focuses the editor.
 `test/step-program.test.mjs` holds the build and the client to this.

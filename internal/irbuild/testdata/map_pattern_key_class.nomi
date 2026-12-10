@@ -33,7 +33,7 @@ import std::io
 // What is NOT here, deliberately: any structural key. Two empty lists of
 // different element types are not decidable by value alone, so the builder
 // refuses those rather than lowering them.
-type Id Int
+type Id Int end
 
 enum Color
     Red

@@ -7,20 +7,30 @@ fn even?(n: Int) -> Bool
     Int.remainder(n, 2) == 0
 end
 
-subtype Even Int when even?
+subtype Even Int
+    when even?
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Lower String when fn s -> String.lowercase(s) == s
+subtype Lower String
+    when fn s -> String.lowercase(s) == s
+end
 
 enum Shape
     Circle Float
     Dot
 end
 
-subtype Round Shape when fn s -> s is .Circle(_)
+subtype Round Shape
+    when fn s -> s is .Circle(_)
+end
 
 fn half(n: Even) -> Int
     n / 2
@@ -348,7 +358,9 @@ end
 test "a pattern that tests needs another arm"
     error = first_error(
         """
-          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+          subtype Even Int
+              when fn n -> Int.remainder(n, 2) == 0
+          end
 
           fn halve(n: Int) -> Int
             case n
@@ -364,7 +376,9 @@ end
 test "a binding that tests needs an else"
     error = first_error(
         """
-          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+          subtype Even Int
+              when fn n -> Int.remainder(n, 2) == 0
+          end
 
           fn halve(n: Int) -> Int
             Even(e) = n
@@ -379,7 +393,9 @@ end
 test "the name is a subtype of the value's base"
     error = first_error(
         """
-          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+          subtype Even Int
+              when fn n -> Int.remainder(n, 2) == 0
+          end
 
           fn even?(text: String) -> Bool
             text is Even(_)
@@ -393,7 +409,9 @@ end
 test "a validated type's pattern takes apart only its own values"
     error = first_error(
         """
-          type Email String when fn s -> String.contains?(s, "@")
+          type Email String
+              when fn s -> String.contains?(s, "@")
+          end
 
           fn email?(text: String) -> Bool
             text is Email(_)
@@ -407,7 +425,9 @@ end
 test "a test that failed proves nothing of a rule that is no range"
     error = first_error(
         """
-          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+          subtype Even Int
+              when fn n -> Int.remainder(n, 2) == 0
+          end
 
           fn half(n: Even) -> Int
             n / 2
@@ -436,7 +456,9 @@ test "a function that calls the rule narrows nothing"
             even?(n)
           end
 
-          subtype Even Int when even?
+          subtype Even Int
+              when even?
+          end
 
           fn half(n: Even) -> Int
             n / 2

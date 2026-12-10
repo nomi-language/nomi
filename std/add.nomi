@@ -6,8 +6,8 @@
 /// result that is not necessarily the same type as the left-hand operand.
 ///
 /// ```nomi
-/// pub type DateDay Int
-/// pub type Days Int
+/// pub type DateDay Int end
+/// pub type Days Int end
 ///
 /// impl Add<Days, DateDay> for DateDay
 ///     fn add(lhs: DateDay, rhs: Days) -> DateDay

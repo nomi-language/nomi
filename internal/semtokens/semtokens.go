@@ -284,8 +284,9 @@ func kindToType(k analysis.SymbolKind) (string, bool) {
 }
 
 // AttachedTestLines returns the 1-based lines that the `//!` tests attached
-// to nodes' declarations occupy, impl-block items included: each test's
-// first prompt line through the last line of its body.
+// to nodes' declarations occupy, the items of impl blocks and type bodies
+// included: each test's first prompt line through the last line of its
+// body.
 //
 // The LSP marks tokens on these lines with its attachedTest modifier, so an
 // editor can draw attached tests dimmed, as it draws comments, without
@@ -312,7 +313,7 @@ func AttachedTestLines(nodes []ast.Node) map[int]bool {
 			visit(item)
 		}
 	}
-	for _, n := range nodes {
+	for _, n := range ast.LowerTypeBodies(nodes) {
 		visit(n)
 	}
 	return lines

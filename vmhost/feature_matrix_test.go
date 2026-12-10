@@ -185,11 +185,25 @@ const mxFragile = tagUntyped | tagExpects | tagWidens | tagFn | tagUnit | tagExi
 
 const (
 	mxPoint = "struct Point\n    x: Int\n    y: Int = 2\nend"
-	mxShape = "struct Spot\n    n: Int\nend\n\ntype Tag String\n\nenum Shape\n    embeds Spot\n    embeds Tag\n    Circle Float\n    Rect {w: Int, h: Int}\n    Dot\nend"
+	mxShape = "struct Spot\n    n: Int\nend\n\ntype Tag String end\n\nenum Shape\n    embeds Spot\n    embeds Tag\n    Circle Float\n    Rect {w: Int, h: Int}\n    Dot\nend"
 	mxNamed = "interface Named\n    fn name(value: self) -> String\n    fn shout(value: self) -> String\n        name(value) + \"!\"\n    end\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
 	// A distinct type with `|||` and `~~~` of its own.
-	mxFlags = "type Flags Int\n\nimpl BitwiseOr<Flags, Flags> for Flags\n    fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags\n        Flags(x) = lhs\n        Flags(y) = rhs\n        Flags(x ||| y)\n    end\nend\n\n" +
-		"impl BitwiseNot<Flags> for Flags\n    fn bitwise_not(value: Flags) -> Flags\n        Flags(x) = value\n        Flags(~~~x)\n    end\nend"
+	mxFlags = "type Flags Int end\n" +
+		"\n" +
+		"impl BitwiseOr<Flags, Flags> for Flags\n" +
+		"    fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags\n" +
+		"        Flags(x) = lhs\n" +
+		"        Flags(y) = rhs\n" +
+		"        Flags(x ||| y)\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"impl BitwiseNot<Flags> for Flags\n" +
+		"    fn bitwise_not(value: Flags) -> Flags\n" +
+		"        Flags(x) = value\n" +
+		"        Flags(~~~x)\n" +
+		"    end\n" +
+		"end"
 	mxAdd3  = "fn add3(a: Int, b: Int, c: Int = 100) -> Int\n    a + b + c\nend"
 	mxGreet = "fn greet(name: String, punct: String = \"!\", times: Int = 1) -> String\n    \"${name}${punct}${times}\"\nend"
 	mxBox   = "struct Box<T>\n    v: T\nend"
@@ -230,10 +244,28 @@ const (
 	// std interfaces implemented for std receivers at a type argument the
 	// program declares, which the orphan rule admits through it: an
 	// operator on Int and a Contains on String.
-	mxPct = "type Pct Int\n\nstruct Sep\n    s: String\nend\n\n" +
-		"impl Multiply<Pct, Int> for Int\n    fn multiply(lhs: Int, rhs: Pct) -> Int\n        Pct(p) = rhs\n        lhs * p / 100\n    end\nend\n\n" +
-		"impl Contains<Sep> for String\n    fn contains?(c: String, x: Sep) -> Bool\n        String.contains?(c, x.s)\n    end\nend\n\n" +
-		"fn scaled<T>(x: T, p: Pct) -> T where T: Multiply<Pct, T>\n    x * p\nend"
+	mxPct = "type Pct Int end\n" +
+		"\n" +
+		"struct Sep\n" +
+		"    s: String\n" +
+		"end\n" +
+		"\n" +
+		"impl Multiply<Pct, Int> for Int\n" +
+		"    fn multiply(lhs: Int, rhs: Pct) -> Int\n" +
+		"        Pct(p) = rhs\n" +
+		"        lhs * p / 100\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"impl Contains<Sep> for String\n" +
+		"    fn contains?(c: String, x: Sep) -> Bool\n" +
+		"        String.contains?(c, x.s)\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"fn scaled<T>(x: T, p: Pct) -> T where T: Multiply<Pct, T>\n" +
+		"    x * p\n" +
+		"end"
 	// An interface implemented for an enum with an `embeds` variant and for
 	// the struct it embeds.
 	mxSays = mxShape + "\n\ninterface Says\n    fn says(value: self) -> String\nend\n\n" +
@@ -243,9 +275,23 @@ const (
 		"fn spot_shape() -> Shape\n    Spot{n: 2}\nend"
 	// A generic enum whose impl block holds a generic owner function over a
 	// nested instance, as std/presence's Presence.flatten is.
-	mxOpt = "enum Opt<T>\n    Full T\n    Empty\nend\n\n" +
-		"impl Opt<T>\n    fn flat<T>(o: Opt<Option<T>>) -> Option<T>\n        case o\n            .Full(m) -> m\n            .Empty -> None\n        end\n    end\n" +
-		"    fn map<T, U>(o: Opt<T>, f: (T) -> U) -> Opt<U>\n        case o\n            .Full(v) -> Opt.Full(f(v))\n            .Empty -> Opt.Empty\n        end\n    end\nend"
+	mxOpt = "enum Opt<T>\n" +
+		"    Full T\n" +
+		"    Empty\n" +
+		"\n" +
+		"    fn flat<T>(o: Opt<Option<T>>) -> Option<T>\n" +
+		"        case o\n" +
+		"            .Full(m) -> m\n" +
+		"            .Empty -> None\n" +
+		"        end\n" +
+		"    end\n" +
+		"    fn map<T, U>(o: Opt<T>, f: (T) -> U) -> Opt<U>\n" +
+		"        case o\n" +
+		"            .Full(v) -> Opt.Full(f(v))\n" +
+		"            .Empty -> Opt.Empty\n" +
+		"        end\n" +
+		"    end\n" +
+		"end"
 )
 
 var mxFeatures = []mxFeature{
@@ -286,35 +332,35 @@ var mxFeatures = []mxFeature{
 	{name: "embedded distinct", decls: mxShape, typ: "Shape", expr: `Tag("t")`, want: `Tag("t")`, tags: tagWidens},
 	{name: "dot variant", decls: mxShape, typ: "Shape", expr: ".Circle(2.0)", want: "Circle(2.0)", tags: tagExpects,
 		reject: "requires a determinable enum type|resolves only to enum variants|cannot be resolved here|is not determined"},
-	{name: "distinct", decls: "type Meters Int", typ: "Meters", expr: "Meters(3)", want: "Meters(3)"},
-	{name: "subtype literal", decls: "subtype Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3"},
-	{name: "subtype try_from", decls: "subtype Port Int when fn p -> p >= 1", typ: "Option<Port>", expr: "Port.try_from(0)", want: "None"},
-	{name: "validated type", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
-	{name: "type over a subtype", decls: "type UserId PositiveInt", typ: "Option<UserId>", expr: "UserId.try_from(4)", want: "Some(UserId(4))"},
+	{name: "distinct", decls: "type Meters Int end", typ: "Meters", expr: "Meters(3)", want: "Meters(3)"},
+	{name: "subtype literal", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Port", expr: "Port(3)", want: "3"},
+	{name: "subtype try_from", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Option<Port>", expr: "Port.try_from(0)", want: "None"},
+	{name: "validated type", decls: "type Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
+	{name: "type over a subtype", decls: "type UserId PositiveInt end", typ: "Option<UserId>", expr: "UserId.try_from(4)", want: "Some(UserId(4))"},
 	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "PositiveInt.try_from(3)!!", want: "3"},
-	{name: "collection subtype", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two([3, 4])",
+	{name: "collection subtype", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
-	{name: "generic subtype", decls: "subtype Many<A> List<A> when fn xs -> not Iter.empty?(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
+	{name: "generic subtype", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	// A subtype of a collection takes the named literal, its empty map
 	// form through the builder's `Name{}` (spec §3 *Literal forms*).
-	{name: "collection subtype named literal", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two[3, 4]",
+	{name: "collection subtype named literal", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two[3, 4]",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
-	{name: "map subtype empty named literal", decls: "subtype Small Map<String, Int> when fn m -> Map.size(m) < 3", typ: "Small", expr: "Small{}",
+	{name: "map subtype empty named literal", decls: "subtype Small Map<String, Int>\n    when fn m -> Map.size(m) < 3\nend", typ: "Small", expr: "Small{}",
 		obs: `"${Map.size($v)} ${$v == {}}"`, want: "0 True"},
 	// A value of a subtype is read and matched as its base's (spec §4
 	// *Subtypes*): a field of a subtype of a struct, and a subtype of a
 	// collection named in front of a bracket pattern, which tests its rule.
-	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!!",
+	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!!",
 		obs: `"${$v.x + $v.y}"`, want: "7"},
-	{name: "collection subtype named pattern", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
+	{name: "collection subtype named pattern", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
 	// A subtype of a struct takes the struct's literal under its own name
 	// and names itself in front of a brace pattern, and a subtype of an
 	// enum takes the enum's variants (spec §3 *Literal forms*).
-	{name: "struct subtype named literal", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Right", expr: "Right{x: 3, y: 4}",
+	{name: "struct subtype named literal", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "Right{x: 3, y: 4}",
 		obs: `"${$v.x + $v.y}"`, want: "7"},
-	{name: "struct subtype named pattern", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Int", expr: "(if Right{x:, y:} = Pt{x: 3, y: 4} then x + y else 0)", want: "7"},
-	{name: "enum subtype literal", decls: mxShape + "\n\nsubtype Round Shape when fn s -> s is .Circle(_)", typ: "Round", expr: "Round(.Circle(2.0))",
+	{name: "struct subtype named pattern", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Int", expr: "(if Right{x:, y:} = Pt{x: 3, y: 4} then x + y else 0)", want: "7"},
+	{name: "enum subtype literal", decls: mxShape + "\n\nsubtype Round Shape\n    when fn s -> s is .Circle(_)\nend", typ: "Round", expr: "Round(.Circle(2.0))",
 		obs: `"${$v is .Circle(_)}"`, want: "True"},
 	{name: "bitwise operator impl", decls: mxFlags, typ: "Flags", expr: "~~~(Flags(1) ||| Flags(4))", want: "Flags(-6)"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", tags: tagUnit},
@@ -544,7 +590,7 @@ var mxFeatures = []mxFeature{
 		want: `"2"`, tags: tagNested},
 	{name: "or parameter pattern", typ: "Int", expr: "begin\n    f = fn (0, n) or (n, _): (Int, Int) -> n * 2\n    f((0, 4)) + f((3, 1))\nend",
 		want: "14", tags: tagNested},
-	{name: "distinct pattern", decls: "type Meters Int", typ: "Int", expr: "case Meters(4)\n    Meters(n) -> n\nend",
+	{name: "distinct pattern", decls: "type Meters Int end", typ: "Int", expr: "case Meters(4)\n    Meters(n) -> n\nend",
 		want: "4", tags: tagNested},
 	{name: "literal pattern", typ: "String", expr: "case 3\n    1 -> \"a\"\n    3 -> \"c\"\n    _ -> \"z\"\nend", want: `"c"`,
 		tags: tagNested},
@@ -703,7 +749,7 @@ var mxWraps = append([]*mxContext{
 	// internal, which a call a placement moves to lib.nomi reaches.
 	wrapCtx("qualified named argument", false, mxGives, func(b *mxBuild, n int) {
 		q := mxQ(b.typ)
-		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\nend\n\nimpl Qual%d\n    fn named%s(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, n, q, b.typ, b.typ))
+		b.decls = append(b.decls, fmt.Sprintf("struct Qual%d\n    k: Int\n\n    fn named%s(k: Int, a: %s) -> %s\n        _ = k\n        a\n    end\nend", n, q, b.typ, b.typ))
 		b.expr = fmt.Sprintf("Qual%d.named%s(a: %s, k: 0)", n, q, b.expr)
 	}),
 	wrapCtx("function result", false, mxGives, func(b *mxBuild, n int) {
@@ -753,7 +799,7 @@ var mxWraps = append([]*mxContext{
 	wrapCtx("interface default", false, mxGives, func(b *mxBuild, n int) {
 		q := mxQ(b.typ)
 		b.decls = append(b.decls, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d%s(_x: self) -> %s\n%s\n    end\nend", n, n, n, q, b.typ, mxIndent(mxIndent(b.expr))),
-			fmt.Sprintf("type Maker%d Int", n),
+			fmt.Sprintf("type Maker%d Int end", n),
 			fmt.Sprintf("impl Make%d for Maker%d\n    fn tag%d(_x: Maker%d) -> Int\n        0\n    end\nend", n, n, n, n))
 		b.expr = fmt.Sprintf("Make%d.make%d%s(Maker%d(0))", n, n, q, n)
 	}),
@@ -855,13 +901,13 @@ var mxWraps = append([]*mxContext{
 	// value, or makes it in its body: instantiated per call under the
 	// block's frame (methodinst.go), not as a generic fn is.
 	wrapCtx("owner generic function argument", true, mxFlows, func(b *mxBuild, n int) {
-		b.decls = append(b.decls, fmt.Sprintf("struct Own%d<A>\n    v: A\nend\n\nimpl Own%d<A>\n    fn get<A>(o: Own%d<A>) -> A\n        o.v\n    end\nend", n, n, n))
+		b.decls = append(b.decls, fmt.Sprintf("struct Own%d<A>\n    v: A\n\n    fn get<A>(o: Own%d<A>) -> A\n        o.v\n    end\nend", n, n))
 		b.expr = fmt.Sprintf("Own%d.get(Own%d{v: %s})", n, n, mxIndentTail(b.expr))
 	}),
 	wrapCtx("owner generic function body", true, mxGives, func(b *mxBuild, n int) {
 		q := mxQ(b.typ)
-		b.decls = append(b.decls, fmt.Sprintf("struct Mk%d<A>\n    v: A\nend\n\nimpl Mk%d<A>\n    fn make%s<A>(_o: Mk%d<A>) -> %s\n%s\n    end\nend",
-			n, n, q, n, b.typ, mxIndent(mxIndent(b.expr))))
+		b.decls = append(b.decls, fmt.Sprintf("struct Mk%d<A>\n    v: A\n\n    fn make%s<A>(_o: Mk%d<A>) -> %s\n%s\n    end\nend",
+			n, q, n, b.typ, mxIndent(mxIndent(b.expr))))
 		b.expr = fmt.Sprintf("Mk%d.make%s(Mk%d{v: 0})", n, q, n)
 	}),
 	// A generic function of a std module lowered with each program
@@ -875,7 +921,7 @@ var mxWraps = append([]*mxContext{
 	wrapCtx("interface default of another file", true, mxGives, func(b *mxBuild, n int) {
 		q := mxQ(b.typ)
 		b.lib = append(b.lib, fmt.Sprintf("interface Make%d\n    fn tag%d(x: self) -> Int\n\n    fn make%d%s(_x: self) -> %s\n%s\n    end\nend", n, n, n, q, b.typ, mxIndent(mxIndent(b.expr))))
-		b.decls = append(b.decls, fmt.Sprintf("type Maker%d Int", n),
+		b.decls = append(b.decls, fmt.Sprintf("type Maker%d Int end", n),
 			fmt.Sprintf("impl Make%d for Maker%d\n    fn tag%d(_x: Maker%d) -> Int\n        0\n    end\nend", n, n, n, n))
 		b.expr = fmt.Sprintf("Make%d.make%d%s(Maker%d(0))", n, n, q, n)
 	}),
@@ -890,18 +936,17 @@ var mxWraps = append([]*mxContext{
 }, mxImplCallWraps()...)
 
 // mxImplCallWraps are the contexts that pass the value through functions
-// of an impl block calling one another: an entry the program calls
+// of a type's body calling one another: an entry the program calls
 // type-qualified calls a sibling (`walk`) with no `where` bound, which
 // calls itself and then another sibling (`peel`), which calls itself and
 // has a `where` bound when its shape declares a type parameter. Each call
-// between the block's functions is written bare (`walk(b, 1)`) in one
+// between the body's functions is written bare (`walk(b, 1)`) in one
 // context and type-qualified (`Bx3.walk(b, 1)`) in its twin, which the
 // builder lowers by one route from the checker's record at the callee
-// (internal/irbuild, barecallimpl.go). The block is on a generic type, its
-// functions using the block's type parameter, redeclaring it (`fn walk<A>`
-// in `impl Bx<A>`) or declaring one of their own (`fn walk<U>`), or on a
-// plain type, its functions declaring no type parameter or one of their
-// own.
+// (internal/irbuild, barecallimpl.go). The type is generic, its functions
+// using its type parameter, redeclaring it (`fn walk<A>` in the body of
+// `struct Bx<A>`) or declaring one of their own (`fn walk<U>`), or plain,
+// its functions declaring no type parameter or one of their own.
 func mxImplCallWraps() []*mxContext {
 	type shape struct {
 		name    string
@@ -930,10 +975,10 @@ func mxImplCallWraps() []*mxContext {
 			}
 			out = append(out, wrapCtx("impl function "+spelling+" call, "+sh.name, false, typing, func(b *mxBuild, n int) {
 				owner := fmt.Sprintf("Pl%d", n)
-				self, res, decl := owner, b.typ, fmt.Sprintf("struct %s\n    v: %s\nend", owner, b.typ)
+				self, res, decl := owner, b.typ, fmt.Sprintf("struct %s\n    v: %s", owner, b.typ)
 				if sh.generic {
 					owner = fmt.Sprintf("Bx%d", n)
-					self, res, decl = owner+"<A>", "A", fmt.Sprintf("struct %s<A>\n    v: A\nend", owner)
+					self, res, decl = owner+"<A>", "A", fmt.Sprintf("struct %s<A>\n    v: A", owner)
 				}
 				q := mxQ(res)
 				call := func(fn string) string {
@@ -953,7 +998,7 @@ func mxImplCallWraps() []*mxContext {
 					fmt.Sprintf("fn peel%s%s(b: %s%s, k: Int) -> %s%s\n    if k == 0 then\n        b.v\n    else\n        %s(b%s, k - 1)\n    end\nend",
 						q, sh.params, self, ownParam, res, sh.bound, call("peel"), ownArg),
 				}
-				b.decls = append(b.decls, decl, "impl "+self+"\n"+mxIndent(strings.Join(fns, "\n\n"))+"\nend")
+				b.decls = append(b.decls, decl+"\n\n"+mxIndent(strings.Join(fns, "\n\n"))+"\nend")
 				b.expr = fmt.Sprintf("%s.open%s(%s{v: %s})", owner, q, owner, mxIndentTail(b.expr))
 			}))
 		}
@@ -1172,10 +1217,10 @@ var (
 	// mxSubtypeDecl is a subtype a feature declares, its name and parent;
 	// mxStdSubtypes are the prelude's subtypes, which JSON reads as their
 	// bases.
-	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (.+?) when`)
+	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (.+?)\n\s+when `)
 	mxStdSubtypes   = regexp.MustCompile(`\b(NonNegativeInt|NonZeroInt|PositiveInt|NonNegativeFloat|NonZeroFloat|PositiveFloat|NonEmptyString|NonEmptyList|NonEmptyVector|NonEmptySet|NonEmptyMap)\b`)
 	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*\??)`)
-	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]* when `)
+	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]*\n\s+when `)
 	mxPubDecl       = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
 	mxStrLit        = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 )

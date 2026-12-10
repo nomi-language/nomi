@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
@@ -14,6 +15,7 @@ import (
 func buildProjectForDefaultConfig(src string) []analysis.TypeError {
 	tokens := lexer.Lex(src)
 	nodes, parseErrors := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(parseErrors) > 0 {
 		out := []analysis.TypeError{}
 		for _, err := range parseErrors {
@@ -84,7 +86,7 @@ func TestChecker_AllowDistinctTypeWrapper(t *testing.T) {
 	// Distinct types are the proper escape hatch when a project
 	// genuinely wants a domain-specific Int-like type — they create a
 	// real new type rather than confusingly aliasing the built-in.
-	src := `type UserId Int
+	src := `type UserId Int end
 fn main() end
 `
 	errs := buildProjectForDefaultConfig(src)

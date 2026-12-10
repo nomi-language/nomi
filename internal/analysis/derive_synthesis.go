@@ -403,12 +403,17 @@ func IsSynthesizedLine(line int) bool {
 // index, so a declaration's synthesized positions are the same whether its
 // file was synthesized before the build prepended them (the front end's and
 // the language server's entry) or after (every other file of the build).
+// The block of a type's body functions (ast.TypeBodyBlock) is part of the
+// declaration before it, and takes none either.
 func sourceIndices(nodes []ast.Node) []int {
 	out := make([]int, len(nodes))
 	next := 0
 	for i, n := range nodes {
 		out[i] = next
 		if imp, ok := n.(*ast.ImportStmt); ok && isPreludeInjectLine(imp.Line) {
+			continue
+		}
+		if ib, ok := n.(*ast.ImplBlock); ok && ib.TypeBody {
 			continue
 		}
 		next++

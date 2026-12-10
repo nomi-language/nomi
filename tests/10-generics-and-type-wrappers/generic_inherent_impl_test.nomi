@@ -1,9 +1,7 @@
 struct Span<T>
     start: T
     stop:  T
-end
 
-impl Span<T>
     fn new<T>(start: T, stop: T) -> Span<T>
         Span{start:, stop:}
     end
@@ -32,9 +30,7 @@ end
 enum Tree<T>
     Leaf
     Node T
-end
 
-impl Tree<T>
     fn value_or<T>(tree: Tree<T>, fallback: T) -> T
         case tree
             Tree.Node(value) -> value

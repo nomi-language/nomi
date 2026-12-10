@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -710,6 +711,7 @@ func appScopeCheckSibling(t *testing.T, root, entry, key string) []analysis.Type
 		t.Fatal(err)
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(src)))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	_, siblings, siblingNodes := analysis.BuildProjectFromEntry(entryPath, nodes, lib.Primitives, lib.Modules, lib.Files, root, appScopeLoader(nil))
 	fa := siblings[key]
@@ -875,8 +877,7 @@ func TestAppFieldsTypeMayNotShadowAField(t *testing.T) {
  struct App
      context: Context
      port: Int
- end
- impl App
+
      fn port() -> Int
          1
      end
@@ -894,8 +895,7 @@ func TestAppFieldsTypeMayNotShadowAField(t *testing.T) {
  struct Point
      context: Context
  x: Int
- end
- impl Point
+
      fn x() -> Int
          1
      end

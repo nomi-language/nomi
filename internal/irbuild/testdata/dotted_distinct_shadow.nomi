@@ -25,8 +25,12 @@
 //
 // So the surviving mutant was a missing test rather than a free arm.
 type Day Int
+    fn Hours(d: Day) -> Int
+        day_value(d)
+    end
+end
 
-type Day.Hours Int
+type Day.Hours Int end
 
 fn day_value(d: Day) -> Int
     Day(n) = d
@@ -36,12 +40,6 @@ end
 fn hours_value(h: Day.Hours) -> Int
     Day.Hours(n) = h
     n
-end
-
-impl Day
-    fn Hours(d: Day) -> Int
-        day_value(d)
-    end
 end
 
 test "a PascalCase impl function wins over a same-named namespaced type"

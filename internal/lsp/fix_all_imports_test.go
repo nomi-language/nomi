@@ -90,8 +90,10 @@ func TestFixAll_RemoveLikeOrganizeWhenNothingMissing(t *testing.T) {
 // only from an attached extern-test body. That reference still counts, so
 // fixAll must leave the import alone.
 func TestFixAll_KeepsImportUsedOnlyByAttachedExternTest(t *testing.T) {
-	src := "import std::duration.Duration\n\n" +
-		"pub host type Thing\n\n" +
+	src := "import std::duration.Duration\n" +
+		"\n" +
+		"pub host type Thing end\n" +
+		"\n" +
 		"//! assert Duration.as_seconds(Duration.seconds(1)) == 1\n" +
 		"pub host fn value() -> Int\n"
 	if _, ok := runFixAll(t, src); ok {
@@ -100,8 +102,10 @@ func TestFixAll_KeepsImportUsedOnlyByAttachedExternTest(t *testing.T) {
 }
 
 func TestFixAll_KeepsImportUsedByFileFunction(t *testing.T) {
-	src := "import std::duration.Duration\n\n" +
-		"pub host type Thing\n\n" +
+	src := "import std::duration.Duration\n" +
+		"\n" +
+		"pub host type Thing end\n" +
+		"\n" +
 		"fn one_second(value: Thing) -> Duration\n" +
 		"  Duration.seconds(1)\n" +
 		"end\n"

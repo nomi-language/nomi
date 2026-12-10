@@ -12,9 +12,13 @@ import (
 // written in has none there: it is one error at the literal, with a code,
 // and no record for the builder to make a check from.
 
-const openLiteralDecls = `type Short<T> List<T> when fn xs -> List.length(xs) < 3
+const openLiteralDecls = `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Few<T> List<T> when fn xs -> List.length(xs) < 3
+subtype Few<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 `
 
@@ -31,13 +35,13 @@ func TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError(t *testing.T) {
 		{"a generic function's binding", "fn empty<T>() -> Short<T>\n    e: Short<T> = []\n    e\nend\n", []string{short}},
 		{"a generic function's result, a subtype", "fn empty<T>() -> Few<T>\n    []\nend\n", []string{few}},
 		{"a generic function's result, a subtype's named literal", "fn empty<T>() -> Few<T>\n    Few[]\nend\n", []string{few}},
-		{"a generic type's rule", "type Wee<T> Short<T> when fn s -> s != Short[]\n", []string{short}},
-		{"a generic subtype's rule", "subtype Wee<T> Few<T> when fn s -> s != Few[]\n", []string{few}},
+		{"a generic type's rule", "type Wee<T> Short<T>\n    when fn s -> s != Short[]\nend\n", []string{short}},
+		{"a generic subtype's rule", "subtype Wee<T> Few<T>\n    when fn s -> s != Few[]\nend\n", []string{few}},
 		{"the default of a generic struct's field", "struct Box<T>\n    items: Short<T> = Short[]\n    n:     Int\nend\n", []string{short}},
 		{"the default of a generic struct's field, a subtype", "struct Box<T>\n    items: Few<T> = []\n    n:     Int\nend\n", []string{few}},
 		{"nested in a literal, one error each", "fn two<T>() -> List<Short<T>>\n    [Short[], Short[]]\nend\n", []string{short, short}},
 		{"nested in a variant", "fn one<T>() -> Option<Short<T>>\n    Some(Short[])\nend\n", []string{short}},
-		{"an impl function of a generic type", "struct Bag<T>\n    n: Int\nend\n\nimpl Bag<T>\n    fn none(_bag: Bag<T>) -> Short<T>\n        Short[]\n    end\nend\n", []string{short}},
+		{"an impl function of a generic type", "struct Bag<T>\n    n: Int\n\n    fn none(_bag: Bag<T>) -> Short<T>\n        Short[]\n    end\nend\n", []string{short}},
 		{"an interface impl for a generic type", "interface Zero\n    fn zero() -> self\nend\n\nimpl Zero for Short<T>\n    fn zero() -> Short<T>\n        Short[]\n    end\nend\n", []string{short}},
 		{"a nested generic function", "fn outer() -> Int\n    fn inner<T>() -> Short<T>\n        Short[]\n    end\n    Short(xs) = inner<Int>()\n    List.length(xs)\nend\n", []string{short}},
 	} {
@@ -82,8 +86,8 @@ func TestOpenLiteral_ClosedLiteralsAndTryFromCheck(t *testing.T) {
 		want      []string
 	}{
 		{"try_from in a generic function", "fn empty<T>() -> Option<Short<T>>\n    Short.try_from([])\nend\n", nil},
-		{"a generic type's rule that takes its value apart", "type Wee<T> Short<T> when fn Short(xs) -> not Iter.empty?(xs)\n", nil},
-		{"a generic subtype's rule that compares with an unnamed literal", "subtype Wee<T> Few<T> when fn s -> s != []\n", nil},
+		{"a generic type's rule that takes its value apart", "type Wee<T> Short<T>\n    when fn Short(xs) -> not Iter.empty?(xs)\nend\n", nil},
+		{"a generic subtype's rule that compares with an unnamed literal", "subtype Wee<T> Few<T>\n    when fn s -> s != []\nend\n", nil},
 		{"a literal at fixed arguments in a generic function", "fn fixed<T>(_x: T) -> Short<Int>\n    Short[1]\nend\n", []string{"Short<Int>: Short<Int>"}},
 		{"a literal at fixed arguments, a subtype", "fn fixed<T>(_x: T) -> Few<String>\n    [\"a\"]\nend\n", []string{"Few<String>: Few<String>"}},
 		{"a literal whose argument nothing decides", "fn main()\n    _a = Short[]\nend\n", []string{"Short<Int>: Short<Int>"}},

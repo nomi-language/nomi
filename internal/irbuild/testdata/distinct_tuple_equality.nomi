@@ -7,10 +7,10 @@
 // comparison that skipped the impl prints a different line.
 import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 // Equal when the Int parts match, whatever the labels.
-type Tag (Int, String)
+type Tag (Int, String) end
 
 impl Equatable for Tag
     fn equal?(a: Tag, b: Tag) -> Bool

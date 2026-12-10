@@ -423,89 +423,6 @@ end
 /// `Reader` is a value that names something outside the program: the value
 /// never changes, and reading it moves the stream it names on.
 pub host type Reader
-
-/// A stream bytes are written to. Standard output and standard error are
-/// two (`io.stdout`, `io.stderr`).
-pub host type Writer
-
-/// The program's standard input. `Reader.read_line(io.stdin)` reads what
-/// `io.read_line()` reads, from the same buffer. The value names the
-/// stream, not a place: inside `io.capture` it reads the capture's input,
-/// even when it was read before the capture began.
-pub once stdin: Reader = standard_input()
-
-/// The program's standard output. `Writer.print(io.stdout, x)` writes where
-/// `io.print(x)` writes, in order with it, and inside `io.capture` into the
-/// capture's output.
-//! import std::io
-//!
-//! w = io.stdout
-//! run = capture("", fn -> Writer.print(w, "inside"))
-//!
-//! assert run.output == "inside\n"
-//
-pub once stdout: Writer = standard_output()
-
-/// The program's standard error, where `io.eprint` writes.
-pub once stderr: Writer = standard_error()
-
-host fn standard_input() -> Reader
-
-host fn standard_output() -> Writer
-
-host fn standard_error() -> Writer
-
-/// One of the program's three standard streams, for a question about what
-/// it is connected to: `io.terminal?`, and std::terminal's size and
-/// color.
-pub enum Stream
-    /// Standard input, which `io.stdin` reads.
-    Stdin
-    /// Standard output, which `io.stdout` writes.
-    Stdout
-    /// Standard error, which `io.stderr` writes.
-    Stderr
-end
-
-derive Equatable for Stream
-
-impl Stream
-    /// The number the operating system gives the stream: 0 for standard
-    /// input, 1 for output and 2 for error.
-    //! assert Stream.descriptor(.Stdin) == 0
-    //! assert Stream.descriptor(.Stderr) == 2
-    //
-    pub fn descriptor(stream: Stream) -> Int64
-        case stream
-            .Stdin  -> 0
-            .Stdout -> 1
-            .Stderr -> 2
-        end
-    end
-end
-
-/// Whether `stream` is connected to a terminal, as when a person runs the
-/// program in a shell, rather than to a pipe or a file. A program decides
-/// by it whether to draw progress or ask a question; std::terminal's
-/// `supports_color?` decides color. It is `False` inside `io.capture` and
-/// in a test, whose streams are the capture's, in a browser and in a WASI
-/// module.
-///
-/// ```nomi
-/// if io.terminal?(.Stdin) then io.write("name: ")
-/// ```
-//! assert terminal?(.Stdout) == False
-//! assert terminal?(.Stdin) == False
-//
-pub fn terminal?(stream: Stream) -> Bool
-    stream_is_terminal?(Stream.descriptor(stream))
-end
-
-/// Whether the standard stream numbered `stream` is a terminal
-/// (internal/stdterminal).
-host fn stream_is_terminal?(stream: Int64) -> Bool
-
-impl Reader
     /// The next line without its `\n` (and a `\r` before it), or `Ok(None)`
     /// at the end of the stream. A last line with no newline is still a
     /// line. A line that is not UTF-8 is `InvalidText`, with the offset of
@@ -774,16 +691,9 @@ impl Reader
     pub host fn from_text_chunks(chunks: Iter<String>) -> Reader
 end
 
-impl Release for Reader
-    fn release(r: Reader)
-        Reader.close_quietly(r)
-    end
-end
-
-/// Up to max bytes from r, for `Reader.read`.
-host fn read_up_to(r: Reader, max: PositiveInt) -> Result<Option<Bytes>, Error>
-
-impl Writer
+/// A stream bytes are written to. Standard output and standard error are
+/// two (`io.stdout`, `io.stderr`).
+pub host type Writer
     /// Writes `data` to the stream as it is. A writer over a file buffers
     /// what it is given; `flush` and `close` send it on.
     ///
@@ -1042,6 +952,90 @@ impl Writer
     end
 end
 
+/// The program's standard input. `Reader.read_line(io.stdin)` reads what
+/// `io.read_line()` reads, from the same buffer. The value names the
+/// stream, not a place: inside `io.capture` it reads the capture's input,
+/// even when it was read before the capture began.
+pub once stdin: Reader = standard_input()
+
+/// The program's standard output. `Writer.print(io.stdout, x)` writes where
+/// `io.print(x)` writes, in order with it, and inside `io.capture` into the
+/// capture's output.
+//! import std::io
+//!
+//! w = io.stdout
+//! run = capture("", fn -> Writer.print(w, "inside"))
+//!
+//! assert run.output == "inside\n"
+//
+pub once stdout: Writer = standard_output()
+
+/// The program's standard error, where `io.eprint` writes.
+pub once stderr: Writer = standard_error()
+
+host fn standard_input() -> Reader
+
+host fn standard_output() -> Writer
+
+host fn standard_error() -> Writer
+
+/// One of the program's three standard streams, for a question about what
+/// it is connected to: `io.terminal?`, and std::terminal's size and
+/// color.
+pub enum Stream
+    /// Standard input, which `io.stdin` reads.
+    Stdin
+    /// Standard output, which `io.stdout` writes.
+    Stdout
+    /// Standard error, which `io.stderr` writes.
+    Stderr
+
+    /// The number the operating system gives the stream: 0 for standard
+    /// input, 1 for output and 2 for error.
+    //! assert Stream.descriptor(.Stdin) == 0
+    //! assert Stream.descriptor(.Stderr) == 2
+    //
+    pub fn descriptor(stream: Stream) -> Int64
+        case stream
+            .Stdin  -> 0
+            .Stdout -> 1
+            .Stderr -> 2
+        end
+    end
+end
+
+derive Equatable for Stream
+
+/// Whether `stream` is connected to a terminal, as when a person runs the
+/// program in a shell, rather than to a pipe or a file. A program decides
+/// by it whether to draw progress or ask a question; std::terminal's
+/// `supports_color?` decides color. It is `False` inside `io.capture` and
+/// in a test, whose streams are the capture's, in a browser and in a WASI
+/// module.
+///
+/// ```nomi
+/// if io.terminal?(.Stdin) then io.write("name: ")
+/// ```
+//! assert terminal?(.Stdout) == False
+//! assert terminal?(.Stdin) == False
+//
+pub fn terminal?(stream: Stream) -> Bool
+    stream_is_terminal?(Stream.descriptor(stream))
+end
+
+/// Whether the standard stream numbered `stream` is a terminal
+/// (internal/stdterminal).
+host fn stream_is_terminal?(stream: Int64) -> Bool
+
+impl Release for Reader
+    fn release(r: Reader)
+        Reader.close_quietly(r)
+    end
+end
+
+/// Up to max bytes from r, for `Reader.read`.
+host fn read_up_to(r: Reader, max: PositiveInt) -> Result<Option<Bytes>, Error>
+
 impl Release for Writer
     fn release(w: Writer)
         Writer.discard(w)
@@ -1084,8 +1078,6 @@ host fn collected(w: Writer) -> Bytes
 /// its bytes, which other handles on the file respect, in this program and
 /// in others.
 pub host type File
-
-impl File
     /// Up to `max` bytes at the position, which moves past them, or
     /// `Ok(None)` at or past the end. `max` is a `PositiveInt`.
     ///

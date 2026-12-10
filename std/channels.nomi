@@ -89,20 +89,7 @@ pub struct Channel<T>
 
     /// The reading half. Give this to whoever consumes them.
     receiver: Receiver<T>
-end
 
-/// The writing half of a `Channel<T>`, and the half that can close it.
-///
-/// Closing says that nothing more is coming, which is the producer's to
-/// say. A `Receiver` has no `close`, so a consumer cannot end the channel
-/// for the tasks still writing to it.
-pub host type Sender<T>
-
-/// The reading half of a `Channel<T>`. A consumer holding one can receive
-/// from the channel, and can neither write to it nor close it.
-pub host type Receiver<T>
-
-impl Channel<T>
     /// Construct a `Channel<T>` that buffers up to `capacity` pending values, so a
     /// producer can run that far ahead of its consumer before `send` blocks.
     ///
@@ -174,7 +161,12 @@ impl Channel<T>
     pub host fn select<R>(arms: NonEmptyList<Arm<R>>) -> R
 end
 
-impl Sender<T>
+/// The writing half of a `Channel<T>`, and the half that can close it.
+///
+/// Closing says that nothing more is coming, which is the producer's to
+/// say. A `Receiver` has no `close`, so a consumer cannot end the channel
+/// for the tasks still writing to it.
+pub host type Sender<T>
     /// Send a value on the channel. Blocks until the value is taken (for
     /// unbuffered channels) or capacity is available (for buffered). Returns
     /// `Err(ChannelClosed)` if the channel was closed at send time, or closes
@@ -213,18 +205,9 @@ impl Sender<T>
     pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
 end
 
-impl Debug for Sender<T>
-    /// `<channel>`, the same for either half, with the values left out:
-    /// reading them would take them off the channel.
-    //! ch = Channel.buffered<Int>(1)
-    //! assert Sender.inspect(ch.sender) == "<channel>"
-    //
-    fn inspect(_sender: Sender<T>) -> String
-        "<channel>"
-    end
-end
-
-impl Receiver<T>
+/// The reading half of a `Channel<T>`. A consumer holding one can receive
+/// from the channel, and can neither write to it nor close it.
+pub host type Receiver<T>
     /// Receive the next value from the channel. Blocks until a value arrives,
     /// the channel is closed and drained (returns `None`), or the enclosing
     /// `concurrent` block's context fires (the task unwinds there). After
@@ -280,6 +263,17 @@ impl Receiver<T>
     end
 end
 
+impl Debug for Sender<T>
+    /// `<channel>`, the same for either half, with the values left out:
+    /// reading them would take them off the channel.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Sender.inspect(ch.sender) == "<channel>"
+    //
+    fn inspect(_sender: Sender<T>) -> String
+        "<channel>"
+    end
+end
+
 impl Debug for Receiver<T>
     /// `<channel>`, the same for either half, with the values left out:
     /// reading them would take them off the channel.
@@ -295,8 +289,6 @@ end
 /// outcome into the `select`'s result. Build one with `Arm.receive`,
 /// `Arm.send` or `Arm.after`.
 pub host type Arm<R>
-
-impl Arm<R>
     /// An arm that finishes when `receiver` has a value, or is closed and
     /// drained, and passes `handle` the value or `None`.
     //! ch = Channel.buffered<Int>(1)
@@ -347,9 +339,9 @@ end
 
 /// Returned by `Sender.send` when the channel was closed at the time
 /// the send attempted to enqueue, or closed while the send waited.
-pub type ChannelClosed
+pub type ChannelClosed end
 
 /// Returned by `Receiver.receive_within` when its wait ran out before a
 /// value arrived or the channel closed, and by `Task.within` when its wait
 /// ran out before the body finished.
-pub type TimedOut
+pub type TimedOut end

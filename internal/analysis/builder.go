@@ -83,6 +83,14 @@ type InherentImplBlockRecord struct {
 	Line            int
 	Col             int
 	TypeVarReceiver bool
+	// TypeBody is set for the block of the functions written in the
+	// type's body (ast.ImplBlock.TypeBody).
+	TypeBody bool
+	// TypeReceiver is set when the block's file declares its receiver as a
+	// type rather than an interface. Such a block is the block of the
+	// type's body, or an error everywhere but in a REPL session
+	// (detectInherentImplsOfTypes).
+	TypeReceiver bool
 }
 
 // IndexImplBlockFuncDefs walks `nodes` for top-level ImplBlock declarations and
@@ -212,6 +220,13 @@ func lookupImportOwnerSymbol(modScope *Scope, ownerSegments []string) *Symbol {
 }
 
 func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]InherentImplBlockRecord) {
+	types := map[string]bool{}
+	collectDeclaredTypeNames(nodes, types)
+	for _, n := range nodes {
+		if iface, ok := n.(*ast.InterfaceDef); ok {
+			delete(types, iface.Name)
+		}
+	}
 	for _, n := range nodes {
 		blk, ok := n.(*ast.ImplBlock)
 		if !ok || blk.Interface != nil {
@@ -233,6 +248,8 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 			Line:            blk.Line,
 			Col:             blk.Col,
 			TypeVarReceiver: implBlockReceiverIsTypeVar(blk),
+			TypeBody:        blk.TypeBody,
+			TypeReceiver:    types[recv],
 		})
 	}
 }
@@ -4386,7 +4403,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 			Line:    n.Line,
 			Col:     n.Col,
-			Message: fmt.Sprintf("'once %s' must appear at file level or in an inherent impl block — function bodies use ordinary 'name = value' bindings", n.Name),
+			Message: fmt.Sprintf("'once %s' must appear at file level, in a type's body or in an interface's `impl` block — function bodies use ordinary 'name = value' bindings", n.Name),
 		})
 		b.walkTypeExpr(n.TypeAnnotation, scope)
 		if n.Value != nil {

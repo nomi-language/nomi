@@ -27,7 +27,7 @@ derive ToJson for Coin
 derive FromJson for Coin
 derive Variants for Coin
 
-pub type Cents Int
+pub type Cents Int end
 
 derive Equatable for Cents
 derive Hashable for Cents

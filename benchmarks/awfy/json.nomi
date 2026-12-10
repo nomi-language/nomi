@@ -50,9 +50,7 @@ end
 struct HashIndexTable
     /// Its length must be a power of two.
     hash_table: Vector<Int>
-end
 
-impl HashIndexTable
     fn new() -> HashIndexTable
         HashIndexTable{hash_table: Iter.to_vector(Iter.map(0..32, fn _ -> 0))}
     end
@@ -81,9 +79,7 @@ enum JsonValue
     Number JsonNumber
     Object JsonObject
     Text JsonString
-end
 
-impl JsonValue
     fn object?(value: JsonValue) -> Bool
         value is .Object(_)
     end
@@ -145,9 +141,7 @@ end
 
 struct JsonArray
     values: Vector<JsonValue> = []
-end
 
-impl JsonArray
     fn add(array: JsonArray, value: JsonValue) -> JsonArray
         {..array, values: Vector.push(array.values, value)}
     end
@@ -166,9 +160,7 @@ struct JsonLiteral
     is_null:  Bool
     is_true:  Bool
     is_false: Bool
-end
 
-impl JsonLiteral
     fn new(value: String) -> JsonLiteral
         JsonLiteral{
             value:,
@@ -195,9 +187,7 @@ struct JsonObject
     names:  Vector<String> = []
     values: Vector<JsonValue> = []
     table:  HashIndexTable = HashIndexTable.new()
-end
 
-impl JsonObject
     fn add(object: JsonObject, name: String, value: JsonValue) -> JsonObject
         JsonObject{
             table:  HashIndexTable.add(object.table, name, Vector.length(object.names)),
@@ -251,9 +241,7 @@ struct Parser
     column:         Int = 0
     current:        Option<String> = None
     capture_buffer: String = ""
-end
 
-impl Parser
     fn parse(p: Parser) -> Result<JsonValue, ParseException>
         p = read(p) |> skip_white_space()
         (result, p) = read_value(p)??

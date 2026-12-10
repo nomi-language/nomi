@@ -28,7 +28,7 @@ fn main()
   io.inspect(("a\nb", "a\"b", "a\\b"))
 end`, "(\"a\\nb\", \"a\\\"b\", \"a\\\\b\")\n"},
 		{"a distinct element", `import std::io
-type Email String
+type Email String end
 fn main()
   io.print("start")
   pair = (1, Email("a@b.com"))
@@ -36,8 +36,8 @@ fn main()
   io.inspect(pair)
 end`, "start\ndbg line 6: pair = (1, Email(\"a@b.com\"))\n(1, Email(\"a@b.com\"))\n"},
 		{"distinct and marker elements", `import std::io
-type Meters Int
-type Feet Int
+type Meters Int end
+type Feet Int end
 impl Debug for Feet
   fn inspect(f: Feet) -> String
     case f
@@ -45,9 +45,9 @@ impl Debug for Feet
     end
   end
 end
-opaque type Secret String
-type Coord (Int, Int)
-type Unknown
+opaque type Secret String end
+type Coord (Int, Int) end
+type Unknown end
 fn main()
   io.inspect((Meters(1), 2))
   io.inspect((Feet(3), [Meters(2)]))

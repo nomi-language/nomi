@@ -1,8 +1,6 @@
 pub struct Square
     side: Int
-end
 
-impl Square
     pub fn area(s: Square) -> Int
         s.side * s.side
     end

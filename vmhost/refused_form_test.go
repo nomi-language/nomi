@@ -14,9 +14,9 @@ import (
 // type its position expected. The function the type's file exports builds
 // the value, and the program runs.
 func TestOpaque_ARefusedConstructionIsOneDiagnostic(t *testing.T) {
-	const lib = `pub opaque type Meters Int
+	const lib = `pub opaque type Meters Int end
 
-pub opaque type Date (Int, Int)
+pub opaque type Date (Int, Int) end
 
 pub opaque enum Status
     Active
@@ -96,9 +96,11 @@ end
 // form as a function is refused once. The function its file exports builds
 // the value, and the program runs.
 func TestOpaque_ARefusedConstructionOfATypeWithARuleIsOneDiagnostic(t *testing.T) {
-	const lib = `pub opaque type Percent Int when fn n -> n <= 100
+	const lib = `pub opaque type Percent Int
+    when fn n -> n <= 100
+end
 
-pub opaque type Meters Int
+pub opaque type Meters Int end
 
 pub opaque struct Span
     low:  Int

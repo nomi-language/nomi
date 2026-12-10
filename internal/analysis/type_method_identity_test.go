@@ -312,6 +312,7 @@ end
 		}
 		fileTokens := lexer.Lex(string(data))
 		nodes, _ := parser.ParseWithRecovery(fileTokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()

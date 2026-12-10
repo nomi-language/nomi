@@ -1,7 +1,6 @@
 ---
 title: "21. Boiling it down"
 description: "Learn Programming with Nomi, chapter 21: boil a list down to one number, or one True or False, with Iter.count, Iter.sum, Iter.any_match? and Iter.empty?, and end the game after five crashes."
-next: false
 ---
 
 In [chapter 20](/book/keeping-some/) a rock that hit the ship broke, and
@@ -59,29 +58,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -153,9 +133,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -175,9 +153,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -188,13 +164,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -371,29 +364,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -465,9 +439,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -487,9 +459,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -500,13 +470,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -629,29 +616,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -734,9 +702,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -756,9 +722,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -769,13 +733,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -890,29 +871,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -995,9 +957,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1017,9 +977,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1030,13 +988,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1140,29 +1115,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1255,9 +1211,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1277,9 +1231,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1290,13 +1242,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1404,29 +1373,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1519,9 +1469,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1541,9 +1489,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1554,13 +1500,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1848,29 +1811,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1963,9 +1907,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1985,9 +1927,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1998,13 +1938,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -2172,29 +2129,10 @@ end
 
 fn next_rocks(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.filter(fn rock -> not hit?(rock, ship))
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.filter(fn rock -> not Rock.hit?(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn hit?(rock: Rock, ship: Ship) -> Bool
-    near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
-    near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -2287,9 +2225,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -2309,9 +2245,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -2322,13 +2256,30 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn hit?(rock: Rock, ship: Ship) -> Bool
+        near_x? = rock.x > ship.x - 50 and rock.x < ship.x + 50
+        near_y? = rock.y > ship.y - 30 and rock.y < ship.y + 30
+
+        near_x? and near_y?
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -2450,4 +2401,5 @@ Restore
 - A number worked out from the list always agrees with the list. A field
   kept beside the list has to be changed with it, every time.
 
-Chapter 22, Lists from numbers, is not written yet.
+Next: [Lists from numbers](/book/lists-from-numbers/), where fifteen rocks
+come from a range of numbers.

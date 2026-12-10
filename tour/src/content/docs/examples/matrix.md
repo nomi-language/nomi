@@ -16,14 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// A matrix of numbers read from text, one row per line.
 pub opaque struct Matrix
     rows: Vector<Vector<Int>>
-end
 
-/// Why text is not a matrix.
-pub enum Error
-    NotANumber String
-end
-
-impl Matrix
     /// The matrix whose rows are the lines of `text`, each a list of numbers
     /// separated by spaces, or `NotANumber` with the first word that is not
     /// one.
@@ -53,6 +46,11 @@ impl Matrix
         |> Iter.map(&Vector.get(&1, index - 1))
         |> Option.collect()
     end
+end
+
+/// Why text is not a matrix.
+pub enum Error
+    NotANumber String
 end
 
 fn parse_row(line: String) -> Result<Vector<Int>, Error>

@@ -10,9 +10,7 @@ func TestNamedGapGeneric_FillsTheSlotAtTheInstance(t *testing.T) {
 
 struct Box<T>
     v: T
-end
 
-impl Box<T>
     fn pick<T>(_b: Box<T>, other: Option<T> = None, n: Int = 0) -> Int
         case other
             Some(_) -> n + 1

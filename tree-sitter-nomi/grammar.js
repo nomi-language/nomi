@@ -555,18 +555,21 @@ module.exports = grammar({
       optional($.where_clause),
     )),
 
-    // Host type — opaque runtime-provided type:
-    //   pub host type Instant
+    // Host type — opaque runtime-provided type, its own functions and
+    // `once` bindings in its body:
+    //   pub host type Instant end
     //   pub host type Int
-    // It has no body: its functions go in an `impl` or beside it.
-    extern_type_definition: $ => prec.right(1, seq(
+    //       pub host fn abs(n: Int) -> Int
+    //   end
+    extern_type_definition: $ => seq(
       optional($._visibility),
       $.host_keyword,
       'type',
       field('name', $.qualified_type_identifier),
       optional($.type_parameters),
       optional($.where_clause),
-    )),
+      $.type_body,
+    ),
 
     parameters: $ => seq('(', commaSep($.parameter), ')'),
 
@@ -712,10 +715,10 @@ module.exports = grammar({
       optional(','),
     )),
 
-    // Type — distinct-type wrapper or zero-sized marker:
-    //   pub type Foo Inner              → distinct over Inner
-    //   pub type Foo (T, U)            → tuple-distinct
-    //   pub type Foo                    → zero-sized
+    // Type — distinct-type wrapper or zero-sized marker, then its body:
+    //   pub type Foo Inner end          → distinct over Inner
+    //   pub type Foo (T, U) end         → tuple-distinct
+    //   pub type Foo end                → zero-sized
     // Struct and enum forms are separate top-level rules
     // (struct_definition, enum_definition).
     //
@@ -725,9 +728,10 @@ module.exports = grammar({
     // after its name, which `and` joins.
     //
     // The inner type is `_distinct_inner_type` (not the full `_type`):
-    // the Go parser only admits TYPE_IDENT / IDENT / LPAREN starts there,
-    // A distinct type takes no body (`struct` owns record types).
-    type_definition: $ => prec.right(seq(
+    // the Go parser only admits TYPE_IDENT / IDENT / LPAREN starts there.
+    // The body holds the rule and the type's own functions and `once`
+    // bindings (`type_body`).
+    type_definition: $ => seq(
       optional($._visibility),
       optional('opaque'),
       choice('type', 'subtype'),
@@ -737,19 +741,29 @@ module.exports = grammar({
         $._distinct_inner_type,
         // A subtype's parents after the first, or the rest of the
         // intersection a `type` wraps:
-        // `subtype PositiveInt NonNegativeInt and NonZeroInt when ...`.
+        // `subtype PositiveInt NonNegativeInt and NonZeroInt`.
         repeat(seq('and', $._distinct_inner_type)),
         // Bounds on the type parameters:
-        // `subtype Sorted<T> List<T> where T: Comparable when ...`.
+        // `subtype Sorted<T> List<T> where T: Comparable`.
         optional($.where_clause),
-        optional($.when_rule),
       )),
-    )),
+      $.type_body,
+    ),
+
+    // The body of a `type`, a `subtype` or a `host type`: its rule, then
+    // its own functions and `once` bindings, one per line, then `end`;
+    // `end` on the header's line when it has none. The Go parser admits a
+    // rule only as the first line, and none in a host type's body.
+    type_body: $ => typeBody($, choice(
+      $.when_rule,
+      $.function_definition,
+      $.extern_func_definition,
+      $.once_binding,
+    ), $._decorated_inherent_item),
 
     // A rule: `when` and the function from the type to Bool that every
-    // value satisfies, a lambda or a function's name, on the line a `type`'s
-    // or `subtype`'s header ends on (`subtype Port Int when fn p -> p >= 1`)
-    // or as a struct body's last item.
+    // value satisfies, a lambda or a function's name, as a line of a
+    // type's body (`when fn p -> p >= 1`).
     when_rule: $ => seq('when', field('rule', $._expression)),
 
     // The type expressions admitted as a distinct type's RHS — everything
@@ -776,10 +790,10 @@ module.exports = grammar({
       $.struct_body,
     ),
 
-    // Struct bodies hold newline-separated fields plus the type's own
-    // inherent API (`fn` / `once`), and a rule, which the Go
-    // parser admits only as the last item, after every field. Interface
-    // impls, derives, and tests stay outside the type.
+    // Struct bodies hold newline-separated fields, a rule, which the Go
+    // parser admits only after every field, and the type's own functions
+    // and `once` bindings. Interface impls, derives, and tests stay outside
+    // the type.
     struct_body: $ => typeBody($, choice(
       $.field_definition,
       $.when_rule,
@@ -916,9 +930,10 @@ module.exports = grammar({
     ),
 
     // Top-level `impl` block. `impl Iface for Type` implements one interface
-    // for one type. `impl Type` defines type-qualified functions and
-    // type-associated once bindings.
-    //   impl Type                    (items below, then `end`)
+    // for one type. `impl Iface` gives an interface its own functions; the
+    // grammar accepts any type there, and the checker refuses one that is
+    // not an interface.
+    //   impl Shape                   (items below, then `end`)
     //   impl Display for Type        (items below, then `end`)
     //   impl<T> Iter for List<T> where T: Bound
     //   impl Display for Conn end

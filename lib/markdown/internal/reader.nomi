@@ -19,9 +19,7 @@ struct Seg
     stop:    Int
     padding: Int = 0
     newline: Bool = False
-end
 
-impl Seg
     /// How many bytes the segment stands for, its padding included.
     fn length(s: Seg) -> Int
         s.stop - s.start + s.padding
@@ -78,9 +76,7 @@ struct Lines
     before: Vector<Int>
     /// Where each line's first byte is in the source, less its padding.
     origins: Vector<Int>
-end
 
-impl Lines
     /// The lines `segs` stands for, in order, over the source `src`.
     fn of(segs: List<Seg>, src: Bytes) -> Lines
         empty = Lines{buf: Bytes.from_list([]), starts: [0], count: 0, before: [], origins: []}
@@ -135,9 +131,7 @@ end
 struct Cursor
     line: Int = 0
     pos:  Int = 0
-end
 
-impl Cursor
     /// The rest of the current line, from the cursor to just after its
     /// line feed, as a start and a stop; None past the last line.
     fn peek_line(c: Cursor, lines: Lines) -> Option<(Int, Int)>

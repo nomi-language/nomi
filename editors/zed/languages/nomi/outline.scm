@@ -85,7 +85,8 @@
 (derive_conformance
   interface: (_) @name) @item
 
-; Inherent impl blocks (`impl Type`, its functions below, `end`) defining type-owned API.
+; An interface's own functions (`impl Iface`, its functions below, `end`).
+; A type's own functions are in its body, so they list under the type.
 (impl_block
   !interface
   "impl" @context

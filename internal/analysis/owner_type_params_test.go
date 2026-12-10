@@ -20,9 +20,7 @@ func TestOwnerTypeParam_UseInBodyOfFunctionThatDoesNotDetermineIt_Rejected(t *te
 	errs := checkWithStdlib(`
 struct Box<T>
   v: T
-end
 
-impl Box<T>
   fn ann() -> Int
     xs: List<T> = []
     Iter.count(xs)
@@ -62,11 +60,11 @@ end
 		return fmt.Sprintf("use `T` in the signature of `%s`, or declare the function's own type parameter (`fn %s<T>(...)`)", fn, fn)
 	}
 	want := []string{
-		"8:14 `T` is `Box`'s type parameter, and `ann`'s signature does not determine it | " + help("ann"),
-		"12:15 `T` is `Box`'s type parameter, and `lam`'s signature does not determine it | " + help("lam"),
-		"16:17 `T` is `Box`'s type parameter, and `turbo`'s signature does not determine it | " + help("turbo"),
-		"19:5 `T` is `Box`'s type parameter, and `qual`'s signature does not determine it | " + help("qual"),
-		"29:16 `T` is `Src`'s type parameter, and `seven`'s signature does not determine it | " + help("seven"),
+		"6:14 `T` is `Box`'s type parameter, and `ann`'s signature does not determine it | " + help("ann"),
+		"10:15 `T` is `Box`'s type parameter, and `lam`'s signature does not determine it | " + help("lam"),
+		"14:17 `T` is `Box`'s type parameter, and `turbo`'s signature does not determine it | " + help("turbo"),
+		"17:5 `T` is `Box`'s type parameter, and `qual`'s signature does not determine it | " + help("qual"),
+		"27:16 `T` is `Src`'s type parameter, and `seven`'s signature does not determine it | " + help("seven"),
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -101,9 +99,7 @@ end
 
 struct Box<T>
   v: T
-end
 
-impl Box<T>
   fn get(b: Box<T>) -> T
     v: T = b.v
     v
@@ -133,13 +129,14 @@ end
 	}
 }
 
-// An impl block of a generic type names the type's parameters: `impl Box`
-// for `struct Box<T>` is the arity error at the receiver, with the header to
-// write instead, for an inherent block and an interface's alike.
+// An impl block of a generic interface or type names its parameters:
+// `impl Seq` for `interface Seq<T>`, and `impl Display for Pair` for
+// `struct Pair<A, B>`, are the arity error at the receiver, with the header
+// to write instead.
 func TestImplReceiver_GenericTypeWithoutItsParameters_Rejected(t *testing.T) {
 	errs := checkWithStdlib(`
-struct Box<T>
-  v: T
+interface Seq<T>
+  fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
 end
 
 struct Pair<A, B>
@@ -147,7 +144,7 @@ struct Pair<A, B>
   b: B
 end
 
-impl Box
+impl Seq
   fn f(x: Int) -> Int
       x
   end
@@ -164,7 +161,7 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s | %s", e.Line, e.Col, e.Message, strings.Join(e.Hints, "; ")))
 	}
 	want := []string{
-		"11:6 `Box` expects 1 type argument, got 0 | an impl block of a generic type names its type parameters: write `impl Box<T>`",
+		"11:6 `Seq` expects 1 type argument, got 0 | an impl block of a generic type names its type parameters: write `impl Seq<T>`",
 		"17:18 `Pair` expects 2 type arguments, got 0 | an impl block of a generic type names its type parameters: write `impl Display for Pair<A, B>`",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -181,9 +178,7 @@ func TestOwnerTypeParam_ImplFuncBlockParams(t *testing.T) {
 	src := `
 struct Box<T>
   v: T
-end
 
-impl Box<T>
   fn get(b: Box<T>) -> T
     b.v
   end
@@ -206,6 +201,7 @@ impl Size for Box<T>
 end
 `
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)

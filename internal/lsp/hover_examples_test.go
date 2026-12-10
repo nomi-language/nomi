@@ -119,9 +119,7 @@ func TestHover_ImplFunctionsAndTypesShowTheirExamples(t *testing.T) {
 //
 struct Point
   x: Int
-end
 
-impl Point
   /// The origin.
   //! assert Point.origin().x == 0
   //

@@ -4,8 +4,8 @@ package mcp
 // TestEveryDiagnosticCodeIsExplained holds it to the codes the compiler
 // declares.
 var explanations = map[string]string{
-	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`subtype Port Int when fn p -> p >= 1`, " +
-		"`type Email String when email?`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
+	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`Port`, a `subtype Port Int` whose rule is " +
+		"`when fn p -> p >= 1`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
 	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
@@ -151,6 +151,13 @@ var explanations = map[string]string{
 	"derive-outside-types-file": "A `derive` names a type another file declares. A derive is written in the file that declares " +
 		"its type, and in no other file, a test file beside it included. Move the derive beside the type's declaration, or write an `impl` " +
 		"of the interface in this file when the package's orphan rule allows it.",
+	"impl-of-type": "An `impl Name` block names a type, not an interface. A type's own functions and `once` bindings are " +
+		"written in the body of its declaration, after its fields, variants or `when` rule, and the declaration ends with `end`. " +
+		"Move the block's functions into the body and delete the block. `impl Name` alone is for an interface's own functions, " +
+		"and `impl Interface for Type` implements an interface.",
+	"local-type-functions": "A type declared inside a function body holds functions in its body. A type declared in a " +
+		"body has no functions of its own: declare the type at file level, with its functions in its body, or write the " +
+		"functions as ordinary functions in the body that declares the type.",
 	"internal-declaration": "Code names a declaration of another package that has no modifier. Such a declaration is internal: " +
 		"every file of its own package sees it, and no file of another package. Write `pub` on the declaration to name it from " +
 		"another package, or call a public function of that package instead. A fetched dependency's files are in the package " +
@@ -162,7 +169,7 @@ var explanations = map[string]string{
 		"names an internal or private type, or an internal one a private type. A file that may name the declaration could not " +
 		"name the type it takes or returns. Raise the type's visibility, lower the declaration's, or make the type `opaque` " +
 		"where only its representation names the narrower type.",
-	"member-more-visible-than-type": "A function or `once` of an inherent `impl` block is seen by more files than see its type: " +
+	"member-more-visible-than-type": "A function or `once` written in a type's declaration is seen by more files than see its type: " +
 		"a `pub` member of an internal or private type, or an internal member of a private type. A file that sees the member " +
 		"but not the type could not name the owner it is reached through (`Money.double`). Give the member its type's level " +
 		"(drop `pub`, or write `private`), or raise the type's. A `private` member is never this error.",
@@ -229,8 +236,9 @@ var explanations = map[string]string{
 		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
 		"to its file. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
-	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +
-		"constant by that name. Check the spelling against the help's suggestion, or declare the function in an `impl Type` block.",
+	"no-type-member": "`Type.member` names a member the type does not have: no function of its own or of its `impl` blocks, no " +
+		"variant and no constant by that name. Check the spelling against the help's suggestion, or declare the function in the " +
+		"body of the type's declaration.",
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",

@@ -142,6 +142,7 @@ func buildProjectManifest(t *testing.T, entrySrc string, siblings map[string]str
 		}
 		tokens := lexer.Lex(src)
 		nodes, _ := parser.ParseWithRecovery(tokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	tokens := lexer.Lex(entrySrc)
@@ -188,7 +189,7 @@ func TestManifestRecordedAtTypedLiteralSlot(t *testing.T) {
   std::literals.Fragment.{Static, Dynamic}
 end
 
-pub type Joiner
+pub type Joiner end
 
 impl Literal for Joiner
   fn from_fragments(fragments: List<Fragment<Display>>) -> String
@@ -499,6 +500,7 @@ fn main()
 end`
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	// AttachStdlibProjectImpls — see checker_stdlib_test.go's

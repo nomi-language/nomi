@@ -99,16 +99,7 @@ derive Equatable for StoredJob
 pub opaque struct Inline
     state:     Channel<State>
     retention: Duration
-end
 
-struct State
-    next_id:  Int
-    jobs:     List<StoredJob>
-    watchers: List<Sender<Unit>>
-    ticks:    Map<String, Instant>
-end
-
-impl Inline
     /// An empty queue that keeps finished jobs for `retention`.
     pub fn new(retention: Duration = Duration.hours(24 * 7)) -> Inline
         state: Channel<State> = Channel.buffered(1)
@@ -120,6 +111,13 @@ impl Inline
     pub fn jobs(inline: Inline) -> List<StoredJob>
         peek(inline).jobs
     end
+end
+
+struct State
+    next_id:  Int
+    jobs:     List<StoredJob>
+    watchers: List<Sender<Unit>>
+    ticks:    Map<String, Instant>
 end
 
 impl Queue for Inline

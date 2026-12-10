@@ -46,14 +46,14 @@ func TestVisibility_EveryPlacementTakesEachLevel(t *testing.T) {
 		{"struct", "struct P\n    x: Int\nend\n"},
 		{"opaque struct", "opaque struct P\n    x: Int\nend\n"},
 		{"enum", "enum E\n    A\nend\n"},
-		{"type", "type Meters Int\n"},
-		{"opaque type", "opaque type Meters Int\n"},
-		{"subtype", "subtype Small Int when fn n -> n < 10\n"},
+		{"type", "type Meters Int end\n"},
+		{"opaque type", "opaque type Meters Int end\n"},
+		{"subtype", "subtype Small Int\n    when fn n -> n < 10\nend\n"},
 		{"interface", "interface Shape\n    fn area(s: self) -> Int\nend\n"},
 		{"typealias", "typealias Count Int\n"},
 		{"once", "once limit: Int = 3\n"},
 		{"host fn", "host fn now() -> Int\n"},
-		{"host type", "host type Handle\n"},
+		{"host type", "host type Handle end\n"},
 		{"phrase", "phrase greeting `Hello`\n"},
 		{"embed", "embed assets `x.txt`\n"},
 	}
@@ -76,15 +76,31 @@ func TestVisibility_EveryPlacementTakesEachLevel(t *testing.T) {
 	}
 }
 
-// A function or `once` of an inherent impl block takes each level too.
-func TestVisibility_InherentImplItemsTakeEachLevel(t *testing.T) {
-	src := "pub struct P\n    x: Int\nend\n\nimpl P\n    pub fn a() -> Int\n        1\n    end\n\n" +
-		"    fn b() -> Int\n        2\n    end\n\n    private fn c() -> Int\n        3\n    end\n\n" +
-		"    private once d: Int = 4\n\n    private host fn e() -> Int\nend\n"
+// A function or `once` in a type's body takes each level too.
+func TestVisibility_TypeBodyItemsTakeEachLevel(t *testing.T) {
+	src := "pub struct P\n" +
+		"    x: Int\n" +
+		"\n" +
+		"    pub fn a() -> Int\n" +
+		"        1\n" +
+		"    end\n" +
+		"\n" +
+		"    fn b() -> Int\n" +
+		"        2\n" +
+		"    end\n" +
+		"\n" +
+		"    private fn c() -> Int\n" +
+		"        3\n" +
+		"    end\n" +
+		"\n" +
+		"    private once d: Int = 4\n" +
+		"\n" +
+		"    private host fn e() -> Int\n" +
+		"end\n"
 	nodes := parse(t, src)
-	block, ok := nodes[1].(*ast.ImplBlock)
+	block, ok := nodes[0].(*ast.StructDef)
 	if !ok {
-		t.Fatalf("got %T, want the impl block", nodes[1])
+		t.Fatalf("got %T, want the struct", nodes[0])
 	}
 	want := []ast.Visibility{ast.Public, ast.Internal, ast.Private, ast.Private, ast.Private}
 	if len(block.Items) != len(want) {
@@ -124,7 +140,7 @@ func TestVisibility_MisplacedModifiersAreRefused(t *testing.T) {
 		{"pub private", "pub private fn f() end\n", both, 1, 1},
 		{"private pub", "private pub fn f() end\n", both, 1, 1},
 		{"private private", "private private fn f() end\n", both, 1, 1},
-		{"pub private in an impl", "struct P\n    x: Int\nend\nimpl P\n    pub private fn f() end\nend\n", both, 5, 9},
+		{"pub private in a type's body", "struct P\n    x: Int\n\n    pub private fn f() end\nend\n", both, 4, 9},
 		{"private import", "private import std::io\n", "an import takes no `private`: it binds its names in this file only; write `import`", 1, 1},
 		{"private export", "private export fn f() end\n", "an exported function takes no `private`: write `export fn`", 1, 1},
 		{"private impl", "struct P\n    x: Int\nend\nprivate impl P\nend\n", "'private' is not valid before `impl`", 4, 1},
@@ -135,7 +151,7 @@ func TestVisibility_MisplacedModifiersAreRefused(t *testing.T) {
 			"'private' is not allowed on interface methods — a method's visibility is the interface's; drop 'private' (it becomes a default), or use 'host fn' for a host-backed default", 2, 5},
 		{"interface impl function", "interface S\n    fn f(s: self) -> Int\nend\nstruct P\n    x: Int\nend\nimpl S for P\n    private fn f(p: P) -> Int\n        p.x\n    end\nend\n",
 			"methods inside an `impl Iface for Type` block do not take `private` — visibility is defined by the interface", 8, 5},
-		{"struct body", "struct P\n    x: Int\n    private fn f() end\nend\n", "functions are declarations outside type bodies", 3, 5},
+		{"pub private in a struct body", "struct P\n    x: Int\n\n    pub private fn f() end\nend\n", both, 4, 9},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

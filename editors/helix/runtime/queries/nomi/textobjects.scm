@@ -19,6 +19,12 @@
 (enum_definition
   (enum_body)? @class.inside) @class.around
 
+(type_definition
+  (type_body)? @class.inside) @class.around
+
+(extern_type_definition
+  (type_body)? @class.inside) @class.around
+
 (interface_definition
   (interface_method)* @class.inside) @class.around
 

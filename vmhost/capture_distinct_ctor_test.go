@@ -10,15 +10,15 @@ import "testing"
 func TestCapture_ADistinctTypesCallFormRunsAsAFunction(t *testing.T) {
 	out := runOutput(t, `import std::io
 
-type Id Int
+type Id Int end
 
-type Pair (Int, Int)
+type Pair (Int, Int) end
 
-type Ids List<Int>
+type Ids List<Int> end
 
-type Wrap<T> T
+type Wrap<T> T end
 
-type Triple (Int, String, Bool)
+type Triple (Int, String, Bool) end
 
 enum E
     embeds Id

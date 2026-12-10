@@ -12,13 +12,19 @@ import (
 // check of the rule, a value already checked, or an error naming
 // `try_from`, prefix or piped.
 
-const validatedEmbedDecls = `type Percent Int when fn n -> n >= 0 and n <= 100
+const validatedEmbedDecls = `type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Short List<Int> when fn xs -> List.length(xs) < 3
+type Short List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
 enum Amount
     embeds Percent
@@ -147,9 +153,16 @@ func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 // A variant that is a function of its payload stays one: a positional
 // variant, and an embedded distinct with no rule in its chain.
 func TestValidatedEmbed_AnUncheckedVariantStaysAFunction(t *testing.T) {
-	_, errs := checkSubtypeLits("type Id Int\n\nenum Key\n    embeds Id\n    Flat(Int)\nend\n\n" +
+	_, errs := checkSubtypeLits("type Id Int end\n" +
+		"\n" +
+		"enum Key\n" +
+		"    embeds Id\n" +
+		"    Flat(Int)\n" +
+		"end\n" +
+		"\n" +
 		"fn f(ns: List<Int>) -> (List<Key>, List<Key>, List<Key>)\n" +
-		"    (Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, &Key.Id(&1)) |> Iter.to_list(), Iter.map(ns, Key.Flat) |> Iter.to_list())\nend\n")
+		"    (Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, &Key.Id(&1)) |> Iter.to_list(), Iter.map(ns, Key.Flat) |> Iter.to_list())\n" +
+		"end\n")
 	if len(errs) != 0 {
 		t.Fatalf("the checker rejects a variant with no rule as a function: %v", errs)
 	}

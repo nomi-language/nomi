@@ -23,7 +23,7 @@ end
 
 /// A type with no values. It is the error type of a `Result` that cannot
 /// fail.
-pub host type Infallible
+pub host type Infallible end
 
 /// A value that is either a success (Ok) or a failure (Err).
 //! ok: Result<Int, String> = Result.Ok(1)
@@ -51,9 +51,7 @@ pub host type Infallible
 pub enum Result<T, E>
     Ok T
     Err E
-end
 
-impl Result<T, E>
     /// Returns True when the value is Ok.
     //! assert Result.ok?(Result.Ok(3))
     //! refute Result.ok?(Result.Err("bad"))

@@ -40,9 +40,9 @@ pub enum Tree<T>
     Empty
 end
 
-pub type Meters Int
+pub type Meters Int end
 
-pub type Tag Wrap<String>
+pub type Tag Wrap<String> end
 
 pub struct Circle
     radius: Int

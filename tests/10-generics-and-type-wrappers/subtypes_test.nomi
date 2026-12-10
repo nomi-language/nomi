@@ -4,11 +4,13 @@ fn email?(s: String) -> Bool
     String.contains?(s, "@")
 end
 
-type Email String when email?
+type Email String
+    when email?
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Strict NonNegativeInt and NonZeroInt
+subtype Strict NonNegativeInt and NonZeroInt end
 
 typealias Pair<T> (T, T)
 
@@ -74,14 +76,14 @@ end
 
 test "the checker refuses what converts nowhere"
     assert first_error(
-        "type Email String when fn s -> s != \"\"\n\nfn f(e: Email) -> String\n    e\nend\n"
+        "type Email String\n    when fn s -> s != \"\"\nend\n\nfn f(e: Email) -> String\n    e\nend\n"
     ) == "return type mismatch: expected String, got Email"
 
     assert first_error(
-        "subtype Celsius Float\n"
-    ) == "a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the subtype a rule with `when`"
+        "subtype Celsius Float end\n"
+    ) == "a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float end`, or give the subtype a rule with `when`"
 
     assert first_error(
         "typealias Small Int when fn n -> n < 10\n"
-    ) == "a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int when ...`"
+    ) == "a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int` with a `when` rule as the first line of its body"
 end

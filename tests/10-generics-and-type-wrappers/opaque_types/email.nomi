@@ -10,7 +10,7 @@
 ///
 /// This is the canonical "smart constructor" idiom — the type system
 /// guarantees that any `Email` value in scope has been validated.
-pub opaque type Email String
+pub opaque type Email String end
 
 /// Validates `s` and returns Some(Email) if it contains "@", or None.
 pub fn from_string(s: String) -> Option<Email>

@@ -3,7 +3,7 @@ import
     test_helpers
 end
 
-type Dur Int
+type Dur Int end
 
 struct Point
     x: Int

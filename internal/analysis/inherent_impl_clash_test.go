@@ -50,17 +50,15 @@ const boxClashMessage = "`Box.multiply` is already `Multiply<Int, Box>`'s `multi
 // got Float", so the inherent function could never be called by its owner.
 func TestInherentImplClash_InherentFnNamedAsAnImplFn(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
-		"main.nomi": `struct Box
-    n: Int
-end
-
-impl Multiply<Int, Box> for Box
+		"main.nomi": `impl Multiply<Int, Box> for Box
     fn multiply(lhs: Box, rhs: Int) -> Box
         Box{n: lhs.n * rhs}
     end
 end
 
-impl Box
+struct Box
+    n: Int
+
     fn multiply(lhs: Box, _factor: Float) -> Box
         lhs
     end
@@ -71,7 +69,7 @@ fn main()
 end
 `,
 	})
-	wantOneClash(t, fa, "", 12, 8, boxClashMessage)
+	wantOneClash(t, fa, "", 10, 8, boxClashMessage)
 }
 
 // The impl written after the inherent function: the same one error, at the
@@ -80,9 +78,7 @@ func TestInherentImplClash_ImplDeclaredAfterTheInherentFn(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"main.nomi": `struct Box
     n: Int
-end
 
-impl Box
     fn multiply(lhs: Box, _factor: Float) -> Box
         lhs
     end
@@ -99,7 +95,7 @@ fn main()
 end
 `,
 	})
-	wantOneClash(t, fa, "", 6, 8, boxClashMessage)
+	wantOneClash(t, fa, "", 4, 8, boxClashMessage)
 }
 
 // The impl in another file of the module than the type and its inherent
@@ -108,9 +104,7 @@ func TestInherentImplClash_ImplInAnotherFile(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"shapes.nomi": `pub struct Box
     n: Int
-end
 
-impl Box
     pub fn multiply(lhs: Box, _factor: Float) -> Box
         lhs
     end
@@ -129,15 +123,19 @@ fn main()
 end
 `,
 	})
-	wantOneClash(t, fa, "shapes.nomi", 6, 12, boxClashMessage)
+	wantOneClash(t, fa, "shapes.nomi", 4, 12, boxClashMessage)
 }
 
-// A generic receiver: `impl Wrap<T>` and `impl Display for Wrap<T>` name one
+// A generic receiver: `Wrap<T>`'s body and `impl Display for Wrap<T>` name one
 // type.
 func TestInherentImplClash_GenericReceiver(t *testing.T) {
 	fa := buildInherentFixture(t, map[string]string{
 		"main.nomi": `struct Wrap<T>
     value: T
+
+    fn to_string(_w: Wrap<T>, _width: Int) -> String
+        "wide wrap"
+    end
 end
 
 impl Display for Wrap<T>
@@ -146,18 +144,12 @@ impl Display for Wrap<T>
     end
 end
 
-impl Wrap<T>
-    fn to_string(_w: Wrap<T>, _width: Int) -> String
-        "wide wrap"
-    end
-end
-
 fn main()
     Unit
 end
 `,
 	})
-	wantOneClash(t, fa, "", 12, 8,
+	wantOneClash(t, fa, "", 4, 8,
 		"`Wrap.to_string` is already `Display`'s `to_string` for `Wrap`, and Nomi does not overload, so a call `Wrap.to_string(...)` would name both; give this function another name")
 }
 
@@ -180,17 +172,15 @@ end
 
 struct Box
     n: Int
+
+    fn multiply_by(lhs: Box, _factor: Float) -> Box
+        lhs
+    end
 end
 
 impl Multiply<Int, Box> for Box
     fn multiply(lhs: Box, rhs: Int) -> Box
         Box{n: lhs.n * rhs}
-    end
-end
-
-impl Box
-    fn multiply_by(lhs: Box, _factor: Float) -> Box
-        lhs
     end
 end
 

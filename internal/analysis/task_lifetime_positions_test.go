@@ -60,8 +60,7 @@ end`},
 end`},
 		{"impl function", `struct Box
   n: Int
-end
-impl Box
+
   fn spawn() -> Task<Int>
     E
   end

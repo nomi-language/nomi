@@ -407,7 +407,9 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			}
 			s += renderWhereClauses(n.WhereClauses)
 			if n.Rule != nil {
-				s += " when " + analysis.RuleText(n.Rule)
+				s += "\n    when " + analysis.RuleText(n.Rule) + "\nend"
+			} else {
+				s += " end"
 			}
 			sig = s
 			doc = withNote(n.Doc, subtypeNote(n.Name, n.Subtype || analysis.IsCheckedDistinct(sym.Type), sym.Type))
@@ -1188,10 +1190,10 @@ func renderStructDef(n *ast.StructDef) string {
 		b.WriteString(renderDefault(f.Default))
 		b.WriteString("\n")
 	}
-	b.WriteString("end")
 	if n.Rule != nil {
-		b.WriteString(" when " + analysis.RuleText(n.Rule))
+		b.WriteString("\n    when " + analysis.RuleText(n.Rule) + "\n")
 	}
+	b.WriteString("end")
 	return b.String()
 }
 

@@ -173,7 +173,7 @@ func TestNarrowing_NothingElseNarrows(t *testing.T) {
 // Small; its range still narrows, and proves a std subtype where one is
 // expected.
 func TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed(t *testing.T) {
-	const decls = "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Int\n    s\nend\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n"
+	const decls = "subtype Small NonNegativeInt\n    when fn n -> n < 10\nend\n\nfn small(s: Small) -> Int\n    s\nend\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n"
 	_, errs := checkSourceWithStdlib(decls + "fn f(n: Int) -> Int\n    if n >= 0 and n < 10 then small(n) else 0\nend\n")
 	expectErrorAmong(t, errs, "expected Small, got NonNegativeInt")
 	src := decls + "fn f(s: Small) -> Small\n    if s > 0 then\n        _ = pos(s)\n        s\n    else\n        s\n    end\nend\n"

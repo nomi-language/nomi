@@ -3,9 +3,9 @@ import
     std::regex.Regex
 end
 
-type Done
+type Done end
 
-type Never
+type Never end
 
 impl Equatable for Never
     fn equal?(_: Never, _: Never) -> Bool

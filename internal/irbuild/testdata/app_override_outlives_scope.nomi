@@ -16,7 +16,7 @@ end
 //
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
-type TraceId String
+type TraceId String end
 
 struct Cfg
     context: Context

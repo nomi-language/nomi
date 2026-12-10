@@ -5,6 +5,23 @@ import std::random.{self, Generator}
 
 struct Seed
     flavor: String
+
+    // A local type may also declare a TYPE-OWNED FUNCTION on a name the stdlib
+    // type already uses. `Seed.from_int` here and `random.Seed.from_int` are two
+    // functions on two types, so both are declarable and neither shadows the
+    // other. The inherent-impl manifest keys type-owned functions by (declaring
+    // file, name); keyed by BARE receiver name, `import std::random` alone would
+    // make `from_int` un-declarable in this file (`duplicate type-owned function:
+    // Seed.from_int is defined 2 times`), blamed on the line below for a collision
+    // the author could not see.
+    //
+    // The two `from_int`s take the same argument shape on purpose — the
+    // discriminator is the RESULT. `flavor` is a field of this file's `Seed` and
+    // of no other type, so a manifest that resolved to std's function could not
+    // type-check this.
+    fn from_int(n: Int) -> Seed
+        Seed{flavor: "pumpkin ${n}"}
+    end
 end
 
 impl Display for Seed
@@ -37,25 +54,6 @@ end
 test "a local type does not shadow a stdlib type's members"
     assert Display.to_string(Error.Open) == "open"
     assert Display.to_string(random.Error.OsEntropy{reason: "x"}) == "OS entropy unavailable: x"
-end
-
-// A local type may also declare a TYPE-OWNED FUNCTION on a name the stdlib
-// type already uses. `Seed.from_int` here and `random.Seed.from_int` are two
-// functions on two types, so both are declarable and neither shadows the
-// other. The inherent-impl manifest keys type-owned functions by (declaring
-// file, name); keyed by BARE receiver name, `import std::random` alone would
-// make `from_int` un-declarable in this file (`duplicate type-owned function:
-// Seed.from_int is defined 2 times`), blamed on the line below for a collision
-// the author could not see.
-//
-// The two `from_int`s take the same argument shape on purpose — the
-// discriminator is the RESULT. `flavor` is a field of this file's `Seed` and
-// of no other type, so a manifest that resolved to std's function could not
-// type-check this.
-impl Seed
-    fn from_int(n: Int) -> Seed
-        Seed{flavor: "pumpkin ${n}"}
-    end
 end
 
 test "a local type-owned function may share a stdlib one's name"

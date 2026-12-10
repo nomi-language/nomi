@@ -27,7 +27,7 @@ enum Shape
     Square Int
 end
 
-type Meters Int
+type Meters Int end
 
 struct Box<T>
     value: T

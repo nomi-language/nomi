@@ -19,44 +19,44 @@ func TestTypeCycle_RejectedAtTheDeclaration(t *testing.T) {
 		line int
 		want string
 	}{
-		{"distinct over itself", "type E E\n", 1, "type 'E' is defined in terms of itself"},
-		{"two distinct types", "type A B\ntype B A\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
-		{"distinct over a list of itself", "type L List<L>\n", 1, "type 'L' is defined in terms of itself"},
-		{"distinct over an option of itself", "type M Option<M>\n", 1, "type 'M' is defined in terms of itself"},
-		{"distinct over a generic struct of itself", "struct Box<T>\n    v: T\nend\n\ntype B Box<B>\n", 5, "type 'B' is defined in terms of itself"},
-		{"distinct over a tuple holding itself", "type P (Int, P)\n", 1, "type 'P' is defined in terms of itself"},
-		{"distinct over a function of itself", "type F (F) -> Int\n", 1, "type 'F' is defined in terms of itself"},
+		{"distinct over itself", "type E E end\n", 1, "type 'E' is defined in terms of itself"},
+		{"two distinct types", "type A B end\ntype B A end\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
+		{"distinct over a list of itself", "type L List<L> end\n", 1, "type 'L' is defined in terms of itself"},
+		{"distinct over an option of itself", "type M Option<M> end\n", 1, "type 'M' is defined in terms of itself"},
+		{"distinct over a generic struct of itself", "struct Box<T>\n    v: T\nend\n\ntype B Box<B> end\n", 5, "type 'B' is defined in terms of itself"},
+		{"distinct over a tuple holding itself", "type P (Int, P) end\n", 1, "type 'P' is defined in terms of itself"},
+		{"distinct over a function of itself", "type F (F) -> Int end\n", 1, "type 'F' is defined in terms of itself"},
 		{"distinct over an anonymous struct holding itself", "type R (Int, {next: Option<R>})\n", 1, "type 'R' is defined in terms of itself"},
-		{"distinct over an interface of itself", "interface Source<T>\n    fn pull(s: self) -> Option<T>\nend\n\ntype S Source<S>\n", 5, "type 'S' is defined in terms of itself"},
-		{"distinct over a conjunction holding itself", "interface Source<T>\n    fn pull(s: self) -> Option<T>\nend\n\ninterface Named\n    fn name(s: self) -> String\nend\n\ntype S Source<S> and Named\n", 9, "type 'S' is defined in terms of itself"},
-		{"distinct through a typealias", "type A B\n\ntypealias B List<A>\n", 1, "type 'A' is defined in terms of itself"},
+		{"distinct over an interface of itself", "interface Source<T>\n    fn pull(s: self) -> Option<T>\nend\n\ntype S Source<S> end\n", 5, "type 'S' is defined in terms of itself"},
+		{"distinct over a conjunction holding itself", "interface Source<T>\n    fn pull(s: self) -> Option<T>\nend\n\ninterface Named\n    fn name(s: self) -> String\nend\n\ntype S Source<S> and Named end\n", 9, "type 'S' is defined in terms of itself"},
+		{"distinct through a typealias", "type A B end\n\ntypealias B List<A>\n", 1, "type 'A' is defined in terms of itself"},
 		// A use with type arguments is a copy of the declaration's type, so
 		// the cycle is found by the declaration, not the pointer.
-		{"generic distinct over another instance of itself", "type A<T> A<Int>\n", 1, "type 'A' is defined in terms of itself"},
-		{"generic distinct over itself", "type A<T> A<T>\n", 1, "type 'A' is defined in terms of itself"},
-		{"generic distinct over an instance of an instance of itself", "type A<T> A<A<T>>\n", 1, "type 'A' is defined in terms of itself"},
-		{"generic distinct over an option of another instance of itself", "type A<T> Option<A<Int>>\n", 1, "type 'A' is defined in terms of itself"},
-		{"generic distinct over a generic struct of itself", "struct Box<T>\n    v: T\nend\n\ntype B<T> Box<B<T>>\n", 5, "type 'B' is defined in terms of itself"},
-		{"two distinct types through type arguments", "type A B<Int>\ntype B<T> A\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
-		{"two distinct types through type arguments, the other order", "type B<T> A\ntype A B<Int>\n", 2, "type 'A' is defined in terms of itself (A → B → A)"},
-		{"two generic distinct types", "type A<T> B<T>\ntype B<T> A<T>\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
-		{"generic validated type over another instance of itself", "type V<T> V<Int> when fn _n -> True\n", 1, "type 'V' is defined in terms of itself"},
-		{"generic subtype over itself", "subtype P<T> P<T> when fn _n -> True\n", 1, "type 'P' is defined in terms of itself"},
-		{"generic subtype whose further parent is itself", "subtype NonNeg Int when fn n -> n >= 0\nsubtype P<T> NonNeg and P<T> when fn n -> n > 0\n", 2, "type 'P' is defined in terms of itself"},
-		{"distinct inside a function body with type arguments", "fn main()\n    type A<T> A<Int>\nend\n", 2, "type 'A' is defined in terms of itself"},
-		{"two distinct types inside a function body through type arguments", "fn main()\n    type A B<Int>\n    type B<T> A\nend\n", 3, "type 'B' is defined in terms of itself (B → A → B)"},
+		{"generic distinct over another instance of itself", "type A<T> A<Int> end\n", 1, "type 'A' is defined in terms of itself"},
+		{"generic distinct over itself", "type A<T> A<T> end\n", 1, "type 'A' is defined in terms of itself"},
+		{"generic distinct over an instance of an instance of itself", "type A<T> A<A<T>> end\n", 1, "type 'A' is defined in terms of itself"},
+		{"generic distinct over an option of another instance of itself", "type A<T> Option<A<Int>> end\n", 1, "type 'A' is defined in terms of itself"},
+		{"generic distinct over a generic struct of itself", "struct Box<T>\n    v: T\nend\n\ntype B<T> Box<B<T>> end\n", 5, "type 'B' is defined in terms of itself"},
+		{"two distinct types through type arguments", "type A B<Int> end\ntype B<T> A end\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
+		{"two distinct types through type arguments, the other order", "type B<T> A end\ntype A B<Int> end\n", 2, "type 'A' is defined in terms of itself (A → B → A)"},
+		{"two generic distinct types", "type A<T> B<T> end\ntype B<T> A<T> end\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
+		{"generic validated type over another instance of itself", "type V<T> V<Int>\n    when fn _n -> True\nend\n", 1, "type 'V' is defined in terms of itself"},
+		{"generic subtype over itself", "subtype P<T> P<T>\n    when fn _n -> True\nend\n", 1, "type 'P' is defined in terms of itself"},
+		{"generic subtype whose further parent is itself", "subtype NonNeg Int\n    when fn n -> n >= 0\nend\nsubtype P<T> NonNeg and P<T>\n    when fn n -> n > 0\nend\n", 4, "type 'P' is defined in terms of itself"},
+		{"distinct inside a function body with type arguments", "fn main()\n    type A<T> A<Int> end\nend\n", 2, "type 'A' is defined in terms of itself"},
+		{"two distinct types inside a function body through type arguments", "fn main()\n    type A B<Int> end\n    type B<T> A end\nend\n", 3, "type 'B' is defined in terms of itself (B → A → B)"},
 		{"typealias over itself with type arguments", "typealias A A<Int>\n", 1, "typealias 'A' refers to itself"},
 		{"generic typealias over itself", "typealias A<T> A<T>\n", 1, "typealias 'A' refers to itself"},
 		{"typealias of itself", "typealias X X\n", 1, "typealias 'X' refers to itself"},
 		{"two typealiases", "typealias X Y\n\ntypealias Y X\n", 1, "typealias 'X' refers to itself (X → Y → X)"},
 		{"typealias over a list of itself", "typealias X List<X>\n", 1, "typealias 'X' refers to itself"},
 		{"bound typealias of itself", "typealias S S and Display\n", 1, "typealias 'S' refers to itself"},
-		{"distinct inside a function body", "fn main()\n    type E E\nend\n", 2, "type 'E' is defined in terms of itself"},
+		{"distinct inside a function body", "fn main()\n    type E E end\nend\n", 2, "type 'E' is defined in terms of itself"},
 		{"typealias inside a function body", "fn main()\n    typealias X List<X>\nend\n", 2, "typealias 'X' refers to itself"},
 		// No value of these can be built without one already (valueCycle).
 		{"struct holding itself", "struct S\n    s: S\nend\n", 1, "struct 'S' is defined in terms of itself (S.s → S)"},
-		{"struct holding a distinct type over it", "struct W\n    b: B\nend\n\ntype B W\n", 5, "type 'B' is defined in terms of itself (B → W.b → B)"},
-		{"distinct type over a struct holding it", "type B W\n\nstruct W\n    b: B\nend\n", 3, "struct 'W' is defined in terms of itself (W.b → B → W)"},
+		{"struct holding a distinct type over it", "struct W\n    b: B\nend\n\ntype B W end\n", 5, "type 'B' is defined in terms of itself (B → W.b → B)"},
+		{"distinct type over a struct holding it", "type B W end\n\nstruct W\n    b: B\nend\n", 3, "struct 'W' is defined in terms of itself (W.b → B → W)"},
 		{"two structs", "struct A\n    b: B\nend\n\nstruct B\n    a: A\nend\n", 5, "struct 'B' is defined in terms of itself (B.a → A.b → B)"},
 		{"struct holding itself in a tuple", "struct T\n    t: (Int, T)\nend\n", 1, "struct 'T' is defined in terms of itself (T.t → T)"},
 		{"struct holding itself in an anonymous struct", "struct T\n    t: {x: T}\nend\n", 1, "struct 'T' is defined in terms of itself (T.t → T)"},
@@ -114,21 +114,21 @@ enum Expr
     Neg(Wrapped)
 end
 
-type Wrapped Expr
+type Wrapped Expr end
 
 struct W
     b: Option<B>
 end
 
-type B W
+type B W end
 
-type C Option<W>
+type C Option<W> end
 
-type Forest List<Tree>
+type Forest List<Tree> end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
-type Nested<T> Option<Ids<T>>
+type Nested<T> Option<Ids<T>> end
 
 struct Holds
     vec: Vector<Holds>
@@ -162,7 +162,7 @@ enum Rec
     Nil {head: Int = 0}
 end
 
-type A Later
+type A Later end
 
 typealias Later Earlier
 

@@ -32,7 +32,7 @@ different types.
 
 ## Generic types
 
-Structs, enums, interfaces, distinct types (`type Tagged<T> (String, T)`),
+Structs, enums, interfaces, distinct types (`type Tagged<T> (String, T) end`),
 subtypes and type aliases can have type parameters.
 
 ```nomi-run

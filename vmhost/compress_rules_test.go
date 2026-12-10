@@ -19,9 +19,11 @@ func TestCompressRules_EncodeIsCheckedAsAHashIsAndDecodeIsUnbounded(t *testing.T
     std::hash
 end
 
-subtype Shrinks String when fn s ->
-    packed = compress.encode(Format.Gzip, String.to_bytes(s))
-    Bytes.length(packed) < Bytes.length(String.to_bytes(s)) and Bytes.length(hash.sha256(packed)) == 32
+subtype Shrinks String
+    when fn s ->
+        packed = compress.encode(Format.Gzip, String.to_bytes(s))
+        Bytes.length(packed) < Bytes.length(String.to_bytes(s)) and Bytes.length(hash.sha256(packed)) == 32
+    end
 end
 
 fn main()
@@ -37,13 +39,15 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatalf("run: %v\n%s", err, out.String())
 	}
-	if want := "dbg line 13: String.length(a) = 100\n"; out.String() != want {
+	if want := "dbg line 15: String.length(a) = 100\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
 
 	const decodes = `import std::compress.{self, Format}
 
-subtype Packed String when fn s -> compress.decode(Format.Gzip, String.to_bytes(s), max_length: 100) is Ok(_)
+subtype Packed String
+    when fn s -> compress.decode(Format.Gzip, String.to_bytes(s), max_length: 100) is Ok(_)
+end
 
 fn main()
     p: Packed = "x"

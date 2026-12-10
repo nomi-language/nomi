@@ -50,6 +50,7 @@ end
 		}
 		fileTokens := lexer.Lex(string(fileData))
 		nodes, _ := parser.ParseWithRecovery(fileTokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -113,7 +114,7 @@ end
   fn op(value: self) -> Unit
 end
 
-pub type ProdImpl
+pub type ProdImpl end
 
 impl Iface for ProdImpl
   fn op(_value: ProdImpl) -> Unit
@@ -145,6 +146,7 @@ end
 		}
 		fileTokens := lexer.Lex(string(fileData))
 		nodes, _ := parser.ParseWithRecovery(fileTokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -213,6 +215,7 @@ func buildProjectExpectingErrors(t *testing.T, entry string, siblings map[string
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -343,6 +346,7 @@ func TestBuildProject_MalformedManifestSurfacesAsTypeError(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -441,6 +445,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -513,6 +518,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -803,6 +809,7 @@ func TestBuildProject_UnknownCrossModuleErrorsCleanly(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()
@@ -846,6 +853,7 @@ func TestDiscovery_WalksStdlibAfterCutover(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -900,6 +908,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -993,6 +1002,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -1034,7 +1044,7 @@ func TestBuildProject_NestedStdlibKeyVisible(t *testing.T) {
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(
 		"import std::_fixtures::nested::deeper::module.Fixture\nfn main()\n    Unit\nend\n",
 	))
-	fixtureNodes, _ := parser.ParseWithRecovery(lexer.Lex("pub type Fixture\n"))
+	fixtureNodes, _ := parser.ParseWithRecovery(lexer.Lex("pub type Fixture end\n"))
 	baseLoader := std.MakeLoader()
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		if strings.Join(modulePath, "/") == "_fixtures/nested/deeper/module" {

@@ -29,7 +29,7 @@ func TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition(t
 			"    _ = first(pay)", ".Paid ="},
 		{"a nested pattern", "", "    _ = case Some(pay)\n        Some(.Paid) -> 1\n        _ -> 0\n    end", ".Paid)"},
 		{"an or-pattern", "", "    _ = case pay\n        .Paid or .Free -> 1\n        _ -> 0\n    end", ".Paid or"},
-		{"a subtype rule", "subtype Unpaid Pay when fn p -> not (p is .Paid)\n\n", "", ".Paid)"},
+		{"a subtype rule", "subtype Unpaid Pay\n    when fn p -> not (p is .Paid)\nend\n\n", "", ".Paid)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := partialPatternDecls + tc.fns +

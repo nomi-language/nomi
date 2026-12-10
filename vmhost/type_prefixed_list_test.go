@@ -18,7 +18,7 @@ enum JV
   Arr List<JV>
 end
 
-type Ids List<Int>
+type Ids List<Int> end
 
 fn total(ids: Ids) -> Int
   case ids

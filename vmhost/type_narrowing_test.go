@@ -17,7 +17,7 @@ struct Circle
     radius: Float
 end
 
-type Tag String
+type Tag String end
 
 enum Shape
     embeds Circle

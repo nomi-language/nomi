@@ -101,9 +101,13 @@ end
 func TestNarrowing_AnIsTestRuns(t *testing.T) {
 	const src = `import std::io
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
 fn half(n: Even) -> Int
     n / 2
@@ -169,9 +173,13 @@ end
 func TestNarrowing_AUsersCollectionSubtypeRuns(t *testing.T) {
 	const src = `import std::io
 
-subtype Short List<Int> when fn xs -> Iter.count(xs) < 4
+subtype Short List<Int>
+    when fn xs -> Iter.count(xs) < 4
+end
 
-subtype Lower String when fn s -> String.lowercase(s) == s
+subtype Lower String
+    when fn s -> String.lowercase(s) == s
+end
 
 fn total(xs: Short) -> Int
     Iter.sum(xs)

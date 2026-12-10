@@ -137,6 +137,10 @@ func TestSubstTyped_AnnotatedGenericTypeInstance(t *testing.T) {
 
 struct Box<T>
     item: T
+
+    fn get(b: Box<T>) -> T
+        b.item
+    end
 end
 
 struct Pair<A, B>
@@ -146,12 +150,6 @@ end
 
 struct Holder
     pair: Pair<String, Int>
-end
-
-impl Box<T>
-    fn get(b: Box<T>) -> T
-        b.item
-    end
 end
 
 fn unbox<T>(b: Box<T>) -> T
@@ -173,7 +171,9 @@ end
 func TestSubstTyped_AnnotatedGenericSubtype(t *testing.T) {
 	verifyTypedInstances(t, `import std::io
 
-subtype Many<T> List<T> when fn xs -> List.length(xs) > 1
+subtype Many<T> List<T>
+    when fn xs -> List.length(xs) > 1
+end
 
 fn count(m: Many<Int>) -> Int
     List.length(m)

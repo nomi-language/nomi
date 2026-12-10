@@ -55,16 +55,8 @@ end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -136,9 +128,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -158,9 +148,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -171,13 +159,19 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
     end
 end
 
@@ -273,11 +267,31 @@ Restore
 [chapter 18](/book/a-list-of-rocks/#rocks-that-fall). It makes the next
 rock from one rock, and it needs nothing else. The new rule is `drifted`.
 It cannot know where the ship is unless it is told, so it takes two
-inputs: a rock and a ship. Add it to `main.nomi`, after `fallen`:
+inputs: a rock and a ship. It belongs to `Rock` too. In `space.nomi`,
+add it to `Rock`, after `fallen`, so that `Rock` reads:
 
 ```nomi
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+struct Rock
+    x: Float
+    y: Float
+
+    fn draw(rock: Rock) -> Picture
+        picture.circle(14)
+        |> picture.fill(.Brown)
+        |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
+    end
 end
 ```
 
@@ -330,20 +344,8 @@ end
 
 fn all_fallen(rocks: List<Rock>) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
+    |> Iter.map(Rock.fallen)
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -415,9 +417,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -437,9 +437,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -450,13 +448,23 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -471,8 +479,9 @@ down as before.
 
 ## One rock at a time
 
-`all_fallen` maps `fallen` over the rocks. You might try to map `drifted`
-the same way, with `|> Iter.map(drifted)` under `|> Iter.map(fallen)`.
+`all_fallen` maps `Rock.fallen` over the rocks. You might try to map
+`Rock.drifted` the same way, with `|> Iter.map(Rock.drifted)` under
+`|> Iter.map(Rock.fallen)`.
 That does not work. `Iter.map` calls its function with one item of the
 list, a rock, and nothing more. It has no ship to hand to `drifted`, so
 Nomi refuses that line before the program runs. You try it in
@@ -482,15 +491,15 @@ Nomi refuses that line before the program runs. You try it in
 
 `all_moved` makes the new list of rocks. It takes the place of
 `all_fallen`, and it takes the ship as well as the rocks. It maps
-`fallen` over the rocks, as `all_fallen` did, and its second `Iter.map`
+`Rock.fallen` over the rocks, as `all_fallen` did, and its second `Iter.map`
 is handed something new. In `main.nomi`, replace `all_fallen` with
 `all_moved`:
 
 ```nomi
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
 end
 ```
@@ -556,21 +565,9 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -642,9 +639,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -664,9 +659,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -677,13 +670,23 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -697,7 +700,7 @@ Press **Play**: the rocks lean in toward the ship as they fall. Fly the
 ship left and right, and they follow it. The rocks still pass through the
 ship, and the next two chapters change that.
 
-`fn rock -> drifted(rock, ship)` is a **lambda**, a function with no
+`fn rock -> Rock.drifted(rock, ship)` is a **lambda**, a function with no
 name, written at the place it is used. It has three parts.
 
 - `fn` starts it, as it starts every function.
@@ -731,7 +734,7 @@ Make these changes to your program, and press **Play** after each.
    rocks move away from the ship, faster as they get farther, until they
    leave the sky. Change it back.
 3. In `all_moved`, change the lambda to `drifted`, so the line reads
-   `|> Iter.map(drifted)`. One message says that `Iter.map` expected a
+   `|> Iter.map(Rock.drifted)`. One message says that `Iter.map` expected a
    function that takes a `Rock`, and `drifted` takes a `Rock` and a
    `Ship`. The other says that nothing reads `ship` now. Put the lambda
    back.
@@ -784,21 +787,9 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -870,9 +861,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -892,9 +881,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -905,13 +892,23 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1192,21 +1189,9 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1290,9 +1275,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1312,9 +1295,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1325,13 +1306,23 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1472,21 +1463,9 @@ end
 
 fn all_moved(rocks: List<Rock>, ship: Ship) -> List<Rock>
     rocks
-    |> Iter.map(fallen)
-    |> Iter.map(fn rock -> drifted(rock, ship))
+    |> Iter.map(Rock.fallen)
+    |> Iter.map(fn rock -> Rock.drifted(rock, ship))
     |> Iter.to_list()
-end
-
-fn fallen(rock: Rock) -> Rock
-    if rock.y < -160 then
-        {..rock, y: 160}
-    else
-        {..rock, y: rock.y - 2}
-    end
-end
-
-fn drifted(rock: Rock, ship: Ship) -> Rock
-    {..rock, x: rock.x + (ship.x - rock.x) * 1%}
 end
 
 fn kept_in(ship: Ship) -> Ship
@@ -1570,9 +1549,7 @@ struct Ship
     x:     Float
     y:     Float
     speed: Float
-end
 
-impl Ship
     fn draw(ship: Ship) -> Picture
         dome =
             picture.circle(20)
@@ -1592,9 +1569,7 @@ end
 struct Star
     x: Float
     y: Float
-end
 
-impl Star
     fn draw(star: Star) -> Picture
         picture.circle(8)
         |> picture.fill(.Yellow)
@@ -1605,13 +1580,23 @@ end
 struct Rock
     x: Float
     y: Float
-end
 
-impl Rock
     fn draw(rock: Rock) -> Picture
         picture.circle(14)
         |> picture.fill(.Brown)
         |> picture.move(rock.x, rock.y)
+    end
+
+    fn fallen(rock: Rock) -> Rock
+        if rock.y < -160 then
+            {..rock, y: 160}
+        else
+            {..rock, y: rock.y - 2}
+        end
+    end
+
+    fn drifted(rock: Rock, ship: Ship) -> Rock
+        {..rock, x: rock.x + (ship.x - rock.x) * 1%}
     end
 end
 
@@ -1708,7 +1693,7 @@ not only for the rules `step` uses.
 ## What you learned
 
 - A **lambda** is a function with no name, written at the place it is
-  used: `fn rock -> drifted(rock, ship)`.
+  used: `fn rock -> Rock.drifted(rock, ship)`.
 - `fn` starts it, its parameters come next, and after the `->` comes its
   body, which makes what it hands back.
 - A lambda's parameter takes its type from where the lambda is passed,

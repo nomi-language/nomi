@@ -84,9 +84,7 @@ func TestPartialWrittenOnce_QualifiedImplFunction(t *testing.T) {
 `+partialWrittenOnceSay+`
 struct Box
     v: Int
-end
 
-impl Box
     fn g(x: Box, a: Int, b: Int, c: Int = a * 3) -> Int
         x.v + a + b + c
     end

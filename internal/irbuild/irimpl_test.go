@@ -19,12 +19,7 @@ func TestIRImpl_CompleteProgramRunsOnTheVM(t *testing.T) {
 
 struct Left
     n: Int
-end
-struct Right
-    n: Int
-end
 
-impl Left
   fn read(p: Left) -> Int
       p.n + 1
   end
@@ -32,7 +27,9 @@ impl Left
       "left ${Left.read(p)}"
   end
 end
-impl Right
+struct Right
+    n: Int
+
   fn read(p: Right) -> Int
       p.n + 10
   end

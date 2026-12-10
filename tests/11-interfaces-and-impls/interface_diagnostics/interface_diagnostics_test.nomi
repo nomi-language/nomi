@@ -81,9 +81,7 @@ test "duplicate type-owned functions report coherence diagnostics"
             "main" => """
                 struct Cookie
                   flavor: String
-                end
 
-                impl Cookie
                   fn new(flavor: String) -> Cookie
                     Cookie{flavor:}
                   end

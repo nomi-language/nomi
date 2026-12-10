@@ -4,9 +4,7 @@
 pub enum Box<T>
     Empty
     Full T
-end
 
-impl Box<T>
     pub fn flat<T>(b: Box<Option<T>>) -> Option<T>
         case b
             .Full(inner) -> inner

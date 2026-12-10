@@ -9,8 +9,8 @@ import (
 // Type shape and impl item syntax — canonical emission.
 //
 // The formatter emits the canonical type-body form: `field` / `variant` items
-// one per line. Functions, once bindings, interface implementations, derives,
-// and tests are declarations outside type bodies.
+// one per line, then the type's own functions and once bindings. Interface
+// implementations, derives and tests are declarations outside type bodies.
 // ---------------------------------------------------------------------------
 
 // roundTrip asserts Format(src) == src (src is already canonical) and that
@@ -198,7 +198,7 @@ impl HasName for Watcher end
 
 // A host type with sibling host functions and a sibling interface impl round-trips.
 func TestFormat_ExternTypeBody(t *testing.T) {
-	src := `pub host type Channel<T>
+	src := `pub host type Channel<T> end
 
 pub fn label<T>(_c: Channel<T>) -> String
     "channel"
@@ -215,20 +215,20 @@ impl iter for Channel<T> end
 // A bodiless host type stays bodiless; an EMPTY body's braces are
 // dropped (canonical: no body).
 func TestFormat_ExternTypeEmptyBodyDropsBraces(t *testing.T) {
-	roundTrip(t, "pub host type Handle\n")
+	roundTrip(t, "pub host type Handle end\n")
 }
 
 // A comment about an host type stays above the bodiless declaration.
 func TestFormat_ExternTypeLeadingCommentRoundTrips(t *testing.T) {
 	src := `// host-provided; ops arrive in a later phase
-pub host type Handle
+pub host type Handle end
 `
 	roundTrip(t, src)
 }
 
 // A zero-sized distinct type with a typed-literal helper round-trips.
 func TestFormat_TypeDefBody_ZeroSizedWithImpl(t *testing.T) {
-	src := `type Sql
+	src := `type Sql end
 
 fn from_fragments(_fragments: List<Fragment<String>>) -> String
     "q"
@@ -246,7 +246,7 @@ end
 
 // An opaque distinct type with sibling constructors round-trips.
 func TestFormat_TypeDefBody_OpaqueDistinct(t *testing.T) {
-	src := `pub opaque type Id Int
+	src := `pub opaque type Id Int end
 
 pub fn zero() -> Id
     Id(0)

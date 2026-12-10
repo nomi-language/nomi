@@ -344,6 +344,40 @@ pub enum Error
     UnknownZone String
     Nonexistent String
     Ambiguous String
+
+    // The ordinal-to-variant pairing, in one place.
+    //
+    // IMPL-OWNED rather than a free function, and that is a lowering constraint
+    // rather than taste: the IR builder refuses a call to a module-private free
+    // function inside a stdlib module (`stdlib file-qualified call`), so
+    // `Error.of(kind, reason)` made `Date.parse` unlowerable and took the
+    // `Date"…"` typed literal with it. `Error.of` is a qualified call and lowers.
+    // The same applies to the five lifts below and to `Disambiguation.tag`.
+    /// `Error` has five variants and a caller matches on which one — a DST gap
+    /// is `Nonexistent`, a bad string is `InvalidFormat` — so the classification
+    /// has to survive the boundary. A trailing Go `error` projects to
+    /// `Result<_, String>` and would leave it to be recovered by parsing a
+    /// message; `runtime/extern_validate.go` refuses a typed `E` outright. So
+    /// the Go half reports an ordinal and this is the only place it is read.
+    /// `rt`'s `TagInvalidFormat` … `TagAmbiguous` constants are the other half.
+    ///
+    /// A `kind` outside 1..=5 cannot arise: the Go side writes only those five
+    /// tags, and 0 is handled by the lifts below before they reach here. The
+    /// final arm is `Ambiguous` because the chain needs a total result, not
+    /// because 5 is a fallback.
+    fn of(kind: Int, reason: String) -> Error
+        if kind == 1 then
+            Error.InvalidFormat(reason)
+        else if kind == 2 then
+            Error.InvalidValue(reason)
+        else if kind == 3 then
+            Error.UnknownZone(reason)
+        else if kind == 4 then
+            Error.Nonexistent(reason)
+        else
+            Error.Ambiguous(reason)
+        end
+    end
 end
 
 derive Equatable for Error
@@ -369,7 +403,7 @@ end
 //! assert Date"2024-02-29" + Years(1) == Date"2025-02-28"
 //! assert Date"2024-02-29" + Years(4) == Date"2028-02-29"
 //
-pub type Years Int
+pub type Years Int end
 
 derive Equatable for Years
 derive Hashable for Years
@@ -380,7 +414,7 @@ derive Display for Years
 /// Adding months clamps to the end of the month.
 //! assert Date"2026-01-31" + Months(1) == Date"2026-02-28"
 //
-pub type Months Int
+pub type Months Int end
 
 derive Equatable for Months
 derive Hashable for Months
@@ -390,7 +424,7 @@ derive Display for Months
 /// Whole calendar weeks for civil calendar arithmetic on date-bearing values.
 //! assert Date"2026-05-04" + Weeks(2) == Date"2026-05-18"
 //
-pub type Weeks Int
+pub type Weeks Int end
 
 derive Equatable for Weeks
 derive Hashable for Weeks
@@ -404,7 +438,7 @@ derive Display for Weeks
 //! assert DateTime"2026-03-07T12:00:00-05:00[America/New_York]" + Days(1)
 //!     == DateTime"2026-03-08T12:00:00-04:00[America/New_York]"
 //
-pub type Days Int
+pub type Days Int end
 
 derive Equatable for Days
 derive Hashable for Days
@@ -418,7 +452,7 @@ derive Display for Days
 //! assert start + Hours(24) == DateTime"2026-03-08T12:00:00-04:00[America/New_York]"
 //! assert start + Duration.hours(24) == DateTime"2026-03-08T13:00:00-04:00[America/New_York]"
 //
-pub type Hours Int
+pub type Hours Int end
 
 derive Equatable for Hours
 derive Hashable for Hours
@@ -426,7 +460,7 @@ derive Comparable for Hours
 derive Display for Hours
 
 /// Whole civil minutes for date-time wall-clock arithmetic.
-pub type Minutes Int
+pub type Minutes Int end
 
 derive Equatable for Minutes
 derive Hashable for Minutes
@@ -434,7 +468,7 @@ derive Comparable for Minutes
 derive Display for Minutes
 
 /// Whole civil seconds for date-time wall-clock arithmetic.
-pub type Seconds Int
+pub type Seconds Int end
 
 derive Equatable for Seconds
 derive Hashable for Seconds
@@ -442,7 +476,7 @@ derive Comparable for Seconds
 derive Display for Seconds
 
 /// Whole civil milliseconds for date-time wall-clock arithmetic.
-pub type Milliseconds Int
+pub type Milliseconds Int end
 
 derive Equatable for Milliseconds
 derive Hashable for Milliseconds
@@ -450,7 +484,7 @@ derive Comparable for Milliseconds
 derive Display for Milliseconds
 
 /// Whole civil microseconds for date-time wall-clock arithmetic.
-pub type Microseconds Int
+pub type Microseconds Int end
 
 derive Equatable for Microseconds
 derive Hashable for Microseconds
@@ -458,7 +492,7 @@ derive Comparable for Microseconds
 derive Display for Microseconds
 
 /// Whole civil nanoseconds for date-time wall-clock arithmetic.
-pub type Nanoseconds Int
+pub type Nanoseconds Int end
 
 derive Equatable for Nanoseconds
 derive Hashable for Nanoseconds
@@ -508,9 +542,7 @@ pub opaque struct Date
     year:  Int
     month: Int64
     day:   Int64
-end
 
-impl Date
     /// Construct a `Date`, checking that the month is 1 to 12 and has the
     /// day: no February 30, and February 29 only in a leap year. A date
     /// that does not exist is `Err(.InvalidValue(...))`. Any year is valid.
@@ -835,9 +867,7 @@ pub opaque struct Time
     minute:     Int64
     second:     Int64
     nanosecond: Int64
-end
 
-impl Time
     /// Construct a `Time`, checking each part's range: the hour 0 to 23,
     /// the minute and second 0 to 59, the nanosecond 0 to 999_999_999. One
     /// out of range is `Err(.InvalidValue(...))`.
@@ -1063,9 +1093,7 @@ pub opaque struct NaiveDateTime
     minute:     Int64
     second:     Int64
     nanosecond: Int64
-end
 
-impl NaiveDateTime
     /// The date and time as a reader of `locale` writes them, the date at
     /// the length `date` says and the time at `time`'s, joined as the
     /// locale joins them.
@@ -1547,21 +1575,7 @@ end
 pub opaque struct OffsetDateTime
     instant_nanos:  Int
     offset_seconds: Int64
-end
 
-// `Ok` when `offset`, cut to whole seconds, is within ±18 hours, which an
-// OffsetDateTime's offset is; otherwise the InvalidValue naming it.
-fn offset_in_range(offset: Duration) -> Result<Unit, Error>
-    seconds = Duration.as_seconds(offset)
-
-    if seconds < -64_800 or seconds > 64_800 then
-        Err(Error.InvalidValue("offset out of range (±18h): ${seconds}s"))
-    else
-        Ok(Unit)
-    end
-end
-
-impl OffsetDateTime
     /// The moment a clock at a fixed UTC `offset` showed the wall reading
     /// `dt`. Returns `Err(.InvalidValue(...))` for an offset outside ±18
     /// hours or one that is not a whole number of seconds.
@@ -1638,6 +1652,18 @@ impl OffsetDateTime
     //!     == NaiveDateTime"2026-05-04T14:30:00"
     //
     pub host fn to_naive(odt: OffsetDateTime) -> NaiveDateTime
+end
+
+// `Ok` when `offset`, cut to whole seconds, is within ±18 hours, which an
+// OffsetDateTime's offset is; otherwise the InvalidValue naming it.
+fn offset_in_range(offset: Duration) -> Result<Unit, Error>
+    seconds = Duration.as_seconds(offset)
+
+    if seconds < -64_800 or seconds > 64_800 then
+        Err(Error.InvalidValue("offset out of range (±18h): ${seconds}s"))
+    else
+        Ok(Unit)
+    end
 end
 
 impl Literal for OffsetDateTime
@@ -1950,9 +1976,7 @@ end
 pub opaque struct DateTime
     instant_nanos: Int
     zone:          String
-end
 
-impl DateTime
     /// The moment as a reader of `locale` writes its wall clock, the date
     /// at the length `date` says and the time at `time`'s. A `Long` time
     /// ends with the zone's offset in the locale's short GMT format
@@ -2468,11 +2492,7 @@ pub enum DateStyle
     Long
     Medium
     Short
-end
 
-derive Equatable for DateStyle
-
-impl DateStyle
     // CLDR's name for the style.
     fn name(style: DateStyle) -> String
         case style
@@ -2484,6 +2504,8 @@ impl DateStyle
     end
 end
 
+derive Equatable for DateStyle
+
 /// How much of a time of day `Time.format` writes, in each locale's way:
 /// `Short` is hours and minutes, `Medium` adds the seconds, and `Long` and
 /// `Full` the zone's offset, where the value has a zone.
@@ -2492,11 +2514,7 @@ pub enum TimeStyle
     Long
     Medium
     Short
-end
 
-derive Equatable for TimeStyle
-
-impl TimeStyle
     // CLDR's name for the style.
     fn name(style: TimeStyle) -> String
         case style
@@ -2507,6 +2525,8 @@ impl TimeStyle
         end
     end
 end
+
+derive Equatable for TimeStyle
 
 /// A unit of civil time, which `TimeUnit.format_relative` counts in. A
 /// month and a year are not fixed lengths of time, so relative time takes
@@ -2520,11 +2540,7 @@ pub enum TimeUnit
     Month
     Quarter
     Year
-end
 
-derive Equatable for TimeUnit
-
-impl TimeUnit
     /// `count` units from now, as a reader of `locale` says it: `in 3 days`
     /// and `3 days ago` in `en`, `za 3 dni` and `3 dni temu` in `pl`, each
     /// count in the plural form the locale's rules give it. Unless
@@ -2560,6 +2576,8 @@ impl TimeUnit
     end
 end
 
+derive Equatable for TimeUnit
+
 /// The fields a date shows and how wide, as a CLDR skeleton: `y` the year,
 /// `M` the month (`M` its number, `MMM` its short name, `MMMM` its name),
 /// `d` the day, `E` the weekday (`EEEE` its name) and `G` the era. The
@@ -2570,10 +2588,6 @@ end
 //! assert Err(Error.InvalidFormat(_why)) = DateFields.parse("yMMMdHH")
 //
 pub opaque type DateFields String
-
-derive Equatable for DateFields
-
-impl DateFields
     /// The skeleton `text` names, or why it names none a date has.
     pub fn parse(text: String) -> Result<DateFields, Error>
         reason = fields_check(0, text)
@@ -2585,6 +2599,8 @@ impl DateFields
         end
     end
 end
+
+derive Equatable for DateFields
 
 impl Literal for DateFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateFields, Error>
@@ -2613,10 +2629,6 @@ end
 //! assert TimeFields.parse("jm") == Ok(TimeFields"jm")
 //
 pub opaque type TimeFields String
-
-derive Equatable for TimeFields
-
-impl TimeFields
     /// The skeleton `text` names, or why it names none a time has.
     pub fn parse(text: String) -> Result<TimeFields, Error>
         reason = fields_check(1, text)
@@ -2628,6 +2640,8 @@ impl TimeFields
         end
     end
 end
+
+derive Equatable for TimeFields
 
 impl Literal for TimeFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<TimeFields, Error>
@@ -2654,10 +2668,6 @@ end
 //! assert DateTimeFields.parse("yMMMdjm") == Ok(DateTimeFields"yMMMdjm")
 //
 pub opaque type DateTimeFields String
-
-derive Equatable for DateTimeFields
-
-impl DateTimeFields
     /// The skeleton `text` names, or why it names none.
     pub fn parse(text: String) -> Result<DateTimeFields, Error>
         reason = fields_check(2, text)
@@ -2669,6 +2679,8 @@ impl DateTimeFields
         end
     end
 end
+
+derive Equatable for DateTimeFields
 
 impl Literal for DateTimeFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateTimeFields, Error>
@@ -2700,10 +2712,6 @@ end
 //! assert Err(Error.InvalidFormat(_why)) = DatePattern.parse("dd MMM yyyy")
 //
 pub opaque type DatePattern String
-
-derive Equatable for DatePattern
-
-impl DatePattern
     /// The pattern `text` is, or why it is not a fixed date pattern.
     pub fn parse(text: String) -> Result<DatePattern, Error>
         reason = pattern_check(0, text)
@@ -2715,6 +2723,8 @@ impl DatePattern
         end
     end
 end
+
+derive Equatable for DatePattern
 
 impl Literal for DatePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DatePattern, Error>
@@ -2743,10 +2753,6 @@ end
 //! assert TimePattern.parse("HH:mm") == Ok(TimePattern"HH:mm")
 //
 pub opaque type TimePattern String
-
-derive Equatable for TimePattern
-
-impl TimePattern
     /// The pattern `text` is, or why it is not a fixed time pattern.
     pub fn parse(text: String) -> Result<TimePattern, Error>
         reason = pattern_check(1, text)
@@ -2758,6 +2764,8 @@ impl TimePattern
         end
     end
 end
+
+derive Equatable for TimePattern
 
 impl Literal for TimePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<TimePattern, Error>
@@ -2784,10 +2792,6 @@ end
 //! assert DateTimePattern.parse("yyyyMMdd'T'HHmmss") == Ok(DateTimePattern"yyyyMMdd'T'HHmmss")
 //
 pub opaque type DateTimePattern String
-
-derive Equatable for DateTimePattern
-
-impl DateTimePattern
     /// The pattern `text` is, or why it is not a fixed date and time
     /// pattern.
     pub fn parse(text: String) -> Result<DateTimePattern, Error>
@@ -2800,6 +2804,8 @@ impl DateTimePattern
         end
     end
 end
+
+derive Equatable for DateTimePattern
 
 impl Literal for DateTimePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateTimePattern, Error>
@@ -2906,42 +2912,6 @@ struct ZonedAttempt
     value:  DateTime
     kind:   Int
     reason: String
-end
-
-/// The ordinal-to-variant pairing, in one place.
-///
-/// IMPL-OWNED rather than a free function, and that is a lowering constraint
-/// rather than taste: the IR builder refuses a call to a module-private free
-/// function inside a stdlib module (`stdlib file-qualified call`), so
-/// `Error.of(kind, reason)` made `Date.parse` unlowerable and took the
-/// `Date"…"` typed literal with it. `Error.of` is a qualified call and lowers.
-/// The same applies to the five lifts below and to `Disambiguation.tag`.
-impl Error
-    /// `Error` has five variants and a caller matches on which one — a DST gap
-    /// is `Nonexistent`, a bad string is `InvalidFormat` — so the classification
-    /// has to survive the boundary. A trailing Go `error` projects to
-    /// `Result<_, String>` and would leave it to be recovered by parsing a
-    /// message; `runtime/extern_validate.go` refuses a typed `E` outright. So
-    /// the Go half reports an ordinal and this is the only place it is read.
-    /// `rt`'s `TagInvalidFormat` … `TagAmbiguous` constants are the other half.
-    ///
-    /// A `kind` outside 1..=5 cannot arise: the Go side writes only those five
-    /// tags, and 0 is handled by the lifts below before they reach here. The
-    /// final arm is `Ambiguous` because the chain needs a total result, not
-    /// because 5 is a fallback.
-    fn of(kind: Int, reason: String) -> Error
-        if kind == 1 then
-            Error.InvalidFormat(reason)
-        else if kind == 2 then
-            Error.InvalidValue(reason)
-        else if kind == 3 then
-            Error.UnknownZone(reason)
-        else if kind == 4 then
-            Error.Nonexistent(reason)
-        else
-            Error.Ambiguous(reason)
-        end
-    end
 end
 
 // --- Date -------------------------------------------------------------------

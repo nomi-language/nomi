@@ -17,7 +17,7 @@ fn ident<T>(x: T) -> T
 end
 
 fn main()
-    type Meters Int
+    type Meters Int end
     struct Box<T>
         v: T
     end

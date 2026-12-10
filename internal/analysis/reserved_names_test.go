@@ -336,6 +336,7 @@ func reservedNamesFA(t *testing.T, src string) (*analysis.FileAnalysis, []ast.No
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()
@@ -377,6 +378,7 @@ func buildAndCollectErrs(t *testing.T, src string) []string {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	// std.Load() provides the `primitives` scope that becomes the
@@ -418,7 +420,7 @@ func TestCheckReservedTypeName_InABody(t *testing.T) {
 	kinds := []struct{ kind, decl string }{
 		{"struct", "struct N\n    x: Int\nend"},
 		{"enum", "enum N\n    A\n    B\nend"},
-		{"distinct type", "type N Int"},
+		{"distinct type", "type N Int end"},
 		{"typealias", "typealias N Int"},
 		{"interface", "interface N\n    fn f(x: self) -> Int\nend"},
 	}

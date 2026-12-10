@@ -7726,6 +7726,10 @@
           "named": true
         },
         {
+          "type": "type_body",
+          "named": true
+        },
+        {
           "type": "type_parameters",
           "named": true
         },
@@ -19399,6 +19403,37 @@
     }
   },
   {
+    "type": "type_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "attached_test_prompt",
+          "named": true
+        },
+        {
+          "type": "extern_func_definition",
+          "named": true
+        },
+        {
+          "type": "function_definition",
+          "named": true
+        },
+        {
+          "type": "once_binding",
+          "named": true
+        },
+        {
+          "type": "when_rule",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "type_definition",
     "named": true,
     "fields": {
@@ -19415,7 +19450,7 @@
     },
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "function_type",
@@ -19442,15 +19477,15 @@
           "named": true
         },
         {
+          "type": "type_body",
+          "named": true
+        },
+        {
           "type": "type_identifier",
           "named": true
         },
         {
           "type": "type_parameters",
-          "named": true
-        },
-        {
-          "type": "when_rule",
           "named": true
         },
         {

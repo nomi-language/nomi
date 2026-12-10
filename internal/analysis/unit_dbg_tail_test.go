@@ -13,7 +13,7 @@ func TestUnitDbgTail_Accepted(t *testing.T) {
 		"dbg of a generic":   "fn main()\n    dbg Some(1)\nend\n",
 		"pipe ending in dbg": "fn main()\n    [1, 2]\n    |> Iter.map(fn n -> n * 2)\n    |> Iter.to_list()\n    |> dbg\nend\n",
 		"written Unit":       "fn show(n: Int) -> Unit\n    dbg n + 1\nend\n\nfn main()\n    show(1)\nend\n",
-		"impl function":      "struct Box\n    n: Int\nend\n\nimpl Box\n    fn show(b: Box)\n        dbg b.n\n    end\nend\n\nfn main()\n    Box.show(Box{n: 1})\nend\n",
+		"impl function":      "struct Box\n    n: Int\n\n    fn show(b: Box)\n        dbg b.n\n    end\nend\n\nfn main()\n    Box.show(Box{n: 1})\nend\n",
 		"nested function":    "fn main()\n    fn show(n: Int)\n        n |> dbg\n    end\n    show(2)\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {

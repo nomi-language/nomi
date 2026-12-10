@@ -405,7 +405,7 @@ derive Comparable for Color`
 // path: `type Id Int` produces unwrap-then-compare:
 // `Id(av) = a; Id(bv) = b; Comparable.compare(av, bv)`.
 func TestDeriveComparableOnDistinctTypeSynthesizes(t *testing.T) {
-	src := `type Id Int
+	src := `type Id Int end
 derive Comparable for Id`
 
 	fn := synthCompareForSource(t, src, "Id")
@@ -441,7 +441,7 @@ derive Comparable for Id`
 // TestDeriveComparableOnZeroSizedDistinctIsEqual pins zero-sized distincts:
 // `type Expired` (no inner) yields a body of bare `Equal`.
 func TestDeriveComparableOnZeroSizedDistinctIsEqual(t *testing.T) {
-	src := `type Expired
+	src := `type Expired end
 derive Comparable for Expired`
 
 	fn := synthCompareForSource(t, src, "Expired")
@@ -539,10 +539,10 @@ func TestDeriveByShapeWritesABlockWithNoFunction(t *testing.T) {
 			{"Point", "struct Point\n    x: Int\nend\n", "Point"},
 			{"Empty", "struct Empty\nend\n", "Empty"},
 			{"Shape", "enum Shape\n    Dot\n    Circle(Float)\n    Rect{w: Int}\nend\n", "Shape"},
-			{"Id", "type Id Int\n", "Id"},
-			{"Expired", "type Expired\n", "Expired"},
+			{"Id", "type Id Int end\n", "Id"},
+			{"Expired", "type Expired end\n", "Expired"},
 			{"Box", "struct Box<T>\n    value: T\nend\n", "Box<T>"},
-			{"Tok", "pub host type Tok\n", "Tok"},
+			{"Tok", "pub host type Tok end\n", "Tok"},
 		} {
 			nodes, err := parser.Parse(lexer.Lex(c.src + "derive " + iface + " for " + c.name))
 			if err != nil {

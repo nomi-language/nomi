@@ -38,33 +38,33 @@ impl Display for Money
     end
 end
 
-type Id Int
+type Id Int end
 
 derive Display for Id
 
-type Name String
+type Name String end
 
 derive Display for Name
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 derive Display for Pair
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 derive Display for Kvs
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
 derive Display for Path
 
 
 
-type Items List<Point>
+type Items List<Point> end
 
 derive Display for Items
 
-type Expired
+type Expired end
 
 derive Display for Expired
 

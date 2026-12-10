@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -22,6 +23,7 @@ func hintsFor(t *testing.T, src string, settings inlayHintSettings) []InlayHint 
 	t.Helper()
 	lib := loadStd()
 	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)
 	}
@@ -400,9 +402,7 @@ func TestPipeHints_RangedRequestOnLargeFile(t *testing.T) {
 func TestPipeHints_ImplOnceAndTest(t *testing.T) {
 	src := `struct Bag
     items: List<Int>
-end
 
-impl Bag
     fn doubled(b: Bag) -> List<Int>
         b.items
         |> Iter.map(fn x -> x * 2)
@@ -422,11 +422,11 @@ test "sum"
 end
 `
 	wantPipeHints(t, src,
-		"8:35 Iter<Int>",
-		"14:49 Iter<Int>",
-		"15:18 List<Int>",
-		"19:31 Iter<Int>",
-		"20:20 NonNegativeInt",
+		"6:35 Iter<Int>",
+		"12:49 Iter<Int>",
+		"13:18 List<Int>",
+		"17:31 Iter<Int>",
+		"18:20 NonNegativeInt",
 	)
 }
 

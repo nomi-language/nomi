@@ -28,8 +28,7 @@ func TestIRStdMethodCall_LocalReceiverKeepsPrecedence(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 struct Duration
     n: Int
-end
-impl Duration
+
     fn as_hours(d: Duration) -> Int
         d.n
     end

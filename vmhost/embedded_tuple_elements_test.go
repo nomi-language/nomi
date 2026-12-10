@@ -12,17 +12,21 @@ import (
 // a tuple. The built value is the type's, widened: it matches the
 // variant's pattern and equals the value the other form builds.
 func TestEmbeddedTuple_TheElementsFormRuns(t *testing.T) {
-	const decls = `type P (Int, Int)
+	const decls = `type P (Int, Int) end
 
-type Named (String, Int, Bool)
+type Named (String, Int, Bool) end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Ends Asc
+type Ends Asc end
 
-type UserId String
+type UserId String end
 
 enum E
     embeds P

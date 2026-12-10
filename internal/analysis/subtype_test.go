@@ -16,15 +16,19 @@ const subtypeDeclSource = `fn email?(s: String) -> Bool
     String.contains?(s, "@")
 end
 
-type Email String when email?
+type Email String
+    when email?
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Digit Int when fn n -> n >= 0 and n <= 9
+subtype Digit Int
+    when fn n -> n >= 0 and n <= 9
+end
 
-subtype Strict NonNegativeInt and NonZeroInt
+subtype Strict NonNegativeInt and NonZeroInt end
 
-type Plain Int
+type Plain Int end
 
 `
 
@@ -63,7 +67,7 @@ func TestSubtypeDecl_Accepted(t *testing.T) {
 		{"an intersection in either order is one type", "fn f(n: NonNegativeInt and NonZeroInt) -> NonZeroInt and NonNegativeInt\n    n\nend\n"},
 		{"a subtype of an intersection is the declared intersection", "fn f(s: Strict) -> NonNegativeInt and NonZeroInt\n    s\nend\n"},
 		{"an intersection with an interface its base implements", "fn f(n: NonNegativeInt and Display) -> String\n    \"${n}\"\nend\n"},
-		{"a type over an intersection", "type Both NonNegativeInt and NonZeroInt\n\nfn f(n: Int) -> Option<Both>\n    Both.try_from(n)\nend\n"},
+		{"a type over an intersection", "type Both NonNegativeInt and NonZeroInt end\n\nfn f(n: Int) -> Option<Both>\n    Both.try_from(n)\nend\n"},
 		{"siblings join at the base", "fn f(c: Bool, a: NonNegativeInt, b: NonZeroInt) -> Int\n    if c then a else b\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,15 +106,15 @@ func TestSubtypeDecl_Rejected(t *testing.T) {
 			"return type mismatch: expected NonNegativeInt, got Int"},
 		{"a parent does not convert into a ruleless subtype", "fn f(n: NonNegativeInt) -> Strict\n    n\nend\n",
 			"return type mismatch: expected Strict, got NonNegativeInt"},
-		{"a subtype with no rule anywhere", "subtype Celsius Float\n",
-			"a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the subtype a rule with `when`"},
-		{"a subtype of interfaces with no rule", "interface Priced\n    fn price(p: self) -> Int\nend\n\ninterface Costed\n    fn cost(p: self) -> Int\nend\n\nsubtype Item Priced and Costed\n",
-			"a subtype with no rule has the same values as Priced and Costed: `Item` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Item Priced and Costed`, declare a new type with `type Item Priced and Costed`, or give the subtype a rule with `when`"},
-		{"a subtype of one parent with no rule of its own", "subtype Small Digit\n",
-			"a subtype of one parent with no rule of its own has the same values as Digit: `Small` adds no `when`\nhelp: name it with `typealias Small Digit`, declare a new type with `type Small Digit`, or give the subtype a rule with `when`"},
-		{"a bounded generic subtype with no rule", "subtype Sortable<T> NonEmptyList<T> where T: Comparable\n",
+		{"a subtype with no rule anywhere", "subtype Celsius Float end\n",
+			"a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Celsius Float`, declare a new type with `type Celsius Float end`, or give the subtype a rule with `when`"},
+		{"a subtype of interfaces with no rule", "interface Priced\n    fn price(p: self) -> Int\nend\n\ninterface Costed\n    fn cost(p: self) -> Int\nend\n\nsubtype Item Priced and Costed end\n",
+			"a subtype with no rule has the same values as Priced and Costed: `Item` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Item Priced and Costed`, declare a new type with `type Item Priced and Costed end`, or give the subtype a rule with `when`"},
+		{"a subtype of one parent with no rule of its own", "subtype Small Digit end\n",
+			"a subtype of one parent with no rule of its own has the same values as Digit: `Small` adds no `when`\nhelp: name it with `typealias Small Digit`, declare a new type with `type Small Digit end`, or give the subtype a rule with `when`"},
+		{"a bounded generic subtype with no rule", "subtype Sortable<T> NonEmptyList<T> where T: Comparable end\n",
 			"a subtype of one parent with no rule of its own has the same values as NonEmptyList<T>: `Sortable` adds no `when`\nhelp: name it with `typealias Sortable<T> NonEmptyList<T> where T: Comparable`"},
-		{"a bounded generic subtype of a plain type", "subtype Sortable<T> List<T> where T: Comparable\n",
+		{"a bounded generic subtype of a plain type", "subtype Sortable<T> List<T> where T: Comparable end\n",
 			"a subtype with no rule has the same values as List<T>: `Sortable` adds no `when`, and nothing it narrows has one\nhelp: name it with `typealias Sortable<T> List<T> where T: Comparable`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

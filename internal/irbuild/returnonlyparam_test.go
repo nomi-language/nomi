@@ -67,8 +67,6 @@ impl FromInt for Int
 end
 
 type Row
-
-impl Row
     fn get<T>(n: Int) -> Result<T, String> where T: FromInt
         Ok(T.from_int(n))
     end

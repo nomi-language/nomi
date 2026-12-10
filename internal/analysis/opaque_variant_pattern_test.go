@@ -12,22 +12,22 @@ import (
 // once, at the pattern, with the error the type's own pattern has there. A
 // pattern that reads nothing of the inside tests the variant alone.
 
-const opaquePatternLib = `pub opaque type Meters Int
+const opaquePatternLib = `pub opaque type Meters Int end
 
 pub opaque struct Box
     w: Int
     h: Int
 end
 
-pub opaque type Pair (Int, Int)
+pub opaque type Pair (Int, Int) end
 
-pub opaque type Ids List<Int>
+pub opaque type Ids List<Int> end
 
-pub opaque type Path Vector<Int>
+pub opaque type Path Vector<Int> end
 
-pub opaque type Tags Set<String>
+pub opaque type Tags Set<String> end
 
-pub opaque type Kvs Map<String, Int>
+pub opaque type Kvs Map<String, Int> end
 
 pub fn meters(n: Int) -> Meters
     Meters(n)

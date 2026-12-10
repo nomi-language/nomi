@@ -14,8 +14,8 @@ import (
 // builds one with `self(x)`; it is lowered once per implementor, so each is
 // that implementor's own destructuring and constructor.
 
-const distinctTemperature = `type Celsius Decimal
-type Fahrenheit Decimal
+const distinctTemperature = `type Celsius Decimal end
+type Fahrenheit Decimal end
 
 interface Temperature
     fn unit(t: self) -> String
@@ -101,8 +101,8 @@ end
 func TestDistinctSelf_GenericInnerRuns(t *testing.T) {
 	got := runSiblingProgram(t, map[string]string{"main.nomi": `import std::io
 
-type UserId Int
-type Name String
+type UserId Int end
+type Name String end
 
 interface Wrapper<T>
     fn unwrap(self(x)) -> T where self: Distinct<T>
@@ -142,8 +142,8 @@ end
 func TestDistinctSelf_BoundOnAFunction(t *testing.T) {
 	src := `import std::io
 
-type UserId Int
-type Name String
+type UserId Int end
+type Name String end
 
 fn tag<D>(d: D) -> String where D: Distinct<Int>
     "#${Debug.inspect(d)}"
@@ -158,7 +158,7 @@ end
 	}
 	rejects(t, strings.Replace(src, "tag(UserId(4))", "tag(Name(\"x\"))", 1),
 		"Name does not implement Distinct")
-	rejects(t, `type UserId Int
+	rejects(t, `type UserId Int end
 
 impl Distinct<Int> for UserId end
 
@@ -178,7 +178,7 @@ const distinctScaled = `pub interface Scaled
 end
 `
 
-const distinctMeters = `pub opaque type Meters Int
+const distinctMeters = `pub opaque type Meters Int end
 
 pub fn of(n: Int) -> Meters
     Meters(n)
@@ -196,7 +196,7 @@ end
 func TestDistinctSelf_OpaqueImplementors(t *testing.T) {
 	positive := `import scaled.Scaled
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn of(n: Int) -> PosCount
     PosCount(n)
@@ -267,7 +267,9 @@ func TestDistinctSelf_ATypeWithARuleWritesWhatBuildsIt(t *testing.T) {
     end
 end
 `
-	const percent = `pub type Percent Int when fn n -> n >= 0 and n <= 100
+	const percent = `pub type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 `
 	const written = `import
     std::io
@@ -275,7 +277,7 @@ end
     percent.Percent
 end
 
-type Meters Int
+type Meters Int end
 
 impl Scaled for Percent
     fn scale(Percent(n): Percent, by: Int) -> Option<Percent>
@@ -314,7 +316,7 @@ end
 	}
 	own := scaled + "\n" + percent + "\nimpl Scaled for Percent\nend\n\nfn main()\n    Unit\nend\n"
 	err = checkSiblingFiles(t, map[string]string{"main.nomi": strings.ReplaceAll(own, "pub ", "")})
-	if err == nil || !strings.Contains(err.Error(), "main.nomi:13:1: "+want) {
+	if err == nil || !strings.Contains(err.Error(), "main.nomi:15:1: "+want) {
 		t.Fatalf("in the type's own file, the diagnostic lacks %q:\n%v", want, err)
 	}
 }
@@ -355,8 +357,6 @@ end
 
 func TestDistinctSelf_OnlyInADefault(t *testing.T) {
 	rejects(t, `type Celsius Decimal
-
-impl Celsius
     fn make(n: Decimal) -> Celsius
         self(n)
     end
@@ -372,12 +372,10 @@ fn main()
     _ = Celsius.make(1d)
 end
 `,
-		"main.nomi:5:9: `self(...)` only appears in an interface's default function",
-		"an impl names its own type: write `Celsius(...)`",
-		"main.nomi:10:9: `self(...)` only appears in an interface's default function")
+		"main.nomi:3:9: `self(...)` only appears in an interface's default function",
+		"write the type's name: `Celsius(...)`",
+		"main.nomi:8:9: `self(...)` only appears in an interface's default function")
 	admits(t, `type Celsius Decimal
-
-impl Celsius
     fn make(n: Decimal) -> Celsius
         Celsius(n)
     end
@@ -418,7 +416,7 @@ end
 // An implementor that is not a distinct type, or wraps another type, does
 // not meet the bound, as any `where self` bound is reported at the impl.
 func TestDistinctSelf_ImplementorMustWrapT(t *testing.T) {
-	src := `type Count Int
+	src := `type Count Int end
 
 struct Point
     x: Int

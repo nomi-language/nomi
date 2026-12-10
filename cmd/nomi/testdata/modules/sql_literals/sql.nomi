@@ -20,7 +20,7 @@ end
 //! assert query.sql == "SELECT id FROM notes WHERE title = ? AND id > ?"
 //! assert query.args == ["Ada's note", "3"]
 //
-pub type Sql
+pub type Sql end
 
 impl Literal for Sql
     fn from_fragments(fragments: List<Fragment<Display>>) -> Query

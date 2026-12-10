@@ -13,7 +13,7 @@ import (
 // took any argument and its uses were typed Unit. An annotation naming no
 // type at all is an error on a lambda parameter too.
 func TestBlockLocalType_AnnotationsNameIt(t *testing.T) {
-	const decls = "fn f() -> Int\n  type Meters Int\n  struct Box<T>\n    v: T\n  end\n"
+	const decls = "fn f() -> Int\n  type Meters Int end\n  struct Box<T>\n    v: T\n  end\n"
 	rows := []struct {
 		name, body, want string
 	}{

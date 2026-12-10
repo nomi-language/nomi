@@ -18,7 +18,7 @@ import (
 // In the body of `<Type>"…"` completion offers the bodies the type's own
 // documentation writes: every `<Type>"…"` (or `"""…"""`, or backtick) on a
 // `///` or `//!` line of the type's doc comment, of its `impl Literal` block
-// and of its inherent `impl` blocks, in the order the file has them. Each is
+// and of the functions in its body, in the order the file has them. Each is
 // inserted as a snippet whose tab stops are the body's runs of letters and
 // digits, so `2026-05-04` becomes `${1:2026}-${2:05}-${3:04}`. A type whose
 // docs write no example gets nothing.
@@ -226,7 +226,8 @@ func (r *completionRequest) moduleSource(home string) (string, bool) {
 }
 
 // docExamples scans src's doc lines about tag: the comment block above its
-// declaration, and its `impl Literal` and inherent `impl` blocks.
+// declaration, its `impl Literal` block and the inherent block of the
+// functions in its body (ast.LowerTypeBodies).
 func docExamples(src, tag string) []string {
 	lines := strings.Split(src, "\n")
 	var ranges [][2]int // 0-based inclusive line ranges
@@ -242,7 +243,7 @@ func docExamples(src, tag string) []string {
 		ranges = append(ranges, [2]int{first, i})
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
-	for _, n := range nodes {
+	for _, n := range ast.LowerTypeBodies(nodes) {
 		b, ok := n.(*ast.ImplBlock)
 		if !ok || b.Receiver == nil || b.EndLine < b.Line {
 			continue

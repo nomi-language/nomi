@@ -72,46 +72,6 @@ end
 //! assert Iter.sort_with(["ö", "z", "a", "å"], &Collator.compare(sv, &1, &2)) == ["a", "z", "å", "ö"]
 //
 pub opaque type Collator String
-
-derive Equatable for Collator
-derive Hashable for Collator
-
-/// How fine a difference a collator tells apart. Each level breaks the ties
-/// of the one before it.
-pub enum Strength
-    /// Base letters only: `a`, `á` and `A` are equal.
-    Primary
-    /// Base letters and accents: `a` and `A` are equal, `á` is not.
-    Secondary
-    /// Letters, accents and case: the default.
-    Tertiary
-    /// Also what `ignore_punctuation` ignores, and Japanese hiragana from
-    /// katakana.
-    Quaternary
-    /// Every difference: strings equal at every level compare by their
-    /// code points.
-    Identical
-end
-
-derive Equatable for Strength
-
-/// Where upper case sorts beside lower case.
-pub enum CaseFirst
-    /// As the locale's collation puts it: Danish and Maltese upper case
-    /// first, most languages lower case first.
-    Default
-    /// Upper case before lower case.
-    Upper
-    /// Lower case before upper case.
-    Lower
-    /// As the tertiary weights fall, with no rule for case: lower case first
-    /// for most letters, even in Danish.
-    Off
-end
-
-derive Equatable for CaseFirst
-
-impl Collator
     /// A collator for `locale`. `strength` is how fine a difference counts;
     /// `numeric` orders a run of decimal digits, of any script, by its value
     /// (`file9` before `file10`); `case_first` moves upper case before or
@@ -190,6 +150,44 @@ impl Collator
         collator_sort_key_raw(spec, text)
     end
 end
+
+derive Equatable for Collator
+derive Hashable for Collator
+
+/// How fine a difference a collator tells apart. Each level breaks the ties
+/// of the one before it.
+pub enum Strength
+    /// Base letters only: `a`, `á` and `A` are equal.
+    Primary
+    /// Base letters and accents: `a` and `A` are equal, `á` is not.
+    Secondary
+    /// Letters, accents and case: the default.
+    Tertiary
+    /// Also what `ignore_punctuation` ignores, and Japanese hiragana from
+    /// katakana.
+    Quaternary
+    /// Every difference: strings equal at every level compare by their
+    /// code points.
+    Identical
+end
+
+derive Equatable for Strength
+
+/// Where upper case sorts beside lower case.
+pub enum CaseFirst
+    /// As the locale's collation puts it: Danish and Maltese upper case
+    /// first, most languages lower case first.
+    Default
+    /// Upper case before lower case.
+    Upper
+    /// Lower case before upper case.
+    Lower
+    /// As the tertiary weights fall, with no rule for case: lower case first
+    /// for most letters, even in Danish.
+    Off
+end
+
+derive Equatable for CaseFirst
 
 impl Debug for Collator
     /// The call that makes the collator, its arguments that are not

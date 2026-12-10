@@ -25,7 +25,7 @@ end
 //! assert Equatable.equal?(Unit, Unit)
 //! assert Hashable.hash(Unit) == Hashable.hash(Unit)
 //
-pub host type Unit
+pub host type Unit end
 
 impl Equatable for Unit
     fn equal?(_a: Unit, _b: Unit) -> Bool

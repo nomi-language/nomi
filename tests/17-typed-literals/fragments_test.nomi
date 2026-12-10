@@ -3,7 +3,7 @@ import std::literals.{Fragment, Literal}
 // A typed literal's fragments always alternate Static, Dynamic, ..., Static:
 // the first and last Static are there even when empty, and two slots side by
 // side have an empty Static between them (spec §18 *Typed literals*).
-type Count
+type Count end
 
 impl Literal for Count
     fn from_fragments(fragments: List<Fragment<Int>>) -> Int
@@ -11,7 +11,7 @@ impl Literal for Count
     end
 end
 
-type Shape
+type Shape end
 
 impl Literal for Shape
     fn from_fragments(fragments: List<Fragment<Int>>) -> String

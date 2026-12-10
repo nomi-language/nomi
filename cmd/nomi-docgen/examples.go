@@ -449,7 +449,7 @@ func chaptersOf(files []exerciseFile) []chapter {
 			case token.INTERFACE:
 				uses[chapterInterfaces] = true
 			case token.IMPL:
-				// `impl Iface for Type`; an inherent `impl Type` is not dispatch.
+				// `impl Iface for Type`; an interface's own `impl Iface` is not dispatch.
 				for j := i + 1; j < len(toks) && toks[j].Type != token.LBRACE; j++ {
 					if toks[j].Type == token.FOR {
 						uses[chapterInterfaces] = true

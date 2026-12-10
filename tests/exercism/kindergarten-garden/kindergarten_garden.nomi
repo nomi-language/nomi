@@ -7,9 +7,7 @@ pub enum Plant
     Clover
     Radishes
     Violets
-end
 
-impl Plant
     /// The plant a diagram writes as `letter`, or `None` for a letter that
     /// names no plant.
     pub fn from_letter(letter: String) -> Option<Plant>
@@ -44,9 +42,7 @@ derive Variants for Student
 /// Two rows of cups, the row nearest the window first.
 pub opaque struct Garden
     rows: List<List<Plant>>
-end
 
-impl Garden
     /// Reads a diagram of one line per row of cups, or `None` when a letter
     /// names no plant.
     pub fn parse(diagram: String) -> Option<Garden>

@@ -93,7 +93,7 @@ struct Point
     y: Int
 end
 
-type Id Int
+type Id Int end
 
 fn area(s: Shape) -> Int
     case s
@@ -173,7 +173,7 @@ end`
 // (paramPatternType), so a std module whose bodies are checked later has it
 // too (std's TestShared_LazyModulesAreEagerModules).
 func TestPatternTypes_ParameterOfAnotherModulesDistinct(t *testing.T) {
-	modules := map[string]string{"jobs": "pub type JobId Int\n\npub fn make(n: Int) -> JobId\n    JobId(n)\nend\n"}
+	modules := map[string]string{"jobs": "pub type JobId Int end\n\npub fn make(n: Int) -> JobId\n    JobId(n)\nend\n"}
 	src := `import jobs.{JobId}
 
 fn id_of(JobId(n)) -> Int

@@ -8,9 +8,13 @@ import "testing"
 // where an `Option<Port>` is expected. Each case is a function over n: Int
 // and even: Even whose result type is written.
 
-const seededProofDecls = `subtype Port Int when fn p -> p >= 1 and p <= 65535
+const seededProofDecls = `subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
 struct Server
     port: Port

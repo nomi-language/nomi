@@ -12,11 +12,34 @@ import (
 func nodesToDocumentSymbols(nodes []ast.Node, file *analysis.FileAnalysis) []protocol.DocumentSymbol {
 	var symbols []protocol.DocumentSymbol
 	for _, node := range nodes {
+		// The functions written in a type's body show under the type,
+		// whose declaration comes just before their block.
+		if ib, ok := node.(*ast.ImplBlock); ok && ib.TypeBody && len(symbols) > 0 {
+			withChildren(&symbols[len(symbols)-1], implItemSymbols(ib.Items))
+			continue
+		}
 		if sym := nodeToSymbol(node); sym != nil {
 			symbols = append(symbols, *sym)
 		}
 	}
 	return symbols
+}
+
+// implItemSymbols is a method symbol for each function among an inherent
+// or interface block's items.
+func implItemSymbols(items []ast.Node) []protocol.DocumentSymbol {
+	var children []protocol.DocumentSymbol
+	for _, item := range items {
+		switch it := item.(type) {
+		case *ast.FuncDef:
+			detail := formatFuncDetail(it)
+			children = append(children, symbol(it.Name, protocol.SymbolKindMethod, &detail, it.Span, nameRange(it.Line, it.Col, len(it.Name))))
+		case *ast.ExternFunc:
+			detail := formatExternFuncDetail(it)
+			children = append(children, symbol(it.Name, protocol.SymbolKindMethod, &detail, it.Span, nameRange(it.Line, it.Col, len(it.Name))))
+		}
+	}
+	return children
 }
 
 // symbol builds a document symbol whose Range is the declaration's extent
@@ -140,18 +163,7 @@ func nodeToSymbol(node ast.Node) *protocol.DocumentSymbol {
 			name = "impl " + typeExprString(n.Interface) + " for " + typeExprString(n.Receiver)
 		}
 		sym = symbol(name, protocol.SymbolKindObject, nil, n.Span, nameRange(n.Line, n.Col, len("impl")))
-		var children []protocol.DocumentSymbol
-		for _, item := range n.Items {
-			switch it := item.(type) {
-			case *ast.FuncDef:
-				detail := formatFuncDetail(it)
-				children = append(children, symbol(it.Name, protocol.SymbolKindMethod, &detail, it.Span, nameRange(it.Line, it.Col, len(it.Name))))
-			case *ast.ExternFunc:
-				detail := formatExternFuncDetail(it)
-				children = append(children, symbol(it.Name, protocol.SymbolKindMethod, &detail, it.Span, nameRange(it.Line, it.Col, len(it.Name))))
-			}
-		}
-		withChildren(&sym, children)
+		withChildren(&sym, implItemSymbols(n.Items))
 	case *ast.TestDecl:
 		sym = testSymbol(n)
 	default:

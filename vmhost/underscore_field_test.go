@@ -44,7 +44,7 @@ derive Debug for S
 derive ToJson for S
 derive FromJson for S
 
-type W (Int, String)
+type W (Int, String) end
 
 derive Equatable for W
 derive Debug for W

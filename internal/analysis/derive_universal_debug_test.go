@@ -66,7 +66,7 @@ func debugBodyIsNameOnly(fn *ast.FuncDef) (string, bool) {
 // TestSynthesizeAutoDebug_OpaqueIsNameOnly pins the opaque rule: the auto
 // path emits a name-only `"<opaque TypeName>"` body, NOT structural.
 func TestSynthesizeAutoDebug_OpaqueIsNameOnly(t *testing.T) {
-	nodes := parseNodes(t, `opaque type Baz Int`)
+	nodes := parseNodes(t, `opaque type Baz Int end`)
 	var td ast.Node
 	for _, n := range nodes {
 		if _, ok := n.(*ast.TypeDef); ok {
@@ -99,7 +99,7 @@ func TestSynthesizeAutoDebug_OpaqueIsNameOnly(t *testing.T) {
 // out of an `embeds` pattern binding must produce (`True`, not
 // `<extern True>`), matching how zero-sized distincts render.
 func TestSynthesizeAutoDebug_ExternIsBareName(t *testing.T) {
-	nodes := parseNodes(t, `pub host type True`)
+	nodes := parseNodes(t, `pub host type True end`)
 	var et ast.Node
 	for _, n := range nodes {
 		if _, ok := n.(*ast.ExternType); ok {
@@ -132,11 +132,11 @@ func TestSynthesizeAutoDebug_ExternIsBareName(t *testing.T) {
 // present is skipped; a generic host type carries its type params through.
 func TestSynthesizeUniversalDebug_CoversExternTypes(t *testing.T) {
 	src := `
-pub host type True
+pub host type True end
 
-pub host type Task<T>
+pub host type Task<T> end
 
-pub host type Dynamic
+pub host type Dynamic end
 
 impl Debug for Dynamic
   fn inspect(_value: Dynamic) -> String
@@ -196,7 +196,7 @@ enum Bar
     Green
 end
 
-opaque type Baz Int
+opaque type Baz Int end
 
 struct Qux
     q: Int
@@ -251,7 +251,7 @@ end
 // `<opaque NonZeroCount>`.
 func TestSynthesizeUniversalDebug_ExplicitDeriveSuppressesAuto(t *testing.T) {
 	src := `
-opaque type NonZeroCount Int
+opaque type NonZeroCount Int end
 derive Debug for NonZeroCount
 `
 	nodes := parseNodes(t, src)
@@ -321,9 +321,9 @@ enum Color
     Green
 end
 
-pub host type Handle
+pub host type Handle end
 
-opaque type Token Int`
+opaque type Token Int end`
 	fa, errs := checkSource(src)
 	expectNoErrors(t, errs)
 	for ty, want := range map[string]bool{"Point": false, "Color": false, "Handle": true, "Token": true} {

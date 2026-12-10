@@ -12,13 +12,11 @@ import (
 
 // qualifiedValueLeaf declares the owners the programs below name through the
 // `leaf` file qualifier.
-const qualifiedValueLeaf = `pub type UserId Int
+const qualifiedValueLeaf = `pub type UserId Int end
 
 pub struct Box
     value: Int
-end
 
-impl Box
     pub fn twice(b: Box) -> Int
         b.value * 2
     end

@@ -13,16 +13,48 @@ import (
 // qualified call, give every function the same name. Pair derives
 // Comparable, whose derive writes a function to name.
 func TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst(t *testing.T) {
-	const decls = "import std::io\n\n" +
-		"struct Loud\n    n: Int\nend\n\n" +
-		"impl Display for Loud\n    fn to_string(l: Loud) -> String\n        \"loud ${l.n}\"\n    end\nend\n\n" +
-		"impl Loud\n    fn twice(l: Loud) -> Int\n        l.n * 2\n    end\nend\n\n" +
-		"struct Score\n    points: Int\nend\n\n" +
-		"impl Equatable for Score\n    fn equal?(a: Score, b: Score) -> Bool\n        a.points == b.points\n    end\nend\n\n" +
-		"struct Box<T>\n    v: T\nend\n\n" +
-		"impl Display for Box<T>\n    fn to_string(_b: Box<T>) -> String\n        \"box\"\n    end\nend\n\n" +
-		"struct Pair\n    a: Int\nend\n\n" +
-		"derive Comparable for Pair\n\n"
+	const decls = "import std::io\n" +
+		"\n" +
+		"struct Loud\n" +
+		"    n: Int\n" +
+		"\n" +
+		"    fn twice(l: Loud) -> Int\n" +
+		"        l.n * 2\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"impl Display for Loud\n" +
+		"    fn to_string(l: Loud) -> String\n" +
+		"        \"loud ${l.n}\"\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"struct Score\n" +
+		"    points: Int\n" +
+		"end\n" +
+		"\n" +
+		"impl Equatable for Score\n" +
+		"    fn equal?(a: Score, b: Score) -> Bool\n" +
+		"        a.points == b.points\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"struct Box<T>\n" +
+		"    v: T\n" +
+		"end\n" +
+		"\n" +
+		"impl Display for Box<T>\n" +
+		"    fn to_string(_b: Box<T>) -> String\n" +
+		"        \"box\"\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"struct Pair\n" +
+		"    a: Int\n" +
+		"end\n" +
+		"\n" +
+		"derive Comparable for Pair\n" +
+		"\n"
 	implicit := "    io.print(\"${Loud{n: 1}}\")\n" +
 		"    io.inspect(Score{points: 1} == Score{points: 2})\n" +
 		"    shown: Display = Box{v: 1}\n" +

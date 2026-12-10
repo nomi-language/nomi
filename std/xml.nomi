@@ -111,24 +111,7 @@ pub struct Element
     attributes: List<Attribute> = []
     namespaces: List<Namespace> = []
     children:   List<Node> = []
-end
 
-derive Equatable for Element
-derive Debug for Element
-
-/// What an element holds: an element, text, a comment or a processing
-/// instruction. Adjacent text and CDATA are one `Text`.
-pub enum Node
-    Element Element
-    Text String
-    Comment String
-    Instruction {target: String, data: String}
-end
-
-derive Equatable for Node
-derive Debug for Node
-
-impl Element
     /// An element named `local`, in no namespace, with `children`.
     //! assert Element.new("b", [Node.Text("x")]) == Element{
     //!     name:     Name{local: "b"},
@@ -227,6 +210,21 @@ impl Element
         |> Option.map(fn a -> a.value)
     end
 end
+
+derive Equatable for Element
+derive Debug for Element
+
+/// What an element holds: an element, text, a comment or a processing
+/// instruction. Adjacent text and CDATA are one `Text`.
+pub enum Node
+    Element Element
+    Text String
+    Comment String
+    Instruction {target: String, data: String}
+end
+
+derive Equatable for Node
+derive Debug for Node
 
 fn named?(name: Name, local: String, space: Option<String>) -> Bool
     name.local == local

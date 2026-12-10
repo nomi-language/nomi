@@ -30,9 +30,7 @@ pub opaque struct Rows<T>
     query:     String
     statement: Statement
     decode:    (Row) -> Result<T, sql.Error>
-end
 
-impl Rows<T>
     /// The rows `statement` reads on `conn`, each read by `decode`: what a
     /// generated `-> Rows<T>` function returns. `query` is the query's
     /// name, which its errors carry.

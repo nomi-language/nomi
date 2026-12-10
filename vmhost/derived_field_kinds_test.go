@@ -167,9 +167,7 @@ end
 
 struct Own<A>
     v: A
-end
 
-impl Own<A>
     fn get<A>(o: Own<A>) -> A
         o.v
     end

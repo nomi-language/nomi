@@ -172,7 +172,7 @@ derive Comparable for %[1]s
 			"E.hash(E.A(1)) == Hashable.hash(E.A(1))",
 			"E.compare(E.A(1), E.B) == Comparable.compare(E.A(1), E.B)",
 		}},
-		{"distinct", "type Id Int\n\n" + fmt.Sprintf(derived, "Id"), "", []string{
+		{"distinct", "type Id Int end\n\n" + fmt.Sprintf(derived, "Id"), "", []string{
 			"Id.equal?(Id(1), Id(2)) == (Id(1) == Id(2))",
 			"Id.hash(Id(1)) == Hashable.hash(Id(1))",
 			"Id.compare(Id(1), Id(2)) == Comparable.compare(Id(1), Id(2))",

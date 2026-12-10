@@ -159,7 +159,7 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 // Small narrows, and a literal beside a `Small` is no Small, since the
 // checker does not run Small's rule.
 func TestNumericSubtypes_AUserSubtypeGetsNothingNew(t *testing.T) {
-	const decls = "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Small\n    s\nend\n\nfn nn(n: NonNegativeInt) -> NonNegativeInt\n    n\nend\n\n"
+	const decls = "subtype Small NonNegativeInt\n    when fn n -> n < 10\nend\n\nfn small(s: Small) -> Small\n    s\nend\n\nfn nn(n: NonNegativeInt) -> NonNegativeInt\n    n\nend\n\n"
 	for _, tc := range []struct{ name, body string }{
 		{"a sum is the std ancestor's", "    v = s + s\n    _ = nn(v)"},
 		{"a literal branch meets it at the std ancestor", "    v = if True then 1 else s\n    _ = nn(v)"},

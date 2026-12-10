@@ -7,15 +7,17 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-const expectedArgsAtParamDecls = `type Ids<T> List<Option<T>>
+const expectedArgsAtParamDecls = `type Ids<T> List<Option<T>> end
 
-type Path<T> Vector<Option<T>>
+type Path<T> Vector<Option<T>> end
 
-type Tags<T> Set<Option<T>>
+type Tags<T> Set<Option<T>> end
 
-type Kvs<T> Map<String, Option<T>>
+type Kvs<T> Map<String, Option<T>> end
 
-type Short<T> List<Option<T>> when fn xs -> List.length(xs) < 4
+type Short<T> List<Option<T>>
+    when fn xs -> List.length(xs) < 4
+end
 
 struct Box<T>
     items: Ids<T>

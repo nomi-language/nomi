@@ -44,19 +44,27 @@ interface Rebuilt<T>
     end
 end
 
-type Percent Int when fn n -> n >= 0 and n <= 100
+type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
-type Half Percent when fn Percent(n) -> n <= 50
+type Half Percent
+    when fn Percent(n) -> n <= 50
+end
 
-type Count PositiveInt
+type Count PositiveInt end
 
-type Share Percent
+type Share Percent end
 
-type Meters Int
+type Meters Int end
 
-subtype Port Int when fn p -> p > 0
+subtype Port Int
+    when fn p -> p > 0
+end
 
-subtype Short Meters when fn Meters(n) -> n < 30
+subtype Short Meters
+    when fn Meters(n) -> n < 30
+end
 
 `
 

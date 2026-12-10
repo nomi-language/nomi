@@ -103,7 +103,7 @@ impl Shape for Square
 end
 
 fn shown() -> List<String>
-    type Meters Int
+    type Meters Int end
 
     f = Meters.inspect
     g = Square.describe
@@ -155,9 +155,7 @@ end
 	}
 	fa, errs := checkEntry(t, `struct Q
     x: Int
-end
 
-impl Q
     fn inspect(value: Q) -> String
         "${value.x}"
     end

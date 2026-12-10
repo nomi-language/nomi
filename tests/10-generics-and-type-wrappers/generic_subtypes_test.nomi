@@ -1,17 +1,31 @@
 // A generic subtype's rule holds at every instance, its literals are
 // checked at their type arguments, and its values convert as its parents'
 // do.
-subtype Many<T> List<T> when fn xs -> not Iter.empty?(xs)
+subtype Many<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
 
-subtype Ascending<T> List<T> where T: Comparable when fn xs ->
-    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+    fn head<T>(xs: Many<T>) -> T
+        List.first(xs)!!
+    end
 end
 
-subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 4
+subtype Ascending<T> List<T> where T: Comparable
+    when fn xs ->
+        Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+    end
+end
 
-subtype Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0
+subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+    when fn xs -> List.length(xs) <= 4
+end
 
-subtype IntPair List<Int> when fn xs -> List.length(xs) == 2
+subtype Filled<K, V> Map<K, V>
+    when fn m -> Map.size(m) > 0
+end
+
+subtype IntPair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 interface Shape
     fn area(shape: self) -> Float
@@ -24,12 +38,6 @@ end
 impl Shape for Square
     fn area(s: Square) -> Float
         s.side * s.side
-    end
-end
-
-impl Many<T>
-    fn head<T>(xs: Many<T>) -> T
-        List.first(xs)!!
     end
 end
 

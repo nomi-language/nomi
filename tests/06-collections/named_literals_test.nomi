@@ -1,8 +1,8 @@
 // The collection literals start with their shape's symbol, `Vector[...]`,
 // `Set[...]` and `{...}`, and `{...}` is a struct with no type name.
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
-type Ids List<Int>
+type Ids List<Int> end
 
 enum Json
     Obj Map<String, Json>

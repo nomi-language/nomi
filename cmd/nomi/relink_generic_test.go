@@ -27,9 +27,7 @@ end
 
 pub struct Tag<T>
     value: T
-end
 
-impl Tag<T>
     pub fn show<T>(t: Tag<T>) -> String where T: Display
         "tag ${t.value}"
     end

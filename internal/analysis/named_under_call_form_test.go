@@ -14,48 +14,80 @@ import (
 // subtype it names beside the rules of the type the call form builds, each
 // once.
 
-const namedUnderDecls = `subtype S List<String> when fn xs -> List.length(xs) < 4
+const namedUnderDecls = `subtype S List<String>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype S3 S when fn xs -> List.length(xs) < 2
+subtype S3 S
+    when fn xs -> List.length(xs) < 2
+end
 
-type Over S when fn xs -> List.length(xs) < 3
+type Over S
+    when fn xs -> List.length(xs) < 3
+end
 
-type Plain S
+type Plain S end
 
 enum Held
     embeds Over
 end
 
-type Few List<Int> when fn xs -> List.length(xs) < 5
+type Few List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-subtype One Few when fn Few(xs) -> List.length(xs) < 2
+subtype One Few
+    when fn Few(xs) -> List.length(xs) < 2
+end
 
-type B Few when fn Few(xs) -> List.length(xs) < 4
+type B Few
+    when fn Few(xs) -> List.length(xs) < 4
+end
 
-type C B when fn B(Few(xs)) -> List.length(xs) < 3
+type C B
+    when fn B(Few(xs)) -> List.length(xs) < 3
+end
 
 struct Point
     x: Int
     y: Int
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Far Right when fn p -> p.x >= 10
+subtype Far Right
+    when fn p -> p.x >= 10
+end
 
-type Wrap Right when fn p -> p.y >= 0
+type Wrap Right
+    when fn p -> p.y >= 0
+end
 
-subtype Kv Map<String, Int> when fn m -> Map.size(m) < 3
+subtype Kv Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-subtype Kv1 Kv when fn m -> Map.size(m) < 2
+subtype Kv1 Kv
+    when fn m -> Map.size(m) < 2
+end
 
-type Table Kv when fn m -> Map.size(m) < 3
+type Table Kv
+    when fn m -> Map.size(m) < 3
+end
 
-subtype G<T> List<T> when fn xs -> List.length(xs) < 4
+subtype G<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype G3<T> G<T> when fn xs -> List.length(xs) < 2
+subtype G3<T> G<T>
+    when fn xs -> List.length(xs) < 2
+end
 
-type GOver<T> G<T> when fn xs -> List.length(xs) < 3
+type GOver<T> G<T>
+    when fn xs -> List.length(xs) < 3
+end
 
 `
 
@@ -145,9 +177,13 @@ func TestSubtypeLiteral_AStepOfTheNamedSubtypeStartsAtIt(t *testing.T) {
 // `type` with a rule, each is recorded once with the same steps, in a call
 // form, an annotated binding, an argument and a part of a collection.
 func TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral(t *testing.T) {
-	const decls = namedUnderDecls + `subtype Small Int when fn n -> n < 100
+	const decls = namedUnderDecls + `subtype Small Int
+    when fn n -> n < 100
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
 fn same<T>(x: T) -> T
     x
@@ -199,7 +235,9 @@ end
 // subtype's own error, and a subtype that is none of what a `type` with no
 // rule wraps is a literal of another type in both spellings.
 func TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral(t *testing.T) {
-	const decls = namedUnderDecls + `subtype Sub List<String> when fn xs -> List.length(xs) < 5
+	const decls = namedUnderDecls + `subtype Sub List<String>
+    when fn xs -> List.length(xs) < 5
+end
 
 `
 	for _, tc := range []struct{ name, sig, form, want string }{

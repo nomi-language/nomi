@@ -71,8 +71,6 @@ end
 //! assert Duration.hours(1_000_000_000_000) / 1_000_000_000_000 == Duration.hours(1)
 //
 pub opaque type Duration Int
-
-impl Duration
     /// Construct a `Duration` from whole nanoseconds.
     //! assert Duration.as_nanos(Duration.nanoseconds(42)) == 42
     //
@@ -347,7 +345,9 @@ derive Comparable for Duration
 //! assert step == Duration.seconds(-1)
 //! assert NonZeroDuration.try_from(Duration.seconds(0)) == None
 //
-pub subtype NonZeroDuration Duration when fn d -> Duration.as_nanos(d) != 0
+pub subtype NonZeroDuration Duration
+    when fn d -> Duration.as_nanos(d) != 0
+end
 
 /// A Duration of zero or more: how long something took, or how long to
 /// wait. `Duration.abs` returns one. A typed literal is checked when the
@@ -357,7 +357,9 @@ pub subtype NonZeroDuration Duration when fn d -> Duration.as_nanos(d) != 0
 //! assert wait == Duration.seconds(0)
 //! assert NonNegativeDuration.try_from(Duration.seconds(-1)) == None
 //
-pub subtype NonNegativeDuration Duration when fn d -> Duration.as_nanos(d) >= 0
+pub subtype NonNegativeDuration Duration
+    when fn d -> Duration.as_nanos(d) >= 0
+end
 
 /// A Duration longer than zero: a schedule's interval, which
 /// `jobs.Schedule.every` takes. It is a subtype of both `NonNegativeDuration` and
@@ -372,8 +374,10 @@ pub subtype NonNegativeDuration Duration when fn d -> Duration.as_nanos(d) >= 0
 //! assert PositiveDuration.try_from(Duration.seconds(0)) == None
 //! assert PositiveDuration.try_from(Duration.seconds(-1)) == None
 //
-pub subtype PositiveDuration NonNegativeDuration and NonZeroDuration when fn d ->
-    Duration.as_nanos(d) > 0
+pub subtype PositiveDuration NonNegativeDuration and NonZeroDuration
+    when fn d ->
+        Duration.as_nanos(d) > 0
+    end
 end
 
 impl Add<Duration, Duration> for Duration

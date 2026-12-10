@@ -71,8 +71,8 @@ func TestFormat_GroupedType(t *testing.T) {
 		},
 		{
 			"a distinct type",
-			"type W ((Int))\n",
-			"type W Int\n",
+			"type W ((Int)) end\n",
+			"type W Int end\n",
 		},
 		{
 			"a comment in a parameter type",

@@ -4,19 +4,19 @@
 <- response launch
 <- event initialized
 -> setFunctionBreakpoints {"breakpoints":[{"name":"tiny_bank.transact"},{"condition":"n > 10","name":"Account.deposit"},{"name":"ident"},{"name":"trnsact"},{"name":"depost"},{"condition":"n +","name":"Account.deposit"}]}
-<- response setFunctionBreakpoints {"breakpoints":[{"id":1,"line":18,"source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":2,"line":9,"source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":3,"line":14,"message":"stops in each of the 2 instances of `ident`","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":4,"message":"no function named `trnsact` in this program; did you mean `transact`?","verified":false},{"id":5,"message":"no function named `depost` in this program; did you mean `Account.deposit`?","verified":false},{"message":"the condition does not compile: unexpected `)`","verified":false}]}
+<- response setFunctionBreakpoints {"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":2,"line":7,"source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":3,"line":12,"message":"stops in each of the 2 instances of `ident`","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"},"verified":true},{"id":4,"message":"no function named `trnsact` in this program; did you mean `transact`?","verified":false},{"id":5,"message":"no function named `depost` in this program; did you mean `Account.deposit`?","verified":false},{"message":"the condition does not compile: unexpected `)`","verified":false}]}
 -> setExceptionBreakpoints {"filters":["trap","assertion","mainError"]}
 <- response setExceptionBreakpoints {}
 -> configurationDone
 <- response configurationDone
 <- event stopped {"allThreadsStopped":true,"hitBreakpointIds":[1],"reason":"function breakpoint","threadId":1}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":18,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":2,"line":22,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
+<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":16,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":2,"line":20,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
 -> continue {"threadId":1}
 <- response continue {"allThreadsContinued":true}
 <- event stopped {"allThreadsStopped":true,"hitBreakpointIds":[2],"reason":"function breakpoint","threadId":1}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":9,"id":1,"line":9,"name":"Account.deposit","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":0,"id":1048577,"line":0,"name":"(tail call)","presentationHint":"label"},{"column":27,"id":2,"line":18,"name":"Iter.reduce","presentationHint":"subtle","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":27,"id":3,"line":18,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":4,"line":22,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":5}
+<- response stackTrace {"stackFrames":[{"column":9,"id":1,"line":7,"name":"Account.deposit","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":0,"id":1048577,"line":0,"name":"(tail call)","presentationHint":"label"},{"column":27,"id":2,"line":16,"name":"Iter.reduce","presentationHint":"subtle","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":27,"id":3,"line":16,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":4,"line":20,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":5}
 -> scopes {"frameId":1}
 <- response scopes {"scopes":[{"expensive":false,"name":"Locals","presentationHint":"locals","variablesReference":1}]}
 -> variables {"variablesReference":1}
@@ -25,7 +25,7 @@
 <- response continue {"allThreadsContinued":true}
 <- event stopped {"allThreadsStopped":true,"hitBreakpointIds":[2],"reason":"function breakpoint","threadId":1}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":9,"id":1,"line":9,"name":"Account.deposit","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":0,"id":1048578,"line":0,"name":"(tail call)","presentationHint":"label"},{"column":27,"id":2,"line":18,"name":"Iter.reduce","presentationHint":"subtle","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":27,"id":3,"line":18,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":4,"line":22,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":5}
+<- response stackTrace {"stackFrames":[{"column":9,"id":1,"line":7,"name":"Account.deposit","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":0,"id":1048578,"line":0,"name":"(tail call)","presentationHint":"label"},{"column":27,"id":2,"line":16,"name":"Iter.reduce","presentationHint":"subtle","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":27,"id":3,"line":16,"name":"transact","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":17,"id":4,"line":20,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":5}
 -> scopes {"frameId":1}
 <- response scopes {"scopes":[{"expensive":false,"name":"Locals","presentationHint":"locals","variablesReference":1}]}
 -> variables {"variablesReference":1}
@@ -34,7 +34,7 @@
 <- response continue {"allThreadsContinued":true}
 <- event stopped {"allThreadsStopped":true,"hitBreakpointIds":[3],"reason":"function breakpoint","threadId":1}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":14,"name":"ident","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":22,"id":2,"line":23,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
+<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":12,"name":"ident","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":22,"id":2,"line":21,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
 -> scopes {"frameId":1}
 <- response scopes {"scopes":[{"expensive":false,"name":"Locals","presentationHint":"locals","variablesReference":1}]}
 -> variables {"variablesReference":1}
@@ -43,7 +43,7 @@
 <- response continue {"allThreadsContinued":true}
 <- event stopped {"allThreadsStopped":true,"hitBreakpointIds":[3],"reason":"function breakpoint","threadId":1}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":14,"name":"ident","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":42,"id":2,"line":23,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
+<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":12,"name":"ident","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}},{"column":42,"id":2,"line":21,"name":"main","source":{"name":"tiny_bank.nomi","path":"$TESTDATA/tiny_bank.nomi"}}],"totalFrames":2}
 -> scopes {"frameId":1}
 <- response scopes {"scopes":[{"expensive":false,"name":"Locals","presentationHint":"locals","variablesReference":1}]}
 -> variables {"variablesReference":1}

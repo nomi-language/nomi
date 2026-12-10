@@ -149,7 +149,7 @@ end
 // A type with no `Remainder` impl is refused at the call of
 // `Remainder.remainder`.
 func TestRemainderWithoutAnImplRejected(t *testing.T) {
-	src := `type Score Int
+	src := `type Score Int end
 
 fn f(a: Score, b: Score) -> Score
   Remainder.remainder(a, b)

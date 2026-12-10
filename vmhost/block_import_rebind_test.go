@@ -19,9 +19,7 @@ func TestRun_ABlockImportRebindsANameTheFileDeclares(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{
 		"right.nomi": `pub struct Box
     s: String
-end
 
-impl Box
     pub fn size(b: Box) -> Int
         String.length(b.s)
     end
@@ -41,7 +39,7 @@ impl Display for Kind
     end
 end
 
-pub type Id Int
+pub type Id Int end
 
 pub fn total(boxes: List<Box>) -> Int
     boxes |> Iter.map(Box.size) |> Iter.sum()
@@ -50,9 +48,7 @@ end
 pub struct Pair<T>
     a: T
     b: T
-end
 
-impl Pair<T>
     pub fn swap(p: Pair<T>) -> Pair<T>
         Pair{a: p.b, b: p.a}
     end
@@ -79,9 +75,7 @@ end
 
 struct Box
     n: Int
-end
 
-impl Box
     fn size(b: Box) -> Int
         b.n
     end
@@ -97,7 +91,7 @@ impl Display for Kind
     end
 end
 
-type Id String
+type Id String end
 
 struct Pair<T>
     x: T

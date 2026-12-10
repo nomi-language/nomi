@@ -98,7 +98,7 @@ func TestProjectionAgreesWithTheAnnotationPath(t *testing.T) {
   y: Int
 end
 
-type Meters Int
+type Meters Int end
 
 enum Shape
   Dot

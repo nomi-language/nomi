@@ -63,7 +63,7 @@ func TestCompletion_ConstructorsOfTheExpectedType(t *testing.T) {
 		},
 		{
 			"user struct",
-			"struct Config\n    port: Int\nend\n\nimpl Config\n    fn default() -> Config\n        Config{port: 80}\n    end\n\n    fn with_port(c: Config, port: Int) -> Config\n        Config{port: port}\n    end\nend\n\nfn f() -> Int\n    c: Config = " + cursorMark + "\n    c.port\nend\n",
+			"struct Config\n    port: Int\n\n    fn default() -> Config\n        Config{port: 80}\n    end\n\n    fn with_port(c: Config, port: Int) -> Config\n        Config{port: port}\n    end\nend\n\nfn f() -> Int\n    c: Config = " + cursorMark + "\n    c.port\nend\n",
 			"Config.default", "Config.default()$0",
 			[]string{"Config.with_port"},
 		},

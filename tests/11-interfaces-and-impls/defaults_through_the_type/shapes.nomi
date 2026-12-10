@@ -4,9 +4,9 @@ pub struct Square
     side: Int
 end
 
-pub type Meters Int
+pub type Meters Int end
 
-pub type Span (Int, Int)
+pub type Span (Int, Int) end
 
 pub enum Tile
     Small

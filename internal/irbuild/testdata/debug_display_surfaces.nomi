@@ -65,7 +65,7 @@
 // leaf, so a regression in the leaf shows here twice under two spellings.
 import std::io
 
-opaque type Meters Int
+opaque type Meters Int end
 
 // zeta before alpha, in all three structs, deliberately. See above.
 struct Rev

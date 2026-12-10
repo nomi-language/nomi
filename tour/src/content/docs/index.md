@@ -305,7 +305,9 @@ that cannot be zero, so `share` needs no check of its own.
 </div>
 
 ```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn main()
     dbg serve(8080)
@@ -326,9 +328,9 @@ fn share(total: Int, people: PositiveInt) -> Int
 end
 ```
 <!-- expect
-dbg line 4: serve(8080) = "listening on 8080"
-dbg line 5: port_from("70000") = None
-dbg line 6: share(120, 4) = 30
+dbg line 6: serve(8080) = "listening on 8080"
+dbg line 7: port_from("70000") = None
+dbg line 8: share(120, 4) = 30
 -->
 
 </div>

@@ -22,7 +22,7 @@ end
 	},
 	{
 		name: "gapAssertTupleCompositeDistinct",
-		src: `type Pair (Int, String)
+		src: `type Pair (Int, String) end
 
 test "assert a tuple pattern holding a tuple distinct"
     t = (Pair(1, "a"), 2)
@@ -35,7 +35,7 @@ end
 		name: "gapBindingElseTupleCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 fn f(t: (Pair, Int)) -> Int
     (Pair(x, _), 2) = t else
@@ -53,7 +53,7 @@ end
 		name: "gapBindingTupleCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 fn f(t: (Pair, Int)) -> Int
     (Pair(x, _), y) = t
@@ -325,7 +325,7 @@ end
 		name: "gapCZipUserDiscreteRange",
 		src: `import std::io
 
-type Id Int
+type Id Int end
 
 derive Equatable for Id
 derive Comparable for Id
@@ -383,7 +383,7 @@ fn main()
     io.inspect(Context.value(c, domain.Token))
 end
 // FILE: domain.nomi
-pub type Token Int
+pub type Token Int end
 `,
 	},
 	{
@@ -399,7 +399,7 @@ enum Shape
     Dot
 end
 
-type P (Iter<Shape>, Int)
+type P (Iter<Shape>, Int) end
 
 fn main()
     c = Circle{r: 1}
@@ -413,7 +413,7 @@ end
 		name: "gapElseFallbackTupleCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 fn f(m: Option<(Pair, Int)>) -> Int
     Some((Pair(x, _), y)) = m else
@@ -431,7 +431,7 @@ end
 		name: "gapEmbeddedStructFieldCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 struct Circle
     p: Pair
@@ -613,7 +613,7 @@ end
 		name: "gapListDistinctUntypedListPattern",
 		src: `import std::io
 
-type Stack List<Int>
+type Stack List<Int> end
 
 fn top(s: Stack) -> Int
     case s
@@ -747,7 +747,7 @@ end
 		name: "gapMapValueLiteralAttachDistinct",
 		src: `import std::io
 
-type Kvs Map<String, Int>
+type Kvs Map<String, Int> end
 
 fn f(m: Map<String, Kvs>) -> Int
     case m
@@ -767,9 +767,7 @@ end
 
 struct Box<T>
     v: T
-end
 
-impl Box<T>
     fn pick<T>(_b: Box<T>, other: Option<T> = None, n: Int = 0) -> Int
         case other
             Some(_) -> n + 1
@@ -829,7 +827,7 @@ end
 		name: "gapRecordFieldLiteralAttachDistinct",
 		src: `import std::io
 
-type Stack List<Int>
+type Stack List<Int> end
 
 fn main()
     c = {r: 1, q: Stack([1])}
@@ -1018,7 +1016,7 @@ end
 		name: "gapStructVariantFieldCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 enum E
     Rec {p: Pair}
@@ -1239,7 +1237,7 @@ end
 		name: "gapTuplePatternCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 fn f(t: (Pair, Int)) -> Int
     case t
@@ -1310,7 +1308,7 @@ end
 		name: "gapVariantPayloadAsCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 enum E
     Dist Pair
@@ -1333,7 +1331,7 @@ end
 		name: "gapVariantPayloadTupleCompositeDistinct",
 		src: `import std::io
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
 enum E
     TP (Pair, Int)
@@ -1494,9 +1492,7 @@ end
 		src: `enum Tree<K>
     Leaf
     Node (Tree<K>, K, Tree<K>)
-end
 
-impl Tree<K>
     fn has?<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
         case tree
             .Leaf -> False

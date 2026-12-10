@@ -5,7 +5,9 @@ import
     std::int.Radix
 end
 
-subtype Small PositiveInt when fn n -> n < 100
+subtype Small PositiveInt
+    when fn n -> n < 100
+end
 
 fn exponent(e: NonNegativeInt) -> Int
     Int.pow(2, e)
@@ -92,7 +94,7 @@ test "a computed value goes through try_from"
         "import std::duration.{Duration, PositiveDuration}\nfn f(n: Int) -> PositiveDuration\n    Duration.minutes(n)\nend\n"
     )
 
-    assert first_error("type PositiveInt Int\n")
+    assert first_error("type PositiveInt Int end\n")
         |> String.starts_with?("type name 'PositiveInt' is reserved")
 end
 

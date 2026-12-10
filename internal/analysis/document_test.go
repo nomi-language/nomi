@@ -497,7 +497,7 @@ func TestDocumentManager_CrossModuleImplConformance(t *testing.T) {
   fn log(value: self, msg: String) -> Unit
 end
 
-pub type ProdLogger
+pub type ProdLogger end
 
 impl Logger for ProdLogger
   fn log(_logger: ProdLogger, _msg: String) -> Unit
@@ -599,7 +599,7 @@ func TestFindProjectRoot_TestProgramDirectoryBeatsCategoryRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	email := filepath.Join(program, "email.nomi")
-	if err := os.WriteFile(email, []byte("pub type Email String\n"), 0644); err != nil {
+	if err := os.WriteFile(email, []byte("pub type Email String end\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 

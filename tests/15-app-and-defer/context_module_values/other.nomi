@@ -2,7 +2,7 @@
 /// module-declared types keep separate slots in one Context. Shortening the key
 /// to `Token` on both sides would also make `Context.value` find something —
 /// and would make these two collide.
-pub type Token String
+pub type Token String end
 
 pub fn make(value: String) -> Token
     Token(value)

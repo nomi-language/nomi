@@ -182,8 +182,6 @@ end
 /// Standard input's terminal in raw mode, from `terminal.raw_mode`, until
 /// `RawMode.restore` puts back the mode it found.
 pub opaque type RawMode Int
-
-impl RawMode
     /// Puts the terminal back in the mode `terminal.raw_mode` found it in.
     /// Defer it on the line after `raw_mode`. A second restore does
     /// nothing.

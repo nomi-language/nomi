@@ -81,8 +81,7 @@ end`, "3\n1\n"},
 		{"a generic impl function", `import std::io
 struct Stack<T>
   items: List<T>
-end
-impl Stack<T>
+
   fn size(s: Stack<T>) -> Int
     case s.items
       [] -> 0

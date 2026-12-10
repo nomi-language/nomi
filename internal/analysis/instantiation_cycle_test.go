@@ -137,7 +137,7 @@ end
 struct Right<U>
   left: Option<Left<List<U>>>
 end`, 6, []string{"`Right` holds `Left` at `T = List<U>` in `left`", "`Left` holds `Right` again (Right → Left → Right)"}},
-		"mutual, through a distinct type": {`type Wrap<T> Option<Holder<T>>
+		"mutual, through a distinct type": {`type Wrap<T> Option<Holder<T>> end
 
 struct Holder<T>
   wrap: Option<Wrap<List<T>>>
@@ -146,7 +146,9 @@ end`, 4, []string{"`Holder` holds `Wrap` at `T = List<T>`", "(Holder → Wrap �
   some: Option<Filled<T>>
 end
 
-subtype Filled<T> List<Holder<List<T>>> when fn xs -> List.length(xs) > 0`, 5, []string{"`Filled` holds `Holder` at `T = List<T>` in `inner`", "(Filled → Holder → Filled)"}},
+subtype Filled<T> List<Holder<List<T>>>
+    when fn xs -> List.length(xs) > 0
+end`, 5, []string{"`Filled` holds `Holder` at `T = List<T>` in `inner`", "(Filled → Holder → Filled)"}},
 	}
 	for name, w := range rejected {
 		errs := polymorphicRecursions(checkUniversalDebugProject(t, w.src+"\n\nfn main()\n  _ = 1\nend\n"))

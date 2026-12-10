@@ -416,7 +416,7 @@ func TestResolveTypeExpr_ResultIntStringTypeArgs(t *testing.T) {
 // a rule about dotted names rather than a gap in one branch.
 func TestQualifiedGenericTypeResolves(t *testing.T) {
 	_, errs := checkSource(`
-pub type Holder
+pub type Holder end
 
 pub enum Holder.Flag
   On

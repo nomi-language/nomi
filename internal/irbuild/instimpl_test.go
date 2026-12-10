@@ -103,8 +103,8 @@ fn made<C, T>(c: C) -> T where C: Make<T>
     C.make(c)
 end
 
-type Day Int
-type Days Int
+type Day Int end
+type Days Int end
 
 fn day(d: Day) -> Int
     Day(n) = d

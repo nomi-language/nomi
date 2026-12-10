@@ -17,13 +17,13 @@ import (
 func TestNestedDistinct_BoxesOutOfItsRegister(t *testing.T) {
 	path := writeProgram(t, `import std::io
 
-type Meters Int
+type Meters Int end
 
-type Wrapped Meters
+type Wrapped Meters end
 
-type Name String
+type Name String end
 
-type Label Name
+type Label Name end
 
 enum Holder
     Has Wrapped

@@ -11,7 +11,7 @@ import (
 // Int` as the zero-sized `Meters` and a statement `Int`, and the formatter
 // wrote that as two lines that do not mean what the source meant.
 func TestParse_TypeDefInnerTypeOnTheNamesLine(t *testing.T) {
-	nodes := parse(t, "type\n    Meters Int\n")
+	nodes := parse(t, "type\n    Meters Int end\n")
 	if len(nodes) != 1 {
 		t.Fatalf("got %d declarations, want 1", len(nodes))
 	}
@@ -20,9 +20,9 @@ func TestParse_TypeDefInnerTypeOnTheNamesLine(t *testing.T) {
 		t.Fatalf("got %#v, want `type Meters Int`", nodes[0])
 	}
 
-	// An inner type on a later line than the name is not one.
-	nodes = parse(t, "type Meters\nfn f() end\n")
-	if def, ok := nodes[0].(*ast.TypeDef); !ok || def.InnerTypeExpr != nil {
-		t.Fatalf("got %#v, want the zero-sized `type Meters`", nodes[0])
+	// An inner type on a later line than the name is not one: the line
+	// below the header is the body.
+	if err := parseError(t, "type Meters\nInt\nend\n"); err == nil {
+		t.Fatal("a body that holds a type is accepted")
 	}
 }

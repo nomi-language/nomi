@@ -18,9 +18,7 @@ func TestIRFuncWiderThanExpected_Runs(t *testing.T) {
 
 struct Box
     n: Int
-end
 
-impl Box
     fn over<T>(xs: List<List<T>>, f: (List<T>) -> Int) -> List<Int>
         Iter.map(xs, f) |> Iter.to_list()
     end

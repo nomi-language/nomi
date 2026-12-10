@@ -94,11 +94,11 @@ end
 // ---------------------------------------------------------------------------
 // Type declarations and aliases
 // ---------------------------------------------------------------------------
-pub type Email String
-pub type Coord (Int, Int)
-pub type Handler (String, String) -> Result<String, String>
-pub type Expired
-pub opaque type Counter Int
+pub type Email String end
+pub type Coord (Int, Int) end
+pub type Handler (String, String) -> Result<String, String> end
+pub type Expired end
+pub opaque type Counter Int end
 
 pub typealias Rule (String) -> Option<String>
 pub typealias Span {start: Int, stop: Int, line: Int}
@@ -258,14 +258,14 @@ end
 // Anon struct types break at their column when long; outer container
 // (tuple, generic) stays inline. Function-type-with-Return wraps its
 // param list in a Group so a too-long signature breaks at the param list.
-pub type Tagged (String, {tag: String, payload: Int})
+pub type Tagged (String, {tag: String, payload: Int}) end
 
 pub type LongTuple (String, {
     status: Int,
     message: String,
     retryable: Bool,
     more_info: String,
-})
+}) end
 
 pub typealias Pages List<{
     status: Int,

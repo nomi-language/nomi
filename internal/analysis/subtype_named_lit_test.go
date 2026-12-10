@@ -16,25 +16,45 @@ import (
 // with the subtype's name in front is the unnamed literal where the subtype
 // is expected, generic or not, checked against its rules.
 
-const subtypeNamedLitDecls = `subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+const subtypeNamedLitDecls = `subtype Short<T> List<T>
+    when fn xs -> List.length(xs) <= 3
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
-subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
+subtype Row Vector<Int>
+    when fn v -> Vector.length(v) == 3
+end
 
-subtype Trio<T> Vector<T> when fn v -> Vector.length(v) == 3
+subtype Trio<T> Vector<T>
+    when fn v -> Vector.length(v) == 3
+end
 
-subtype Tags Set<String> when fn s -> Set.size(s) > 0
+subtype Tags Set<String>
+    when fn s -> Set.size(s) > 0
+end
 
-subtype Scores Map<String, Int> when fn m -> Map.size(m) < 5
+subtype Scores Map<String, Int>
+    when fn m -> Map.size(m) < 5
+end
 
-subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) <= 2
+subtype Few<K, V> Map<K, V>
+    when fn m -> Map.size(m) <= 2
+end
 
-subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+subtype Tiny<T> Short<T>
+    when fn xs -> List.length(xs) <= 1
+end
 
-subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.sort(xs) == xs
+subtype Sorted<T> List<T> where T: Comparable
+    when fn xs -> Iter.sort(xs) == xs
+end
 
-subtype Port Int when fn n -> n > 0
+subtype Port Int
+    when fn n -> n > 0
+end
 
 fn count<T>(xs: Short<T>) -> Int
     List.length(xs)
@@ -219,11 +239,11 @@ func TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded(t *testing.T) {
 // fit.
 func TestSubtypeNamedLit_OtherNamesKeepTheirMeaning(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
-		{"a type over a list", "type Ids List<Int>\n\nfn main()\n    _a = Ids[1, 2]\nend\n"},
-		{"a generic type over a list", "type Box<T> List<T>\n\nfn main()\n    _a = Box[1, 2]\nend\n"},
-		{"a validated type over a list", "type Checked List<Int> when fn xs -> List.length(xs) <= 3\n\nfn main()\n    _a = Checked[1, 2]\nend\n"},
-		{"a generic validated type over a list", "type Checked<T> List<T> when fn xs -> List.length(xs) <= 3\n\nfn main()\n    _a = Checked[1, 2]\nend\n"},
-		{"a validated type over a map", "type Kvs Map<String, Int> when fn m -> Map.size(m) < 3\n\nfn main()\n    _a = Kvs{\"a\" => 1}\nend\n"},
+		{"a type over a list", "type Ids List<Int> end\n\nfn main()\n    _a = Ids[1, 2]\nend\n"},
+		{"a generic type over a list", "type Box<T> List<T> end\n\nfn main()\n    _a = Box[1, 2]\nend\n"},
+		{"a validated type over a list", "type Checked List<Int>\n    when fn xs -> List.length(xs) <= 3\nend\n\nfn main()\n    _a = Checked[1, 2]\nend\n"},
+		{"a generic validated type over a list", "type Checked<T> List<T>\n    when fn xs -> List.length(xs) <= 3\nend\n\nfn main()\n    _a = Checked[1, 2]\nend\n"},
+		{"a validated type over a map", "type Kvs Map<String, Int>\n    when fn m -> Map.size(m) < 3\nend\n\nfn main()\n    _a = Kvs{\"a\" => 1}\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, errs := checkSubtypeLits(tc.src); len(errs) != 0 {

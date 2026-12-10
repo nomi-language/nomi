@@ -18,7 +18,7 @@ pub enum Outcome<E = String>
     Failed(E)
 end
 
-pub type Id<K = Int> K
+pub type Id<K = Int> K end
 `
 
 // Another file's uses take the defaults, whichever file is checked first.

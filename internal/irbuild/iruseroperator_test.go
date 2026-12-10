@@ -3,21 +3,21 @@ package irbuild
 import "testing"
 
 func TestIRUserOperator_Tour(t *testing.T) {
-	verifyLambdaProgram(t, `type Score Int
+	verifyLambdaProgram(t, `type Score Int end
 
 fn score_number(score: Score) -> Int
   Score(n) = score
   n
 end
 
-type Day Int
+type Day Int end
 
 fn day_number(day: Day) -> Int
   Day(n) = day
   n
 end
 
-type Days Int
+type Days Int end
 
 fn days_number(days: Days) -> Int
   Days(n) = days
@@ -48,8 +48,8 @@ end
 
 func TestIRUserOperator_OverloadsEffectsAndClosure(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Score Int
-type Points Int
+type Score Int end
+type Points Int end
 fn number(x: Score) -> Int
     Score(n) = x
     n
@@ -105,7 +105,7 @@ end
 
 func TestIRUserOperator_GenericCaller(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-type Score Int
+type Score Int end
 fn number(x: Score) -> Int
     Score(n) = x
     n

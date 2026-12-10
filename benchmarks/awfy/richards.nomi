@@ -71,9 +71,7 @@ struct TaskState
     packet_pending: Bool
     task_waiting:   Bool
     task_holding:   Bool
-end
 
-impl TaskState
     fn running() -> TaskState
         TaskState{packet_pending: False, task_waiting: False, task_holding: False}
     end
@@ -122,12 +120,7 @@ struct Scheduler
     current_task_identity: Int = 0
     queue_packet_count:    Int = 0
     hold_count:            Int = 0
-end
 
-/// The scheduler after a task's step, and the task to run next.
-typealias Step (Scheduler, Option<Int>)
-
-impl Scheduler
     fn find_task(s: Scheduler, identity: Int) -> Task
         Vector.get(s.tasks, identity)!!
     end
@@ -432,6 +425,9 @@ impl Scheduler
         s.queue_packet_count == 23246 and s.hold_count == 9297
     end
 end
+
+/// The scheduler after a task's step, and the task to run next.
+typealias Step (Scheduler, Option<Int>)
 
 fn benchmark?() -> Bool
     Scheduler.start?()

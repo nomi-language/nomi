@@ -61,55 +61,6 @@ end
 //! refute Currency"PTS:0" == Currency"PTS:2"
 //
 pub opaque type Currency String
-
-derive Equatable for Currency
-derive Hashable for Currency
-
-/// Why text, or a code and its digits, are not a currency.
-pub enum Error
-    /// `text` is not a code: a code is 1 to 12 of `A`–`Z` and `0`–`9`,
-    /// starting with a letter.
-    Malformed {text: String}
-    /// `code` is an ISO 4217 currency, whose minor digits CLDR gives, so it
-    /// is not a custom one.
-    IsoCode {code: String}
-    /// `code` is not an ISO 4217 currency, so a custom currency of that code
-    /// names its minor digits.
-    NotIso {code: String}
-    /// `digits` is not a count of minor digits, 0 to 18.
-    Digits {digits: Int}
-end
-
-derive Equatable for Error
-
-impl Display for Error
-    /// What is wrong, as a compile error at a `Currency"…"` literal shows
-    /// it.
-    //! assert Display.to_string(Error.IsoCode{code: "EUR"})
-    //!     == "`EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"EUR\""
-    //!
-    //! assert Display.to_string(
-    //!     Error.NotIso{code: "BTC"}
-    //! ) == "`BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"BTC:2\""
-    //
-    fn to_string(e: Error) -> String
-        case e
-            Error.Malformed{text:} ->
-                "`${text}` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"
-
-            Error.IsoCode{code:} ->
-                "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"${code}\""
-
-            Error.NotIso{code:} ->
-                "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"${code}:2\""
-
-            Error.Digits{digits:} ->
-                "a currency has 0 to 18 minor digits, not ${digits}"
-        end
-    end
-end
-
-impl Currency
     /// Read a currency as its literal writes it: an ISO 4217 code (`EUR`),
     /// or a custom code and its minor digits (`BTC:8`).
     //! assert Currency.parse("EUR") == Ok(Currency"EUR")
@@ -199,6 +150,53 @@ impl Currency
     pub fn iso?(currency: Currency) -> Bool
         Currency(text) = currency
         not String.contains?(text, ":")
+    end
+end
+
+derive Equatable for Currency
+derive Hashable for Currency
+
+/// Why text, or a code and its digits, are not a currency.
+pub enum Error
+    /// `text` is not a code: a code is 1 to 12 of `A`–`Z` and `0`–`9`,
+    /// starting with a letter.
+    Malformed {text: String}
+    /// `code` is an ISO 4217 currency, whose minor digits CLDR gives, so it
+    /// is not a custom one.
+    IsoCode {code: String}
+    /// `code` is not an ISO 4217 currency, so a custom currency of that code
+    /// names its minor digits.
+    NotIso {code: String}
+    /// `digits` is not a count of minor digits, 0 to 18.
+    Digits {digits: Int}
+end
+
+derive Equatable for Error
+
+impl Display for Error
+    /// What is wrong, as a compile error at a `Currency"…"` literal shows
+    /// it.
+    //! assert Display.to_string(Error.IsoCode{code: "EUR"})
+    //!     == "`EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"EUR\""
+    //!
+    //! assert Display.to_string(
+    //!     Error.NotIso{code: "BTC"}
+    //! ) == "`BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"BTC:2\""
+    //
+    fn to_string(e: Error) -> String
+        case e
+            Error.Malformed{text:} ->
+                "`${text}` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"
+
+            Error.IsoCode{code:} ->
+                "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"${code}\""
+
+            Error.NotIso{code:} ->
+                "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"${code}:2\""
+
+            Error.Digits{digits:} ->
+                "a currency has 0 to 18 minor digits, not ${digits}"
+        end
     end
 end
 

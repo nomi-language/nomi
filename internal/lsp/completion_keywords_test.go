@@ -15,7 +15,7 @@ func TestCompletion_KeywordShapes(t *testing.T) {
 		{"fn at the top level", cursorMark + "\n", "fn", "fn ${1:name}(${2}) -> ${3:Unit}\n    $0\nend"},
 		{"struct", "str" + cursorMark + "\n", "struct", "struct ${1:Name}\n    $0\nend"},
 		{"enum", "en" + cursorMark + "\n", "enum", "enum ${1:Name}\n    $0\nend"},
-		{"impl", "im" + cursorMark + "\n", "impl", "impl ${1:Type}\n    $0\nend"},
+		{"impl", "im" + cursorMark + "\n", "impl", "impl ${1:Interface} for ${2:Type}\n    $0\nend"},
 		{"test", "te" + cursorMark + "\n", "test", "test \"${1:name}\"\n    assert $0\nend"},
 		{"group", "gr" + cursorMark + "\n", "group", "group \"${1:name}\"\n    $0\nend"},
 		{"if at a statement", "fn f(n: Int)\n    i" + cursorMark + "\nend\n", "if", "if ${1:condition} then\n    $0\nend"},

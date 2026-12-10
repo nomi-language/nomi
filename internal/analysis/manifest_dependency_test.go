@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
@@ -40,6 +41,7 @@ func buildErrors(t *testing.T, root string) []analysis.TypeError {
 		t.Fatal(err)
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(src)))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
 	if fa == nil {

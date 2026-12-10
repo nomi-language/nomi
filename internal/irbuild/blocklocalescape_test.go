@@ -40,7 +40,7 @@ fn main()
     end
     io.inspect(e)
     d = begin
-        type Meters Int
+        type Meters Int end
         Meters(4)
     end
     io.inspect(d)

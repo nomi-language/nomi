@@ -18,12 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub opaque struct Rational
     numerator:   Int
     denominator: PositiveInt
-end
 
-/// A Rational other than zero: what `/` divides by.
-pub subtype NonZeroRational Rational when fn r -> r.numerator != 0
-
-impl Rational
     /// `numerator / denominator` in lowest terms. The denominator is not
     /// zero, so the reduction's divisor is not either.
     pub fn new(numerator: Int, denominator: NonZeroInt) -> Rational
@@ -69,6 +64,11 @@ impl Rational
     pub fn raise(base: Float, r: Rational) -> Float
         Float.pow(base, Int.to_float(r.numerator) / Int.to_float(r.denominator))
     end
+end
+
+/// A Rational other than zero: what `/` divides by.
+pub subtype NonZeroRational Rational
+    when fn r -> r.numerator != 0
 end
 
 impl Add<Rational, Rational> for Rational

@@ -39,8 +39,6 @@ end
 /// An account: the address of its teller. Copies of it reach the same
 /// balance.
 pub opaque type Account Sender<Request>
-
-impl Account
     /// Opens the account with a balance of 0.
     pub fn open(account: Account) -> Result<Unit, Error>
         ask(account, fn reply -> .Open{reply:})

@@ -41,12 +41,14 @@ end
 
 	rejects(t, `import std::parse.Parse
 
-subtype Port Int when fn v -> 1 <= v and v <= 65535
+subtype Port Int
+    when fn v -> 1 <= v and v <= 65535
+end
 
 fn main()
     dbg "80" |> Parse.parse<Port>()
 end
-`, "main.nomi:6:34: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int")
+`, "main.nomi:8:34: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int")
 
 	got := runSourceOutput(t, `import std::parse.Parse
 

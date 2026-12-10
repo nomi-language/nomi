@@ -105,8 +105,8 @@ end
 
 func TestImplSelection_TwoInstantiationsAndAnOperator(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
-pub type Meters Int
-pub type Feet Int
+pub type Meters Int end
+pub type Feet Int end
 
 fn meters(m: Meters) -> Int
     Meters(n) = m
@@ -223,8 +223,8 @@ end
 	})
 	t.Run("operator", func(t *testing.T) {
 		errs := buildProjectExpectingErrors(t, `
-pub type Day Int
-pub type Days Int
+pub type Day Int end
+pub type Days Int end
 
 fn day(d: Day) -> Int
     Day(n) = d
@@ -397,6 +397,7 @@ fn main() end
 				return nil, err
 			}
 			nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+			nodes = ast.LowerTypeBodies(nodes)
 			return nodes, nil
 		}
 		lib := loadStd()

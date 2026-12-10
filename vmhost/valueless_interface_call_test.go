@@ -88,7 +88,7 @@ impl Named for Pair<A, B> where A: Display, B: Unit2
     end
 end
 
-type Tagged<P> Int
+type Tagged<P> Int end
 
 fn sym<P>(_t: Tagged<P>) -> String where P: Unit2
     Unit2.symbol<P>()
@@ -405,6 +405,10 @@ end
 
 struct Wrap<T>
     v: T
+
+    fn held(w: Wrap<T>) -> T
+        w.v
+    end
 end
 
 impl Unit2 for Wrap<T> where T: Unit2
@@ -417,20 +421,14 @@ impl Unit2 for Wrap<T> where T: Unit2
     end
 end
 
-impl Wrap<T>
-    fn held(w: Wrap<T>) -> T
-        w.v
-    end
-end
-
 fn main()
 `
 	src := func(call string) string { return decls + "    io.print(" + call + ")\nend\n" }
 	rejects(t, src("Wrap.symbol()"),
-		"main.nomi:42:14: `Wrap.symbol` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for",
+		"main.nomi:40:14: `Wrap.symbol` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for",
 		"`Unit2.symbol<Wrap<_>>()`, with the type for each `_`")
 	rejects(t, src("2 |> Wrap.of()"),
-		"main.nomi:42:19: `Wrap.of` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for",
+		"main.nomi:40:19: `Wrap.of` names no instance of `Wrap`, and its impl is for every `Wrap<T>`, so this call does not say which one it runs for",
 		"`Unit2.of<Wrap<_>>(...)`, with the type for each `_`")
 	got := runSourceOutput(t, src(`"${Unit2.symbol<Wrap<Meters>>()} ${2 |> Unit2.of<Wrap<Meters>>()} ${Wrap.held(Wrap{v: Meters{}}) |> Debug.inspect()}"`))
 	if want := "wm 2wm Meters{}\n"; got != want {

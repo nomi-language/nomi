@@ -52,9 +52,7 @@ end
 pub enum Option<T>
     Some T
     None
-end
 
-impl Option<T>
     /// Returns True when the value is Some.
     //! assert Option.some?(Option.Some(3))
     //! refute Option.some?(Option.None)

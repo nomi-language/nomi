@@ -16,7 +16,7 @@
 // comparison calls equal. A witness that only went one way would pass under a
 // rule that dispatched sometimes.
 //
-type Slug String
+type Slug String end
 
 impl Equatable for Slug
     fn equal?(a: Slug, b: Slug) -> Bool
@@ -43,7 +43,7 @@ test "!= is the negation of the hand-written impl, not of the structural one"
     assert Slug("home") != Slug("away")
 end
 
-opaque type Marker Int
+opaque type Marker Int end
 
 // FINER than structural: no two Markers are ever equal, including a value
 // and itself. Structural comparison cannot produce False here, so this is the
@@ -61,7 +61,7 @@ test "an opaque distinct's impl answers == in the refuting direction too"
     assert Equatable.equal?(Marker(1), Marker(1)) == (Marker(1) == Marker(1))
 end
 
-type Derived Int
+type Derived Int end
 
 derive Equatable for Derived
 
@@ -77,7 +77,7 @@ test "a derived distinct still compares structurally, both ways"
     refute Equatable.equal?(Derived(1), Derived(2))
 end
 
-type Bare Int
+type Bare Int end
 
 // The WEAK half of the operator's asymmetry, which this change must not
 // disturb. A type with no `impl Equatable` at all compares structurally and

@@ -16,19 +16,33 @@ import (
 // the wrapped type's reads what that type is written as, and the outer
 // type's reads the wrapped type.
 
-const validatedOverValidated = `type A List<Int> when fn xs -> List.length(xs) < 3
+const validatedOverValidated = `type A List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type B A when fn a -> a != A[]
+type B A
+    when fn a -> a != A[]
+end
 
-subtype Short List<Int> when fn xs -> List.length(xs) < 5
+subtype Short List<Int>
+    when fn xs -> List.length(xs) < 5
+end
 
-type E Short when fn xs -> List.length(xs) > 0
+type E Short
+    when fn xs -> List.length(xs) > 0
+end
 
-type F E when fn e -> e != E[7]
+type F E
+    when fn e -> e != E[7]
+end
 
-type N Int when fn n -> n > 0
+type N Int
+    when fn n -> n > 0
+end
 
-type M N when fn n -> n != N(7)
+type M N
+    when fn n -> n != N(7)
+end
 
 `
 
@@ -127,47 +141,79 @@ func TestValidatedOverValidated_OtherValuesAreRefused(t *testing.T) {
 // or map. Each is recorded once, on one node, for every rule on the way to
 // the type, the innermost first.
 
-const validatedOverType = `type Inner Int
+const validatedOverType = `type Inner Int end
 
-type Outer Inner when fn Inner(n) -> n < 10
+type Outer Inner
+    when fn Inner(n) -> n < 10
+end
 
-type Small Int when fn n -> n < 100
+type Small Int
+    when fn n -> n < 100
+end
 
-type Smaller Small when fn Small(n) -> n < 50
+type Smaller Small
+    when fn Small(n) -> n < 50
+end
 
-type Smallest Smaller when fn Smaller(Small(n)) -> n < 10
+type Smallest Smaller
+    when fn Smaller(Small(n)) -> n < 10
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Tight Ordered when fn Ordered(a, b) -> b - a < 5
+type Tight Ordered
+    when fn Ordered(a, b) -> b - a < 5
+end
 
-type Few List<Int> when fn xs -> List.length(xs) < 3
+type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Stock Few when fn Few(xs) -> List.length(xs) > 0
+type Stock Few
+    when fn Few(xs) -> List.length(xs) > 0
+end
 
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+type ShortPath Path
+    when fn Path(v) -> Vector.length(v) < 3
+end
 
-type Tags Set<String>
+type Tags Set<String> end
 
-type FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+type FewTags Tags
+    when fn Tags(s) -> Set.size(s) < 3
+end
 
-type Kvs Map<String, Int> when fn m -> Map.size(m) < 3
+type Kvs Map<String, Int>
+    when fn m -> Map.size(m) < 3
+end
 
-type OneKv Kvs when fn Kvs(m) -> Map.size(m) < 2
+type OneKv Kvs
+    when fn Kvs(m) -> Map.size(m) < 2
+end
 
-type Box<T> List<T>
+type Box<T> List<T> end
 
-type Full<T> Box<T> when fn Box(xs) -> List.length(xs) > 0
+type Full<T> Box<T>
+    when fn Box(xs) -> List.length(xs) > 0
+end
 
-type UserId Int when fn n -> n < 100
+type UserId Int
+    when fn n -> n < 100
+end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-type Root Admin when fn UserId(n) -> n != 0
+type Root Admin
+    when fn UserId(n) -> n != 0
+end
 
-type Chief Admin
+type Chief Admin end
 
 enum Held
     embeds Outer
@@ -275,11 +321,17 @@ func TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 // validated type's rule too: the literal builds that type's value on the
 // way, and the record of the outer type is the one record on the literal.
 func TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule(t *testing.T) {
-	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+	const decls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype NotOne Few when fn Few(xs) -> List.length(xs) != 1
+subtype NotOne Few
+    when fn Few(xs) -> List.length(xs) != 1
+end
 
-type Ids NotOne when fn Few(xs) -> List.length(xs) != 2
+type Ids NotOne
+    when fn Few(xs) -> List.length(xs) != 2
+end
 
 `
 	for _, body := range []string{"_a = Ids([])", "_a = Ids(Few[])", "_a = Ids(Few([]))"} {

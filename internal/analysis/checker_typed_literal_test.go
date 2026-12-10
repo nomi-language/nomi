@@ -24,6 +24,7 @@ import (
 func checkTypedLiteralSource(src string) []analysis.TypeError {
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	// AttachStdlibProjectImpls — see checker_stdlib_test.go's
@@ -57,6 +58,7 @@ func checkTypedLiteralProject(t *testing.T, entrySrc string, siblings map[string
 		}
 		tokens := lexer.Lex(src)
 		nodes, _ := parser.ParseWithRecovery(tokens)
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	tokens := lexer.Lex(entrySrc)
@@ -127,7 +129,7 @@ end`
 func TestTypedLiteral_SlotTypeDoesNotImplementInterface(t *testing.T) {
 	entry := `import std::literals.{Fragment, Literal}
 
-pub type DisplayTag
+pub type DisplayTag end
 
 impl Literal for DisplayTag
   fn from_fragments(fragments: List<Fragment<Display>>) -> String
@@ -198,7 +200,7 @@ end`
   std::strings: String
 end
 
-pub type Tag String
+pub type Tag String end
 
 impl Literal for Tag
   fn from_fragments(_fragments: List<Fragment<String>>) -> Tag
@@ -225,7 +227,7 @@ func TestTypedLiteral_SameNamedTagsOfTwoModules(t *testing.T) {
   tags.Tag
 end
 
-type Sql
+type Sql end
 
 impl Literal for Sql
   fn from_fragments(_fragments: List<Fragment<String>>) -> String
@@ -239,7 +241,7 @@ fn main()
 end`
 	tag := `import std::literals.{Fragment, Literal}
 
-pub type Tag String
+pub type Tag String end
 
 impl Literal for Tag
   fn from_fragments(_fragments: List<Fragment<String>>) -> Tag
@@ -277,7 +279,7 @@ pub struct Query
   text: String
 end
 
-pub type Sql
+pub type Sql end
 
 impl Literal for Sql
   fn from_fragments(fragments: List<Fragment<Display>>) -> Query
@@ -304,7 +306,7 @@ fn main()
   io.print(Display.to_string(Sql()))
   other.touch()
 end`
-	module := `pub type Sql
+	module := `pub type Sql end
 
 impl Display for Sql
   fn to_string(_value: Sql) -> String
@@ -338,7 +340,7 @@ pub fn touch() end
 func TestTypedLiteral_ADistinctTagIsNotASecondImplOfStdsSameNamedType(t *testing.T) {
 	entry := `import std::literals.{Fragment, Literal}
 
-type Sql String
+type Sql String end
 
 impl Literal for Sql
   fn from_fragments(_fragments: List<Fragment<String>>) -> Sql
@@ -379,9 +381,9 @@ func pickDecls(inherentFirst bool) string {
 	inherent := "impl Pick\n" +
 		"  pub fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\nend\n"
 	if inherentFirst {
-		return "pub type Pick\n\n" + inherent + "\n" + iface
+		return "pub type Pick end\n\n" + inherent + "\n" + iface
 	}
-	return "pub type Pick\n\n" + iface + "\n" + inherent
+	return "pub type Pick end\n\n" + iface + "\n" + inherent
 }
 
 // TestTypedLiteral_AmbiguousHandlerIsRejected pins the fix for the roadmap's
@@ -441,9 +443,9 @@ func rivalIfaceDecls(rivalFirst bool) string {
 	rival := "impl Other for Pick\n" +
 		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\nend\n"
 	if rivalFirst {
-		return "pub type Pick\n\n" + decl + "\n" + rival + "\n" + iface
+		return "pub type Pick end\n\n" + decl + "\n" + rival + "\n" + iface
 	}
-	return "pub type Pick\n\n" + decl + "\n" + iface + "\n" + rival
+	return "pub type Pick end\n\n" + decl + "\n" + iface + "\n" + rival
 }
 
 // TestTypedLiteral_ASecondInterfaceProviderIsRejected is the OTHER HALF of the
@@ -498,14 +500,33 @@ func TestTypedLiteral_ASecondInterfaceProviderIsRejected(t *testing.T) {
 // relaxed, this fails and arm 2 needs widening rather than the silent pick the
 // unstamped item would get.
 func TestTypedLiteral_ASecondInterfaceNotDeclaringFromFragmentsIsNotARival(t *testing.T) {
-	entry := "import std::literals.{Fragment, Literal}\n\npub type Pick\n\n" +
-		"interface Quiet\n  fn hush(p: Pick) -> String\nend\n\n" +
+	entry := "import std::literals.{Fragment, Literal}\n" +
+		"\n" +
+		"pub type Pick end\n" +
+		"\n" +
+		"interface Quiet\n" +
+		"  fn hush(p: Pick) -> String\n" +
+		"end\n" +
+		"\n" +
 		"impl Literal for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"literal\"\n  end\nend\n\n" +
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n" +
+		"    \"literal\"\n" +
+		"  end\n" +
+		"end\n" +
+		"\n" +
 		"impl Quiet for Pick\n" +
-		"  fn hush(_p: Pick) -> String\n    \"hush\"\n  end\n\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\nend\n\n" +
-		"fn main()\n  q = Pick\"x\"\nend\n"
+		"  fn hush(_p: Pick) -> String\n" +
+		"    \"hush\"\n" +
+		"  end\n" +
+		"\n" +
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n" +
+		"    7\n" +
+		"  end\n" +
+		"end\n" +
+		"\n" +
+		"fn main()\n" +
+		"  q = Pick\"x\"\n" +
+		"end\n"
 	expectTypedLiteralError(t, checkTypedLiteralProject(t, entry, nil), "is not part of the interface")
 }
 
@@ -578,7 +599,7 @@ impl Show for Int
   end
 end
 
-pub type ShowTag
+pub type ShowTag end
 
 impl Literal<Show, String> for ShowTag
   fn from_fragments(fragments: List<Fragment<Show>>) -> String

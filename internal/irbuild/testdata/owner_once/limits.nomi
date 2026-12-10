@@ -2,9 +2,7 @@ import std::io
 
 pub struct Limits
     n: Int
-end
 
-impl Limits
     pub once cap: Int   = cap_value()
     pub once twice: Int = Limits.cap * 2
 end
@@ -12,9 +10,7 @@ end
 pub enum Shade
     Dark
     Light
-end
 
-impl Shade
     pub once name: String = "shade"
 end
 

@@ -11,15 +11,21 @@ import (
 // Types*, *Generic subtypes*): the value is checked against what that
 // instance wraps. Anywhere else the value solves the type arguments.
 
-const expectedArgsDecls = `subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+const expectedArgsDecls = `subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
+subtype Sorted2<T> (T, T) where T: Comparable
+    when fn p -> p.first <= p.second
+end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
-type Tagged<T> (String, T)
+type Tagged<T> (String, T) end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
 struct Box
     held: Short<PositiveInt>
@@ -101,15 +107,17 @@ func TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance(t *testing.T) 
 	}
 }
 
-const expectedArgsNamedDecls = `type Ids<T> List<T>
+const expectedArgsNamedDecls = `type Ids<T> List<T> end
 
-type Path<T> Vector<T>
+type Path<T> Vector<T> end
 
-type Tags<T> Set<T>
+type Tags<T> Set<T> end
 
-type Kvs<V> Map<String, V>
+type Kvs<V> Map<String, V> end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
 fn total(ids: Ids<PositiveInt>) -> Int
     Ids(xs) = ids

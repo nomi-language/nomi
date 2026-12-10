@@ -14,7 +14,7 @@ struct Pt
   y: Int
 end
 
-type Id Int
+type Id Int end
 
 fn pick<T>(c: Bool, a: T, b: T) -> T
   if c then b else a

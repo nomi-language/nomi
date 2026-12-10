@@ -23,9 +23,7 @@ once name_count = 26 * 26 * 1000
 /// A robot and the name it answers to.
 pub opaque struct Robot
     name: String
-end
 
-impl Robot
     /// The robot's name: two uppercase letters and three digits, as `RX837`.
     pub fn name(robot: Robot) -> String
         robot.name
@@ -43,9 +41,7 @@ end
 pub opaque struct Factory
     seed:  Seed
     given: Set<String>
-end
 
-impl Factory
     /// A factory that draws names from `seed`.
     pub fn new(seed: Seed) -> Factory
         {seed:, given: []}

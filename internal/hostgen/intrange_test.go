@@ -30,10 +30,18 @@ func TestIntPositionsFitTheirGoInteger(t *testing.T) {
   int.{Int64, NonNegativeInt}
 end
 
-pub subtype Octet Int when fn n -> n >= 0 and n <= 255
-pub subtype Flipped Int when fn n -> 0 <= n and 255 >= n
-pub subtype Loose Int when fn n -> n >= 0 and Int.is_even(n)
-pub subtype Strict Octet when fn n -> n < 100
+pub subtype Octet Int
+    when fn n -> n >= 0 and n <= 255
+end
+pub subtype Flipped Int
+    when fn n -> 0 <= n and 255 >= n
+end
+pub subtype Loose Int
+    when fn n -> n >= 0 and Int.is_even(n)
+end
+pub subtype Strict Octet
+    when fn n -> n < 100
+end
 
 pub host fn plain(x: Int) -> Int
 pub host fn wide(x: Int64) -> Int

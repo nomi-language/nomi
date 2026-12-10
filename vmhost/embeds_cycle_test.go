@@ -98,7 +98,7 @@ end
   inner: Option<Shape>
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Shape
   embeds Wrapped
@@ -278,7 +278,7 @@ struct Circle
   kids: List<Shape>
 end
 
-type Wrapped Circle
+type Wrapped Circle end
 
 enum Shape
   embeds Wrapped

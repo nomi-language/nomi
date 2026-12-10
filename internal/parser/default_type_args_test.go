@@ -12,7 +12,7 @@ import (
 // A type parameter may name a default after `=`, and the parameters with
 // one come after every one without.
 func TestTypeParamDefault(t *testing.T) {
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex("pub opaque type Route<P = Unit> String\n"))
+	nodes, errs := parser.ParseWithRecovery(lexer.Lex("pub opaque type Route<P = Unit> String end\n"))
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)
 	}

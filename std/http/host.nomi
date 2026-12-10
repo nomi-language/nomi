@@ -17,14 +17,14 @@ import
 end
 
 /// A client: Go's `http.Client` with its connection pool.
-host type Client
+host type Client end
 
 /// A response a client received, its body read or open.
-host type Exchange
+host type Exchange end
 
 /// One of the Go values std::http keeps for a program: a TLS ClientHello, a
 /// request tracer, a streaming multipart reader or writer.
-host type Handle
+host type Handle end
 
 /// A client made from options. A duration is in nanoseconds and a count of
 /// 0 is Go's default; `redirects` is -1 to follow none, else the most to
@@ -138,10 +138,10 @@ host fn cross_origin_check(
 ) -> String
 
 /// A server listening for requests.
-host type Listener
+host type Listener end
 
 /// One request a server received, waiting for its response.
-host type Incoming
+host type Incoming end
 
 /// Binds `address`, or takes `listener` when it is given, and starts
 /// serving. `durations` are the read,
@@ -248,7 +248,7 @@ host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
 host fn answered_already?(incoming: Incoming) -> Bool
 
 /// Go's `ServeMux` over a router's patterns.
-host type Mux
+host type Mux end
 
 /// Why Go's `ServeMux` refuses `pattern`, or `""` when it takes it. It
 /// reads and changes nothing outside its own mux, so a typed literal may
@@ -303,7 +303,7 @@ host fn limit_body(r: Reader, max: NonNegativeInt) -> Reader
 host fn read_at_most(r: Reader, max: Int) -> (Bytes, Option<Error>)
 
 /// A cookie jar: Go's net/http/cookiejar.
-host type Jar
+host type Jar end
 
 /// A cookie crosses as its fields as strings: name, value, quoted, path,
 /// domain, expires (nanoseconds, or ""), raw_expires, max_age ("" unset,
@@ -374,17 +374,17 @@ host fn encode_multipart(parts: List<Bytes>) -> List<Bytes>
 host fn file_content_disposition(field: String, filename: String) -> String
 
 /// A certificate chain and its private key, for std::tls.
-host type Certificate
+host type Certificate end
 
 /// Go's TLS configuration, built from a std::tls config for one use.
-host type TlsConfig
+host type TlsConfig end
 
 /// A socket: a stream connection, TCP, Unix or TLS over either, for
 /// std::net, or a datagram socket, UDP or Unix, for std::udp.
-host type Conn
+host type Conn end
 
 /// A listening TCP or Unix socket, for std::net.
-host type TcpListener
+host type TcpListener end
 
 /// Go's `X509KeyPair`. An `Err` is a `tls.Error` variant's name and fields.
 host fn certificate_from_pem(cert: String, key: String) -> Result<Certificate, List<String>>

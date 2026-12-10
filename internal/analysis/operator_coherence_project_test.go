@@ -12,9 +12,9 @@ import (
 // receivers.
 func TestBuildProject_OperatorLadderAtDistinctRightHandTypesStillAnalyzes(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
-type Meters Int
-type Feet Int
-type Yards Int
+type Meters Int end
+type Feet Int end
+type Yards Int end
 
 fn meters_value(m: Meters) -> Int
   Meters(n) = m
@@ -79,8 +79,8 @@ end
 // from there.
 func TestBuildProject_OutInBoundPositionStillSolves(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, `
-type Day Int
-type Days Int
+type Day Int end
+type Days Int end
 
 fn day_value(d: Day) -> Int
   Day(n) = d

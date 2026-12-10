@@ -12,7 +12,7 @@ import (
 // records the bound each instance resolves, and over an Int std's impl,
 // as a binary operator over an Int does.
 func TestOperatorUses_BitwiseNotRecordsItsImpl(t *testing.T) {
-	fa, errs := checkEntry(t, `type Flags Int
+	fa, errs := checkEntry(t, `type Flags Int end
 
 impl BitwiseNot<Flags> for Flags
     fn bitwise_not(value: Flags) -> Flags

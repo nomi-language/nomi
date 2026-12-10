@@ -78,8 +78,28 @@ end
 // every argument it was solved from converts to it, so not past a
 // function argument that takes it.
 func TestSubtypeJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
-	const decls = "fn int_of(c: Bool) -> Int\n    if c then 1 else -1\nend\n\nfn count(n: NonNegativeInt) -> Int\n    n\nend\n\nfn nonzero(n: NonZeroInt) -> Int\n    n\nend\n\nfn apply<T>(f: (T) -> Int, x: T) -> Int\n    f(x)\nend\n\n" +
-		"subtype Both NonNegativeInt and NonZeroInt\n\nfn both(n: Both) -> Int\n    n\nend\n\n"
+	const decls = "fn int_of(c: Bool) -> Int\n" +
+		"    if c then 1 else -1\n" +
+		"end\n" +
+		"\n" +
+		"fn count(n: NonNegativeInt) -> Int\n" +
+		"    n\n" +
+		"end\n" +
+		"\n" +
+		"fn nonzero(n: NonZeroInt) -> Int\n" +
+		"    n\n" +
+		"end\n" +
+		"\n" +
+		"fn apply<T>(f: (T) -> Int, x: T) -> Int\n" +
+		"    f(x)\n" +
+		"end\n" +
+		"\n" +
+		"subtype Both NonNegativeInt and NonZeroInt end\n" +
+		"\n" +
+		"fn both(n: Both) -> Int\n" +
+		"    n\n" +
+		"end\n" +
+		"\n"
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a subtype and its base", "    j = if c then nn else i\n    _ = (count(j), nz)",
 			"argument 1: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "j"},

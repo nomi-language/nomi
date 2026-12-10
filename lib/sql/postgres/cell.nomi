@@ -26,9 +26,7 @@ end
 /// A value one task at a time holds.
 pub opaque struct Cell<S>
     slot: Channel<S>
-end
 
-impl Cell<S>
     /// A cell holding `value`.
     //! c = Cell.new(1)
     //! assert Cell.read(c) == 1

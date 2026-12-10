@@ -169,9 +169,7 @@ end
 pub opaque struct Key
     algorithm: Algorithm
     data:      Bytes
-end
 
-impl Key
     /// A new key for `algorithm`, from the operating system's secure
     /// random source.
     //! import std::cipher.{Algorithm, Key}

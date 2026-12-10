@@ -13,7 +13,7 @@ const patTag = `import
     std::literals.{CheckedLiteral, Fragment, LiteralError}
 end
 
-pub opaque type Pat<P> String
+pub opaque type Pat<P> String end
 
 impl CheckedLiteral<String, Pat<P>> for Pat<P>
     fn check(statics: List<String>) -> Result<Unit, LiteralError>

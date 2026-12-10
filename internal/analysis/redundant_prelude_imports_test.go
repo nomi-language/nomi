@@ -16,6 +16,7 @@ import (
 func findRedundantWithStdlib(t *testing.T, src string) ([]analysis.UnusedImport, *analysis.FileAnalysis, []ast.Node) {
 	t.Helper()
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	return analysis.FindRedundantPreludeImports(fa, nodes), fa, nodes
@@ -155,6 +156,7 @@ func TestRedundantPreludeImport_LoadBearingImportsExempt(t *testing.T) {
 func TestRedundantPreludeImport_SameNameDifferentModuleExempt(t *testing.T) {
 	src := "import mine.Result\n\nfn f(_r: Result) -> Int\n  0\nend\n"
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	loader := func(_ string, modulePath []string) ([]ast.Node, error) {
 		if len(modulePath) == 1 && modulePath[0] == "mine" {
@@ -176,6 +178,7 @@ func TestRedundantPreludeImport_SameNameDifferentModuleExempt(t *testing.T) {
 func TestRedundantPreludeImport_StdlibExempt(t *testing.T) {
 	src := "import std::iter.Iter\n\nfn f(xs: List<Int>) -> Int\n  Iter.count(xs)\nend\n"
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, nil, lib.Modules, "", nil)
 	if got := analysis.FindRedundantPreludeImports(fa, nodes); len(got) != 0 {
@@ -188,6 +191,7 @@ func TestRedundantPreludeImport_StdlibExempt(t *testing.T) {
 func TestRedundantPreludeImport_DiagnosticCarriesCode(t *testing.T) {
 	src := "import std::strings.String\n\nfn f(s: String) -> Int\n  String.length(s)\nend\n"
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	found := false

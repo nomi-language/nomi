@@ -33,7 +33,7 @@ func TestTupleOrdinal_QuickFixWritesTheOrdinal(t *testing.T) {
 // many as they have, and an accessor over tuples offers them too. A struct
 // offers its fields, a `first` among them as an ordinary field.
 func TestTupleOrdinal_Completion(t *testing.T) {
-	decls := "type Pair (Int, String)\n\nstruct Holder\n    first: Int\nend\n\n"
+	decls := "type Pair (Int, String) end\n\nstruct Holder\n    first: Int\nend\n\n"
 	for _, tc := range []struct {
 		name, src string
 		want, not []string

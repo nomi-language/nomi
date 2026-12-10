@@ -26,21 +26,21 @@ derive Equatable for Shape
 derive Hashable for Shape
 derive Comparable for Shape
 
-type Id Int
+type Id Int end
 
 derive Debug for Id
 derive Equatable for Id
 derive Hashable for Id
 derive Comparable for Id
 
-type Coord (Int, Int)
+type Coord (Int, Int) end
 
 derive Debug for Coord
 derive Equatable for Coord
 derive Hashable for Coord
 derive Comparable for Coord
 
-type Expired
+type Expired end
 
 derive Debug for Expired
 derive Equatable for Expired
@@ -129,13 +129,13 @@ test "derive Comparable orders structs enums and distinct types lexicographicall
     assert show_order(Comparable.compare(Expired, Expired)) == "E"
 end
 
-type Off
+type Off end
 
 derive Comparable for Off
 derive Equatable for Off
 derive Hashable for Off
 
-type On
+type On end
 
 derive Comparable for On
 derive Equatable for On

@@ -21,7 +21,8 @@ import (
 //
 // An interface holds the file's declarations as the parser and the
 // keyword expansions leave them, the nodes a build is given for the file,
-// with what no other file reads taken out:
+// with the functions of each type's body in their own block
+// (ast.LowerTypeBodies) and what no other file reads taken out:
 //
 //   - the body of every function outside an interface declaration. A body
 //     is replaced by an empty block that keeps the `break` and `continue`
@@ -62,6 +63,11 @@ func ExtractInterface(key, path string, nodes []ast.Node) *FileInterface {
 	if err != nil {
 		panic("analysis: a tree does not survive the syntax codec: " + err.Error())
 	}
+	// The interface holds a type's body functions as a build reads them,
+	// in the block ast.LowerTypeBodies makes, so a build of the interface
+	// analyzes its declaration nodes themselves and GraftBodies reaches
+	// them.
+	copied = ast.LowerTypeBodies(copied)
 	out := make([]ast.Node, 0, len(copied))
 	aliases := importedAs(copied)
 	for _, n := range copied {
@@ -179,7 +185,7 @@ func clearAttachedTests(n ast.Node) {
 // is written does, so an interface written by another format is a miss.
 const (
 	interfaceMagic   = "NOMIIF"
-	interfaceVersion = 6
+	interfaceVersion = 7
 )
 
 // Encode writes fi as bytes.
@@ -233,6 +239,8 @@ func DecodeInterface(data []byte) (*FileInterface, error) {
 // does not hold, and an error, having changed nothing, when source is not
 // the text iface was extracted from.
 func GraftBodies(iface, source []ast.Node) ([]*ast.TestDecl, error) {
+	// An interface holds type bodies lowered (ExtractInterface).
+	source = ast.LowerTypeBodies(source)
 	var own []ast.Node
 	var tests []*ast.TestDecl
 	for _, n := range source {

@@ -49,9 +49,7 @@ pub opaque struct Stopwatch
     state:   State
     current: Duration
     laps:    List<Duration>
-end
 
-impl Stopwatch
     /// A stopwatch in the ready state, with no time and no laps.
     pub fn new() -> Stopwatch
         {state: .Ready, current: no_time, laps: []}

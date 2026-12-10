@@ -12,7 +12,7 @@ struct KeyDown
   key: String
 end
 
-type FocusLost // bare — zero-sized
+type FocusLost end // bare — zero-sized
 
 enum Event
   embeds Click
@@ -42,7 +42,7 @@ struct KeyDown
   key: String
 end
 
-type FocusLost
+type FocusLost end
 
 enum Event
   embeds Click

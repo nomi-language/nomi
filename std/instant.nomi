@@ -49,8 +49,6 @@ end
 //! assert Instant.to_seconds(later) == 1_700_005_400
 //
 pub opaque type Instant Int
-
-impl Instant
     /// The time now, read from the system clock at nanosecond precision.
     /// `Instant.to_seconds(Instant.now())` is the Unix timestamp in whole
     /// seconds. The system clock can be set back, so a later call may
@@ -189,8 +187,6 @@ end
 //! assert Monotonic.between(started, later) == later - started
 //
 pub opaque type Monotonic Int
-
-impl Monotonic
     /// The monotonic clock now. A later call never returns an earlier
     /// reading.
     pub host fn now() -> Monotonic

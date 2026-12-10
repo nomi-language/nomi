@@ -15,13 +15,7 @@ func TestExpansiveImpl_BlocksThatNameEachOthersLargerInstanceRun(t *testing.T) {
 
 struct Box<T>
     t: T
-end
 
-struct Wrap<T>
-    w: T
-end
-
-impl Box<T>
     fn wrap(b: Box<T>) -> Wrap<Box<T>>
         Wrap{w: b}
     end
@@ -31,7 +25,9 @@ impl Box<T>
     end
 end
 
-impl Wrap<T>
+struct Wrap<T>
+    w: T
+
     fn box(w: Wrap<T>) -> Box<Wrap<T>>
         Box{t: w}
     end

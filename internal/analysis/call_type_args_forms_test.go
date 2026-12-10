@@ -111,6 +111,9 @@ interface Conv
 end
 
 struct Meters
+    fn half(n: Int) -> Int
+        n / 2
+    end
 end
 
 impl Unit2 for Meters
@@ -120,12 +123,6 @@ impl Unit2 for Meters
 
     fn times(_n: Int) -> String
         "m"
-    end
-end
-
-impl Meters
-    fn half(n: Int) -> Int
-        n / 2
     end
 end
 

@@ -1,6 +1,6 @@
-type Path Vector<Int>
+type Path Vector<Int> end
 
-type Tags Set<String>
+type Tags Set<String> end
 
 enum Bag
     Items Vector<Int>

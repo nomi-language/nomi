@@ -50,9 +50,7 @@ func TestPartialApplication_TypeSolvedByALaterUse(t *testing.T) {
 
 struct Box
     value: Int
-end
 
-impl Box
     fn pad<T>(x: T, n: Int = 2) -> (T, Int)
         (x, n)
     end

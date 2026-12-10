@@ -1098,6 +1098,36 @@
 // nowhere (StdBase.fits). A function written twice in one block is no
 // second impl but a name declared twice (CheckRepeatedFields).
 //
+// # Functions in a type's body
+//
+// A type's own functions and once bindings are written in its declaration's
+// body: a struct's after its fields and rule, an enum's after its variants,
+// a `type`'s or `subtype`'s after its rule, a `host type`'s alone
+// (ast.TypeBodyItems). LowerDerives starts with ast.LowerTypeBodies, which
+// replaces each such declaration with a copy that holds no items and puts
+// after it an inherent block that holds them (ast.TypeBodyBlock, marked
+// TypeBody). The block's receiver names the type's parameters at their
+// declaration, so a generic type's `T` is in scope in its items, and its
+// span runs from the first item to the type's `end`. Every pass,
+// irbuild's linkage names included, reads that block as the type's
+// inherent block. Tooling that reads a file's syntax without the front end
+// (test discovery, call hierarchy, doc examples) lowers it the same way,
+// and so does a file's interface (ExtractInterface), so a build of the
+// interface analyzes the declaration nodes GraftBodies later fills.
+//
+// `impl Name` with no `for` gives an interface its own functions. One
+// whose Name its file declares as a type is an error at the block
+// (ImplOfTypeCode, detectInherentImplsOfTypes); one whose Name another
+// file declares is an orphan (detectInherentImplBlockOrphans). A REPL session
+// skips the first check, since an input may give a type an earlier input
+// declared more functions. A type declared in a function body holds no
+// items (LocalTypeFunctionsCode). A subtype's `try_from` and `unchecked`
+// are a block of their own in the synthesized band (subtype_synthesis.go),
+// beside the body's block, since a `type` with no rule withholds that
+// block whole. Derive synthesis does not count a body's block among the
+// source's declarations (sourceIndices), so a declaration's synthesized
+// positions do not move when its body gains a function.
+//
 // # References from a record
 //
 // A closed file is served from its stored references (stored_refs.go: each

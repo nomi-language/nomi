@@ -66,8 +66,8 @@ package analysis
 // front-end pipelines listed above — there is no shared slice between
 // them.
 //
-// ERRORS: the parser owns all shape errors (`field` in an enum body,
-// functions in a type body, decorators on `derive`, ...). This pass owns the
+// ERRORS: the parser owns all shape errors (`field` in an enum body, a
+// field after a type's functions, decorators on `derive`, ...). This pass owns the
 // derive semantic checks before lowering consumes the source declarations and
 // nothing downstream can see their source shape:
 //
@@ -100,7 +100,10 @@ import (
 //
 // A `phrase` no build expanded at its site (ExpandDeclarations) is
 // expanded here with none, as a file with no project: every path that
-// prepares a file for analysis lowers it, and none may leave one.
+// prepares a file for analysis lowers it, and none may leave one. The
+// functions a type's body holds move here too, into an inherent block
+// of the type (ast.LowerTypeBodies), so every pass after this one reads
+// them as that block's.
 func LowerDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
 	return LowerDerivesWith(nodes, nil)
 }
@@ -111,7 +114,7 @@ func LowerDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
 // type an earlier input's file declares, as the inputs could when they
 // were one file; the derived impl is the input's.
 func LowerDerivesWith(nodes []ast.Node, imported func(name string) ast.Node) ([]ast.Node, []TypeError) {
-	nodes = ExpandDeclarations(nodes, nil)
+	nodes = ast.LowerTypeBodies(ExpandDeclarations(nodes, nil))
 	var errs []TypeError
 	out, changed := lowerNodeListDerives(nodes, imported, &errs)
 	if !changed {

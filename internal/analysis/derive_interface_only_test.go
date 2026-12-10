@@ -26,7 +26,7 @@ enum Shape
   Box{w: Int, h: Int}
 end
 
-type Meters Int
+type Meters Int end
 `
 	cases := []struct {
 		iface   string

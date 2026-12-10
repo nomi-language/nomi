@@ -19,14 +19,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub enum LinkedList<T>
     Empty
     Node {value: T, next: LinkedList<T>}
-end
 
-/// Why a value cannot be read.
-pub enum Error
-    EmptyList
-end
-
-impl LinkedList<T>
     /// The list that pushing `values` one after another onto an empty list
     /// builds, so the last of them is at the head.
     pub fn from(values: List<T>) -> LinkedList<T>
@@ -59,6 +52,11 @@ impl LinkedList<T>
     pub fn reverse(list: LinkedList<T>) -> LinkedList<T>
         Iter.reduce(list, LinkedList.Empty, LinkedList.push)
     end
+end
+
+/// Why a value cannot be read.
+pub enum Error
+    EmptyList
 end
 
 impl Iter<T> for LinkedList<T>

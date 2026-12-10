@@ -11,21 +11,27 @@ import (
 // constructor function, and their capture is the error their name as a
 // function value is.
 
-const captureCtorDecls = `type Id Int
+const captureCtorDecls = `type Id Int end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-type Ids List<Int>
+type Ids List<Int> end
 
-type Wrap<T> T
+type Wrap<T> T end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
-type UserId PositiveInt
+type UserId PositiveInt end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 fn id(i: Id) -> Int
     Id(n) = i

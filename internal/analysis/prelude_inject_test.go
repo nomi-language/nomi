@@ -58,7 +58,7 @@ func TestPreludeAutoprepend_SuppressedInStdlibFiles(t *testing.T) {
 	// accept this as a real package root.
 	mustWrite("nomi.toml", "[package]\nname = \"std\"\nentry_points = []\n")
 	mustWrite("prelude.nomi", "pub import std::probe.{OrphanProbe}\n")
-	mustWrite("probe.nomi", "pub type OrphanProbe\n")
+	mustWrite("probe.nomi", "pub type OrphanProbe end\n")
 	// Stdlib's consumer.nomi: bare reference to OrphanProbe. The whole
 	// point of the test — would resolve via auto-prepend if stdlib
 	// files weren't suppressed. The `pub fn use_probe() -> OrphanProbe`
@@ -90,6 +90,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -173,6 +174,7 @@ func TestPreludeAutoprepend_NoPhantomPositionsInUserFile(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 

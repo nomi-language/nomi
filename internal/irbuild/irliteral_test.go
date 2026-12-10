@@ -37,7 +37,7 @@ func TestIRTypedLiteral_TourDistinctHandler(t *testing.T) {
   std::literals.{Fragment, Literal}
 end
 
-type Sql String
+type Sql String end
 
 impl Literal for Sql
   fn from_fragments(fragments: List<Fragment<String>>) -> Sql

@@ -124,9 +124,7 @@ func TestAppFieldHoverAndDefinition_WithTargetAndCallArgument(t *testing.T) {
 
 struct Logger
   prefix: String
-end
 
-impl Logger
   fn log(logger: Logger, m: String)
     io.print(logger.prefix ++ m)
   end
@@ -155,12 +153,12 @@ end
 		if got := appFieldHover(t, server, uri, name); got != want {
 			t.Errorf("hover on the %s `App.logger` = %q, want %q", site, got, want)
 		}
-		wantDefinitionAt(t, site+" `logger`", appFieldDefinition(t, server, uri, name), uri, 13, 2, "logger")
+		wantDefinitionAt(t, site+" `logger`", appFieldDefinition(t, server, uri, name), uri, 11, 2, "logger")
 		owner := appOwnerCursor(t, src, "App.logger", idx+1)
 		if got := appFieldHover(t, server, uri, owner); !strings.HasPrefix(got, "```nomi\nstruct App") {
 			t.Errorf("hover on `App` of the %s = %q, want the `App` struct", site, got)
 		}
-		wantDefinitionAt(t, site+" `App`", appFieldDefinition(t, server, uri, owner), uri, 12, 7, "App")
+		wantDefinitionAt(t, site+" `App`", appFieldDefinition(t, server, uri, owner), uri, 10, 7, "App")
 	}
 
 	doc := server.docs.Snapshot(uri)
@@ -171,13 +169,13 @@ end
 	}
 	edits := buildRenameEdits(doc.Analysis, sym, symbolIdentity(sym), "log_sink")
 	got := editStarts(edits)
-	wantStarts := []string{"13:2", "18:9", posString(appFieldCursor(t, src, "App.logger", 1)), posString(appFieldCursor(t, src, "App.logger", 2))}
+	wantStarts := []string{"11:2", "16:9", posString(appFieldCursor(t, src, "App.logger", 1)), posString(appFieldCursor(t, src, "App.logger", 2))}
 	sort.Strings(wantStarts)
 	if strings.Join(got, " ") != strings.Join(wantStarts, " ") {
 		t.Errorf("field rename edits at %v, want %v", got, wantStarts)
 	}
 
-	appSym := doc.Analysis.SymbolAt(analysis.Pos{Line: 13, Col: 8})
+	appSym := doc.Analysis.SymbolAt(analysis.Pos{Line: 11, Col: 8})
 	if appSym == nil || appSym.Name != "App" {
 		t.Fatalf("symbol at `struct App` = %v, want App", appSym)
 	}

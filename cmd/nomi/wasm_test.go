@@ -95,9 +95,16 @@ func TestWasm_ARuleRefusesAModuleRun(t *testing.T) {
 		"fn shout(text: String) -> String\n"+
 		"    upper = wasm.compile(hex.decode(\""+wasmUpper+"\")!!)!!\n"+
 		"    wasm.run(upper, \"upper\", String.to_bytes(text)) |> Result.map(Bytes.to_string_lossy) |> Result.with_default(\"\")\n"+
-		"end\n\n"+
-		"subtype Shouted String when fn s -> shout(s) == s\n\n"+
-		"fn main()\n    loud: Shouted = \"HI\"\n    io.print(loud)\nend\n")
+		"end\n"+
+		"\n"+
+		"subtype Shouted String\n"+
+		"    when fn s -> shout(s) == s\n"+
+		"end\n"+
+		"\n"+
+		"fn main()\n"+
+		"    loud: Shouted = \"HI\"\n"+
+		"    io.print(loud)\n"+
+		"end\n")
 	r := runNomiIn(t, dir, t.TempDir(), "check", "main.nomi")
 	want := "the rule of Shouted calls a function whose cost grows with its argument (compile calls wasm/host.compile; run calls wasm/host.run): a rule must be bounded"
 	if r.exit != 1 || !strings.Contains(r.stdout+r.stderr, want) {

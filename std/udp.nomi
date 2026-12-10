@@ -46,6 +46,19 @@ pub enum Address
     /// A Unix socket's path; "" for a sender bound to none, which cannot
     /// be answered.
     Unix {path: String}
+
+    fn of_parts(parts: List<String>) -> Option<Address>
+        case parts
+            ["Ip", host, port] ->
+                Some(Address.Ip{host:, port: String.to_int(port) |> Option.with_default(0)})
+
+            ["Unix", path] ->
+                Some(Address.Unix{path:})
+
+            _ ->
+                None
+        end
+    end
 end
 
 derive Equatable for Address
@@ -62,30 +75,13 @@ impl Display for Address
     end
 end
 
-impl Address
-    fn of_parts(parts: List<String>) -> Option<Address>
-        case parts
-            ["Ip", host, port] ->
-                Some(Address.Ip{host:, port: String.to_int(port) |> Option.with_default(0)})
-
-            ["Unix", path] ->
-                Some(Address.Unix{path:})
-
-            _ ->
-                None
-        end
-    end
-end
-
 /// A datagram socket. Close it with `Socket.close`. A bound socket stays
 /// open until it is closed or the program shuts down, which closes it as
 /// it closes a listener; a dialed one stops sending and receiving when the
 /// task that dialed it is canceled, as a dialed `Connection` does.
 pub struct Socket
     conn: Connection
-end
 
-impl Socket
     /// Sends `data` as one datagram to `to`, an address of the socket's
     /// own family. A UDP datagram longer than the path allows fails with
     /// `Error.Other`.

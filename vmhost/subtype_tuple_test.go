@@ -13,15 +13,23 @@ import (
 // the type, and a tuple with a part computed when the program runs does not
 // compile.
 
-const tupleSubtypes = `subtype Asc (Int, Int) when fn p -> p.first <= p.second
+const tupleSubtypes = `subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Tight Asc when fn p -> p.second - p.first < 3
+subtype Tight Asc
+    when fn p -> p.second - p.first < 3
+end
 
-subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
+subtype Sorted2<T> (T, T) where T: Comparable
+    when fn p -> p.first <= p.second
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Held Asc
+type Held Asc end
 
 struct Span
     ends:  Asc

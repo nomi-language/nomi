@@ -7,7 +7,7 @@ import (
 // Tests for opaque distinct types (spec §4, *Opaque distinct types*).
 
 func TestOpaque_SymbolFlagSet(t *testing.T) {
-	src := `pub opaque type PosCount Int`
+	src := `pub opaque type PosCount Int end`
 	fa, errs := checkSource(src)
 	expectNoErrors(t, errs)
 	sym := fa.ModuleScope.Lookup("PosCount")
@@ -20,7 +20,7 @@ func TestOpaque_SymbolFlagSet(t *testing.T) {
 }
 
 func TestOpaque_NonOpaqueSymbolFlagFalse(t *testing.T) {
-	src := `pub type Foo Int`
+	src := `pub type Foo Int end`
 	fa, errs := checkSource(src)
 	expectNoErrors(t, errs)
 	sym := fa.ModuleScope.Lookup("Foo")
@@ -45,7 +45,7 @@ func TestOpaque_AllowsPrivateRepresentation(t *testing.T) {
     label: String
 end
 
-pub opaque type UserHandle InternalUserData
+pub opaque type UserHandle InternalUserData end
 
 pub fn create(id: Int, label: String) -> UserHandle
   UserHandle(InternalUserData{id:, label:})
@@ -67,7 +67,7 @@ func TestVisibility_NonOpaquePublicTypeStillRequiresPublicRepresentation(t *test
     x: Int
 end
 
-pub type Foo Internal`
+pub type Foo Internal end`
 	_, errs := checkSource(src)
 	expectError(t, errs, "exposes internal type Internal")
 }
@@ -120,13 +120,13 @@ end`
 }
 
 func TestOpaqueInline_RejectedOnZeroSizedDistinct(t *testing.T) {
-	src := `pub opaque type Marker`
+	src := `pub opaque type Marker end`
 	_, errs := checkSource(src)
 	expectError(t, errs, "opaque")
 }
 
 func TestOpaqueInline_AcceptedOnDistinctType(t *testing.T) {
-	src := `pub opaque type UserId Int`
+	src := `pub opaque type UserId Int end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
 }
@@ -134,7 +134,7 @@ func TestOpaqueInline_AcceptedOnDistinctType(t *testing.T) {
 func TestOpaqueInline_PrivateOpaqueAccepted(t *testing.T) {
 	// Opacity is independent of visibility: a private opaque distinct type
 	// is well-formed (it just has no callers outside the module to care).
-	src := `opaque type UserId Int`
+	src := `opaque type UserId Int end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
 }
@@ -157,7 +157,7 @@ func TestInlineOpaque_SymbolFlagSet(t *testing.T) {
 	// this, downstream consumers (LSP hover opacity note, type_builder
 	// opacity branches, visibility-consistency relaxation) silently fall
 	// back to the non-opaque path.
-	src := `pub opaque type UserId Int`
+	src := `pub opaque type UserId Int end`
 	fa, errs := checkSource(src)
 	expectNoErrors(t, errs)
 	sym := fa.ModuleScope.Lookup("UserId")
@@ -180,7 +180,7 @@ struct InternalUserData
     label: String
 end
 
-pub opaque type UserHandle InternalUserData
+pub opaque type UserHandle InternalUserData end
 `
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

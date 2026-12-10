@@ -252,9 +252,9 @@ Make these changes to your program in `main`, and press **Run** after each.
    `size: Float = 100%`. The program runs again, and the second ship is
    size 100%. The value after `=` is a **default**: a ship that gives no
    size gets that one.
-6. Press **Stuck?** in the bar of your program and choose **Replace**.
-   Your program is back as it was before these changes, ready for the
-   next part.
+6. Press **Reset to this step** above your program, and then **Are you
+   sure?**. Your program is back as it was before these changes, ready
+   for the next part.
 
 <!-- edit here -->
 

@@ -105,6 +105,7 @@ func TestCollect_DiscardBindersDoNotEmitSemanticTokens(t *testing.T) {
 end
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -341,7 +342,7 @@ func TestCollect_HoverOnlyKeywordMarkersDoNotEmitSemanticTokens(t *testing.T) {
     Ok T
     Err E
 end
-host type AssertionFailure
+host type AssertionFailure end
 
 fn parse() -> Result<Int, String>
   Result.Ok(42)
@@ -359,6 +360,7 @@ group "numbers"
 end
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -399,6 +401,7 @@ func TestCollect_MultilineTestContextBindingsUseTheirOwnLines(t *testing.T) {
 end
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
@@ -434,9 +437,9 @@ end
 // Reference-first (matching SymbolAt), so both embeds names get a
 // single, deterministic "type" token.
 func TestCollect_EmbedsVariantNameSingleTypeToken(t *testing.T) {
-	src := `pub host type True
+	src := `pub host type True end
 
-pub host type False
+pub host type False end
 
 pub enum Bool
   embeds True
@@ -468,12 +471,17 @@ end`
 
 // TestAttachedTestLines_CoversEveryPromptLineAndNothingElse pins the line set
 // the LSP's attachedTest modifier comes from: every line of every `//!`
-// group, on top-level declarations and on impl-block items, continuation
+// group, on top-level declarations and on type-body items, continuation
 // lines of a multi-line test included, and not the `//` line between two
 // groups, the declarations, or their bodies.
 func TestAttachedTestLines_CoversEveryPromptLineAndNothingElse(t *testing.T) {
 	src := `struct Label
   text: String
+
+  //! assert Label.wrap("x").text == "[x]"
+  fn wrap(text: String) -> Label
+    Label{text: "[${text}]"}
+  end
 end
 
 //! assert ready() == 1
@@ -485,20 +493,13 @@ end
 fn ready() -> Int
   1
 end
-
-impl Label
-  //! assert Label.wrap("x").text == "[x]"
-  fn wrap(text: String) -> Label
-    Label{text: "[${text}]"}
-  end
-end
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
 	got := semtokens.AttachedTestLines(nodes)
-	want := map[int]bool{5: true, 7: true, 8: true, 9: true, 10: true, 16: true}
+	want := map[int]bool{4: true, 10: true, 12: true, 13: true, 14: true, 15: true}
 	for line := 1; line <= 21; line++ {
 		if got[line] != want[line] {
 			t.Errorf("line %d: in attached test = %v, want %v", line, got[line], want[line])

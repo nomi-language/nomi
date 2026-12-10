@@ -13,11 +13,13 @@ import (
 // helped with its own `try_from` on a value one of them answered. One rule
 // answers them all (opaqueBuildHelp).
 
-const opaqueHelpLib = `pub opaque type Meters Int
+const opaqueHelpLib = `pub opaque type Meters Int end
 
-pub opaque type Percent Int when fn n -> n <= 100
+pub opaque type Percent Int
+    when fn n -> n <= 100
+end
 
-pub opaque type Ids List<Int>
+pub opaque type Ids List<Int> end
 
 pub opaque struct Date
     year: Int
@@ -34,7 +36,7 @@ pub opaque enum Status
     Boxed{w: Int}
 end
 
-pub type Open Int
+pub type Open Int end
 
 pub fn meters(n: Int) -> Meters
     Meters(n)
@@ -44,11 +46,17 @@ end
 const opaqueHelpHead = `import lib
 import lib.{Date, Ids, Meters, Open, Percent, Span, Status}
 
-subtype Far Meters when fn _ -> True
+subtype Far Meters
+    when fn _ -> True
+end
 
-type Mine Meters when fn _ -> True
+type Mine Meters
+    when fn _ -> True
+end
 
-type Ours Open when fn _ -> True
+type Ours Open
+    when fn _ -> True
+end
 
 interface Twice
     fn twice(value: self) -> self
@@ -149,7 +157,7 @@ func TestOpaqueHelp_TheTypesOwnFileNamesItsForms(t *testing.T) {
     year: Int
 end
 
-pub opaque type Meters Int
+pub opaque type Meters Int end
 
 fn main()
     _a = Date

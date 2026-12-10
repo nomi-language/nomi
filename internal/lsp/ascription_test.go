@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -23,6 +24,7 @@ func TestHoverAscription(t *testing.T) {
 func TestRedundantAscriptionHint(t *testing.T) {
 	src := "fn main()\n    x = 3\n    _ = x as Int\n    _ = [] as List<Int>\nend\n"
 	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}

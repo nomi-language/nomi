@@ -20,7 +20,7 @@ end
 
 derive Equatable for Pt
 
-type Mk
+type Mk end
 
 test "Iter.contains compares with the program's Equatable"
     assert Iter.contains?([Loose{id: 1, note: "a"}], Loose{id: 1, note: "b"})

@@ -1921,10 +1921,61 @@ func implInterfaceKey(scope *Scope, te ast.TypeExpr) string {
 	return text
 }
 
+// ImplOfTypeCode is the code of the error for `impl Name` where Name is a
+// type its file declares rather than an interface: a type's own functions
+// are written in its declaration's body, and `impl Name` gives an interface
+// its own functions. Args are the type's name.
+const ImplOfTypeCode = "impl-of-type"
+
+// detectInherentImplsOfTypes reports each `impl Name` block whose receiver
+// its file declares as a type (InherentImplBlockRecord.TypeReceiver), at
+// the `impl`. The block of a type's body is the one inherent block a type
+// has. A REPL session skips this check: an input may give a type an earlier
+// input declared its functions.
+func detectInherentImplsOfTypes(blocks []InherentImplBlockRecord, pathOf func(key string) string) []TypeError {
+	var errs []TypeError
+	for _, rec := range sortedInherentBlocks(blocks) {
+		if !rec.TypeReceiver || rec.TypeBody {
+			continue
+		}
+		errs = append(errs, TypeError{
+			Line: rec.Line,
+			Col:  rec.Col,
+			Code: ImplOfTypeCode,
+			Args: []string{rec.Receiver},
+			Message: fmt.Sprintf(
+				"`%s` is a type, and `impl %s` takes an interface: write these functions in the body of `%s`'s declaration, before its `end`",
+				rec.Receiver, rec.Signature, rec.Receiver),
+			File: fileAt(pathOf, rec.Module),
+		})
+	}
+	return errs
+}
+
+// sortedInherentBlocks is blocks by module, then position.
+func sortedInherentBlocks(blocks []InherentImplBlockRecord) []InherentImplBlockRecord {
+	sorted := append([]InherentImplBlockRecord(nil), blocks...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		a, b := sorted[i], sorted[j]
+		if a.Module != b.Module {
+			return a.Module < b.Module
+		}
+		if a.Line != b.Line {
+			return a.Line < b.Line
+		}
+		return a.Col < b.Col
+	})
+	return sorted
+}
+
+// detectInherentImplBlockCollisions reports two inherent blocks of one
+// receiver in one file, at the first. A block of a type its file declares
+// is the type body's, or detectInherentImplsOfTypes's error, and none of
+// these.
 func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord, pathOf func(key string) string) []TypeError {
 	byKey := map[string][]InherentImplBlockRecord{}
 	for _, rec := range blocks {
-		if rec.Signature == "" {
+		if rec.Signature == "" || rec.TypeReceiver {
 			continue
 		}
 		key := rec.Module + "\x00" + rec.Signature
@@ -1961,10 +2012,12 @@ func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord, pathOf 
 	return errs
 }
 
-// detectInherentImplBlockOrphans reports each inherent impl block whose
-// receiver type is not declared in the same file. Inherent impls define the
-// type's own qualified API, so they must live with the type declaration; unlike
-// interface impls, there is no separate interface-local anchor.
+// detectInherentImplBlockOrphans reports each `impl Name` block whose
+// receiver its file does not declare. `impl Name` gives an interface its
+// own functions, so it lives with the interface's declaration, and a type's
+// own functions are written in the type's declaration
+// (detectInherentImplsOfTypes). In a REPL session declaredLocally answers
+// for every input's file.
 func detectInherentImplBlockOrphans(
 	blocks []InherentImplBlockRecord,
 	declaredLocally func(module, name string) bool,
@@ -1982,7 +2035,7 @@ func detectInherentImplBlockOrphans(
 	var errs []TypeError
 	for _, rec := range sorted {
 		recv := rec.Receiver
-		if recv == "" {
+		if recv == "" || rec.TypeReceiver {
 			continue
 		}
 		if rec.TypeVarReceiver {
@@ -1990,7 +2043,7 @@ func detectInherentImplBlockOrphans(
 				Line: rec.Line,
 				Col:  rec.Col,
 				Message: fmt.Sprintf(
-					"orphan impl: inherent `impl %s` is not allowed — a generic type variable is not a locality anchor; inherent impls require a concrete implementing type declared in this file",
+					"orphan impl: `impl %s` is not allowed — a generic type variable is no interface: `impl Name` gives an interface declared in this file its own functions",
 					rec.Signature),
 				File: fileAt(pathOf, rec.Module),
 			})
@@ -2003,7 +2056,7 @@ func detectInherentImplBlockOrphans(
 			Line: rec.Line,
 			Col:  rec.Col,
 			Message: fmt.Sprintf(
-				"orphan impl: inherent `impl %s` in file %q cannot extend `%s` — inherent impls must be declared in the same file as their receiver type",
+				"orphan impl: `impl %s` in file %q names `%s`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration",
 				rec.Signature, displayModuleKey(rec.Module), recv),
 			File: fileAt(pathOf, rec.Module),
 		})

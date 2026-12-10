@@ -22,9 +22,7 @@ end
 
 struct Server
     host: String
-end
 
-impl Server
     fn open(server: Server, retries: Int = 3, verbose: Bool = False) -> Int
         retries
     end

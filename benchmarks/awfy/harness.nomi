@@ -57,9 +57,7 @@ end
 /// returns the number and the generator to draw the following one from.
 pub struct Random
     seed: Int = 74755
-end
 
-impl Random
     pub fn next(random: Random) -> (Int, Random)
         seed = (random.seed * 1309 + 13849) &&& 65535
         (seed, Random{seed:})

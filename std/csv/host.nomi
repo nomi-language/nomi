@@ -15,7 +15,7 @@ import
 end
 
 /// A CSV reader over a `Reader`, which reads it a record at a time.
-host type Records
+host type Records end
 
 /// A reader of the CSV in `reader`, `comment` `None` for no comment
 /// character; `fields` is the field count of every

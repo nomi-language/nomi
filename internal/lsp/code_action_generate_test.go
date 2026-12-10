@@ -29,20 +29,21 @@ func TestGenerateFunction_DiscardedAndPiped(t *testing.T) {
 	}
 }
 
-func TestGenerateFunction_InherentImpl(t *testing.T) {
+func TestGenerateFunction_TypeBody(t *testing.T) {
 	user := "struct User\n    name: String\nend\n\n"
 	body := "u = User{name: \"a\"}\ngreeting: String = User.gre‸et(u)\nio.print(greeting)\n"
-	// No inherent block yet: a new one follows the calling declaration.
+	called := "u = User{name: \"a\"}\ngreeting: String = User.greet(u)\nio.print(greeting)\n"
+	greet := "\n    fn greet(u: User) -> String\n        todo\n    end\n"
+	// A body of fields alone gains the function after a blank line.
 	got := checkRefactor(t, fnMainAfter(user, body), "Generate function 'User.greet'", quickfix)
-	want := fnMainAfter(user, "u = User{name: \"a\"}\ngreeting: String = User.greet(u)\nio.print(greeting)\n") +
-		"\nimpl User\n    fn greet(u: User) -> String\n        todo\n    end\nend\n"
+	want := fnMainAfter("struct User\n    name: String\n"+greet+"end\n\n", called)
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
-	// An existing block gains the function at its end.
-	impl := "impl User\n    fn new(name: String) -> User\n        User{name:}\n    end\nend\n\n"
-	got = checkRefactor(t, fnMainAfter(user+impl, body), "Generate function 'User.greet'", quickfix)
-	want = fnMainAfter(user+"impl User\n    fn new(name: String) -> User\n        User{name:}\n    end\n\n    fn greet(u: User) -> String\n        todo\n    end\nend\n\n", "u = User{name: \"a\"}\ngreeting: String = User.greet(u)\nio.print(greeting)\n")
+	// A body with functions gains it after the last.
+	withNew := "struct User\n    name: String\n\n    fn new(name: String) -> User\n        User{name:}\n    end\nend\n\n"
+	got = checkRefactor(t, fnMainAfter(withNew, body), "Generate function 'User.greet'", quickfix)
+	want = fnMainAfter("struct User\n    name: String\n\n    fn new(name: String) -> User\n        User{name:}\n    end\n"+greet+"end\n\n", called)
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}

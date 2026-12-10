@@ -588,11 +588,9 @@ struct Local
     root:        String
     dir:         Option<Dir>
     public_base: Option<Url>
-end
 
-// A Local reaches its files through its Dir when it has one, and by path
-// otherwise: its first functions are each call it makes.
-impl Local
+    // A Local reaches its files through its Dir when it has one, and by path
+    // otherwise: its first functions are each call it makes.
     fn read(local: Local, p: String) -> Result<Bytes, io.Error>
         case local.dir
             Some(d) -> Dir.read(d, p)

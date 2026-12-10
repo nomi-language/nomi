@@ -37,9 +37,9 @@ enum Shape
     Dot
 end
 
-type Id Int
+type Id Int end
 
-type Expired
+type Expired end
 
 fn main() -> Unit
     zero = 0.0

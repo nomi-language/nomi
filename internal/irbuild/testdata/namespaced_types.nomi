@@ -57,7 +57,7 @@ pub struct Probe.Config
     retries: Int
 end
 
-pub type Probe.Absent
+pub type Probe.Absent end
 
 // PARAMETER position on the dotted ENUM — the one the whole slice is about.
 // Never called: no construction form for a dotted enum lowers yet, so calling

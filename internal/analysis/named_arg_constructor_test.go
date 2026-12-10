@@ -30,9 +30,9 @@ enum Box<T>
   Empty
 end
 
-type Id Int
+type Id Int end
 
-type Two (Int, String)
+type Two (Int, String) end
 
 struct Point
   x: Int

@@ -37,16 +37,7 @@ pub struct Scram
     nonce:      String
     header:     String = "n,,"
     binding:    Bytes = Bytes.from_list([])
-end
 
-/// What the client sends for the server's challenge, and the server
-/// signature the server's final message must carry.
-pub struct ScramProof
-    message:   String
-    signature: Bytes
-end
-
-impl Scram
     /// The client's first message, with `nonce` and `binding`, and no user
     /// name, since Postgres takes the startup message's.
     //! s = Scram.start("rOprNGfwEbeRWgbNEkqO")
@@ -198,6 +189,13 @@ impl Scram
                 Err("the server's final SCRAM message carries no signature")
         end
     end
+end
+
+/// What the client sends for the server's challenge, and the server
+/// signature the server's final message must carry.
+pub struct ScramProof
+    message:   String
+    signature: Bytes
 end
 
 /// The password an MD5 challenge asks for: `md5`, then the MD5 of the MD5

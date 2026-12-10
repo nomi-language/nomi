@@ -6,7 +6,7 @@ import "testing"
 // enum-typed positions without explicit qualified construction.
 
 func TestEmbed_SubtypeCoercion_DistinctType_Assignment(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -20,7 +20,7 @@ end`
 }
 
 func TestEmbed_SubtypeCoercion_DistinctType_FunctionArg(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -37,7 +37,7 @@ end`
 }
 
 func TestEmbed_SubtypeCoercion_DistinctType_ListElement(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -93,7 +93,7 @@ end`
 // UserId(name) -> name }` where name: String) — embed shouldn't add
 // a layer of nesting just because the type now lives inside a variant.
 func TestEmbed_WrappingDistinct_PatternBindsInner(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -113,7 +113,7 @@ end`
 // previous `Identifier.UserId(UserId("alice"))` two-step form is
 // no longer valid (it would pass UserId where String is expected).
 func TestEmbed_WrappingDistinct_QualifiedConstructionTakesInner(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous
@@ -130,7 +130,7 @@ end`
 // the subtype rule because subtyping operates on the wrapping type
 // (UserId ≤ Identifier), not on the variant's payload type.
 func TestEmbed_WrappingDistinct_SubtypeCoercionStillWorks(t *testing.T) {
-	src := `type UserId String
+	src := `type UserId String end
 enum Identifier
     embeds UserId
     Anonymous

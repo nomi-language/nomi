@@ -110,11 +110,7 @@ pub enum Scheme
     RsaPssSha384
     /// RSA PSS with SHA-512 and MGF1-SHA-512 (JWS PS512).
     RsaPssSha512
-end
 
-derive Equatable for Scheme
-
-impl Scheme
     /// The kind of key `scheme` signs with.
     //! import std::signatures.{KeyKind, Scheme}
     //!
@@ -125,6 +121,8 @@ impl Scheme
         kind_of(host.scheme_kind(scheme_code(scheme)))
     end
 end
+
+derive Equatable for Scheme
 
 /// How `encrypt` and `decrypt` pad a message: RSA-OAEP (RFC 8017), one hash
 /// for its digest and its mask generation (MGF1), as JWE's `RSA-OAEP-256`
@@ -145,19 +143,7 @@ pub opaque struct PrivateKey
     kind: KeyKind
     /// PKCS #8 DER.
     der: Bytes
-end
 
-/// A public key: what checks a signature its private key made. Two public
-/// keys are equal when they are the same key.
-pub opaque struct PublicKey
-    kind: KeyKind
-    /// PKIX (SubjectPublicKeyInfo) DER.
-    der: Bytes
-end
-
-derive Equatable for PublicKey
-
-impl PrivateKey
     /// A new Ed25519 key.
     //! import std::signatures.{KeyKind, PrivateKey}
     //!
@@ -290,19 +276,13 @@ impl PrivateKey
     end
 end
 
-impl Display for PrivateKey
-    fn to_string(key: PrivateKey) -> String
-        "PrivateKey(${key.kind})"
-    end
-end
+/// A public key: what checks a signature its private key made. Two public
+/// keys are equal when they are the same key.
+pub opaque struct PublicKey
+    kind: KeyKind
+    /// PKIX (SubjectPublicKeyInfo) DER.
+    der: Bytes
 
-impl Debug for PrivateKey
-    fn inspect(key: PrivateKey) -> String
-        "PrivateKey(${key.kind})"
-    end
-end
-
-impl PublicKey
     /// The first public key in PEM `text`: a `PUBLIC KEY` block (PKIX), or
     /// `RSA PUBLIC KEY` (PKCS #1).
     //! import std::signatures.{KeyKind, PublicKey}
@@ -352,6 +332,20 @@ impl PublicKey
     /// Which algorithm `key` belongs to.
     pub fn kind(key: PublicKey) -> KeyKind
         key.kind
+    end
+end
+
+derive Equatable for PublicKey
+
+impl Display for PrivateKey
+    fn to_string(key: PrivateKey) -> String
+        "PrivateKey(${key.kind})"
+    end
+end
+
+impl Debug for PrivateKey
+    fn inspect(key: PrivateKey) -> String
+        "PrivateKey(${key.kind})"
     end
 end
 

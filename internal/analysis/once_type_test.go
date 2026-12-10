@@ -42,6 +42,7 @@ func checkOnceProject(t *testing.T, files map[string]string, order []string) map
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()
@@ -89,9 +90,7 @@ end
 
 pub struct Limits
     low: Int
-end
 
-impl Limits
     pub once top = 10
 
     pub once next = Limits.top + 1
@@ -236,9 +235,7 @@ end
 func TestOnceType_OwnerLevelOnceIsTypedAboveItsDeclaration(t *testing.T) {
 	lib := `pub struct Limits
     low: Int
-end
 
-impl Limits
     //! assert Limits.top == 10
     //
     pub once top = 10

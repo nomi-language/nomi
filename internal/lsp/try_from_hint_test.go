@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -45,6 +46,7 @@ end
 func TestTryFrom_HintAndHoverNameTheImpl(t *testing.T) {
 	lib := loadStd()
 	nodes, errs := parser.ParseWithRecovery(lexer.Lex(tryFromHintSrc))
+	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)
 	}

@@ -7,14 +7,14 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-const dayDecls = `type Day Int
+const dayDecls = `type Day Int end
 
 fn day_number(day: Day) -> Int
     Day(n) = day
     n
 end
 
-type Days Int
+type Days Int end
 
 fn days_number(days: Days) -> Int
     Days(n) = days
@@ -121,21 +121,21 @@ func TestImplFunction_MatchesTheInstantiatedRequirement(t *testing.T) {
 		},
 		{
 			"return of an interface argument",
-			conv + "type Day Int\n\nimpl Conv<String> for Day\n    fn conv(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
+			conv + "type Day Int end\n\nimpl Conv<String> for Day\n    fn conv(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
 			"impl function 'conv': return type Int does not match interface 'Conv' return type String",
 			"interface 'Conv<String>' requires `fn conv(x: Day) -> String`",
 			8, 8,
 		},
 		{
 			"return-only self",
-			make + "type Day Int\n\nimpl Make for Day\n    fn make(n: Int) -> Int\n        n\n    end\nend\n",
+			make + "type Day Int end\n\nimpl Make for Day\n    fn make(n: Int) -> Int\n        n\n    end\nend\n",
 			"impl function 'make': return type Int does not match interface 'Make' return type Day",
 			"interface 'Make' requires `fn make(n: Int) -> Day`",
 			8, 8,
 		},
 		{
 			"self nested in the return",
-			optionMake + "type Day Int\n\nimpl OptionMake for Day\n    fn make(n: Int) -> Option<Int>\n        Some(n)\n    end\nend\n",
+			optionMake + "type Day Int end\n\nimpl OptionMake for Day\n    fn make(n: Int) -> Option<Int>\n        Some(n)\n    end\nend\n",
 			"impl function 'make': return type Option<Int> does not match interface 'OptionMake' return type Option<Day>",
 			"interface 'OptionMake' requires `fn make(n: Int) -> Option<Day>`",
 			8, 8,
@@ -149,14 +149,14 @@ func TestImplFunction_MatchesTheInstantiatedRequirement(t *testing.T) {
 		},
 		{
 			"missing return type",
-			show + "type Day Int\n\nimpl Show for Day\n    fn show(x: Day)\n        _ = x\n    end\nend\n",
+			show + "type Day Int end\n\nimpl Show for Day\n    fn show(x: Day)\n        _ = x\n    end\nend\n",
 			"impl function 'show': return type Unit does not match interface 'Show' return type String",
 			"interface 'Show' requires `fn show(x: Day) -> String`",
 			8, 8,
 		},
 		{
 			"return where the interface has none",
-			"interface Ping\n    fn ping(x: self)\nend\n\ntype Day Int\n\nimpl Ping for Day\n    fn ping(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
+			"interface Ping\n    fn ping(x: self)\nend\n\ntype Day Int end\n\nimpl Ping for Day\n    fn ping(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
 			"impl function 'ping': return type Int does not match interface 'Ping' return type Unit",
 			"interface 'Ping' requires `fn ping(x: Day)`",
 			8, 8,
@@ -177,12 +177,12 @@ func TestImplFunction_MatchesTheInstantiatedRequirement(t *testing.T) {
 	// a generic receiver whose `self` keeps the block's type parameter, and a
 	// derive, are accepted.
 	for _, src := range []string{
-		make + "type Day Int\n\nimpl Make for Day\n    fn make(n: Int) -> Day\n        Day(n)\n    end\nend\n",
-		optionMake + "type Day Int\n\nimpl OptionMake for Day\n    fn make(n: Int) -> Option<Day>\n        Some(Day(n))\n    end\nend\n",
+		make + "type Day Int end\n\nimpl Make for Day\n    fn make(n: Int) -> Day\n        Day(n)\n    end\nend\n",
+		optionMake + "type Day Int end\n\nimpl OptionMake for Day\n    fn make(n: Int) -> Option<Day>\n        Some(Day(n))\n    end\nend\n",
 		make + boxDecl + "impl Make for Box<Int>\n    fn make(n: Int) -> Box<Int>\n        Box{item: n}\n    end\nend\n",
 		optionMake + boxDecl + "impl OptionMake for Box<T>\n    fn make(n: Int) -> Option<Box<T>>\n        _ = n\n        None\n    end\nend\n",
-		conv + "type Day Int\n\nimpl Conv<Int> for Day\n    fn conv(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
-		show + "type Day Int\n\nimpl Show for Day\n    fn show(x: Day) -> String\n        _ = x\n        \"day\"\n    end\nend\n",
+		conv + "type Day Int end\n\nimpl Conv<Int> for Day\n    fn conv(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
+		show + "type Day Int end\n\nimpl Show for Day\n    fn show(x: Day) -> String\n        _ = x\n        \"day\"\n    end\nend\n",
 		"struct Point\n    x: Int\nend\n\nderive Equatable, Hashable, Comparable for Point\n",
 	} {
 		if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {

@@ -194,7 +194,7 @@ func TestLiteralHandler_NoTypeDeclaresFromFragmentsUnderTwoOwners(t *testing.T) 
 	}} {
 		t.Run("positive control: "+ctl.name, func(t *testing.T) {
 			dir := t.TempDir()
-			src := "pub type Pick\n\n" + handler + ctl.rival
+			src := "pub type Pick end\n\n" + handler + ctl.rival
 			if err := os.WriteFile(filepath.Join(dir, "pick.nomi"), []byte(src), 0o644); err != nil {
 				t.Fatalf("write positive control: %v", err)
 			}

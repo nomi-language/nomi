@@ -21,7 +21,7 @@ enum Method
     Post
 end
 
-type Cents Int
+type Cents Int end
 
 typealias Id Int
 

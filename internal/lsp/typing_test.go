@@ -948,7 +948,7 @@ func TestLSPSurvivesTypingPathologicalShapes(t *testing.T) {
 	runTyping(t, []typingSeed{
 		{
 			name:  "type cycle",
-			files: map[string]string{"main.nomi": "type E E\n\ntype A B\n\ntype B List<A>\n\ntypealias X Y\n\ntypealias Y X\n\nfn main() end\n"},
+			files: map[string]string{"main.nomi": "type E E end\n\ntype A B end\n\ntype B List<A> end\n\ntypealias X Y\n\ntypealias Y X\n\nfn main() end\n"},
 			open:  "main.nomi",
 		},
 		{

@@ -10,7 +10,7 @@ struct Pt
     x: Int
 end
 
-type Handler (Int) -> Int
+type Handler (Int) -> Int end
 
 enum Slot
     Has Receiver<Int>

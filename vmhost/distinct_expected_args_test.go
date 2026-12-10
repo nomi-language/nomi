@@ -11,15 +11,21 @@ import (
 // value is checked against what that instance wraps, a literal element
 // against the element's rule when the program is compiled.
 
-const expectedArgsTypes = `subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+const expectedArgsTypes = `subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
 
-subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
+subtype Sorted2<T> (T, T) where T: Comparable
+    when fn p -> p.first <= p.second
+end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
-type Tagged<T> (String, T)
+type Tagged<T> (String, T) end
 
-type Ids<T> List<T>
+type Ids<T> List<T> end
 
 fn total(xs: Short<PositiveInt>) -> Int
     Iter.sum(xs)
@@ -80,15 +86,17 @@ func TestDistinctExpectedArgs_TheInstancesRulesAreChecked(t *testing.T) {
 	}
 }
 
-const expectedArgsNamedTypes = `type Ids<T> List<T>
+const expectedArgsNamedTypes = `type Ids<T> List<T> end
 
-type Path<T> Vector<T>
+type Path<T> Vector<T> end
 
-type Tags<T> Set<T>
+type Tags<T> Set<T> end
 
-type Kvs<V> Map<String, V>
+type Kvs<V> Map<String, V> end
 
-type Loud<T> List<T> when fn xs -> not Iter.empty?(xs)
+type Loud<T> List<T>
+    when fn xs -> not Iter.empty?(xs)
+end
 
 fn total(ids: Ids<PositiveInt>) -> Int
     Ids(xs) = ids

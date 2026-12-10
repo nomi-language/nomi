@@ -103,7 +103,9 @@ end
 //! assert ExitCode.try_from(256) == None
 //! assert ExitCode.try_from(-1) == None
 //
-pub subtype ExitCode Int when fn code -> code >= 0 and code <= 255
+pub subtype ExitCode Int
+    when fn code -> code >= 0 and code <= 255
+end
 
 /// A program to start and how: an immutable value, so one command can be
 /// run any number of times.
@@ -153,11 +155,7 @@ pub enum Status
     Exited {code: Int}
     /// A signal ended it (on Unix), as a kill does.
     Signaled {signal: Int}
-end
 
-derive Equatable for Status
-
-impl Status
     /// Whether the program exited with code 0.
     //! assert Status.success?(Status.Exited{code: 0})
     //! assert not Status.success?(Status.Exited{code: 1})
@@ -178,6 +176,8 @@ impl Status
         end
     end
 end
+
+derive Equatable for Status
 
 impl Display for Status
     //! assert "${Status.Exited{code: 2}}" == "exited with code 2"
@@ -342,9 +342,7 @@ end
 pub opaque struct Child
     handle: host.Child
     group:  Bool
-end
 
-impl Child
     /// Kills the program if it is still running, and does nothing once it
     /// has ended: the form for a `defer` after `process.spawn`.
     pub fn kill(child: Child) -> Unit

@@ -60,19 +60,41 @@ func TestLiteralCompletion_PlainTextReplacesTheTypedBody(t *testing.T) {
 }
 
 func TestLiteralCompletion_TypeWithoutExamplesOffersNothing(t *testing.T) {
-	src := "import std::literals.{Fragment, Literal}\n\n/// A probe.\ntype Probe\n\nimpl Literal for Probe\n" +
-		"    fn from_fragments(fragments: List<Fragment<String>>) -> Probe\n        _ = fragments\n        Probe\n    end\nend\n\n" +
-		"fn f() -> Probe\n    Probe\"" + cursorMark + "\"\nend\n"
+	src := "import std::literals.{Fragment, Literal}\n" +
+		"\n" +
+		"/// A probe.\n" +
+		"type Probe end\n" +
+		"\n" +
+		"impl Literal for Probe\n" +
+		"    fn from_fragments(fragments: List<Fragment<String>>) -> Probe\n" +
+		"        _ = fragments\n" +
+		"        Probe\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"fn f() -> Probe\n" +
+		"    Probe\"" + cursorMark + "\"\nend\n"
 	if items := complete(t, src); len(items) != 0 {
 		t.Fatalf("offered %v for a type whose docs have no example", itemLabels(items))
 	}
 }
 
 func TestLiteralCompletion_UserTypeExamples(t *testing.T) {
-	src := "import std::literals.{Fragment, Literal}\n\n/// A probe, written `Probe\"a-1\"`.\ntype Probe\n\nimpl Literal for Probe\n" +
+	src := "import std::literals.{Fragment, Literal}\n" +
+		"\n" +
+		"/// A probe, written `Probe\"a-1\"`.\n" +
+		"type Probe end\n" +
+		"\n" +
+		"impl Literal for Probe\n" +
 		"    //! assert Probe.name(Probe\"b-2\") == \"\"\n" +
-		"    fn from_fragments(fragments: List<Fragment<String>>) -> Probe\n        _ = fragments\n        Probe\n    end\nend\n\n" +
-		"fn f() -> Probe\n    Probe\"" + cursorMark + "\"\nend\n"
+		"    fn from_fragments(fragments: List<Fragment<String>>) -> Probe\n" +
+		"        _ = fragments\n" +
+		"        Probe\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"fn f() -> Probe\n" +
+		"    Probe\"" + cursorMark + "\"\nend\n"
 	if got := strings.Join(itemLabels(complete(t, src)), " "); got != "a-1 b-2" {
 		t.Fatalf("examples = %q, want \"a-1 b-2\"", got)
 	}

@@ -118,7 +118,7 @@ end
 	const wrapped = `// FILE: app/main.nomi
 import shapes.Label
 
-type Tag Label
+type Tag Label end
 
 impl Display for Tag
     fn to_string(value: Tag) -> String

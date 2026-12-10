@@ -11,7 +11,7 @@ func TestIRDottedDistinct_APatternHeadNamesTheNamespacedType(t *testing.T) {
 
 struct Civil end
 
-type Civil.Days Int
+type Civil.Days Int end
 
 fn days_value(Civil.Days(n)) -> Int
     n

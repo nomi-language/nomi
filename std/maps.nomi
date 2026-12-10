@@ -51,8 +51,6 @@ end
 //! assert Map.keys(adults) == ["ann", "cy"]
 //
 pub host type Map<K, V>
-
-impl Map<K, V>
     /// Gets a value by key. Returns Some(value) if the key is present, None
     /// otherwise. When the program guarantees the key is there, as it does
     /// for a key it took from the map itself, `Map.get(m, key)!!` returns the
@@ -280,9 +278,9 @@ end
 //! none: Map<String, Int> = {}
 //! assert NonEmptyMap.try_from(none) == None
 //
-pub subtype NonEmptyMap<K, V> Map<K, V> when fn m -> Map.size(m) > 0
+pub subtype NonEmptyMap<K, V> Map<K, V>
+    when fn m -> Map.size(m) > 0
 
-impl NonEmptyMap<K, V>
     /// A NonEmptyMap of `key` mapped to `value`, then the entries of
     /// `rest`, which may be empty; `rest`'s value wins if it holds `key`.
     //! assert NonEmptyMap.of("a", 1, {"b" => 2}) == {"a" => 1, "b" => 2}

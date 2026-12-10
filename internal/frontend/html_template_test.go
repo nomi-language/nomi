@@ -123,7 +123,7 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 func TestHtmlTemplate_AProgramsOwnHtmlIsAnOrdinaryPrefix(t *testing.T) {
 	src := `import std::literals.{Fragment, Literal}
 
-type Html String
+type Html String end
 
 impl Literal<String, Html> for Html
     fn from_fragments(fragments: List<Fragment<String>>) -> Html

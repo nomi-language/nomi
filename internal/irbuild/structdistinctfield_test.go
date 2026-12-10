@@ -11,11 +11,11 @@ func TestIRStructFieldOfCompositeDistinct_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-type Pair (Int, Int)
+type Pair (Int, Int) end
 
-type Ns List<Int>
+type Ns List<Int> end
 
-type Kv Map<String, Int>
+type Kv Map<String, Int> end
 
 struct H
     p: Pair
@@ -35,7 +35,7 @@ fn main()
     io.inspect(Struct.update(h, {p: Pair(5, 6)}))
     io.inspect(Map.get({h => 1}, h))
     begin
-        type Local (Int, Int)
+        type Local (Int, Int) end
         begin
             struct Holder
                 v: Local

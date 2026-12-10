@@ -12,9 +12,9 @@ const variantCtorDecls = `struct Circle
   radius: Float = 3.14
 end
 
-type Id Int
+type Id Int end
 
-type Expired
+type Expired end
 
 enum Shape
   embeds Circle
@@ -123,7 +123,7 @@ func TestVariantCtor_RejectedFormsNameTheWorkingOnes(t *testing.T) {
 // and the piped record form typed its record as the Circle and called it
 // already built.
 func TestVariantCtor_GenericEnumConstructionSolvesItsParameter(t *testing.T) {
-	decls := `type UserId Int
+	decls := `type UserId Int end
 
 struct Circle
   r: Int

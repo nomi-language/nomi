@@ -6,15 +6,7 @@
 pub opaque struct Buffer<T>
     capacity: Int
     items:    List<T>
-end
 
-/// Why an operation cannot be done.
-pub enum Error
-    Full
-    Empty
-end
-
-impl Buffer<T>
     /// An empty buffer that holds at most `capacity` items.
     pub fn new(capacity: Int) -> Buffer<T>
         {capacity:, items: []}
@@ -59,4 +51,10 @@ impl Buffer<T>
     fn full?(buffer: Buffer<T>) -> Bool
         Iter.count(buffer.items) == buffer.capacity
     end
+end
+
+/// Why an operation cannot be done.
+pub enum Error
+    Full
+    Empty
 end

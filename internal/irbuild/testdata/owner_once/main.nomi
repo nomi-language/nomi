@@ -7,9 +7,7 @@ end
 // Owner-level `once` bindings, read through their owner.
 pub struct Policy
     retries: Int
-end
 
-impl Policy
     pub once default: Policy = Policy{retries: announce("Policy.default", 3)}
 
     // Private, read in the declaring file, and built from another owner-level once.
@@ -23,18 +21,14 @@ end
 pub enum Mode
     Fast
     Slow
-end
 
-impl Mode
     pub once preferred: Mode = Mode.Slow
     once label               = "mode"
 end
 
 struct Box<T>
     item: T
-end
 
-impl Box<T>
     once size: Int = announce("Box.size", 7)
 end
 

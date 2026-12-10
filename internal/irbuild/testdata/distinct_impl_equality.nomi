@@ -33,7 +33,7 @@ impl Equatable for Color
     end
 end
 
-type Tag Int
+type Tag Int end
 
 impl Equatable for Tag
     fn equal?(a: Tag, b: Tag) -> Bool

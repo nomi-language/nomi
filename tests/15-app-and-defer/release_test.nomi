@@ -6,21 +6,7 @@ import std::io
 
 struct Draft
     name: String
-end
 
-impl Release for Draft
-    fn release(d: Draft)
-        Draft.discard(d)
-    end
-end
-
-impl Commit for Draft
-    fn commit(d: Draft) -> Result<Unit, String>
-        Draft.publish(d)
-    end
-end
-
-impl Draft
     fn open(name: String) -> Result<Draft, String>
         if name == "" then return Err("no name")
         io.print("open ${name}")
@@ -34,6 +20,18 @@ impl Draft
     fn publish(d: Draft) -> Result<Unit, String>
         io.print("publish ${d.name}")
         Ok(Unit)
+    end
+end
+
+impl Release for Draft
+    fn release(d: Draft)
+        Draft.discard(d)
+    end
+end
+
+impl Commit for Draft
+    fn commit(d: Draft) -> Result<Unit, String>
+        Draft.publish(d)
     end
 end
 

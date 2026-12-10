@@ -13,11 +13,15 @@ import (
 func TestSubtypeTuple_ValuesCompareAsTheirTuple(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Named (String, PositiveInt) when fn p -> p.first != ""
+subtype Named (String, PositiveInt)
+    when fn p -> p.first != ""
+end
 
-type Ends Asc
+type Ends Asc end
 
 fn same?<T>(a: T, b: T) -> Bool where T: Equatable
     a == b

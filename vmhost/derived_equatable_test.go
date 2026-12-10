@@ -37,7 +37,7 @@ end
 
 derive Equatable for Tag
 
-type Alias Name
+type Alias Name end
 
 derive Equatable for Alias
 
@@ -57,7 +57,7 @@ end
 
 derive Equatable for Cell
 
-type Done
+type Done end
 
 derive Equatable for Done
 

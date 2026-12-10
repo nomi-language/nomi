@@ -123,7 +123,7 @@ end
 
 const irMapFuncsSource = `import std::io
 
-type Key Int
+type Key Int end
 
 fn main()
   io.inspect(Map.get({Key(1) => 2}, Key(1)))

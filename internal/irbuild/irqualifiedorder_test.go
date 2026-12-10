@@ -27,8 +27,7 @@ func TestIRQualifiedCall_ArgumentEffectsStayInSourceOrder(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 struct Point
     x: Int
-end
-impl Point
+
   fn sum(p: Point, a: Int, b: Int) -> Int
       p.x + a + b
   end

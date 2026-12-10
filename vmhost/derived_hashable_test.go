@@ -64,7 +64,7 @@ end
 derive Equatable for Tag
 derive Hashable for Tag
 
-type Alias Name
+type Alias Name end
 
 derive Equatable for Alias
 derive Hashable for Alias
@@ -87,7 +87,7 @@ end
 derive Equatable for Cell
 derive Hashable for Cell
 
-type Done
+type Done end
 
 derive Equatable for Done
 derive Hashable for Done

@@ -121,12 +121,12 @@ T
 C 01-foundations/once_bindings/once_bindings_test.nomi
 E 0
 N 7
-H a118f8a046b2818a2f43612ab84b63df1bd453946ed190d86a3c4aaf580642d9
+H d54d7adf63bb569a08327c57928522efaa6504a5f60a00a384150895bb515ec1
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: once bindings are available across the file
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: once bindings can hold declared values
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: ordinary local bindings can shadow file once bindings
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: duplicate same-scope once bindings are rejected
-T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: type body once bindings are rejected
+T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: a field after a type body's once binding is rejected
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: impl block once bindings are rejected
 T ok <root>/tests/01-foundations/once_bindings/once_bindings_test.nomi :: compiler hover can assert once signatures with a marker
 T test result: ok. 7 passed, 0 failed
@@ -2399,14 +2399,14 @@ T
 C 11-interfaces-and-impls/impl_blocks_test.nomi
 E 0
 N 7
-H 11c82472c46d5caa691870c2be99b23222bec10d7e418c9fa25ae655a562fe6f
+H 48adb3e8de4defc96981d31a03d23a55b31e788e7e1cdd8d06a51007a3a3044c
 T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: impl blocks and file functions work on structs
 T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: impl blocks and file functions work on enums
 T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: impl blocks on generic types carry enclosing type parameters
 T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: derive declarations coexist with impl blocks and file functions
 T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: Literal impl blocks back typed literals
-T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: functions in type bodies are rejected
-T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: old inherent impl block syntax is rejected
+T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: a type body defines each function once
+T ok <root>/tests/11-interfaces-and-impls/impl_blocks_test.nomi :: an impl of another file's type is rejected
 T test result: ok. 7 passed, 0 failed
 T
 C 11-interfaces-and-impls/interface_conjunctions_test.nomi

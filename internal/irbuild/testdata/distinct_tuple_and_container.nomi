@@ -20,10 +20,10 @@
 // corpus file three categories away.
 import std::io
 
-type Coord (Int, Int)
-type Triple (Int, Int, Int)
-type Items List<Int>
-type Kvs Map<String, Int>
+type Coord (Int, Int) end
+type Triple (Int, Int, Int) end
+type Items List<Int> end
+type Kvs Map<String, Int> end
 
 enum Shape
     Pos (Int, Int)

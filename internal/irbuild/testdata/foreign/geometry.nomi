@@ -23,7 +23,7 @@ pub enum Reading
 end
 
 // A distinct type crosses as itself.
-pub type Meters Int
+pub type Meters Int end
 
 pub fn origin() -> Point
     Point{x: 0, y: 0, tag: "origin"}

@@ -14,10 +14,10 @@ import (
 func TestDistinctDestructuring_EveryFormRuns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-type Balance Int
-type Ratio Float
-type Name String
-type Pair (Int, String)
+type Balance Int end
+type Ratio Float end
+type Name String end
+type Pair (Int, String) end
 
 fn cents(Balance(n)) -> Int
     n
@@ -60,17 +60,21 @@ end
 func TestDistinctDestructuring_StatementsRunAsPatterns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-subtype Port Int when fn p -> p >= 1
+subtype Port Int
+    when fn p -> p >= 1
+end
 
-type Meters Int
+type Meters Int end
 
 derive Comparable for Meters
 
-subtype Short Meters when fn m -> m < Meters(100)
+subtype Short Meters
+    when fn m -> m < Meters(100)
+end
 
-type Items List<Int>
+type Items List<Int> end
 
-type Wrap<T> T
+type Wrap<T> T end
 
 enum Box
     Only(Int)
@@ -119,7 +123,7 @@ func TestDistinctDestructuring_TheInnerTypesNameDoesNotUnwrap(t *testing.T) {
 		{"Int(balance)", "to get the Int inside, destructure the Balance: `Balance(n) = balance`"},
 		{"balance |> Int()", "to get the Int inside, destructure the Balance: `Balance(n) = balance`"},
 	} {
-		src := "type Balance Int\n\nfn main()\n    balance = Balance(42)\n    _ = " + tc.expr + "\nend\n"
+		src := "type Balance Int end\n\nfn main()\n    balance = Balance(42)\n    _ = " + tc.expr + "\nend\n"
 		_, err := vmhost.LoadSource("main.nomi", src)
 		if err == nil {
 			t.Fatalf("%s: the front end accepts it", tc.expr)

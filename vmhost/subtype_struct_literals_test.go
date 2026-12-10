@@ -20,9 +20,13 @@ const structSubtypes = `struct Point
     y: Int = 7
 end
 
-subtype Right Point when fn p -> p.x >= 0
+subtype Right Point
+    when fn p -> p.x >= 0
+end
 
-subtype Far Right when fn p -> p.x > 100
+subtype Far Right
+    when fn p -> p.x > 100
+end
 
 struct Span
     low:  Int
@@ -30,35 +34,53 @@ struct Span
     when fn s -> s.low <= s.high
 end
 
-subtype Tight Span when fn s -> s.high - s.low < 3
+subtype Tight Span
+    when fn s -> s.high - s.low < 3
+end
 
 struct Box<T>
     item: T
     n:    Int
 end
 
-subtype Full<T> Box<T> when fn b -> b.n > 0
+subtype Full<T> Box<T>
+    when fn b -> b.n > 0
+end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 struct Server
     port: Port
     name: String
 end
 
-subtype Local Server when fn s -> s.name == "localhost"
+subtype Local Server
+    when fn s -> s.name == "localhost"
+end
 
-type Wrapped Point
+type Wrapped Point end
 
-subtype Good Wrapped when fn Wrapped(p) -> p.x == p.y
+subtype Good Wrapped
+    when fn Wrapped(p) -> p.x == p.y
+end
 
-type Checked Point when fn p -> p.y > 0
+type Checked Point
+    when fn p -> p.y > 0
+end
 
-subtype Line List<Point> when fn ps -> List.length(ps) == 2
+subtype Line List<Point>
+    when fn ps -> List.length(ps) == 2
+end
 
-subtype Named Map<String, Point> when fn m -> Map.size(m) == 1
+subtype Named Map<String, Point>
+    when fn m -> Map.size(m) == 1
+end
 
-subtype Twin (Point, Point) when fn t -> t.first.x == t.second.x
+subtype Twin (Point, Point)
+    when fn t -> t.first.x == t.second.x
+end
 
 struct Segment
     from: Point
@@ -72,20 +94,30 @@ enum Shape
     Dot
 end
 
-subtype Round Shape when fn s -> not (s is .Square{..})
+subtype Round Shape
+    when fn s -> not (s is .Square{..})
+end
 
-subtype Boxy Shape when fn s -> s is .Square{..}
+subtype Boxy Shape
+    when fn s -> s is .Square{..}
+end
 
-subtype Shapes List<Shape> when fn ss -> List.length(ss) < 4
+subtype Shapes List<Shape>
+    when fn ss -> List.length(ss) < 4
+end
 
 enum Wrap<T>
     Held(T)
     Empty
 end
 
-subtype Filled<T> Wrap<T> when fn w -> w is .Held(_)
+subtype Filled<T> Wrap<T>
+    when fn w -> w is .Held(_)
+end
 
-subtype Present<T> Option<T> when fn o -> Option.some?(o)
+subtype Present<T> Option<T>
+    when fn o -> Option.some?(o)
+end
 
 fn take(r: Right) -> Int
     r.x
@@ -338,9 +370,13 @@ struct Calm
     at: Int = quiet()
 end
 
-subtype Late Stamp when fn s -> s.n > 0
+subtype Late Stamp
+    when fn s -> s.n > 0
+end
 
-subtype Quiet Calm when fn s -> s.at == 42
+subtype Quiet Calm
+    when fn s -> s.at == 42
+end
 
 `
 	p, err := LoadSource("main", decls+"fn main()\n    dbg Quiet{n: 1}\nend\n")
@@ -351,7 +387,7 @@ subtype Quiet Calm when fn s -> s.at == 42
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "dbg line 27: Quiet{n: 1} = Calm{n: 1, at: 42}\n"; out.String() != want {
+	if want := "dbg line 31: Quiet{n: 1} = Calm{n: 1, at: 42}\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
 	const want = "this Late literal cannot be checked when the program is compiled: it leaves out a field whose default has effects (noisy calls io.print)"
@@ -375,20 +411,26 @@ func TestSubtype_AnotherFilesStructsAndOpaqueOnes(t *testing.T) {
     y: Int = 7
 end
 
-pub subtype Right Point when fn p -> p.x >= 0
+pub subtype Right Point
+    when fn p -> p.x >= 0
+end
 
 pub struct Box<T>
     item: T
     n:    Int
 end
 
-pub subtype Full<T> Box<T> when fn b -> b.n > 0
+pub subtype Full<T> Box<T>
+    when fn b -> b.n > 0
+end
 
 pub opaque struct Secret
     n: Int
 end
 
-pub subtype Big Secret when fn s -> s.n > 10
+pub subtype Big Secret
+    when fn s -> s.n > 10
+end
 
 pub fn big() -> Big
     Big{n: 11}
@@ -400,7 +442,7 @@ end
 `
 	load := func(t *testing.T, imports, body string) (*Program, error) {
 		dir := t.TempDir()
-		for name, src := range map[string]string{"lib.nomi": lib, "main.nomi": "import lib\n" + imports + "\nsubtype Near lib.Right when fn p -> p.x < 10\n\nfn main()\n" + body + "end\n"} {
+		for name, src := range map[string]string{"lib.nomi": lib, "main.nomi": "import lib\n" + imports + "\nsubtype Near lib.Right\n    when fn p -> p.x < 10\nend\n\nfn main()\n" + body + "end\n"} {
 			if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -416,10 +458,10 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	want := "dbg line 9: (lib.Right{x: 1}, Right{x: 2}, a, b, Right(Point{x: 5}), Near{x: 6}) = " +
+	want := "dbg line 11: (lib.Right{x: 1}, Right{x: 2}, a, b, Right(Point{x: 5}), Near{x: 6}) = " +
 		"(Point{x: 1, y: 7}, Point{x: 2, y: 7}, Point{x: 3, y: 7}, Point{x: 4, y: 7}, Point{x: 5, y: 7}, Point{x: 6, y: 7})\n" +
-		"dbg line 10: (lib.Full{item: 1, n: 1}, lib.size(lib.big())) = (Box{item: 1, n: 1}, 11)\n" +
-		"dbg line 12: x = 3\n"
+		"dbg line 12: (lib.Full{item: 1, n: 1}, lib.size(lib.big())) = (Box{item: 1, n: 1}, 11)\n" +
+		"dbg line 14: x = 3\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 	}
@@ -497,16 +539,16 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 104: side(Point{x: 500}) = "far 500"`,
-		`dbg line 105: side(Point{x: 0, y: 3}) = "on the axis at 3"`,
-		`dbg line 106: side(Point{x: 4, y: 5}) = "right 4 5"`,
-		`dbg line 107: side(Point{x: -4, y: 5}) = "left -4"`,
-		`dbg line 108: sum(Right{x: 3, y: 4}) = 7`,
-		`dbg line 109: item(Box{item: "a", n: 1}) = "a"`,
-		`dbg line 110: item(Box{item: "a", n: 0}) = "empty"`,
-		`dbg line 111: keep(Point{x: 1}) = Some(Point{x: 1, y: 7})`,
-		`dbg line 112: keep(Point{x: -1}) = None`,
-		`dbg line 114: take(p) = 9`,
+		`dbg line 136: side(Point{x: 500}) = "far 500"`,
+		`dbg line 137: side(Point{x: 0, y: 3}) = "on the axis at 3"`,
+		`dbg line 138: side(Point{x: 4, y: 5}) = "right 4 5"`,
+		`dbg line 139: side(Point{x: -4, y: 5}) = "left -4"`,
+		`dbg line 140: sum(Right{x: 3, y: 4}) = 7`,
+		`dbg line 141: item(Box{item: "a", n: 1}) = "a"`,
+		`dbg line 142: item(Box{item: "a", n: 0}) = "empty"`,
+		`dbg line 143: keep(Point{x: 1}) = Some(Point{x: 1, y: 7})`,
+		`dbg line 144: keep(Point{x: -1}) = None`,
+		`dbg line 146: take(p) = 9`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

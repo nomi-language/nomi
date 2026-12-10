@@ -1,7 +1,7 @@
 import std::io
 
-type UserId String
-type Score Int
+type UserId String end
+type Score Int end
 
 enum Identifier
     embeds UserId

@@ -28,7 +28,9 @@ func (d hostDecl) key() string { return d.p.BuilderKey() }
 // it for the same reason a walk that skips InterfaceDef would.
 func hostDecls(module, receiver, iface string, nodes []ast.Node) []hostDecl {
 	var out []hostDecl
-	for _, n := range nodes {
+	// A type's body functions are read in the block the front end makes
+	// of them.
+	for _, n := range ast.LowerTypeBodies(nodes) {
 		switch v := n.(type) {
 		case *ast.ImplBlock:
 			recv := receiverBaseName(v.Receiver)

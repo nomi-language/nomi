@@ -73,9 +73,7 @@ end
 /// a `POST` returns the tracker after it too.
 pub opaque struct RestApi
     users: Map<String, User>
-end
 
-impl RestApi
     /// The tracker over `database`, a JSON object `{"users": [...]}`.
     pub fn new(database: String) -> Result<RestApi, Error>
         database: Users = Json.decode_as(database) |> Result.map_err(Error.InvalidJson)??

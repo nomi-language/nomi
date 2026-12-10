@@ -10,23 +10,35 @@ import (
 // a literal and names the type whose literal the call form takes. Only a
 // value computed when the program runs is called computed.
 
-const wrongLiteralDecls = `subtype Small Int when fn n -> n < 100
+const wrongLiteralDecls = `subtype Small Int
+    when fn n -> n < 100
+end
 
-subtype Smallest Small when fn n -> n < 10
+subtype Smallest Small
+    when fn n -> n < 10
+end
 
-type UserId Int
+type UserId Int end
 
-type Other Int
+type Other Int end
 
-subtype Admin UserId when fn UserId(n) -> n < 10
+subtype Admin UserId
+    when fn UserId(n) -> n < 10
+end
 
-type Outer UserId when fn UserId(n) -> n < 10
+type Outer UserId
+    when fn UserId(n) -> n < 10
+end
 
-type Badge Admin
+type Badge Admin end
 
-subtype Short<T> List<T> when fn xs -> List.length(xs) < 4
+subtype Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
-subtype Tiny<T> Short<T> when fn xs -> List.length(xs) < 2
+subtype Tiny<T> Short<T>
+    when fn xs -> List.length(xs) < 2
+end
 
 `
 

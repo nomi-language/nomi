@@ -37,16 +37,14 @@ func TestFunctionTypeParams_LowercaseInImplIsRejected(t *testing.T) {
 	src := `struct Span<T>
     start: T
     stop: T
-end
 
-impl Span<T>
     fn longer?<t>(span: Span<T>, other: Span<T>) -> Bool where T: Comparable
         span.stop > other.stop
     end
 end
 `
 	_, errs := checkSourceWithStdlib(src)
-	wantOneTypeParamError(t, errs, 7, 16,
+	wantOneTypeParamError(t, errs, 5, 16,
 		`type parameter "t" must be PascalCase`,
 		"a type parameter is a type name, so it starts with an uppercase letter, such as `T`")
 }
@@ -75,16 +73,14 @@ end
 func TestFunctionTypeParams_UnusedInImplFunctionIsRejected(t *testing.T) {
 	src := `struct Box<T>
     v: T
-end
 
-impl Box<T>
     fn odd<U>(b: Box<T>) -> T
         b.v
     end
 end
 `
 	_, errs := checkSourceWithStdlib(src)
-	wantOneTypeParamError(t, errs, 6, 12,
+	wantOneTypeParamError(t, errs, 4, 12,
 		"type parameter `U` is not used in the signature of `odd`, so no call can determine it",
 		"remove `U` from the type parameters, or use it in a parameter's type or the return type")
 }
@@ -137,9 +133,7 @@ func TestFunctionTypeParams_DeterminedParametersAreAccepted(t *testing.T) {
 	src := `struct Span<T>
     start: T
     stop: T
-end
 
-impl Span<T>
     fn first<T>(span: Span<T>) -> T
         span.start
     end

@@ -17,10 +17,10 @@ import
 end
 
 /// A program `start` started, or the fake's stand-in for one.
-host type Child
+host type Child end
 
 /// The fake `std::process::testing.run` responds to starts with.
-host type Fake
+host type Fake end
 
 /// Starts `program` with `args`, its environment extended by `env` (made
 /// of `env` alone when `clear_env`), in `dir` (the working directory when

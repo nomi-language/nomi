@@ -24,8 +24,8 @@ enum Shape
   Rect{w: Int, h: Int}
 end
 
-type Id Int
-type Kvs Map<String, Int>
+type Id Int end
+type Kvs Map<String, Int> end
 
 fn pick<T>(c: Bool, a: T, b: T) -> T
   if c then b else a

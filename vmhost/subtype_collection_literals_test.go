@@ -15,19 +15,33 @@ import (
 // subtype's own name among them, is checked against the rule at the
 // literal's type arguments when the program is compiled.
 
-const genericCollectionSubtypes = `subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+const genericCollectionSubtypes = `subtype Short<T> List<T>
+    when fn xs -> List.length(xs) <= 3
+end
 
-subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+subtype Tiny<T> Short<T>
+    when fn xs -> List.length(xs) <= 1
+end
 
-subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.sort(xs) == xs
+subtype Sorted<T> List<T> where T: Comparable
+    when fn xs -> Iter.sort(xs) == xs
+end
 
-subtype Trio<T> Vector<T> when fn v -> Vector.length(v) == 3
+subtype Trio<T> Vector<T>
+    when fn v -> Vector.length(v) == 3
+end
 
-subtype Some3<T> Set<T> where T: Hashable when fn s -> Set.size(s) <= 3
+subtype Some3<T> Set<T> where T: Hashable
+    when fn s -> Set.size(s) <= 3
+end
 
-subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) <= 2
+subtype Few<K, V> Map<K, V>
+    when fn m -> Map.size(m) <= 2
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 fn count<T>(xs: Short<T>) -> Int
     List.length(xs)
@@ -282,8 +296,13 @@ func TestSubtype_ALiteralHeadedByASubtypesNameIsCheckedWhenTheProgramIsCompiled(
 // A head that names another file's subtype through its module, through an
 // alias of its import or through a typealias builds that subtype.
 func TestSubtype_ALiteralHeadedByAnotherFilesSubtypeRuns(t *testing.T) {
-	const lib = "pub subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3\n\n" +
-		"pub subtype Scores Map<String, Int> when fn m -> Map.size(m) < 5\n"
+	const lib = "pub subtype Short<T> List<T>\n" +
+		"    when fn xs -> List.length(xs) <= 3\n" +
+		"end\n" +
+		"\n" +
+		"pub subtype Scores Map<String, Int>\n" +
+		"    when fn m -> Map.size(m) < 5\n" +
+		"end\n"
 	const imports = "import\n    lib\n    lib.Short as Brief\nend\n\ntypealias Ints Brief<Int>\n\n"
 	load := func(t *testing.T, body string) (*Program, error) {
 		dir := t.TempDir()
@@ -366,8 +385,12 @@ func TestSubtype_EveryCollectionLiteralOfAGenericSubtypeBuildsItsCheck(t *testin
 		}
 		// Wide is a vector of any length under nine, where Trio's rule
 		// wants three elements.
-		src := genericCollectionSubtypes + "subtype Wide<T> Vector<T> when fn v -> Vector.length(v) < 9\n\n" +
-			"fn main()\n    " + binding + "\n    dbg v\nend\n"
+		src := genericCollectionSubtypes + "subtype Wide<T> Vector<T>\n" +
+			"    when fn v -> Vector.length(v) < 9\n" +
+			"end\n" +
+			"\n" +
+			"fn main()\n" +
+			"    " + binding + "\n    dbg v\nend\n"
 		if strings.Contains(binding, "Duration") {
 			src = "import std::duration.Duration\n\n" + src
 		}

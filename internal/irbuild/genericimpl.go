@@ -39,7 +39,7 @@ import (
 //
 // # Inherent blocks
 //
-// An inherent `impl Span<T> { ... }` is registered per instance the same way,
+// The inherent block of `struct Span<T>`'s functions is registered per instance the same way,
 // under the empty interface name, which is where an inherent block on a
 // concrete type lives. `Span.first(s)` selects the instance its receiver
 // operand is; `Span.new(1, 5)`, whose operands name no instance, selects the

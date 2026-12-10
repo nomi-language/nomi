@@ -223,6 +223,9 @@ func indexStd(t *testing.T, dir string) *stdIndex {
 		if err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
+		// A type's body functions are read in the block the front end
+		// makes of them.
+		nodes = ast.LowerTypeBodies(nodes)
 		rel, err := filepath.Rel(dir, file)
 		if err != nil {
 			t.Fatal(err)

@@ -1,6 +1,6 @@
 import std::duration.Duration
 
-type Celsius Float
+type Celsius Float end
 
 impl Averageable<Celsius> for Celsius
     fn mean(values: Iter<Celsius>) -> Option<Celsius>

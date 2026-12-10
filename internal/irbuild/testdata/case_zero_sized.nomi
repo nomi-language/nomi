@@ -4,7 +4,7 @@ import std::io
 // tests/10-generics-and-type-wrappers/embedded_variants_test.nomi,
 // which stays refused for an independent reason (generics), so without this
 // fixture the rule would ship unexercised.
-type Expired
+type Expired end
 
 enum SessionState
     embeds Expired

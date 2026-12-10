@@ -146,8 +146,21 @@ func TestVisibilityLevels_PlainImportAndPublicReexportCompile(t *testing.T) {
 // called from another file of its module, and a private one is the
 // private error, with its owner in the name.
 func TestVisibilityLevels_InherentFunctions(t *testing.T) {
-	gear := "pub struct Gear\n    teeth: Int\nend\n\nimpl Gear\n    fn spin(g: Gear) -> Int\n        g.teeth\n    end\n\n" +
-		"    private fn hidden(g: Gear) -> Int\n        g.teeth\n    end\nend\n\npub fn made() -> Int\n    Gear.hidden(Gear{teeth: 1})\nend\n"
+	gear := "pub struct Gear\n" +
+		"    teeth: Int\n" +
+		"\n" +
+		"    fn spin(g: Gear) -> Int\n" +
+		"        g.teeth\n" +
+		"    end\n" +
+		"\n" +
+		"    private fn hidden(g: Gear) -> Int\n" +
+		"        g.teeth\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
+		"pub fn made() -> Int\n" +
+		"    Gear.hidden(Gear{teeth: 1})\n" +
+		"end\n"
 	program := func(main string) map[string]string {
 		files := levelProgram(main)
 		files["app/gear.nomi"] = gear
@@ -196,11 +209,11 @@ func TestVisibilityLevels_ConsistencyAtEachLevel(t *testing.T) {
 			"function return exposes internal type EngineInternal"},
 		{"a pub once of an imported internal type", "import engine\n\npub once made = engine.EngineInternal{n: 1}\n",
 			"public once binding exposes internal type EngineInternal"},
-		{"a pub inherent function returning an internal type", own + "pub struct Open\n    n: Int\nend\n\nimpl Open\n    pub fn inner(o: Open) -> Inner\n        Inner{n: o.n}\n    end\nend\n",
+		{"a pub inherent function returning an internal type", own + "pub struct Open\n    n: Int\n\n    pub fn inner(o: Open) -> Inner\n        Inner{n: o.n}\n    end\nend\n",
 			"function return exposes internal type Inner"},
-		{"an internal inherent function taking a private type", own + "impl Inner\n    fn of(h: Hidden) -> Inner\n        Inner{n: h.n}\n    end\nend\n",
+		{"an internal inherent function taking a private type", "private struct Hidden\n    n: Int\nend\n\nstruct Inner\n    n: Int\n\n    fn of(h: Hidden) -> Inner\n        Inner{n: h.n}\n    end\nend\n",
 			"function parameter exposes private type Hidden"},
-		{"a pub inherent once of an internal type", own + "pub struct Open\n    n: Int\nend\n\nimpl Open\n    pub once zero: Inner = Inner{n: 0}\nend\n",
+		{"a pub inherent once of an internal type", own + "pub struct Open\n    n: Int\n\n    pub once zero: Inner = Inner{n: 0}\nend\n",
 			"public once binding exposes internal type Inner"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

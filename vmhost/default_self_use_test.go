@@ -49,7 +49,7 @@ interface Scale
     end
 end
 
-type Grams Int
+type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String
@@ -63,7 +63,7 @@ impl Scale for Grams
     end
 end
 
-type Cups Int
+type Cups Int end
 
 impl Scale for Cups
     fn label(_c: Cups) -> String
@@ -116,7 +116,7 @@ interface Scale
     end
 end
 
-type Grams Int
+type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String
@@ -222,7 +222,7 @@ end
 `,
 			grams: `import scale.Scale
 
-pub type Grams Int
+pub type Grams Int end
 
 impl Scale for Grams
     fn label(Grams(n)) -> String
@@ -244,7 +244,7 @@ end
 `,
 			grams: `import scale.Scale
 
-pub type Grams Int
+pub type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String

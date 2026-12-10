@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
@@ -21,6 +22,7 @@ func analyzeConcurrent(src string) []analysis.TypeError {
 func analyzeConcurrentRaw(src string) []analysis.TypeError {
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
@@ -118,9 +120,7 @@ end`)
 
 	errs = analyzeConcurrentRaw(`struct Task
   n: Int
-end
 
-impl Task
   fn spawn(f: () -> Int) -> Task
     Task{n: f()}
   end

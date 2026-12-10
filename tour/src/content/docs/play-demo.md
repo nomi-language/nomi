@@ -131,8 +131,8 @@ Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
-A build block is the program a chapter's steps change. Under each step an
-Open here button brings its editor, with its picture, to that step.
+A build block is the program a chapter's steps change. Under each step are
+the program's tabs and first lines, and a press on them brings its editor, with its picture, to that step.
 
 ```nomi-run build
 import
@@ -151,8 +151,8 @@ Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 Make the circle bigger: change `40` to `80`. This step carries its
-program, so the editor's bar offers Stuck? here, which puts that program in
-the editor.
+program, so the header offers Reset to this step here, which puts that
+program in the editor.
 
 <!-- edit here -->
 

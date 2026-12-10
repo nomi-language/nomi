@@ -128,7 +128,7 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 			"exact-text constants and shared Decimal arithmetic"},
 		{"a field access at a leaf", "struct P\n  x: Int\nend\n\nfn f(p: P) -> Int\n  p.x * 2\nend\n", true,
 			"`ir.ProjField` at a leaf"},
-		{"a named type", "type M Int\n\nimpl Add<M, M> for M\n  fn add(lhs: M, rhs: M) -> M\n      _ = rhs\n    lhs\n  end\nend\n\nfn f(m: M) -> M\n  m + m\nend\n", true,
+		{"a named type", "type M Int end\n\nimpl Add<M, M> for M\n  fn add(lhs: M, rhs: M) -> M\n      _ = rhs\n    lhs\n  end\nend\n\nfn f(m: M) -> M\n  m + m\nend\n", true,
 			"local Add impl dispatch names its retained declaration"},
 	}
 

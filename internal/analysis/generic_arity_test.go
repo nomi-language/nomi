@@ -280,7 +280,7 @@ end
 		},
 		{
 			name: "distinct-type inner",
-			src:  "type Wrapper Box\n",
+			src:  "type Wrapper Box end\n",
 			want: "`Box` expects 1 type argument, got 0",
 			line: 9, col: 14,
 		},

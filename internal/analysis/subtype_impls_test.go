@@ -21,7 +21,9 @@ const subtypeImplsSource = `import
     std::parse.Parse
 end
 
-subtype Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
 fn read<T>(s: String) -> Option<T> where T: Parse<String>
     case T.parse(s)
@@ -107,7 +109,9 @@ func TestSubtypeImpls_FromJsonReadsASubtype(t *testing.T) {
 func TestSubtypeImpls_AProgramsGenericImplReadsNoSubtype(t *testing.T) {
 	src := `import std::json.{FromJson, Json}
 
-subtype Port Int when fn p -> p >= 1
+subtype Port Int
+    when fn p -> p >= 1
+end
 
 struct Box<T>
     v: T

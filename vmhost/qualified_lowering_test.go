@@ -75,9 +75,7 @@ end
 pub opaque struct Box<T>
     item: T
     f: (T) -> Int
-end
 
-impl Box<T>
     pub fn new(item: T, f: (T) -> Int) -> Box<T>
         Box{item:, f:}
     end
@@ -90,6 +88,7 @@ impl Box<T>
         g(initial, b.f(b.item))
     end
 end
+
 // FILE: nomi.toml
 [package]
 name = "app"
@@ -128,7 +127,7 @@ fn main()
     io.print(unwrap(None))
 end
 // FILE: ids.nomi
-pub type Id Int
+pub type Id Int end
 // FILE: nomi.toml
 [package]
 name = "app"

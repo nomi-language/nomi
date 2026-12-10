@@ -260,7 +260,7 @@ A dotted type name and a dotted import member
 import strings.String
 import std::iter.Iter.loop
 
-pub type Probe.Absent
+pub type Probe.Absent end
 
 fn worst(a: Probe.Reading) -> Probe.Reading
     a
@@ -284,7 +284,8 @@ end
     (pub)
     name: (qualified_type_identifier
       (type_identifier)
-      (type_identifier)))
+      (type_identifier))
+    (type_body))
   (function_definition
     name: (identifier)
     (parameters
@@ -301,7 +302,7 @@ end
 A prompt declares a local type
 ================================================================================
 
-//! type TraceId String
+//! type TraceId String end
 //! assert TraceId("a") == TraceId("a")
 pub fn f() end
 
@@ -314,7 +315,8 @@ pub fn f() end
       body: (type_definition
         name: (qualified_type_identifier
           (type_identifier))
-        (type_identifier))
+        (type_identifier)
+        (type_body))
       (attached_comment_test_line_prompt)
       body: (assertion
         value: (binary_expression

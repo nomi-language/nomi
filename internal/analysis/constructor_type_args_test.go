@@ -4,13 +4,13 @@ import (
 	"testing"
 )
 
-const ctorTypeArgDecls = `type UserId Int
+const ctorTypeArgDecls = `type UserId Int end
 
 struct Point
     x: Int
 end
 
-type Tagged<T> (String, T)
+type Tagged<T> (String, T) end
 
 struct Box<T>
     v: T
@@ -112,7 +112,7 @@ func TestCallTypeArgs_EveryConstructorChecksItsTypeArguments(t *testing.T) {
 // through a pipe stage. `Ids<Int>([])` was "not locally determined", as its
 // type argument was ignored.
 func TestCallTypeArgs_AConstructorsTypeArgumentsNameItsType(t *testing.T) {
-	src := `type Ids<T> List<T>
+	src := `type Ids<T> List<T> end
 
 struct Box<T>
     v: List<T>

@@ -1,4 +1,4 @@
-type Id Int
+type Id Int end
 
 enum Color
     Red

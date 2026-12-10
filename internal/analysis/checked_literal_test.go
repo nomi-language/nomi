@@ -7,7 +7,7 @@ import (
 
 const checkedTag = `import std::literals.{CheckedLiteral, Fragment, LiteralError}
 
-type Shout
+type Shout end
 
 impl CheckedLiteral<Int, String> for Shout
     fn check(statics: List<String>) -> Result<Unit, LiteralError>

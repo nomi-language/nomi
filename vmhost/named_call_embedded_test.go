@@ -20,6 +20,13 @@ end
 pub enum Shape
     embeds Circle
     Dot
+
+    pub fn area(a: Int = seed(), s: Shape, b: Int = 2) -> Int
+        case s
+            .Circle{r:} -> a + r + b
+            .Dot        -> a + b
+        end
+    end
 end
 
 fn seed() -> Int
@@ -33,15 +40,6 @@ pub fn describe(a: Int = seed(), s: Shape, b: Int = 2) -> Int
             .Dot        -> 0
         end
     a + n + b
-end
-
-impl Shape
-    pub fn area(a: Int = seed(), s: Shape, b: Int = 2) -> Int
-        case s
-            .Circle{r:} -> a + r + b
-            .Dot        -> a + b
-        end
-    end
 end
 `,
 		"main.nomi": `import std::io

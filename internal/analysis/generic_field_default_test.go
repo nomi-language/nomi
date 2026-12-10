@@ -11,7 +11,9 @@ import (
 // type parameters: an empty literal given to a generic call there is recorded
 // at the struct's `T`, the type the builder reads at each instance.
 func TestGenericFieldDefault_AnEmptyLiteralIsRecordedAtTheParameter(t *testing.T) {
-	const decls = `type Short<T> List<T> when fn xs -> List.length(xs) < 4
+	const decls = `type Short<T> List<T>
+    when fn xs -> List.length(xs) < 4
+end
 
 fn wrap<T>(xs: List<T>) -> Option<List<T>>
     Some(xs)

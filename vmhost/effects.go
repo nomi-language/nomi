@@ -322,7 +322,7 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 // publicFuncs is each function of the program's lowering, in the
 // project's own files, that another module can call (spec §14
 // *Visibility*), as an unknown caller of the project would: a `pub fn`,
-// at the top of a file or in an inherent impl, and each function of an
+// at the top of a file or in a type's body, and each function of an
 // interface's impl for a type they can build, a `pub` type that is not
 // `opaque` or a `pub` interface, which they implement. None in a test file, whose test cases
 // reach its code. Each instance of a generic

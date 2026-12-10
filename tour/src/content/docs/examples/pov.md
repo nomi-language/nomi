@@ -18,9 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub struct Tree
     label:    String
     children: List<Tree> = []
-end
 
-impl Tree
     /// `tree` seen from the node labeled `from`: that node is the root, and
     /// each node on the way from it to the old root is a child of the node
     /// below it, keeping its other children. `None` when no node has the

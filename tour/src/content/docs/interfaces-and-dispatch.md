@@ -10,8 +10,8 @@ belongs to no type is called through its file's name, as in
 [`io.print(value)`](/reference/io/#ioprint).
 
 The [Structs, Enums, Distinct Types](/structs-enums-distinct/#type-owned-functions)
-chapter showed `impl Type` blocks, which add functions to a type. This
-chapter covers interfaces. An `interface` lists functions that a type must
+chapter showed functions written in a type's body, which belong to the
+type. This chapter covers interfaces. An `interface` lists functions that a type must
 provide. A type provides them in an `impl Interface for Type` block.
 
 ## Defining and implementing an interface
@@ -112,8 +112,8 @@ name, or in generic code that knows only the interface (see
 
 To sum up the rule for every call:
 
-- A function declared in an `impl Type` or `impl Interface` block is called
-  through its type or interface:
+- A function declared in a type's body or an `impl Interface` block is
+  called through its type or interface:
   [`Iter.map(xs, f)`](/reference/iter/#itermap), `Dog.speak(dog)`,
   `Speech.speak(dog)`.
 - A function declared at the top of a file is called through the file's name
@@ -242,8 +242,8 @@ it knows what it does. Interface functions don't take `pub`. They are visible
 wherever the interface is.
 
 Inside a default, a bare call such as `label(value)` calls another function of
-the same interface. Inside an `impl` block, you can likewise call the block's
-other functions by their bare names. Everywhere else, write the qualifier.
+the same interface. Inside a type's body or an `impl` block, you can
+likewise call its other functions by their bare names. Everywhere else, write the qualifier.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -255,7 +255,7 @@ other functions by their bare names. Everywhere else, write the qualifier.
 - A default may give its trailing parameters default values. A required
   function may not.
 - An operation with no `self` that belongs with the interface goes in an
-  inherent `impl Formatted` block and is called
+  `impl Formatted` block and is called
   `Formatted.name(...)`.
 
 Spec: [Item kinds](/spec/interfaces-implementations-and-derive/#item-kinds),
@@ -285,7 +285,7 @@ interface Scale
     end
 end
 
-type Grams Int
+type Grams Int end
 
 impl Display for Grams
     fn to_string(Grams(n)) -> String
@@ -299,7 +299,7 @@ impl Scale for Grams
     end
 end
 
-type Secret Int
+type Secret Int end
 
 // No Display, so Secret writes `format` itself.
 impl Scale for Secret
@@ -330,9 +330,9 @@ Without the `where self` clause, `"${value}"` in that default is an error:
 
 A default bounded by `where self: Distinct<Decimal>` serves every distinct
 type over `Decimal`. In it, the pattern `self(n)` unwraps the value and
-`self(x)` wraps a `Decimal` back up, so `type Celsius Decimal` and
-`type Fahrenheit Decimal` can share one `fn scale(self(n), by: Decimal) -> self`.
-A type with a rule, `type Percent Decimal when ...`, writes the function that builds it, since `self(x)` checks no rule. See [Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types).
+`self(x)` wraps a `Decimal` back up, so `type Celsius Decimal end` and
+`type Fahrenheit Decimal end` can share one `fn scale(self(n), by: Decimal) -> self`.
+A type with a rule, `type Percent Decimal`, writes the function that builds it, since `self(x)` checks no rule. See [Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types).
 
 </div>
 
@@ -353,7 +353,7 @@ enum Status
     Pending Int
 end
 
-type Email String
+type Email String end
 
 fn main()
     dbg Point{x: 3, y: 4}
@@ -439,7 +439,7 @@ interface StepBy<S>
     fn step_by(value: self, step: S) -> self
 end
 
-type Counter Int
+type Counter Int end
 
 impl StepBy<Int> for Counter
     fn step_by(value: Counter, step: Int) -> Counter
@@ -506,9 +506,9 @@ side, and the type of the result. So the same interface covers adding two
 scores, and adding a number of days to a day:
 
 ```nomi-run
-type Score Int
-type Day Int
-type Days Int
+type Score Int end
+type Day Int end
+type Days Int end
 
 impl Add<Score, Score> for Score
     fn add(lhs: Score, rhs: Score) -> Score

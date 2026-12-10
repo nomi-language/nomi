@@ -8,7 +8,9 @@ import "testing"
 // PositiveInt).
 
 const subtypeLiteralDecl = `
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 `
 
 func TestSubtypeLiteral_ACaseOfLiteralsIsNotExhaustive(t *testing.T) {

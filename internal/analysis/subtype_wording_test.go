@@ -11,13 +11,17 @@ import (
 // another type, a flat tuple pattern, a call form's argument count, and
 // the help under a missing `Distinct<T>`.
 
-const subtypeWordingDecls = distinctDefaultDecls + `subtype Asc (Int, Int) when fn p -> p.first <= p.second
+const subtypeWordingDecls = distinctDefaultDecls + `subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Pair (Int, String)
+type Pair (Int, String) end
 
-subtype Good Pair when fn Pair(n, _) -> n > 0
+subtype Good Pair
+    when fn Pair(n, _) -> n > 0
+end
 
-type Duo (Int, Int)
+type Duo (Int, Int) end
 
 `
 

@@ -152,8 +152,22 @@ func TestNarrowing_ACasePatternMeetsWhatTheSubjectIs(t *testing.T) {
 		expectNoStdlibErrors(t, errs)
 	})
 	t.Run("a user's subtype keeps its name", func(t *testing.T) {
-		src := "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n" +
-			"fn f(s: Small) -> Small\n    case s\n        0 -> s\n        _ ->\n            _ = pos(s)\n            s\n    end\nend\n"
+		src := "subtype Small NonNegativeInt\n" +
+			"    when fn n -> n < 10\n" +
+			"end\n" +
+			"\n" +
+			"fn pos(n: PositiveInt) -> Int\n" +
+			"    n\n" +
+			"end\n" +
+			"\n" +
+			"fn f(s: Small) -> Small\n" +
+			"    case s\n" +
+			"        0 -> s\n" +
+			"        _ ->\n" +
+			"            _ = pos(s)\n" +
+			"            s\n" +
+			"    end\n" +
+			"end\n"
 		fa, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 		// The read `pos` takes converts where its range proves a
@@ -164,8 +178,8 @@ func TestNarrowing_ACasePatternMeetsWhatTheSubjectIs(t *testing.T) {
 				got[id.Line] = ty.String()
 			}
 		}
-		if got[9] != "Small" || got[12] != "Small" {
-			t.Fatalf("read types by line = %v; want Small on lines 9 and 12", got)
+		if got[11] != "Small" || got[14] != "Small" {
+			t.Fatalf("read types by line = %v; want Small on lines 11 and 14", got)
 		}
 	})
 }
@@ -286,11 +300,25 @@ func TestNarrowing_AnAsNameIsTypedByItsPattern(t *testing.T) {
 		t.Fatalf("the read of `all` is a %q; want a NonEmptyList<Int>", read)
 	}
 
-	small := "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n" +
-		"fn f(s: Small) -> Small\n    case s\n        3 as k ->\n            _ = pos(k)\n            k\n        _ -> s\n    end\nend\n"
+	small := "subtype Small NonNegativeInt\n" +
+		"    when fn n -> n < 10\n" +
+		"end\n" +
+		"\n" +
+		"fn pos(n: PositiveInt) -> Int\n" +
+		"    n\n" +
+		"end\n" +
+		"\n" +
+		"fn f(s: Small) -> Small\n" +
+		"    case s\n" +
+		"        3 as k ->\n" +
+		"            _ = pos(k)\n" +
+		"            k\n" +
+		"        _ -> s\n" +
+		"    end\n" +
+		"end\n"
 	fa, errs = checkSourceWithStdlib(small)
 	expectNoStdlibErrors(t, errs)
-	if sym := fa.Definitions[analysis.Pos{Line: 9, Col: 14}]; sym == nil || sym.Name != "k" || sym.Type == nil || sym.Type.String() != "Small" {
+	if sym := fa.Definitions[analysis.Pos{Line: 11, Col: 14}]; sym == nil || sym.Name != "k" || sym.Type == nil || sym.Type.String() != "Small" {
 		t.Fatalf("the name `k` is %v; want a Small", sym)
 	}
 }

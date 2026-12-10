@@ -14,15 +14,23 @@ import (
 // intersectionSource's, over `even: Even`, and checks only when `even` is
 // taken where the intersection is expected.
 
-const intersectionDecls = `subtype Port Int when fn p -> p >= 1 and p <= 65535
+const intersectionDecls = `subtype Port Int
+    when fn p -> p >= 1 and p <= 65535
+end
 
-subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Even Int
+    when fn n -> Int.remainder(n, 2) == 0
+end
 
-subtype Third Int when fn n -> Int.remainder(n, 3) == 0
+subtype Third Int
+    when fn n -> Int.remainder(n, 3) == 0
+end
 
-subtype SmallEven Even when fn n -> n < 100
+subtype SmallEven Even
+    when fn n -> n < 100
+end
 
-subtype EvenPort Even and Port
+subtype EvenPort Even and Port end
 
 struct Server
     port: Even and Port
@@ -141,7 +149,9 @@ func TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt(t *testing.T) {
 // taken where a std non-empty subtype is expected, so it is taken where an
 // intersection with one is; with no check it is taken at neither.
 func TestSubtypeIntersection_AMemberAnswersAsItDoesAlone(t *testing.T) {
-	const decls = `subtype Short List<Int> when fn xs -> Iter.count(xs) < 4
+	const decls = `subtype Short List<Int>
+    when fn xs -> Iter.count(xs) < 4
+end
 
 fn head(xs: NonEmptyList<Int>) -> Int
     NonEmptyList.first(xs)

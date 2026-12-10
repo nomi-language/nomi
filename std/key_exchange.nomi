@@ -114,18 +114,7 @@ end
 pub opaque struct PrivateKey
     curve: Curve
     data:  Bytes
-end
 
-/// A public key, in its curve's standard encoding. Two public keys are
-/// equal when they are the same key.
-pub opaque struct PublicKey
-    curve: Curve
-    data:  Bytes
-end
-
-derive Equatable for PublicKey
-
-impl PrivateKey
     /// A new private key on `curve`, from the operating system's secure
     /// random source.
     //! import std::key_exchange.{Curve, PrivateKey}
@@ -187,30 +176,12 @@ impl PrivateKey
     end
 end
 
-impl Debug for PrivateKey
-    /// `PrivateKey(<curve>, <hidden>)`, alone and inside another value.
-    //! import std::key_exchange.{Curve, PrivateKey}
-    //!
-    //! key = PrivateKey.generate(Curve.X25519)
-    //! assert Debug.inspect(key) == "PrivateKey(X25519, <hidden>)"
-    //!
-    //! assert Debug.inspect((key, [key]))
-    //!     == "(PrivateKey(X25519, <hidden>), [PrivateKey(X25519, <hidden>)])"
-    //
-    fn inspect(key: PrivateKey) -> String
-        "PrivateKey(${key.curve}, <hidden>)"
-    end
-end
+/// A public key, in its curve's standard encoding. Two public keys are
+/// equal when they are the same key.
+pub opaque struct PublicKey
+    curve: Curve
+    data:  Bytes
 
-impl Equatable for PrivateKey
-    /// Two private keys are equal when they are on one curve and hold the
-    /// same bytes, compared by `hash.equal_in_constant_time?`.
-    fn equal?(a: PrivateKey, b: PrivateKey) -> Bool
-        a.curve == b.curve and equal_in_constant_time?(a.data, b.data)
-    end
-end
-
-impl PublicKey
     /// The public key on `curve` whose encoding is `data`: 32 bytes for
     /// X25519, and for a NIST curve an uncompressed SEC 1 point (`04`, then
     /// x and y). A compressed point, the point at infinity and a point not
@@ -241,6 +212,31 @@ impl PublicKey
     /// The curve `key` is on.
     pub fn curve(key: PublicKey) -> Curve
         key.curve
+    end
+end
+
+derive Equatable for PublicKey
+
+impl Debug for PrivateKey
+    /// `PrivateKey(<curve>, <hidden>)`, alone and inside another value.
+    //! import std::key_exchange.{Curve, PrivateKey}
+    //!
+    //! key = PrivateKey.generate(Curve.X25519)
+    //! assert Debug.inspect(key) == "PrivateKey(X25519, <hidden>)"
+    //!
+    //! assert Debug.inspect((key, [key]))
+    //!     == "(PrivateKey(X25519, <hidden>), [PrivateKey(X25519, <hidden>)])"
+    //
+    fn inspect(key: PrivateKey) -> String
+        "PrivateKey(${key.curve}, <hidden>)"
+    end
+end
+
+impl Equatable for PrivateKey
+    /// Two private keys are equal when they are on one curve and hold the
+    /// same bytes, compared by `hash.equal_in_constant_time?`.
+    fn equal?(a: PrivateKey, b: PrivateKey) -> Bool
+        a.curve == b.curve and equal_in_constant_time?(a.data, b.data)
     end
 end
 

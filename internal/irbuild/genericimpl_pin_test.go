@@ -92,13 +92,25 @@ func TestGenericInstanceNomiNamesCollideOnPurpose(t *testing.T) {
 // neither mints an instance of Box. The function over the block's `T` stays
 // with the instances, of which this source builds none.
 func TestOwnerFunctionsAreBuiltWithoutAnInstance(t *testing.T) {
-	src := "struct Box<T>\n  v: T\nend\n\n" +
-		"impl Box<T>\n" +
-		"  fn get(b: Box<T>) -> T\n    b.v\n  end\n\n" +
-		"  fn seven() -> Int\n    7\n  end\n\n" +
-		"  fn twice<T>(x: T) -> (T, T)\n    (x, x)\n  end\n" +
-		"end\n\n" +
-		"fn f() -> Int\n  Box.seven() + Box.twice(1).first\nend\n"
+	src := "struct Box<T>\n" +
+		"  v: T\n" +
+		"\n" +
+		"  fn get(b: Box<T>) -> T\n" +
+		"    b.v\n" +
+		"  end\n" +
+		"\n" +
+		"  fn seven() -> Int\n" +
+		"    7\n" +
+		"  end\n" +
+		"\n" +
+		"  fn twice<T>(x: T) -> (T, T)\n" +
+		"    (x, x)\n" +
+		"  end\n" +
+		"end\n" +
+		"\n" +
+		"fn f() -> Int\n" +
+		"  Box.seven() + Box.twice(1).first\n" +
+		"end\n"
 	g := lowerableGen(t, src)
 	if n := len(g.genericInstOrder); n != 0 {
 		t.Fatalf("built %d instances of Box, want none: no call names one", n)
@@ -127,12 +139,25 @@ func TestOwnerFunctionsAreBuiltWithoutAnInstance(t *testing.T) {
 // finished lowering. Withheld, the one instance the source names is the only
 // one built, and the block records why `gather` is absent.
 func TestExpansiveImplMemberIsWithheldFromEachInstance(t *testing.T) {
-	src := "enum Box<T>\n  Full T\n  Empty\nend\n\n" +
-		"impl Box<T>\n" +
-		"  fn gather(_boxes: List<Box<T>>) -> Box<List<T>>\n    Box.Empty\n  end\n\n" +
-		"  fn full?(b: Box<T>) -> Bool\n    case b\n      .Full(_) -> True\n      .Empty -> False\n    end\n  end\n" +
-		"end\n\n" +
-		"fn f?(b: Box<Int>) -> Bool\n  Box.full?(b)\nend\n"
+	src := "enum Box<T>\n" +
+		"  Full T\n" +
+		"  Empty\n" +
+		"\n" +
+		"  fn gather(_boxes: List<Box<T>>) -> Box<List<T>>\n" +
+		"    Box.Empty\n" +
+		"  end\n" +
+		"\n" +
+		"  fn full?(b: Box<T>) -> Bool\n" +
+		"    case b\n" +
+		"      .Full(_) -> True\n" +
+		"      .Empty -> False\n" +
+		"    end\n" +
+		"  end\n" +
+		"end\n" +
+		"\n" +
+		"fn f?(b: Box<Int>) -> Bool\n" +
+		"  Box.full?(b)\n" +
+		"end\n"
 	g := lowerableGen(t, src)
 	if n := len(g.genericInstOrder); n != 1 {
 		t.Fatalf("built %d instances, want exactly 1 (Box<Int>): gather's Box<List<T>> must not mint a "+

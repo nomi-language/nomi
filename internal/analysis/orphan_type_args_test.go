@@ -33,12 +33,14 @@ func buildModules(t *testing.T, files map[string]string) []analysis.TypeError {
 		}
 	}
 	entry, _ := parser.ParseWithRecovery(lexer.Lex(files["app/main.nomi"]))
+	entry = ast.LowerTypeBodies(entry)
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")
 		if err != nil {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 	lib := loadStd()

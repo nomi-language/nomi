@@ -102,8 +102,8 @@ const defaultSelfLambdaPrinted = `
     end
 `
 
-const defaultSelfLambdaImpls = `type Celsius Decimal
-type Fahrenheit Decimal
+const defaultSelfLambdaImpls = `type Celsius Decimal end
+type Fahrenheit Decimal end
 
 impl Temperature for Celsius
     fn unit(_t: Celsius) -> String

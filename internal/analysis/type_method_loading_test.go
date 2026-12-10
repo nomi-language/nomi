@@ -21,6 +21,7 @@ fn use_foo(f: Foo) -> Int
     Foo.bar(f)
 end`
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	fa := BuildFile(nodes)
 	BuildTypes(fa, nodes)
 

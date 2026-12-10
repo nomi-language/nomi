@@ -134,35 +134,7 @@ pub struct Url
     /// `True` for `file:///etc` read with an empty host that is not
     /// written back as `//`.
     omit_host: Bool = False
-end
 
-derive Equatable for Url
-derive Hashable for Url
-
-/// A URL's user name and optional password.
-pub struct Userinfo
-    name:     String
-    password: Option<String> = None
-end
-
-derive Equatable for Userinfo
-derive Hashable for Userinfo
-
-/// Why a URL or query could not be read: the text and the reason.
-pub struct UrlError
-    url:    String
-    reason: String
-end
-
-derive Equatable for UrlError
-
-/// A query string's pairs, in order. A key may appear more than once.
-pub type Query List<(String, String)>
-
-derive Equatable for Query
-derive Hashable for Query
-
-impl Url
     /// `text` read as a URL, absolute or relative, by RFC 3986, except that
     /// a path, query or fragment may hold any character but a control
     /// character: a space there is read as written. A control character, a
@@ -329,33 +301,28 @@ impl Url
     end
 end
 
-impl Display for Url
-    /// The URL written back, each decoded part escaped; the query as held.
-    //! import std::url.Url
-    //!
-    //! assert "${Url.parse("https://example.com/a b?q=1#x y")!!}" == "https://example.com/a%20b?q=1#x%20y"
-    //
-    fn to_string(url: Url) -> String
-        host.format_parts(to_parts(url))
-    end
+derive Equatable for Url
+derive Hashable for Url
+
+/// A URL's user name and optional password.
+pub struct Userinfo
+    name:     String
+    password: Option<String> = None
 end
 
-impl Display for Userinfo
-    /// `name` or `name:password`, escaped as in a URL.
-    fn to_string(user: Userinfo) -> String
-        u = Url{scheme: "x", user: Some(user), host: "h"}
-        written = "${u}"
-        String.slice(written, 4, String.length(written) - 2)
-    end
+derive Equatable for Userinfo
+derive Hashable for Userinfo
+
+/// Why a URL or query could not be read: the text and the reason.
+pub struct UrlError
+    url:    String
+    reason: String
 end
 
-impl Display for UrlError
-    fn to_string(error: UrlError) -> String
-        "invalid URL ${error.url}: ${error.reason}"
-    end
-end
+derive Equatable for UrlError
 
-impl Query
+/// A query string's pairs, in order. A key may appear more than once.
+pub type Query List<(String, String)>
     /// `text`, a query string without its `?`, read into pairs in order.
     /// Each key and value is unescaped, `+` read as a space. A `;` or a
     /// bad escape is an `Err`.
@@ -444,6 +411,35 @@ impl Query
     pub fn encode(query: Query) -> String
         Query(pairs) = query
         pairs |> Iter.flat_map(fn (k, v) -> [k, v]) |> Iter.to_list() |> host.query_encode()
+    end
+end
+
+derive Equatable for Query
+derive Hashable for Query
+
+impl Display for Url
+    /// The URL written back, each decoded part escaped; the query as held.
+    //! import std::url.Url
+    //!
+    //! assert "${Url.parse("https://example.com/a b?q=1#x y")!!}" == "https://example.com/a%20b?q=1#x%20y"
+    //
+    fn to_string(url: Url) -> String
+        host.format_parts(to_parts(url))
+    end
+end
+
+impl Display for Userinfo
+    /// `name` or `name:password`, escaped as in a URL.
+    fn to_string(user: Userinfo) -> String
+        u = Url{scheme: "x", user: Some(user), host: "h"}
+        written = "${u}"
+        String.slice(written, 4, String.length(written) - 2)
+    end
+end
+
+impl Display for UrlError
+    fn to_string(error: UrlError) -> String
+        "invalid URL ${error.url}: ${error.reason}"
     end
 end
 

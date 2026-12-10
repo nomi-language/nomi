@@ -40,14 +40,16 @@ once engine: Module = wasm.compile(Files.read(engine_wasm, "engine/image.wasm")!
 
 /// A number of pixels: a width, a height, or how many an image may hold.
 /// It is at least 1, and at most a signed 64-bit integer.
-pub subtype Pixels PositiveInt and Int64
+pub subtype Pixels PositiveInt and Int64 end
 
 /// How far into an image a crop starts, in pixels: 0 at the left or top
 /// edge.
-pub subtype Offset NonNegativeInt and Int64
+pub subtype Offset NonNegativeInt and Int64 end
 
 /// A JPEG's quality, 1 to 100: higher keeps more detail in a larger file.
-pub subtype Quality Int when fn n -> n >= 1 and n <= 100
+pub subtype Quality Int
+    when fn n -> n >= 1 and n <= 100
+end
 
 /// The file format an image was decoded from.
 pub enum Format
@@ -260,59 +262,7 @@ pub opaque struct Image
     /// The format it was decoded from; `None` for an image a resize or a
     /// crop made.
     format: Option<Format>
-end
 
-/// `n`, or 1 when it is less: a size computed from a box rounds to no
-/// less than one pixel.
-fn at_least_one(n: Int) -> Pixels
-    pixels(Comparable.max(n, 1))
-end
-
-/// The largest size of `width` by `height` that fits in `max_width` by
-/// `max_height` keeping its shape, rounded to the nearest pixel: never
-/// larger than `width` by `height`, and at least 1 by 1.
-fn fitted(width: Pixels, height: Pixels, max_width: Pixels, max_height: Pixels) -> (Pixels, Pixels)
-    if width <= max_width and height <= max_height then
-        (width, height)
-    else if width * max_height >= height * max_width then
-        (max_width, at_least_one((height * max_width + width / 2) / width))
-    else
-        (at_least_one((width * max_height + height / 2) / height), max_height)
-    end
-end
-
-/// The `width` by `height` part of `image` at `x`, `y`, scaled to
-/// `to_width` by `to_height` with Catmull-Rom (copied, when the sizes are
-/// the same).
-fn scaled(
-    image:     Image,
-    x:         Int,
-    y:         Int,
-    width:     Pixels,
-    height:    Pixels,
-    to_width:  Pixels,
-    to_height: Pixels,
-) -> Image
-    out = to_width * to_height * 4
-    numbers = [x, y, width, height, to_width, to_height, image.width, image.height]
-    memory = memory_for((Bytes.length(image.pixels) + out) * 2)
-
-    Image{
-        width:  to_width,
-        height: to_height,
-        pixels: make("scale", numbers, image.pixels, memory)!!,
-        format: None,
-    }
-end
-
-/// The engine's file of `image`, made by `name` with `numbers` before its
-/// size.
-fn encoded(image: Image, name: String, numbers: List<Int>) -> Bytes
-    memory = memory_for(Bytes.length(image.pixels) * 3)
-    make(name, [..numbers, image.width, image.height], image.pixels, memory)!!
-end
-
-impl Image
     /// The width in pixels.
     pub fn width(image: Image) -> Int
         image.width
@@ -382,6 +332,56 @@ impl Image
     pub fn encode_png(image: Image) -> Bytes
         encoded(image, "encode_png", [])
     end
+end
+
+/// `n`, or 1 when it is less: a size computed from a box rounds to no
+/// less than one pixel.
+fn at_least_one(n: Int) -> Pixels
+    pixels(Comparable.max(n, 1))
+end
+
+/// The largest size of `width` by `height` that fits in `max_width` by
+/// `max_height` keeping its shape, rounded to the nearest pixel: never
+/// larger than `width` by `height`, and at least 1 by 1.
+fn fitted(width: Pixels, height: Pixels, max_width: Pixels, max_height: Pixels) -> (Pixels, Pixels)
+    if width <= max_width and height <= max_height then
+        (width, height)
+    else if width * max_height >= height * max_width then
+        (max_width, at_least_one((height * max_width + width / 2) / width))
+    else
+        (at_least_one((width * max_height + height / 2) / height), max_height)
+    end
+end
+
+/// The `width` by `height` part of `image` at `x`, `y`, scaled to
+/// `to_width` by `to_height` with Catmull-Rom (copied, when the sizes are
+/// the same).
+fn scaled(
+    image:     Image,
+    x:         Int,
+    y:         Int,
+    width:     Pixels,
+    height:    Pixels,
+    to_width:  Pixels,
+    to_height: Pixels,
+) -> Image
+    out = to_width * to_height * 4
+    numbers = [x, y, width, height, to_width, to_height, image.width, image.height]
+    memory = memory_for((Bytes.length(image.pixels) + out) * 2)
+
+    Image{
+        width:  to_width,
+        height: to_height,
+        pixels: make("scale", numbers, image.pixels, memory)!!,
+        format: None,
+    }
+end
+
+/// The engine's file of `image`, made by `name` with `numbers` before its
+/// size.
+fn encoded(image: Image, name: String, numbers: List<Int>) -> Bytes
+    memory = memory_for(Bytes.length(image.pixels) * 3)
+    make(name, [..numbers, image.width, image.height], image.pixels, memory)!!
 end
 
 // The tests that build an Image from its pixels or read them are here,

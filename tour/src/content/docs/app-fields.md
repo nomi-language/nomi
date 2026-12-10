@@ -215,7 +215,7 @@ where its body was made ([Concurrency](/concurrency/)).
 - `with` works in any block: an `if` or `case` arm, a lambda body, a test
   body, a group's `setup`. To limit it to part of a function, put it in a
   block statement or a helper.
-- An app struct can't declare an inherent function or `once` with a
+- An app struct can't declare a function or `once` in its body with a
   field's name, since `App.name` always reads the field.
 - A closure made while `boot` or a `once` initializer runs keeps no
   fields, since none exist yet. It reads the fields in force where it is

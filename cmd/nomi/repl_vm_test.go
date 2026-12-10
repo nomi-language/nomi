@@ -55,9 +55,17 @@ func TestReplVM_AFunctionDefinedEarlierIsCalledLater(t *testing.T) {
 }
 
 func TestReplVM_ATypeDefinedEarlierIsUsedLater(t *testing.T) {
-	replExpect(t, "struct Point\n  x: Int\n  y: Int\nend\n"+
-		"impl Point\n  fn sum(p: Point) -> Int\n    p.x + p.y\n  end\nend\n"+
-		"p = Point{x: 1, y: 2}\nPoint.sum(p)\np.y\n",
+	replExpect(t, "struct Point\n"+
+		"  x: Int\n"+
+		"  y: Int\n"+
+		"\n"+
+		"  fn sum(p: Point) -> Int\n"+
+		"    p.x + p.y\n"+
+		"  end\n"+
+		"end\n"+
+		"p = Point{x: 1, y: 2}\n"+
+		"Point.sum(p)\n"+
+		"p.y\n",
 		"3\n2\n")
 }
 
@@ -391,14 +399,50 @@ func TestReplVM_PositionsAreTheLinesTheUserTyped(t *testing.T) {
 // private type and calls a private function of its inherent impl, and
 // builds, reads and destructures its opaque struct, distinct type and enum.
 func TestReplVM_PrivateAndOpaqueReachLaterInputs(t *testing.T) {
-	replExpect(t, "private fn secret(n: Int) -> Int\n  n * 2\nend\n"+
-		"secret(4)\nf = secret\nf(5)\nfn g() -> Int\n  secret(1)\nend\ng()\n"+
-		"private once p: Int = 5\np\n"+
-		"private struct P\n  x: Int\nend\nprivate once origin: P = P{x: 9}\norigin.x\nq = P{x: 4}\nq\n"+
-		"impl P\n  private fn twice(p: P) -> Int\n    p.x * 2\n  end\nend\nP.twice(origin)\n"+
-		"opaque struct Box\n  v: Int\nend\nb = Box{v: 3}\nb.v\nBox{v:} = b\nv\n"+
-		"opaque type Meters Int\nm = Meters(4)\nMeters(k) = m\nk\n"+
-		"opaque enum Shape\n  Sq(Int)\n  Dot\nend\ns = Shape.Sq(2)\ncase s\n  Shape.Sq(n) -> n\n  Shape.Dot -> 0\nend\n",
+	replExpect(t, "private fn secret(n: Int) -> Int\n"+
+		"  n * 2\n"+
+		"end\n"+
+		"secret(4)\n"+
+		"f = secret\n"+
+		"f(5)\n"+
+		"fn g() -> Int\n"+
+		"  secret(1)\n"+
+		"end\n"+
+		"g()\n"+
+		"private once p: Int = 5\n"+
+		"p\n"+
+		"private struct P\n"+
+		"  x: Int\n"+
+		"\n"+
+		"  private fn twice(p: P) -> Int\n"+
+		"    p.x * 2\n"+
+		"  end\n"+
+		"end\n"+
+		"private once origin: P = P{x: 9}\n"+
+		"origin.x\n"+
+		"q = P{x: 4}\n"+
+		"q\n"+
+		"P.twice(origin)\n"+
+		"opaque struct Box\n"+
+		"  v: Int\n"+
+		"end\n"+
+		"b = Box{v: 3}\n"+
+		"b.v\n"+
+		"Box{v:} = b\n"+
+		"v\n"+
+		"opaque type Meters Int end\n"+
+		"m = Meters(4)\n"+
+		"Meters(k) = m\n"+
+		"k\n"+
+		"opaque enum Shape\n"+
+		"  Sq(Int)\n"+
+		"  Dot\n"+
+		"end\n"+
+		"s = Shape.Sq(2)\n"+
+		"case s\n"+
+		"  Shape.Sq(n) -> n\n"+
+		"  Shape.Dot -> 0\n"+
+		"end\n",
 		"8\n10\n2\n5\n9\nP{x: 4}\n18\n3\n3\n4\n2\n")
 }
 

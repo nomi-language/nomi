@@ -44,6 +44,7 @@ func TestOrphanRule_RejectsForeignIfaceForForeignType_E2E(t *testing.T) {
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -103,6 +104,7 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 
@@ -136,7 +138,7 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 }
 
 // TestOrphanRule_ProjectTypeShadowingStdlibInherentReceiver_NoFalsePositive
-// is the regression test for detectInherentOrphanImpls' `declaredLocally`
+// is the regression test for detectInherentImplBlockOrphans' `declaredLocally`
 // short-circuit (added with the primitives-move, when the prelude began
 // pulling std/int into every build closure).
 //
@@ -157,20 +159,16 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 // sibling module that carries an explicit stdlib import (`std/option`)
 // — the same shape as the opaque cross-module tests where the
 // regression first surfaced. The explicit stdlib import is what makes
-// discovery walk into the std package so std/int (with its inherent
-// `impl PosCount` block) lands in the build's file set and actually
-// reaches detectInherentOrphanImpls; without any explicit std import
-// the inherent records never include std/int and the check trivially
-// passes regardless of the predicate. (Verified: with the
-// declaredLocally argument swapped to nil at the project_build.go call
-// site, this test fails with `orphan impl: inherent “impl PosCount
-// { ... }“ in module "std" ...`; with the predicate wired, it passes.)
+// discovery walk into the std package so std/int (with functions in
+// `PosCount`'s body) lands in the build's file set and its inherent
+// block reaches detectInherentImplBlockOrphans; without any explicit std
+// import the inherent records never include std/int.
 func TestOrphanRule_ProjectTypeShadowingStdlibInherentReceiver_NoFalsePositive(t *testing.T) {
 	tmp := t.TempDir()
 	files := map[string]string{
 		"positive.nomi": `
 
-pub opaque type PosCount Int
+pub opaque type PosCount Int end
 
 pub fn from_int(n: Int) -> Option<PosCount>
   if n > 0 then Some(PosCount(n)) else None
@@ -202,6 +200,7 @@ end
 			return nil, err
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(fileData)))
+		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
 

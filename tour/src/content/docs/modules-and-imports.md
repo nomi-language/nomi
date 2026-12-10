@@ -315,8 +315,8 @@ it can't call `with_tax` either. Test a private function in a `test` block in
 its own file ([Testing](/testing/)).
 
 `pub` and `private` stand on any top-level declaration (`fn`, `struct`,
-`enum`, `interface`, `type`, `once` and the rest) and on each function in an
-`impl Type` block. A file can't add functions to a type declared in another
+`enum`, `interface`, `type`, `once` and the rest) and on each function in a
+type's body. A file can't add functions to a type declared in another
 file. To give another file's type new behavior, implement an interface for
 it. Functions in an `impl Interface for Type` block take no level of their
 own: they can be called wherever the interface can be named.
@@ -336,7 +336,7 @@ To protect a type's rule, such as an ID that must be positive, reach for
 - A file may still pass its private type to another file's generic
   function. Only its own file can name it.
 - A file qualifier is not a value: `x = io` is `` `io` is a file, not a value ``.
-- A function in an `impl` block is reached through its type, never its
+- A function in a type's body is reached through its type, never its
   file: `duration.seconds(1)` is an error whose help names
   `Duration.seconds`.
 
@@ -360,8 +360,6 @@ only its own file can build a value:
 ```nomi-run
 // FILE: ids.nomi
 opaque type UserId Int
-
-impl UserId
     fn new(n: Int) -> Result<UserId, String>
         if n > 0 then
             Ok(UserId(n))
@@ -412,14 +410,14 @@ In `main.nomi`, you can hold a `UserId`, pass it around and store it in a
 list. You can't build one with `UserId(7)`, take one apart with
 `UserId(raw) = id`, or read the `Int` inside. Only the functions in
 `ids.nomi` can do those things. Since `UserId.new` checks its argument, every
-`UserId` holds a positive number. A library writes `pub opaque type UserId Int`
+`UserId` holds a positive number. A library writes `pub opaque type UserId Int end`
 and `pub fn new`, so other packages can use them too.
 
 `opaque` works with each of the three kinds of type:
 
 - `opaque struct` hides the fields.
 - `opaque enum` hides the variants.
-- `opaque type Name InnerType` hides the wrapped value, as above.
+- `opaque type Name InnerType end` hides the wrapped value, as above.
 
 Declarations with no contents to hide can't be `opaque`. These are
 functions, type aliases, interfaces, `once` bindings, and `type` declarations
@@ -736,7 +734,7 @@ It declares neither `Display` nor `Int`, so it can't write
 `impl Display for Int` either.
 
 To implement someone else's interface for someone else's type, wrap the type
-in one of your own. Declare `type MyId Int` in your package. Then
+in one of your own. Declare `type MyId Int end` in your package. Then
 `impl Display for MyId` is allowed, because `MyId` is yours.
 
 A generic interface, one with type parameters, gives one more way. Take

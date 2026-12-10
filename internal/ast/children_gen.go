@@ -862,6 +862,11 @@ func childrenOfEnumDef(x *EnumDef, fn func(Node)) {
 	for i5 := range x.Variants {
 		childrenOfEnumVariant(&x.Variants[i5], fn)
 	}
+	for _, e6 := range x.Items {
+		if !absent(e6) {
+			fn(e6)
+		}
+	}
 }
 
 func childrenOfEnumPattern(x *EnumPattern, fn func(Node)) {
@@ -936,6 +941,11 @@ func childrenOfExternType(x *ExternType, fn func(Node)) {
 	}
 	for i4 := range x.Decorators {
 		fn(&x.Decorators[i4])
+	}
+	for _, e5 := range x.Items {
+		if !absent(e5) {
+			fn(e5)
+		}
 	}
 }
 
@@ -1407,6 +1417,11 @@ func childrenOfStructDef(x *StructDef, fn func(Node)) {
 	if !absent(x.Rule) {
 		fn(x.Rule)
 	}
+	for _, e6 := range x.Items {
+		if !absent(e6) {
+			fn(e6)
+		}
+	}
 }
 
 func childrenOfStructField(x *StructField, fn func(Node)) {
@@ -1638,6 +1653,11 @@ func childrenOfTypeDef(x *TypeDef, fn func(Node)) {
 	}
 	if !absent(x.Rule) {
 		fn(x.Rule)
+	}
+	for _, e6 := range x.Items {
+		if !absent(e6) {
+			fn(e6)
+		}
 	}
 }
 

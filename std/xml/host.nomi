@@ -13,7 +13,7 @@ import
 end
 
 /// An XML token reader over a `Reader`, which reads it a token at a time.
-host type Tokens
+host type Tokens end
 
 /// A token reader of the XML in `reader`. A DOCTYPE is an error unless
 /// `allow_doctype`.

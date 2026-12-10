@@ -186,7 +186,7 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 		"flatten then take":             "fn main()\n    _ = Iter.repeat([1]) |> Iter.flatten() |> Iter.take(2) |> Iter.to_list()\nend\n",
 		"Option.values then take":       "fn main()\n    _ = Iter.repeat(Some(1)) |> Option.values() |> Iter.take(2) |> Iter.to_list()\nend\n",
 		"a binding later rebound":       "fn main()\n    xs = Iter.repeat(1)\n    xs = xs |> Iter.take(2)\n    _ = xs |> Iter.to_list()\nend\n",
-		"a user Iter owner":             "struct Box\n    n: Int\nend\n\nimpl Box\n    fn repeat(n: Int) -> List<Int>\n        [n]\n    end\nend\n\nfn main()\n    _ = Box.repeat(1) |> Iter.to_list()\nend\n",
+		"a user Iter owner":             "struct Box\n    n: Int\n\n    fn repeat(n: Int) -> List<Int>\n        [n]\n    end\nend\n\nfn main()\n    _ = Box.repeat(1) |> Iter.to_list()\nend\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := infiniteIterErrors(t, src); len(got) > 0 {

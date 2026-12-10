@@ -17,7 +17,9 @@ func TestCheckedTypeMessages_WhatTheyNameRuns(t *testing.T) {
     std::json.{FromJson, Json}
 end
 
-type Percent Int when fn n -> n >= 0 and n <= 100
+type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
@@ -29,9 +31,13 @@ impl FromJson for Percent
     end
 end
 
-subtype Port Int when fn n -> n >= 1 and n <= 65535
+subtype Port Int
+    when fn n -> n >= 1 and n <= 65535
+end
 
-subtype Asc (Int, Int) when fn p -> p.first <= p.second
+subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
 fn main()
     io.inspect(Json.decode_as<Percent>("50"))
@@ -59,7 +65,9 @@ end
 func TestCheckedTypeMessages_ADerivedFromJsonIsRefusedAtTheDerive(t *testing.T) {
 	_, err := LoadSource("main", `import std::json.{FromJson, Json}
 
-type Percent Int when fn n -> n >= 0 and n <= 100
+type Percent Int
+    when fn n -> n >= 0 and n <= 100
+end
 
 derive FromJson for Percent
 
@@ -76,7 +84,7 @@ end
 	}
 	const want = "`derive FromJson for Percent`: `Percent` is a validated type, and a value read from JSON may not satisfy its rule " +
 		"`fn n -> n >= 0 and n <= 100`; write `impl FromJson for Percent` by hand, and build the value with `Percent.try_from(...)`"
-	if len(ds) != 1 || ds[0].Line != 5 || ds[0].Message != want {
-		t.Errorf("diagnostics = %v, want one at line 5 reading %q", ds, want)
+	if len(ds) != 1 || ds[0].Line != 7 || ds[0].Message != want {
+		t.Errorf("diagnostics = %v, want one at line 7 reading %q", ds, want)
 	}
 }

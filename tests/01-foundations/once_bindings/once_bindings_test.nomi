@@ -19,7 +19,7 @@ pub enum Status
     Ready
 end
 
-pub type UserId Int
+pub type UserId Int end
 
 once default_box: Box        = Box{value: 7}
 once fallback_status: Status = Status.Ready
@@ -64,13 +64,13 @@ test "duplicate same-scope once bindings are rejected"
     assert test_helpers.has_diagnostic?(diagnostics, "'dup' is already defined in this scope")
 end
 
-test "type body once bindings are rejected"
+test "a field after a type body's once binding is rejected"
     diagnostics = compiler.check(
         """
           struct Box<T>
-            value: T
-
             pub once nope: Int = 1
+
+            value: T
           end
 
           fn main()
@@ -79,10 +79,7 @@ test "type body once bindings are rejected"
         """
     )
 
-    assert test_helpers.has_diagnostic?(
-        diagnostics,
-        "once bindings are declarations outside type bodies",
-    )
+    assert test_helpers.has_diagnostic?(diagnostics, "a struct's fields come before its functions")
 end
 
 test "impl block once bindings are rejected"

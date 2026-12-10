@@ -67,7 +67,7 @@ func TestCheckMainReturn_AcceptsUnitAndResultOfUnit(t *testing.T) {
 // Only a top-level `fn main` is the entry: a function named main inside an
 // impl block returns what it likes.
 func TestCheckMainReturn_IgnoresAnImplFunctionNamedMain(t *testing.T) {
-	_, errs := checkSourceWithStdlib("struct App\n    name: String\nend\n\nimpl App\n    fn main(app: App) -> String\n        app.name\n    end\nend\n")
+	_, errs := checkSourceWithStdlib("struct App\n    name: String\n\n    fn main(app: App) -> String\n        app.name\n    end\nend\n")
 	if got := mainReturnErrors(errs); len(got) != 0 {
 		t.Fatalf("rejected an impl function named main: %v", got)
 	}

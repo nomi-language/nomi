@@ -11,14 +11,16 @@ import (
 // no expected type inside one checked with one, the subject of a `case`
 // under an annotated binding, has none: the outer type is not its own.
 
-const positionExpectedDecls = `type Kvs<K, V> Map<K, V>
+const positionExpectedDecls = `type Kvs<K, V> Map<K, V> end
 
 struct Box<T>
     item: T
     n:    Int
 end
 
-subtype Full<T> Box<T> when fn b -> b.n > 0
+subtype Full<T> Box<T>
+    when fn b -> b.n > 0
+end
 
 fn size(k: Kvs<Float, Float>) -> Int
     Kvs(m) = k

@@ -52,8 +52,8 @@ derive Equatable for Pair<A, B> where A: Equatable, B: Equatable`,
     Holds Child
     embeds Mark
 end`,
-	`pub type Mark`,
-	`pub type Meters Int
+	`pub type Mark end`,
+	`pub type Meters Int end
 
 derive Equatable for Meters`,
 }

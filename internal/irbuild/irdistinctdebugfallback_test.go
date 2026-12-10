@@ -12,7 +12,7 @@ import (
 // a structural rendering would show.
 func TestIRDistinctDebug_OpaqueDefaultIsNameOnly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `opaque type Secret Int
+	src := `opaque type Secret Int end
 
 fn main()
   _s = dbg Secret(7)

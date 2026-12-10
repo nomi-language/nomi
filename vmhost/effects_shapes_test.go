@@ -170,44 +170,34 @@ end
 	checkedRootsPass(t, "genlib.nomi", files)
 }
 
-// boxPrelude is a generic struct and a plain one for the impl block cases
-// below.
-const boxPrelude = shapesPrelude + `
-pub struct Box<T>
-    value: T
-end
+// boxSource is a generic struct and a plain one for the cases below, with
+// box in Box's body, tag in Tag's and after below both.
+func boxSource(box, tag, after string) string {
+	return shapesPrelude + "\npub struct Box<T>\n    value: T\n" + box + "end\n\npub struct Tag\n    name: String\n" + tag + "end\n" + after
+}
 
-pub struct Tag
-    name: String
-end
-`
-
-// Every function of a generic impl block, and every generic function of an
-// impl block, is walked through its abstract body whether or not anything
-// instantiates it: an inherent block over a generic type, a generic
-// function of that block, an interface's impl for the type whose block has
-// a bound of its own, and a generic function of a plain type's block.
+// Every function of a generic type's body or impl block, and every generic
+// function of one, is walked through its abstract body whether or not
+// anything instantiates it: a function of a generic type, a generic
+// function of that type, an interface's impl for the type whose block has
+// a bound of its own, and a generic function of a plain type.
 func TestEffectRoots_EveryImplFunctionIsWalkedThroughItsAbstractBody(t *testing.T) {
 	cases := []struct {
-		name, src, at, chain string
+		name, box, tag, after, at, chain string
 	}{
-		{"a generic block's function", `
-impl Box<T>
+		{"a generic type's function", `
     pub fn load(b: Box<T>, path: String) -> T
         _ = fs.read_text(path)
         b.value
     end
-end
-`, "23:13", "reached from `Box<T>.load`"},
-		{"a generic function of a generic block", `
-impl Box<T>
+`, "", "", "17:13", "reached from `Box<T>.load`"},
+		{"a generic function of a generic type", `
     pub fn map<U>(b: Box<T>, f: (T) -> U, path: String) -> Box<U>
         _ = fs.read_text(path)
         Box{value: f(b.value)}
     end
-end
-`, "23:13", "reached from `Box<T>.map`"},
-		{"an interface's impl whose block has a bound", `
+`, "", "", "17:13", "reached from `Box<T>.map`"},
+		{"an interface's impl whose block has a bound", "", "", `
 impl Describe for Box<T> where T: Describe
     fn describe(b: Box<T>) -> String
         _ = fs.read_text("notes.txt")
@@ -215,18 +205,16 @@ impl Describe for Box<T> where T: Describe
     end
 end
 `, "23:13", "reached from `Describe.describe for Box<T>`"},
-		{"a generic function of a plain type's block", `
-impl Tag
+		{"a generic function of a plain type", "", `
     pub fn pair<U>(t: Tag, u: U, path: String) -> (Tag, U)
         _ = fs.read_text(path)
         (t, u)
     end
-end
-`, "23:13", "reached from `Tag.pair`"},
+`, "", "21:13", "reached from `Tag.pair`"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			src := boxPrelude + c.src
+			src := boxSource(c.box, c.tag, c.after)
 			got, ds := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", src))
 			want := "genlib.nomi:" + c.at + ": this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 				"genlib.nomi:" + c.at + ": help: " + c.chain + "\n" +

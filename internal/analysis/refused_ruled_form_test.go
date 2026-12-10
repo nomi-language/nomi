@@ -10,9 +10,11 @@ import (
 // the form builds nothing, so no rule is checked on it and no check call of
 // the type's `try_from`, which is refused too, stands at the literal.
 
-const refusedRuledLib = `pub opaque type Percent Int when fn n -> n <= 100
+const refusedRuledLib = `pub opaque type Percent Int
+    when fn n -> n <= 100
+end
 
-pub opaque type Meters Int
+pub opaque type Meters Int end
 
 pub opaque struct Span
     low:  Int

@@ -22,7 +22,7 @@ enum Shape
     embeds Circle
 end
 
-type UserId String
+type UserId String end
 
 enum Who
     embeds UserId

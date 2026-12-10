@@ -1,6 +1,6 @@
 import std::io
 
-type Span (Int, Int)
+type Span (Int, Int) end
 
 fn main()
     pair = (1, "uno")

@@ -75,11 +75,7 @@ pub struct Config
     max_lifetime: Duration = Duration.hours(1)
     /// How long a pool keeps a connection no statement uses.
     max_idle: Duration = Duration.minutes(30)
-end
 
-derive Equatable for Config
-
-impl Config
     /// Whether the host is a directory, as libpq reads one that starts
     /// with `/`: the server is reached over the Unix socket in it.
     //! assert Config.socket?(parse("postgres:///app?host=/var/run/postgresql")!!)
@@ -138,6 +134,8 @@ impl Config
         ] + encoding + config.settings
     end
 end
+
+derive Equatable for Config
 
 /// The settings `text` names, a URL or `key=value` words, or why it names
 /// none.

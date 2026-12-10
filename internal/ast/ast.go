@@ -1599,9 +1599,15 @@ type StructDef struct {
 	RuleCol      int
 	RuleLeading  []Trivia
 	RuleTrailing []Trivia
-	Doc          string
-	Line         int
-	Col          int
+	// Items are the type's own functions and `once`s, written in its body
+	// after every field and the rule: each a *FuncDef, *ExternFunc or
+	// *OnceBinding, as in an inherent ImplBlock's Items. The front end
+	// moves them into the inherent block TypeBodyBlock makes
+	// (analysis.LowerDerives), so a checked file's StructDef holds none.
+	Items []Node
+	Doc   string
+	Line  int
+	Col   int
 }
 
 func (*StructDef) NodeType() string { return "StructDef" }
@@ -1727,6 +1733,9 @@ type EnumDef struct {
 	// `enum Box<T> where T: Display { ... }`.
 	WhereClauses []WhereConstraint
 	Variants     []EnumVariant
+	// Items are the type's own functions and `once`s, written in its body
+	// after every variant. Mirrors StructDef.Items.
+	Items []Node
 	// EndTrivia holds trailing comments / blank lines between the last
 	// variant and the closing `}`. Mirrors StructDef.EndTrivia.
 	EndTrivia []Trivia
@@ -1743,18 +1752,22 @@ func (n *EnumDef) LineNum() int   { return n.Line }
 // ---------------------------------------------------------------------------
 
 // TypeDef defines a distinct-type wrapper, a zero-sized marker or a
-// subtype:
+// subtype. Each ends with `end`, and its body holds its rule on its first
+// line, then its functions (Items):
 //
-//	type Name InnerType            → distinct over InnerType (primitive/tuple/generic)
-//	type Name                      → zero-sized marker
-//	type Name InnerType when rule  → validated distinct type
-//	subtype Name Parent when rule  → subtype of Parent
+//	type Name InnerType end        → distinct over InnerType (primitive/tuple/generic)
+//	type Name end                  → zero-sized marker
+//	type Name InnerType            → validated distinct type
+//	    when rule
+//	end
+//	subtype Name Parent            → subtype of Parent, with or without a rule
+//	    when rule
+//	end
 //
-// Struct (`struct Name {...}`) and enum (`enum Name { A | B }`) shapes
-// have their own AST nodes (StructDef, EnumDef) and are not produced by
-// this declaration. `opaque type Name InnerType` makes the inner
-// representation module-private; opaque on a zero-sized type is rejected
-// at analysis time.
+// Struct and enum shapes have their own AST nodes (StructDef, EnumDef)
+// and are not produced by this declaration. `opaque type Name InnerType`
+// makes the inner representation module-private; opaque on a zero-sized
+// type is rejected at analysis time.
 type TypeDef struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1771,25 +1784,35 @@ type TypeDef struct {
 	// its parents, InnerTypeExpr and MoreParents (spec §4 *Subtypes*).
 	Subtype bool
 	// MoreParents are a subtype's parents after the first, which is
-	// InnerTypeExpr: `subtype PositiveInt NonNegativeInt and NonZeroInt
-	// when ...` holds NonZeroInt here. Empty for a subtype of one parent
+	// InnerTypeExpr: `subtype PositiveInt NonNegativeInt and NonZeroInt`
+	// holds NonZeroInt here. Empty for a subtype of one parent
 	// and for every `type`, whose `A and B` is its InnerTypeExpr.
 	MoreParents []TypeExpr
 	// WhereClauses bounds the type parameters, written after the inner
-	// type and its parents: `type Sorted<T> List<T> where T: Comparable
-	// when ...`. Empty when the declaration writes none.
+	// type and its parents: `type Sorted<T> List<T> where T: Comparable`.
+	// Empty when the declaration writes none.
 	WhereClauses []WhereConstraint
-	// Rule is the rule after `when`: a function from the inner type to
-	// Bool that every value of the type satisfies, a lambda or a
-	// function's name (spec §4 *Subtypes*, *Validated types*). Optional on
-	// both keywords. Nil when the declaration writes none.
-	// RuleLine/RuleCol are the `when` keyword's position.
-	Rule     Node
-	RuleLine int
-	RuleCol  int
-	Doc      string
-	Line     int
-	Col      int
+	// Rule is the rule after `when`, the first line of the body: a
+	// function from the inner type to Bool that every value of the type
+	// satisfies, a lambda or a function's name (spec §4 *Subtypes*,
+	// *Validated types*). Optional on both keywords. Nil when the
+	// declaration writes none. RuleLine/RuleCol are the `when` keyword's
+	// position. RuleLeading holds the comments above the `when` line, and
+	// RuleTrailing a comment on the line the rule ends on.
+	Rule         Node
+	RuleLine     int
+	RuleCol      int
+	RuleLeading  []Trivia
+	RuleTrailing []Trivia
+	// Items are the type's own functions and `once`s, written in its body
+	// after the rule. Mirrors StructDef.Items.
+	Items []Node
+	// EndTrivia holds the comments and blank lines between the body's last
+	// line and its `end`. Mirrors StructDef.EndTrivia.
+	EndTrivia []Trivia
+	Doc       string
+	Line      int
+	Col       int
 }
 
 func (*TypeDef) NodeType() string { return "TypeDef" }
@@ -2154,7 +2177,8 @@ func (n *InterfaceDef) LineNum() int   { return n.Line }
 //     Two interfaces on one type = two separate blocks.
 //
 //   - By LowerDerives, which synthesizes receiver/interface blocks for
-//     structural derives.
+//     structural derives, and makes the inherent block of the functions a
+//     type's body holds (LowerTypeBodies, TypeBody).
 //
 // Items inside the block define functions on the receiver type (and, for
 // interface impls, satisfy the named interface). Concrete impl blocks spell
@@ -2197,6 +2221,10 @@ type ImplBlock struct {
 	// the position, because the position is deliberately not invertible.
 	SynthOriginLine int
 	SynthOriginCol  int
+	// TypeBody is set on the inherent block that holds the functions
+	// written in a type's body (TypeBodyBlock), which every pass after
+	// the front end reads as the type's inherent block.
+	TypeBody bool
 	// pending is what a front-end pass wrote for the block when whether
 	// the block exists waits on names resolving (Withhold). Unexported,
 	// so no walk or copy sees it: until Release keeps it, the block is an
@@ -2859,12 +2887,18 @@ func (*ExternFunc) isImplMethodDecl() {}
 type ExternType struct {
 	TriviaCarrier
 	SpanCarrier
-	Name           string
-	Visibility     Visibility
-	TypeParams     []TypeParam
-	WhereClauses   []WhereConstraint
-	AttachedTests  []AttachedTest // prompt tests attached to this declaration
-	Decorators     []Decorator    // `derive` decorators the derive lowering adds; nil when none
+	Name          string
+	Visibility    Visibility
+	TypeParams    []TypeParam
+	WhereClauses  []WhereConstraint
+	AttachedTests []AttachedTest // prompt tests attached to this declaration
+	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
+	// Items are the type's own functions and `once`s, written in its body.
+	// Mirrors StructDef.Items.
+	Items []Node
+	// EndTrivia holds the comments and blank lines between the body's last
+	// item and its `end`. Mirrors StructDef.EndTrivia.
+	EndTrivia      []Trivia
 	Doc            string
 	Line           int
 	Col            int

@@ -8,7 +8,7 @@ end
 // StdConsole writes through io.print to actual stdout. EffectsApp stores it
 // behind `console: Console`; callers read the active console as
 // `EffectsApp.console`.
-pub type StdConsole
+pub type StdConsole end
 
 impl Console for StdConsole
     fn writeln(_value: StdConsole, msg: String) -> Unit

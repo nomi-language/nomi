@@ -11,13 +11,21 @@ import (
 // says the call is not needed (spec §4 *Validated types*). A subtype's call
 // form takes a value already of the subtype, which runs as the value.
 func TestCallForm_AValueAlreadyOfTheTypeRunsAsItIs(t *testing.T) {
-	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+	const decls = `type Few List<Int>
+    when fn xs -> List.length(xs) < 3
+end
 
-type Percent Int when fn n -> n <= 100
+type Percent Int
+    when fn n -> n <= 100
+end
 
-subtype Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int
+    when fn port -> port >= 1 and port <= 65535
+end
 
-subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int>
+    when fn xs -> List.length(xs) == 2
+end
 
 struct Span
     low:  Int
@@ -59,12 +67,12 @@ end
 		t.Fatal(err)
 	}
 	want := strings.Join([]string{
-		`dbg line 27: f = Few([1, 2])`,
-		`dbg line 29: Port(p) = 80`,
-		`dbg line 30: p |> Port() = 80`,
-		`dbg line 32: Pair(pair) = [1, 2]`,
-		`dbg line 34: total(pc) = 5`,
-		`dbg line 36: s = Span{low: 1, high: 2}`,
+		`dbg line 35: f = Few([1, 2])`,
+		`dbg line 37: Port(p) = 80`,
+		`dbg line 38: p |> Port() = 80`,
+		`dbg line 40: Pair(pair) = [1, 2]`,
+		`dbg line 42: total(pc) = 5`,
+		`dbg line 44: s = Span{low: 1, high: 2}`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

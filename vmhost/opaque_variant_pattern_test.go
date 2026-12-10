@@ -15,14 +15,14 @@ import (
 // embedded type, and each pattern that reads the inside is the
 // destructuring error.
 func TestOpaque_APatternReadsAnEmbeddedOpaqueTypeOnlyInItsFile(t *testing.T) {
-	const lib = `pub opaque type Meters Int
+	const lib = `pub opaque type Meters Int end
 
 pub opaque struct Box
     w: Int
     h: Int
 end
 
-pub opaque type Ids List<Int>
+pub opaque type Ids List<Int> end
 
 pub enum Own
     embeds Meters

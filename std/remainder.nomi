@@ -13,7 +13,7 @@
 /// so are `Float.modulo` and `Decimal.modulo`.
 ///
 /// ```nomi
-/// pub type Minutes Int
+/// pub type Minutes Int end
 ///
 /// impl Remainder<Minutes, Minutes> for Minutes
 ///     fn remainder(lhs: Minutes, rhs: Minutes) -> Minutes

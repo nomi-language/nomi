@@ -113,17 +113,15 @@ end
 
 struct Box<A>
     v: A
+
+    fn fresh() -> A where A: Make
+        A.make()
+    end
 end
 
 impl Make for Box<A> where A: Make
     fn make() -> Box<A>
         Box{v: A.make()}
-    end
-end
-
-impl Box<A>
-    fn fresh() -> A where A: Make
-        A.make()
     end
 end
 
@@ -149,10 +147,10 @@ end
 		line  int
 		param string
 	}{
-		{"A.make() in impl Make for Box<A>", 17, "A"},
-		{"A.make() in impl Box<A>", 23, "A"},
-		{"B.make() in impl<B> Make for List<B>", 29, "B"},
-		{"T.make() in fn made<T>", 34, "T"},
+		{"A.make() in the body of Box<A>", 15, "A"},
+		{"A.make() in impl Make for Box<A>", 21, "A"},
+		{"B.make() in impl<B> Make for List<B>", 27, "B"},
+		{"T.make() in fn made<T>", 32, "T"},
 	} {
 		rec := byLine[c.line]
 		if rec.Qualifier.Kind != analysis.QualTypeParam || rec.Qualifier.Param == nil || rec.Qualifier.Param.Name != c.param {

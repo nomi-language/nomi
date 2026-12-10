@@ -36,8 +36,8 @@ import (
 // The parent's check (ast.SubtypeParentCheck) is the parent's own
 // `try_from` when the parent is a subtype, so a chain checks every rule
 // from the base up, and `Some(value)` when it is the base; a subtype of
-// several parents, `subtype PositiveInt NonNegativeInt and NonZeroInt when
-// ...`, checks each in the order written, nesting a `case` per parent
+// several parents, `subtype PositiveInt NonNegativeInt and NonZeroInt`,
+// checks each in the order written, nesting a `case` per parent
 // after the first, and its rule takes the first parent's value. A rule two
 // parents share through their own parents runs once for each, since a
 // rule is reached only through its type's `try_from`; it is pure, so that

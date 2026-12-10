@@ -17,7 +17,7 @@ struct User
   age: Int = 30
 end
 
-type Admin User
+type Admin User end
 
 fn main()
   a = Admin{name: "Ada", age: 36}

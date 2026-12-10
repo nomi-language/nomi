@@ -1,8 +1,8 @@
-type Id Int
-type Expired
-type Kvs Map<String, Int>
-type Pair (Int, String)
-type Triple (Int, Int, Int)
+type Id Int end
+type Expired end
+type Kvs Map<String, Int> end
+type Pair (Int, String) end
+type Triple (Int, Int, Int) end
 
 typealias Handler (String, String) -> Result<String, String>
 

@@ -43,8 +43,6 @@ end
 /// Only `Context.root()`, the language
 /// runtime, and the `Context.with_*` derivers produce them.
 pub host type Context
-
-impl Context
     /// Construct a root Context: no deadline, no values and no parent.
     /// A boot that wants a context field builds it with this, or with a child
     /// derived from it (`Context.with_timeout(Context.root(), d)`).
@@ -95,7 +93,7 @@ impl Context
     /// such as trace IDs, auth subjects, or request IDs. Prefer explicit app
     /// fields (`MyApp.store`, `MyApp.logger`) for dependencies,
     /// and prefer domain types (`TraceId`, `Subject`) over raw scalars.
-    //! type TraceId String
+    //! type TraceId String end
     //! traced = Context.with_value(Context.root(), TraceId("trace-123"))
     //! assert Context.value(traced, TraceId) == Option.Some(TraceId("trace-123"))
     //
@@ -107,7 +105,7 @@ impl Context
     /// ```nomi
     /// Context.value(context, TraceId)
     /// ```
-    //! type TraceId String
+    //! type TraceId String end
     //! root = Context.root()
     //! assert Context.value(root, TraceId) == Option.None
     //

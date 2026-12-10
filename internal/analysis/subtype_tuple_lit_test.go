@@ -17,15 +17,23 @@ import (
 // check of its rule (FileAnalysis.SubtypeLiterals); a tuple with a
 // computed part, and a computed tuple, are errors naming `try_from`.
 
-const tupleSubtypeDecls = `subtype Asc (Int, Int) when fn p -> p.first <= p.second
+const tupleSubtypeDecls = `subtype Asc (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-subtype Tight Asc when fn p -> p.second - p.first < 3
+subtype Tight Asc
+    when fn p -> p.second - p.first < 3
+end
 
-subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second
+subtype Sorted2<T> (T, T) where T: Comparable
+    when fn p -> p.first <= p.second
+end
 
-type Ordered (Int, Int) when fn p -> p.first <= p.second
+type Ordered (Int, Int)
+    when fn p -> p.first <= p.second
+end
 
-type Held Asc
+type Held Asc end
 
 struct Span
     ends:  Asc
@@ -206,7 +214,7 @@ func TestSubtypeTuple_OtherValuesAreNotTheSubtype(t *testing.T) {
 // A range literal is the literal of a subtype of Range in its call form
 // too, as where the subtype is expected.
 func TestSubtypeTuple_ARangeLiteralInTheCallForm(t *testing.T) {
-	const decl = "subtype Wide Range<Int> when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)\n\n"
+	const decl = "subtype Wide Range<Int>\n    when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)\nend\n\n"
 	fa, errs := checkSubtypeLits(decl + "fn main()\n    _a = Wide(0..10)\n    _b: Wide = 0..10\nend\n")
 	if len(errs) != 0 {
 		t.Fatalf("the checker rejects this: %v", errs)
@@ -231,19 +239,19 @@ func TestSubtypeTuple_ARangeLiteralInTheCallForm(t *testing.T) {
 // `try_from` call, as a name, a generic instance and an intersection.
 func TestSubtypeTryFrom_RecordsEveryParentTypeExpression(t *testing.T) {
 	for _, tc := range []struct{ name, decl string }{
-		{"a tuple", "subtype Asc (Int, Int) when fn p -> p.first <= p.second"},
-		{"a tuple of tuples", "subtype Deep ((Int, Int), (String, Bool)) when fn d -> d.first.first <= d.first.second"},
-		{"a tuple holding a collection and a struct", "struct Point\n    x: Int\n    y: Int\nend\n\nsubtype Held (List<Int>, Map<String, (Int, Int)>, Point) when fn h -> h.third.x >= 0"},
-		{"a tuple holding an anonymous struct", "subtype Recs ({x: Int}, {y: Int}) when fn p -> p.first.x <= p.second.y"},
-		{"a generic tuple", "subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second"},
-		{"a function type", "subtype Fixed (Int) -> Int when fn f -> f(0) == 0"},
-		{"a name", "subtype Port Int when fn p -> p >= 1"},
-		{"a generic instance", "subtype Scores Map<String, (Int, Int)> when fn m -> Map.size(m) < 3"},
-		{"a generic instance over a tuple", "subtype Found Option<(Int, Int)> when fn o -> o != None"},
-		{"an intersection", "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\n\nsubtype Small Int when fn n -> n < 100\n\nsubtype SmallEven Even and Small"},
-		{"a type over an intersection", "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\n\nsubtype Small Int when fn n -> n < 100\n\ntype Strict Even and Small"},
-		{"a type over a tuple with a rule", "type Ordered (Int, Int) when fn p -> p.first <= p.second"},
-		{"a subtype of a subtype of a tuple", "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\nsubtype Tight Asc when fn p -> p.second - p.first < 3"},
+		{"a tuple", "subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend"},
+		{"a tuple of tuples", "subtype Deep ((Int, Int), (String, Bool))\n    when fn d -> d.first.first <= d.first.second\nend"},
+		{"a tuple holding a collection and a struct", "struct Point\n    x: Int\n    y: Int\nend\n\nsubtype Held (List<Int>, Map<String, (Int, Int)>, Point)\n    when fn h -> h.third.x >= 0\nend"},
+		{"a tuple holding an anonymous struct", "subtype Recs ({x: Int}, {y: Int})\n    when fn p -> p.first.x <= p.second.y\nend"},
+		{"a generic tuple", "subtype Sorted2<T> (T, T) where T: Comparable\n    when fn p -> p.first <= p.second\nend"},
+		{"a function type", "subtype Fixed (Int) -> Int\n    when fn f -> f(0) == 0\nend"},
+		{"a name", "subtype Port Int\n    when fn p -> p >= 1\nend"},
+		{"a generic instance", "subtype Scores Map<String, (Int, Int)>\n    when fn m -> Map.size(m) < 3\nend"},
+		{"a generic instance over a tuple", "subtype Found Option<(Int, Int)>\n    when fn o -> o != None\nend"},
+		{"an intersection", "subtype Even Int\n    when fn n -> Int.remainder(n, 2) == 0\nend\n\nsubtype Small Int\n    when fn n -> n < 100\nend\n\nsubtype SmallEven Even and Small end"},
+		{"a type over an intersection", "subtype Even Int\n    when fn n -> Int.remainder(n, 2) == 0\nend\n\nsubtype Small Int\n    when fn n -> n < 100\nend\n\ntype Strict Even and Small end"},
+		{"a type over a tuple with a rule", "type Ordered (Int, Int)\n    when fn p -> p.first <= p.second\nend"},
+		{"a subtype of a subtype of a tuple", "subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend\n\nsubtype Tight Asc\n    when fn p -> p.second - p.first < 3\nend"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, nodes, errs := checkSubtypeNodes(tc.decl + "\n")

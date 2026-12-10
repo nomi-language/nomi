@@ -4,7 +4,7 @@ import
 end
 
 // A user type that sums: its own `+` and the value that `+` leaves alone.
-type Cents Int
+type Cents Int end
 
 impl Add<Cents, Cents> for Cents
     fn add(Cents(a), Cents(b)) -> Cents

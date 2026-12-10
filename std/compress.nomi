@@ -81,7 +81,9 @@ impl Display for Format
 end
 
 /// A compression level from 1, the fastest, to 9, the smallest.
-pub subtype LevelNumber Int64 when fn n -> n >= 1 and n <= 9
+pub subtype LevelNumber Int64
+    when fn n -> n >= 1 and n <= 9
+end
 
 /// How hard `encode` and `writer` work to make the data small. Every level
 /// writes data every decoder reads.

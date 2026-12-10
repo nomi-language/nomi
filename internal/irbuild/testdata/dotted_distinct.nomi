@@ -7,10 +7,14 @@
 // dottedqual.go's route, and `Day.add` is a type-qualified CALL on the same node
 // shape that implCall must still claim first.
 type Day Int
+    fn shift(d: Day, by: Day.Hours) -> Day
+        Day(day_value(d) + hours_value(by) / 24)
+    end
+end
 
-type Day.Hours Int
+type Day.Hours Int end
 
-type Day.Minutes Int
+type Day.Minutes Int end
 
 pub struct Probe
     id: Int
@@ -34,12 +38,6 @@ end
 fn minutes_value(m: Day.Minutes) -> Int
     Day.Minutes(n) = m
     n
-end
-
-impl Day
-    fn shift(d: Day, by: Day.Hours) -> Day
-        Day(day_value(d) + hours_value(by) / 24)
-    end
 end
 
 fn reading_text(r: Probe.Reading) -> String

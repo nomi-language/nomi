@@ -65,7 +65,7 @@ end
 derive Equatable for DE
 derive Comparable for DE
 
-type Id Int
+type Id Int end
 
 struct PI
     n: Int
@@ -99,9 +99,9 @@ interface Named
     fn name(value: self) -> String
 end
 
-type Day Int
-type Days Int
-type Weeks Int
+type Day Int end
+type Days Int end
+type Weeks Int end
 
 impl Add<Days, Day> for Day
     fn add(lhs: Day, rhs: Days) -> Day
@@ -218,6 +218,7 @@ func TestOperatorForm_OneRuleWhereverAsked(t *testing.T) {
 			f := oneRuleFamilies[name]
 			src := oneRuleSource(f, s)
 			nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+			nodes = ast.LowerTypeBodies(nodes)
 			fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 			if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {
 				t.Errorf("%s: the checker rejects the row's program: %v", row, errs)
@@ -383,6 +384,7 @@ func oneRuleMethod(fa *analysis.FileAnalysis, m ast.ImplMethodDecl) string {
 func TestOperatorUseAt_NarrowsByTheInterfacesArguments(t *testing.T) {
 	src := oneRuleSource(oneRuleFamilies["+"], oneRuleShape{t: "Day", r: "Weeks", o: "Day"})
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {
@@ -429,6 +431,7 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 		}
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src.String()))
+	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {

@@ -22,9 +22,7 @@ struct Ball
     y:     Int
     x_vel: Int
     y_vel: Int
-end
 
-impl Ball
     fn new(random: Random) -> (Ball, Random)
         (x, random) = Random.next(random)
         (y, random) = Random.next(random)

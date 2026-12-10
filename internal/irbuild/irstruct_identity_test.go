@@ -461,7 +461,7 @@ func TestIRStruct_WhichShapesAreRetained(t *testing.T) {
 		{"shorthand", point, "fn f(x: Int, y: Int) -> Point\n  Point{x:, y:}\nend\n", true},
 		{"read a struct local", point,
 			"fn f(p: Point) -> Point\n  p\nend\n", true},
-		{"a distinct field", "type Meters Int\n\nstruct Leg\n  len: Meters\nend",
+		{"a distinct field", "type Meters Int end\n\nstruct Leg\n  len: Meters\nend",
 			"fn f(m: Meters) -> Leg\n  Leg{len: m}\nend\n", true},
 		{"a field value that is an operator", point,
 			"fn f(n: Int) -> Point\n  Point{x: n + 1, y: 2}\nend\n", true},

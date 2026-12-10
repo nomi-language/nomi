@@ -11,7 +11,7 @@ func TestSlotlessPayloadParameter_Runs(t *testing.T) {
 	}
 	verifyLambdaProgram(t, `import std::io
 
-type Mark
+type Mark end
 
 enum Only
     One Unit
@@ -37,9 +37,7 @@ fn open_embedded(Embeds.Mark(p)) -> Mark
     p
 end
 
-struct Opener end
-
-impl Opener
+struct Opener
     fn open(Only.One(p)) -> String
         Debug.inspect(p)
     end

@@ -159,7 +159,7 @@ func newBlockTypeDecls() *blockTypeDecls {
 // declareCaseBlockTypes declares and resolves the types written inside test
 // case bodies the module's own walk did not reach: a stdlib module's `//!`
 // prompts, which are parsed apart from its declarations
-// (`//! type TraceId String`). Only the blocks it adds are resolved, slotted
+// (`//! type TraceId String end`). Only the blocks it adds are resolved, slotted
 // and settled, the way buildTypes treats the module's own.
 func (g *gen) declareCaseBlockTypes(bodies []*ast.Block) {
 	defer changingTypes()()

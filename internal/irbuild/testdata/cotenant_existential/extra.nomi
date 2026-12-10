@@ -16,7 +16,7 @@ end
 
 // A zero-sized MARKER, so one of the boxed values carries no storage at all —
 // the shape where a wrongly-shared address would be hardest to see.
-pub type Blank
+pub type Blank end
 
 impl Logger for Quiet
     fn log(q: Quiet, message: String) -> String

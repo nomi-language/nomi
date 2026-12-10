@@ -908,6 +908,7 @@ func TestStdlibFilesTypeCheck(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			tokens := lexer.Lex(string(content))
 			nodes, _ := parser.ParseWithRecovery(tokens)
+			nodes = ast.LowerTypeBodies(nodes)
 			fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, "std/"+name+".nomi")
 			// AttachStdlibProjectImpls — see checker_stdlib_test.go's
 			// checkSourceWithStdlib for the rationale.

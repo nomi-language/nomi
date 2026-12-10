@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -24,6 +25,7 @@ func TestResolveStdlibImport_WriteThroughCache(t *testing.T) {
 	src := "fn main()\n    x = 1 + 2\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
 
 	lib := loadStd()
 	_, cache, _ := analysis.BuildProjectWithCache(

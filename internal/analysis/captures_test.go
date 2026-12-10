@@ -35,7 +35,7 @@ fn divide(x: Int, y: NonZeroInt) -> Int
     x / y
 end
 
-type Ticks Int
+type Ticks Int end
 
 impl Divide<NonZeroInt, Ticks> for Ticks
     fn divide(Ticks(a), rhs: NonZeroInt) -> Ticks

@@ -167,9 +167,7 @@ end
 pub opaque struct WebSocket
     handle:   http_host.Handle
     protocol: Option<String>
-end
 
-impl WebSocket
     /// The next message, or `Ok(None)` once the peer has closed with 1000
     /// or 1001 or no code, and on every call after that. It waits until
     /// a message comes, and stops when the task is canceled.

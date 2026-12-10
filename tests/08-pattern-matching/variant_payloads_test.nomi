@@ -1,8 +1,8 @@
-type UserId Int
-type Pair (Int, Int)
-type Kvs Map<String, Int>
-type Items List<Int>
-type Expired
+type UserId Int end
+type Pair (Int, Int) end
+type Kvs Map<String, Int> end
+type Items List<Int> end
+type Expired end
 
 struct Circle
     radius: Float

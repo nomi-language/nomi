@@ -12,9 +12,7 @@ import (
 const privacySibling = `
 private struct Hidden
   v: Int
-end
 
-impl Hidden
   private fn make() -> Hidden
     Hidden{v: 3}
   end

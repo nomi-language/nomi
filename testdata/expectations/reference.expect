@@ -739,9 +739,8 @@ T ok hex.decode_bytes
 C html
 E 0
 N 16
-H 88df610d88408dbeca5c654d52bbd92b197c48e6d701c0edd708b7db13ab19ac
+H 6f5443fe8bca91abcb193d069ef2cb4c784a9d2ba685b3ce87289e46fb05902f
 T ok struct Html
-T ok Html.inspect (impl Debug for Html)
 T ok Html.trusted
 T ok Html.text
 T ok Html.empty
@@ -749,6 +748,7 @@ T ok Html.concat
 T ok Html.each
 T ok Html.to_string
 T ok Html.write_to
+T ok Html.inspect (impl Debug for Html)
 T ok html.unescape
 T ok html.entity
 T ok interface ToHtml
@@ -1643,10 +1643,7 @@ T ok testing.odd_keys
 C strings
 E 0
 N 66
-H b44a69caa1fd3c900e5af946dc7eaceb4bbea2074e80c54c030e32a110c51ee8
-T ok String.contains? Contains<String> (impl Contains<String> for String)
-T ok String.contains? Contains<Regex<C>> (impl Contains<Regex<C>> for String)
-T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
+H 2afed0c2e680c25717f4457c9a7195737314ce8dab3a6526465ae03032b8cb11
 T ok String.starts_with?
 T ok String.ends_with?
 T ok String.uppercase
@@ -1696,6 +1693,9 @@ T ok String.to_typed_literal
 T ok String.strip_prefix
 T ok String.strip_suffix
 T ok String.length
+T ok String.contains? Contains<String> (impl Contains<String> for String)
+T ok String.contains? Contains<Regex<C>> (impl Contains<Regex<C>> for String)
+T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
 T ok String.to_string (impl Display for String)
 T ok String.empty_sum (impl Summable for String)
 T ok String.inspect (impl Debug for String)

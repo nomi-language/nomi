@@ -11,7 +11,7 @@ import (
 // bodyEndingDeclarations is one declaration of each kind a body may hold,
 // indented to stand as a body's last statement.
 var bodyEndingDeclarations = map[string]string{
-	"distinct type": "type B Int",
+	"distinct type": "type B Int end",
 	"struct":        "struct P\n    x: Int\nend",
 	"enum":          "enum Q\n    A\n    B\nend",
 	"typealias":     "typealias N Int",
