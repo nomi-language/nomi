@@ -36,6 +36,12 @@ func buildRenameEdits(fa *analysis.FileAnalysis, target *analysis.Symbol, id sym
 		}
 	}
 	for pos, sym := range fa.Definitions {
+		if ref := fa.References[pos]; ref != nil && !fa.StandInReference(pos) && matchesSymbol(ref, target, id) {
+			// The place is a reference too, edited above: a generic type's
+			// parameter, which the block of the type's body names at the
+			// parameter's own position (ast.TypeBodyBlock).
+			continue
+		}
 		if !analysis.IsSynthesizedLine(pos.Line) && matchesSymbol(sym, target, id) {
 			if _, punned := fa.PunnedFieldLabels[pos]; punned {
 				// A punned pattern field (`{home:} = routes.public`) binds
