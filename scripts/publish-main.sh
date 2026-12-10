@@ -26,7 +26,11 @@
 #      must equal the tree of some commit on next's first-parent history.
 #      When none does, main moved outside this script or next was rewritten.
 #      It also refuses when next's tree equals origin/main's: nothing to
-#      publish.
+#      publish. With RELEASE=<version>, the publish of a commit that will
+#      be tagged, it refuses when tour/release.txt holds another version,
+#      when the tag exists already, and when scripts/release-tags.sh
+#      <version> finds a problem in the libraries, so the commit it pushes
+#      is one release-tags.sh --create tags.
 #   2. When tree-sitter-nomi/ differs between origin/main and next, runs
 #      scripts/publish-grammar.sh --remote "$REMOTE" and commits the two pin
 #      files on next.
@@ -46,6 +50,7 @@
 #               commit nothing, push nothing, rename nothing. A refusal is
 #               reported and the message still printed when the notes allow.
 #
+#   RELEASE=<version>  the version this commit will be tagged as (v0.0.9)
 #   NOTES=<file>    the notes file (default <git common dir>/next-notes.txt)
 #   REMOTE=<url>    the grammar mirror publish-grammar.sh pushes to
 #                   (default git@github.com:nomi-language/tree-sitter-nomi.git)
@@ -127,6 +132,19 @@ grep -qxF "$main_tree" <<<"$next_trees" \
   || refuse "no commit on next's first-parent history has origin/main's tree ($main_tree): main moved outside publish-main, or next was rewritten"
 [[ "$(g rev-parse 'next^{tree}')" != "$main_tree" ]] \
   || refuse "nothing to publish: next's tree equals origin/main's"
+
+# --- 1. The release, when this commit will be tagged.
+if [[ -n "${RELEASE:-}" ]]; then
+  shown="$(tr -d '[:space:]' <"$ROOT/tour/release.txt" 2>/dev/null || true)"
+  [[ "$shown" == "$RELEASE" ]] \
+    || refuse "tour/release.txt holds \"$shown\", and RELEASE is $RELEASE: set the file to $RELEASE and commit, so this commit can be tagged"
+  g fetch --quiet --tags origin || die "could not fetch origin's tags"
+  if g rev-parse -q --verify "refs/tags/$RELEASE" >/dev/null; then
+    refuse "the tag $RELEASE exists already"
+  fi
+  "$ROOT/scripts/release-tags.sh" "$RELEASE" >/dev/null \
+    || refuse "scripts/release-tags.sh $RELEASE found problems, above"
+fi
 
 # --- 2. The grammar.
 if ! g diff --quiet origin/main next -- tree-sitter-nomi/; then

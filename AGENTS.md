@@ -1103,7 +1103,10 @@ rt code linked into wasm.
   after `make check-full`; `--dry-run` prints the message) builds the squash
   commit's message from it (the title, then `Highlights`, `Added`, `Changed`,
   `Fixed` and `Removed` as lists), commits `next`'s tree on `origin/main`,
-  pushes it, and moves the file to `next-notes-<date>-pushed.txt`.
+  pushes it, and moves the file to `next-notes-<date>-pushed.txt`. The
+  publish of a commit that will be tagged is `RELEASE=<version> make
+  publish-main`, which refuses unless `tour/release.txt` holds that version
+  (`docs/releasing.md`).
 - Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`,
   and every complete program (a `fn main` at column 0, no `...`) is loaded
   and run by `vmhost.TestSpecPrograms`.
