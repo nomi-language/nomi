@@ -173,7 +173,10 @@ operator, a pipe or a comma.
 
 Redefining a function or a type affects later inputs only: an earlier
 function keeps what it was written against. Redefining an impl replaces
-it everywhere.
+it everywhere. A type an earlier input declared takes its functions from
+`impl Name`, which a file does not allow: an input that writes
+`impl Point` adds functions to `Point` or replaces them, where declaring
+`Point` again would make a new type.
 
 ### Checking: `nomi check`
 
