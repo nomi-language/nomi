@@ -189,7 +189,11 @@ started, the slider starts it held at that tick. One seek is out at a
 time: while it waits for its frame the control shows the newest tick the
 slider asked for, and only that one is sent next. The slider spans
 `TIME_SPAN_TICKS`, 1000, or reaches the furthest tick the run has shown
-when that is later, and its arrow keys step one tick. An animation has no Stop: after
+when that is later, and its arrow keys step one tick. Once the reader
+gives a run a key (a key the canvas sends the program, so any but
+Escape), the slider and the tick are hidden until the next start: a game's course is
+the reader's, a seek back plays it again from tick 0, and it runs past
+any span a slider reads well at. The button stays. An animation has no Stop: after
 an edit ends its run the control stays at the tick shown, and the next
 Play starts the program from tick 0. While the canvas is out of the
 window or the page is hidden, the page pauses the program too, and it

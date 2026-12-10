@@ -4,7 +4,8 @@
 // draws a frame past tick 0 turns the button into the time control at that
 // frame, on the same canvas and the same run, playing and at the tick
 // shown; Pause holds the run, the slider seeks it, and the next start is
-// Play. A run on a picture with the time control that ends on its own
+// Play. A run the reader gives a key keeps only its button until the next
+// start. A run on a picture with the time control that ends on its own
 // having drawn tick 0 alone brings the Run button back. A still run as
 // recorded keeps its Run button.
 //
@@ -204,6 +205,12 @@ test("a picture's control follows whether its program runs on", async (t) => {
       said.edited = look(0);
       await started(hold(0));
       said.again = look(0);
+      canvasOf(0).dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD", key: "d" }));
+      await frames();
+      said.keyed = { slider: slider(0).hidden, readout: controlOf(0).querySelector(".nomi-stage-tick").hidden };
+      await edit(0);
+      await started(hold(0));
+      said.fresh = slider(0).hidden;
       await edit(0);
       return said;
     })()`);
@@ -216,7 +223,9 @@ test("a picture's control follows whether its program runs on", async (t) => {
       played: { run: null, control: { hold: "Pause", readout: "tick 12", slider: "12" }, displays: [["resume"]] },
       edited: { run: null, control: { hold: "Play", readout: "tick 12", slider: "12" } },
       again: { run: null, control: { hold: "Pause", readout: "tick 0", slider: "0" } },
-    }, "a run that draws past tick 0 gets the time control during the run, which holds and seeks it, and the next start is Play");
+      keyed: { slider: true, readout: true },
+      fresh: false,
+    }, "a run that draws past tick 0 gets the time control during the run, which holds and seeks it, and the next start is Play; a key the reader gives the run leaves the button alone until the next start");
 
     // An animation edited into a still: its run ends on its own having
     // drawn tick 0 alone, and the Run button comes back, which runs it

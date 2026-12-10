@@ -1772,7 +1772,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // frame of the tick chosen and the program is held there
 // (stdcanvas.Browser.Seek), and before the program has started it starts
 // the program held at that tick. It spans TIME_SPAN_TICKS, or reaches
-// the furthest tick the run has shown when that is later, and its arrow keys step one tick. An
+// the furthest tick the run has shown when that is later, and its arrow keys step one tick. A
+// run the reader has given a key, a game's, shows the button alone until
+// the next start. An
 // animation has no Stop: an edit ends its run, and so does another block's
 // pictures starting, and the next Play starts it from tick 0.
 //
@@ -1881,8 +1883,11 @@ function timeControl() {
     // show draws the control at tick, its slider reaching max unless the
     // reader holds it (dragging), its button reading Pause while the
     // program goes (playing) and Play while it is held (started) or has
-    // not started.
-    show({ tick, max, playing, started, dragging }) {
+    // not started. A run the reader has given a key (keyed) has no
+    // slider and no tick: its course is the reader's, a seek would play it again from
+    // its start, and a game goes on past any span a slider reads well at.
+    show({ tick, max, playing, started, dragging, keyed }) {
+      slider.hidden = readout.hidden = keyed;
       readout.textContent = "tick " + tick;
       button.textContent = playing ? "Pause" : "Play";
       button.classList.toggle("is-held", !playing);
@@ -2095,6 +2100,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let sought = null; // the tick a seek asked for, until its frame is drawn
   let next = null; // the newest tick the slider asked for while that seek was out
   let dragging = false; // whether the reader holds the slider
+  let keyed = false; // whether the reader has given this run a key
   // live answers whether the picture's run goes on: started and not stopped.
   const live = () => runId !== null && !stopped;
   // runs is the runs this picture's controls reach: its own, and its
@@ -2139,6 +2145,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       if (!e.code || e.code === "Escape") return;
       if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       postDisplay(runId, "key", e.code, down);
+      if (down && !keyed) {
+        keyed = true;
+        showTime();
+      }
     };
     on("keydown", key(true));
     on("keyup", key(false));
@@ -2202,7 +2212,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let beyond = false; // whether this run has drawn a frame past tick 0
   // showTime draws the time control at the tick the canvas shows.
   const showTime = () =>
-    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging });
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging, keyed });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -2335,7 +2345,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       stopped = false;
       show(true);
       tick = furthest = 0;
-      drew = beyond = false;
+      drew = beyond = keyed = false;
       if (!supported) {
         [runId] = launch(null);
         return;
