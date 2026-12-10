@@ -516,7 +516,7 @@ func (g *gen) stmtBlock(e, typ string, depth int) string {
 	case 1:
 		decl, shown = "enum "+name+"\nHas "+typ+"\nEmpty\nend\n", name+".Has("+e+")"
 	case 2:
-		decl, shown = "type "+name+" "+typ+"\n", name+"("+e+")"
+		decl, shown = "type "+name+" "+typ+" end\n", name+"("+e+")"
 	default:
 		name, shown = typ, e
 	}
@@ -1140,7 +1140,7 @@ func (g *gen) leafDistinctBlock() string {
 	if in.decl != "" {
 		out.WriteString(in.decl + "\n")
 	}
-	out.WriteString("type " + name + " " + in.typ + "\n")
+	out.WriteString("type " + name + " " + in.typ + " end\n")
 	if r.Intn(2) == 0 {
 		fmt.Fprintf(&out, "%s = %s(%s)\n", v(0), name, a)
 	} else {
