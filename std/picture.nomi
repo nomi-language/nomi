@@ -333,6 +333,75 @@ pub fn scale(picture: Picture, factor: Float) -> Picture
     Picture.Scale{picture:, factor:}
 end
 
+/// Mirrors a picture left to right where it is, around its own 0, 0. A
+/// picture that was moved stays in its place, and a group flips as one
+/// picture, around the group's 0, 0, so a picture moved to the right inside
+/// it ends up on the left. Words in the picture still read left to right.
+//! fin = polygon([(0, 0), (10, 0), (0, 20)])
+//! assert flip(fin) == polygon([(0, 0), (-10, 0), (0, 20)])
+//! assert flip(flip(fin)) == fin
+//!
+//! assert flip(
+//!     fin
+//!     |> move(30, 0)
+//! ) == flip(fin) |> move(30, 0)
+//!
+//! fish = group([fin, circle(3) |> move(8, 2)])
+//! assert flip(fish) == group([flip(fin), circle(3) |> move(-8, 2)])
+//! assert flip(text("hi")) == text("hi")
+//
+pub fn flip(picture: Picture) -> Picture
+    case placed(picture)
+        Some((x, y, rest)) -> Picture.Move{picture: mirrored(rest), x:, y:}
+        None               -> mirrored(picture)
+    end
+end
+
+// `picture` mirrored around 0, 0: each point's x, each move's x and each
+// turn's degrees take the other sign. A circle, a rectangle and a text are
+// their own mirror.
+fn mirrored(picture: Picture) -> Picture
+    case picture
+        .Empty or .Circle(_) or .Rectangle{..} or .Text(_) ->
+            picture
+
+        .Line{x:, y:} ->
+            .Line{x: -x, y:}
+
+        .Polygon(points) ->
+            .Polygon(
+                points
+                |> Iter.map(fn (x, y) -> (-x, y))
+                |> Iter.to_list()
+            )
+
+        .Group(pictures) ->
+            .Group(
+                pictures
+                |> Iter.map(mirrored)
+                |> Iter.to_list()
+            )
+
+        .Fill{picture: inner, color:} ->
+            .Fill{picture: mirrored(inner), color:}
+
+        .Outline{picture: inner, color:, thickness:} ->
+            .Outline{picture: mirrored(inner), color:, thickness:}
+
+        .Move{picture: inner, x:, y:} ->
+            .Move{picture: mirrored(inner), x: -x, y:}
+
+        .Turn{picture: inner, degrees:} ->
+            .Turn{picture: mirrored(inner), degrees: -degrees}
+
+        .Scale{picture: inner, factor:} ->
+            .Scale{picture: mirrored(inner), factor:}
+
+        .Fade{picture: inner, amount:} ->
+            .Fade{picture: mirrored(inner), amount:}
+    end
+end
+
 /// Makes a picture see-through by `amount`. `0%` leaves it solid, `50%` is
 /// half faded and `100%` hides it; an amount below `0%` or above `100%` is
 /// taken as that end. `fade(25%)` is `fade(0.25)`.

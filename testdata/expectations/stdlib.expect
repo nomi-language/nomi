@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1625
+declared-cases 1626
 failing 0
 C actors
 E 0
@@ -1531,8 +1531,8 @@ T test result: ok. 1 passed, 0 failed
 T
 C picture
 E 0
-N 39
-H 299fa78d6ac13403042e3c8ac2aa506957e4f3a2533d0a1aaa103ab98f8eaca9
+N 40
+H e14ef3788340b2972cdc7d1fbb546f327eb861a7de4910ad021fc3e50ec77a05
 T ok <root>/std/picture.nomi :: Color //! test line 59
 T ok <root>/std/picture.nomi :: Picture //! test lines 89-97
 T ok <root>/std/picture.nomi :: Paint //! test lines 124-129
@@ -1551,8 +1551,9 @@ T ok <root>/std/picture.nomi :: move //! test lines 284-293
 T ok <root>/std/picture.nomi :: Direction //! test line 300
 T ok <root>/std/picture.nomi :: turn //! test lines 311-313
 T ok <root>/std/picture.nomi :: scale //! test lines 328-330
-T ok <root>/std/picture.nomi :: fade //! test lines 339-342
-T ok <root>/std/picture.nomi :: steps //! test lines 351-355
+T ok <root>/std/picture.nomi :: flip //! test lines 340-351
+T ok <root>/std/picture.nomi :: fade //! test lines 408-411
+T ok <root>/std/picture.nomi :: steps //! test lines 420-424
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: a picture turns and grows where it is
@@ -1572,7 +1573,7 @@ T ok <root>/std/picture.nomi :: fades inside fades multiply
 T ok <root>/std/picture.nomi :: pictures that draw the same steps are equal
 T ok <root>/std/picture.nomi :: pictures that draw other steps differ
 T ok <root>/std/picture.nomi :: two pictures built alike are equal
-T test result: ok. 39 passed, 0 failed
+T test result: ok. 40 passed, 0 failed
 T
 C plural
 E 0
