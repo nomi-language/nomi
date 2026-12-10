@@ -815,29 +815,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		collectDeclaredTypeNames(fb.nodes, names)
 		declaredTypesByFile[fb.key] = names
 	}
-	if in != nil && in.session {
-		// A session's inputs are one file: a type an earlier input declared
-		// is this input's too, so `impl Name` of it is an impl of a type.
-		sessionTypes := make(map[string]bool)
-		for _, fb := range all {
-			if IsStdlibKey(fb.key) {
-				continue
-			}
-			collectDeclaredTypeNames(fb.nodes, sessionTypes)
-		}
-		for _, fb := range all {
-			for _, n := range fb.nodes {
-				if iface, ok := n.(*ast.InterfaceDef); ok && !IsStdlibKey(fb.key) {
-					delete(sessionTypes, iface.Name)
-				}
-			}
-		}
-		for i := range inherentBlocks {
-			if sessionTypes[inherentBlocks[i].Receiver] {
-				inherentBlocks[i].TypeReceiver = true
-			}
-		}
-	}
 	// Stdlib files first, then this build's own files (which win on any
 	// key overlap). An impl whose home is stdlib must still find its
 	// FileAnalysis here, or its receiver loses the module qualifier and
@@ -1349,7 +1326,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			programErrs,
 			detectInherentImplBlockOrphans(inherentBlocks, inherentDeclaredLocally, pathOf)...,
 		)
-		programErrs = append(programErrs, detectInherentImplsOfTypes(inherentBlocks, pathOf)...)
+		if in == nil || !in.session {
+			programErrs = append(programErrs, detectInherentImplsOfTypes(inherentBlocks, pathOf)...)
+		}
 		return repointSynthBandErrors(programErrs, func(each func(path string, nodes []ast.Node)) {
 			for _, fb := range all {
 				each(pathOf(fb.key), fb.nodes)

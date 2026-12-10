@@ -1930,8 +1930,8 @@ const ImplOfTypeCode = "impl-of-type"
 // detectInherentImplsOfTypes reports each `impl Name` block whose receiver
 // its file declares as a type (InherentImplBlockRecord.TypeReceiver), at
 // the `impl`. The block of a type's body is the one inherent block a type
-// has. In a REPL session too: an input that declares the type again, with
-// its functions in the body, replaces the earlier declaration.
+// has. A REPL session skips this check: an input may give a type an earlier
+// input declared its functions.
 func detectInherentImplsOfTypes(blocks []InherentImplBlockRecord, pathOf func(key string) string) []TypeError {
 	var errs []TypeError
 	for _, rec := range sortedInherentBlocks(blocks) {
