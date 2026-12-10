@@ -131,16 +131,23 @@ func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 		op(OpOpacity), bits(tenth),
 		op(OpMove), bits(0.5), bits(-20),
 		op(OpTurn), bits(22.5),
+		op(OpRing), bits(2.5), rt.SmallInt(1), rt.SmallInt(2), rt.SmallInt(3), bits(0.75),
 	}, func(n rt.Int) rt.Int { return n })
 	steps, err := readSteps(codes, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Step{{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5}}
+	want := []Step{
+		{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5},
+		{Op: OpRing, Radius: 2.5, Color: Paint{1, 2, 3}, Thickness: 0.75},
+	}
 	if !reflect.DeepEqual(steps, want) {
 		t.Errorf("read %+v, want %+v", steps, want)
 	}
-	for i, text := range []string{"Scale{factor: 0.3333333333333333}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}"} {
+	for i, text := range []string{
+		"Scale{factor: 0.3333333333333333}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}",
+		"Ring{radius: 2.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}",
+	} {
 		if got := steps[i].Text(); got != text {
 			t.Errorf("step %d reads as %q, want %q", i, got, text)
 		}

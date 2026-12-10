@@ -72,8 +72,9 @@
 // frame), Move, Turn and Scale are translate, rotate and scale, and
 // Opacity sets globalAlpha. A text step is drawn upright, the y flip undone around
 // it, centered on its point, 24 units tall, in a font stack with emoji
-// faces. A polygon is a closed path through its points, and one of fewer
-// than three draws nothing. The drawing touches the context only by Call,
+// faces. A ring is a circle's path stroked and never filled. A polygon is
+// a closed path through its points, and one of fewer than three draws
+// nothing. The drawing touches the context only by Call,
 // Set and its canvas's size, so a test hands it a JavaScript Proxy that
 // records them (browser_js_test.go, run under Node by scripts/test-js.sh).
 //
@@ -190,14 +191,14 @@
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
 // differs, a different kind, size, color or place. A shape is a Circle,
-// Rectangle, Line, Text or Polygon step, placed by the Move, Turn and Scale
-// steps before it in its Save, so a shape grown after a move is in another
-// place than one moved after it grows. Its place is where its center
-// lands, and for a polygon where its first point lands. Its size is its
-// own measures (a polygon's are the width and height of the box around its
-// points) grown by those Scale steps, and its color is its fill, its
-// outline's color and its opacity, the last Opacity step before it in its
-// Save. A difference none of these names (a turn, other words, other
+// Ring, Rectangle, Line, Text or Polygon step, placed by the Move, Turn
+// and Scale steps before it in its Save, so a shape grown after a move is
+// in another place than one moved after it grows. Its place is where its
+// center lands, and for a polygon where its first point lands. Its size is
+// its own measures (a polygon's are the width and height of the box around
+// its points) grown by those Scale steps, and its color is its fill (a
+// line's or a ring's color), its outline's color and its opacity, the
+// last Opacity step before it in its Save. A difference none of these names (a turn, other words, other
 // corners in the same box, the same size drawn by other steps) answers no
 // sentence.
 //

@@ -119,13 +119,14 @@ const (
 	OpLine
 	OpText
 	OpPolygon
+	OpRing
 )
 
 // opNames is each Op's variant name, by code. A code past it names no step.
 var opNames = [...]string{
 	OpSave: "Save", OpRestore: "Restore", OpMove: "Move", OpTurn: "Turn", OpScale: "Scale",
 	OpOpacity: "Opacity", OpCircle: "Circle", OpRectangle: "Rectangle", OpLine: "Line", OpText: "Text",
-	OpPolygon: "Polygon",
+	OpPolygon: "Polygon", OpRing: "Ring",
 }
 
 func (o Op) String() string {
@@ -145,15 +146,17 @@ type Step struct {
 	// Factor is Scale's.
 	Factor float64
 	// Amount is Opacity's, 0 for unseen to 1 for solid.
-	Amount        float64
+	Amount float64
+	// Radius is Circle's and Ring's.
 	Radius        float64
 	Width, Height float64
 	// Fill is Circle's, Rectangle's, Text's and Polygon's fill, and Color
-	// is Line's.
+	// is Line's and Ring's.
 	Fill, Color Paint
 	// Outline is Circle's, Rectangle's, Text's and Polygon's edge, or nil
 	// for none.
-	Outline   *Outline
+	Outline *Outline
+	// Thickness is Line's and Ring's.
 	Thickness float64
 	Words     string
 	// Points is Polygon's corners, in order.
@@ -307,6 +310,11 @@ var fields = [...][]field{
 		{"points", func(s *Step) any { return &s.Points }},
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
+	},
+	OpRing: {
+		{"radius", func(s *Step) any { return &s.Radius }},
+		{"color", func(s *Step) any { return &s.Color }},
+		{"thickness", func(s *Step) any { return &s.Thickness }},
 	},
 }
 
