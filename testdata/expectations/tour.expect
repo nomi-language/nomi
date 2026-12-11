@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 237
+declared-cases 238
 failing 40
 C app-fields.md:L105
 E 0
@@ -244,53 +244,62 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L1019
+C book/a-function-with-no-name.md:L14
+E 0
+N 1
+H 1b8b19fa33cdf2f1cf350ad3e2fc5de85c7a12714b30dec0f3d893134dad6175
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 8 passed, 0 failed
+T
+C book/a-function-with-no-name.md:L2706
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L3366
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L1063
+C book/a-function-with-no-name.md:L3407
 E 1
 N 1
-H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
-T FAIL two rocks both move 10 to the right
-T   line 13: assertion failed
-T     assert all_shifted(rocks, 10) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+H 09e07dabb4a94c0127b1858f7dbf0d565073706f47726672b502bb3eef2f0538
+T FAIL two crabs both move 10 to the right
+T   line 11: assertion failed
+T     assert all_shifted(crabs, 10) == [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       all_shifted(rocks, 10)
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 10.0, y: 20.0}]
-T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
+T       crabs
+T         = [Place{x: 0.0, y: 0.0}, Place{x: 50.0, y: 20.0}]
+T       all_shifted(crabs, 10)
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 10.0, y: 20.0}]
+T       [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 60.0, y: 20.0}]
 T FAIL a negative number moves them to the left
-T   line 19: assertion failed
-T     assert all_shifted(rocks, -25) == [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
+T   line 17: assertion failed
+T     assert all_shifted(crabs, -25) == [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
 T     values:
-T       rocks
-T         = [Rock{x: 30.0, y: 5.0}, Rock{x: -40.0, y: 0.0}]
+T       crabs
+T         = [Place{x: 30.0, y: 5.0}, Place{x: -40.0, y: 0.0}]
 T       -25
 T         = -25.0
-T       all_shifted(rocks, -25)
-T         = [Rock{x: -25.0, y: 5.0}, Rock{x: -25.0, y: 0.0}]
-T       [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
-T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
-T ok no rocks stay no rocks
+T       all_shifted(crabs, -25)
+T         = [Place{x: -25.0, y: 5.0}, Place{x: -25.0, y: 0.0}]
+T       [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
+T         = [Place{x: 5.0, y: 5.0}, Place{x: -65.0, y: 0.0}]
+T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L1150
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L16
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L928
+C book/a-function-with-no-name.md:L3491
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

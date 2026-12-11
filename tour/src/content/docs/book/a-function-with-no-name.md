@@ -469,83 +469,674 @@ fn floor() -> Picture
 end
 ```
 <!-- expect
+ok between keeps a number inside its limits
+ok an eased drift goes a share of the way
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok the tail beats only while the narwhal moves
+test result: ok. 8 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 230.0, y: -100.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 300.0, y: -40.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 370.0, y: 20.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 440.0, y: 80.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 510.0, y: -70.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: 80.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 194.00000000000034, y: -100.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -75.0, y: 30.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: 60.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 75.0, y: 10.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 150.0, y: 40.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 264.00000000000034, y: -40.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 334.00000000000034, y: 20.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 404.00000000000034, y: 80.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 474.00000000000034, y: -70.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 reads input
 -->
@@ -2176,7 +2767,62 @@ fn crab(color: picture.Color) -> Picture
 end
 ```
 <!-- expect
-placeholder
+first frame:
+Stage{width: 400, height: 300}
+Save
+Scale{wide: 6.0, tall: 6.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Oval{width: 6.0, height: 8.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Restore
 -->
 
 - Values held together in parentheses, as the points of `picture.curve`
@@ -2901,83 +3547,26 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -40.0, y: 0.0}
+Oval{width: 48.0, height: 20.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -150.0, y: 80.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -100.0, y: -60.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 10.0, y: 40.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 130.0, y: -70.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-reads input
 -->
 
 ```nomi-hint
@@ -3043,81 +3632,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -40.0, y: 0.0}
+Oval{width: 48.0, height: 20.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Move{x: -150.0, y: 80.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Move{x: -100.0, y: -60.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 10.0, y: 40.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -142.19101120164845, y: 80.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -86.71348319752742, y: 30.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -31.235955193406348, y: 60.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 24.241572810714686, y: 10.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 79.7191008148357, y: 40.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: 130.0, y: -70.0}
+Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
