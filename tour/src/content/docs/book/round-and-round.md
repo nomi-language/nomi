@@ -1,11 +1,11 @@
 ---
 title: "9. Round and round"
-description: "Learn Programming with Nomi, chapter 9: make the narwhal come back after it leaves, with the remainder of a division, and change its speed."
+description: "Learn Programming with Nomi, chapter 9: make the narwhal come back after it leaves, with the remainder of a division, change its speed, and make its tail flick."
 ---
 
 In [chapter 8](/book/time-is-a-number/) the narwhal swam across the sea
-once and was gone. In this chapter it comes back, again and again. That
-takes one new function, `Int.remainder`.
+once and was gone. In this chapter it comes back, again and again, and
+its tail flicks. That takes one new function, `Int.remainder`.
 
 Start with the program below. It is the program you finished chapter 8
 with. Press **Play**: the narwhal swims across in about eight seconds and
@@ -30,15 +30,17 @@ end
 fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -205,7 +207,7 @@ fn narwhal(tick: Int) -> picture.Picture
         |> dbg
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
@@ -247,15 +249,17 @@ fn narwhal(tick: Int) -> picture.Picture
         |> dbg
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -352,7 +356,7 @@ fn narwhal(tick: Int) -> picture.Picture
         |> Int.remainder(400)
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
@@ -382,15 +386,17 @@ fn narwhal(tick: Int) -> picture.Picture
         |> Int.remainder(400)
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -457,17 +463,35 @@ nothing.
 
 ## Change it
 
-Make these changes to your program in the `narwhal` function, and press
-**Play** after each.
+Make these changes in `narwhal`, and press **Play** after each.
 
-1. Watch the edges first: the narwhal appears and vanishes with half of it
-   on the canvas. Change `400` to `560` and `200` to `280`. The lap is now
-   160 longer, so it starts and ends with only the tip of its tusk or tail
-   on the canvas, and the narwhal swims in and out.
+1. The narwhal appears and vanishes with half of it on the canvas. Change
+   `400` to `560` and `200` to `280`. The lap is now 160 longer, and the
+   narwhal swims in and out.
 2. Change `tick`, the first line of the pipeline, to `tick * 2`. The
    narwhal swims twice as fast.
 3. Change `tick * 2` to `tick / 2`. It swims at half the first speed.
    Then change it back to `tick`.
+
+A remainder can stop the tail spinning too. Change `tail` to this:
+
+```nomi
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
+end
+```
+
+`flick` counts from 0 to 19 and starts again, so the turn goes from -20
+degrees to 18 and jumps back to -20. The `* 2` and `- 20` come after the
+remainder, so they change how far the tail turns, not how often.
 
 A bubble can go round the same way, upward. Add this function, and put
 `bubble(tick)` in the list in `scene`, after `water()`:
@@ -519,15 +543,22 @@ fn narwhal(tick: Int) -> picture.Picture
         |> Int.remainder(560)
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 280, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -589,7 +620,8 @@ fn sand() -> picture.Picture
 end
 ```
 
-The bubble rises out of the sand to the top of the sea, and starts again.
+Press **Play**. Every 20 ticks the tail sweeps down and snaps back up. The
+bubble rises out of the sand to the top of the sea, and starts again.
 Multiplying the tick makes time pass faster, as `tick * 2` does for the
 bubble, and dividing it makes time pass slower. The multiplying or
 dividing comes first, and `Int.remainder` works on its result.
@@ -672,15 +704,22 @@ fn narwhal(tick: Int) -> picture.Picture
         |> Int.remainder(560)
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 280, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -861,15 +900,22 @@ fn narwhal(tick: Int) -> picture.Picture
         |> Int.remainder(560)
         |> Int.to_float()
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 280, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -1021,10 +1067,10 @@ Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue:
 Restore
 -->
 
-### A bubble that starts again
+### A tail that starts again
 
-This bubble rises and is never seen again. Make it start again every 20
-ticks.
+This is the narwhal's tail alone, five times bigger. It spins all the way
+around. Make its turn start again every 20 ticks.
 
 ```nomi-run lesson
 import
@@ -1037,16 +1083,17 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), tail(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    time = Int.to_float(tick)
+fn tail(tick: Int) -> picture.Picture
+    flick = Int.to_float(tick)
 
-    picture.circle(10)
-    |> picture.fill(.White)
-    |> picture.move(0, time * 5 - 50)
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.scale(500%)
 end
 
 fn water() -> picture.Picture
@@ -1072,11 +1119,11 @@ Restore
 -->
 
 ```nomi-hint
-The bubble's place comes from the tick, and the tick only goes up. The bubble needs a count that starts again every 20 ticks.
+The tail's turn comes from the tick, and the tick only goes up. The turn needs a count that starts again every 20 ticks.
 ```
 
 ```nomi-hint
-That count is Int.remainder(tick, 20). Make time from it in place of tick, with a pipeline as in the chapter's narwhal function: start from tick, then |> Int.remainder(20), then |> Int.to_float().
+That count is Int.remainder(tick, 20). Make flick from it in place of tick, with a pipeline as in the chapter's tail function: start from tick, then |> Int.remainder(20), then |> Int.to_float().
 ```
 
 ```nomi-solution
@@ -1090,19 +1137,20 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), tail(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    time =
+fn tail(tick: Int) -> picture.Picture
+    flick =
         tick
         |> Int.remainder(20)
         |> Int.to_float()
 
-    picture.circle(10)
-    |> picture.fill(.White)
-    |> picture.move(0, time * 5 - 50)
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.scale(500%)
 end
 
 fn water() -> picture.Picture
@@ -1140,5 +1188,6 @@ Restore
 - When a line has several signs, `*` and `/` are worked out before `+` and
   `-`.
 
-Next: [Decisions](/book/decisions/), where the narwhal turns around at the
-edge.
+The tail still snaps back, where a real tail swings back. Next:
+[Decisions](/book/decisions/), where a decision makes it swing and the
+narwhal turns around at the edge.

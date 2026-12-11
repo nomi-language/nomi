@@ -11,7 +11,7 @@ without the crabs and the sand dollars. `narwhal` now scales and places
 itself, so `main` lists it as it lists `water` and `sand`. Press
 **Run**: you see the water, the sand, and the narwhal's head and tusk at
 the left edge. In this chapter you change this program, step by step,
-until the narwhal swims.
+until the narwhal swims and its tail turns.
 
 ```nomi-run build
 import
@@ -446,11 +446,28 @@ Make these changes to your program in the `narwhal` function, and press
 
 1. Change `time - 200` to `time`. The narwhal starts in the middle and
    leaves on the right twice as soon.
-2. Change `time` back to `time - 200`, and change the `30` after it to
-   `time / 4`. The narwhal now swims up as it crosses, one step up for
-   every four ticks.
-3. Change `picture.scale(300%)` to `picture.scale(time / 100)`. The
-   narwhal starts as nothing and grows.
+2. Change `time` back to `time - 200`, and change `picture.scale(300%)`
+   to `picture.scale(time / 100)`. The narwhal starts as nothing and
+   grows. Then change it back.
+
+A part of the narwhal can depend on the tick too. Make the tail turn.
+
+`picture.turn(90)` turns a picture a quarter turn counterclockwise, around
+its own 0, 0. So a part that should swing from its base is drawn with its
+base at 0, 0, turned, and then moved into place. The new `tail` has its
+points rewritten so that its base is at 0, 0. It turns 3 degrees for each
+tick, and then moves to -22, 2.5, where it joins the body.
+
+Change `tail` to this, and in `narwhal` change `tail()` to `tail(tick)`:
+
+```nomi
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
+end
+```
 
 <!-- edit here -->
 
@@ -472,15 +489,17 @@ end
 fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -542,6 +561,8 @@ fn sand() -> picture.Picture
 end
 ```
 
+Press **Play**. The tail turns at its base as the narwhal swims.
+
 Any number in a picture can come from the tick: a place, a size, a turn.
 Whatever depends on it changes as time passes.
 
@@ -586,10 +607,10 @@ value.
 In [chapter 5](/book/names/#looking-at-a-value) you used `dbg` to look at
 a value while a program ran. You can use it in an animation too. It prints
 the value again at every tick, and the page shows the one for the tick on
-the screen. The program below is this chapter's program again, as it was
-before your changes. Follow these steps.
+the screen. The program below is your program from the last step. Follow
+these steps.
 
-1. In `narwhal`, add a line above `[tail(), tusk(), body(), eye()]`:
+1. In `narwhal`, add a line above `[tail(tick), tusk(), body(), eye()]`:
    `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
    what `dbg` printed at the tick you stopped on.
@@ -616,15 +637,17 @@ end
 fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -693,7 +716,13 @@ Save
 Move{x: -200.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -737,7 +766,13 @@ Save
 Move{x: -170.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 90.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -786,11 +821,11 @@ Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
-### A bubble that drifts
+### A tail that turns the wrong way
 
-A current should carry this bubble across the sea from left to right, as
-the goal's does. It goes the other way and leaves the canvas at once. Fix
-the `bubble` function.
+This program draws the narwhal's tail alone, big, in the middle of the
+sea. It should turn the way the goal's does, and it turns the other way.
+Fix the `tail` function.
 
 ```nomi-run lesson
 import
@@ -803,16 +838,17 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick), sand()]
+    [water(), tail(tick), sand()]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(5)
-    |> picture.fill(.White)
-    |> picture.move(-200 - time, -100)
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(0 - time * 3)
+    |> picture.scale(800%)
 end
 
 fn water() -> picture.Picture
@@ -831,8 +867,11 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -200.0, y: -100.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 8.0}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
 Move{x: 0.0, y: -135.0}
@@ -842,8 +881,11 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -230.0, y: -100.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 8.0}
+Save
+Turn{degrees: -90.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
 Move{x: 0.0, y: -135.0}
@@ -852,7 +894,7 @@ Restore
 -->
 
 ```nomi-hint
-The first number of the move must grow as the tick grows. In -200 - time it shrinks. The narwhal function under "A number that counts" has the one you need.
+The turn must grow as the tick grows. In 0 - time * 3 it shrinks, so the tail turns clockwise. The tail function under "Change it" has the one you need.
 ```
 
 ```nomi-solution
@@ -866,16 +908,17 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick), sand()]
+    [water(), tail(tick), sand()]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(5)
-    |> picture.fill(.White)
-    |> picture.move(time - 200, -100)
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(time * 3)
+    |> picture.scale(800%)
 end
 
 fn water() -> picture.Picture
@@ -894,8 +937,11 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -200.0, y: -100.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 8.0}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
 Move{x: 0.0, y: -135.0}
@@ -905,8 +951,11 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -170.0, y: -100.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 8.0}
+Save
+Turn{degrees: 90.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
 Move{x: 0.0, y: -135.0}
@@ -1056,10 +1105,13 @@ Restore
   count so far, and shows the picture it hands back.
 - The tick is an `Int`, a whole number. A place is a `Float`, and
   `Int.to_float(tick)` gives the tick as a Float.
+- `picture.turn` turns a picture by a number of degrees.
 - A function's name with no parentheses stands for the function itself,
   which can be handed to another function.
 - `dbg` prints a value, with the line it is on. In a picture that moves, it
   shows the value at the tick on the screen.
 
-Next: [Round and round](/book/round-and-round/), where the narwhal comes
-back after it leaves, and bubbles rise past it.
+This tail spins all the way around, like a propeller, and a narwhal's
+tail does not. Next: [Round and round](/book/round-and-round/), where the
+tail's turn starts again before it goes far, and the narwhal comes back
+after it leaves.

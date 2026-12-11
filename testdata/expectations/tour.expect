@@ -1329,7 +1329,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L559
+C book/time-is-a-number.md:L580
 E 0
 N 0
 H aedfada1cb8d7d6c71f1cbced706a903be237259e9061ee3add9a5e4699964ce
@@ -1337,17 +1337,17 @@ T dbg line 2: narwhal_x(0) = -200.0
 T dbg line 3: narwhal_x(60) = -140.0
 T dbg line 4: narwhal_x(400) = 200.0
 T
-C book/time-is-a-number.md:L601
+C book/time-is-a-number.md:L622
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L795
+C book/time-is-a-number.md:L830
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L923
+C book/time-is-a-number.md:L972
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
