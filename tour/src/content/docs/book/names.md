@@ -42,7 +42,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
@@ -116,7 +116,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -12.0, y: 10.0}
 Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
@@ -261,7 +261,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -8.0, y: -1.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -340,7 +340,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
@@ -441,7 +441,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -12.0, y: 10.0}
 Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
@@ -526,7 +526,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -16.0, y: 10.0}
 Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
@@ -650,7 +650,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -803,7 +803,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 8.0}
+Scale{wide: 8.0, tall: 8.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}

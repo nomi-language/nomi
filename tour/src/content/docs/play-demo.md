@@ -36,7 +36,7 @@ Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: 
 Save
 Move{x: 0.0, y: 80.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore

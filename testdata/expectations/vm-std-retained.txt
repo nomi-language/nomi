@@ -17,6 +17,7 @@ angle.nomi:Angle.atan2	ran
 angle.nomi:Angle.compare	ran
 angle.nomi:Angle.cos	ran
 angle.nomi:Angle.degrees	ran
+angle.nomi:Angle.difference	ran
 angle.nomi:Angle.empty_sum	ran
 angle.nomi:Angle.equal?	ran
 angle.nomi:Angle.from_fragments	ran
@@ -27,11 +28,13 @@ angle.nomi:Angle.radians	ran
 angle.nomi:Angle.sin	ran
 angle.nomi:Angle.tan	ran
 angle.nomi:Angle.to_string	ran
+angle.nomi:Angle.toward	ran
 angle.nomi:Angle.turns	ran
 angle.nomi:in_one_unit	ran
 angle.nomi:number_end	ran
 angle.nomi:number_text	ran
 angle.nomi:rescaled	ran
+angle.nomi:short_way	ran
 averageable.nomi:Decimal.Averageable<Decimal>.mean	ran
 averageable.nomi:Duration.Averageable<Duration>.mean	ran
 averageable.nomi:Float.Averageable<Float>.mean	ran
@@ -678,8 +681,6 @@ picture.nomi:fill	ran
 picture.nomi:flip	ran
 picture.nomi:group	ran
 picture.nomi:line	ran
-picture.nomi:mirrored	ran
-picture.nomi:mirrored_points	ran
 picture.nomi:move	ran
 picture.nomi:outline	ran
 picture.nomi:oval	ran
@@ -691,6 +692,8 @@ picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
 picture.nomi:scale	ran
+picture.nomi:stretch	ran
+picture.nomi:stretches?	ran
 picture.nomi:stroke	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran

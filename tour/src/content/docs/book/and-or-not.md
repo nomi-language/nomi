@@ -220,7 +220,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -125.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -285,7 +285,7 @@ Restore
 Save
 Move{x: -100.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 0.5}
 Save
@@ -331,7 +331,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -125.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -396,7 +396,7 @@ Restore
 Save
 Move{x: -70.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -1321,7 +1321,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -125.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Restore
@@ -1335,7 +1335,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -125.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Restore
@@ -1401,7 +1401,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -50.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Restore
@@ -1415,7 +1415,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 140.0, y: -50.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Restore
@@ -1500,7 +1500,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}
@@ -1511,7 +1511,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}
@@ -1593,7 +1593,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}
@@ -1604,7 +1604,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}

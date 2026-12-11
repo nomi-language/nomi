@@ -234,7 +234,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 50.0, y: 40.0}
 Save
-Scale{factor: 2.0}
+Scale{wide: 2.0, tall: 2.0}
 Circle{radius: 40.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore

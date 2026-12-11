@@ -109,7 +109,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: -200.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -159,7 +159,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: -170.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -804,7 +804,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: -280.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -854,7 +854,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: -250.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -1013,7 +1013,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 0.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -1063,7 +1063,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 30.0, y: 30.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
@@ -1149,7 +1149,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Save
 Turn{degrees: -20.0}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
@@ -1159,7 +1159,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Save
 Turn{degrees: 40.0}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
@@ -1213,7 +1213,7 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Save
 Turn{degrees: -20.0}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
@@ -1223,7 +1223,7 @@ later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Scale{factor: 5.0}
+Scale{wide: 5.0, tall: 5.0}
 Save
 Turn{degrees: 0.0}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}

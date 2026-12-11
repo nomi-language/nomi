@@ -110,7 +110,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -335,7 +335,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -80.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -392,7 +392,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -449,7 +449,7 @@ Restore
 Save
 Move{x: 80.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -649,7 +649,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -820,7 +820,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -987,7 +987,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -110.0, y: -100.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1044,7 +1044,7 @@ Restore
 Save
 Move{x: -110.0, y: 0.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1101,7 +1101,7 @@ Restore
 Save
 Move{x: -110.0, y: 100.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1258,7 +1258,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -100.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1315,7 +1315,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1372,7 +1372,7 @@ Restore
 Save
 Move{x: 100.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}

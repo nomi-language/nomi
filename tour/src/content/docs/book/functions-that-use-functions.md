@@ -117,7 +117,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -174,7 +174,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -231,7 +231,7 @@ Restore
 Save
 Move{x: 120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -423,7 +423,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -480,7 +480,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -537,7 +537,7 @@ Restore
 Save
 Move{x: 120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -683,7 +683,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -150.0, y: 70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -740,7 +740,7 @@ Restore
 Save
 Move{x: -50.0, y: 70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -797,7 +797,7 @@ Restore
 Save
 Move{x: 50.0, y: 70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -854,7 +854,7 @@ Restore
 Save
 Move{x: 150.0, y: 70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -911,7 +911,7 @@ Restore
 Save
 Move{x: -150.0, y: 0.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -968,7 +968,7 @@ Restore
 Save
 Move{x: -50.0, y: 0.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1025,7 +1025,7 @@ Restore
 Save
 Move{x: 50.0, y: 0.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1082,7 +1082,7 @@ Restore
 Save
 Move{x: 150.0, y: 0.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1139,7 +1139,7 @@ Restore
 Save
 Move{x: -150.0, y: -70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1196,7 +1196,7 @@ Restore
 Save
 Move{x: -50.0, y: -70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1253,7 +1253,7 @@ Restore
 Save
 Move{x: 50.0, y: -70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1310,7 +1310,7 @@ Restore
 Save
 Move{x: 150.0, y: -70.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1463,7 +1463,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -100.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1520,7 +1520,7 @@ Restore
 Save
 Move{x: 0.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1577,7 +1577,7 @@ Restore
 Save
 Move{x: 100.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1634,7 +1634,7 @@ Restore
 Save
 Move{x: -100.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1691,7 +1691,7 @@ Restore
 Save
 Move{x: 0.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1748,7 +1748,7 @@ Restore
 Save
 Move{x: 100.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1894,7 +1894,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: -100.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -1951,7 +1951,7 @@ Restore
 Save
 Move{x: 0.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2008,7 +2008,7 @@ Restore
 Save
 Move{x: 100.0, y: 30.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2065,7 +2065,7 @@ Restore
 Save
 Move{x: -60.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2122,7 +2122,7 @@ Restore
 Save
 Move{x: 40.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2179,7 +2179,7 @@ Restore
 Save
 Move{x: 140.0, y: -60.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2392,7 +2392,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Scale{factor: 4.0}
+Scale{wide: 4.0, tall: 4.0}
 Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Save
@@ -2426,7 +2426,7 @@ Restore
 Save
 Move{x: -120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2483,7 +2483,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2540,7 +2540,7 @@ Restore
 Save
 Move{x: 120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2745,7 +2745,7 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Scale{factor: 4.0}
+Scale{wide: 4.0, tall: 4.0}
 Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
 Move{x: 8.0, y: 1.0}
@@ -2782,7 +2782,7 @@ Restore
 Save
 Move{x: -120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2839,7 +2839,7 @@ Restore
 Save
 Move{x: 0.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -2896,7 +2896,7 @@ Restore
 Save
 Move{x: 120.0, y: -110.0}
 Save
-Scale{factor: 2.5}
+Scale{wide: 2.5, tall: 2.5}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -3168,7 +3168,7 @@ Restore
 Save
 Move{x: -60.0, y: -132.0}
 Save
-Scale{factor: 2.0}
+Scale{wide: 2.0, tall: 2.0}
 Circle{radius: 7.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Polygon{points: [(0.0, 4.2), (1.0, 1.4), (4.0, 1.3), (1.6, -0.5), (2.5, -3.4), (0.0, -1.7), (-2.5, -3.4), (-1.6, -0.5), (-4.0, 1.3), (-1.0, 1.4)], fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
@@ -3176,7 +3176,7 @@ Restore
 Save
 Move{x: 50.0, y: -135.0}
 Save
-Scale{factor: 2.0}
+Scale{wide: 2.0, tall: 2.0}
 Circle{radius: 7.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Polygon{points: [(0.0, 4.2), (1.0, 1.4), (4.0, 1.3), (1.6, -0.5), (2.5, -3.4), (0.0, -1.7), (-2.5, -3.4), (-1.6, -0.5), (-4.0, 1.3), (-1.0, 1.4)], fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
@@ -3184,7 +3184,7 @@ Restore
 Save
 Move{x: -130.0, y: -110.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -3241,7 +3241,7 @@ Restore
 Save
 Move{x: 130.0, y: -110.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Save
 Move{x: -7.0, y: 3.0}
 Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
@@ -3298,7 +3298,7 @@ Restore
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Scale{factor: 4.0}
+Scale{wide: 4.0, tall: 4.0}
 Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
 Move{x: 8.0, y: 1.0}

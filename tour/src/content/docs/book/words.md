@@ -458,7 +458,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Scale{factor: 3.5}
+Scale{wide: 3.5, tall: 3.5}
 Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore

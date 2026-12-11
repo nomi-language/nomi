@@ -72,7 +72,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -86,7 +86,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -186,7 +186,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -200,7 +200,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -304,7 +304,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -318,7 +318,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -411,7 +411,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -425,7 +425,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -609,7 +609,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -623,7 +623,7 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -724,7 +724,7 @@ Restore
 Save
 Move{x: -250.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
@@ -742,7 +742,7 @@ Restore
 Save
 Move{x: -220.0, y: 50.0}
 Save
-Scale{factor: 1.0}
+Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 0.0, y: 10.0}
 Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
