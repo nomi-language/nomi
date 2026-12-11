@@ -1152,39 +1152,39 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L20
+C book/remembering.md:L1018
+E 0
+N 0
+H 4c3b57e1127e0f841f9b5cb5162d82e365e619db679fa57cb1d52807279e5029
+T dbg line 6: second.place.x = 3.0
+T dbg line 7: third.place.x = 6.0
+T dbg line 8: first.place.x = 0.0
+T
+C book/remembering.md:L1591
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L421
-E 0
-N 0
-H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
-T dbg line 8: second.x = 3.0
-T dbg line 9: third.x = 6.0
-T dbg line 10: first.x = 0.0
-T
-C book/remembering.md:L609
+C book/remembering.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L777
+C book/remembering.md:L2220
 E 1
 N 1
-H d8bb3086aa05320cc89c13008d88180b83559bdc26fc36ef541995a9c9832411
-T ok past the right wall
-T FAIL past the left wall
-T   line 17: assertion failed
-T     assert at_wall?(ship)
+H ea521833ea25fbebd3a11d0704126a08a8e54d32cee40712d998b26841a2c59f
+T ok at the right wall it turns back
+T FAIL at the left wall it turns back
+T   line 83: assertion failed
+T     assert turned.drift.across == 1.5
 T     values:
-T       ship
-T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
-T ok in the middle
+T       turned.drift.across
+T         = -1.5
+T ok in the middle it keeps going
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L901
+C book/remembering.md:L2424
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
