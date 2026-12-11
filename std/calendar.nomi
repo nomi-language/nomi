@@ -65,7 +65,7 @@
 //# is parsed when the program compiles: it is a `Date`, and a malformed one
 //# is a compile error. A literal with a slot (`Date"2026-${month}-04"`) is
 //# parsed at run time, and its parse failure returns `Err(calendar.Error)`;
-//# unwrap it with `?` at the call site. `Date.parse` reads text the program
+//# unwrap it with `try` at the call site. `Date.parse` reads text the program
 //# gets while it runs. The spec's
 //# [typed literals](/spec/typed-literals-and-keyword-declarations/) give the
 //# mechanism.
