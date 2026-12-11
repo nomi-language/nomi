@@ -1888,7 +1888,348 @@ speed 1.5
 range 110
 ```
 <!-- expect
-placeholder
+ok with no shots and no enemies nothing lands
+ok a shot hits the enemy it touches and no other
+ok two shots on one enemy are two hits
+ok a shot that lands is gone and one that misses flies on
+ok a new shot joins those in flight, and a shot at the end of its life is gone
+ok nothing fires while reloading, and one fires when the reload ends
+ok nothing fires with no enemy in range
+ok the board keeps the three runs that got farthest
+ok each effect changes one thing about the narwhal
+ok an effect says what it does
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok bites take hearts, and none left is the end
+ok between keeps a number inside its limits
+ok toward moves no farther than the pace, and stops on arrival
+ok an eased drift goes a share of the way
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok a turn goes 5 degrees a tick and stops at the angle wanted
+ok with nothing to aim at, the narwhal keeps facing where it was
+ok the tail beats only while the narwhal moves
+ok the file's lines change the built-in settings
+ok an empty file gives the built-in settings
+ok each kind of bad line is named
+ok reading stops at the first bad line
+ok the shop of wave 1 offers three things, the first at 25% off
+ok prices rise by a quarter each wave
+ok buying takes the price, marks the offer sold and changes the narwhal
+ok the shop says how much more is needed
+ok there is no fourth offer
+ok a shot touches an enemy closer than its size and 8, and not at it
+ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+ok the first wave has no sharks
+ok an enemy arrives when the gap says so
+ok every sixth newcomer of wave 2 is a shark
+test result: ok. 36 passed, 0 failed
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: -182.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -168.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -154.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -140.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -126.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 150.2, y: 136.0}
+Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
+Restore
+Save
+Move{x: 170.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0.00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Save
+Opacity{amount: 0.19999999999999996}
+Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Save
+Move{x: -0.0, y: 0.0}
+Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: -182.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -168.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -154.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -140.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -126.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 150.2, y: 136.0}
+Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
+Restore
+Save
+Move{x: 170.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0.00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 0.0, y: 125.0}
+Save
+Opacity{amount: 0.19999999999999996}
+Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Save
+Move{x: -1.1666666666666665, y: 0.0}
+Rectangle{width: 67.66666666666667, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
+Restore
+Restore
+reads input
 -->
 
 ## Cues
@@ -6287,7 +6628,17 @@ fn eased(now: Float, wanted: Float, share: Float) -> Float
 end
 ```
 <!-- expect
-placeholder
+0: 0.0, 100.0 to go
+1: 25.0, 75.0 to go
+2: 43.8, 56.2 to go
+3: 57.8, 42.2 to go
+4: 68.4, 31.6 to go
+5: 76.3, 23.7 to go
+6: 82.2, 17.8 to go
+7: 86.7, 13.3 to go
+8: 90.0, 10.0 to go
+9: 92.5, 7.5 to go
+10: 94.4, 5.6 to go
 -->
 
 - `Iter.iterate` starts from a value and calls the function on it, then
@@ -6316,7 +6667,10 @@ fn eased(now: Float, wanted: Float, share: Float) -> Float
 end
 ```
 <!-- expect
-placeholder
+dbg line 2: eased(0, 100, 50%) = 50.0
+dbg line 3: eased(50, 100, 50%) = 75.0
+dbg line 4: eased(0, 100, 100%) = 100.0
+dbg line 5: eased(100, 0, 50%) = 50.0
 -->
 
 Half the way from 0 to 100 is 50. From 50, half the gap is 25, so the
@@ -6489,7 +6843,14 @@ fn water() -> Picture
 end
 ```
 <!-- expect
-placeholder
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Circle{radius: 10.0, fill: None, outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 3.0})}
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Circle{radius: 70.0, fill: None, outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 3.0})}
 -->
 
 ```nomi-hint
@@ -6531,7 +6892,20 @@ fn water() -> Picture
 end
 ```
 <!-- expect
-placeholder
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Opacity{amount: 1.0}
+Circle{radius: 10.0, fill: None, outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 3.0})}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Opacity{amount: 0.25}
+Circle{radius: 70.0, fill: None, outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 3.0})}
+Restore
 -->
 
 ## What you learned

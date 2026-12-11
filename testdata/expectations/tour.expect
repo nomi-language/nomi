@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 641
-declared-cases 283
-failing 66
+records 647
+declared-cases 286
+failing 68
 C app-fields.md:L105
 E 0
 N 1
@@ -1528,6 +1528,113 @@ T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
 C book/lists-from-numbers.md:L4105
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/making-it-feel-alive.md:L21
+E 0
+N 1
+H a9b47036591edcbfe12c1a17ffb36fa8eaf366729b85a7cee579c3d82a27572e
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok each effect changes one thing about the narwhal
+T ok an effect says what it does
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 36 passed, 0 failed
+T
+C book/making-it-feel-alive.md:L6612
+E 0
+N 0
+H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
+T 0: 0.0, 100.0 to go
+T 1: 25.0, 75.0 to go
+T 2: 43.8, 56.2 to go
+T 3: 57.8, 42.2 to go
+T 4: 68.4, 31.6 to go
+T 5: 76.3, 23.7 to go
+T 6: 82.2, 17.8 to go
+T 7: 86.7, 13.3 to go
+T 8: 90.0, 10.0 to go
+T 9: 92.5, 7.5 to go
+T 10: 94.4, 5.6 to go
+T
+C book/making-it-feel-alive.md:L6657
+E 0
+N 0
+H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
+T dbg line 2: eased(0, 100, 50%) = 50.0
+T dbg line 3: eased(50, 100, 50%) = 75.0
+T dbg line 4: eased(0, 100, 100%) = 100.0
+T dbg line 5: eased(100, 0, 50%) = 50.0
+T
+C book/making-it-feel-alive.md:L6689
+E 1
+N 1
+H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
+T ok each cue is a tick older
+T FAIL a cue that reaches 20 is gone
+T   line 22: assertion failed
+T     assert aged([Cue{mark: "pop", age: 19}]) == []
+T     values:
+T       [Cue{mark: "pop", age: 19}]
+T         = [Cue{age: 19, mark: "pop"}]
+T       aged([Cue{mark: "pop", age: 19}])
+T         = [Cue{age: 20, mark: "pop"}]
+T ok no cues stay no cues
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/making-it-feel-alive.md:L6762
+E 1
+N 1
+H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
+T ok from 0, a quarter of the way to 100 is 25
+T FAIL from 80, a quarter of the way to 100 is 85
+T   line 12: assertion failed
+T     assert eased(80, 100, 25%) == 85
+T     values:
+T       eased(80, 100, 25%)
+T         = 105.0
+T FAIL a number already there stays there
+T   line 16: assertion failed
+T     assert eased(100, 100, 25%) == 100
+T     values:
+T       eased(100, 100, 25%)
+T         = 125.0
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/making-it-feel-alive.md:L6816
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
