@@ -1,7 +1,7 @@
 package analysis
 
-// A `?` converts the error it propagates through std's `From` (spec §11
-// *Propagating with `?`*, rule 3). A `?` on a `Result<T, E>` whose boundary
+// A `try` converts the error it propagates through std's `From` (spec §11
+// *Propagating with `try`*, rule 3). A `?` on a `Result<T, E>` whose boundary
 // declares `Result<_, F>` with an E that does not inhabit F applies F's
 // `impl From<E>` on the Err path: the boundary returns `Err(F.from(e))`.
 //

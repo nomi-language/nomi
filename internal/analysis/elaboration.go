@@ -609,9 +609,9 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 	case *ast.MapLit:
 		v.checkOwnTypeSpreads(n, n.Spreads)
 	case *ast.TryOp:
-		v.checkTryMarker(n, n.Line, n.Col, "`?`")
+		v.checkTryMarker(n, n.Line, n.Col, "`try`")
 	case *ast.Unwrap:
-		v.checkTryMarker(n, n.Line, n.Col, "`!`")
+		v.checkTryMarker(n, n.Line, n.Col, "`must`")
 		v.checkUnwrapFailure(n)
 	case *ast.TaggedString:
 		v.checkLiteralFailure(n)
@@ -1337,7 +1337,7 @@ func (v *elabVerifier) checkUnwrapFailure(n *ast.Unwrap) {
 		return
 	}
 	if v.fa.UnwrapFailures[n] == nil {
-		v.report(n, "implicit", ElabFailureDisplayUnrecorded, "`!` over "+sym.TryOp.InputTy.String())
+		v.report(n, "implicit", ElabFailureDisplayUnrecorded, "`must` over "+sym.TryOp.InputTy.String())
 	}
 }
 

@@ -83,7 +83,7 @@ func (c *checker) rejectExitlessExit(kw string, line, col int) bool {
 	switch kw {
 	case "return", "break", "continue":
 		hint = "give each branch of an `if` or `case` its own value instead of exiting"
-	case "?":
+	case "try":
 	default:
 		hint = fmt.Sprintf("move the `%s` into a function that returns a Result", kw)
 	}

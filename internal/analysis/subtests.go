@@ -210,8 +210,8 @@ func (c *checker) rejectRowExit(kw string, line, col int) bool {
 	case "break", "continue":
 		msg = fmt.Sprintf("`%s` cannot be used in a `subtests` body: every row runs, in order", kw)
 		hint = "choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row`"
-	case "?":
-		msg = "`?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to"
+	case "try":
+		msg = "`try` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to"
 		hint = "assert the shape instead: `assert Ok(value) = expr` binds value or fails the row"
 	default:
 		return false
@@ -290,7 +290,7 @@ func isRowStatement(n ast.Node) bool {
 const (
 	groupRowsListMsg    = "the rows of a `subtests` block in a `group` are a list literal, such as `[\"memory\", \"sqlite\"]`: each row's tests are named and counted when the tests are collected, before anything runs"
 	groupRowLiteralMsg  = "a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them"
-	groupRowTryMsg      = "`?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected"
+	groupRowTryMsg      = "`try` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected"
 	groupRowNameMsg     = "the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [(\"memory\", 1)], (store, workers), store`"
 	groupRowNameTypeMsg = "the name of a `subtests` row must be a String, got %s"
 )

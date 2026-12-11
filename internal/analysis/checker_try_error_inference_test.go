@@ -78,7 +78,7 @@ fn demo() -> Int
     Err(_) -> 0
   end
 end`
-	expectConcurrentError(t, analyzeConcurrent(src), "inconsistent error types in `?` expressions")
+	expectConcurrentError(t, analyzeConcurrent(src), "inconsistent error types in `try` expressions")
 }
 
 // An `Option`-flavored boundary is unaffected: `?` on an `Option` carries no

@@ -23,8 +23,8 @@ func TestExitless_EarlyExitWithNoFunctionIsRejected(t *testing.T) {
 fn f() -> Result<Int, String>
     Ok(n)
 end`,
-			line: 1, col: 15,
-			msg:  "`?` cannot be used in the initializer of `once n`: a `once` has no function to return from",
+			line: 1, col: 10,
+			msg:  "`try` cannot be used in the initializer of `once n`: a `once` has no function to return from",
 			hint: "bind the Result or Option and handle it where `n` is read, or compute the value inside a function",
 		},
 		{
@@ -37,8 +37,8 @@ end`,
 end
 
 once n = try Some(3)`,
-			line: 5, col: 17,
-			msg: "`?` cannot be used in the initializer of `once n`",
+			line: 5, col: 10,
+			msg: "`try` cannot be used in the initializer of `once n`",
 		},
 		{
 			name: "try in a once block",
@@ -46,8 +46,8 @@ once n = try Some(3)`,
     x = if True then try Some(3) else 4
     x + 1
 end`,
-			line: 2, col: 29,
-			msg: "`?` cannot be used in the initializer of `once n`",
+			line: 2, col: 22,
+			msg: "`try` cannot be used in the initializer of `once n`",
 		},
 		{
 			name: "return in a once",
@@ -100,16 +100,16 @@ end`,
 
     once zero: P = P{x: try Some(0)}
 end`,
-			line: 4, col: 32,
-			msg: "`?` cannot be used in the initializer of `once zero`",
+			line: 4, col: 25,
+			msg: "`try` cannot be used in the initializer of `once zero`",
 		},
 		{
 			name: "try in a fn parameter default",
 			src: `fn f(x: Int = try Some(3)) -> Option<Int>
     Some(x)
 end`,
-			line: 1, col: 22,
-			msg:  "`?` cannot be used in the default of parameter 'x': a default has no function to return from",
+			line: 1, col: 15,
+			msg:  "`try` cannot be used in the default of parameter 'x': a default has no function to return from",
 			hint: "handle the Result or Option inside the default with `case`, or compute the value inside the function",
 		},
 		{
@@ -131,8 +131,8 @@ end`,
     g = fn x: Int = try Some(3) -> x + 1
     Some(g())
 end`,
-			line: 2, col: 28,
-			msg: "`?` cannot be used in the default of parameter 'x'",
+			line: 2, col: 21,
+			msg: "`try` cannot be used in the default of parameter 'x'",
 		},
 		{
 			name: "try in an unannotated lambda parameter default",
@@ -140,16 +140,16 @@ end`,
     g = fn x = try Some(3) -> x + 1
     Some(g())
 end`,
-			line: 2, col: 23,
-			msg: "`?` cannot be used in the default of parameter 'x'",
+			line: 2, col: 16,
+			msg: "`try` cannot be used in the default of parameter 'x'",
 		},
 		{
 			name: "try in a struct field default",
 			src: `struct P
     x: Int = try Some(3)
 end`,
-			line: 2, col: 21,
-			msg:  "`?` cannot be used in the default of field 'x' of P: a default has no function to return from",
+			line: 2, col: 14,
+			msg:  "`try` cannot be used in the default of field 'x' of P: a default has no function to return from",
 			hint: "handle the Result or Option inside the default with `case`, or compute the value in a function and pass the field",
 		},
 		{

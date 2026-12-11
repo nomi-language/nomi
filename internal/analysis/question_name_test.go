@@ -12,7 +12,7 @@ fn demo() -> Int
   (try size)([1])
 end`
 	_, errs := checkSourceWithStdlib(src)
-	expectErrorT(t, errs, "`?` requires a Result or Option, got (List<Int>) -> Int")
+	expectErrorT(t, errs, "`try` requires a Result or Option, got (List<Int>) -> Int")
 }
 
 // `(handler)?(x)` propagates an Option of a function and calls its payload.

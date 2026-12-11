@@ -860,7 +860,7 @@ func (c *checker) firstErrorExit(n ast.Node) (int, int, string) {
 		case *ast.Lambda, *ast.FuncDef:
 			return false
 		case *ast.TryOp:
-			line, col, what = v.Line, v.Col, "this `?` returns an error"
+			line, col, what = v.Line, v.Col, "this `try` returns an error"
 		case *ast.Return:
 			if c.isFailureValue(v) {
 				line, col, what = v.Line, v.Col, "this `return` runs"
@@ -1533,11 +1533,11 @@ func (f *pathFlow) containsCommit(n ast.Node) bool {
 
 // commitText is the commit a path is missing, as the body writes it.
 func (f *pathFlow) commitText() string {
-	suffix := "!"
+	word := "must"
 	if f.rb.propagates {
-		suffix = "?"
+		word = "try"
 	}
-	return fmt.Sprintf("%s(%s)%s", f.a.kind.commit, f.a.name, suffix)
+	return fmt.Sprintf("%s %s(%s)", word, f.a.kind.commit, f.a.name)
 }
 
 func (f *pathFlow) missError(m pathMiss) TypeError {

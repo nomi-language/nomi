@@ -86,17 +86,16 @@ func readStart(n ast.Node) (line, col int) {
 
 // TryOnRead is the help and the fix for a try meant on a name or a field
 // read, shown as written (`found`, `resp.body`), that a `?` written against
-// it would join instead: the try is written `(found)?`. The read starts at
-// start and its last name ends at nameEnd; the fix writes `(` at start and
-// replaces nameEnd up to end, the `?` and whatever stands before it, with
-// `)?`. The parser gives it for `found ?` and the checker for an unknown
-// `found?` where `found` is in scope.
+// it joined instead: the try is written `try found`. The read starts at
+// start and its last name ends at nameEnd; the fix writes `try ` at start
+// and removes nameEnd up to end, the `?`. The checker gives it for an
+// unknown `found?` where `found` is in scope.
 func TryOnRead(shown string, start, nameEnd, end Pos) (string, *Fix) {
-	written := "(" + shown + ")?"
+	written := "try " + shown
 	return fmt.Sprintf("to pass up `%s`'s failure, write `%s`", shown, written),
 		&Fix{Title: "Write `" + written + "`", Edits: []Edit{
-			{Start: start, End: start, Text: "("},
-			{Start: nameEnd, End: end, Text: ")?"},
+			{Start: start, End: start, Text: "try "},
+			{Start: nameEnd, End: end, Text: ""},
 		}}
 }
 

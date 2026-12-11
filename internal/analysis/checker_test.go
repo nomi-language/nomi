@@ -3164,7 +3164,7 @@ func TestCheckTryOpNonResultOption(t *testing.T) {
   v
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Option")
+	expectError(t, errs, "`try` requires a Result or Option")
 }
 
 func TestCheckTryOpWrongEnum(t *testing.T) {
@@ -3178,7 +3178,7 @@ fn demo() -> Color
   c
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Option")
+	expectError(t, errs, "`try` requires a Result or Option")
 }
 
 // --- Argument count mismatch tests ---

@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The error a fixed typed literal's handler or a `!` over a Result shows
+// The error a fixed typed literal's handler or a `must` over a Result shows
 // when it fails is recorded as a hole of its type is (DisplayRender): an
 // impl's function for a program type and for a std type, the type
 // parameter's rendering in a generic body, which DisplayAt answers at an
@@ -86,7 +86,7 @@ end
 	}
 	const forceLine, mainLine = 35, 42
 	if len(bangs[mainLine]) != 2 {
-		t.Fatalf("line %d: %d `!` over a Result recorded, want 2 (a `!` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
+		t.Fatalf("line %d: %d `must` over a Result recorded, want 2 (a `must` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
 	}
 	for _, n := range bangs[mainLine] {
 		r := fa.UnwrapFailures[n]

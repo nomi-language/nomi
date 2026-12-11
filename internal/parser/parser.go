@@ -2540,9 +2540,13 @@ func (p *Parser) parsePipePrefixStage(left ast.Node, pipeTok token.Token, leadin
 			case token.THEN, token.CASE, token.IF:
 				return p.parseFailingKeywordStage(tok, start, left, pipeTok, leadingForRight)
 			case token.TAP:
+				act := "propagate"
+				if tok.Type == token.MUST {
+					act = "unwrap"
+				}
 				return nil, ParseError{Line: tok.Line, Col: tok.Col,
-					Message: fmt.Sprintf("`tap` passes its input on unchanged, so there is no result for `%s` to act on", tok.Lexeme),
-					Hints:   []string{"handle the failure inside the lambda, or use `|> try then fn v -> ...` to replace the value"}}
+					Message: fmt.Sprintf("`tap` passes its input on unchanged, so there is no result for `%s` to %s", tok.Lexeme, act),
+					Hints:   []string{fmt.Sprintf("handle the failure inside the lambda, or use `|> %s then fn v -> ...` to replace the value", tok.Lexeme)}}
 			}
 		}
 		if p.atEnd() || next.Line != tok.Line ||
@@ -2565,8 +2569,8 @@ func (p *Parser) parsePipePrefixStage(left ast.Node, pipeTok token.Token, leadin
 		if _, tries := peelQuestions(right); tok.Type == token.NOT && len(tries) > 0 {
 			q := tries[0]
 			return nil, ParseError{Line: q.Line, Col: q.Col,
-				Message: "a `not` stage cannot end in `?`: the `?` would propagate the call's failure, not the negation's",
-				Hints:   []string{"propagate in a stage of its own and negate after it: `|> f()? |> then fn ok -> not ok`"}}
+				Message: "a `not` stage cannot hold `try`: the `try` would propagate the call's failure, not the negation's",
+				Hints:   []string{"propagate in a stage of its own and negate after it: `|> try f() |> then fn ok -> not ok`"}}
 		}
 		switch right.(type) {
 		case *ast.Call, *ast.GroupedExpr:

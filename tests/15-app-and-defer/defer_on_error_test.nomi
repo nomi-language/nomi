@@ -111,5 +111,5 @@ test "a question mark before the hand-on leaks the resource"
     )
 
     assert [diagnostic] = diagnostics
-    assert String.contains?(diagnostic.message, "`conn` leaks if this `?` returns an error")
+    assert String.contains?(diagnostic.message, "`conn` leaks if this `try` returns an error")
 end

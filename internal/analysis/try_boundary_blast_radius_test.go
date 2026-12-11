@@ -19,9 +19,9 @@ import (
 // check without a row here fails to be counted rather than silently vanishing
 // from the census.
 var tryBoundaryDiagnostics = []string{
-	"`?` error type mismatch:",
+	"`try` error type mismatch:",
 	"`try` on a ",
-	"`?` cannot propagate a ",
+	"`try` cannot propagate a ",
 }
 
 func isTryBoundaryDiagnostic(msg string) bool {

@@ -2710,7 +2710,7 @@ func TestParseTryAfterCall(t *testing.T) {
 }
 
 func TestParseTryInPipe(t *testing.T) {
-	// `x |> foo()?` is the stage `x |> foo()` and then a `?` stage.
+	// `x |> try foo()` is the stage `x |> foo()` and then a `try` stage.
 	tokens := lexer.Lex("x |> try foo()")
 	nodes, err := Parse(tokens)
 	if err != nil {
@@ -2733,14 +2733,14 @@ func TestParseTryInPipe(t *testing.T) {
 		t.Fatalf("expected TryOp on pipe RHS, got %T", bin.Right)
 	}
 	if tryOp.Expr != nil {
-		t.Fatalf("expected a `?` stage, got operand %T", tryOp.Expr)
+		t.Fatalf("expected a `try` stage, got operand %T", tryOp.Expr)
 	}
-	if tryOp.Line != 1 || tryOp.Col != 11 {
-		t.Errorf("the `?` stage is at (%d,%d), want (1,11)", tryOp.Line, tryOp.Col)
+	if tryOp.Line != 1 || tryOp.Col != 6 {
+		t.Errorf("the `try` stage is at (%d,%d), want (1,6), the keyword", tryOp.Line, tryOp.Col)
 	}
 }
 
-// --- Postfix `?` ---
+// --- `try` ---
 
 func TestParseTryKeywordCall(t *testing.T) {
 	// `foo()?` parses to a TryOp wrapping the call foo().
@@ -2866,11 +2866,11 @@ func TestParseTryKeywordFieldChain(t *testing.T) {
 }
 
 func TestParseTryKeywordPosition(t *testing.T) {
-	// TryOp.Line/Col point at the `?`.
+	// TryOp.Line/Col point at the `try`.
 	expr := parseExpr(t, "try foo()")
 	tryOp := expr.(*ast.TryOp)
-	if tryOp.Line != 1 || tryOp.Col != 6 {
-		t.Errorf("expected the `?` at (1,6), got (%d,%d)", tryOp.Line, tryOp.Col)
+	if tryOp.Line != 1 || tryOp.Col != 1 {
+		t.Errorf("expected the `try` at (1,1), got (%d,%d)", tryOp.Line, tryOp.Col)
 	}
 }
 

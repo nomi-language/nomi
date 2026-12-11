@@ -4013,7 +4013,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 	for _, e := range errTypes[1:] {
 		if c.unify(merged, e, nil) != nil {
 			c.addError(line, col, c.typef(
-				"inconsistent error types in `?` expressions: %s vs %s", merged, e))
+				"inconsistent error types in `try` expressions: %s vs %s", merged, e))
 			return bodyTy
 		}
 	}
@@ -4029,7 +4029,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		rt.TypeArgs[1] = resolveTypeVar(rt.TypeArgs[1])
 	} else if c.unify(errSide, merged, nil) != nil {
 		c.addError(line, col, c.typef(
-			"inconsistent error types in `?` expressions: %s vs %s", errSide, merged))
+			"inconsistent error types in `try` expressions: %s vs %s", errSide, merged))
 	}
 	return bodyTy
 }
@@ -4096,7 +4096,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 	if !resultIsEnum || !isTryOperandName(rt.Name) {
 		u := tries[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`?` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
+			"`try` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
 			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
 		return false
 	}
@@ -4105,7 +4105,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`?` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
+			"`try` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
 			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
@@ -7648,7 +7648,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if try, ok := ungroupExpr(rhs).(*ast.TryOp); ok {
 			pipeTry = try
 			if try.Expr != nil {
-				c.addError(try.Line, try.Col, "a `?` inside a stage's parentheses applies before the pipe passes its value: write the `?` after the stage, as in `|> f()?`")
+				c.addError(try.Line, try.Col, "a `try` inside a stage's parentheses applies before the pipe passes its value: write it in front of the stage, as in `|> try f()`")
 			} else {
 				c.registerTryOpHover(try, left)
 				right = c.unwrapTryResult(left, try, n.Left)
@@ -14719,9 +14719,9 @@ func tryUnwrapHint(et *EnumType, variant, binding string, value ast.Node) string
 	default:
 		return ""
 	}
-	fix := fmt.Sprintf("write `%s = ...?`", binding)
+	fix := fmt.Sprintf("write `%s = try ...`", binding)
 	if b, ok := ungroupExpr(value).(*ast.Binary); ok && b.Op == "|>" {
-		fix = fmt.Sprintf("write `%s = ...` and end the pipe's last stage with `?`", binding)
+		fix = fmt.Sprintf("write `%s = ...` and put `try` in front of the pipe's last stage", binding)
 	}
 	return fmt.Sprintf("`%s(%s)` does not match %s. To unwrap the `%s` and return early on %s, %s",
 		variant, binding, missed, et.Name, other, fix)
@@ -16213,7 +16213,7 @@ func canonicalStructForFieldAccess(c *checker, ty *StructType) *StructType {
 
 func (c *checker) checkTryOp(n *ast.TryOp) Type {
 	if n.Expr == nil {
-		c.addError(n.Line, n.Col, "`?` follows the expression whose Err or None it propagates")
+		c.addError(n.Line, n.Col, "`try` goes in front of the expression whose Err or None it propagates")
 		return nil
 	}
 	inputTy := c.checkNode(n.Expr)
@@ -16245,10 +16245,10 @@ func (c *checker) registerTryOpHover(n *ast.TryOp, inputTy Type) {
 		return
 	}
 	c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &Symbol{
-		Name: "?",
+		Name: "try",
 		Kind: SymbolTryOp,
 		Pos:  Pos{Line: n.Line, Col: n.Col},
-		Span: len("?"),
+		Span: len("try"),
 		TryOp: &TryOpInfo{
 			InputTy:  inputTy,
 			Boundary: c.tryBoundary,
@@ -16298,11 +16298,11 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	et, ok := ty.(*EnumType)
 	if !ok || !isTryOperandName(et.Name) {
 		line, col := nodeLineCol(at)
-		e := TypeError{Line: line, Col: col, Message: c.typef("`?` requires a Result or Option, got %s", ty)}
+		e := TypeError{Line: line, Col: col, Message: c.typef("`try` requires a Result or Option, got %s", ty)}
 		if lit, isLit := ungroupExpr(operand).(*ast.TaggedString); isLit && c.fa.CheckedLiterals[lit] {
-			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `?`", lit.Tag, ty)}
+			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `try`", lit.Tag, ty)}
 		} else if isLit && lit.Fixed() {
-			e.Hints = []string{fmt.Sprintf("a typed literal without slots is checked at compile time, so this one is already a %s: remove the `?`", ty)}
+			e.Hints = []string{fmt.Sprintf("a typed literal without slots is checked at compile time, so this one is already a %s: remove the `try`", ty)}
 		}
 		c.report(e)
 		return nil
@@ -16310,10 +16310,10 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if len(et.TypeArgs) == 0 {
 		return nil
 	}
-	if line, col := nodeLineCol(at); c.rejectExitlessExit("?", line, col) {
+	if line, col := nodeLineCol(at); c.rejectExitlessExit("try", line, col) {
 		return et.TypeArgs[0]
 	}
-	c.noteUnwrapped(at, "?", et.TypeArgs[0])
+	c.noteUnwrapped(at, "try", et.TypeArgs[0])
 	// A `?` contributes an early exit to the enclosing `?`-boundary. Record
 	// it so an INFERRING boundary (concurrent block, lambda) can check its
 	// result against what the site propagates and resolve its error side. The
@@ -16396,13 +16396,13 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	bt, ok := resolveTypeVar(boundary).(*EnumType)
 	if !ok || !isTryOperandName(bt.Name) {
 		c.addError(line, col, fmt.Sprintf(
-			"`?` cannot propagate %s %s out of a function returning %s: the enclosing function must return a Result or an Option",
+			"`try` cannot propagate %s %s out of a function returning %s: the enclosing function must return a Result or an Option",
 			ArticleFor(operand.Name), operand.Name, boundary))
 		return
 	}
 	if bt.Name != operand.Name {
 		c.addError(line, col, fmt.Sprintf(
-			"`?` on %s %s cannot propagate out of a function returning %s: the enclosing function must return %s %s",
+			"`try` on %s %s cannot propagate out of a function returning %s: the enclosing function must return %s %s",
 			ArticleFor(operand.Name), operand.Name, boundary, ArticleFor(operand.Name), operand.Name))
 		return
 	}
@@ -16423,9 +16423,9 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	for _, cand := range c.implCandidates(want, "From", fromInterfaceOrigin) {
 		converts = append(converts, cand.args...)
 	}
-	msg := c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
+	msg := c.typefBeside(converts, "`try` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `try`, for example with Result.map_err", want, got, boundary)
 	if _, _, down := embedsDowncast(want, got); !down && fromImplAdmissible(want, got) {
-		msg = c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
+		msg = c.typefBeside(converts, "`try` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `try` converts the error, or convert it before the `try` with Result.map_err", want, got, boundary, got, want)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
 }
@@ -16444,12 +16444,12 @@ func (c *checker) tryConversionHint(want, got Type) string {
 			}
 		}
 		if len(found) == 1 {
-			return c.typef("wrap the error in `%s.%s`: `|> Result.map_err(%s.%s)?`", want, found[0], want, found[0])
+			return c.typef("wrap the error in `%s.%s`: `|> try Result.map_err(%s.%s)`", want, found[0], want, found[0])
 		}
 		return ""
 	}
 	if TypesEqual(want, TypeString) && c.hasImpl(got, "Display") {
-		return "write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")?`"
+		return "write the error as a String that says what failed: `|> try Result.map_err(&\"...: ${&1}\")`"
 	}
 	return ""
 }

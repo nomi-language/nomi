@@ -113,7 +113,7 @@ fn main()
     end
     _ = f()
 end`)
-	expectErrorContaining(t, errs, "`?` cannot propagate a Result out of a lambda whose result is Int")
+	expectErrorContaining(t, errs, "`try` cannot propagate a Result out of a lambda whose result is Int")
 }
 
 func TestBoundaryReturn_ContextualInterface(t *testing.T) {

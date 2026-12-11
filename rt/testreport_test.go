@@ -57,7 +57,7 @@ func TestTypedNilTestFailureIsAPass(t *testing.T) {
 // early-return branch is unreachable from a lowered test body.
 //
 // The text is spelled out because it IS the contract: `nomi test` produces these
-// exact bytes for a `?` that propagates in a test body. The program-level
+// exact bytes for a `try` that propagates in a test body. The program-level
 // reference for this shape is internal/irbuild/testdata/try_in_test.nomi.
 func TestEarlyReturnFailureReachesTheReporter(t *testing.T) {
 	fr := NewFrame(context.Background())

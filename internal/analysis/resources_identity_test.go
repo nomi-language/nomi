@@ -36,7 +36,7 @@ fn save(path: String) -> Result<Unit, Error>
     try commit(w)
     Ok(Unit)
 end
-`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(9, 5, "`w` is discarded here: this path returns without `try Writer.close(w)`"))
 }
 
 // A deferred release is the discarding one when it is the protocol's
@@ -49,7 +49,7 @@ func TestResourceIdentity_AProgramReleaseIsNoDiscard(t *testing.T) {
     defer Release.release(w)
     Ok(Unit)
 end
-`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(4, 5, "`w` is discarded here: this path returns without `try Writer.close(w)`"))
 	expectReleaseErrors(t, `fn release(w: Writer)
     Writer.close_quietly(w)
 end
@@ -120,7 +120,7 @@ fn save(path: String) -> Result<Unit, Error>
     try close(w)
     Ok(Unit)
 end
-`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(9, 5, "`w` is discarded here: this path returns without `try Writer.close(w)`"))
 }
 
 // A deferred call is the type's usual release, which discards a Commit
@@ -175,7 +175,7 @@ func TestResourceIdentity_AnotherFilesReleaseIsItsDeclaration(t *testing.T) {
 	for _, e := range full.Errors[p.entry] {
 		msgs = append(msgs, e.Error())
 	}
-	wantMsg := "line 18, col 5: `d` is discarded here: this path returns without `Draft.publish(d)?`"
+	wantMsg := "line 18, col 5: `d` is discarded here: this path returns without `try Draft.publish(d)`"
 	if len(msgs) != 1 || msgs[0] != wantMsg {
 		t.Fatalf("got %q, want only %q", msgs, wantMsg)
 	}

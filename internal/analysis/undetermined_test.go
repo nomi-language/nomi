@@ -179,14 +179,14 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	cases := []struct {
 		name, body, want string
 	}{
-		{"`!` over Vector.get of an empty vector, discarded", "_a = must Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
+		{"`must` over Vector.get of an empty vector, discarded", "_a = must Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
 		{"`!` bound to `_`", "_ = must Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
-		{"`!` over List.first of an empty list", "dbg must List.first([])", "the element type of `[]` is not determined"},
-		{"`!` over Map.get of an empty map", "_a = must Map.get({}, 1)", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
+		{"`must` over List.first of an empty list", "dbg must List.first([])", "the element type of `[]` is not determined"},
+		{"`must` over Map.get of an empty map", "_a = must Map.get({}, 1)", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
 		{"`!` on a pipe stage", "_a = Vector[] |> must Vector.get(0)", "the element type of `Vector[]` is not determined"},
 		{"`?` over Vector.get of an empty vector", "_a = try Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
 		{"a callee returning T", "_a = pick([])", "the element type of `[]` is not determined"},
-		{"`!` over None", "dbg must None", "the type this `!` unwraps to is not determined"},
+		{"`must` over None", "dbg must None", "the type this `must` unwraps to is not determined"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A `?` that converts its error (spec §11 *Propagating with `?`*, rule 3).
+// A `try` that converts its error (spec §11 *Propagating with `try`*, rule 3).
 //
 // The checker applies the boundary error type F's `impl From<E>` at a `?`
 // on a `Result<T, E>` whose E does not inhabit F, and records it on the
@@ -24,7 +24,7 @@ import (
 // propagates; the edge after it is never taken.
 //
 // A `?` whose operand's error type inhabits the boundary's without being it
-// (spec §11 *Propagating with `?`*) lowers the same way, its Err edge
+// (spec §11 *Propagating with `try`*) lowers the same way, its Err edge
 // widening the error (wideningTry) as any position of the wider type takes a
 // value (convertTo): into an interface the error implements, boxed where
 // the value's runtime type does not name its impl (eraseBoxed); into the
@@ -50,7 +50,7 @@ func (bl *irScalarBuilder) convertingTry(t *ast.TryOp, operand, whole ast.Node, 
 	edge := func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
 		f, ok := bl.fromCall(t, conv, e, ek, fk)
 		if !ok {
-			bl.g.dc.note("a converting `?` whose `From` impl does not lower: " + conv.TryOp.Convert.Label())
+			bl.g.dc.note("a converting `try` whose `From` impl does not lower: " + conv.TryOp.Convert.Label())
 		}
 		return f, ok
 	}
@@ -78,7 +78,7 @@ func (bl *irScalarBuilder) wideningTry(t *ast.TryOp, operand, whole ast.Node, sr
 	edge := func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
 		v, _, ok := bl.convertTo(t, e, ek, fk)
 		if !ok {
-			bl.g.dc.note("a `?` whose error does not widen to the boundary's: " + ek.nomi() + " as " + fk.nomi())
+			bl.g.dc.note("a `try` whose error does not widen to the boundary's: " + ek.nomi() + " as " + fk.nomi())
 			return ir.NoTemp, false
 		}
 		return v, true
@@ -97,11 +97,11 @@ func (bl *irScalarBuilder) errEdgeTry(t *ast.TryOp, operand, whole ast.Node, src
 	}
 	d := k.def
 	if !irTryBoundaryKind(bl.returnKind) {
-		return no("a `?` rebuilding its error whose boundary is not a Result")
+		return no("a `try` rebuilding its error whose boundary is not a Result")
 	}
 	bd := bl.returnKind.def
 	if bd.preludeOf.spec != d.preludeOf.spec || len(bd.variants) != 2 || len(d.variants) != 2 {
-		return no("a `?` rebuilding its error whose operand and boundary are not both Results")
+		return no("a `try` rebuilding its error whose operand and boundary are not both Results")
 	}
 	okV, errV, bErr := &d.variants[0], &d.variants[1], &bd.variants[1]
 	if len(okV.payloads) != 1 || len(errV.payloads) != 1 || len(bErr.payloads) != 1 {

@@ -72,17 +72,17 @@ end
 	}
 }
 
-// A `!` on anything but a Result or an Option is an error at the `!`; on a
-// Bool, its hint says to write an assertion. `?` over a `!` whose payload
-// is not a Result or an Option is `?`'s own error.
+// A `must` on anything but a Result or an Option is an error at the `must`;
+// on a Bool, its hint says to write an assertion. `try` over a `must` whose
+// payload is not a Result or an Option is `try`'s own error.
 func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 	cases := []struct {
 		body, msg, hint string
 		col             int
 	}{
-		{"    _ = must count(1)", "`!` unwraps a Result or an Option, and `count(1)` is Int", "remove the `!`", 17},
-		{"    _ = must small?(1)", "`!` unwraps a Result or an Option, and `small?(1)` is Bool", "write `assert small?(1)`", 18},
-		{"    _ = [1] |> must Iter.sum()", "`!` unwraps a Result or an Option, and `[1] |> Iter.sum()` is Int", "remove the `!`", 26},
+		{"    _ = must count(1)", "`must` unwraps a Result or an Option, and `count(1)` is Int", "remove the `must`", 9},
+		{"    _ = must small?(1)", "`must` unwraps a Result or an Option, and `small?(1)` is Bool", "write `assert small?(1)`", 9},
+		{"    _ = [1] |> must Iter.sum()", "`must` unwraps a Result or an Option, and `[1] |> Iter.sum()` is Int", "remove the `must`", 16},
 	}
 	for _, tc := range cases {
 		_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn main()\n" + tc.body + "\nend\n")
@@ -102,7 +102,7 @@ func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 	_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn g() -> Result<Int, String>\n    Ok(try (must half(4)))\nend\n")
 	var tryErr bool
 	for _, e := range errs {
-		tryErr = tryErr || strings.Contains(e.Message, "`?` requires a Result or Option, got Int")
+		tryErr = tryErr || strings.Contains(e.Message, "`try` requires a Result or Option, got Int")
 	}
 	if !tryErr {
 		t.Errorf("`(half(4)!)?`: %v", errs)

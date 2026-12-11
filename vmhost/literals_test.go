@@ -140,7 +140,7 @@ func TestLiteralWithoutSlots_EffectfulHandlerIsACompileError(t *testing.T) {
 // Option" error, with the hint.
 func TestLiteralWithoutSlots_TryIsRejected(t *testing.T) {
 	ds := literalDiagnostics(t, "import std::regex.Regex\n\nfn main() -> Result<Unit, String>\n    _ = try Regex`\\d+`\n    Ok(Unit)\nend\n")
-	if len(ds) != 1 || ds[0].Message != "`?` requires a Result or Option, got Regex<Unit>" {
+	if len(ds) != 1 || ds[0].Message != "`try` requires a Result or Option, got Regex<Unit>" {
 		t.Fatalf("diagnostics = %v", ds)
 	}
 	if len(ds[0].Hints) != 1 || !strings.Contains(ds[0].Hints[0], "checked at compile time") {

@@ -65,7 +65,7 @@ func TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord(t *testing.T) {
 	}
 }
 
-// displayBangProgram fails a `!` over an error of each kind, directly and
+// displayBangProgram fails a `must` over an error of each kind, directly and
 // through a generic function's `!` at each instance.
 const displayBangProgram = "import std::io\n\n" + displayRecordDecls + `fn bad() -> Result<Int, Bad>
     Err(Bad{why: "no"})

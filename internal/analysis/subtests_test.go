@@ -173,8 +173,8 @@ end`,
         assert n > 0
     end
 end`,
-			line: 3, col: 16,
-			msg:  "`?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to",
+			line: 3, col: 13,
+			msg:  "`try` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to",
 			hint: "assert the shape instead: `assert Ok(value) = expr` binds value or fails the row",
 		},
 		{
@@ -226,8 +226,8 @@ test "t"
         assert n > 0
     end
 end`,
-			line: 6, col: 33,
-			msg:  "`?` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs",
+			line: 6, col: 25,
+			msg:  "`try` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs",
 			hint: "handle the Result or Option inside the name with `case`, or compute the name in a function",
 		},
 		{

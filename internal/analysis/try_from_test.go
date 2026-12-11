@@ -59,7 +59,7 @@ end
 
 `
 
-// tryOpsMarked is the `?` symbol on each line of src that ends with the
+// tryOpsMarked is the `try` symbol on each line of src that ends with the
 // comment `// <mark>`, in line order.
 func tryOpsMarked(t *testing.T, fa *analysis.FileAnalysis, src, mark string) []*analysis.Symbol {
 	t.Helper()
@@ -68,10 +68,10 @@ func tryOpsMarked(t *testing.T, fa *analysis.FileAnalysis, src, mark string) []*
 		if !strings.HasSuffix(line, "// "+mark) {
 			continue
 		}
-		col := strings.LastIndex(strings.TrimSuffix(line, "// "+mark), "?") + 1
+		col := strings.LastIndex(strings.TrimSuffix(line, "// "+mark), "try ") + 1
 		sym := fa.References[analysis.Pos{Line: i + 1, Col: col}]
 		if sym == nil || sym.Kind != analysis.SymbolTryOp || sym.TryOp == nil {
-			t.Fatalf("no `?` symbol at %d:%d", i+1, col)
+			t.Fatalf("no `try` symbol at %d:%d", i+1, col)
 		}
 		out = append(out, sym)
 	}
@@ -133,16 +133,16 @@ func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"no impl",
 			"enum Other\n    Failed\nend\n\nfn f() -> Result<Int, Other>\n    n = try disk(True)\n    Ok(n)\nend\n",
-			"`?` error type mismatch: expected Other, got DiskError (the enclosing function returns Result<Int, Other>); write `impl From<DiskError> for Other` and the `?` converts the error, or convert it before the `?` with Result.map_err"},
+			"`try` error type mismatch: expected Other, got DiskError (the enclosing function returns Result<Int, Other>); write `impl From<DiskError> for Other` and the `try` converts the error, or convert it before the `try` with Result.map_err"},
 		{"no chain",
 			"fn f() -> Result<Int, ApiError>\n    n = try io()\n    Ok(n)\nend\n",
-			"`?` error type mismatch: expected ApiError, got IoError (the enclosing function returns Result<Int, ApiError>); write `impl From<IoError> for ApiError` and the `?` converts the error, or convert it before the `?` with Result.map_err"},
+			"`try` error type mismatch: expected ApiError, got IoError (the enclosing function returns Result<Int, ApiError>); write `impl From<IoError> for ApiError` and the `try` converts the error, or convert it before the `try` with Result.map_err"},
 		{"a variant holding the error keeps its map_err help",
 			"enum Wrapped\n    Disk DiskError\n    Other String\nend\n\nfn f() -> Result<Int, Wrapped>\n    n = try disk(True)\n    Ok(n)\nend\n",
-			"`?` error type mismatch: expected Wrapped, got DiskError (the enclosing function returns Result<Int, Wrapped>); write `impl From<DiskError> for Wrapped` and the `?` converts the error, or convert it before the `?` with Result.map_err\nhelp: wrap the error in `Wrapped.Disk`: `|> Result.map_err(Wrapped.Disk)?`"},
+			"`try` error type mismatch: expected Wrapped, got DiskError (the enclosing function returns Result<Int, Wrapped>); write `impl From<DiskError> for Wrapped` and the `try` converts the error, or convert it before the `try` with Result.map_err\nhelp: wrap the error in `Wrapped.Disk`: `|> try Result.map_err(Wrapped.Disk)`"},
 		{"two std types name no impl, which would be an orphan",
 			"fn code() -> Result<Int, Int>\n    Err(1)\nend\n\nfn f() -> Result<Int, String>\n    n = try code()\n    Ok(n)\nend\n",
-			"`?` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `?`, for example with Result.map_err\nhelp: write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")?`"},
+			"`try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err\nhelp: write the error as a String that says what failed: `|> try Result.map_err(&\"...: ${&1}\")`"},
 		{"an inferred boundary does not convert",
 			"fn f() -> Result<Int, ApiError>\n    g = fn ->\n        n = try disk(True)\n        Ok(n)\n    end\n    r: Result<Int, ApiError> = g()\n    r\nend\n",
 			"type mismatch: expected Result<Int, ApiError>, got Result<Int, DiskError>"},

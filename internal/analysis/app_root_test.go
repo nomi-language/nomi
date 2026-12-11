@@ -75,7 +75,7 @@ fn boot() -> Result<MyApp, String>
 end
 fn main()
     _ = MyApp.port
-end`), "`?` error type mismatch: expected String, got Int")
+end`), "`try` error type mismatch: expected String, got Int")
 }
 
 // An entry boot takes no parameter, one Startup, or one Startup with a

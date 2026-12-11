@@ -243,7 +243,7 @@ func TestCommitMissingOnOkIsAnError(t *testing.T) {
     try Writer.write_text(w, "x")
     Ok(Unit)
 end
-`, at(5, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(5, 5, "`w` is discarded here: this path returns without `try Writer.close(w)`"))
 }
 
 func TestCommitMissingAtTheEndOfAUnitFunctionIsAnError(t *testing.T) {
@@ -252,7 +252,7 @@ func TestCommitMissingAtTheEndOfAUnitFunctionIsAnError(t *testing.T) {
     defer Writer.discard(w)
     must Writer.write_text(w, "x")
 end
-`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)!`"))
+`, at(4, 5, "`w` is discarded here: this path returns without `must Writer.close(w)`"))
 }
 
 func TestCommitOnEveryBranchIsAccepted(t *testing.T) {
@@ -282,7 +282,7 @@ func TestCommitMissingOnOneBranchIsAnErrorThere(t *testing.T) {
     try Writer.close(w)
     Ok(Unit)
 end
-`, at(6, 9, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
+`, at(6, 9, "`w` is discarded here: this path returns without `try Writer.close(w)`"))
 }
 
 func TestCommitNotNeededAfterACommittingRelease(t *testing.T) {

@@ -119,10 +119,10 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 	case *ast.Call:
 		return s.callStage(r, in, out)
 	case *ast.Unwrap:
-		// `|> String.to_int()!`: the call's result, unwrapped.
+		// `|> must String.to_int()`: the call's result, unwrapped.
 		if call, isCall := r.Expr.(*ast.Call); isCall {
 			st := s.callStage(call, in, out)
-			st.text += "!"
+			st.text = "must " + st.text
 			return st
 		}
 	case *ast.Unary:
@@ -228,12 +228,13 @@ func lambdaBinds(l *ast.Lambda, in string) string {
 	return "`" + p.Name + "` is the `" + in + "`"
 }
 
-// tryStage is a `?` stage: it unwraps a Result or an Option, or returns the
-// failure from the function, lambda or test that encloses it.
+// tryStage is the `try` of a `try` stage, after the stage it applies to: it
+// unwraps a Result or an Option, or returns the failure from the function,
+// lambda or test that encloses it.
 func (s *shapeSearch) tryStage(t *ast.TryOp, in, out string) pipeStage {
-	st := pipeStage{text: "?", out: out}
+	st := pipeStage{text: "try", out: out}
 	if t.Expr != nil {
-		st.text, st.out = "…?", ""
+		st.text, st.out = "try …", ""
 		return st
 	}
 	failure := "the failure"
