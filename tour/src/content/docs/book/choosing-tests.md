@@ -1725,7 +1725,13 @@ speed 1.5
 range 110
 ```
 <!-- expect
+ok a crab touches the narwhal closer than 19, and not at 19
+ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
 ok the board keeps the three runs that got farthest
+ok the hearts are as many as the health
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
@@ -1751,7 +1757,8 @@ ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
-test result: ok. 26 passed, 0 failed
+ok every arriving enemy starts outside the arena
+test result: ok. 33 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
