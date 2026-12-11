@@ -438,7 +438,7 @@ end
 /// `Writer.close`.
 ///
 /// Defer `Writer.discard` on the next line, and end the success path with
-/// `Writer.close(w)?`, which commits the write and reports a failed close.
+/// `try Writer.close(w)`, which commits the write and reports a failed close.
 /// When the function leaves any other way, an `Err` or a trap, the deferred
 /// discard gives the writer up. With `ReplaceAtomically` it drops the
 /// temporary file, and the old file is left as it was. With any other mode

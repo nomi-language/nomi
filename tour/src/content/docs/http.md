@@ -189,7 +189,7 @@ ever returns `Ok(...)` names no error type, and the one it leaves open is
 [`http.Handler`](/reference/http/#type-handler), which `Router.new`,
 `http.serve` and middleware such as `http.limit_body` take. So a handler
 with several steps that can fail returns a `Result` and passes each
-failure up with `?`, and the app's error enum says what response each
+failure up with `try`, and the app's error enum says what response each
 failure gets. One route list holds both kinds of handler:
 
 ```nomi-run
@@ -328,7 +328,7 @@ A handler that reads a posted form with `Request.form` reads at most
 limit too. A body that is not JSON of that shape is
 `Error.MalformedBody`, and `http.Error` implements `ToResponse`, so a
 handler returning `Result<Response, http.Error>` turns it into a 400
-through `?`. `Server{max_body: Some(n)}` sets one limit for every
+through `try`. `Server{max_body: Some(n)}` sets one limit for every
 request, and `upload |> http.limit_body(n)` one for a route, such as an
 upload route that needs more.
 

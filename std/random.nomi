@@ -151,7 +151,7 @@ end
 /// `Generator.uniform` or `Generator.weighted`, change it with `map` and
 /// `flat_map`, then run it with `Generator.step`. `Generator.weighted`
 /// returns a `Result`, since its weights may come from data: unwrap it with
-/// `?` or `case` before composing.
+/// `try` or `case` before composing.
 pub opaque struct Generator<T>
     run: (Seed) -> (T, Seed)
 

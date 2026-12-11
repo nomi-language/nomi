@@ -89,7 +89,7 @@ sqlite = { dir = "tour_packages/sqlite" }
 - `sqlite.memory` opens a new, empty database in memory, and
   `sqlite.open("notes.db")` opens a file. `defer sql.close_quietly(db)` on
   the next line closes it however `main` ends. For a file, end the success
-  path with `Conn.close(db)?` to hear about a close that fails.
+  path with `try Conn.close(db)` to hear about a close that fails.
 - A `Conn` is a connection. It comes from [`std::sql`](/reference/sql/),
   which holds the types every database library shares. `Conn.exec` runs a
   statement that changes data and returns how many rows it changed.

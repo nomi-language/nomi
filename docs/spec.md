@@ -197,16 +197,10 @@ name (`Iter.filter(xs, even?)`), a capture's callee
 An import alias ends in `?` exactly when the name it renames does.
 
 A name that does not start with an uppercase letter takes the `?` written
-right after it, so `found?` is always a name. A reserved word takes none:
-`end?` is `end` and then the try operator of §11. A try on a bare name or a
-field is written in parentheses: `(found)?` is `found` and then `?`,
-`(resp.body)?` propagates the failure the field holds, and `(f)?(x)`
-propagates the failure of `f` and calls the function it holds. A `!` needs
-no parentheses, since no name ends in `!`: `found!`. An unknown `found?`
-with a `found` in scope, or an unknown field `body?` on a type with a field
-`body`, is a try written without its parentheses, so the error has the
-help ``to pass up `found`'s failure, write `(found)?` ``, and its fix
-writes the parentheses.
+right after it, so `found?` is always a name. A `?` is part of a name and
+nothing else. A failure is passed up with `try` and trapped with `must`
+(§11): `try found` propagates the failure `found` holds, and `try
+resp.body` the one the field holds.
 
 ### Discard names
 
@@ -282,7 +276,7 @@ with it always starts a declaration. So `derive + 1` is an error
 | `and` `or` `not` | logic (§8) |
 | `is` `in` | pattern test and membership (§8) |
 | `&&&` `\|\|\|` `^^^` `~~~` `<<<` `>>>` | bitwise operators (§8) |
-| `?` `!` | postfix propagate and unwrap (§11) |
+| `try` `must` | prefix propagate and unwrap (§11) |
 | `\|>` | pipe (§8) |
 | `->` | function result, lambda body, `case` arm |
 | `=>` | map entry |
@@ -349,7 +343,7 @@ also starts an expression: `+ 2` alone on a line is the error
 The operator goes at the end of the line above.
 
 `;` ends a statement explicitly, so several fit on one line:
-`database.save(db, page)?; count + 1`.
+`try database.save(db, page); count + 1`.
 
 A statement that starts right after the end of another, with no space,
 newline or `;` between them, is an error at its first token: `"a"[1]` is a
@@ -1505,9 +1499,9 @@ A field may have a default, which construction uses when it leaves the field
 out. A field without a default must always be given. A default expression
 runs once per construction that omits its field.
 
-A default has no function to exit, so a `?`, `return`, `break`, `continue`
+A default has no function to exit, so a `try`, `return`, `break`, `continue`
 or assertion written directly in it is an error at that token:
-`` `?` cannot be used in the default of field 'port' of Config: a default has no function to return from ``.
+`` `try` cannot be used in the default of field 'port' of Config: a default has no function to return from ``.
 An exit inside a lambda the default builds belongs to the lambda.
 
 #### Field types from defaults
@@ -2045,7 +2039,7 @@ The errors:
   In a literal with no expected type, the help asks to qualify the first
   element, and only the first refused variant is reported. An argument
   whose parameter type is an unsolved type parameter determines nothing:
-  in `String.to_int(s) |> Option.to_result(.SyntaxError)?` the message is
+  in `String.to_int(s) |> try Option.to_result(.SyntaxError)` the message is
   `.SyntaxError cannot be resolved here: nothing at this position determines its enum`,
   with help naming `E.SyntaxError` when one enum in scope declares it.
 - The expected type is not an enum:
@@ -4502,7 +4496,7 @@ wherever the call stands. A function makes values of a type parameter when:
   takes a value of the type, such as `Comparable`, makes none.
 
 A call's own result is a value too: a function whose result is the type
-parameter itself makes a value of it, and so does a `!` or `?` that
+parameter itself makes a value of it, and so does a `must` or `try` that
 unwraps the parameter out of the call's `Option` or `Result`. Discarding
 the value or only printing it does not change that.
 
@@ -4860,7 +4854,7 @@ Taught in [Bindings & Expressions](/bindings-and-expressions/#bindings).
 Inside a body, `pattern = value` evaluates `value`, matches it against the
 pattern and binds the names the pattern introduces. A binding is immutable;
 there is no assignment. A pattern that can fail takes an `else` (§10). An
-optional annotation follows a plain name: `count: Int = parse(s)?` (§5).
+optional annotation follows a plain name: `count: Int = try parse(s)` (§5).
 
 ```nomi
 fn main()
@@ -4949,10 +4943,10 @@ end
 - **Effects.** The initializer may do anything a function call may. Its
   effects happen once, on the first read, even when several tasks read it at
   once.
-- **No early exits.** An initializer is not a function body, so a `?`,
+- **No early exits.** An initializer is not a function body, so a `try`,
   `return`, `break`, `continue` or assertion written directly in it is an
   error at that token:
-  `` `?` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
+  `` `try` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
   A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
   its own.
 - **Cycles.** A `once` whose initializer reaches the `once` itself is an
@@ -5090,9 +5084,9 @@ that is not last means naming the arguments after it. `middle(1, 2)` for
 ``missing argument for parameter 'c'; positional arguments fill parameters in order and cannot skip the defaulted 'b', so pass this one by name (c: ...)``.
 The one exception is a trailing callback (*Lambdas at Call Sites*).
 
-A default is not part of the function's body, so a `?`, `return`, `break`,
+A default is not part of the function's body, so a `try`, `return`, `break`,
 `continue` or assertion written directly in it is an error at that token:
-`` `?` cannot be used in the default of parameter 'x': a default has no function to return from ``.
+`` `try` cannot be used in the default of parameter 'x': a default has no function to return from ``.
 A lambda's defaults follow the same rule.
 
 Defaults fill a call of the function by name, and a call through a local
@@ -5456,7 +5450,8 @@ fn main()
 end
 ```
 
-The body is one postfix-level operand, so `&f(&1) + 1` adds 1 to a capture;
+The body is one postfix-level operand, perhaps after a `try` or `must`
+(`&must half(&1)`), so `&f(&1) + 1` adds 1 to a capture;
 the function of the sum is `&(f(&1) + 1)`. Anything else after `&` is
 ``a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)` ``:
 `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
@@ -5694,7 +5689,7 @@ A function's result is its body's last expression. `return value` leaves
 the nearest function or lambda with `value`, and a bare `return` leaves a
 `Unit` one. `return`, `break` and `continue` leave only the function they are
 written in; there is no non-local exit and there are no exceptions (§13). A
-`?` inside a lambda returns from the lambda (§11). A `return` inside a nested
+`try` inside a lambda returns from the lambda (§11). A `return` inside a nested
 function, a lambda or a `concurrent` block belongs to that inner boundary.
 A tail `return value` is legal. A body whose last statement always
 evaluates an operand that returns in every path needs no result after it:
@@ -5764,7 +5759,7 @@ It does not reach:
   `Iter.reduce(xs, 0, fn acc, x -> f(x))`, the call to `f` is the lambda's
   tail, not the outer function's;
 - a default expression, which runs before the body;
-- the operand of `?`, whose result is matched before it returns.
+- the operand of `try`, whose result is matched before it returns.
 
 A nested `fn` is a function, with its own tail position.
 
@@ -5986,8 +5981,8 @@ Precedence, from loosest to tightest:
 | 7 | `..` `..=` |
 | 8 | `+` `-` `\|\|\|` `^^^` |
 | 9 | `*` `/` `&&&` `<<<` `>>>` |
-| 10 | prefix `-` `~~~` |
-| 11 | calls, field access, postfix `?` and `!` |
+| 10 | prefix `-` `~~~` `try` `must` |
+| 11 | calls, field access |
 
 - Binary operators of one level associate to the left.
 - `&&&` and the shifts bind as `*` does, and `|||` and `^^^` as `+` does, so
@@ -5998,13 +5993,14 @@ Precedence, from loosest to tightest:
   *Membership: `Contains`*).
 - Prefix `not` takes everything to its right that binds at least as tightly as
   `==` (*Logical operators*).
+- Prefix `try` and `must` take one postfix expression, as prefix `-` does:
+  `try a() + b()` is `(try a()) + b()` (§11 *Propagating with `try`*).
 - `as` takes a type, not an expression, on its right, and ascribes
   everything to its left at its level, so `xs |> Iter.to_list() as
   List<Int>` ascribes the pipeline and `a == b as T` is `a == (b as T)`. It
   does not chain (§5 *Type ascription*).
 
-Other operator tokens: `?` and `!` (postfix, §11 *Propagating with `?`*, §11
-*Unwrapping with `!`*), `=` (binding, §6), `.` (field access and
+Other operator tokens: `=` (binding, §6), `.` (field access and
 qualification, *Field access*), and `&` (capture, §7 *Captures*).
 
 ### Arithmetic operators
@@ -6082,7 +6078,7 @@ Where a value must fit a machine integer, the boundary says so:
 
 - An index, a count or a size past 64 bits reads as past any collection:
   `Iter.get(xs, Int.pow(10, 30))` is `None`, `Iter.take(xs, n)` with `n`
-  past 64 bits takes all of `xs`, and `Vector.get(v, Int.pow(10, 30))!` traps as any index
+  past 64 bits takes all of `xs`, and `must Vector.get(v, Int.pow(10, 30))` traps as any index
   out of range does.
 - A library type with a 64-bit range says so in its reference: a
   database driver refuses an `Int` its engine cannot store. A
@@ -6409,7 +6405,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   `==`. `not a == b` is `not (a == b)`, `not a < b and c` is `(not (a < b)) and
   c`, and `not a and b` is `(not a) and b`. A pipeline binds more tightly than
   a comparison, so `not xs |> Iter.empty?()` is `not (xs |> Iter.empty?())`.
-  `not ready()?` is `not (ready()?)`. `not not x` is `x`.
+  `not try ready()` is `not (try ready())`. `not not x` is `x`.
 - A `not` stands alone, after `and` or `or`, or after another `not`. As the
   operand of a tighter operator it is an error: `a == not b` is `` `not` binds
   looser than comparisons and arithmetic, so it cannot be their operand ``,
@@ -6419,7 +6415,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   else b`: the right operand runs only when the left does not decide the
   result. The right operand may leave instead of returning (a block ending in
   `return`, `break` or `continue`, an `if` or `case` every arm of which
-  leaves, a failing `?`, a trap). On that path the expression has no value;
+  leaves, a failing `try`, a trap). On that path the expression has no value;
   on the other its value is the left operand's.
 
 ```nomi
@@ -6440,11 +6436,11 @@ end
 
 - A pipe stage may start with `not`, which negates the stage's result: `name
   |> not Iter.empty?()` is `not Iter.empty?(name)`, and the stages after it
-  take the negated value. The stage is a call, possibly unwrapped with `!`
-  (`flags |> not Iter.first()!`), or another `not` stage. A `?` there is an
-  error, since it would propagate the call's failure rather than the
-  negation's: `` a `not` stage cannot end in `?`: the `?` would propagate the
-  call's failure, not the negation's ``.
+  take the negated value. The stage is a call, possibly unwrapped with `must`
+  (`flags |> not must Iter.first()`), or another `not` stage. A `try` there
+  is an error, since it would propagate the call's failure rather than the
+  negation's: `` a `not` stage cannot hold `try`: the `try` would propagate
+  the call's failure, not the negation's ``.
 - The C-family forms are parse errors that name the Nomi one: `!x` is ``Nomi
   spells logical not `not`: write `not x`, not `!x` ``, `a && b` is ``Nomi
   spells logical and `and`: write `a and b`, not `a && b` ``, and `a || b` is
@@ -6673,14 +6669,18 @@ stage's.
   passes a Fahrenheit ``. When the value's type implements `Display` and the
   stage takes a `String`, the help says to add `|> Display.to_string()`
   first.
-- **A `?` after a stage** propagates that stage's `Err` or `None` and passes
-  the value inside to the next stage (`id |> User.get()? |> User.profile()`).
-  It may follow a call stage or the `end` of an `if` or `case` stage. A
-  `?` inside a stage's parentheses is an error: `t |> (String.to_int()?)` is
-  `` a `?` inside a stage's parentheses applies before the pipe passes its
-  value: write the `?` after the stage, as in `|> f()?` ``.
-- **A `!` after a stage** unwraps its result: `text |> String.to_int()! |>
-  Int.abs()` (§11 *Unwrapping with `!`*).
+- **A `try` in front of a stage** propagates that stage's `Err` or `None`
+  and passes the value inside to the next stage (`id |> try User.get() |>
+  User.profile()`). It stands in front of a call stage or a `then`, `if` or
+  `case` stage, and is never a stage of its own: a bare `|> try` is an error
+  that says to put it in front of the stage that can fail. A `try` inside a
+  stage's parentheses is an error: `t |> (try String.to_int())` is `` a
+  `try` inside a stage's parentheses applies before the pipe passes its
+  value: write it in front of the stage, as in `|> try f()` ``.
+- **A `must` in front of a stage** unwraps its result: `text |> must
+  String.to_int() |> Int.abs()` (§11 *Unwrapping with `must`*).
+- **At a pipeline's head** a `try` or `must` takes the head alone: `try x |>
+  f()` tries `x` and passes its payload to `f`.
 - **A lambda body runs to the end of its expression,** or to the `)`, `]`, `}`
   or `,` that closes the construct it stands in. A `|>` inside it belongs to the
   body: in `Iter.map(xs, fn s -> String.to_int(s) |> Option.with_default(0))`
@@ -6741,9 +6741,9 @@ end
   the `&1`, as a call stage is: `` `label` takes a String as its second
   argument ``, or for a named `&1`, `` `label` takes a String as `text`, but
   the pipe passes an Int ``.
-- `then?` is a `then` stage followed by a `?`: `text |> then? fn t -> parse(t,
-  16)` applies the function and propagates an `Err` or `None` in its result. A
-  `?` at the end of the lambda's body belongs to the body and exits the
+- `try then` is a `then` stage whose result is tried: `text |> try then fn t
+  -> parse(t, 16)` applies the function and propagates an `Err` or `None` in
+  its result. A `try` in the lambda's body belongs to the body and exits the
   lambda.
 
 #### The `tap` stage
@@ -6795,11 +6795,11 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   function, but `count` is an Int ``. Anything after `tap` other than a name,
   a lambda or a capture is the parse error `` `tap` takes a function: write
   `tap f`, `tap fn v -> ...` or `tap &f(&1)` ``.
-- A `?` or `return` in the lambda exits the lambda, so a body that uses `?`
-  returns a `Result` or `Option` and is rejected.
-- `tap?` is `` `tap` passes its input on unchanged, so there is no result for
-  a `?` to propagate ``, whose help says to handle the failure inside the
-  lambda or use `then?`.
+- A `try` or `return` in the lambda exits the lambda, so a body that uses
+  `try` returns a `Result` or `Option` and is rejected.
+- `try tap` is `` `tap` passes its input on unchanged, so there is no result
+  for `try` to propagate ``, whose help says to handle the failure inside the
+  lambda or use `try then`.
 
 #### Keyword stages
 
@@ -6822,7 +6822,8 @@ end
 
 `input |> case parse_id()` and `input |> parse_id() |> case`, each above the
 same arms, are the same
-program. An assertion wraps a pipeline from
+program. A `try` in front of an `if` or `case` stage (`|> try case ...
+end`) propagates an `Err` or `None` that the stage's value holds. An assertion wraps a pipeline from
 its head (`assert message |> String.contains?("ready")`, §17).
 
 ### Block expressions
@@ -6902,7 +6903,7 @@ end
   branch, and after `if d == 0 then return 0`, in the rest of the block.
 - An `if` without `else`, and an `else if` chain with no final `else`, is
   a statement, of type `Unit`. Its branch is `Unit`, leaves (`return`,
-  `break`, a `?` that propagates, a call that never returns), or ends in an
+  `break`, a `try` that propagates, a call that never returns), or ends in an
   `assert`, `refute` or `dbg`, whose value a block drops. So
   `if debug then log.debug("x")`, `if n < 0 then return Err(e)` and
   `if on then assert n > 0` are statements.
@@ -7157,7 +7158,8 @@ Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-c
   `Iter.loop` or other iteration callback runs at the end of each iteration,
   before the next starts.
 - **Every way out of the block runs it:** reaching its end, `return`, a
-  callback's `break` or `continue`, a `?` that propagates a failure, and a trap.
+  callback's `break` or `continue`, a `try` that propagates a failure, and a
+  trap.
   A task stopped by cancellation runs its pending deferred calls as it unwinds
   (§16). A deferred call that traps does not stop the ones registered before
   it, and does not hide the failure that ended the block.
@@ -7186,7 +7188,7 @@ among them, most recent first.
 - **An error exit** is a trap (and a canceled task's unwinding), or the
   function, lambda or test body returning `Err(...)` when its result is a
   `Result`, or `None` when it is an `Option`, whichever way it returns it: a
-  `?` that propagates, `return Err(e)`, or a last expression that is an
+  `try` that propagates, `return Err(e)`, or a last expression that is an
   `Err`.
 - **Anything else is a normal exit**, and drops the call unrun: the block
   reaching its end, a `return` or last expression of any other value, and a
@@ -7289,7 +7291,7 @@ no acquisition:
 A Release value that is not a call's, such as `io.stdout`, a parameter or a
 struct literal, is no acquisition either.
 
-A name a body binds to an acquired value (`w = fs.create(path)?`, an
+A name a body binds to an acquired value (`w = try fs.create(path)`, an
 `Ok(r)` arm of a `case` over one, `Ok(r) = fs.open(path) else return`) is
 released or handed on in that body:
 
@@ -7340,7 +7342,7 @@ end
 An acquisition whose value is dropped is the error `` the `Reader` this
 acquires is never released; bind it and write `defer
 Reader.close_quietly(reader)` after it ``: one bound to `_`
-(`_ = fs.open(path)?`), and one that is the last expression of a body whose
+(`_ = try fs.open(path)`), and one that is the last expression of a body whose
 value nothing takes, a test's or a callback's whose result is `Unit` (the
 function `Iter.each` calls). Any other statement whose value is not `Unit`
 is already an error.
@@ -7374,13 +7376,14 @@ to leave on the success path.
 **An error exit before the hand-on releases.** In a body whose result is a
 `Result` or an `Option`, or a test's, an error exit between a binding and the
 statement that defers its release, or, with no `defer`, the statement that
-hands it on, leaks the value: a `?` that propagates, or a `return` of
+hands it on, leaks the value: a `try` that propagates, or a `return` of
 `Err(...)` or `None`, outside a lambda. With no deferred release it is the
-error `` `conn` leaks if this `?` returns an error: it isn't released on that
+error `` `conn` leaks if this `try` returns an error: it isn't released on that
 path; add `defer on error sql.close_quietly(conn)` after acquiring it ``
 (`` if this `return` runs `` for a `return`), at the first such exit. With a
 `defer` or a `defer on error` after it, the error says to move it up to
-right after the binding. A trap and `!` are not checked; the program stops.
+right after the binding. A trap and `must` are not checked; the program
+stops.
 The check stops at the first statement that hands the value on, so an
 error exit after the value is stored in a struct that is later returned is
 not seen.
@@ -7388,7 +7391,7 @@ not seen.
 ```nomi
 pub fn open(path: String) -> Result<SqliteStore, sql.Error>
     conn = try sqlite.open(path)
-    defer on error sql.close_quietly(conn) // released if a later `?` fails
+    defer on error sql.close_quietly(conn) // released if a later `try` fails
     _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
     Ok(SqliteStore{conn:})
 end
@@ -7417,15 +7420,15 @@ that returns normally calls the commit, or the release itself, which discards
 on purpose, before it returns. A normal return is a `return` or a block's
 last expression that is not `Err(...)` or `None`, and the end of a function
 whose result is `Unit`; the end of the block the `defer` is in, when that
-block is not the body's last, discards too. A path that leaves by `?`,
+block is not the body's last, discards too. A path that leaves by `try`,
 `return Err(...)`, `unreachable` or a trap needs no commit, and neither does a
 commit inside a lambda on the path, which counts as made. A path without one
 is the error `` `w` is discarded here: this path returns without
-`Writer.close(w)?` `` at that return, written with `!` in a body whose result
-is neither a `Result` nor an `Option`. A deferred release that commits as it
-releases (`Writer.close_quietly`, `File.close_quietly`) needs nothing more; a
-failed close is then dropped, so the success path writes `Writer.close(w)?`
-when it must report one.
+`try Writer.close(w)` `` at that return, written with `must` in a body
+whose result is neither a `Result` nor an `Option`. A deferred release that
+commits as it releases (`Writer.close_quietly`, `File.close_quietly`) needs
+nothing more; a failed close is then dropped, so the success path writes
+`try Writer.close(w)` when it must report one.
 
 ```nomi
 fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
@@ -7435,7 +7438,7 @@ fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
     try Writer.write_lines(w, rows)
 
     if rows == [] then
-        return Ok(Unit) // `w` is discarded here: this path returns without `Writer.close(w)?`
+        return Ok(Unit) // `w` is discarded here: this path returns without `try Writer.close(w)`
     end
 
     try Writer.close(w)
@@ -8249,9 +8252,9 @@ end
   `Only.One(p) = only` needs no `else`, and over a struct-shaped variant, `Rec.Fields(r) = rec` binds
   `r` to the anonymous struct of its fields.
 - A pattern that can fail requires one (*Where patterns appear*). On `Ok(x)`
-  over a `Result` or `Some(x)` over an `Option`, the help points at `?`: write `x
-  = ...?`.
-- A `?` inside the `else` exits the enclosing function or lambda, and `return`
+  over a `Result` or `Some(x)` over an `Option`, the help points at `try`:
+  write `x = try ...`.
+- A `try` inside the `else` exits the enclosing function or lambda, and `return`
   inside a lambda's `else` exits the lambda.
 
 ## 11. Failure
@@ -8277,29 +8280,29 @@ end
 ```
 
 A program handles one with `case`, a pattern `if`, a binding with `else` (§10
-*Bindings with `else`*), `?` (*Propagating with `?`*) or `!` (*Unwrapping with
-`!`*). The functions over them are in [std::option](/reference/option/) and
+*Bindings with `else`*), `try` (*Propagating with `try`*) or `must`
+(*Unwrapping with `must`*). The functions over them are in [std::option](/reference/option/) and
 [std::results](/reference/results/).
 
 std::presence's `Presence<T>`, `Present(value)` or `Absent`, says whether an
 input gave a value at all, so `Presence<Option<T>>` tells a JSON key left out
 (`Absent`) from one set to `null` (`Present(None)`). It is not in the
 prelude, and its functions are in [std::presence](/reference/presence/).
-`Absent` is no failure, so `?` and `!` do not take a `Presence`: `(p)?` is the
-error `` `?` requires a Result or Option, got Presence<Int> ``, and where
-absence is a failure the program writes `Presence.to_option(p)?`.
+`Absent` is no failure, so `try` and `must` do not take a `Presence`: `try p`
+is the error `` `try` requires a Result or Option, got Presence<Int> ``, and
+where absence is a failure the program writes `try Presence.to_option(p)`.
 
-### Propagating with `?`
+### Propagating with `try`
 
 Taught in [Pattern Matching](/pattern-matching/#passing-failures-up).
 
-`(expr)?` unwraps a `Result` or an `Option`. On `Ok(v)` or `Some(v)` its value is
-`v`. On `Err(e)` or `None` the nearest function boundary returns `Err(e)` or
+`try expr` unwraps a `Result` or an `Option`. On `Ok(v)` or `Some(v)` its value
+is `v`. On `Err(e)` or `None` the nearest function boundary returns `Err(e)` or
 `None` at once:
 
 ```text
-(x)?  ≡  case x { Ok(v) -> v, Err(e) -> return Err(e) }
-(x)?  ≡  case x { Some(v) -> v, None -> return None }
+try x  ≡  case x { Ok(v) -> v, Err(e) -> return Err(e) }
+try x  ≡  case x { Some(v) -> v, None -> return None }
 ```
 
 ```nomi
@@ -8315,69 +8318,61 @@ fn total(a: String, b: String) -> Option<Int>
 end
 ```
 
-- **It binds as tightly as a call.** `f(x)?`, `load()?.name` (the loaded
-  value's `name`), `(user.address)?.city` and `a.b()?.c()?`. `not
-  ready(x)?` is `not (ready(x)?)`.
-- **A name takes its `?`.** `found?` is a name, so a try on a bare name or a
-  field is written in parentheses: `(found)?`, `(resp.body)?` (§2 *Naming
-  Conventions*).
-- **It is written against its operand**, with no space, on its line.
-  `parse(s) ?` is the error `` a postfix `?` is written against what it
-  propagates, with no space before it ``, whose fix closes the space, and
-  `found ?` has the help and the fix that write `(found)?`.
-- **Two in a row need parentheses.** `value()?!` and `value()!?` are each an
-  error at the second operator: `` two try operators in a row need
-  parentheses: write `(value?)!` ``, with the operators as written.
-  `(half(4)!)?` applies the `?` to the payload, so it is `` `?` requires a
-  Result or Option, got Int `` unless the payload is itself a `Result` or
-  `Option`.
-- **`??` and `!!` are no operators.** `parse(s)??` and `parse(s)!!` are the
-  error `` `??` and `!!` are not operators: the try operators are `?` and
-  `!`, so write `parse(s)?` to propagate a failure and `parse(s)!` to
-  unwrap ``.
-- **In a pipe it follows a stage** (§8 *Pipes*). `|> then? fn v -> ...`
-  propagates the lambda's result, and `tap?` is an error (§8 *The `tap`
-  stage*).
+- **It binds as prefix `-` does.** Its operand is one postfix expression: a
+  name, or a call or parenthesized expression with the calls, field reads and
+  indexes after it. `try found` and `try resp.body` try a name and a field.
+  `try load().name` tries the field `name` of what `load()` returns; to try
+  the call and read the payload's field, write `(try load()).name`. `try a()
+  + b()` is `(try a()) + b()`, and `not try ready(x)` is `not (try
+  ready(x))`.
+- **They nest.** `try must half(4)` unwraps `half(4)` and tries the payload,
+  so it is `` `try` requires a Result or Option, got Int `` unless the payload
+  is itself a `Result` or `Option`.
+- **In a pipe it stands in front of the stage that can fail** (§8 *Pipes*).
+  `text |> try parse() |> connect(timeout)` tries `parse`'s result, `|> try
+  then fn v -> ...` the lambda's result, and `|> try case ... end` the
+  `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
+  pipeline's head, `try x |> f()` tries `x` alone.
 - **A boundary** is the enclosing `fn`, lambda or test body, or a `concurrent`
-  block (§16). A `?` in a lambda returns from the lambda, so the lambda's
-  result is a `Result` or `Option`. A failing `?` in a test body ends the test
-  with a report of the `?` and its value (§17).
-- **Some places have no boundary.** A `?` written directly in a `once`
+  block (§16). A `try` in a lambda returns from the lambda, so the lambda's
+  result is a `Result` or `Option`. A failing `try` in a test body ends the
+  test with a report of the `try` and its value (§17).
+- **Some places have no boundary.** A `try` written directly in a `once`
   initializer, a parameter or field default, or a `subtests` row or row name is
-  a compile error: `` `?` cannot be used in the initializer of `once port`: a
+  a compile error: `` `try` cannot be used in the initializer of `once port`: a
   `once` has no function to return from `` (§6, §7 *Default Arguments*, §4
   *Default Values*, §17). A lambda inside one is a boundary of its own.
 
 The propagated value must fit the boundary's declared result. Three rules,
-each checked at the `?`:
+each checked at the `try`:
 
-1. **The boundary returns a `Result` or an `Option`.** `` `?` cannot propagate a
+1. **The boundary returns a `Result` or an `Option`.** `` `try` cannot propagate a
    Result out of a function returning Int: the enclosing function must return
    a Result or an Option ``. A function with no declared result returns `Unit`
    and has the same error.
-2. **The kinds agree.** A `?` on a `Result` needs a `Result` boundary, and one
-   on an `Option` an `Option` boundary: `` `?` on an Option cannot propagate out of a
+2. **The kinds agree.** A `try` on a `Result` needs a `Result` boundary, and one
+   on an `Option` an `Option` boundary: `` `try` on an Option cannot propagate out of a
    function returning Result<Int, String>: the enclosing function must return an
    Option ``. In a lambda this is the lambda's result.
-3. **The error type fits the boundary's, or converts to it.** For a `?` on a
+3. **The error type fits the boundary's, or converts to it.** For a `try` on a
    `Result<T, E>` in a function declared `Result<_, F>`, in this order:
    - E is F, or F is an interface E implements, and the `Err(e)` propagates
      as it is, as an interface-typed parameter takes an implementor;
    - else F has an `impl From<E>` (std's `From`, in the prelude), and the
      function returns `Err(F.from(e))`;
-   - else the `?` is an error naming both fixes: `` `?` error type
+   - else the `try` is an error naming both fixes: `` `try` error type
      mismatch: expected ApiError, got DbError (the enclosing function
      returns Result<Int, ApiError>); write `impl From<DbError> for ApiError`
-     and the `?` converts the error, or convert it before the `?` with
+     and the `try` converts the error, or convert it before the `try` with
      Result.map_err ``. It names the impl only when one of the two types is
      not std's, since an impl between two std types is an orphan (§12
      *Foreign Types*). Its help writes the `map_err` stage when one is
      plain: the boundary enum's one variant whose payload is the error
-     (`` |> Result.map_err(AppError.Io)? ``), or, for a `String` boundary
-     and an error with a `Display` impl, `` |> Result.map_err(&"...: ${&1}")? ``.
+     (`` |> try Result.map_err(AppError.Io) ``), or, for a `String` boundary
+     and an error with a `Display` impl, `` |> try Result.map_err(&"...: ${&1}") ``.
 
 A domain error type writes one `From` impl for each error it wraps, and each
-`?` converts:
+`try` converts:
 
 ```nomi
 enum DbError
@@ -8413,9 +8408,9 @@ end
 - **The impl is on the target.** `From<E>` is implemented for F, not for E:
   `impl From<sql.Error> for ApiError`. E is an input of `From` (§12 *Foreign
   Types*), so a package may also write `impl From<MyError> for String`.
-- **One conversion.** The `?` looks up F's impl at E only. It does not
+- **One conversion.** The `try` looks up F's impl at E only. It does not
   follow `impl From<IoError> for DbError` and then `impl From<DbError> for
-  ApiError`; a `?` on an `IoError` there is the mismatch.
+  ApiError`; a `try` on an `IoError` there is the mismatch.
 - **No identity impl.** Equal types need none, and std declares none.
 - **Only a declared boundary converts.** An inferred boundary (below) has no
   declared error type to convert to.
@@ -8441,11 +8436,11 @@ end
 ```
 
 **Inferred boundaries.** At a boundary with no declared result (a `concurrent`
-block, an unannotated lambda) the error type is inferred from the `?` sites in
+block, an unannotated lambda) the error type is inferred from the `try` sites in
 it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
-// outcome: Result<Int, String>; String comes from `Task.await(t)?`
+// outcome: Result<Int, String>; String comes from `try Task.await(t)`
 outcome =
     concurrent
         t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
@@ -8453,21 +8448,21 @@ outcome =
     end
 ```
 
-- `?` sites with different error types in one boundary are the error ``
-  inconsistent error types in `?` expressions: String vs Int ``. A `?` on an
-  `Option` contributes no error type.
-- When no `?` fixes the error type, it stays open, as `Ok(1)`'s does (§5).
-- Rules 1 and 2 apply to the result the body produces: `` `?` cannot
+- `try` sites with different error types in one boundary are the error ``
+  inconsistent error types in `try` expressions: String vs Int ``. A `try` on
+  an `Option` contributes no error type.
+- When no `try` fixes the error type, it stays open, as `Ok(1)`'s does (§5).
+- Rules 1 and 2 apply to the result the body produces: `` `try` cannot
   propagate a Result out of a lambda whose result is Int: the lambda must
   produce a Result or an Option ``.
 
-### Unwrapping with `!`
+### Unwrapping with `must`
 
 Taught in [Pattern Matching](/pattern-matching/#calls-that-cannot-fail).
 
-`expr!` unwraps a `Result<T, E>` or an `Option<T>`. Its value is the `T` in `Ok`
-or `Some`. An `Err` or a `None` traps at the `!`'s line. It states that the
-value is there, so a failure is a bug in the program.
+`must expr` unwraps a `Result<T, E>` or an `Option<T>`. Its value is the `T` in
+`Ok` or `Some`. An `Err` or a `None` traps at the `must`'s line. It states that
+the value is there, so a failure is a bug in the program.
 
 ```nomi
 fn main()
@@ -8486,19 +8481,15 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 
-- **Any expression takes it**: a call of any form, a field (`user.nickname!`),
-  a name (`found!`), a parenthesized expression (`(a |> b())!`). It binds as
-  tightly as a call or field access, so `user.address!.city` reads the
-  payload's `city`. As a pipe stage it unwraps the stage's result. In a
-  capture, `&half(&1)!` is `fn x -> half(x)!`.
-- **It is written against the expression**, with no space, on its line. A `!`
-  after a space is an error whose fix closes the space, and so is one that
-  starts the next line. One before an operand is the C-family negation, an
-  error too (§8 *Logical operators*). `x!= y` is `x != y`: to compare an
-  unwrapped value, write `x! == y`. `not found!` negates `found!`.
+- **It binds as `try` does**: its operand is one postfix expression, a call
+  of any form, a field (`must user.nickname`), a name (`must found`), a
+  parenthesized expression (`must (a |> b())`). `(must user.address).city`
+  reads the payload's `city`. In front of a pipe stage it unwraps the stage's
+  result. In a capture, `&must half(&1)` is `fn x -> must half(x)`. `not must
+  found` negates the payload, and `must x == y` compares it.
 - **The operand must be a `Result` or an `Option`.** Anything else is an error at
-  the `!`: `` `!` unwraps a Result or an Option, and `count(1)` is Int ``, whose
-  help says to remove the `!`. For a `Bool`, the help says to write an
+  the `must`: `` `must` unwraps a Result or an Option, and `count(1)` is Int ``,
+  whose help says to remove the `must`. For a `Bool`, the help says to write an
   `assert`.
 - **The trap** quotes the expression as written, on one line, cut after 60
   characters with `...`. An `Err(e)` shows `e` by its `Display` when its type
@@ -8511,13 +8502,13 @@ end
   line 3: `Map.get(counts, "z")` found nothing
   ```
 
-  The line is the `!`'s, even when the failure comes from inside the standard
-  library (*Where a trap is reported*). On success a `!` costs the test of the
-  variant.
-- `!` is for a value the program knows is there: constant arguments
-  (`Date.new(2024, 1, 1)!`), a key taken from the map itself, an index computed
-  in range, input already validated. A failure that can happen is an `Option` or
-  `Result` to handle, or to pass on with `?`.
+  The line is the `must`'s, even when the failure comes from inside the
+  standard library (*Where a trap is reported*). On success a `must` costs
+  the test of the variant.
+- `must` is for a value the program knows is there: constant arguments
+  (`must Date.new(2024, 1, 1)`), a key taken from the map itself, an index
+  computed in range, input already validated. A failure that can happen is an
+  `Option` or `Result` to handle, or to pass on with `try`.
 
 ### Traps, `Option` and `Result`
 
@@ -8534,8 +8525,8 @@ to code a program writes.
 A trap stops the task it happens in, with a message. A program traps
 where it asks to:
 
-- a `!` on an `Err` or a `None` (*Unwrapping with `!`*), such as an index it
-  computed and unwrapped (`Vector.get(v, i)!`);
+- a `must` on an `Err` or a `None` (*Unwrapping with `must`*), such as an
+  index it computed and unwrapped (`must Vector.get(v, i)`);
 - an `unreachable` it reaches, or a `todo` it left in;
 - `Task.await` of a task that failed or was canceled (§16 *Errors and
   cancellation*).
@@ -8569,7 +8560,7 @@ Any other program that never finishes runs until something outside stops it.
   task's trap is its `Failed` outcome (§16), which a supervisor may restart.
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
-`Iter.get`). A caller that knows the value is there writes `Map.get(m, k)!`. A
+`Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
 map pattern is refutable for the same reason (§10 *Map Destructuring*).
 
 #### Where a trap is reported
@@ -8585,7 +8576,7 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
   prints `line 2: Decimal.round: scale 4294967298 is past a Decimal's,
   which is -2147483648 to 2147483647`.
 - A lambda of the program that traps while a std function runs it
-  (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
+  (`Iter.map(xs, fn i -> must Vector.get(v, i))`) is the program's code, so the trap names the
   lambda's line.
 - A trap whose own text names no line (a host function's, such as
   `Decimal.sqrt` with a scale past a `Decimal`'s) gets the line of the
@@ -9432,7 +9423,7 @@ end
   the enum that embeds it are two instantiations: with `impl From<Circle> for
   F` and `impl From<Shape> for F`, a `Shape` takes the second, and a
   `Circle`, which converts to a `Shape`, takes the first, whose parameter
-  takes only what the other's does. A `?` that converts its error calls the
+  takes only what the other's does. A `try` that converts its error calls the
   impl `F.from(e)` would.
 - A type argument only the result names is chosen by the expected type, as a
   generic call's result-only type parameter is (§5): with `impl Make<Int> for
@@ -10541,7 +10532,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
-- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `?`*) and `TryFrom` (§12 *TryFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
+- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `TryFrom` (§12 *TryFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
 - `Ordering`, `Type`, `Startup` and `Context`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
@@ -10770,7 +10761,7 @@ fn run() -> Result<Unit, Exit>
 end // as `main`: prints `usage: count <file>` and exits 2
 ```
 
-Only std's `Exit` does this. A program's own type named `Exit` is an ordinary error and prints after `error: `. No function exits on the spot: an `Exit` returned through `?` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(Exit{code: 2, message: "usage"})`.
+Only std's `Exit` does this. A program's own type named `Exit` is an ordinary error and prints after `error: `. No function exits on the spot: an `Exit` returned through `try` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(Exit{code: 2, message: "usage"})`.
 
 A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
@@ -10833,7 +10824,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 Taught in [App Fields, Defer & Context](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
-`with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `?`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
+`with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
 Several fields take several lines. Each value is evaluated when its line runs, so a later line reads what an earlier one replaced:
 
@@ -10915,7 +10906,7 @@ Taught in [App Fields, Defer & Context](/app-fields/#cleanup-and-failure-in-boot
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
-A boot that returns `Err(e)` fails the program: `main` does not run, work boot started is stopped, the calls boot registered with `defer` run, most recent first, and the program exits as one whose `main` returned `Err(e)` does (*Exit status* above). A program with exported functions returns that error in place of the booted program (§7 *Exported Functions*). In a `group`, a boot that returns `Err` fails each test it serves before the body runs, with the report of an early `?` (§17 *Groups*). A trap in boot is a trap like any other.
+A boot that returns `Err(e)` fails the program: `main` does not run, work boot started is stopped, the calls boot registered with `defer` run, most recent first, and the program exits as one whose `main` returned `Err(e)` does (*Exit status* above). A program with exported functions returns that error in place of the booted program (§7 *Exported Functions*). In a `group`, a boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try` (§17 *Groups*). A trap in boot is a trap like any other.
 
 ```nomi
 import std::io
@@ -10997,7 +10988,7 @@ Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
 `concurrent` alone on its line, a body below it and `end`, is a block expression that opens a task scope. Its value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task started in it has finished or been canceled before the block's value is produced.
 
-Control flow in the block is scoped to the block, as in a lambda: `return`, `?`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
+Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(body)` starts `body`, a function of no parameters, as a task of the enclosing block, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.try_await_all`, `Task.race`, `Task.within`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/).
 
@@ -11037,7 +11028,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
     - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
     - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
 
-    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the block (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `?` takes out: every exit from the block other than its end cancels the tasks still running in it (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
+    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the block (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from the block other than its end cancels the tasks still running in it (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule.
 
@@ -11103,7 +11094,7 @@ A task that fails is a different matter: its body trapped, so there is no value 
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
-- **The block exits early.** When a `concurrent` block exits by `?`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
+- **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
 - **A deadline or the embedder.** Each `concurrent` block derives its context from the application context in force (§15 *Context*), and its tasks inherit it. When that context's deadline passes, or the embedder cancels the root, the work under it stops. A task settles `Canceled`, and the main line ends with the deadline's error: `` deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run ``.
 
 A deadline is set with `with App.context = Context.with_timeout(App.context, d)` before the work, in the block that holds it. There is no handle that cancels a context. Exceeding the deadline is not a value the block returns: the rest of the region the `with` line governs is skipped, so code after the `concurrent` block in that same region cannot report the timeout. To observe it, put the deadline inside a spawned task and read `Task.outcome` from outside that region.
@@ -11345,7 +11336,7 @@ end
 
 **`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a deadline costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
 
-**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no parameter or whose parameter has a default, and `boot server.boot(startup)` passes a `Startup`. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `?`: the `boot` line, and the `Err` it returned.
+**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no parameter or whose parameter has a default, and `boot server.boot(startup)` passes a `Startup`. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
 
 ```nomi
 import
@@ -11373,7 +11364,7 @@ test "postgres needs a database URL"
 end
 ```
 
-**`setup`.** `setup expr`, or `setup begin` with statements before its final value and `end`, produces the value the group's tests receive. A setup whose last line is a statement, such as a `with` line, produces `Unit`; one whose last line is `assert x` produces what `ok = assert x` binds. `return value` in a setup ends the setup with that value, and the setup's type is the type its final value and every `return` agree on. A `with` line in `setup` stays in force for the body of the test it serves, so `setup` is where a group installs fakes. A `?` or a failed assertion in `setup` fails the test it serves with the same report it would give in the body, and the body does not run.
+**`setup`.** `setup expr`, or `setup begin` with statements before its final value and `end`, produces the value the group's tests receive. A setup whose last line is a statement, such as a `with` line, produces `Unit`; one whose last line is `assert x` produces what `ok = assert x` binds. `return value` in a setup ends the setup with that value, and the setup's type is the type its final value and every `return` agree on. A `with` line in `setup` stays in force for the body of the test it serves, so `setup` is where a group installs fakes. A `try` or a failed assertion in `setup` fails the test it serves with the same report it would give in the body, and the body does not run.
 
 A test binds the setup's value with a pattern after its name: a name (`test "loads rows", db`), a tuple (`(left, right)`) or a record (`{name:}`). A test with no pattern ignores the value. The pattern must match every value of the setup's type: `a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body`. Bindings inside `setup` do not reach the tests.
 
@@ -11444,7 +11435,7 @@ assert "Ada Lovelace"
     |> String.contains?("Ada")
 ```
 
-**`testing.check`.** `testing.check(expr)`, from `std::testing`, takes the subjects `assert` takes and returns `Result<Subject, AssertionFailure>` instead of leaving: `Ok` of the assertion's value, or `Err` of its failure. It is std's `check` under any name the file gives the module (`t.check(expr)` after `import std::testing as t`) or the function (`check(expr)` after `import std::testing.{check}`, `must(expr)` after `{check as must}`), called or as a pipe stage. It takes no type arguments. Named as a value (`Iter.map(flags, testing.check)`), it takes the subject type its position gives it, which must be one `assert` takes: `Iter.map(counts, testing.check)` over Ints is the error `testing.check expects Bool, Result, Option, or Assertable, got Int`. A project's own file named `testing` is not `std::testing`, and its `check` is an ordinary function.
+**`testing.check`.** `testing.check(expr)`, from `std::testing`, takes the subjects `assert` takes and returns `Result<Subject, AssertionFailure>` instead of leaving: `Ok` of the assertion's value, or `Err` of its failure. It is std's `check` under any name the file gives the module (`t.check(expr)` after `import std::testing as t`) or the function (`check(expr)` after `import std::testing.{check}`, `checked(expr)` after `{check as checked}`), called or as a pipe stage. It takes no type arguments. Named as a value (`Iter.map(flags, testing.check)`), it takes the subject type its position gives it, which must be one `assert` takes: `Iter.map(counts, testing.check)` over Ints is the error `testing.check expects Bool, Result, Option, or Assertable, got Int`. A project's own file named `testing` is not `std::testing`, and its `check` is an ordinary function.
 
 **A final `Err(AssertionFailure)` fails the test.** A test body or a `setup` whose final value is `Err(AssertionFailure)` fails with that failure's report. The rule reaches through a final `if`, `case` or block to the arm that ran, and applies to `return value`. A body whose final statement is itself an assertion is judged by the assertion. The body still needs an assertion of its own (*Tests* above).
 
@@ -11458,11 +11449,11 @@ test "total"
 end
 ```
 
-When a `?` exits a test early, the report shows the `?`'s source and the value it returned.
+When a `try` exits a test early, the report shows the `try`'s source and the value it returned.
 
 ### Failure reports
 
-A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, a host value with no `impl Debug` reads as its type's name, as `dbg` prints it, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `?` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
+A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, a host value with no `impl Debug` reads as its type's name, as `dbg` prints it, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `try` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
 
 **Line diffs.** When `assert a == b` fails and both operands are Strings, at least one with a line break, the report shows a line diff in place of their two rows, the left operand as the actual value and the right as the expected. The [tooling reference](/tooling/running-tests/#line-diffs) shows its layout.
 
@@ -11497,7 +11488,7 @@ The rules:
 
 - The pattern must match every row: `` a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body ``. Rows that are not iterable are `` `subtests` runs its body once per element of what it is given, which must be something `Iter` accepts, such as a List, a Range or an Iter; got Int ``.
 - The body must be able to fail a row: it holds an `assert` or `refute` of its own (outside a lambda or a nested `fn`), or its final value, in every arm of a final `if` or `case`, is a `Result<_, AssertionFailure>`. Otherwise it is the error `` `subtests` body must contain an assert or refute, or end each row with a Result<_, AssertionFailure> ``. A row whose final value is `Err(AssertionFailure)` fails, so a row may end with a helper that asserts.
-- A row is not a function, and every row runs to its end, so `return`, `break`, `continue` and `?` directly in the body are errors, such as `` `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end `` and `` `?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to ``. Inside a lambda or a nested `fn` in the body they leave that, as anywhere.
+- A row is not a function, and every row runs to its end, so `return`, `break`, `continue` and `try` directly in the body are errors, such as `` `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end `` and `` `try` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to ``. Inside a lambda or a nested `fn` in the body they leave that, as anywhere.
 - A failed assertion ends its row only, and the next row runs. A trap in a row is not caught: it fails the test, and the rows after it do not run.
 - `subtests` is a statement whose value is `Unit`, and it fails as an assertion does. In a function that returns `Result<_, AssertionFailure>`, a failure returns `Err(failure)`, whose `keyword` is `"subtests"`, whose `reason` is the count line (`2 of 3 subtests failed`), and whose `subtests` field lists each failed row as a `SubtestFailure` with its `row` and its `failure`. Where an assertion cannot stand, neither can `subtests`: in a function with another result (`` `subtests` can return AssertionFailure, but the enclosing function returns Int ``), in a lambda, in a `once` initializer (`` `subtests` cannot be used in the initializer of `once v`: a `once` has no function to return from ``) or in a default. It cannot be written in a `setup` (`` `subtests` cannot be used in a `setup`: a setup builds the value each test binds ``) or inside another `subtests` body (`` `subtests` cannot be written inside another `subtests` body: each row of the outer statement is one case ``).
 - `subtests` is a keyword only where a statement starts with it, an expression starts on its line, and a comma follows that expression, or after `|>`. Anywhere else it is an ordinary name: `subtests = rows` and a function named `subtests` work.
@@ -11505,7 +11496,7 @@ The rules:
 **Row names.** `subtests rows, pattern, name` names each row. `name` is an expression of type `String`, written after the pattern and a comma, and evaluated once per row after the pattern binds and before the body runs, in the scope of the pattern's bindings. A binding only the name reads counts as used. The name ends with the header's line, and a struct literal may stand in it (`Point{x:, y:} |> Point.describe()`). A `_` or `_`-prefixed name in the pattern discards a column either way.
 
 - A name of another type is `` the name of a `subtests` row must be a String, got Int ``.
-- The name is evaluated on its own, so `return`, `break`, `continue`, `?` and an assertion directly in it are errors, such as `` `?` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs ``.
+- The name is evaluated on its own, so `return`, `break`, `continue`, `try` and an assertion directly in it are errors, such as `` `try` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs ``.
 - A name that traps fails its row, and the row's body does not run (below).
 
 ```nomi
@@ -11541,7 +11532,7 @@ A row whose name trapped is listed under the rendered row with `its name trapped
 
 ```console
   subtest 0: line 12: its name trapped: `NonZeroInt.try_from(n)` found nothing
-    "${10 / NonZeroInt.try_from(n)!}"
+    "${10 / must NonZeroInt.try_from(n)}"
 ```
 
 **Cases.** Each row a test runs is a case in the run's totals. A test that runs `subtests` counts as many cases as rows it ran, summed over its statements, and a test with none counts one. A failed row is a failed case and a passing row a passed one, so 9 rows of which 1 failed add `8 passed, 1 failed`. A failure outside every row (an assertion after the rows, or a trap in a row) is one more failed case. A passing test prints one `ok` line with its count, `ok palindrome_test.nomi :: determines palindromes (3 cases)`.
@@ -11683,12 +11674,12 @@ Taught in [Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-a
 
 A typed literal with no `${...}` slot, written with double quotes, triple quotes or backticks, gives its handler fixed text. The compiler runs the handler while it checks the program. When the handler returns `Result<T, E>`, the literal's type is `T`:
 
-- `Ok(v)`: the literal is that `T`. `Date"2026-05-04"` is a `Date` and ``Regex`\d+` `` is a `Regex<Unit>`; neither needs a `?`, and ``once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
+- `Ok(v)`: the literal is that `T`. `Date"2026-05-04"` is a `Date` and ``Regex`\d+` `` is a `Regex<Unit>`; neither needs a `try`, and ``once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
 - `Err(e)`: the literal is a compile error carrying the handler's message (`e`'s `Display`, or its `Debug` when it has none): ``typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[` ``.
 
 A handler that returns `T` itself gives the type `T`, and it runs at compile time too. Any handler that reaches an effect (§19 *Effects*), reads an app field, reads a hash the run's seed keys (§5 *Hashing and keys*), traps, or does not finish within the compiler's step limit cannot be run at compile time, and the literal is an error that says so: ``typed literal Loud"x" cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)``, with the help ``a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result``. A text known only when the program runs goes through such a function, `Date.parse(text)`, or into a slot.
 
-A `?` on a literal without slots is the ordinary error `` `?` requires a Result or Option, got Regex<Unit> ``, whose hint says to remove the `?`.
+A `try` on a literal without slots is the ordinary error `` `try` requires a Result or Option, got Regex<Unit> ``, whose hint says to remove the `try`.
 
 ```nomi
 import
@@ -11765,7 +11756,7 @@ fn main()
 end
 ```
 
-A `?` or `!` on a checked literal is the ordinary error for a value that is not a `Result`, and a `?`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?` ``. std::literals::testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
+A `try` or `must` on a checked literal is the ordinary error for a value that is not a `Result`, and a `try`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `try` ``. std::literals::testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
 
 #### Literals typed by their position
 

@@ -168,12 +168,12 @@ Indexes start at 0.
 [`Vector.get`](/reference/vectors/#vectorget) returns an
 [`Option`](/reference/option/): `Some(item)` when the index is inside the
 vector, `None` when it is not. Use it when the index comes from data.
-`Vector.get(names, 1)!`, with a
-[postfix `!`](/pattern-matching/#calls-that-cannot-fail), returns the item
+`must Vector.get(names, 1)`, with
+[`must`](/pattern-matching/#calls-that-cannot-fail) in front, returns the item
 itself and stops the program when the index is outside, so use it when your
 code guarantees the index.
 [`Vector.set`](/reference/vectors/#vectorset) replaces the item at an index and
-returns an `Option` the same way, so `Vector.set(names, 1, "Bo")!` is the new
+returns an `Option` the same way, so `must Vector.set(names, 1, "Bo")` is the new
 vector when your code guarantees the index.
 
 `xs + ys` joins two lists, or two vectors, as do

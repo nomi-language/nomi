@@ -1545,7 +1545,7 @@ end
 /// A value a handler may return: every place std::http takes a
 /// handler takes a `Handler`, a `(Request) -> ToResponse`, and calls
 /// `to_response` once on what it returns. A handler with several steps
-/// that can fail returns `Result<Response, AppError>` and uses `?`, and
+/// that can fail returns `Result<Response, AppError>` and uses `try`, and
 /// the program's error type implements `ToResponse` to render itself, as
 /// axum's `IntoResponse` does.
 ///
@@ -1614,7 +1614,7 @@ impl ToResponse for Result<T, E> where T: ToResponse, E: ToResponse
 end
 
 /// An error as a handler's answer, so a handler that returns
-/// `Result<Response, http.Error>` passes a failure up with `?`. A request
+/// `Result<Response, http.Error>` passes a failure up with `try`. A request
 /// the handler could not read is the client's fault and gets a 4xx whose
 /// body says why: 413 for `BodyTooLarge`, 403 for `CrossOrigin`, and 400 for
 /// `MalformedBody`, `Form`, `MissingFile` and `Body`. A request the handler

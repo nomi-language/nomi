@@ -20,9 +20,9 @@ end
 //# and `absent?`, transform the value with `map`, merge it over what is
 //# already there with `with_default`, fall back to another layer of input
 //# with `otherwise`, and turn it into an `Option` with `to_option`, or a
-//# `Presence<Option<T>>` into one with `flatten`. `?` and `!`
+//# `Presence<Option<T>>` into one with `flatten`. `try` and `must`
 //# do not take a `Presence`, since `Absent` is no failure; where it is one,
-//# write `Presence.to_option(p)?`.
+//# write `try Presence.to_option(p)`.
 
 /// Whether an input gave a value: `Present(value)`, or `Absent` when it
 /// said nothing about it.
