@@ -1,7 +1,7 @@
 //# A `Cursor`: a position in a `Bytes`, read forward as a value, for
 //# binary formats and wire protocols. Each read answers what it read and
 //# the Cursor after it, or `None` when the bytes end first, so a decoder is
-//# a chain of reads joined by `?`:
+//# a chain of reads, each with `try`:
 //#
 //# ```nomi
 //# import std::bytes::cursor.Cursor

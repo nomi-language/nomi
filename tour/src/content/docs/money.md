@@ -102,7 +102,7 @@ end
 ## Mixing currencies
 
 Adding dollars to euros gives a number with no meaning, so it is an
-`Err(CurrencyMismatch)`, which names both currencies. Here `?` passes it on,
+`Err(CurrencyMismatch)`, which names both currencies. Here `try` passes it on,
 so `main` returns the `Err`: the program prints it and exits with status 1.
 
 ```nomi-run error
@@ -125,7 +125,7 @@ error: the amounts are in two currencies, USD and EUR
 
 Convert one amount first, with a rate your program gets from somewhere it
 trusts. Where the currencies are known to match, as for two literals, write
-`!` after the call instead of `?`. `Money.min` and `Money.max` return a
+`must` in front of the call instead of `try`. `Money.min` and `Money.max` return a
 `Result` the same way.
 
 ## Rounding

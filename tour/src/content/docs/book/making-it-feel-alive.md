@@ -7306,7 +7306,7 @@ make with what the book taught. When one goes wrong, the method from
 - An enum's kinds can carry values, as `Playing` carries a fight
   ([chapter 28](/book/wave-after-wave/)).
 - A `Result` is `Ok` with a value or `Err` with the reason there is
-  none, and `?` passes a failure up
+  none, and `try` passes a failure up
   ([chapter 29](/book/it-worked-or-why-not/)).
 - Reading a file can fail, so it gives a `Result`, and each way the file
   can be wrong gets a name ([chapter 30](/book/a-file-of-settings/)).

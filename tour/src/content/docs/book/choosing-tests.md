@@ -2324,23 +2324,23 @@ shorter reload sends more.
 
 ## Two more ways to choose
 
-### `!` in a test
+### `must` in a test
 
 Chapter 30's test of the settings file starts with
 `assert Ok(settings) = Settings.read(...)`. A shorter line says the same:
-put `!` after the `Result`. In `settings.nomi`, change that line to this:
+put `must` in front. In `settings.nomi`, change that line to this:
 
 ```nomi
     settings = must Settings.read("hearts 3\n\nspeed 2.5\n")
 ```
 
-`!` takes the value out of an `Ok` or a `Some`, as `?` does. On an `Err`
-or a `None`, it stops the test at that line, and the test fails with what
-went wrong. `!` belongs in tests. In the game, a value that may be
+`must` takes the value out of an `Ok` or a `Some`, as `try` does. On an
+`Err` or a `None`, it stops the test at that line, and the test fails with
+what went wrong. `must` belongs in tests. In the game, a value that may be
 missing is handled, as `main` handles a wrong file.
 
 Two more lines become shorter the same way. In `settings.nomi`, the test
-of an empty file becomes `assert Settings.read("")! == Settings.built_in()`.
+of an empty file becomes `assert must Settings.read("") == Settings.built_in()`.
 In `shop.nomi`, the line that buys the Shell becomes:
 
 ```nomi
@@ -4260,8 +4260,8 @@ test result: ok. 5 passed, 0 failed
 
 - No test tries every age. The ages inside a band get the same answer,
   and the tests look where it changes.
-- Each `!` takes a price out of its `Ok`. Change `price(30)!` to
-  `price(-30)!`: that test fails at its line, and the report says that
+- Each `must` takes a price out of its `Ok`. Change `must price(30)` to
+  `must price(-30)`: that test fails at its line, and the report says that
   `price(-30)` failed with "an age below 0".
 
 ## Predict it
@@ -4492,7 +4492,7 @@ end
   than one, and each way a thing can go.
 - Write the tests first and watch them fail. A test that passes before the
   change keeps a rule from moving.
-- In a test, `!` takes the value out of a `Result` or an `Option`, and
+- In a test, `must` takes the value out of a `Result` or an `Option`, and
   fails the test at that line when it is not there.
 - Start a test from a moment the program can reach. `Iter.reduce` gets
   there a step at a time, and `0..600` is 0 up to 600, without 600.

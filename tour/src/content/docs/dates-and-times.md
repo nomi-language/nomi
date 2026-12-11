@@ -31,7 +31,7 @@ there as a warning.
 ## Writing dates and times
 
 Each calendar type has a typed literal. Without a `${...}` slot, it is
-checked when the program compiles, so it needs no `?`. `DateTime` puts the
+checked when the program compiles, so it needs no `try`. `DateTime` puts the
 zone name in square brackets at the end, a format from RFC 9557:
 
 ```nomi-run

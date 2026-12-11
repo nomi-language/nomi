@@ -1680,8 +1680,7 @@ that block.
   literals nest three deep, the outermost breaks. A list that holds a
   comment is written one item per line.
 - **Operators.** A long comparison or `and`/`or` chain breaks before each
-  operator, the right operand one indent in. A `?` or `!` sits against
-  its expression.
+  operator, the right operand one indent in.
 - **Comments.** A trailing comment is never moved to make room, so it may
   run past 100 columns.
 
