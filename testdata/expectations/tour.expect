@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 236
+declared-cases 237
 failing 40
 C app-fields.md:L105
 E 0
@@ -601,7 +601,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L1542
+C book/boiling-it-down.md:L15
+E 0
+N 1
+H d7d28664dd44660d0be6db8feb29d65605ea2352c832890c6b50aa68f2a379d8
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 9 passed, 0 failed
+T
+C book/boiling-it-down.md:L2669
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -611,7 +626,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L1587
+C book/boiling-it-down.md:L2711
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -621,54 +636,49 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L1626
+C book/boiling-it-down.md:L2750
 E 1
 N 1
-H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
-T FAIL three rounds
+H 4aa75b01ac1c1c384aded285ca17d1ee95cf28a07c3a27aacb4855ba9492eac9
+T FAIL three games
 T   line 7: assertion failed
-T     assert all_points([3, 0, 5]) == 8
+T     assert all_dollars([3, 0, 5]) == 8
 T     values:
-T       all_points([3, 0, 5])
+T       all_dollars([3, 0, 5])
 T         = 3
-T FAIL one round
+T FAIL one game
 T   line 11: assertion failed
-T     assert all_points([4]) == 4
+T     assert all_dollars([4]) == 4
 T     values:
-T       all_points([4])
+T       all_dollars([4])
 T         = 1
-T ok no rounds
+T ok no games
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1677
+C book/boiling-it-down.md:L2802
 E 1
 N 1
-H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
-T FAIL two of the three rocks are low
-T   line 11: assertion failed
-T     assert count_low(rocks) == 2
+H e845533b3145a86d045d39ae0d0c5274ad02a69d00b352178b01723514ac0a9c
+T FAIL two of the three crabs are on the left
+T   line 23: assertion failed
+T     assert count_left(crabs) == 2
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: -100.0}, Rock{x: 50.0, y: 40.0}, Rock{x: -80.0, y: -60.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 20.0}}, Enemy{place: Place{x: 50.0, y: 40.0}}, Enemy{place: Place{x: -80.0, y: -60.0}}]
+T       count_left(crabs)
 T         = 3
-T FAIL high rocks do not count
-T   line 17: assertion failed
-T     assert count_low(rocks) == 0
+T FAIL crabs on the right do not count
+T   line 32: assertion failed
+T     assert count_left(crabs) == 0
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 10.0}, Rock{x: 20.0, y: 90.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 120.0, y: 90.0}}]
+T       count_left(crabs)
 T         = 2
-T ok no rocks
+T ok no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1761
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L18
+C book/boiling-it-down.md:L2902
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
