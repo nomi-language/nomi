@@ -2495,8 +2495,8 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 		return p.parsePipeCaseStage(left, pipeTok, leadingForRight)
 	case !p.atEnd() && (p.peek().Type == token.THEN || p.peek().Type == token.TAP):
 		return p.parsePipeLambdaStage(left, pipeTok, leadingForRight)
-	case !p.atEnd() && p.peek().Type == token.NOT:
-		return p.parsePipeNotStage(left, pipeTok, leadingForRight)
+	case !p.atEnd() && (p.peek().Type == token.NOT || p.peek().Type == token.TRY || p.peek().Type == token.MUST):
+		return p.parsePipePrefixStage(left, pipeTok, leadingForRight)
 	default:
 		right, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 		if err != nil {
@@ -2512,17 +2512,36 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 	}
 }
 
-// parsePipeNotStage parses `|> not stage`, the negation of the stage's
-// result: `x |> not String.empty?()` is `not String.empty?(x)`. The
-// stage is an ordinary stage, a call possibly unwrapped with `!`, or another
-// `not` stage; the pipe's Right is the ast.Unary over it.
-func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
+// parsePipePrefixStage parses a stage a prefix keyword applies to, the
+// keyword applying to the stage's result, its call with the piped value:
+//
+//   - `|> not stage` negates it: `x |> not String.empty?()` is
+//     `not String.empty?(x)`. The stage is an ordinary stage, a call possibly
+//     unwrapped, or another `not` stage; the pipe's Right is the ast.Unary
+//     over it.
+//   - `|> must stage` traps on its failure: `text |> must parse()` is
+//     `must parse(text)`. The pipe's Right is the ast.Unwrap over the stage,
+//     as for `|> parse()!`.
+//   - `|> try stage` propagates its failure: `text |> try parse()` is
+//     `try parse(text)`. The stage is the pipe's Right and a `?` stage
+//     follows it, as for `|> parse()?`.
+//
+// A `try` or `must` stage's stage is a call, or a parenthesized expression
+// the piped value is passed to; with none after it the keyword is an error
+// that says where it goes.
+func (p *Parser) parsePipePrefixStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
 	tok := p.peek()
 	start := p.pos
-	p.advance() // consume NOT
+	p.advance() // consume the keyword
+	if tok.Type != token.NOT {
+		if next := p.peek(); p.atEnd() || next.Line != tok.Line ||
+			(next.Type != token.IDENT && next.Type != token.TYPE_IDENT && next.Type != token.LPAREN) {
+			return nil, bareFailingStageError(tok)
+		}
+	}
 	var stage ast.Node
-	if !p.atEnd() && p.peek().Type == token.NOT {
-		inner, err := p.parsePipeNotStage(left, pipeTok, nil)
+	if tok.Type == token.NOT && !p.atEnd() && p.peek().Type == token.NOT {
+		inner, err := p.parsePipePrefixStage(left, pipeTok, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -2532,20 +2551,49 @@ func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingFo
 		if err != nil {
 			return nil, err
 		}
-		if _, tries := peelQuestions(right); len(tries) > 0 {
+		if _, tries := peelQuestions(right); tok.Type == token.NOT && len(tries) > 0 {
 			q := tries[0]
 			return nil, ParseError{Line: q.Line, Col: q.Col,
 				Message: "a `not` stage cannot end in `?`: the `?` would propagate the call's failure, not the negation's",
 				Hints:   []string{"propagate in a stage of its own and negate after it: `|> f()? |> then fn ok -> not ok`"}}
 		}
+		switch right.(type) {
+		case *ast.Call, *ast.GroupedExpr:
+		default:
+			if tok.Type != token.NOT {
+				return nil, bareFailingStageError(tok)
+			}
+		}
 		stage = right
 	}
-	not := &ast.Unary{Op: "not", Right: stage, Line: tok.Line, Col: tok.Col}
-	p.recordSpan(not, start)
-	for _, tr := range leadingForRight {
-		not.AddLeading(tr)
+	switch tok.Type {
+	case token.TRY:
+		for _, tr := range leadingForRight {
+			if hasTrivia, ok := stage.(ast.HasTrivia); ok {
+				hasTrivia.AddLeading(tr)
+			}
+		}
+		try := &ast.TryOp{Line: tok.Line, Col: tok.Col}
+		try.Span = ast.Span{StartLine: tok.Line, StartCol: tok.Col, EndLine: tok.Line, EndCol: tok.Col + len(tok.Lexeme)}
+		return pipeNode(pipeNode(left, stage, pipeTok.Line, pipeTok.Col), try, tok.Line, tok.Col), nil
+	case token.MUST:
+		stage = &ast.Unwrap{Expr: stage, Line: tok.Line, Col: tok.Col}
+	default:
+		stage = &ast.Unary{Op: "not", Right: stage, Line: tok.Line, Col: tok.Col}
 	}
-	return pipeNode(left, not, pipeTok.Line, pipeTok.Col), nil
+	p.recordSpan(stage, start)
+	for _, tr := range leadingForRight {
+		stage.(ast.HasTrivia).AddLeading(tr)
+	}
+	return pipeNode(left, stage, pipeTok.Line, pipeTok.Col), nil
+}
+
+// bareFailingStageError is the error at tok, a `try` or `must` that starts
+// a pipe stage with no call after it: the keyword is written in front of the
+// stage whose result can fail.
+func bareFailingStageError(tok token.Token) error {
+	return ParseError{Line: tok.Line, Col: tok.Col,
+		Message: fmt.Sprintf("`%s` goes in front of the stage that can fail, a call: `|> %s parse()`", tok.Lexeme, tok.Lexeme)}
 }
 
 // peelQuestions takes the `?`s off a pipe stage: `x |> f()?` is the stage
@@ -3297,6 +3345,24 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 			return nil, err
 		}
 		return &ast.Unary{Op: "~~~", Right: right, Line: tok.Line, Col: tok.Col}, nil
+
+	case token.TRY, token.MUST:
+		// `try parse(text)` propagates the operand's Err or None and
+		// `must Iter.first(xs)` traps on it. Each binds as prefix `-`
+		// does: its operand is one postfix expression, so `try a() + b()`
+		// is `(try a()) + b()` and `try load().name` tries the field.
+		p.advance()
+		if p.atEnd() || !canStartRangeOperand(p.peek().Type) {
+			return nil, errorAt(tok.Line, tok.Col, "`%s` needs an operand after it: `%s parse(text)`", tok.Lexeme, tok.Lexeme)
+		}
+		operand, err := p.parseExpr(token.OperandPrecedence(tok.Lexeme, token.PrefixOperand))
+		if err != nil {
+			return nil, err
+		}
+		if tok.Type == token.MUST {
+			return &ast.Unwrap{Expr: operand, Line: tok.Line, Col: tok.Col}, nil
+		}
+		return &ast.TryOp{Expr: operand, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.UNDERSCORE:
 		// `_` is a discard name; read as a value it is the checker's

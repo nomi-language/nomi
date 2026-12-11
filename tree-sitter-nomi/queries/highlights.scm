@@ -625,6 +625,8 @@
 "and" @keyword
 "or" @keyword
 "not" @keyword
+"try" @keyword
+"must" @keyword
 "is" @keyword
 "in" @keyword
 "typealias" @keyword

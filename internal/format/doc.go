@@ -223,12 +223,20 @@
 // reads internal/token's precedence table, the one the parser parses
 // with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
 // holds it to the parser for every operator, side and operand. The
-// formatter has no precedence table of its own. The operand of a postfix
-// `?` or `!` goes through emitMarked, which keeps one pair of parentheses
-// where dropping them would change a token: around `_`, and under a `?`
-// around a name or field read whose name would take the `?`
-// (lexer.TakesQuestionMark), so `(found)?` stays a try and never becomes
-// the name `found?`.
+// formatter has no precedence table of its own.
+//
+// A TryOp is written `try` before its operand and an Unwrap `must`,
+// whichever spelling the source used (emitFailing): `parse(text)?` becomes
+// `try parse(text)` and `(found)?` becomes `try found`. Each keyword is a
+// prefix that binds as `-` does, so its operand goes through emitOperand
+// (`try (a |> f())`), and a call or a field read after one puts it in
+// parentheses (emitPostfixed): `load()?.name` becomes `(try load()).name`.
+// In a pipe, the `?` stage after a call stage is written as a `try` in
+// front of the stage, `|> try parse()`, and an Unwrap stage over a call as
+// `|> must parse()` (callStage). A `?` after any other stage (`then?`, a
+// `case` stage's `end?`) stays a `?`, and so does the `!` of an Unwrap stage
+// over one, since a `try` or `must` stage takes a call or a parenthesized
+// expression.
 //
 // # Comparison and boolean operators
 //

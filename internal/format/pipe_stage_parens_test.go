@@ -18,10 +18,10 @@ func TestFormat_PipeStageKeepsItsParentheses(t *testing.T) {
 			"        |> Iter.count()\n" +
 			"end\n",
 		"under try": "fn main()\n" +
-			"    xs = \" 4 \" |> (String.to_int())?\n" +
+			"    xs = \" 4 \" |> try (String.to_int())\n" +
 			"end\n",
-		"under unwrap": "fn main()\n" +
-			"    xs = \" 4 \" |> (String.to_int())!\n" +
+		"under must": "fn main()\n" +
+			"    xs = \" 4 \" |> must (String.to_int())\n" +
 			"end\n",
 	} {
 		t.Run(name, func(t *testing.T) {

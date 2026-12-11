@@ -1,0 +1,107 @@
+================================================================================
+A prefix try
+================================================================================
+
+once a = try parse(text)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (call_expression
+        (identifier)
+        (identifier)))))
+
+================================================================================
+A prefix must
+================================================================================
+
+once a = must Iter.first(xs)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (unwrap_expression
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (identifier)))))
+
+================================================================================
+A try binds tighter than arithmetic and looser than a field read
+================================================================================
+
+once b = try load().name + 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (try_expression
+        (field_access
+          (call_expression
+            (identifier))
+          (identifier)))
+      (integer))))
+
+================================================================================
+A try on a name
+================================================================================
+
+once c = try acc
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (identifier))))
+
+================================================================================
+A try stage in a pipe
+================================================================================
+
+once d = text |> try parse() |> connect(timeout)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (pipe_expression
+        (identifier)
+        (try_expression
+          (call_expression
+            (identifier))))
+      (call_expression
+        (identifier)
+        (identifier)))))
+
+================================================================================
+A must stage negated
+================================================================================
+
+once e = xs |> not must Iter.empty?()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (unary_expression
+        (unwrap_expression
+          (call_expression
+            (field_access
+              (type_identifier)
+              (identifier))))))))

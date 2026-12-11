@@ -1,6 +1,9 @@
 package format
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // A comment written on a line of its own above a `|>` stage reads back as
 // that stage's comment whatever the line above it ends in and however many
@@ -115,7 +118,17 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 				"        _ -> None\n" +
 				"    end\n" +
 				"end\n",
-			"",
+			"fn f(xs: Option<Int>) -> Option<Int>\n" +
+				"    xs // c1\n" +
+				"    // c2\n" +
+				"    |> try Option.map(fn x -> x) // c3\n" +
+				"    // c4\n" +
+				"    // c5\n" +
+				"    |> case\n" +
+				"        1 -> Some(1)\n" +
+				"        _ -> None\n" +
+				"    end\n" +
+				"end\n",
 		},
 		{
 			"comment lines above an if stage and a then? stage",
@@ -164,19 +177,21 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 func TestFormat_ACommentAfterAQuestionStageStays(t *testing.T) {
 	for name, body := range map[string]string{
 		"a ? stage": "xs\n" +
-			"    |> List.first()? // c\n" +
+			"    |> try List.first() // c\n" +
 			"    |> Some()",
 		"a then? stage": "xs\n" +
 			"    |> then? fn v -> List.first(v) // c\n" +
 			"    |> Some()",
 		"a ? stage in a binding": "ys =\n" +
 			"        xs\n" +
-			"        |> List.first()? // c\n" +
+			"        |> try List.first() // c\n" +
 			"        |> Some()",
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := "fn main()\n    " + body + "\nend\n"
 			formatsKeepingMeaning(t, src, src)
+			postfix := strings.Replace(src, "|> try List.first() // c", "|> List.first()? // c", 1)
+			formatsKeepingMeaning(t, postfix, src)
 		})
 	}
 }

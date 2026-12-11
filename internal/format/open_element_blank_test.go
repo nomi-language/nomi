@@ -116,7 +116,7 @@ func TestFormat_OpenElementStandsApart(t *testing.T) {
 				"        |> f(),\n" +
 				"\n" +
 				"        b\n" +
-				"        |> g()!,\n" +
+				"        |> must g(),\n" +
 				"\n" +
 				"        c,\n" +
 				"\n" +

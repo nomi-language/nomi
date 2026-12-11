@@ -507,7 +507,7 @@ func rowsBlock(items []ast.Node) alignBlock {
 
 // callHead is what a call writes before its arguments.
 func callHead(c *ast.Call) Doc {
-	callee := emit(c.Func)
+	callee := emitPostfixed(c.Func)
 	if len(c.TypeArgs) > 0 {
 		callee = Concat(callee, emitTypeArgs(c.TypeArgs))
 	}

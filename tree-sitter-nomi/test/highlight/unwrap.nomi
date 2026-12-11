@@ -29,3 +29,10 @@ pub fn even?(n: Int) -> Bool
     n |> not odd?()
     //   ^^^ keyword
 end
+
+pub fn whole(n: Int) -> Int
+    m = must half(n)
+    //  ^^^^ keyword
+    n |> must half() |> Int.abs()
+    //   ^^^^ keyword
+end

@@ -179,7 +179,7 @@ contexts:
     - match: '^(group)\b(?=[ \t]*(?:"|$))'
       captures:
         1: keyword.declaration.nomi
-    - match: '\b(if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|assert|refute|dbg|todo|unreachable)\b'
+    - match: '\b(if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|try|must|assert|refute|dbg|todo|unreachable)\b'
       scope: keyword.control.nomi
     # A postfix `!`, written right after an operand (`Map.get(m, k)!`), can
     # stop the program as `unreachable` does. `!=` stays an operator.
