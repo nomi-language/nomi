@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 629
-declared-cases 274
-failing 62
+records 641
+declared-cases 283
+failing 66
 C app-fields.md:L105
 E 0
 N 1
@@ -979,6 +979,84 @@ T     values:
 T       200
 T         = 200
 T ok on the way back it heads left
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/choosing-tests.md:L17
+E 0
+N 1
+H 81f29a7cd318236e44d080cb2a4007a3d3e70b1aa590d95c6e0a0b727665b8b4
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 26 passed, 0 failed
+T
+C book/choosing-tests.md:L4083
+E 0
+N 1
+H 4b1b1193bf3e2cdfb3ff8b995b9eab8c93b2e6d763dcf825394c4be32f9f9dbd
+T ok a grown-up pays the full price
+T ok under 4 comes in free, and 4 pays
+T ok 11 pays the child's price, and 12 the full price
+T ok 64 pays the full price, and 65 less
+T ok an age below 0 has no price
+T test result: ok. 5 passed, 0 failed
+T
+C book/choosing-tests.md:L4143
+E 0
+N 0
+H e630837adfcd75179ad103bc29566611739f5c2b597d3129357eb457b8178f46
+T dbg line 2: close?(16.9) = True
+T dbg line 3: close?(17) = False
+T dbg line 4: hits([3, 20, 5, 17]) = 2
+T dbg line 5: hits([16.9, 16.9]) = 2
+T dbg line 6: hits([]) = 0
+T
+C book/choosing-tests.md:L4184
+E 0
+N 1
+H b347cbb8cff83f61461cbdb0a5e0bddf01e41e323d0a9deeec4444ae956d432e
+T ok a tall rider and a short one
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L4236
+E 0
+N 1
+H f80e6ea60bb2eb9abd584959c101862de4478840dcdfea9c7dd8ea4352617a04
+T ok no days, a warm day and a cold day
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L4289
+E 1
+N 1
+H 17ddfb9a9edfbbb5f2574800efe007b5b2fbe7cbe55e0cb9b0ce1a866546337e
+T ok a ride takes one
+T ok the last ride leaves none
+T FAIL a pass with no rides left is refused
+T   line 25: assertion failed
+T     assert ride(Pass{rides: 0}) is Err(_)
 T test result: FAILED. 2 passed, 1 failed
 T
 C book/color-and-place.md:L16
@@ -2333,6 +2411,112 @@ T     values:
 T       due(1)
 T         = "in 1 days"
 T ok later
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-you-own.md:L20
+E 0
+N 1
+H c297ffd293cb5285d619e7fc2e5822eb1a4b08cc51a8d1b19ab628b19a273949
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 35 passed, 0 failed
+T
+C book/what-you-own.md:L6200
+E 0
+N 0
+H a552efbe05fd84e160234468f6d433e3fbcf42b6b3b6e5fe1a84609c646bc4e7
+T extra cheese, 1.50: 1 more cheese
+T hot peppers, 1.00: 2 hotter
+T chili oil, 0.50: 1 hotter
+T mushrooms, 1.25: no change
+T With all four: heat 3, cheese 2, 12.25
+T
+C book/what-you-own.md:L6285
+E 0
+N 0
+H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
+T dbg line 23: Bonus.applied(.Points(5), start) = Score{points: 15, stars: 0}
+T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{points: 30, stars: 0}
+T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
+T dbg line 26: Bonus.applied(.Star, start).points = 10
+T
+C book/what-you-own.md:L6332
+E 1
+N 1
+H 7a309db941445a12b2306acc3f5b6c5cff9b93a28335faaf3f9c435c33e82f50
+T FAIL a potion of 2 adds 2 hearts
+T   line 23: assertion failed
+T     assert Effect.applied(.Heal(2), hero).hearts == 5
+T     values:
+T       .Heal(2)
+T         = Heal(2)
+T       hero
+T         = Hero{hearts: 3, speed: 1.0}
+T       Effect.applied(.Heal(2), hero).hearts
+T         = 2
+T ok boots make the hero half again as fast
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L6411
+E 1
+N 1
+H 4613d1a802c8dc751cdcc7acbbb3a7c3b383fee60b2262aaa17900b398eb0441
+T ok lemonade is on the menu
+T FAIL cocoa is on the menu, and warms you by 3
+T   line 28: pattern did not match
+T     assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
+T     actual: None
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L6496
+E 1
+N 1
+H 90c24487887262b4d15a6731430bcc6fc71d37bd520351cee950e6badf29712b
+T FAIL a purse of 5 gives 5 gold
+T   line 30: assertion failed
+T     assert Effect.applied(.Richer(5), hero).gold == 15
+T     values:
+T       .Richer(5)
+T         = Richer(5)
+T       hero
+T         = Hero{gold: 10, hearts: 3}
+T       Effect.applied(.Richer(5), hero).gold
+T         = 10
+T ok a potion still heals
+T ok each effect says what it does
 T test result: FAILED. 2 passed, 1 failed
 T
 C book/words.md:L100
