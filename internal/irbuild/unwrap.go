@@ -6,9 +6,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A postfix `!`, `expr!`: the expression, whose value is a Result or an
+// `must expr`: the expression, whose value is a Result or an
 // Option, then a test of its tag. The success edge projects the Ok's or the
-// Some's payload, which is the `!`'s value; the success path costs the test
+// Some's payload, which is the `must`'s value; the success path costs the test
 // and nothing more. The failure edge traps (rt's unwrap.go has the texts),
 // naming the expression as the program wrote it:
 //
@@ -24,10 +24,10 @@ const (
 )
 
 // irBangRenderKey is the identity of the function that renders a failed
-// `!`'s error of one kind.
+// `must`'s error of one kind.
 type irBangRenderKey struct{ k kind }
 
-// unwrap lowers `expr!`.
+// unwrap lowers `must expr`.
 func (bl *irScalarBuilder) unwrap(t *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	src, k, pure, ok := bl.lower(t.Expr)
 	if !ok {
@@ -36,7 +36,7 @@ func (bl *irScalarBuilder) unwrap(t *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	return bl.unwrapValue(t, analysis.UnwrapSource(t.Expr), src, k, pure)
 }
 
-// unwrapStage lowers a pipe whose stage is unwrapped, `x |> f()!`: the pipe
+// unwrapStage lowers a pipe whose stage is unwrapped, `x |> must f()`: the pipe
 // `x |> f()`, then its result unwrapped.
 func (bl *irScalarBuilder) unwrapStage(t *ast.Binary, stage *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	plain := *t
@@ -118,8 +118,8 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 	return pr.Dst(), part.k, true, true
 }
 
-// bangRender is the function that renders a failed `!`'s error of kind
-// errK, built once per kind in this unit from the record of the first `!`
+// bangRender is the function that renders a failed `must`'s error of kind
+// errK, built once per kind in this unit from the record of the first `must`
 // at that kind (analysis.FileAnalysis.UnwrapFailures), or nil when errK
 // has no rendering.
 func (g *gen) bangRender(at *ast.Unwrap, errK kind) *ir.Symbol {

@@ -9,7 +9,7 @@ import (
 // exitlessSite is an expression that no function encloses: a `once`
 // initializer, a parameter's default, or a field's default. Each is evaluated
 // on its own, outside any function body, so an early exit written directly in
-// it (`?`, `return`, `break`, `continue`, an assertion) has nothing to exit.
+// it (`try`, `return`, `break`, `continue`, an assertion) has nothing to exit.
 // A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
 // its own, and an exit there leaves that boundary as it does anywhere.
 type exitlessSite struct {
@@ -18,7 +18,7 @@ type exitlessSite struct {
 	what string
 	// why says what is missing: "a `once` has no function to return from".
 	why string
-	// hint says what to write instead of a `?`.
+	// hint says what to write instead of a `try`.
 	hint string
 }
 

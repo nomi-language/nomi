@@ -15,12 +15,12 @@ import (
 // boundary to check: the row is theirs.
 //
 // A row is not a function. Every row runs to its end, in order, so `return`,
-// `break`, `continue` and `?` written directly in the body are errors
+// `break`, `continue` and `try` written directly in the body are errors
 // (rejectRowExit); inside a lambda or a nested fn in the body they leave that,
 // as anywhere.
 
 // subtestsRowBoundary is the boundary the checker names for an assertion or a
-// `?` in a `subtests` body: the hover says a failure unwinds to it, and the
+// `try` in a `subtests` body: the hover says a failure unwinds to it, and the
 // IR builder reads it back (internal/irbuild's isSubtestsRowBoundary).
 const subtestsRowBoundary = "subtests row"
 
@@ -195,7 +195,7 @@ func (c *checker) subtestsRowType(rowsTy Type) (Type, bool) {
 	return nil, true
 }
 
-// rejectRowExit reports `return`, `break`, `continue` or `?` written
+// rejectRowExit reports `return`, `break`, `continue` or `try` written
 // directly in a `subtests` body, and says whether it did. Every row runs to
 // its end, so there is nothing for any of them to leave.
 func (c *checker) rejectRowExit(kw string, line, col int) bool {
@@ -345,7 +345,7 @@ func (c *checker) checkGroupSubtests(gs *ast.GroupSubtests) {
 	}
 }
 
-// firstTryOp is the first `?` written in n, or nil.
+// firstTryOp is the first `try` written in n, or nil.
 func firstTryOp(n ast.Node) ast.Node {
 	var found ast.Node
 	ast.Inspect(n, func(n ast.Node) bool {

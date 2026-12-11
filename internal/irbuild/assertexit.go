@@ -12,7 +12,7 @@ import (
 // # One channel, two shapes at the other end
 //
 // A failed `assert` has exactly one exit: an early return — the same channel
-// `return` and `?` ride — carrying a `Result.Err` whose payload is
+// `return` and `try` ride — carrying a `Result.Err` whose payload is
 // std/assertions' `AssertionFailure` as a NOMI VALUE. The innermost ACTIVATION
 // catches it, and what happens next depends on what that activation is:
 //
@@ -73,7 +73,7 @@ func (g *gen) assertionBoundary(line, col int) (string, bool) {
 // A `test "name"` declaration is `test %q`, a `//!` prompt case is
 // `attached test for <owner>` (testBoundaryOverride), and a `group`'s
 // setup body is `setup of group %q`: the setup runs inside every case it
-// serves, so a `?` or assertion there ends that case. All three abort a case
+// serves, so a `try` or assertion there ends that case. All three abort a case
 // the same way, so anything reading the field has to admit all three. Matching
 // only the first would report an `assert` in every prompt case as a boundary
 // disagreement.

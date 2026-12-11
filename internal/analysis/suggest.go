@@ -45,7 +45,7 @@ const UndefinedVariableCode = "undefined-variable"
 //
 // `value?` where `value` is in scope and `value?` is not is a try on the
 // name written without its parentheses: the name takes the `?`, so the try
-// is `(value)?`, which the hint names and the fix writes (tryOnRead).
+// is `try value`, which the hint names and the fix writes (tryOnRead).
 func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
 	e := errAt(n, "undefined variable '"+n.Name+"'").coded(UndefinedVariableCode, n.Name)
 	if ce, ok := undefinedVariableConfusion(e, n); ok {
@@ -60,7 +60,7 @@ func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
 // fieldTryOnRead is e, the error at the field n reads, which none of fields
 // names, with the help and fix for a try on the read when the field's name
 // is one of fields' with a `?`: `resp.body?` reads a field `body?`, and the
-// try on `resp.body` is `(resp.body)?`. ok is false for any other name.
+// try on `resp.body` is `try resp.body`. ok is false for any other name.
 func fieldTryOnRead(e TypeError, n *ast.FieldAccess, fields []FieldDef) (TypeError, bool) {
 	base, ok := strings.CutSuffix(n.Field.Name, "?")
 	if !ok || !slices.Contains(fieldNames(fields), base) {
@@ -79,7 +79,7 @@ func fieldTryOnRead(e TypeError, n *ast.FieldAccess, fields []FieldDef) (TypeErr
 
 // tryOnRead is e, the error at name, a name or a field written with a `?`
 // that names nothing, with the help and fix for a try on the read without
-// it: shown is the read as written without the `?` (`found`, `resp.body`),
+// it: shown is the read as written without the `try` (`found`, `resp.body`),
 // starting at line:col (parser.TryOnRead).
 func tryOnRead(e TypeError, shown string, name *ast.Ident, line, col int) TypeError {
 	nameEnd := parser.Pos{Line: name.Line, Col: name.Col + len(name.Name) - len("?")}
@@ -209,7 +209,7 @@ func seenNames(fa *FileAnalysis, scope *Scope) []string {
 }
 
 // membershipNames are member names that read as a membership test in
-// another language (`has_key`, `includes`, with or without a `?`), which
+// another language (`has_key`, `includes`, with or without a `try`), which
 // Nomi writes `x in c`.
 var membershipNames = map[string]bool{
 	"has": true, "has_key": true, "contains_key": true, "has_member": true,

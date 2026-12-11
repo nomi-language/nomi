@@ -116,8 +116,8 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 	// interface-method contract or the param-name-less instantiated type
 	// the CallType branch below would produce. Nil for generic /
 	// existential receivers, which keep rendering the interface contract.
-	// A converting `?` carries its From impl the same way and renders as a
-	// `?` (renderTryOpHover), naming the impl.
+	// A converting `try` carries its From impl the same way and renders as a
+	// `try` (renderTryOpHover), naming the impl.
 	if sym.DispatchImpl != nil && sym.Kind != analysis.SymbolTryOp {
 		// The impl method is a `fn` (*FuncDef) or an `host fn` (*ExternFunc);
 		// both render the same signature shape.
@@ -326,7 +326,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		sig = sym.Name + ": " + displayValueType(sym.Type)
 		doc = sym.Doc
 	case analysis.SymbolAssertion:
-		// Synthetic hover-only marker for assertion keywords. Like `?`,
+		// Synthetic hover-only marker for assertion keywords. Like `try`,
 		// this renders prose outside the code fence, so return directly.
 		return renderAssertionHover(sym)
 	case analysis.SymbolTestSetup:

@@ -18,9 +18,9 @@ import (
 // shows nothing, and one whose stage failed to type shows the incoming type
 // and the stage without a result.
 
-// pipe claims both characters of the `|>` of b. The parser gives a `?`
-// stage (`|> f()?`) and a stage-prefixed `if` or `case` (`|> case f() {`) a
-// second pipe around the first, at the `?` or the keyword or at column 0; that pipe has no `|>` of its own, and the hover of the `|>`
+// pipe claims both characters of the `|>` of b. The parser gives a `try`
+// stage (`|> try f()`) and a stage-prefixed `if` or `case` (`|> case f() {`) a
+// second pipe around the first, at the `try` or the keyword or at column 0; that pipe has no `|>` of its own, and the hover of the `|>`
 // before it describes both.
 func (s *shapeSearch) pipe(b *ast.Binary) {
 	if pipeWithoutOperator(b) {

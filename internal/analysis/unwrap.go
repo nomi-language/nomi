@@ -7,27 +7,27 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 )
 
-// A postfix `!`, `expr!`: expr's type must be a `Result<T, E>` or an
-// `Option<T>`, and the `!`'s type is T. An Err or a None traps at run time
+// `must expr`: expr's type must be a `Result<T, E>` or an
+// `Option<T>`, and the `must`'s type is T. An Err or a None traps at run time
 // (internal/irbuild's unwrap.go).
 //
-// As a pipe stage, `x |> f()!`, the `!` unwraps the stage's result: the pipe
+// As a pipe stage, `x |> must f()`, the `must` unwraps the stage's result: the pipe
 // is checked as `x |> f()`, then unwrapped.
 
-// checkUnwrap checks `expr!`.
+// checkUnwrap checks `must expr`.
 func (c *checker) checkUnwrap(n *ast.Unwrap) Type {
 	return c.unwrapBang(n, n.Expr, c.checkNode(n.Expr))
 }
 
-// checkUnwrapStage checks a pipe whose stage is unwrapped, `x |> f()!`.
+// checkUnwrapStage checks a pipe whose stage is unwrapped, `x |> must f()`.
 func (c *checker) checkUnwrapStage(n *ast.Binary, stage *ast.Unwrap) Type {
 	plain := *n
 	plain.Right = stage.Expr
 	return c.unwrapBang(stage, &plain, c.checkBinary(&plain, nil))
 }
 
-// unwrapBang is the type of `!` n over expr, whose type is ty: the payload
-// of a Result's Ok or an Option's Some. Anything else is an error at the `!`.
+// unwrapBang is the type of `must` n over expr, whose type is ty: the payload
+// of a Result's Ok or an Option's Some. Anything else is an error at the `must`.
 func (c *checker) unwrapBang(n *ast.Unwrap, expr ast.Node, ty Type) Type {
 	if ty == nil {
 		return nil
@@ -60,8 +60,8 @@ func (c *checker) unwrapBang(n *ast.Unwrap, expr ast.Node, ty Type) Type {
 	return nil
 }
 
-// UnwrapSource is the expression a `!` unwraps, as the program wrote it, on
-// one line: the text a failed `!` reports and a type error quotes.
+// UnwrapSource is the expression a `must` unwraps, as the program wrote it, on
+// one line: the text a failed `must` reports and a type error quotes.
 func UnwrapSource(expr ast.Node) string {
 	return oneLine(format.RenderNode(expr))
 }

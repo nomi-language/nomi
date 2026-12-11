@@ -145,7 +145,7 @@ func (c *checker) pipeHeadError(p *pipeHead, msg string, want, have Type) TypeEr
 		e = e.WithHint(c.pipeHeadHint(want, have, ungroupExpr(p.pipe.Left)))
 		// The stage to insert goes before a stage that is a call the pipe
 		// fills at its first argument: not before a `&1`, and not inside a
-		// stage prefixed with `?`, `dbg` or `then`.
+		// stage prefixed with `try`, `dbg` or `then`.
 		if c.pipeNeedsToString(resolveTypeVar(want), resolveTypeVar(have)) && p.hole == nil && p.call != nil && p.pipe.Right == ast.Node(p.call) && e.Line > 0 && e.EndLine == e.Line {
 			e.Fix = parser.Replace("Add `|> Display.to_string()` before this stage", e.Line, e.Col, e.Line, e.Col, "Display.to_string() |> ")
 		}
