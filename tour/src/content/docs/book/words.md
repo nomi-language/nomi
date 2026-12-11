@@ -81,10 +81,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
-Text{words: "Tusk 🌊", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Tusk 🌊", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -266,10 +266,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Tusk", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 -->
 
@@ -307,14 +307,14 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Tusk", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 20.0}
-Text{words: "by Ada", fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Text{words: "by Ada", fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 -->
 
@@ -372,34 +372,34 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
-Text{words: "Tusk", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Circle{radius: 18.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -50.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: 9.0, y: -57.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: 6.0, y: -68.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: -6.0, y: -68.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: -9.0, y: -57.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 -->
 
@@ -454,37 +454,37 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 3.5}
-Text{words: "Tusk", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Circle{radius: 18.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -50.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: 9.0, y: -57.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: 6.0, y: -68.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: -6.0, y: -68.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
 Move{x: -9.0, y: -57.0}
-Circle{radius: 3.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 -->
 

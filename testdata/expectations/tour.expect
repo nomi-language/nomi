@@ -219,27 +219,27 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-first-picture.md:L109
+C book/a-first-picture.md:L110
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L152
+C book/a-first-picture.md:L153
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L19
+C book/a-first-picture.md:L20
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L57
+C book/a-first-picture.md:L58
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L79
+C book/a-first-picture.md:L80
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -583,28 +583,28 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L19
+C book/and-or-not.md:L1008
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/and-or-not.md:L369
-E 0
-N 0
-H a67c478737686468d18b68da653247bd2b4c64edbf11f985cb90217e14b1a542
+H 0183640391636802a862d5c16d5561dac97cf087e2be030d02c5e190099ad066
 T dbg line 2: 3 < 5 and 5 < 4 = False
 T dbg line 3: 3 < 5 or 5 < 4 = True
 T dbg line 4: not (3 < 5) = False
-T dbg line 5: hour(100) = 10
-T dbg line 6: day?(100) = True
-T dbg line 7: day?(200) = False
+T dbg line 5: lap(750) = 350
+T dbg line 6: safe?(750) = True
+T dbg line 7: safe?(250) = False
 T
-C book/and-or-not.md:L413
+C book/and-or-not.md:L1068
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L512
+C book/and-or-not.md:L1231
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L19
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -709,111 +709,113 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/checking-your-work.md:L118
+C book/checking-your-work.md:L161
 E 0
 N 0
-H a0497be07d0f63763da161b5ff60450e7fbd7fabc687e72d87ced9d8d4686f6e
-T dbg line 2: day?(60) = True
-T dbg line 3: day?(180) = False
-T dbg line 4: hour(239) == 23 = True
+H f2723c974efb769ab8ae23f2ab9a926e516a13cf6fbb43e57d0937ef9effe703
+T dbg line 2: heading_right?(199) = True
+T dbg line 3: safe?(250) = False
+T dbg line 4: across(300) == 0 = True
 T
-C book/checking-your-work.md:L154
-E 1
-N 1
-H 19c4b81a34e0ffbaa9e81097a6f5d1b611421659e9420e1c5909d4fd181aad26
-T ok hour 19 is evening
-T ok the afternoon is not evening
-T FAIL hour 23 is night, not evening
-T   line 19: assertion failed
-T     assert not evening?(230)
-T     values:
-T       230
-T         = 230
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/checking-your-work.md:L17
+C book/checking-your-work.md:L18
 E 0
 N 1
-H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
-T ok noon is day
-T ok midnight is not day
-T ok the day starts at six
+H 292266f63b354dfd6052b4d8506180eaa3ce4c75b224951e4d10849ddc8d2133
+T ok the narwhal starts at the left, heading right
+T ok it turns back at the right edge
+T ok a lap later it starts again
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L215
+C book/checking-your-work.md:L212
 E 1
 N 1
-H a8ff0ac06ea760b32973432053e9474830b48b2c1f03b26e158c6c6491c45b7d
-T ok noon is not night
-T FAIL six in the morning is night
+H 1d4e519c1f9258839ef83e9a3692d54bd129a88cd581d06b0b93ac026a38bb4d
+T ok the crab peeks out behind the narwhal
+T ok the crab hides on the narwhal's way back
+T FAIL the crab hides while the narwhal comes toward it
+T   line 33: assertion failed
+T     assert not safe?(50)
+T     values:
+T       50
+T         = 50
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/checking-your-work.md:L301
+E 1
+N 1
+H 888fe2ae8eceb79d10a6d30de184fcef0e795e9be6133ade665ab97a46705567
+T ok the narwhal heads right at the start
+T FAIL at tick 200 it still heads right
 T   line 15: assertion failed
-T     assert night?(60)
+T     assert heading_right?(200)
 T     values:
-T       60
-T         = 60
-T ok the evening is night
+T       200
+T         = 200
+T ok on the way back it heads left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L79
+C book/checking-your-work.md:L95
 E 0
 N 1
-H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
-T ok noon is day
-T ok midnight is not day
-T ok the day starts at six
-T test result: ok. 3 passed, 0 failed
+H a6b552320eeb57cd2102e087d5ee5782b358f15a68df093fd6ae781b72346ba5
+T ok the narwhal starts at the left, heading right
+T ok it turns back at the right edge
+T ok a lap later it starts again
+T ok the crab hides while the narwhal comes close
+T ok the crab peeks out once the narwhal swims away past the middle
+T test result: ok. 5 passed, 0 failed
 T
-C book/color-and-place.md:L17
+C book/color-and-place.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L210
+C book/color-and-place.md:L218
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L255
+C book/color-and-place.md:L263
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L300
+C book/color-and-place.md:L308
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L67
+C book/color-and-place.md:L66
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L16
+C book/decisions.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L347
+C book/decisions.md:L619
 E 0
 N 0
-H 17a383f9816f5837c14931056c1f21a54c3106982f3db7638dceadf62d513425
+H adb64de994f161b5dae9a58f63c0dd9688f22b5448df273211dc04a645e0ff14
 T dbg line 2: 3 < 5 = True
 T dbg line 3: 4 == 5 = False
-T dbg line 4: hour(50) = 5
-T dbg line 5: morning?(50) = True
-T dbg line 6: morning?(150) = False
+T dbg line 4: lap(450) = 50
+T dbg line 5: heading_right?(450) = True
+T dbg line 6: heading_right?(650) = False
 T
-C book/decisions.md:L389
+C book/decisions.md:L663
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L476
+C book/decisions.md:L911
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L117
+C book/functions-that-use-functions.md:L1381
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -823,22 +825,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L214
+C book/functions-that-use-functions.md:L2247
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L362
+C book/functions-that-use-functions.md:L2915
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L546
+C book/functions-that-use-functions.md:L342
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L706
+C book/functions-that-use-functions.md:L601
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -998,7 +1000,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L119
+C book/many-shapes.md:L115
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1008,17 +1010,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L160
+C book/many-shapes.md:L151
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L259
+C book/many-shapes.md:L307
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L63
+C book/many-shapes.md:L60
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1079,37 +1081,37 @@ T       Ship.grown(ship).size
 T         = 1.1
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/names.md:L172
+C book/names.md:L19
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L18
+C book/names.md:L208
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L237
+C book/names.md:L317
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L273
+C book/names.md:L353
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L306
+C book/names.md:L386
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L381
+C book/names.md:L558
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L70
+C book/names.md:L77
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1210,7 +1212,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L310
+C book/round-and-round.md:L552
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1220,12 +1222,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L346
+C book/round-and-round.md:L588
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L483
+C book/round-and-round.md:L873
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1322,70 +1324,65 @@ T       String.length(row("cake", 105))
 T         = 12
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/time-is-a-number.md:L14
+C book/time-is-a-number.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L309
+C book/time-is-a-number.md:L512
 E 0
 N 0
-H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
-T dbg line 2: sun_x(0) = -200.0
-T dbg line 3: sun_x(60) = -140.0
-T dbg line 4: sun_x(400) = 200.0
+H aedfada1cb8d7d6c71f1cbced706a903be237259e9061ee3add9a5e4699964ce
+T dbg line 2: narwhal_x(0) = -200.0
+T dbg line 3: narwhal_x(60) = -140.0
+T dbg line 4: narwhal_x(400) = 200.0
 T
-C book/time-is-a-number.md:L349
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/time-is-a-number.md:L423
+C book/time-is-a-number.md:L554
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L550
+C book/time-is-a-number.md:L703
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L110
+C book/time-is-a-number.md:L831
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L15
+C book/words.md:L100
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L178
+C book/words.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L225
+C book/words.md:L168
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L256
+C book/words.md:L215
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L359
+C book/words.md:L247
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L61
+C book/words.md:L329
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L127
+C book/words.md:L63
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1395,17 +1392,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L188
+C book/your-own-shapes.md:L241
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L224
+C book/your-own-shapes.md:L513
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L342
+C book/your-own-shapes.md:L549
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L893
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
