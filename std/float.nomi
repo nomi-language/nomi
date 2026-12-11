@@ -331,6 +331,26 @@ pub host type Float
     //
     pub host fn atan2(y: Float, x: Float) -> Float
 
+    /// The angle `degrees` in radians, which `Float.sin`, `Float.cos` and
+    /// `Float.tan` take: a full turn of 360 degrees is 2π radians.
+    //! assert Float.to_radians(180.0) == Float.pi
+    //! assert Float.to_radians(0.0) == 0.0
+    //! assert 90.0 |> Float.to_radians() |> Float.sin() == 1.0
+    //
+    pub fn to_radians(degrees: Float) -> Float
+        degrees * Float.pi / 180.0
+    end
+
+    /// The angle `radians` in degrees, which `picture.turn` takes. It turns
+    /// the angle `Float.atan2` gives into one a picture can turn by.
+    //! assert Float.to_degrees(Float.pi) == 180.0
+    //! assert Float.atan2(1.0, 0.0) |> Float.to_degrees() == 90.0
+    //! assert 45.0 |> Float.to_radians() |> Float.to_degrees() == 45.0
+    //
+    pub fn to_degrees(radians: Float) -> Float
+        radians * 180.0 / Float.pi
+    end
+
     /// The distance from 0, 0 to the point (`x`, `y`): the square root of
     /// `x * x + y * y`, without the overflow that sum has for large values.
     /// The distance between two points is `Float.hypot(a.x - b.x, a.y - b.y)`.

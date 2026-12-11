@@ -432,6 +432,8 @@ float.nomi:Float.parse_in	ran
 float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.round	ran
 float.nomi:Float.sign	ran
+float.nomi:Float.to_degrees	ran
+float.nomi:Float.to_radians	ran
 float.nomi:NonNegativeFloat.sqrt	ran
 float.nomi:NonNegativeFloat.try_from	ran
 float.nomi:NonNegativeFloat.unchecked	ran

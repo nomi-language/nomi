@@ -1948,6 +1948,8 @@ of its units, an encoding or a collection, on the type it builds:
 `String.from_codepoints`, `Bytes.from_list`. A function that returns a
 value of the type it takes is named for what it does, with no `to_`:
 `String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
+A conversion to a unit is `to_<unit>`, whatever type carries it:
+`Instant.to_seconds`, `Float.to_radians`, `Float.to_degrees`.
 A conversion interface sits on the target type, `impl From<sql.Error> for
 ApiError`, because the orphan rule puts it there: `impl To<ApiError> for
 sql.Error` would put the local type in a type parameter only a result names,
