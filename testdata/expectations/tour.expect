@@ -524,7 +524,7 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 4 passed, 0 failed
 T
-C book/a-small-game.md:L1462
+C book/a-small-game.md:L1525
 E 1
 N 1
 H 6f1b8dedac771bd35f41deb67672295fec13d3e8f3e80ba5057a68d22d169ad2
@@ -549,7 +549,7 @@ T       -1
 T         = -1.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-small-game.md:L1565
+C book/a-small-game.md:L1628
 E 1
 N 1
 H 740e8def683b16a27453b828ba3ecba04e2b388e85c68631b247a3f656546174
@@ -565,12 +565,12 @@ T       Place{x: 0, y: 0}
 T         = Place{x: 0.0, y: 0.0}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L1637
+C book/a-small-game.md:L1700
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L881
+C book/a-small-game.md:L929
 E 0
 N 0
 H f55a94e5ff17bfae6273fb575e7bb62cd9051db611a74c057806cd99e6851e65
@@ -875,7 +875,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L1109
+C book/change-the-game.md:L1157
 E 0
 N 1
 H cbe409f51a9ce2e6f9b040ef74c900d936538813397c6176b9efd675082341ef
@@ -890,7 +890,7 @@ T ok the nose does not curl and the tail end curls the whole pull
 T ok the tail beats only while the narwhal moves
 T test result: ok. 9 passed, 0 failed
 T
-C book/change-the-game.md:L33
+C book/change-the-game.md:L36
 E 0
 N 1
 H 1dd5c0ea5b269b4b55e75d2975536fb4f9eeaa8f459f64f20292f1ab631b28d7
@@ -903,7 +903,7 @@ T ok the nose does not curl and the tail end curls the whole pull
 T ok the tail beats only while the narwhal moves
 T test result: ok. 7 passed, 0 failed
 T
-C book/change-the-game.md:L504
+C book/change-the-game.md:L507
 E 0
 N 1
 H a4e1372f1f29f3e975f8657e6e9ec501a69fbeea73ea149c0593b949b0116379
@@ -911,7 +911,7 @@ T ok between keeps a number inside its limits
 T ok a narwhal past a wall is put back on it
 T test result: ok. 2 passed, 0 failed
 T
-C book/change-the-game.md:L549
+C book/change-the-game.md:L552
 E 0
 N 0
 H 22eb62c76fc5adb9abb6573c44a335d9889c696dcf63a527622ecf7b344a7ed3
@@ -920,18 +920,19 @@ T dbg line 3: between(188, -188, 188) = 188.0
 T dbg line 4: between(190, -188, 188) = 188.0
 T dbg line 5: between(-500, -188, 188) = -188.0
 T
-C book/change-the-game.md:L590
+C book/change-the-game.md:L602
 E 0
 N 1
-H 7021230f02a863590a58e3c933cd4140fc57fe6c06fc0c1d36d33c9ff9e9e012
+H 05fc9760e3cfa48c8a304f541eff40c0c6deb5e0a5e63ae6429591bc66f147e8
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok between keeps a number inside its limits
+T ok a held arrow or letter key moves the narwhal its speed that way
 T ok the narwhal stays in the arena
 T ok the swing starts at -10, reaches 10 halfway round and comes back
 T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T ok the tail beats only while the narwhal moves
-T test result: ok. 7 passed, 0 failed
+T test result: ok. 8 passed, 0 failed
 T
 C book/checking-your-work.md:L101
 E 0
