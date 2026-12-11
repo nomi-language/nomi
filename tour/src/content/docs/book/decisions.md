@@ -30,7 +30,7 @@ end
 fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
-    [tail(), body(), tusk(), eye()]
+    [tail(), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
@@ -41,48 +41,55 @@ fn lap(tick: Int) -> Int
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -104,17 +111,36 @@ Save
 Move{x: -200.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 8.0, y: 0.0}
-Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
@@ -129,17 +155,36 @@ Save
 Move{x: -170.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 8.0, y: 0.0}
-Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
@@ -162,7 +207,7 @@ fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -210,7 +255,7 @@ fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -234,48 +279,55 @@ fn lap(tick: Int) -> Int
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -357,7 +409,7 @@ Then change `narwhal` to move to that place. It no longer needs `time`:
 ```nomi
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -392,7 +444,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -426,48 +478,55 @@ fn lap(tick: Int) -> Int
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -521,7 +580,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -555,48 +614,55 @@ fn lap(tick: Int) -> Int
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -677,7 +743,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -689,48 +755,55 @@ fn looking_right?(tick: Int) -> Bool
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -744,17 +817,36 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(22.0, 3.0), (29.0, 10.0), (32.0, 6.0), (27.0, 2.5), (32.0, -1.0), (28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-2.0, 10.0), (6.0, 9.6), (13.0, 8.0), (19.0, 5.8), (24.0, 4.6), (24.0, 1.0), (18.0, -2.0), (11.0, -6.0), (4.0, -9.0), (-2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(1.0, -6.0), (8.0, -13.0), (3.5, -13.5), (-3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(21.0, 2.5), (27.0, 8.0), (32.0, 9.5), (29.0, 4.0), (31.0, -2.0), (27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: -8.0, y: 0.0}
-Polygon{points: [(-0.0, 1.4), (-24.0, 0.0), (-0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: -8.0, y: 1.0}
+Polygon{points: [(-0.0, 1.5), (-25.0, 0.0), (-0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: -3.3, y: -1.2}
+Line{x: -1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: -4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: -7.3, y: -1.0}
+Line{x: -1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -11.3, y: -0.75}
+Line{x: -1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -15.3, y: -0.5}
+Line{x: -1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -19.3, y: -0.25}
+Line{x: -1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(-11.0, 0.0), (-8.0, 6.5), (-1.0, 9.5), (8.0, 8.5), (16.0, 5.5), (23.0, 3.5), (23.5, 1.0), (17.0, -2.5), (8.0, -7.0), (-1.0, -9.0), (-8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(1.0, -6.0), (5.0, -11.0), (9.0, -13.5), (4.0, -12.5), (-2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 later frame:
@@ -762,17 +854,36 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 8.0, y: 0.0}
-Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 -->
@@ -798,7 +909,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), body(), tusk(), eye()]
+        [tail(), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -814,48 +925,55 @@ fn looking_right?(tick: Int) -> Bool
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
-    |> picture.fill(.Rgb((125, 170, 230)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([
-            (2,   10),
-            (-6,  9.6),
-            (-13, 8),
-            (-19, 5.8),
-            (-24, 4.6),
-            (-24, 1),
-            (-18, -2),
-            (-11, -6),
-            (-4,  -9),
-            (2,   -10),
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
         ])
         |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((125, 170, 230)))
-
     flipper =
-        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
         |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head, flipper]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
-    |> picture.fill(.Rgb((170, 205, 245)))
-    |> picture.move(8, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    picture.circle(1.5)
+    picture.oval(2.6, 3.2)
     |> picture.fill(.Rgb((20, 30, 48)))
-    |> picture.move(4, 3)
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -869,17 +987,36 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 8.0, y: 0.0}
-Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 later frame:
@@ -887,17 +1024,36 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Polygon{points: [(22.0, 3.0), (29.0, 10.0), (32.0, 6.0), (27.0, 2.5), (32.0, -1.0), (28.0, -4.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(-2.0, 10.0), (6.0, 9.6), (13.0, 8.0), (19.0, 5.8), (24.0, 4.6), (24.0, 1.0), (18.0, -2.0), (11.0, -6.0), (4.0, -9.0), (-2.0, -10.0)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Polygon{points: [(1.0, -6.0), (8.0, -13.0), (3.5, -13.5), (-3.0, -8.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Curve{points: [(21.0, 2.5), (27.0, 8.0), (32.0, 9.5), (29.0, 4.0), (31.0, -2.0), (27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: -8.0, y: 0.0}
-Polygon{points: [(-0.0, 1.4), (-24.0, 0.0), (-0.0, -1.4)], fill: Some(Paint{red: 170, green: 205, blue: 245}), outline: None}
+Move{x: -8.0, y: 1.0}
+Polygon{points: [(-0.0, 1.5), (-25.0, 0.0), (-0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: -3.3, y: -1.2}
+Line{x: -1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: -4.0, y: 3.0}
-Circle{radius: 1.5, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Move{x: -7.3, y: -1.0}
+Line{x: -1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -11.3, y: -0.75}
+Line{x: -1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -15.3, y: -0.5}
+Line{x: -1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -19.3, y: -0.25}
+Line{x: -1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(-11.0, 0.0), (-8.0, 6.5), (-1.0, 9.5), (8.0, 8.5), (16.0, 5.5), (23.0, 3.5), (23.5, 1.0), (17.0, -2.5), (8.0, -7.0), (-1.0, -9.0), (-8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(1.0, -6.0), (5.0, -11.0), (9.0, -13.5), (4.0, -12.5), (-2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 -->
