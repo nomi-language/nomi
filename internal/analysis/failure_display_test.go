@@ -47,14 +47,14 @@ fn coded(n: Int) -> Result<Int, (Int, Bad)>
 end
 
 fn force<E>(r: Result<Int, E>) -> Int where E: Display
-    r!
+    must r
 end
 
 fn total() -> Int
     _ = Word"x"
     _ = Bits"10"
     m: Option<Int> = Some(1)
-    half(4)! + coded(1)! + force(half(2)) + m!
+    must half(4) + must coded(1) + force(half(2)) + must m
 end
 `)
 	if len(errs) > 0 {
@@ -92,7 +92,7 @@ end
 		r := fa.UnwrapFailures[n]
 		switch r.Form {
 		case analysis.DisplayImpl:
-			impl("half(4)!", r, "Bad")
+			impl("must half(4)", r, "Bad")
 		case analysis.DisplayParts:
 			if len(r.Parts) != 2 || r.Parts[0].Form != analysis.DisplayScalar {
 				t.Fatalf("coded(1)!: %+v, want an Int's and a Bad's parts", r.Parts)
@@ -119,5 +119,5 @@ end
 	if !resolved {
 		t.Fatalf("r! at E = Bad: not resolved")
 	}
-	impl("r! at E = Bad", at, "Bad")
+	impl("must r at E = Bad", at, "Bad")
 }

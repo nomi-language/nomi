@@ -75,7 +75,7 @@ fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
     if n < 1 then
         0
     else
-        k = Vector.get(keys, Int.remainder(n, 4))!
+        k = must Vector.get(keys, Int.remainder(n, 4))
         x = case Map.get(m, k)
             Some(x) -> x
             None -> 0
@@ -110,8 +110,8 @@ end
 		{"?", `import std::io
 
 fn get(v: Vector<Int>, i: Int) -> Option<Int>
-    x = Vector.get(v, i)?
-    y = Vector.get(v, i + 1)?
+    x = try Vector.get(v, i)
+    y = try Vector.get(v, i + 1)
     Some(x + y)
 end
 
@@ -280,8 +280,8 @@ fn pairs(m: Map<(Int, Int), Int>, a: Int, b: Int) -> Int
 end
 
 fn plus(v: Vector<Int>, i: Int) -> Option<Int>
-    x = Vector.get(v, i)?
-    y = Vector.get(v, i + 1)?
+    x = try Vector.get(v, i)
+    y = try Vector.get(v, i + 1)
     Some(x + y)
 end
 

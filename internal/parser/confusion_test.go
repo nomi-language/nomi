@@ -46,7 +46,7 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"&1.1", "fn main()\n    xs = Iter.map(ps, &(&1.1 * 2))\nend\n", "write `&1.second`", "fn main()\n    xs = Iter.map(ps, &(&1.second * 2))\nend\n"},
 		{"accessor .1", "fn main()\n    xs = Iter.map(ps, .1)\nend\n", "write `.second`", "fn main()\n    xs = Iter.map(ps, .second)\nend\n"},
 		{"accessor .x.2.0", "fn main()\n    xs = Iter.map(ps, .x.2.0)\nend\n", "write `.third.first`", "fn main()\n    xs = Iter.map(ps, .x.third.first)\nend\n"},
-		{"vec!", "fn main()\n    v = vec![1, 2]\nend\n", "Nomi has no macros", "fn main()\n    v = [1, 2]\nend\n"},
+		{"must vec", "fn main()\n    v = vec![1, 2]\nend\n", "Nomi has no macros", "fn main()\n    v = [1, 2]\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Parse(lexer.Lex(tc.src))

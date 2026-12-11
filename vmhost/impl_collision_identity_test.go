@@ -50,7 +50,7 @@ fn fail_b() -> Result<Int, b.Error>
 end
 
 fn via(first: Bool) -> Result<Int, Failure>
-    n = if first then fail_a()? else fail_b()?
+    n = if first then try fail_a() else try fail_b()
     Ok(n)
 end
 
@@ -151,7 +151,7 @@ fn fetch() -> Result<Int, httpish::errors.Error>
 end
 
 fn handler(db: Bool) -> Result<Int, ApiError>
-    n = if db then query()? else fetch()?
+    n = if db then try query() else try fetch()
     Ok(n)
 end
 
@@ -252,17 +252,17 @@ fn fail_shape() -> Result<Int, Shape>
 end
 
 fn via_circle() -> Result<Int, Failure>
-    n = fail_circle()?
+    n = try fail_circle()
     Ok(n)
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = try fail_shape()
     Ok(n)
 end
 
 fn widened() -> Result<Int, Wide>
-    n = fail_circle()?
+    n = try fail_circle()
     Ok(n)
 end
 

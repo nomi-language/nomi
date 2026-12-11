@@ -16,7 +16,7 @@ func TestAnalyze_PipeHovers(t *testing.T) {
 	const src = `import std::io
 
 fn parse(s: String) -> Result<Int, String>
-  n = s |> String.to_int() |> Option.to_result("bad")?
+  n = s |> String.to_int() |> try Option.to_result("bad")
   Ok(n)
 end
 
@@ -33,7 +33,7 @@ fn main()
 end
 
 test "parses"
-  n = "4" |> String.to_int() |> Option.to_result("no")?
+  n = "4" |> String.to_int() |> try Option.to_result("no")
   assert n == 4
 end
 `

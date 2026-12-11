@@ -79,7 +79,7 @@ end`, "Int"},
 end
 fn main()
   f = fn ->
-      value = fallible()?
+      value = try fallible()
       return Ok(value)
   end
   result = f()
@@ -108,7 +108,7 @@ func TestBoundaryReturn_TryCannotEscapeScalarReturn(t *testing.T) {
 end
 fn main()
     f = fn ->
-        value = fallible()?
+        value = try fallible()
         return value
     end
     _ = f()

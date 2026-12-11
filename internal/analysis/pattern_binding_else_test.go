@@ -107,7 +107,7 @@ end`,
 end`,
 		"try in the else": `fn f(r: Result<Int, String>, other: Result<Int, String>) -> Result<Int, String>
     Ok(n) = r else
-        (other)?
+        try other
     end
     Ok(n)
 end`,
@@ -317,7 +317,7 @@ end`, "19:5", refutable("LoadError"), ""},
 
 fn main() -> Result<Unit, String>
     Ok(balance) =
-        io.read_line()?
+        try io.read_line()
         |> String.to_int()
         |> Option.to_result("is not a number!")
     io.print(Int.to_string(balance))

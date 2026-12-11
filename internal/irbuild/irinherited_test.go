@@ -135,7 +135,7 @@ fn main()
  io.print(Label.suffix(Box{value: "text"}))
  io.print(Label.suffix(Named{name: "Nomi"}))
 end
-`, "prefix\nnamed\nhello Nomi\nbox!\nbox!\noverride Nomi\n")
+`, "prefix\nnamed\nhello Nomi\nmust box\nmust box\noverride Nomi\n")
 }
 
 func TestIRInherited_SameOwnerAndLocalClosure(t *testing.T) {

@@ -9,7 +9,7 @@ func TestCheckTryOpAfterAFunctionName(t *testing.T) {
   Iter.count(xs)
 end
 fn demo() -> Int
-  (size)?([1])
+  (try size)([1])
 end`
 	_, errs := checkSourceWithStdlib(src)
 	expectErrorT(t, errs, "`?` requires a Result or Option, got (List<Int>) -> Int")
@@ -18,7 +18,7 @@ end`
 // `(handler)?(x)` propagates an Option of a function and calls its payload.
 func TestCheckTryOpThenCall(t *testing.T) {
 	src := `fn apply(handler: Option<(Int) -> Int>, x: Int) -> Option<Int>
-  Some((handler)?(x))
+  Some((try handler)(x))
 end`
 	_, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)

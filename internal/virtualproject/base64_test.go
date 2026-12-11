@@ -37,7 +37,7 @@ func TestFromMarkedSourceDecodesABase64Section(t *testing.T) {
 		t.Errorf("FileNames answers %v", names)
 	}
 	for src, msg := range map[string]string{
-		"// FILE: main.nomi\nfn main() end\n// FILE: x.bin (base64)\nnot base64!\n": "// FILE: x.bin is marked (base64), and its section is not base64",
+		"// FILE: main.nomi\nfn main() end\n// FILE: x.bin (base64)\nnot must base64\n": "// FILE: x.bin is marked (base64), and its section is not base64",
 		"// FILE: main.nomi (base64)\nAA==\n":                                       "// FILE: main.nomi is marked (base64), and a Nomi file or a .toml file is text",
 	} {
 		_, err := FromMarkedSource(src)

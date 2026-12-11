@@ -16,19 +16,19 @@ func TestDeferOnErrorCoversTheErrorExitsOfAHandedOnValue(t *testing.T) {
 end
 
 fn open(path: String) -> Result<Store, Error>
-    r = fs.open(path)?
+    r = try fs.open(path)
     defer on error Reader.close_quietly(r)
-    _ = Reader.read_line(r)?
+    _ = try Reader.read_line(r)
     Ok(Store{reader: r})
 end
 
 fn returned(path: String, early: Bool) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = try fs.open(path)
     defer on error Reader.close_quietly(r)
     if early then
         return Ok(r)
     end
-    _ = Reader.read_line(r)?
+    _ = try Reader.read_line(r)
     Ok(r)
 end
 `)
@@ -40,13 +40,13 @@ func TestAnErrorExitBeforeTheHandOnLeaks(t *testing.T) {
 end
 
 fn open(path: String) -> Result<Store, Error>
-    r = fs.open(path)?
-    _ = Reader.read_line(r)?
+    r = try fs.open(path)
+    _ = try Reader.read_line(r)
     Ok(Store{reader: r})
 end
 
 fn early(path: String, other: String) -> Result<Reader, Error>
-    r = fs.open(path)?
+    r = try fs.open(path)
     case fs.read_text(other)
         Err(e) -> return Err(e)
         Ok(_) -> Unit
@@ -69,15 +69,15 @@ end
 
 func TestAnErrorExitBeforeTheDeferLeaks(t *testing.T) {
 	expectReleaseErrors(t, `fn first(path: String, other: String) -> Result<Option<String>, Error>
-    r = fs.open(path)?
-    _ = fs.read_text(other)?
+    r = try fs.open(path)
+    _ = try fs.read_text(other)
     defer Reader.close_quietly(r)
     Reader.read_line(r)
 end
 
 fn handed(path: String, other: String) -> Result<Reader, Error>
-    r = fs.open(path)?
-    _ = fs.read_text(other)?
+    r = try fs.open(path)
+    _ = try fs.read_text(other)
     defer on error Reader.close_quietly(r)
     Ok(r)
 end
@@ -87,7 +87,7 @@ end
 
 func TestDeferOnErrorAloneLeavesTheSuccessPathUnreleased(t *testing.T) {
 	expectReleaseErrors(t, `fn all(path: String) -> Result<String, Error>
-    r = fs.open(path)?
+    r = try fs.open(path)
     defer on error Reader.close_quietly(r)
     Reader.read_all_text(r)
 end

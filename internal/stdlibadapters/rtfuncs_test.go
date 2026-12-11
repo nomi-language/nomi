@@ -395,7 +395,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	}
 	wordsAndLines := unary(hStr(""), hStr("   "), hStr("  1   2\t3 \n"), hStr("café 🙂ok"), hStr("a\u00a0b\u3000c"),
 		hStr("a\nb\r\nc\n"), hStr("a\n\nb"), hStr("\n"), hStr("a\rb"), hStr("x\r"), hStr("é\n🙂"))
-	segmented := unary(hStr(""), hStr("Hi, you! isn't 3.14"), hStr("One. Two?  Three"), hStr("日本語のテキスト"),
+	segmented := unary(hStr(""), hStr("Hi, you! isn't 3.14"), hStr("try One. Two  Three"), hStr("日本語のテキスト"),
 		hStr("é 👩‍💻 🇯🇵\ta"), hStr("a\n\nb\n"))
 	var wraps []hostCase
 	for _, c := range segmented {

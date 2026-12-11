@@ -91,27 +91,27 @@ func helperPath(t *testing.T) string {
 // answers that say what the helper would; both print the same.
 const conformanceBody = `
 fn body(helper: String)
-    echoed = process.output(Command{program: helper, args: ["nomi-process-helper", "echo", "a b", "*"]})?
-    io.print("echo: ${Bytes.to_string(echoed.stdout)!} ${echoed.status}")
+    echoed = try process.output(Command{program: helper, args: ["nomi-process-helper", "echo", "a b", "*"]})
+    io.print("echo: ${must Bytes.to_string(echoed.stdout)} ${echoed.status}")
 
-    failed = process.output(Command{program: helper, args: ["nomi-process-helper", "fail", "3"]})?
-    io.print("fail: ${Bytes.to_string(failed.stderr)!} ${failed.status} ${Status.success?(failed.status)}")
+    failed = try process.output(Command{program: helper, args: ["nomi-process-helper", "fail", "3"]})
+    io.print("fail: ${must Bytes.to_string(failed.stderr)} ${failed.status} ${Status.success?(failed.status)}")
 
-    ran = process.run(Command{program: helper, args: ["nomi-process-helper", "echo", "inherited"]})?
+    ran = try process.run(Command{program: helper, args: ["nomi-process-helper", "echo", "inherited"]})
     io.print("run: ${ran}")
 
-    upper = process.output(Command{program: helper, args: ["nomi-process-helper", "upper", "1"], stdin: Stdin.Text("hi")})?
-    io.print("upper: ${Bytes.to_string(upper.stdout)!}")
+    upper = try process.output(Command{program: helper, args: ["nomi-process-helper", "upper", "1"], stdin: Stdin.Text("hi")})
+    io.print("upper: ${must Bytes.to_string(upper.stdout)}")
 
-    env = process.output(Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: {"NOMI_X" => "set"}})?
-    io.print("env: ${Bytes.to_string(env.stdout)!}")
+    env = try process.output(Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: {"NOMI_X" => "set"}})
+    io.print("env: ${must Bytes.to_string(env.stdout)}")
 
-    child = process.spawn(Command{program: helper, args: ["nomi-process-helper", "upper", "2"]})?
+    child = try process.spawn(Command{program: helper, args: ["nomi-process-helper", "upper", "2"]})
     defer Child.kill(child)
 
     _ = Writer.write_text(Child.stdin(child), "abc")
-    status = Child.wait(child)?
-    text = Reader.read_all_text(Child.stdout(child))?
+    status = try Child.wait(child)
+    text = try Reader.read_all_text(Child.stdout(child))
     io.print("spawned: ${text} ${status}")
 
     case process.output(Command{program: "nomi-no-such-program"})
@@ -190,7 +190,7 @@ func TestDeferredKillKillsWhatSpawnStarted(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})?
+    child = try process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})
     defer Child.kill(child)
     Ok(Unit)
 end
@@ -214,8 +214,8 @@ func TestDirRunsTheProgramThere(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    out = process.output(Command{program: %q, args: ["nomi-process-helper", "pwd"], dir: Some(%q)})?
-    io.write(Bytes.to_string(out.stdout)!)
+    out = try process.output(Command{program: %q, args: ["nomi-process-helper", "pwd"], dir: Some(%q)})
+    io.write(must Bytes.to_string(out.stdout))
     Ok(Unit)
 end
 `, helperPath(t), filepath.ToSlash(dir))
@@ -237,9 +237,9 @@ func TestClearEnvLeavesOnlyTheCommandsVariables(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    kept = process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"]})?
-    cleared = process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"], clear_env: True})?
-    io.write("${Bytes.to_string(kept.stdout)!}|${Bytes.to_string(cleared.stdout)!}")
+    kept = try process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"]})
+    cleared = try process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"], clear_env: True})
+    io.write("${must Bytes.to_string(kept.stdout)}|${must Bytes.to_string(cleared.stdout)}")
     Ok(Unit)
 end
 `, helperPath(t))
@@ -258,7 +258,7 @@ func TestDeferredKillKillsWhenTheFunctionTraps(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    child = process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})?
+    child = try process.spawn(Command{program: %q, args: ["nomi-process-helper", "sleep"]})
     defer Child.kill(child)
     unreachable "stop here"
 end

@@ -69,7 +69,7 @@ func TestCheckHints_ReportedOnlyWithTheFlag(t *testing.T) {
 		}
 	}
 
-	if run := runNomiIn(t, dir, cache, "run", entry); run.exit != 0 || run.stdout != "1! 1\n" || run.stderr != "" || !run.kept() {
+	if run := runNomiIn(t, dir, cache, "run", entry); run.exit != 0 || run.stdout != "must 1 1\n" || run.stderr != "" || !run.kept() {
 		t.Fatalf("nomi run: %v\nreport: %v", run, run.report)
 	}
 	kept := runNomiIn(t, dir, cache, "check", "--hints", entry)

@@ -292,7 +292,7 @@ func TestRender_DeclaredTypesRenderAsTheirLiterals(t *testing.T) {
 	holder := NewStructDesc("shapes.Holder", []FieldSpec{{"s", SlotRef}, {"p", SlotRef}}).Make(shown, point)
 	hook := HookFunc(func(v any) (string, bool, error) {
 		if r, ok := v.(*Record); ok && r.Desc.Name == "shapes.Shown" {
-			return "Shown!", true, nil
+			return "must Shown", true, nil
 		}
 		return "", false, nil
 	})
@@ -311,7 +311,7 @@ func TestRender_DeclaredTypesRenderAsTheirLiterals(t *testing.T) {
 		{"embedded variant", shape.MakeVariant(5, point), "Point{y: 2, x: 1}"},
 		{"spread distinct", coord.Make(pair), `Coord(1, "x")`},
 		{"distinct holding a tuple", wrapped.Make(pair), `Wrapped((1, "x"))`},
-		{"a hooked part", holder, "Holder{s: Shown!, p: Point{y: 2, x: 1}}"},
+		{"a hooked part", holder, "Holder{s: must Shown, p: Point{y: 2, x: 1}}"},
 	} {
 		got, err := DebugText(c.v, hook)
 		if err != nil || got != c.want {

@@ -335,7 +335,7 @@ func TestFileSync_WhatWasWrittenIsReadAfterReopening(t *testing.T) {
 			if got := SyncDir(Here(fr), dir); got.Tag != rt.TagOk {
 				t.Errorf("sync_dir: %+v", got.Err)
 			}
-			if got := Read(fr, Here(fr), p); got.Tag != rt.TagOk || string(got.Ok) != "kept!" {
+			if got := Read(fr, Here(fr), p); got.Tag != rt.TagOk || string(got.Ok) != "must kept" {
 				t.Errorf("the file reads back %+v", got)
 			}
 		})

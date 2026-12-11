@@ -187,15 +187,15 @@ func TestPredicateName_UnknownNameSuggestsTheTryOperator(t *testing.T) {
 		{"a parameter",
 			"fn f(value: Option<Int>) -> Option<Int>\n  Some(value? + 1)\nend\n",
 			UndefinedVariableCode, "to pass up `value`'s failure, write `(value)?`",
-			"fn f(value: Option<Int>) -> Option<Int>\n  Some((value)? + 1)\nend\n"},
+			"fn f(value: Option<Int>) -> Option<Int>\n  Some(try value + 1)\nend\n"},
 		{"a binding",
 			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some(found?)\nend\n",
 			UndefinedVariableCode, "to pass up `found`'s failure, write `(found)?`",
-			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some((found)?)\nend\n"},
+			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some(try found)\nend\n"},
 		{"a field",
 			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some(resp.body?)\nend\n",
 			NoFieldCode, "to pass up `resp.body`'s failure, write `(resp.body)?`",
-			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some((resp.body)?)\nend\n"},
+			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some(try resp.body)\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSource(tc.src)

@@ -62,7 +62,7 @@ func TestInPlace_TheUpdatesCompileInPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Count(listing, " update! "); got != 3 {
+	if got := strings.Count(listing, " must update "); got != 3 {
 		t.Errorf("build compiles %d updates in place, want 3:\n%s", got, listing)
 	}
 	restore := vm.DebugEveryMachine()
@@ -71,7 +71,7 @@ func TestInPlace_TheUpdatesCompileInPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(listing, " update! ") || strings.Count(listing, " update ") != 3 {
+	if strings.Contains(listing, " must update ") || strings.Count(listing, " update ") != 3 {
 		t.Errorf("a debug machine's build does not copy at each update:\n%s", listing)
 	}
 }
@@ -268,7 +268,7 @@ func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, plain := range map[string]string{"run": " tail! ", "step": " update! "} {
+	for name, plain := range map[string]string{"run": " must tail ", "step": " must update "} {
 		listing, err := p.Disassemble(name)
 		if err != nil {
 			t.Fatal(err)
@@ -295,12 +295,12 @@ func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
 const ownedVector = `import std::io
 
 fn fill(v: Vector<Int>, n: Int) -> Vector<Int>
-    if n < 1 then v else fill(Vector.set(v, Int.remainder(n, 64), n)!, n - 1)
+    if n < 1 then v else fill(must Vector.set(v, Int.remainder(n, 64), n), n - 1)
 end
 
 fn main()
     v = Iter.to_vector(Iter.map(0..64, fn i -> i))
-    Vector.get(fill(v, %d), 3)! |> io.print()
+    must Vector.get(fill(v, %d), 3) |> io.print()
 end
 `
 
@@ -325,7 +325,7 @@ func TestInPlace_AKeptCollectionKeepsItsValue(t *testing.T) {
 	const src = `import std::io
 
 fn bump(v: Vector<Int>) -> Vector<Int>
-    Vector.set(v, 0, Vector.get(v, 0)! + 100)!
+    must Vector.set(v, 0, must Vector.get(v, 0) + 100)
 end
 
 fn grow(m: Map<Int, Int>, n: Int) -> Map<Int, Int>
@@ -370,7 +370,7 @@ fn main()
     io.print("${s} ${s2} ${s3}")
 
     big = Iter.to_vector(0..100)
-    big2 = Vector.push(Vector.set(big, 50, -1)!, 100)
+    big2 = Vector.push(must Vector.set(big, 50, -1), 100)
     io.print("${Vector.get(big, 50)} ${Vector.get(big2, 50)} ${Vector.length(big)} ${Vector.length(big2)}")
 end
 `

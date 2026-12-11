@@ -192,9 +192,9 @@ end
 
 fn doubled(s: String) -> Result<Int, String>
     n = s
-    |> parse()?
+    |> try parse()
     m = s
-    |> parse()?
+    |> try parse()
     Ok(n + m)
 end
 `

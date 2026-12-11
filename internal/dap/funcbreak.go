@@ -90,7 +90,7 @@ func unknownFunction(fb vm.FunctionBreakpoint) string {
 	switch len(fb.Similar) {
 	case 0:
 	case 1:
-		text += fmt.Sprintf("; did you mean `%s`?", fb.Similar[0])
+		text += fmt.Sprintf("; did you mean try `%s`", fb.Similar[0])
 	default:
 		text += "; did you mean one of `" + strings.Join(fb.Similar, "`, `") + "`?"
 	}

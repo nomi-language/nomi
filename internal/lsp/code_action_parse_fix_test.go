@@ -94,17 +94,17 @@ end
 		{
 			"a try on a name", "Write `(found)?`",
 			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(found? + 1)\nend\n",
-			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some((found)? + 1)\nend\n",
+			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(try found + 1)\nend\n",
 		},
 		{
 			"a try on a field", "Write `(resp.body)?`",
 			"pub struct Resp\n    body: Option<Int>\nend\n\npub fn f(resp: Resp) -> Option<Int>\n    Some(resp.body? + 1)\nend\n",
-			"pub struct Resp\n    body: Option<Int>\nend\n\npub fn f(resp: Resp) -> Option<Int>\n    Some((resp.body)? + 1)\nend\n",
+			"pub struct Resp\n    body: Option<Int>\nend\n\npub fn f(resp: Resp) -> Option<Int>\n    Some(try resp.body + 1)\nend\n",
 		},
 		{
 			"a space before a try", "Write `(found)?`",
 			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(found ? + 1)\nend\n",
-			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some((found)? + 1)\nend\n",
+			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(try found + 1)\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

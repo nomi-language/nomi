@@ -130,7 +130,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 				case !keyed:
 					return at.with("%s has no top-level key `%s`; every key is in a table (%s)", schema.file, k[0], tableList(tables))
 				case near != "":
-					return at.with("%s has no key `%s`; did you mean `%s`?", schema.file, k[0], near)
+					return at.with("%s has no key `%s`; did you mean try `%s`", schema.file, k[0], near)
 				}
 				if len(topTables(tables)) == 0 {
 					return at.with("%s has no key `%s`; its keys are %s", schema.file, k[0], keyList(top.keys))
@@ -138,7 +138,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 				return at.with("%s has no key `%s`; its keys are %s, and its tables %s", schema.file, k[0], keyList(top.keys), tableList(tables))
 			}
 			if near := suggest.Closest(k[0], topTables(tables)); near != "" {
-				return at.with("%s has no [%s] table; did you mean [%s]?", schema.file, k[0], near)
+				return at.with("%s has no [%s] table; did you mean try [%s]", schema.file, k[0], near)
 			}
 			if len(topTables(tables)) == 0 {
 				return at.with("%s has no [%s] table; it has no tables, only the keys %s", schema.file, k[0], keyList(tables[""].keys))
@@ -168,7 +168,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 			return at.with("[%s] has no key `%s`; %s", path, key, table.about)
 		}
 		if near := suggest.Closest(key, table.keys); near != "" && len(k) == n+1 {
-			return at.with("[%s] has no key `%s`; did you mean `%s`?", path, key, near)
+			return at.with("[%s] has no key `%s`; did you mean try `%s`", path, key, near)
 		}
 		return at.with("[%s] has no key `%s`; its keys are %s", path, key, keyList(table.keys))
 	}

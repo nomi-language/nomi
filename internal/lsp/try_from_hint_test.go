@@ -29,13 +29,13 @@ fn disk() -> Result<Int, DiskError>
 end
 
 fn count() -> Result<Int, ApiError>
-    n = disk()?
-    m = disk()?
+    n = try disk()
+    m = try disk()
     Ok(n + m)
 end
 
 fn same() -> Result<Int, DiskError>
-    n = disk()?
+    n = try disk()
     Ok(n)
 end
 `

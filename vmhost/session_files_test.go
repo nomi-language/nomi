@@ -53,7 +53,7 @@ func TestSessionFiles_EarlierDeclarationsCarry(t *testing.T) {
 		{"interface impl elsewhere", []string{
 			"pub\nstruct P\n  x: Int\nend\nfn main()\n  Unit\nend\n",
 			"import repl::in1.{P}\nimpl Display for P\n  fn to_string(_: P) -> String\n    \"P!\"\n  end\nend\nfn main()\n  Unit\nend\n",
-			"import std::io\nimport repl::in1.{P}\nfn main()\n  io.print(\"${P{x: 2}}\")\nend\n"}, "P!\n"},
+			"import std::io\nimport repl::in1.{P}\nfn main()\n  io.print(\"${P{x: 2}}\")\nend\n"}, "must P\n"},
 		{"once", []string{
 			"pub\nonce o: Int = 7\nfn main()\n  Unit\nend\n",
 			"import std::io\nimport repl::in1.{o}\nfn main()\n  io.inspect(o + 1)\nend\n"}, "8\n"},

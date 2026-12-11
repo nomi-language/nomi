@@ -32,7 +32,7 @@ fn main()
     io.print(apply2(lib.greet))
     io.print(greet("c"))
 end
-`, "a?\nxy\nb.\nxy\nc!\n", map[string]string{"lib.nomi": `pub fn greet(name: String, punct: String = "!") -> String
+`, "a?\nxy\nb.\nxy\nmust c\n", map[string]string{"lib.nomi": `pub fn greet(name: String, punct: String = "!") -> String
     name + punct
 end
 `})

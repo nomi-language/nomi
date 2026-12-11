@@ -68,7 +68,7 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 	}{
 		{"an unknown key", clean + "stdd = []\n", 7, "[effects.self] has no key `stdd`"},
 		{"a key [effects] held directly", module + "[effects]\neffects = []\n", 6, "[effects] has no key `effects`; it holds two tables"},
-		{"an unknown table", clean + "\n[effect]\n", 8, "nomi.toml has no [effect] table; did you mean [effects]?"},
+		{"an unknown table", clean + "\n[effect]\n", 8, "nomi.toml has no [effect] table; did you mean try [effects]"},
 		{"a name of the wrong form", head + "effects = [\n    \"std::io\",\n    \"fs\",\n]\n", 8, "[effects.self] effects: \"fs\" is not a std module"},
 		{"a name listed twice", head + "effects = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[effects.self] effects lists std::io twice"},
 		{"a misspelled std name", head + "effects = [\n    \"std::io\",\n    \"std::fz\",\n]\n", 8,

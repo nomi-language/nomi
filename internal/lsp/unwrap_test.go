@@ -23,8 +23,8 @@ end
 
 fn main()
   count = 4
-  io.inspect(half(count)!)
-  io.inspect(Map.get({"a" => 1}, "a")!)
+  io.inspect(must half(count))
+  io.inspect(must Map.get({"a" => 1}, "a"))
 end
 `
 
@@ -38,7 +38,7 @@ func openUnwrapProject(t *testing.T, text string) (*Server, string) {
 
 func TestUnwrap_HoverAndDefinitionNameTheFunction(t *testing.T) {
 	s, uri := openUnwrapProject(t, unwrapSource)
-	at := offsetPosition(unwrapSource, strings.Index(unwrapSource, "half(count)!")+1)
+	at := offsetPosition(unwrapSource, strings.Index(unwrapSource, "must half(count)")+1)
 	hover, _ := hoverAt(t, unwrapSource, at)
 	if !strings.Contains(hover, "fn half(n: Int) -> Result<Int, String>") || !strings.Contains(hover, "Halves an even number.") {
 		t.Errorf("hover on `half` in `half(count)!` = %q, want half's signature and doc", hover)
@@ -66,7 +66,7 @@ func TestUnwrap_SignatureHelpAndCompletion(t *testing.T) {
 	if res == nil || len(res.Signatures) != 1 || !strings.Contains(res.Signatures[0].Label, "half(n: Int)") {
 		t.Fatalf("signature help in `half(co` = %+v, want half's signature", res)
 	}
-	src := strings.Replace(unwrapSource, "half(count)!", "half(cou"+cursorMark+")!", 1)
+	src := strings.Replace(unwrapSource, "must half(count)", "must half(cou"+cursorMark+")", 1)
 	text, pos := splitCursor(t, src)
 	s.docs.SetText(uri, text)
 	mustItem(t, completeAt(t, s, uri, pos), "count")

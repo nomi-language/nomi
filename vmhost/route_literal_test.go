@@ -14,11 +14,11 @@ func TestRouteLiteral_RefusesWhatGoAccepts(t *testing.T) {
 	const closing = "a `}` outside a wildcard; a wildcard is a whole segment, `{name}`"
 	const opening = "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
 	for _, c := range []struct{ pattern, reason string }{
-		{"GETX /complete-profile/token}", "unknown method `GETX`; did you mean `GET`?"},
-		{"get /orders", "unknown method `get`; did you mean `GET`?"},
-		{"Post /orders", "unknown method `Post`; did you mean `POST`?"},
-		{"PUTT /orders", "unknown method `PUTT`; did you mean `PUT`?"},
-		{"DELET /orders/{id}", "unknown method `DELET`; did you mean `DELETE`?"},
+		{"GETX /complete-profile/token}", "unknown method `GETX`; did you mean try `GET`"},
+		{"get /orders", "unknown method `get`; did you mean try `GET`"},
+		{"Post /orders", "unknown method `Post`; did you mean try `POST`"},
+		{"PUTT /orders", "unknown method `PUTT`; did you mean try `PUT`"},
+		{"DELET /orders/{id}", "unknown method `DELET`; did you mean try `DELETE`"},
 		{"PROPFIND /files", "unknown method `PROPFIND`; " + methods},
 		{"GET /complete-profile/token}", closing},
 		{"/a}/b", closing},

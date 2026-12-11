@@ -52,7 +52,7 @@ func TestFormat_PipeStageKeepsItsParentheses(t *testing.T) {
 	if err := SameMeaning("x = y |> (f())\n", "x = y |> f()\n"); err == nil {
 		t.Fatal("SameMeaning takes `y |> (f())` and `y |> f()` for the same program")
 	}
-	if err := SameMeaning("x = y |> (f())!\n", "x = y |> f()!\n"); err == nil {
+	if err := SameMeaning("x = y |> must (f())\n", "x = y |> must f()\n"); err == nil {
 		t.Fatal("SameMeaning takes `y |> (f())!` and `y |> f()!` for the same program")
 	}
 }

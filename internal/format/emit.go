@@ -377,14 +377,15 @@ func endsInOpenLambda(n ast.Node) bool {
 // `x |> fn -> y |> dbg` reads as one lambda whose body is `y |> dbg`.
 //
 // A `must` stage is the Unwrap, and the parentheses are under it:
-// `x |> must (f())` keeps them as `x |> (f())` does. An Unwrap of a stage
-// that is no call keeps its postfix `!`, since a `must` stage takes a call.
+// `x |> must (f())` keeps them as `x |> (f())` does. An `if` stage under
+// `must` or `try` that a stage follows is written in block form, as an `if`
+// stage is (pipeStage).
 func emitStage(n ast.Node, more bool) Doc {
 	if u, ok := n.(*ast.Unwrap); ok {
-		if callStage(u.Expr) {
-			return Concat(Text("must "), emitStage(u.Expr, more))
-		}
-		return Concat(emit(u.Expr), Text("!"))
+		return Concat(Text("must "), emitStage(u.Expr, more))
+	}
+	if ifn, ok := n.(*ast.If); ok && more {
+		return emitIfForceBroken(ifn)
 	}
 	g, ok := n.(*ast.GroupedExpr)
 	if !ok || g.Expr == nil {
@@ -3118,15 +3119,6 @@ func emitThen(v *ast.Then) Doc {
 	return Concat(Text("then "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
-// emitThenQuestion renders a `then?` stage: a `then` stage and the `?`
-// stage after it.
-func emitThenQuestion(v *ast.Then) Doc {
-	if v.Capture != nil {
-		return Concat(Text("then? "), emit(v.Capture))
-	}
-	return Concat(Text("then? "), emitLambdaKeepingBraces(v.Lambda, true))
-}
-
 // isQuestionStage reports whether a pipe stage is a `?` stage.
 func isQuestionStage(stage ast.Node) bool {
 	try, ok := stage.(*ast.TryOp)
@@ -5689,16 +5681,11 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 // after its source, and is the one place a stage is written: the comments
 // above a stage each on a line of their own, then `|> ` and the stage with
 // the comment that ends its line, each line after sep. Each `|>` is marked
-// as pipe's operator (OperatorAt). A `?` stage is written against the
-// stage before it; it is the last stage on its line, so the comment that
-// ends the line is its own.
+// as pipe's operator (OperatorAt). A `?` stage is written as the `try` in
+// front of the stage before it (pipeStage).
 func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
 	var parts []Doc
 	for i := 0; i < len(steps); i++ {
-		if isQuestionStage(steps[i]) {
-			parts = append(parts, withTrailingTrivia(steps[i], Text("?")))
-			continue
-		}
 		stage, leading, taken := pipeStage(steps, i)
 		i += taken - 1
 		before := sep
@@ -5714,32 +5701,39 @@ func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
 
 // pipeStage writes the stage steps[i] as it follows `|> `, with the comment
 // that ends its line. It answers the comments written above the stage and
-// how many of steps the stage is written from: two when the keyword stage
-// after it is written with it (`|> then? fn`, `|> f() |> case` as `|> case
-// f()`).
+// how many of steps the stage is written from: two when the stage after it
+// is written with it (a `?` stage as `|> try f()`, `|> f() |> case` as `|>
+// case f()`), and three for both (`|> try case f()`).
 func pipeStage(steps []ast.Node, i int) (stage Doc, leading []ast.Trivia, taken int) {
 	step := steps[i]
 	more := i+1 < len(steps)
-	if ifn, ok := step.(*ast.If); ok && more && !isQuestionStage(steps[i+1]) {
-		// An `if` stage that a stage follows is written in block form:
-		// inline, its `else` branch would take the next stage in.
-		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
-	}
-	if then, ok := step.(*ast.Then); ok && more && isQuestionStage(steps[i+1]) {
-		// `|> then? fn v -> ...`.
-		return withTrailingTrivia(steps[i+1], withTrailingTrivia(then, emitThenQuestion(then))), then.GetLeading(), 2
-	}
-	if more && isQuestionStage(steps[i+1]) && callStage(step) {
-		// `|> try f()`: the stage and the `?` stage after it.
+	if more && isQuestionStage(steps[i+1]) {
+		// `|> try f()`, `|> try then fn v -> ...`, `|> try case ... end`:
+		// the stage and the `?` stage after it.
 		if ht, ok := step.(ast.HasTrivia); ok {
 			leading = ht.GetLeading()
 		}
 		doc := Concat(Text("try "), emitStage(step, i+2 < len(steps)))
-		return withTrailingTrivia(steps[i+1], withTrailingTrivia(step, doc)), leading, 2
+		return withTrailingTrivia(steps[i+1], withTrailingTrivia(step, pipeStageDoc(step, doc))), leading, 2
+	}
+	if ifn, ok := step.(*ast.If); ok && more {
+		// An `if` stage that a stage follows is written in block form:
+		// inline, its `else` branch would take the next stage in.
+		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
 	}
 	if more {
-		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-			return pipeDecoratedStageDoc(step, steps[i+1], decorated), decoratedStageLeading(step, steps[i+1]), 2
+		tried := i+2 < len(steps) && isQuestionStage(steps[i+2])
+		after := i+2 < len(steps)
+		if tried {
+			after = i+3 < len(steps)
+		}
+		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], after); ok {
+			doc := pipeDecoratedStageDoc(step, steps[i+1], decorated)
+			if tried {
+				// `|> try case f() ... end`.
+				return withTrailingTrivia(steps[i+2], Concat(Text("try "), doc)), decoratedStageLeading(step, steps[i+1]), 3
+			}
+			return doc, decoratedStageLeading(step, steps[i+1]), 2
 		}
 	}
 	if ht, ok := step.(ast.HasTrivia); ok {
@@ -5868,9 +5862,11 @@ func pipeDecoratedStageDoc(stage ast.Node, keyword ast.Node, doc Doc) Doc {
 }
 
 func pipeStageIsBlock(stage ast.Node) bool {
-	switch stage.(type) {
+	switch s := stage.(type) {
 	case *ast.If, *ast.Case:
 		return true
+	case *ast.Unwrap:
+		return pipeStageIsBlock(s.Expr)
 	default:
 		return false
 	}
@@ -5900,6 +5896,14 @@ func isKeywordStage(stage ast.Node) bool {
 // emitDecoratedPipeStage writes stage with the keyword stage after it as its
 // prefix (`|> f()?`); more says another stage follows the keyword.
 func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, bool) {
+	if u, ok := keyword.(*ast.Unwrap); ok {
+		// `|> must case f() ... end`.
+		doc, ok := emitDecoratedPipeStage(stage, u.Expr, more)
+		if !ok {
+			return nil, false
+		}
+		return Concat(Text("must "), doc), true
+	}
 	switch stage.(type) {
 	case *ast.Then, *ast.Tap:
 		// A keyword does not prefix a `then` or `tap` stage: `|> then fn v ->

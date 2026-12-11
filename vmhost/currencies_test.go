@@ -63,10 +63,10 @@ func TestCurrencyLiteral_UnlistedIsACompileError(t *testing.T) {
 	for _, c := range []struct{ lit, want, hint string }{
 		{"Currency\"PST:0\"",
 			"typed literal Currency\"PST:0\": `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml",
-			"did you mean `PTS:0`? nomi.toml lists it"},
+			"did you mean try `PTS:0` nomi.toml lists it"},
 		{"Money\"5 PTS:2\".currency",
 			"typed literal Money\"5 PTS:2\": `PTS:2` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml",
-			"did you mean `PTS:0`? nomi.toml lists it"},
+			"did you mean try `PTS:0` nomi.toml lists it"},
 		{"Currency\"GEMS:0\"",
 			"typed literal Currency\"GEMS:0\": `GEMS:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml",
 			""},
@@ -151,7 +151,7 @@ func TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError(t *testing.T
 	if d.Message != want || d.Line != 7 || d.Col != 28 || d.Code != UnlistedCurrencyCode {
 		t.Errorf("diagnostic at %d:%d (%s): %q\nwant at 7:28: %q", d.Line, d.Col, d.Code, d.Message, want)
 	}
-	wantHints := []string{"did you mean `PTS:0`? nomi.toml lists it", "write Currency\"PST:0\", which the compiler checks"}
+	wantHints := []string{"did you mean try `PTS:0` nomi.toml lists it", "write Currency\"PST:0\", which the compiler checks"}
 	if !slices.Equal(d.Hints, wantHints) {
 		t.Errorf("hints %q, want %q", d.Hints, wantHints)
 	}

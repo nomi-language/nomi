@@ -162,7 +162,7 @@ end
 		"first 1 rest 2", "empty",
 		"y 5", "x not 0",
 		"one", "not one",
-		"go!", "stay",
+		"must go", "stay",
 		"on axis at 4", "off axis",
 		"pair from 7 of 2", "not a pair",
 		"m in 2", "no mode in 1",

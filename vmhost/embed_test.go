@@ -66,7 +66,7 @@ func TestCall_ConvertsArgumentsAndAnswersVMValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "ADA!" {
+	if got != "must ADA" {
 		t.Errorf("greet answered %v; the host table's shout did not run", got)
 	}
 	if out.String() != "greeting ada\n" {

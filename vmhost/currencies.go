@@ -122,7 +122,7 @@ func (p *Program) unlisted(path, currency string) (msg string, hints []string, o
 	}
 	msg = fmt.Sprintf("`%s` is a custom currency this package does not list: add it to [money].custom_currencies in %s", currency, cm.toml)
 	if near := nearCurrency(currency, cm.listed); near != "" {
-		hints = append(hints, fmt.Sprintf("did you mean `%s`? %s lists it", near, cm.toml))
+		hints = append(hints, fmt.Sprintf("did you mean try `%s` %s lists it", near, cm.toml))
 	}
 	return msg, hints, true
 }

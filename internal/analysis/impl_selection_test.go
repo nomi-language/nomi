@@ -533,12 +533,12 @@ end
 func TestImplSelection_AnEmbeddedTypeAndItsEnumEachTakeTheirOwnImpl(t *testing.T) {
 	errs := buildProjectExpectingErrors(t, circleShape+`
 fn via_circle() -> Result<Int, Failure>
-    n = fail_circle()?
+    n = try fail_circle()
     Ok(n)
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = try fail_shape()
     Ok(n)
 end
 
@@ -592,7 +592,7 @@ fn fail_shape() -> Result<Int, Shape>
 end
 
 fn via_shape() -> Result<Int, Failure>
-    n = fail_shape()?
+    n = try fail_shape()
     Ok(n)
 end
 
@@ -636,7 +636,7 @@ end
 func TestImplSelection_TypesThatPrintAlikeAreNamedByTheirFiles(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"a `?` beside the impl the boundary has",
-			"fn via_b() -> Result<Int, Failure>\n    n = fail_b()?\n    Ok(n)\nend\n\nfn main()\n    _ = via_b()\nend\n",
+			"fn via_b() -> Result<Int, Failure>\n    n = try fail_b()\n    Ok(n)\nend\n\nfn main()\n    _ = via_b()\nend\n",
 			"`?` error type mismatch: expected Failure, got b.Error (the enclosing function returns Result<Int, Failure>); write `impl From<b.Error> for Failure` and the `?` converts the error"},
 		{"a bound beside the impl the type has",
 			"fn convert<T>(e: b.Error) -> T where T: From<b.Error>\n    T.from(e)\nend\n\nfn main()\n    f: Failure = convert(b.Error{code: 7})\n    _ = f\nend\n",

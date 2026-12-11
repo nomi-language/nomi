@@ -114,7 +114,7 @@ end
 		}
 	}
 
-	if run := runNomiIn(t, dir, cache, "run", entry); run.exit != 0 || run.stdout != "a box 1\n2!\n" || run.stderr != "" || !run.kept() {
+	if run := runNomiIn(t, dir, cache, "run", entry); run.exit != 0 || run.stdout != "a box 1\nmust 2\n" || run.stderr != "" || !run.kept() {
 		t.Fatalf("nomi run: %v\nreport: %v", run, run.report)
 	}
 	want := fresh("check", entry)

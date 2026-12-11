@@ -119,7 +119,7 @@ func TestCheckCommand_GroupSubtestsRefusals(t *testing.T) {
 			"the rows of a `subtests` block in a `group` are a list literal, such as `[\"memory\", \"sqlite\"]`: each row's tests are named and counted when the tests are collected, before anything runs"},
 		{"a row that is not a literal", "subtests [1, 1 + 1], n\n    test \"t\"\n      assert n > 0\n    end\n  end",
 			"a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them"},
-		{"a ? in a row", "subtests [1, parse(\"2\")?], n\n    test \"t\"\n      assert n > 0\n    end\n  end",
+		{"a try in a row", "subtests [1, try parse(\"2\")], n\n    test \"t\"\n      assert n > 0\n    end\n  end",
 			"`?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected"},
 		{"a refutable pattern", "subtests [(1, 2)], (1, n)\n    test \"t\"\n      assert n > 0\n    end\n  end",
 			"a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body"},

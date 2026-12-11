@@ -43,8 +43,8 @@ func TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType(t *testing.T) {
 // stands.
 func TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint(t *testing.T) {
 	for _, line := range []string{
-		"  digits = Regex`\\d+`?\n",
-		"  digits = Regex\"\\\\d+\"?\n",
+		"  digits = try Regex`\\d+`\n",
+		"  digits = try Regex\"\\\\d+\"\n",
 	} {
 		src := "import std::regex.Regex\n\nfn f() -> Result<Regex<Unit>, String>\n" + line + "  Ok(digits)\nend\n"
 		errs := checkTypedLiteralSource(src)
@@ -65,7 +65,7 @@ func TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint(t *testing.T) {
 			t.Errorf("%q: the error is at %d:%d, want line 4 at the `try`", strings.TrimSpace(line), found.Line, found.Col)
 		}
 	}
-	src := "import std::regex.Regex\n\nfn f(w: String) -> Result<Regex<List<Option<String>>>, String>\n  digits = Regex\"${w}\\\\d+\"?\n  Ok(digits)\nend\n"
+	src := "import std::regex.Regex\n\nfn f(w: String) -> Result<Regex<List<Option<String>>>, String>\n  digits = try Regex\"${w}\\\\d+\"\n  Ok(digits)\nend\n"
 	if errs := checkTypedLiteralSource(src); len(errs) != 0 {
 		t.Fatalf("try on a literal with a slot is rejected: %v", errs)
 	}

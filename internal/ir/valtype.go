@@ -101,7 +101,7 @@ func (k ValKind) String() string {
 	if int(k) < len(valKindNames) && valKindNames[k] != "" {
 		return valKindNames[k]
 	}
-	return "ValKind?"
+	return "try ValKind"
 }
 
 // RegClass is the register bank a value of a type lives in.

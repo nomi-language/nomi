@@ -2534,7 +2534,18 @@ func (p *Parser) parsePipePrefixStage(left ast.Node, pipeTok token.Token, leadin
 	start := p.pos
 	p.advance() // consume the keyword
 	if tok.Type != token.NOT {
-		if next := p.peek(); p.atEnd() || next.Line != tok.Line ||
+		next := p.peek()
+		if !p.atEnd() && next.Line == tok.Line {
+			switch next.Type {
+			case token.THEN, token.CASE, token.IF:
+				return p.parseFailingKeywordStage(tok, start, left, pipeTok, leadingForRight)
+			case token.TAP:
+				return nil, ParseError{Line: tok.Line, Col: tok.Col,
+					Message: fmt.Sprintf("`tap` passes its input on unchanged, so there is no result for `%s` to act on", tok.Lexeme),
+					Hints:   []string{"handle the failure inside the lambda, or use `|> try then fn v -> ...` to replace the value"}}
+			}
+		}
+		if p.atEnd() || next.Line != tok.Line ||
 			(next.Type != token.IDENT && next.Type != token.TYPE_IDENT && next.Type != token.LPAREN) {
 			return nil, bareFailingStageError(tok)
 		}
@@ -2586,6 +2597,36 @@ func (p *Parser) parsePipePrefixStage(left ast.Node, pipeTok token.Token, leadin
 		stage.(ast.HasTrivia).AddLeading(tr)
 	}
 	return pipeNode(left, stage, pipeTok.Line, pipeTok.Col), nil
+}
+
+// parseFailingKeywordStage parses a `try` or `must`, tok, in front of a
+// keyword stage: `|> try then fn v -> parse(v)`, `|> must case ... end`,
+// `|> try if ... end`. The keyword applies to the stage's result, and the
+// tree is the one a call stage under the keyword builds: a `try` is a
+// TryOp stage after the stage, and a `must` stage is the Unwrap of the
+// stage. start is the keyword's token index.
+func (p *Parser) parseFailingKeywordStage(tok token.Token, start int, left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
+	if tok.Type == token.MUST {
+		piped, err := p.parsePipeRight(left, pipeTok, nil)
+		if err != nil {
+			return nil, err
+		}
+		b := piped.(*ast.Binary)
+		u := &ast.Unwrap{Expr: b.Right, Line: tok.Line, Col: tok.Col}
+		p.recordSpan(u, start)
+		for _, tr := range leadingForRight {
+			u.AddLeading(tr)
+		}
+		b.Right = u
+		return b, nil
+	}
+	piped, err := p.parsePipeRight(left, pipeTok, leadingForRight)
+	if err != nil {
+		return nil, err
+	}
+	try := &ast.TryOp{Line: tok.Line, Col: tok.Col}
+	try.Span = ast.Span{StartLine: tok.Line, StartCol: tok.Col, EndLine: tok.Line, EndCol: tok.Col + len(tok.Lexeme)}
+	return pipeNode(piped, try, tok.Line, tok.Col), nil
 }
 
 // bareFailingStageError is the error at tok, a `try` or `must` that starts

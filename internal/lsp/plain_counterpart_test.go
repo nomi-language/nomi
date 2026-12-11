@@ -12,7 +12,7 @@ import (
 // the fixed program checks clean and has no hint.
 func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	s := NewServer()
-	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    List.first(names)!\nend\n"
+	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    must List.first(names)\nend\n"
 	want := "pub fn lead(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n"
 	s.docs.Open(parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)

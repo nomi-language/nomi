@@ -30,7 +30,7 @@ func TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops(t *testing
 	}
 	tomlPath := filepath.Join(root, "nomi.toml")
 	tomlURI := fileuri.FromPath(tomlPath)
-	const message = "[package] has no key `entry_point`; did you mean `entry_points`?"
+	const message = "[package] has no key `entry_point`; did you mean try `entry_points`"
 	s := NewServer()
 	c := startRPC(t, s, root)
 	for _, rel := range []string{"main.nomi", "util.nomi"} {

@@ -224,7 +224,7 @@ func (c *checker) setAddHint(callee ast.Node, want, have Type) string {
 func (c *checker) aliasMemberHint(owner, name string) (hint, alias string) {
 	for _, cand := range methodNames(name)[1:] {
 		if sym, _ := c.resolveTypeMethodSymbol(owner, cand, ""); cand != name && sym != nil {
-			return fmt.Sprintf("did you mean `%s.%s`?", owner, cand), cand
+			return fmt.Sprintf("did you mean try `%s.%s`", owner, cand), cand
 		}
 	}
 	return "", ""

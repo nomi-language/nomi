@@ -55,7 +55,7 @@ fn read(path: String) -> Result<Int, DiskError>
 end
 
 fn load(path: String) -> Result<Int, AppError>
-    n = read(path)?
+    n = try read(path)
     Ok(n + 1)
 end
 
@@ -78,7 +78,7 @@ end
 `
 
 // A second `?` in load's body, converting too.
-var tryFromSecondTry = replace("body only, a second converting `?`", "work", "    Ok(n + 1)", "    m = read(\"\")?\n    Ok(n + m)")
+var tryFromSecondTry = replace("body only, a second converting `?`", "work", "    Ok(n + 1)", "    m = try read(\"\")\n    Ok(n + m)")
 
 // tryFromEdits add and remove the impl a `?` in work converts through, in
 // the file that declares the error types and in one work does not import,

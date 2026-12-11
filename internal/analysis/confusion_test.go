@@ -27,7 +27,7 @@ func TestConfusion_CheckerNamesNomisSpelling(t *testing.T) {
 		{"head as a method", "fn f() -> Option<Int>\n  xs = [1, 2]\n  xs.head()\nend\n",
 			"write `List.first(xs)`", "fn f() -> Option<Int>\n  xs = [1, 2]\n  List.first(xs)\nend\n"},
 		{"List.head", "fn f() -> Option<Int>\n  xs = [1, 2]\n  List.head(xs)\nend\n",
-			"did you mean `List.first`?", "fn f() -> Option<Int>\n  xs = [1, 2]\n  List.first(xs)\nend\n"},
+			"did you mean try `List.first`", "fn f() -> Option<Int>\n  xs = [1, 2]\n  List.first(xs)\nend\n"},
 		{"nil", "fn f() -> Option<Int>\n  x: Option<Int> = nil\n  x\nend\n",
 			"Nomi has no null", "fn f() -> Option<Int>\n  x: Option<Int> = None\n  x\nend\n"},
 		{"true", "fn f?() -> Bool\n  x: Bool = true\n  x\nend\n",

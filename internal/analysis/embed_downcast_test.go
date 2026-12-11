@@ -170,7 +170,7 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 			"return type mismatch: expected Circle, got Shape" + downcastHint},
 		{"a result's payload", "fn get(s: Shape) -> Result<Circle, String>\n  Ok(s)\nend\n",
 			"return type mismatch: expected Result<Circle, String>, got Result<Shape, _>" + downcastHint},
-		{"a try's error", "fn inner() -> Result<Int, Shape>\n  Err(Shape.Point)\nend\n\nfn outer() -> Result<Int, Circle>\n  n = inner()?\n  Ok(n)\nend\n",
+		{"a try's error", "fn inner() -> Result<Int, Shape>\n  Err(Shape.Point)\nend\n\nfn outer() -> Result<Int, Circle>\n  n = try inner()\n  Ok(n)\nend\n",
 			"`?` error type mismatch: expected Circle, got Shape (the enclosing function returns Result<Int, Circle>); convert the error before the `?`, for example with Result.map_err" + downcastHint},
 		{"an impl parameter", "interface Edge\n  fn edge(a: self, other: Shape) -> Float\nend\n\nimpl Edge for Circle\n  fn edge(c: Circle, other: Circle) -> Float\n    c.radius + other.radius\n  end\nend\n",
 			"impl function 'edge': parameter 2 has type Circle, but interface 'Edge' declares Shape, and Shape may hold a variant other than Circle\nhelp: interface 'Edge' requires `fn edge(a: Circle, other: Shape) -> Float`"},

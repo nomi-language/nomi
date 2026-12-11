@@ -337,7 +337,7 @@ fn main()
   io.print(spread(noisy("a", 1), e: noisy("e", 10)))
   io.print(spread(1, c: noisy("c!", 7), e: 10))
 end
-`, "a\ne\nb\nc\nd\n20\nc!\nb\nd\n28\n")
+`, "a\ne\nb\nc\nd\n20\nmust c\nb\nd\n28\n")
 	})
 	t.Run("std accessors", func(t *testing.T) {
 		src := `import std::supervisors.{GiveUp, Supervisor}

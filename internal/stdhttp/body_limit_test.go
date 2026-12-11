@@ -74,7 +74,7 @@ func TestReadAtMost_AsksTheDecoderForNoMoreThanTheLimitAndAByte(t *testing.T) {
 			t.Errorf("%s: %d bytes, tooLarge %v, err %v", c.name, len(body), tooLarge, err)
 		}
 	}
-	if _, tooLarge, _ := readAtMost(strings.NewReader("hello!"), 5); !tooLarge {
+	if _, tooLarge, _ := readAtMost(strings.NewReader("must hello"), 5); !tooLarge {
 		t.Errorf("a body one byte past the limit is not too large")
 	}
 }

@@ -133,7 +133,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, List<String>>
-    n = count()?
+    n = try count()
     Ok(n)
 end
 

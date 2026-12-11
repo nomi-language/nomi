@@ -62,7 +62,7 @@ func TestTypedNilTestFailureIsAPass(t *testing.T) {
 func TestEarlyReturnFailureReachesTheReporter(t *testing.T) {
 	fr := NewFrame(context.Background())
 	body := func(*Frame) TestFailure {
-		return &EarlyReturnFailure{Line: 52, Expr: "parse(-1)?", Value: `Err("negative -1")`}
+		return &EarlyReturnFailure{Line: 52, Expr: "try parse(-1)", Value: `Err("negative -1")`}
 	}
 	_, _, err := runTest(fr, Test{Name: "propagates?", Fn: body})
 	if err == nil {
@@ -76,7 +76,7 @@ func TestEarlyReturnFailureReachesTheReporter(t *testing.T) {
 	}
 	want := "FAIL propagates?\n" +
 		"  line 52: test returned early\n" +
-		"    parse(-1)?\n" +
+		"    try parse(-1)\n" +
 		"    returned:\n" +
 		"      Err(\"negative -1\")\n" +
 		"test result: FAILED. 0 passed, 1 failed\n"

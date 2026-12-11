@@ -57,7 +57,7 @@ fn main()
     io.inspect(Iter.map([1, 2], fn n -> pair(n, k)) |> Iter.to_list())
     io.inspect(Iter.map([True], ok) |> Iter.to_list())
     fn attempt() -> Result<Box<Int>, String>
-        b = ok(Box{v: 1})?
+        b = try ok(Box{v: 1})
         Ok(b)
     end
     io.inspect(attempt())

@@ -490,7 +490,7 @@ func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMi
 	}
 	e := TypeError{Message: fmt.Sprintf("`%s` names no file: %s has no %s.nomi", written, where, leaf)}
 	if best := suggest.Closest(leaf, append(slices.Clone(listing.Files), listing.Dirs...)); best != "" {
-		return e.WithHint(fmt.Sprintf("did you mean `%s`?", spell(append(slices.Clone(parent), best)...)))
+		return e.WithHint(fmt.Sprintf("did you mean try `%s`", spell(append(slices.Clone(parent), best)...)))
 	}
 	var held []string
 	for _, f := range listing.Files {

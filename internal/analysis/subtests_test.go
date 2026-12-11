@@ -169,7 +169,7 @@ end`,
 			name: "try in a row",
 			src: `test "t"
     subtests [Some(1)], m
-        n = (m)?
+        n = try m
         assert n > 0
     end
 end`,
@@ -222,7 +222,7 @@ end`,
 end
 
 test "t"
-    subtests [1, 2], n, label(n)?
+    subtests [1, 2], n, try label(n)
         assert n > 0
     end
 end`,

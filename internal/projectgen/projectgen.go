@@ -843,8 +843,8 @@ end
 
 /// n doubled twice over.
 pub fn doubled%[1]d(n: Int) -> Result<Int, String>
-    a = checked%[1]d(n)?
-    b = checked%[1]d(a)?
+    a = try checked%[1]d(n)
+    b = try checked%[1]d(a)
     Ok(a + b)
 end
 

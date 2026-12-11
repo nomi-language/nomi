@@ -8,7 +8,7 @@ func TestQuestion_AfterANameThenCallRuns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
 fn apply(handler: Option<(Int) -> Int>, x: Int) -> Option<Int>
-    Some((handler)?(x))
+    Some((try handler)(x))
 end
 
 fn main()

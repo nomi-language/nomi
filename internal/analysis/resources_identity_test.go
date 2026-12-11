@@ -13,16 +13,16 @@ import (
 // with no error.
 func TestResourceIdentity_AProgramCommitIsNoCommit(t *testing.T) {
 	expectReleaseErrors(t, `fn keep(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
-    Commit.commit(w)?
+    try Commit.commit(w)
     Ok(Unit)
 end
 
 fn keep_too(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
-    Writer.commit(w)?
+    try Writer.commit(w)
     Ok(Unit)
 end
 `)
@@ -31,9 +31,9 @@ end
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
-    commit(w)?
+    try commit(w)
     Ok(Unit)
 end
 `, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
@@ -45,7 +45,7 @@ end
 // read by the name, a `defer` of it was taken for the discard.
 func TestResourceIdentity_AProgramReleaseIsNoDiscard(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Release.release(w)
     Ok(Unit)
 end
@@ -55,7 +55,7 @@ end
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer release(w)
     Ok(Unit)
 end
@@ -104,9 +104,9 @@ func TestResourceIdentity_AProgramCloseIsNoCommit(t *testing.T) {
 	expectReleaseErrors(t, `import std::io.{Writer as Sink}
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Sink.discard(w)
-    Sink.close(w)?
+    try Sink.close(w)
     Ok(Unit)
 end
 `)
@@ -115,9 +115,9 @@ end
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
-    close(w)?
+    try close(w)
     Ok(Unit)
 end
 `, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
@@ -134,7 +134,7 @@ func TestResourceIdentity_AProgramDiscardIsNoUsualRelease(t *testing.T) {
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer discard(w)
     Ok(Unit)
 end
@@ -148,7 +148,7 @@ func TestResourceIdentity_ABareNamedStdReleaseSettlesAPath(t *testing.T) {
 	expectReleaseErrors(t, `import std::sql.{self, Conn}
 
 fn option(connect: () -> Result<Conn, sql.Error>, want: Bool) -> Result<Option<Conn>, sql.Error>
-    conn = connect()?
+    conn = try connect()
     defer on error sql.close_quietly(conn)
     if not want then
         sql.close_quietly(conn)
@@ -240,16 +240,16 @@ fn publish(_d: Draft) -> Result<Unit, String>
 end
 
 fn kept() -> Result<Unit, String>
-    d = Draft.open("a")?
+    d = try Draft.open("a")
     defer Draft.discard(d)
-    Draft.publish(d)?
+    try Draft.publish(d)
     Ok(Unit)
 end
 
 fn lost() -> Result<Unit, String>
-    d = Draft.open("b")?
+    d = try Draft.open("b")
     defer Draft.discard(d)
-    publish(d)?
+    try publish(d)
     Ok(Unit)
 end
 
@@ -301,7 +301,7 @@ fn wrap(raw: Int) -> Int
 end
 
 fn forgotten() -> Result<Unit, String>
-    lock = Lock.Take("a")?
+    lock = try Lock.Take("a")
     _ = lock.name
     Ok(Unit)
 end

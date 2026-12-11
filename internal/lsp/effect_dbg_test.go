@@ -30,7 +30,7 @@ fn first<T>(xs: List<T>) -> Option<T>
 end
 
 fn later(n: Int) -> Result<Int, String>
-    m = Ok(n)?
+    m = try Ok(n)
     if m > 0 then
         Ok(m)
     else
