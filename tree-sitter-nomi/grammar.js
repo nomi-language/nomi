@@ -114,8 +114,8 @@ module.exports = grammar({
     // its expression, so a `.` after a dotted name is the name's next
     // segment or a field read of the test until the token after decides.
     [$.qualified_variant],
-    // `kit.record!! Point` at the top level: a qualified keyword is a
-    // keyword declaration's or a field access until the `!!` or the name
+    // `kit.record! Point` at the top level: a qualified keyword is a
+    // keyword declaration's or a field access until the `!` or the name
     // after it decides.
     [$.keyword_declaration, $._expression],
     // `if P{x:, y:} = p then`: a punned field is a struct literal's field or a
@@ -2384,20 +2384,22 @@ module.exports = grammar({
       ')',
     ))),
 
-    // A postfix `!!`, `Map.get(m, k)!!`, `user.nickname!!`: unwraps the
+    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
     // Result or Option of the expression it is written against. It binds as
-    // tightly as a call or a field access, so `a.b!!.c` reads `(a.b)!!.c`.
+    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
+    // `!=` is longer, so the lexer takes it where both could stand.
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
-    bang: _ => token.immediate('!!'),
-    // A postfix `??`, `parse(text)??`: on an Ok or a Some the payload, and on
-    // an Err or a None the enclosing function returns it. It binds as a `!!`
-    // does. In a pipe, `x |> f()??` reads the `??` against the stage. Two in
-    // a row, `x????`, parse as nested; the Go parser refuses them, and
-    // `(x??)??` is how Nomi writes it.
+    bang: _ => token.immediate('!'),
+    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
+    // an Err or a None the enclosing function returns it. It binds as a `!`
+    // does. In a pipe, `x |> f()?` reads the `?` against the stage. After a
+    // lowercase name the `?` is the name's (`identifier`), so a try on a
+    // name is written `(found)?`. Two in a row, `f()??`, parse as nested;
+    // the Go parser refuses them, and `(f()?)?` is how Nomi writes it.
     try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
     lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
-    question: _ => token.immediate('??'),
+    question: _ => token.immediate('?'),
 
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), $._field_identifier)),
@@ -2417,12 +2419,14 @@ module.exports = grammar({
     // Identifiers
     _field_identifier: $ => prec(1, $.identifier),
     // A lowercase name, which may end in one `?`, the mark of a function
-    // that returns Bool: `empty?(xs)`, `Int.even?`. The `?` is part of the
-    // name only when another `?` does not follow it, so `found??` is the
-    // name `found` and the operator `??`. The `?` is its own immediate
-    // token: where both are valid the lexer takes the longer `??`, and the
-    // `?` is never read across a space.
-    identifier: $ => seq($._name, optional(token.immediate('?'))),
+    // that returns Bool: `empty?(xs)`, `Int.even?`. A `?` written right
+    // after a name is always the name's, so `found?` is a name and a try on
+    // it is `(found)?`. The `?` is its own immediate token, never read across
+    // a space, and its lexical precedence wins over `question` where both
+    // could stand. A reserved word is a keyword token, not a `_name`, so
+    // `then?` and `end?` are the word and the try operator.
+    identifier: $ => seq($._name, optional($._name_mark)),
+    _name_mark: _ => token.immediate(prec(1, '?')),
     _name: _ => /[a-z_][a-zA-Z0-9_]*/,
     // `&1`, `&2`, ...: a parameter of the capture around it.
     placeholder: $ => /&[1-9][0-9]*/,

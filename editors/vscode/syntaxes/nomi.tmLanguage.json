@@ -279,7 +279,7 @@
         },
         {
           "comment": "A function definition: `fn name`, `fn empty?`.",
-          "match": "\\b(fn)\\s+([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
+          "match": "\\b(fn)\\s+([a-z_][A-Za-z0-9_]*\\??)",
           "captures": {
             "1": {
               "name": "keyword.declaration.nomi"
@@ -386,14 +386,14 @@
           "match": "\\b(?:if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|assert|refute|dbg|todo|unreachable)\\b"
         },
         {
-          "comment": "A postfix `!!`, written right after an operand (`Map.get(m, k)!!`), can stop the program as `unreachable` does.",
+          "comment": "A postfix `!`, written right after an operand (`Map.get(m, k)!`), can stop the program as `unreachable` does. `!=` stays an operator.",
           "name": "keyword.control.nomi",
-          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])!!"
+          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])!(?!=)"
         },
         {
-          "comment": "A postfix `??`, written right after an operand (`parse(s)??`), can return from the function as `return` does.",
+          "comment": "A postfix `?`, written right after an operand (`parse(s)?`), can return from the function as `return` does. After a name the `?` is the name's, which the identifier patterns take first.",
           "name": "keyword.control.nomi",
-          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])\\?\\?"
+          "match": "(?<=[A-Za-z0-9_?!)\\]}\"])\\?"
         },
         {
           "name": "keyword.other.word.nomi",
@@ -451,7 +451,7 @@
         },
         {
           "comment": "Field accessor shorthand: `.name`, `.admin?`, the function `|x| x.name`.",
-          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
+          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*\\??)",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -462,8 +462,8 @@
           }
         },
         {
-          "comment": "A qualified function called: `Int.to_string(n)`, `io.print(x)`, `List.empty?(xs)`. The `?` is the name's only when another `?` does not follow it.",
-          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?(?=\\s*\\())",
+          "comment": "A qualified function called: `Int.to_string(n)`, `io.print(x)`, `List.empty?(xs)`.",
+          "match": "(\\.)([a-z_][A-Za-z0-9_]*\\??(?=\\s*\\())",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -475,7 +475,7 @@
         },
         {
           "comment": "Field access: `point.x`, `user.admin?`.",
-          "match": "(\\.)([a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?)",
+          "match": "(\\.)([a-z_][A-Za-z0-9_]*\\??)",
           "captures": {
             "1": {
               "name": "punctuation.accessor.nomi"
@@ -502,13 +502,13 @@
           "match": "\\b_(?!_)[a-zA-Z0-9_]*"
         },
         {
-          "comment": "A function: a name called (`half(4)`, `empty?(xs)`). A name may end in `?` (`near?`); `found??` is the name `found` and the operator `??`.",
+          "comment": "A function: a name called (`half(4)`, `empty?(xs)`). A name may end in `?` (`near?`): a `?` written right after a name is the name's, and a try on a name is written `(found)?`.",
           "name": "entity.name.function.nomi",
-          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?(?=\\s*\\()"
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\??(?=\\s*\\()"
         },
         {
           "name": "variable.other.nomi",
-          "match": "\\b[a-z_][A-Za-z0-9_]*(?:\\?(?!\\?))?"
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\??"
         }
       ]
     },
