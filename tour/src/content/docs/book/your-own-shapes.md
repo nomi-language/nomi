@@ -1,18 +1,18 @@
 ---
 title: "6. Your own shapes"
-description: "Learn Programming with Nomi, chapter 6: write a function of your own that draws a tree, give it an input, and call it five times."
+description: "Learn Programming with Nomi, chapter 6: write a function of your own that draws a crab, give it an input, and call it five times."
 ---
 
 So far you have used functions that someone else wrote, such as `circle`
-and `fill`. In this chapter you write one of your own. It draws a tree,
-and you use it to draw a row of trees.
+and `fill`. In this chapter you write one of your own. It draws a crab,
+and you use it to draw a row of crabs.
 
 ## A function of your own
 
-The program below has a new part below `main`: a function called `tree`.
+The program below has a new part below `main`: a function called `crab`.
 The first lines of the program use it.
 
-Find `tree(0)` near the top, change it to `tree(120)`, and press **Run**.
+Find `crab(0)` near the top, change it to `crab(120)`, and press **Run**.
 
 ```nomi-run
 import
@@ -21,23 +21,87 @@ import
 end
 
 fn main()
-    tree(0)
+    crab(0)
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(x, -60)
+    |> picture.scale(250%)
+    |> picture.move(x, -110)
 end
 ```
 <!-- expect
@@ -53,20 +117,20 @@ Restore
 Restore
 -->
 
-With 0 the tree stood in the middle of the canvas. With 120 it stands 120
+With 0 the crab stood in the middle of the canvas. With 120 it stands 120
 to the right. The number you changed is the function's **input**, and the
-function uses it to decide where the tree goes.
+function uses it to decide where the crab goes.
 
 ### The first line
 
 The first line of the function says what it is:
 
 - `fn` starts a function, and the `end` at the bottom closes it.
-- `tree` is its name. You choose it, as you choose the name in a binding.
+- `crab` is its name. You choose it, as you choose the name in a binding.
 - `(x: Float)` is its input. Each time the function is used it is given a
   value, which has the name `x` inside the function. `Float` says the
   value must be a number, and it may have a decimal point, like `2.5`. The
-  name is `x` because the value is how far across the tree stands, the x
+  name is `x` because the value is how far across the crab stands, the x
   of [chapter 2](/book/color-and-place/#places-on-the-canvas). Any name
   would work, and you could call it `across`.
 - `-> picture.Picture` is the type of its **result**, the value the
@@ -74,20 +138,21 @@ The first line of the function says what it is:
 
 ### The body and the result
 
-The lines between are what the function does. It makes a trunk and a
-crown, as [chapter 5](/book/names/#a-name-for-a-picture) did, and groups
-them. The last thing in a function is its result. Here that is the group,
-moved across by `x` and down by 60 so that the tree stands near the bottom
-of the canvas.
+The lines between are what the function does. They are the crab from
+[chapter 5](/book/names/): a shell, eight legs, a claw and an eye, put
+together in a group. The last thing in a function is its result. Here that
+is the group, scaled by 250% instead of 800% so that five crabs fit across,
+and moved across by `x` and down by 110 so that the crab stands near the
+bottom of the canvas.
 
 ### Calling it
 
-Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
+Using a function is **calling** it. `crab(120)` calls `crab` with 120 for
 `x`.
 
 Hold the pointer over `circle` in the program. The box shows
 `fn circle(radius: Float) -> Picture`: one input, a Float, and a picture
-for a result. It is written the same way as your `tree`.
+for a result. It is written the same way as your `crab`.
 
 ## The rest of the program
 
@@ -106,20 +171,20 @@ From this chapter on, the page no longer grays any line.
 
 ## Change it
 
-The program below calls `tree` three times, in a list. Make these changes
+The program below calls `crab` three times, in a list. Make these changes
 in it.
 
-1. Add two more trees, so that the list reads
-   `[tree(-160), tree(-80), tree(0), tree(80), tree(160)]`, and press
+1. Add two more crabs, so that the list reads
+   `[crab(-160), crab(-80), crab(0), crab(80), crab(160)]`, and press
    **Run**.
-2. In the `tree` function, change `.Green` to `.Orange` and press **Run**.
-   All five trees turn orange.
-3. In the `tree` function, add a line above `trunk =`: `dbg x`. Press
+2. In the `crab` function, change the shell's `.Orange` to `.Red` and
+   press **Run**. All five shells turn red.
+3. In the `crab` function, add a line above `reach =`: `dbg x`. Press
    **Run** and read **Output**, under the picture. There is one line for
    each call, with the `x` that call handed over.
 
-The tree is written once. Every call draws it again, so one change in the
-function changes every tree.
+The crab is written once. Every call draws it again, so one change in the
+function changes every crab.
 
 A `dbg` inside a function shows what the function was given. That is the
 first thing to look at when a shape lands in the wrong place.
@@ -131,24 +196,88 @@ import
 end
 
 fn main()
-    [tree(-80), tree(0), tree(80)]
+    [crab(-80), crab(0), crab(80)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(x, -60)
+    |> picture.scale(250%)
+    |> picture.move(x, -110)
 end
 ```
 <!-- expect
@@ -214,12 +343,12 @@ value 50, so inside the function `size` is 50 and `size * 2` is 100.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A bush with a place
+### A sand dollar with a place
 
-This program has a second function, `bush`. It has no input, so its bush
-is always in the middle, in front of the tree. Give `bush` an input, `x`,
-as `tree` has, and use it in the move. Then call it twice, at -80 and at
-80.
+This program has a second function, `sand_dollar`. It has no input, so its
+sand dollar is always in the middle, in front of the crab. Give
+`sand_dollar` an input, `x`, as `crab` has, and use it in the move. Then
+call it twice, at -80 and at 80.
 
 ```nomi-run lesson
 import
@@ -228,30 +357,94 @@ import
 end
 
 fn main()
-    [tree(0), bush()]
+    [crab(0), sand_dollar()]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(x, -60)
+    |> picture.scale(250%)
+    |> picture.move(x, -110)
 end
 
-fn bush() -> picture.Picture
-    picture.circle(25)
-    |> picture.fill(.Green)
-    |> picture.move(0, -65)
+fn sand_dollar() -> picture.Picture
+    picture.circle(10)
+    |> picture.fill(.Gray)
+    |> picture.move(0, -130)
 end
 ```
 <!-- expect
@@ -272,11 +465,11 @@ Restore
 -->
 
 ```nomi-hint
-Three places change: the first line of bush, its picture.move, and the list in main.
+Three places change: the first line of sand_dollar, its picture.move, and the list in main.
 ```
 
 ```nomi-hint
-The first line becomes fn bush(x: Float) -> picture.Picture, the move becomes picture.move(x, -65), and the list becomes [tree(0), bush(-80), bush(80)].
+The first line becomes fn sand_dollar(x: Float) -> picture.Picture, the move becomes picture.move(x, -130), and the list becomes [crab(0), sand_dollar(-80), sand_dollar(80)].
 ```
 
 ```nomi-solution
@@ -286,30 +479,94 @@ import
 end
 
 fn main()
-    [tree(0), bush(-80), bush(80)]
+    [crab(0), sand_dollar(-80), sand_dollar(80)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(x, -60)
+    |> picture.scale(250%)
+    |> picture.move(x, -110)
 end
 
-fn bush(x: Float) -> picture.Picture
-    picture.circle(25)
-    |> picture.fill(.Green)
-    |> picture.move(x, -65)
+fn sand_dollar(x: Float) -> picture.Picture
+    picture.circle(10)
+    |> picture.fill(.Gray)
+    |> picture.move(x, -130)
 end
 ```
 <!-- expect
@@ -333,11 +590,11 @@ Circle{radius: 25.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 
-### Trees in a row
+### Crabs in a row
 
-These three trees should stand in a row, at -100, 0 and 100. They are
+These three crabs should stand in a row, at -100, 0 and 100. They are
 stacked on top of each other instead, because the function moves each
-tree up by `x` when it should move it across. Fix the function.
+crab up by `x` when it should move it across. Fix the function.
 
 ```nomi-run lesson
 import
@@ -346,24 +603,88 @@ import
 end
 
 fn main()
-    [tree(-100), tree(0), tree(100)]
+    [crab(-100), crab(0), crab(100)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(-60, x)
+    |> picture.scale(250%)
+    |> picture.move(-110, x)
 end
 ```
 <!-- expect
@@ -396,7 +717,7 @@ Restore
 -->
 
 ```nomi-hint
-Look at the last line of the tree function. The first number of a move goes across and the second goes up. They are the wrong way around.
+Look at the last line of the crab function. The first number of a move goes across and the second goes up. They are the wrong way around.
 ```
 
 ```nomi-solution
@@ -406,24 +727,88 @@ import
 end
 
 fn main()
-    [tree(-100), tree(0), tree(100)]
+    [crab(-100), crab(0), crab(100)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
+fn crab(x: Float) -> picture.Picture
+    reach = 12.0
 
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
+    shell =
+        picture.rectangle(18, 10)
+        |> picture.fill(.Orange)
 
-    [trunk, crown]
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
+
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
+
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    [
+        legs,
+
+        claw
+        |> picture.move(-reach, 10),
+
+        claw
+        |> picture.move(reach, 10),
+
+        shell,
+
+        eye
+        |> picture.move(-reach / 4, 10),
+
+        eye
+        |> picture.move(reach / 4, 10),
+    ]
     |> picture.group()
-    |> picture.move(x, -60)
+    |> picture.scale(250%)
+    |> picture.move(x, -110)
 end
 ```
 <!-- expect
@@ -461,7 +846,7 @@ Restore
   gives its name, its input with a type, and the type of its result.
 - The **input** is a value the function is given, with a name it uses
   inside. The **result** is the value it hands back: the last thing in it.
-- **Calling** a function is using it, as in `tree(120)`. Each call can
+- **Calling** a function is using it, as in `crab(120)`. Each call can
   give a different input.
 - A thing written once in a function can be drawn many times, and changed
   in one place.
@@ -469,4 +854,5 @@ Restore
   start the program.
 
 Next: [Functions that use functions](/book/functions-that-use-functions/),
-where you build a forest from your tree.
+where you break the crab into smaller functions, give it a new shell, and
+build a narwhal.
