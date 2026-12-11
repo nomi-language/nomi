@@ -145,7 +145,7 @@ func (b *builder) packageRootImport(n *ast.ImportStmt, name string, miss *import
 		if !n.Braced && len(n.Names) == 1 && len(n.Aliases) == 1 && n.Aliases[0] != nil {
 			spelled += " as " + ast.ImportNodeName(n.Aliases[0])
 		}
-		return msg, fmt.Sprintf("did you mean try `import %s`", spelled)
+		return msg, fmt.Sprintf("did you mean `import %s`?", spelled)
 	}
 	return msg, fmt.Sprintf("import a file in it, such as `%s::%s`", name, b.exampleFile(miss))
 }

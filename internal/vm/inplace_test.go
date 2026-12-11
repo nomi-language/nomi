@@ -62,7 +62,7 @@ func TestInPlace_TheUpdatesCompileInPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Count(listing, " must update "); got != 3 {
+	if got := strings.Count(listing, " update! "); got != 3 {
 		t.Errorf("build compiles %d updates in place, want 3:\n%s", got, listing)
 	}
 	restore := vm.DebugEveryMachine()
@@ -71,7 +71,7 @@ func TestInPlace_TheUpdatesCompileInPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(listing, " must update ") || strings.Count(listing, " update ") != 3 {
+	if strings.Contains(listing, " update! ") || strings.Count(listing, " update ") != 3 {
 		t.Errorf("a debug machine's build does not copy at each update:\n%s", listing)
 	}
 }
@@ -268,7 +268,7 @@ func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, plain := range map[string]string{"run": " must tail ", "step": " must update "} {
+	for name, plain := range map[string]string{"run": " tail! ", "step": " update! "} {
 		listing, err := p.Disassemble(name)
 		if err != nil {
 			t.Fatal(err)

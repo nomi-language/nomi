@@ -39,8 +39,8 @@ func TestStringWordSegmentsAndSentences(t *testing.T) {
 	if got := strings.Join(words, ""); got != "Hello, wörld! 3.14 isn't 日本語" {
 		t.Errorf("the word segments join to %q", got)
 	}
-	sentences := listStrings(StringSentences("try One. Two  must Three Mr. Smith"))
-	wantS := []string{"One. ", "try Two  ", "must Three ", "Mr. ", "Smith"}
+	sentences := listStrings(StringSentences("One. Two?  Three! Mr. Smith"))
+	wantS := []string{"One. ", "Two?  ", "Three! ", "Mr. ", "Smith"}
 	if !slices.Equal(sentences, wantS) {
 		t.Errorf("sentences are %q, want %q", sentences, wantS)
 	}

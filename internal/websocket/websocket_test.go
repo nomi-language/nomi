@@ -21,7 +21,7 @@ func TestAcceptKey_TheRFCExample(t *testing.T) {
 	if got := AcceptKey("dGhlIHNhbXBsZSBub25jZQ=="); got != "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" {
 		t.Fatalf("AcceptKey = %q", got)
 	}
-	if !ValidKey("dGhlIHNhbXBsZSBub25jZQ==") || ValidKey("c2hvcnQ=") || ValidKey("not must base64") {
+	if !ValidKey("dGhlIHNhbXBsZSBub25jZQ==") || ValidKey("c2hvcnQ=") || ValidKey("not base64!") {
 		t.Fatal("ValidKey accepts the wrong keys")
 	}
 	if !ValidKey(NewKey()) {

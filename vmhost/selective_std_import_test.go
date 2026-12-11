@@ -92,7 +92,7 @@ end
 	want := `1
 2
 3
-must ab
+ab!
 [Ok(Some("x")), Ok(Some("y"))]
 [Err(NotFound{path: "/nonexistent/q"})]
 True

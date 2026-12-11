@@ -120,7 +120,7 @@ func sameBytecode(plain, debug string) string {
 				return "instruction " + strings.Join(b, " ") + " is " + strings.Join(a, " ")
 			}
 		case (a[0] == "ret" || a[0] == "retu") && b[0] == "jmp":
-		case a[0] == "must update" || a[0] == "must call" || a[0] == "must tail":
+		case a[0] == "update!" || a[0] == "call!" || a[0] == "tail!":
 			// A debug machine copies on both sides of a call (inplace.go):
 			// its update is the plain one's, and its call the plain one's
 			// without the moves index.

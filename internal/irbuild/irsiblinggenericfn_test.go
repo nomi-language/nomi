@@ -24,7 +24,7 @@ func TestIRSiblingGenericFn_CallsInstantiateInTheDeclaringFile(t *testing.T) {
 		"tag kit\n" +
 		"pair [7, 7]\n" +
 		"apply 21\n" +
-		"must x\n" +
+		"x!\n" +
 		"<5>\n" +
 		"<(3, 4)>\n" +
 		"boxed [b, b, b]\n" +

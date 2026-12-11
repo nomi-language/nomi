@@ -1573,7 +1573,7 @@ var opNames = [...]string{
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp", opDefaultM: "defaultm",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "must update", opCallO: "must call", opTailO: "must tail", opLoop: "loop",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!", opLoop: "loop",
 	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter", opInline: "inline", opLeave: "leave", opTailV: "tailv", opSwitch: "switch",
 }

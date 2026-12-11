@@ -51,7 +51,7 @@ func TestManifestDocument_WorkspaceDiagnostics(t *testing.T) {
 		line       int
 		want       string
 	}{
-		{"an unknown key", clean + "memberz = []\n", 3, "nomi-workspace.toml has no key `memberz`; did you mean try `members`"},
+		{"an unknown key", clean + "memberz = []\n", 3, "nomi-workspace.toml has no key `memberz`; did you mean `members`?"},
 		{"an entry with no package", "members = [\n    \"app\",\n    \"docs\",\n]\n", 3, "members: docs holds no nomi.toml; a member is a package's directory"},
 		{"a member excluded", "members = [\"app\", \"libs/*\"]\nexclude = [\"libs\"]\n", 2, "exclude: libs takes in libs/a, which members names"},
 		{"no members", "exclude = [\"vendor\"]\n", 0, "a workspace needs members"},

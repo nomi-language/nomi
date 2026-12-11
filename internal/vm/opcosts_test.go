@@ -94,7 +94,7 @@ end
 	}
 	// step's parameter is an owned one's when its caller hands it over, so
 	// the update is opUpdateIn (`update!`), which tests that at run time.
-	if !(strings.Contains(listing, " update ") || strings.Contains(listing, " must update ")) || strings.Contains(listing, " ir ") {
+	if !(strings.Contains(listing, " update ") || strings.Contains(listing, " update! ")) || strings.Contains(listing, " ir ") {
 		t.Errorf("step's update does not compile to opUpdate alone:\n%s", listing)
 	}
 }

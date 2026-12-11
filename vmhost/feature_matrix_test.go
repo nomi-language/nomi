@@ -415,11 +415,11 @@ var mxFeatures = []mxFeature{
 
 	// Interface values.
 	{name: "existential", decls: mxNamed + "\n\nfn named_of(n: Int) -> Named\n    Pt{x: n}\nend", typ: "Named",
-		expr: "named_of(4)", obs: "Named.shout($v)", want: "must pt4", tags: tagExistential},
+		expr: "named_of(4)", obs: "Named.shout($v)", want: "pt4!", tags: tagExistential},
 	{name: "existential widening", decls: mxNamed, typ: "Named", expr: "Pt{x: 5}", obs: "Named.shout($v)",
-		want: "must pt5", tags: tagExistential | tagWidens},
+		want: "pt5!", tags: tagExistential | tagWidens},
 	{name: "generic existential", decls: mxLabeled, typ: "Labeled", expr: "Bx{v: 3}", obs: "Labeled.loud($v)",
-		want: "must bx3", tags: tagExistential | tagWidens},
+		want: "bx3!", tags: tagExistential | tagWidens},
 	{name: "generic interface call", decls: mxGets, typ: "String", expr: `Gets.got(Bag{s: "x"})`, want: `"x"`,
 		tags: tagCall},
 	{name: "two-instantiation call", decls: mxTwo, typ: "String",

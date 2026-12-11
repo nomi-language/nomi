@@ -131,7 +131,7 @@ fn main()
     Powered.shout(Widget{name: "w"})
 end
 `,
-			want: "must w\n",
+			want: "w!\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

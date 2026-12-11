@@ -228,7 +228,7 @@ func embedPathError(lit *ast.StringLit, tree *embedTree, want embedPathWant) (Ty
 	}
 	e := errAt(lit, msg)
 	if best := closestPath(p, candidates); best != "" {
-		e = e.WithHint(fmt.Sprintf("did you mean try `%s`", best))
+		e = e.WithHint(fmt.Sprintf("did you mean `%s`?", best))
 	}
 	return e, true
 }

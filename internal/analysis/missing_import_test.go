@@ -221,22 +221,22 @@ func TestMissingImport_PackageRootIsNotAFile(t *testing.T) {
 		{
 			name:  "aliased selector",
 			entry: "import std.io as console\n\nfn main()\n    console.print(\"hi\")\nend\n",
-			want:  "1:8-11: " + msg + "; did you mean try `import std::io as console`",
+			want:  "1:8-11: " + msg + "; did you mean `import std::io as console`?",
 		},
 		{
 			name:  "aliased selector in a block",
 			entry: "import\n    std.io as console\nend\n\nfn main()\n    console.print(\"hi\")\nend\n",
-			want:  "2:5-8: " + msg + "; did you mean try `import std::io as console`",
+			want:  "2:5-8: " + msg + "; did you mean `import std::io as console`?",
 		},
 		{
 			name:  "selector",
 			entry: "import std.io\n\nfn main()\n    io.print(\"hi\")\nend\n",
-			want:  "1:8-11: " + msg + "; did you mean try `import std::io`",
+			want:  "1:8-11: " + msg + "; did you mean `import std::io`?",
 		},
 		{
 			name:  "brace selector",
 			entry: "import std.{io}\n\nfn main()\n    io.print(\"hi\")\nend\n",
-			want:  "1:8-11: " + msg + "; did you mean try `import std::io`",
+			want:  "1:8-11: " + msg + "; did you mean `import std::io`?",
 		},
 		{
 			name:  "selector that is no std file",

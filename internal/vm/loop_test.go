@@ -209,7 +209,7 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(listing, "must update") || !regexp.MustCompile(`loop .*owned`).MatchString(listing) {
+	if !strings.Contains(listing, "update!") || !regexp.MustCompile(`loop .*owned`).MatchString(listing) {
 		t.Fatalf("fill neither updates in place nor hands its Acc round the loop, so this tests nothing:\n%s", listing)
 	}
 	with := allocsPerActivation(t, src)

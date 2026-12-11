@@ -43,7 +43,7 @@ func TestManifestDocument_ADependencyInErrorIsShownWhereItIsNamed(t *testing.T) 
 		want      string
 	}{
 		{"app/nomi.toml", appToml, 6, problem + "; [dependencies] kit of " + filepath.Join(root, "app", "nomi.toml") + " names this package"},
-		{"kit/nomi.toml", kitToml, 4, "nomi.toml has no [dependancies] table; did you mean try [dependencies]"},
+		{"kit/nomi.toml", kitToml, 4, "nomi.toml has no [dependancies] table; did you mean [dependencies]?"},
 		{"ws/nomi-workspace.toml", wsText, 3, filepath.Join(root, "ws", "shop", "nomi.toml") + strings.TrimPrefix(problem, kitPath) +
 			"; members entry \"shop\" of " + filepath.Join(root, "ws", "nomi-workspace.toml") + " names this package"},
 	} {

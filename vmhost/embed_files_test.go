@@ -239,7 +239,7 @@ end
 		t.Fatalf("output %q", out.String())
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "out.txt"))
-	if err != nil || string(data) != "must disk" {
+	if err != nil || string(data) != "disk!" {
 		t.Fatalf("out.txt holds %q, %v", data, err)
 	}
 	if len(logged.calls) != 3 {

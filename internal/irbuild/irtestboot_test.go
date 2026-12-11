@@ -89,7 +89,7 @@ func TestIRTestBoot_AGroupBootPublishesTheAppItsCasesRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VM: %v", err)
 	}
-	const line = "must booted\n"
+	const line = "booted!\n"
 	if s, isString := got.(string); !isString || s+"\n" != line {
 		t.Fatalf("VM answered %v; want %q", got, line)
 	}

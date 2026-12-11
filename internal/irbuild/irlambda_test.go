@@ -389,7 +389,7 @@ fn main()
  end
  io.print(classify("yes"))
  io.print(classify("no"))
-end`, "must accepted\nmust unknown\n"},
+end`, "accepted!\nunknown!\n"},
 		{"escaping conditional", `import std::io
 fn make(cutoff: Int) -> (Int) -> String
  fn x: Int -> if x > cutoff then "high" else "low"
