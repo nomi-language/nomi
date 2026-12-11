@@ -2247,9 +2247,24 @@ There is no `gap != 0`. A wave's gap cannot be 0, so `Int.remainder` and
 `/` take `wave.gap` as it is. The check happens once, in `gap_at`, when
 the wave is made.
 
+Add a test for the rule at the end of `waves.nomi`:
+
+```nomi
+test "every wave's gap is at least 1, over the first 50 waves"
+    assert Iter.all_match?(1..=50, fn number -> Wave.gap_at(number) >= 1)
+end
+```
+
+The type says more than the test does. `gap_at` hands back a
+`PositiveInt`, so no wave, the 50th or the millionth, can have a gap of
+0, and the test cannot fail while that is so. The test looks at the
+first 50 waves only. What it adds is the rule written out where a reader
+sees it, and a check that stays if the gap ever goes back to being an
+`Int`.
+
 <!-- edit here -->
 
-Press **Play**. The game plays as before.
+Press **Play**. The game plays as before, and the new test passes.
 
 ## Numbers written in the code
 
