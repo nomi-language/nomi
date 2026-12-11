@@ -583,7 +583,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L1208
+C book/and-or-not.md:L1212
 E 0
 N 0
 H 0183640391636802a862d5c16d5561dac97cf087e2be030d02c5e190099ad066
@@ -594,12 +594,12 @@ T dbg line 5: lap(750) = 350
 T dbg line 6: safe?(750) = True
 T dbg line 7: safe?(250) = False
 T
-C book/and-or-not.md:L1268
+C book/and-or-not.md:L1272
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L1430
+C book/and-or-not.md:L1434
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -800,7 +800,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L1357
+C book/decisions.md:L1364
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -810,7 +810,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L924
+C book/decisions.md:L929
 E 0
 N 0
 H adb64de994f161b5dae9a58f63c0dd9688f22b5448df273211dc04a645e0ff14
@@ -820,7 +820,7 @@ T dbg line 4: lap(450) = 50
 T dbg line 5: heading_right?(450) = True
 T dbg line 6: heading_right?(650) = False
 T
-C book/decisions.md:L968
+C book/decisions.md:L973
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1010,7 +1010,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L115
+C book/many-shapes.md:L118
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1020,12 +1020,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L151
+C book/many-shapes.md:L154
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L307
+C book/many-shapes.md:L310
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1217,7 +1217,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L1111
+C book/round-and-round.md:L1117
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1227,7 +1227,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L662
+C book/round-and-round.md:L666
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1237,7 +1237,7 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L698
+C book/round-and-round.md:L702
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1339,7 +1339,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L580
+C book/time-is-a-number.md:L582
 E 0
 N 0
 H aedfada1cb8d7d6c71f1cbced706a903be237259e9061ee3add9a5e4699964ce
@@ -1347,17 +1347,17 @@ T dbg line 2: narwhal_x(0) = -200.0
 T dbg line 3: narwhal_x(60) = -140.0
 T dbg line 4: narwhal_x(400) = 200.0
 T
-C book/time-is-a-number.md:L622
+C book/time-is-a-number.md:L624
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L830
+C book/time-is-a-number.md:L833
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L972
+C book/time-is-a-number.md:L977
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

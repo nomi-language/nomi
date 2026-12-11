@@ -6404,8 +6404,8 @@ T
 C exercism/prism/prism.nomi
 E 0
 N 1
-H f9f6dcdf5e0b9cb64797f205a65ab6a00cb41d99d547b47e13978df228d8229e
-T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 26-27
+H 4f95ae71b496f32e587c9101e122db86b74c25dba45fc609955417eb11e5908c
+T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 28-29
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/prism/prism_test.nomi

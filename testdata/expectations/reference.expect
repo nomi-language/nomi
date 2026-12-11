@@ -11,14 +11,44 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 99
-declared-cases 1564
+records 100
+declared-cases 1584
 failing 0
 C actors
 E 0
 N 1
 H 569c1b583fa74513313d659110f084036edcd7d5f25b45569545ca0e5bcc125d
 T ok CallError.to_string (impl Display for CallError)
+C angle
+E 0
+N 26
+H 03395b2c51f50753a34b5f42415d2a73bb8ad9dcd52abac48574c8398d404121
+T ok enum Angle
+T ok Angle.degrees
+T ok Angle.radians
+T ok Angle.turns
+T ok Angle.as_degrees
+T ok Angle.as_radians
+T ok Angle.as_turns
+T ok Angle.negate
+T ok Angle.sin
+T ok Angle.cos
+T ok Angle.tan
+T ok Angle.asin
+T ok Angle.acos
+T ok Angle.atan
+T ok Angle.atan2
+T ok Angle.parse
+T ok Angle.from_fragments (impl Literal for Angle)
+T ok Angle.equal? (impl Equatable for Angle)
+T ok Angle.compare (impl Comparable for Angle)
+T ok Angle.add (impl Add<Angle, Angle> for Angle)
+T ok Angle.empty_sum (impl Summable for Angle)
+T ok Angle.subtract (impl Subtract<Angle, Angle> for Angle)
+T ok Angle.multiply (impl Multiply<Float, Angle> for Angle)
+T ok Angle.divide (impl Divide<Float, Angle> for Angle)
+T ok Angle.to_string (impl Display for Angle)
+T ok Angle.inspect (impl Debug for Angle)
 C assertions
 E 0
 N 1
@@ -542,8 +572,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 54
-H b4a9089687b923c0dd6363b7abcb5f7f3bbcb091245d4104e6d6b2d37a18352b
+N 48
+H dde98c937a732979eff99d4f039b98d1b724c6d09ba5ac9b07ea571ca73e5124
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -569,12 +599,6 @@ T ok Float.exp
 T ok Float.log
 T ok Float.log2
 T ok Float.log10
-T ok Float.sin
-T ok Float.cos
-T ok Float.tan
-T ok Float.atan2
-T ok Float.to_radians
-T ok Float.to_degrees
 T ok Float.hypot
 T ok Float.format
 T ok Float.format_percent

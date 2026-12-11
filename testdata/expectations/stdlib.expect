@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 101
-declared-cases 1635
+records 102
+declared-cases 1657
 failing 0
 C actors
 E 0
@@ -20,6 +20,40 @@ N 1
 H 33f2d4150a48567bbad6b1b5659d56438dbc6dcaf5b5bf70f8b3b14fdb6119a0
 T ok <root>/std/actors.nomi :: impl / to_string //! test lines 197-198
 T test result: ok. 1 passed, 0 failed
+T
+C angle
+E 0
+N 28
+H 65e193b46269b586d3de82155ab902a8a52afb89b3ca316c8c318b0ce126bf83
+T ok <root>/std/angle.nomi :: Angle //! test lines 45-47
+T ok <root>/std/angle.nomi :: impl / degrees //! test lines 55-57
+T ok <root>/std/angle.nomi :: impl / radians //! test lines 64-65
+T ok <root>/std/angle.nomi :: impl / turns //! test lines 72-73
+T ok <root>/std/angle.nomi :: impl / as_degrees //! test lines 81-83
+T ok <root>/std/angle.nomi :: impl / as_radians //! test lines 95-97
+T ok <root>/std/angle.nomi :: impl / as_turns //! test lines 109-111
+T ok <root>/std/angle.nomi :: impl / negate //! test lines 122-123
+T ok <root>/std/angle.nomi :: impl / sin //! test lines 130-133
+T ok <root>/std/angle.nomi :: impl / cos //! test lines 140-142
+T ok <root>/std/angle.nomi :: impl / tan //! test lines 149-150
+T ok <root>/std/angle.nomi :: impl / asin //! test lines 158-164
+T ok <root>/std/angle.nomi :: impl / acos //! test lines 172-178
+T ok <root>/std/angle.nomi :: impl / atan //! test lines 186-188
+T ok <root>/std/angle.nomi :: impl / atan2 //! test lines 199-203
+T ok <root>/std/angle.nomi :: impl / parse //! test lines 216-226
+T ok <root>/std/angle.nomi :: impl / from_fragments //! test lines 318-321
+T ok <root>/std/angle.nomi :: impl / equal? //! test lines 339-341
+T ok <root>/std/angle.nomi :: impl / compare //! test lines 352-354
+T ok <root>/std/angle.nomi :: impl / add //! test lines 365-367
+T ok <root>/std/angle.nomi :: impl / empty_sum //! test lines 378-379
+T ok <root>/std/angle.nomi :: impl / subtract //! test lines 389-390
+T ok <root>/std/angle.nomi :: impl / multiply //! test lines 400-401
+T ok <root>/std/angle.nomi :: impl / divide //! test lines 412-414
+T ok <root>/std/angle.nomi :: impl / to_string //! test lines 427-430
+T ok <root>/std/angle.nomi :: impl / inspect //! test line 443
+T ok <root>/std/angle.nomi :: an angle read in the unit it was built in is the number it was built with
+T ok <root>/std/angle.nomi :: a malformed literal's text is an error at the unit or the number
+T test result: ok. 28 passed, 0 failed
 T
 C assertions
 E 0
@@ -604,12 +638,12 @@ T test result: ok. 12 passed, 0 failed
 T
 C float
 E 0
-N 54
-H 164b209c7d203103164994b0d57dd6fda5c18e37b0f1033ec443ace4b1cac8af
-T ok <root>/std/float.nomi :: impl / nan //! test line 47
-T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 53
-T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 59
-T ok <root>/std/float.nomi :: impl / pi //! test lines 65-66
+N 48
+H 1efaab937fcca4776bffae1dec8d113ede7bdc7dd01f907ee6d5481b971280ce
+T ok <root>/std/float.nomi :: impl / nan //! test line 48
+T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 54
+T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 60
+T ok <root>/std/float.nomi :: impl / pi //! test line 66
 T ok <root>/std/float.nomi :: impl / e //! test lines 72-73
 T ok <root>/std/float.nomi :: impl / nan? //! test lines 78-79
 T ok <root>/std/float.nomi :: impl / infinite? //! test lines 84-85
@@ -631,36 +665,30 @@ T ok <root>/std/float.nomi :: impl / exp //! test lines 275-277
 T ok <root>/std/float.nomi :: impl / log //! test lines 283-286
 T ok <root>/std/float.nomi :: impl / log2 //! test lines 292-293
 T ok <root>/std/float.nomi :: impl / log10 //! test lines 299-300
-T ok <root>/std/float.nomi :: impl / sin //! test lines 305-307
-T ok <root>/std/float.nomi :: impl / cos //! test lines 312-313
-T ok <root>/std/float.nomi :: impl / tan //! test lines 318-319
-T ok <root>/std/float.nomi :: impl / atan2 //! test lines 328-330
-T ok <root>/std/float.nomi :: impl / to_radians //! test lines 336-338
-T ok <root>/std/float.nomi :: impl / to_degrees //! test lines 346-348
-T ok <root>/std/float.nomi :: impl / hypot //! test lines 358-361
-T ok <root>/std/float.nomi :: impl / format //! test lines 372-378
-T ok <root>/std/float.nomi :: impl / format_percent //! test lines 396-400
-T ok <root>/std/float.nomi :: impl / parse_in //! test lines 414-418
-T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 432-436
-T ok <root>/std/float.nomi :: impl / to_bits //! test lines 452-454
-T ok <root>/std/float.nomi :: impl / from_bits //! test lines 460-462
-T ok <root>/std/float.nomi :: impl / to_bits_32 //! test lines 472-475
-T ok <root>/std/float.nomi :: impl / from_bits_32 //! test lines 481-482
-T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 515-518
-T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 529-533
-T ok <root>/std/float.nomi :: impl / sqrt //! test lines 540-541
-T ok <root>/std/float.nomi :: PositiveFloat //! test lines 551-552
-T ok <root>/std/float.nomi :: impl / sqrt //! test line 559
-T ok <root>/std/float.nomi :: impl / to_string //! test lines 570-571
-T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 583-584
-T ok <root>/std/float.nomi :: impl / empty_product //! test lines 602-603
-T ok <root>/std/float.nomi :: impl / divide //! test lines 613-615
-T ok <root>/std/float.nomi :: impl / remainder //! test lines 625-630
-T ok <root>/std/float.nomi :: impl / inspect //! test line 638
-T ok <root>/std/float.nomi :: impl / min //! test lines 707-710
-T ok <root>/std/float.nomi :: impl / max //! test lines 727-729
-T ok <root>/std/float.nomi :: impl / clamp //! test lines 750-755
-T test result: ok. 54 passed, 0 failed
+T ok <root>/std/float.nomi :: impl / hypot //! test lines 308-311
+T ok <root>/std/float.nomi :: impl / format //! test lines 322-328
+T ok <root>/std/float.nomi :: impl / format_percent //! test lines 346-350
+T ok <root>/std/float.nomi :: impl / parse_in //! test lines 364-368
+T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 382-386
+T ok <root>/std/float.nomi :: impl / to_bits //! test lines 402-404
+T ok <root>/std/float.nomi :: impl / from_bits //! test lines 410-412
+T ok <root>/std/float.nomi :: impl / to_bits_32 //! test lines 422-425
+T ok <root>/std/float.nomi :: impl / from_bits_32 //! test lines 431-432
+T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 465-468
+T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 479-483
+T ok <root>/std/float.nomi :: impl / sqrt //! test lines 490-491
+T ok <root>/std/float.nomi :: PositiveFloat //! test lines 501-502
+T ok <root>/std/float.nomi :: impl / sqrt //! test line 509
+T ok <root>/std/float.nomi :: impl / to_string //! test lines 520-521
+T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 533-534
+T ok <root>/std/float.nomi :: impl / empty_product //! test lines 552-553
+T ok <root>/std/float.nomi :: impl / divide //! test lines 563-565
+T ok <root>/std/float.nomi :: impl / remainder //! test lines 575-580
+T ok <root>/std/float.nomi :: impl / inspect //! test line 588
+T ok <root>/std/float.nomi :: impl / min //! test lines 657-660
+T ok <root>/std/float.nomi :: impl / max //! test lines 677-679
+T ok <root>/std/float.nomi :: impl / clamp //! test lines 700-705
+T test result: ok. 48 passed, 0 failed
 T
 C fs
 E 0
@@ -1534,30 +1562,30 @@ T
 C picture
 E 0
 N 47
-H 4a1bd1fb4b531342e24e1e376ee87cbf8588d2d23e92741fbc02189ec9954077
-T ok <root>/std/picture.nomi :: Color //! test lines 61-64
-T ok <root>/std/picture.nomi :: Picture //! test lines 95-103
-T ok <root>/std/picture.nomi :: Paint //! test lines 132-137
-T ok <root>/std/picture.nomi :: Outline //! test lines 149-154
-T ok <root>/std/picture.nomi :: Step //! test lines 176-187
-T ok <root>/std/picture.nomi :: circle //! test lines 209-210
-T ok <root>/std/picture.nomi :: oval //! test lines 218-219
-T ok <root>/std/picture.nomi :: rectangle //! test lines 226-227
-T ok <root>/std/picture.nomi :: line //! test lines 234-235
-T ok <root>/std/picture.nomi :: polygon //! test lines 243-249
-T ok <root>/std/picture.nomi :: curve //! test lines 259-265
-T ok <root>/std/picture.nomi :: text //! test line 273
-T ok <root>/std/picture.nomi :: group //! test lines 280-281
-T ok <root>/std/picture.nomi :: empty //! test lines 288-289
-T ok <root>/std/picture.nomi :: fill //! test lines 298-302
-T ok <root>/std/picture.nomi :: outline //! test lines 312-314
-T ok <root>/std/picture.nomi :: move //! test lines 323-332
-T ok <root>/std/picture.nomi :: Direction //! test line 339
-T ok <root>/std/picture.nomi :: turn //! test lines 350-352
-T ok <root>/std/picture.nomi :: scale //! test lines 367-369
-T ok <root>/std/picture.nomi :: flip //! test lines 379-390
-T ok <root>/std/picture.nomi :: fade //! test lines 450-453
-T ok <root>/std/picture.nomi :: steps //! test lines 462-466
+H 0ae7a078e82cfb68f2ba8326a376c22cabd7f9b734356fbc3b1eac2b108611da
+T ok <root>/std/picture.nomi :: Color //! test lines 63-66
+T ok <root>/std/picture.nomi :: Picture //! test lines 97-105
+T ok <root>/std/picture.nomi :: Paint //! test lines 134-139
+T ok <root>/std/picture.nomi :: Outline //! test lines 151-156
+T ok <root>/std/picture.nomi :: Step //! test lines 178-189
+T ok <root>/std/picture.nomi :: circle //! test lines 211-212
+T ok <root>/std/picture.nomi :: oval //! test lines 220-221
+T ok <root>/std/picture.nomi :: rectangle //! test lines 228-229
+T ok <root>/std/picture.nomi :: line //! test lines 236-237
+T ok <root>/std/picture.nomi :: polygon //! test lines 245-251
+T ok <root>/std/picture.nomi :: curve //! test lines 261-267
+T ok <root>/std/picture.nomi :: text //! test line 275
+T ok <root>/std/picture.nomi :: group //! test lines 282-283
+T ok <root>/std/picture.nomi :: empty //! test lines 290-291
+T ok <root>/std/picture.nomi :: fill //! test lines 300-304
+T ok <root>/std/picture.nomi :: outline //! test lines 314-316
+T ok <root>/std/picture.nomi :: move //! test lines 325-334
+T ok <root>/std/picture.nomi :: Direction //! test lines 341-342
+T ok <root>/std/picture.nomi :: turn //! test lines 354-357
+T ok <root>/std/picture.nomi :: scale //! test lines 374-376
+T ok <root>/std/picture.nomi :: flip //! test lines 386-397
+T ok <root>/std/picture.nomi :: fade //! test lines 457-460
+T ok <root>/std/picture.nomi :: steps //! test lines 469-473
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: a picture turns and grows where it is

@@ -3,6 +3,35 @@
 # TestIRRetainedStdPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedStdPopulationRuns$' -count=1
+angle.nomi:Angle.Add<Angle, Angle>.add	ran
+angle.nomi:Angle.Divide<Float, Angle>.divide	ran
+angle.nomi:Angle.Multiply<Float, Angle>.multiply	ran
+angle.nomi:Angle.Subtract<Angle, Angle>.subtract	ran
+angle.nomi:Angle.acos	ran
+angle.nomi:Angle.as_degrees	ran
+angle.nomi:Angle.as_radians	ran
+angle.nomi:Angle.as_turns	ran
+angle.nomi:Angle.asin	ran
+angle.nomi:Angle.atan	ran
+angle.nomi:Angle.atan2	ran
+angle.nomi:Angle.compare	ran
+angle.nomi:Angle.cos	ran
+angle.nomi:Angle.degrees	ran
+angle.nomi:Angle.empty_sum	ran
+angle.nomi:Angle.equal?	ran
+angle.nomi:Angle.from_fragments	ran
+angle.nomi:Angle.inspect	ran
+angle.nomi:Angle.negate	ran
+angle.nomi:Angle.parse	ran
+angle.nomi:Angle.radians	ran
+angle.nomi:Angle.sin	ran
+angle.nomi:Angle.tan	ran
+angle.nomi:Angle.to_string	ran
+angle.nomi:Angle.turns	ran
+angle.nomi:in_one_unit	ran
+angle.nomi:number_end	ran
+angle.nomi:number_text	ran
+angle.nomi:rescaled	ran
 averageable.nomi:Decimal.Averageable<Decimal>.mean	ran
 averageable.nomi:Duration.Averageable<Duration>.mean	ran
 averageable.nomi:Float.Averageable<Float>.mean	ran
@@ -432,8 +461,6 @@ float.nomi:Float.parse_in	ran
 float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.round	ran
 float.nomi:Float.sign	ran
-float.nomi:Float.to_degrees	ran
-float.nomi:Float.to_radians	ran
 float.nomi:NonNegativeFloat.sqrt	ran
 float.nomi:NonNegativeFloat.try_from	ran
 float.nomi:NonNegativeFloat.unchecked	ran
