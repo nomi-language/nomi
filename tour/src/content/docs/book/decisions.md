@@ -599,13 +599,14 @@ It is the same shape as `across`: one way for half its lap, the other way
 for the rest. Every 40 ticks it goes from -10 to 10 and back.
 
 Change `tail` to turn by `swing` in place of `flick`, and to move its base
-with the body:
+with the body. It asks for the swing of 5 ticks ago, `swing(tick - 5)`, so
+the tail follows the body a moment late, as a real tail does:
 
 ```nomi
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 ```
@@ -706,7 +707,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -850,7 +851,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1005,7 +1006,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1072,7 +1073,7 @@ Scale{factor: 3.0}
 Save
 Move{x: 22.0, y: 0.5}
 Save
-Turn{degrees: 25.0}
+Turn{degrees: 37.5}
 Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1115,7 +1116,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
-Turn{degrees: 0.0}
+Turn{degrees: 12.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1201,7 +1202,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1268,7 +1269,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 0.5}
 Save
-Turn{degrees: -25.0}
+Turn{degrees: -37.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1311,7 +1312,7 @@ Scale{factor: 3.0}
 Save
 Move{x: 22.0, y: 2.5}
 Save
-Turn{degrees: -0.0}
+Turn{degrees: -12.5}
 Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1394,7 +1395,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1461,7 +1462,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 0.5}
 Save
-Turn{degrees: -25.0}
+Turn{degrees: -37.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1504,7 +1505,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
-Turn{degrees: 0.0}
+Turn{degrees: 12.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1590,7 +1591,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1657,7 +1658,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 0.5}
 Save
-Turn{degrees: -25.0}
+Turn{degrees: -37.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1700,7 +1701,7 @@ Scale{factor: 3.0}
 Save
 Move{x: 22.0, y: 2.5}
 Save
-Turn{degrees: -0.0}
+Turn{degrees: -12.5}
 Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore

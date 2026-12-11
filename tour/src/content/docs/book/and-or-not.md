@@ -90,7 +90,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -288,7 +288,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 0.5}
 Save
-Turn{degrees: -25.0}
+Turn{degrees: -37.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -399,7 +399,7 @@ Scale{factor: 3.0}
 Save
 Move{x: -22.0, y: 2.5}
 Save
-Turn{degrees: 0.0}
+Turn{degrees: 12.5}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -560,7 +560,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -734,8 +734,8 @@ end
 ```
 
 The flipper moves out of `body` into its own function, drawn with its
-base at 0, 0 like the tail. It turns by the swing the other way, so it
-paddles against the tail:
+base at 0, 0 like the tail. It turns by half the swing, the other way.
+A whale steers with its flippers, so it only tilts a little:
 
 ```nomi
 fn body(tick: Int) -> picture.Picture
@@ -760,7 +760,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.turn(0 - swing(tick) * 0.5)
     |> picture.move(-2, -6)
 end
 ```
@@ -852,7 +852,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -878,7 +878,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.turn(0 - swing(tick) * 0.5)
     |> picture.move(-2, -6)
 end
 
@@ -1076,7 +1076,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick) * 2.5)
+    |> picture.turn(swing(tick - 5) * 2.5)
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1102,7 +1102,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.turn(0 - swing(tick) * 0.5)
     |> picture.move(-2, -6)
 end
 

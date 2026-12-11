@@ -800,7 +800,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L1356
+C book/decisions.md:L1357
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -810,7 +810,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L923
+C book/decisions.md:L924
 E 0
 N 0
 H adb64de994f161b5dae9a58f63c0dd9688f22b5448df273211dc04a645e0ff14
@@ -820,7 +820,7 @@ T dbg line 4: lap(450) = 50
 T dbg line 5: heading_right?(450) = True
 T dbg line 6: heading_right?(650) = False
 T
-C book/decisions.md:L967
+C book/decisions.md:L968
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
