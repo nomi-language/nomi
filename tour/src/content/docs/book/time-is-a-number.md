@@ -1,15 +1,17 @@
 ---
 title: "8. Time is a number"
-description: "Learn Programming with Nomi, chapter 8: make a picture move by drawing it again and again from a number that grows."
+description: "Learn Programming with Nomi, chapter 8: make the narwhal swim by drawing it again and again from a number that grows."
 ---
 
 Part 1 drew pictures that stand still. In this part they move.
 
 Start with the program below. It is the scene at the end of
 [chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
-without the house and the trees. Press **Run**: you see the sky, the
-ground, and half a sun at the left edge. In this chapter you change this
-program, step by step, until it moves.
+without the crabs and the sand dollars. `narwhal` now scales and places
+itself, so `main` lists it as it lists `water` and `sand`. Press
+**Run**: you see the water, the sand, and the narwhal's head and tusk at
+the left edge. In this chapter you change this program, step by step,
+until the narwhal swims.
 
 ```nomi-run build
 import
@@ -18,52 +20,112 @@ import
 end
 
 fn main()
-    [sky(), sun(), ground()]
+    [water(), narwhal(), sand()]
     |> picture.group()
     |> canvas.show()
 end
 
-fn sky() -> picture.Picture
+fn narwhal() -> picture.Picture
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(-200, 30)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-fn sun() -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(-200, 100)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: 30.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Paint{red: 95, green: 140, blue: 205}, outline: None}
+Save
+Move{x: 8.0, y: 0.0}
+Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Paint{red: 170, green: 205, blue: 245}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 4.0, y: 3.0}
+Circle{radius: 1.5, fill: Paint{red: 20, green: 30, blue: 48}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
 ## A number that counts
 
-So far `sun` has taken no input and put the sun in one place. Now it
-takes a number and works out the place from it. The number is called
+So far `narwhal` has taken no input and put the narwhal in one place. Now
+it takes a number and works out the place from it. The number is called
 `tick`, and it is an `Int`, a whole number that counts.
 
 A place on the canvas is a `Float`, and Nomi does not turn an `Int` into
 one for you. `Int.to_float(tick)` gives the Float with the same value.
-`sun` names it `time` and uses it to place itself:
-`picture.move(time - 200, 100)`.
+`narwhal` names it `time` and uses it to place itself:
+`picture.move(time - 200, 30)`.
 
 Nomi is strict about this on purpose. The two kinds of number do not
 behave the same. For example, `7 / 2` is 3 and `7.0 / 2` is 3.5. If
@@ -74,24 +136,25 @@ change is written in your program, on the line where it happens:
 wrong kind is an error before the program runs, with the line it is on,
 and not a picture that comes out a little wrong.
 
-Change `sun` to this:
+Change `narwhal` to this:
 
 ```nomi
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 ```
 
-`sun` needs a number now, so give it one. In `main`, change `sun()` to
-`sun(0)`:
+`narwhal` needs a number now, so give it one. In `main`, change
+`narwhal()` to `narwhal(0)`:
 
 ```nomi
 fn main()
-    [sky(), sun(0), ground()]
+    [water(), narwhal(0), sand()]
     |> picture.group()
     |> canvas.show()
 end
@@ -106,28 +169,74 @@ import
 end
 
 fn main()
-    [sky(), sun(0), ground()]
+    [water(), narwhal(0), sand()]
     |> picture.group()
     |> canvas.show()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
@@ -141,13 +250,13 @@ Press **Run**. The picture is the one you started with, because 0 - 200
 is -200, the left edge. Now change the `0` in `main` and press **Run**
 after each change:
 
-- With `sun(200)`, the sun is at 0, the middle.
-- With `sun(400)`, it is at 200, the right edge.
-- With `sun(100)`, it is halfway between the left edge and the middle.
+- With `narwhal(200)`, the narwhal's head is at 0, the middle.
+- With `narwhal(400)`, it is at 200, the right edge.
+- With `narwhal(100)`, it is halfway between the left edge and the middle.
 
-Where the sun is depends on one number. If something counted for you,
-0, 1, 2 and on, and drew the picture again for each number, the sun
-would cross the sky.
+Where the narwhal is depends on one number. If something counted for you,
+0, 1, 2 and on, and drew the picture again for each number, the narwhal
+would swim across the sea.
 
 ## Handing over a function
 
@@ -166,12 +275,12 @@ below `main`:
 
 ```nomi
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 ```
 
-`scene` has an input, `tick`, and hands it on to `sun`. The list that
+`scene` has an input, `tick`, and hands it on to `narwhal`. The list that
 `main` grouped and showed is in `scene` now, so `main` needs one line.
 Change `main` to this:
 
@@ -203,57 +312,105 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Run**, and the sun crosses the sky from the left edge. It reaches
-the right edge at tick 400, a little under seven seconds after the start.
+Press **Run**, and the narwhal swims across the sea from the left edge.
+Its head reaches the right edge at tick 400, a little under seven seconds
+after the start.
 
 Once the picture moves, its Run button becomes a **Pause** button. Press
-it to hold the sun where it is, and press **Play** to let it go on.
+it to hold the narwhal where it is, and press **Play** to let it go on.
 Beside the button is the number of the tick on the screen, and a slider.
-Drag the slider to see the sun at any moment, earlier or later.
+Drag the slider to see the narwhal at any moment, earlier or later.
 
 The program never moves a picture. It draws a new picture many times a
-second, and each one has the sun a little further along. Seen one after
-another, the pictures look like one sun moving. A film works the same way.
+second, and each one has the narwhal a little further along. Seen one
+after another, the pictures look like one narwhal swimming. A film works
+the same way.
 
 Each of those pictures is called a **frame**. Each call of `scene` makes
 one frame, so these programs show 60 frames per second, or 60 FPS.
 
 ## Change it
 
-Make these changes to your program in the `sun` function, and press **Play**
-after each.
+Make these changes to your program in the `narwhal` function, and press
+**Play** after each.
 
-1. Change `time - 200` to `time`. The sun starts in the middle and leaves
-   on the right twice as soon.
-2. Change `time` back to `time - 200`, and change the `100` after it to
-   `time / 4`. The sun now climbs as it crosses, one step up for every
-   four ticks.
-3. Change `picture.circle(30)` to `picture.circle(time / 10)`. The sun
-   starts as nothing and grows.
+1. Change `time - 200` to `time`. The narwhal starts in the middle and
+   leaves on the right twice as soon.
+2. Change `time` back to `time - 200`, and change the `30` after it to
+   `time / 4`. The narwhal now swims up as it crosses, one step up for
+   every four ticks.
+3. Change `picture.scale(300%)` to `picture.scale(time / 100)`. The
+   narwhal starts as nothing and grows.
 
 <!-- edit here -->
 
@@ -268,27 +425,73 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
@@ -301,34 +504,35 @@ When a picture moves, it helps to ask where it will be at one moment.
 `dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that:
 it prints a value, with the line it is on.
 
-This program draws nothing, and no clock runs in it. `main` calls `sun_x`
-three times, as `canvas.animate` would at ticks 0, 60 and 400, and prints
-where the sun is each time. Decide the three numbers, then press
-**Show me**.
+This program draws nothing, and no clock runs in it. `main` calls
+`narwhal_x` three times, as `canvas.animate` would at ticks 0, 60 and
+400, and prints where the narwhal is each time. Decide the three numbers,
+then press **Show me**.
 
 ```nomi-run predict
 fn main()
-    dbg sun_x(0)
-    dbg sun_x(60)
-    dbg sun_x(400)
+    dbg narwhal_x(0)
+    dbg narwhal_x(60)
+    dbg narwhal_x(400)
 end
 
-fn sun_x(tick: Int) -> Float
+fn narwhal_x(tick: Int) -> Float
     Int.to_float(tick) - 200
 end
 ```
 <!-- expect
-dbg line 2: sun_x(0) = -200.0
-dbg line 3: sun_x(60) = -140.0
-dbg line 4: sun_x(400) = 200.0
+dbg line 2: narwhal_x(0) = -200.0
+dbg line 3: narwhal_x(60) = -140.0
+dbg line 4: narwhal_x(400) = 200.0
 -->
 
 The answers are -200.0, -140.0 and 200.0. A Float prints with a decimal
 point, even when it is a whole number. Tick 60 is one second in, and by
-then the sun has moved 60 to the right of where it started.
+then the narwhal has swum 60 to the right of where it started.
 
-`sun_x` is a function that hands back a place instead of a picture, so its
-result type is `Float`. A function can hand back any type of value.
+`narwhal_x` is a function that hands back a place instead of a picture,
+so its result type is `Float`. A function can hand back any type of
+value.
 
 ## Look at a value as it changes
 
@@ -338,13 +542,14 @@ the value again at every tick, and the page shows the one for the tick on
 the screen. The program below is this chapter's program again, as it was
 before your changes. Follow these steps.
 
-1. In `sun`, add a line above `picture.circle(30)`: `dbg time - 200`.
+1. In `narwhal`, add a line above `[tail(), body(), tusk(), eye()]`:
+   `dbg time - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
    what `dbg` printed at the tick you stopped on.
 3. Drag the slider to tick 60. The output reads -140.0, the number you
    worked out above.
-4. Drag the slider until the sun's middle is on the line marked 100. Read
-   the tick, and read what `dbg` shows.
+4. Drag the slider until the middle of the narwhal's head is on the line
+   marked 100. Read the tick, and read what `dbg` shows.
 
 ```nomi-run
 import
@@ -357,51 +562,125 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: 30.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Paint{red: 95, green: 140, blue: 205}, outline: None}
+Save
+Move{x: 8.0, y: 0.0}
+Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Paint{red: 170, green: 205, blue: 245}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 4.0, y: 3.0}
+Circle{radius: 1.5, fill: Paint{red: 20, green: 30, blue: 48}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -170.0, y: 30.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Paint{red: 95, green: 140, blue: 205}, outline: None}
+Save
+Move{x: 8.0, y: 0.0}
+Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Paint{red: 170, green: 205, blue: 245}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 4.0, y: 3.0}
+Circle{radius: 1.5, fill: Paint{red: 20, green: 30, blue: 48}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
@@ -415,10 +694,11 @@ Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
-### A sun that crosses
+### A bubble that drifts
 
-This sun should cross the sky from left to right, as the goal's does. It
-goes the other way and leaves the canvas at once. Fix the `sun` function.
+A current should carry this bubble across the sea from left to right, as
+the goal's does. It goes the other way and leaves the canvas at once. Fix
+the `bubble` function.
 
 ```nomi-run lesson
 import
@@ -431,56 +711,56 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), bubble(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn bubble(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(-200 - time, 100)
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(-200 - time, -100)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -230.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -230.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-The first number of the move must grow as the tick grows. In -200 - time it shrinks. The sun function under "A number that counts" has the one you need.
+The first number of the move must grow as the tick grows. In -200 - time it shrinks. The narwhal function under "A number that counts" has the one you need.
 ```
 
 ```nomi-solution
@@ -494,58 +774,59 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), bubble(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn bubble(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(time - 200, -100)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -170.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
-### A sun that sets
+### A bubble that rises
 
-This sun crosses the sky at one height, 100. Make it sink as it goes, one
-step down for every two ticks, starting from a height of 100.
+This bubble drifts across the sea at one height, -100, just above the
+sand. Make it rise as it goes, one step up for every two ticks, starting
+from a height of -100.
 
 ```nomi-run lesson
 import
@@ -558,60 +839,60 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), bubble(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn bubble(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(time - 200, -100)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -170.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
 ```nomi-hint
-Change only the second number of the move. It is 100 at every tick now. It has to get smaller as the tick grows.
+Change only the second number of the move. It is -100 at every tick now. It has to get bigger as the tick grows.
 ```
 
 ```nomi-hint
-One step down for every two ticks is time / 2. Take it away from 100: 100 - time / 2.
+One step up for every two ticks is time / 2. Add it to -100: -100 + time / 2.
 ```
 
 ```nomi-solution
@@ -625,51 +906,51 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), bubble(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn bubble(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100 - time / 2)
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(time - 200, -100 + time / 2)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -200.0, y: -100.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: -170.0, y: 85.0}
-Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -170.0, y: -85.0}
+Circle{radius: 5.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 -->
 
@@ -688,5 +969,5 @@ Restore
 - `dbg` prints a value, with the line it is on. In a picture that moves, it
   shows the value at the tick on the screen.
 
-Next: [Round and round](/book/round-and-round/), where the sun comes back
-after it leaves.
+Next: [Round and round](/book/round-and-round/), where the narwhal comes
+back after it leaves, and bubbles rise past it.
