@@ -335,6 +335,9 @@ Make these changes in the program.
    and press **Run**. The shape starts 9 left of the middle, goes up to
    the top left corner, across the top, down to a point 9 right and back
    along the bottom.
+3. In `shell`, change `polygon` to `curve` and press **Run**. The corners
+   go round: `picture.curve` draws a smooth edge through the same points,
+   in order.
 
 Every crab in the picture changed, because every crab calls `shell`. A
 change to the shell is made in `shell`, and nowhere else.
@@ -2235,14 +2238,17 @@ Restore
 ### A narwhal over the crabs
 
 A narwhal is a whale with one long tusk. `narwhal` is built the way
-`crab` is: it calls one function for each part, `tail`, `body`, `tusk`
-and `eye`, and groups what they hand back. The tail and the back are
-polygons. `main` makes the narwhal four times as big and moves it above
-the crabs.
+`crab` is: it calls one function for each part, `tail`, `tusk`, `body`
+and `eye`, and groups what they hand back. The tail and the body are
+curves. The eye is `picture.oval(2.6, 3.2)`, an oval 2.6 wide and 3.2
+tall, centered like a circle. The tusk comes before the body, so the head
+covers its base. `main` makes the narwhal four times as big and moves it
+above the crabs.
 
-But the tusk is black and starts in the middle of the head. In `tusk`,
-color the line cream with `picture.outline(.Rgb((245, 235, 200)), 2)`,
-then move it to 9, 0, the front of the head.
+The tusk is a thin polygon, `horn`, with five grooves from `groove`. But
+the horn is black and starts in the middle of the body. In `tusk`, fill it
+with `picture.fill(.Rgb((240, 232, 208)))`, then move the whole tusk to
+8, 1, the front of the head.
 
 ```nomi-run lesson
 import
@@ -2263,45 +2269,57 @@ fn main()
 end
 
 fn narwhal() -> picture.Picture
-    [tail(), body(), tusk(), eye()]
+    [tail(), tusk(), body(), eye()]
     |> picture.group()
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-18, 0), (-26, 7), (-23, 0), (-26, -7)])
-    |> picture.fill(.Rgb((150, 195, 225)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([(0, 10), (-20, 2), (-20, -2), (0, -10)])
-        |> picture.fill(.Rgb((150, 195, 225)))
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((150, 195, 225)))
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.line(22, 0)
+    horn = picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    white =
-        picture.circle(2.5)
-        |> picture.fill(.White)
-
-    pupil =
-        picture.circle(1.2)
-        |> picture.fill(.Black)
-        |> picture.move(0.5, 0)
-
-    [white, pupil]
-    |> picture.group()
-    |> picture.move(4, 3)
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
 fn row(y: Float) -> picture.Picture
@@ -2563,7 +2581,7 @@ Restore
 -->
 
 ```nomi-hint
-Add two lines under picture.line(22, 0) in the tusk function, each starting with a pipe: one that colors it with picture.outline, then one that moves it.
+In the tusk function, add a line under the polygon that starts with a pipe and fills it with picture.fill. Then add one under picture.group() that moves the group.
 ```
 
 ```nomi-solution
@@ -2585,47 +2603,60 @@ fn main()
 end
 
 fn narwhal() -> picture.Picture
-    [tail(), body(), tusk(), eye()]
+    [tail(), tusk(), body(), eye()]
     |> picture.group()
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-18, 0), (-26, 7), (-23, 0), (-26, -7)])
-    |> picture.fill(.Rgb((150, 195, 225)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([(0, 10), (-20, 2), (-20, -2), (0, -10)])
-        |> picture.fill(.Rgb((150, 195, 225)))
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((150, 195, 225)))
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.line(22, 0)
-    |> picture.outline(.Rgb((245, 235, 200)), 2)
-    |> picture.move(9, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    white =
-        picture.circle(2.5)
-        |> picture.fill(.White)
-
-    pupil =
-        picture.circle(1.2)
-        |> picture.fill(.Black)
-        |> picture.move(0.5, 0)
-
-    [white, pupil]
-    |> picture.group()
-    |> picture.move(4, 3)
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
 fn row(y: Float) -> picture.Picture
@@ -2944,47 +2975,60 @@ fn main()
 end
 
 fn narwhal() -> picture.Picture
-    [tail(), body(), tusk(), eye()]
+    [tail(), tusk(), body(), eye()]
     |> picture.group()
 end
 
 fn tail() -> picture.Picture
-    picture.polygon([(-18, 0), (-26, 7), (-23, 0), (-26, -7)])
-    |> picture.fill(.Rgb((150, 195, 225)))
+    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
 end
 
 fn body() -> picture.Picture
     back =
-        picture.polygon([(0, 10), (-20, 2), (-20, -2), (0, -10)])
-        |> picture.fill(.Rgb((150, 195, 225)))
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
 
-    head =
-        picture.circle(10)
-        |> picture.fill(.Rgb((150, 195, 225)))
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
 
-    [back, head]
+    [back, flipper]
     |> picture.group()
 end
 
 fn tusk() -> picture.Picture
-    picture.line(22, 0)
-    |> picture.outline(.Rgb((245, 235, 200)), 2)
-    |> picture.move(9, 0)
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
 fn eye() -> picture.Picture
-    white =
-        picture.circle(2.5)
-        |> picture.fill(.White)
-
-    pupil =
-        picture.circle(1.2)
-        |> picture.fill(.Black)
-        |> picture.move(0.5, 0)
-
-    [white, pupil]
-    |> picture.group()
-    |> picture.move(4, 3)
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
 fn crab(x: Float, y: Float) -> picture.Picture
@@ -3249,7 +3293,8 @@ Restore
 - A big picture is built from small functions, each of which says one
   thing. A change is made in one of them and reaches every place that
   uses it.
-- `picture.polygon` draws a shape from a list of corner points.
+- `picture.polygon` draws a shape from a list of corner points, and
+  `picture.curve` draws one with smooth edges through them.
 - To read a program, start at `main` and follow the calls.
 - A function can take several inputs, with commas between them, or none.
 - The functions of a program can be written in any order. `main` first,
