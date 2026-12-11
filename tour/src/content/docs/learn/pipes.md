@@ -20,7 +20,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 2:
+dbg line 5:
   [1, 2, 3]
   |> Iter.map(fn n -> n * 10)
   |> Iter.to_list()

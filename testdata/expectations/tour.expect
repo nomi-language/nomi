@@ -5086,7 +5086,7 @@ N 0
 H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
 T dbg line 3: if age >= 18 then "adult" else "young" = "young"
 T
-C learn/filter.md:L40
+C learn/filter.md:L41
 E 1
 N 1
 H f901f40328a477e0adaf6b966aeb8acf9477d9956908e5dc28e8fd66251c7ffc
@@ -5113,8 +5113,8 @@ T
 C learn/filter.md:L9
 E 0
 N 0
-H 3a86b98bf493d25c5b8e8665a5212067456a59ed7108c994674701ac727dc430
-T dbg line 2:
+H 879c71cd39bba86b45e187ab62e89f27d0ecdc989cd28097b317aaeb6188dfb6
+T dbg line 6:
 T   [1, 2, 3, 4]
 T   |> Iter.filter(fn n -> n > 2)
 T   |> Iter.map(fn n -> n * 10)
@@ -5228,14 +5228,14 @@ T
 C learn/pipes.md:L14
 E 0
 N 0
-H 8418412a8a4ee8cc298316d4c62950c4bf783c35a5e412484e3fd837bd4f5ee6
-T dbg line 2:
+H 7b6f0ba10414c21fab3e81a9f06ca6853d12f59457342403ad99156f4e945634
+T dbg line 5:
 T   [1, 2, 3]
 T   |> Iter.map(fn n -> n * 10)
 T   |> Iter.to_list()
 T   = [10, 20, 30]
 T
-C learn/pipes.md:L45
+C learn/pipes.md:L49
 E 1
 N 1
 H 5933362b6e13ba56290a922115a5e443005e25707af79104ccb02a9429176b06
@@ -5851,21 +5851,21 @@ H 8e2f8cbcbab2178f82dc2bf661bbd1dc5133d5b4c5a8cbd25c3cc7242a71610b
 T got 3 words
 T GO NORTH NOW
 T
-C pipes.md:L234
+C pipes.md:L236
 E 0
 N 0
 H daa821cb713c357747a65e3bd33781c500dab2ee2acce84fc1b2442db89eb65a
 T dbg line 2: parse("  21  ") = Some(42)
 T dbg line 3: parse("abc") = None
 T
-C pipes.md:L260
+C pipes.md:L262
 E 0
 N 1
 H 6466c7087e99d349b351e11d2c93f7b122939dd4b964973e2d18dcfd315aa648
 T ok pipeline result is true
 T test result: ok. 1 passed, 0 failed
 T
-C pipes.md:L276
+C pipes.md:L278
 E 0
 N 0
 H 7d4a90134dff33994d57b59f97684002da7793b5f3cc0f14e7f77f1fcc574c0b

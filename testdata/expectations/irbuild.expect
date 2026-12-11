@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 411
+records 396
 declared-cases 0
-failing 103
+failing 97
 C assert_subject_test.nomi@b946d06d983d4f0c
 E 1
 N 0
@@ -4990,7 +4990,7 @@ T app+prod+test
 T app-label|prod-label|test-label
 T app|prod|test
 T
-C internal/irbuild/testdata/dbg_shapes.nomi@337ccc71dcb1193c
+C internal/irbuild/testdata/dbg_shapes.nomi@c4be17f619880548
 E 0
 N 0
 H 3fd34d39bba249841538407c2c9456675035bbff75cc770c742ce1c9dff0f575

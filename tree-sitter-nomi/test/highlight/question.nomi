@@ -32,7 +32,7 @@ pub fn eighth(n: Int) -> Result<Int, String>
     m = try half(n)
     // <- variable
     //  ^^^ keyword
-    n |> try half() |> half()
+    m |> try half() |> half()
     //   ^^^ keyword
 end
 
