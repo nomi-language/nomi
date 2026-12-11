@@ -93,9 +93,9 @@ fn show_signup(Request) -> Html
 end
 ```
 <!-- expect
-dbg line 12: post("ada@example.com").status = Status(303)
-dbg line 14: bad.status = Status(422)
-dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+dbg line 15: post("ada@example.com").status = Status(303)
+dbg line 17: bad.status = Status(422)
+dbg line 18: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 -->
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the

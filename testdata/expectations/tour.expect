@@ -2882,21 +2882,21 @@ H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L344
+C cheat-sheet.md:L343
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L431
+C cheat-sheet.md:L430
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L473
+C cheat-sheet.md:L472
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -2910,7 +2910,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L537
+C cheat-sheet.md:L536
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -2919,7 +2919,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L602
+C cheat-sheet.md:L601
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -2929,12 +2929,12 @@ T
 C collections.md:L137
 E 0
 N 0
-H 420f5db3a113f97007b4e2b9bc5942d310fd2b202ac41962c17ce71457918053
+H 992d921c31a77040ac6e7ae998d90ae675987038a028fc47ace3e1d4196f4a0e
 T dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 T dbg line 5: Vector.length(names) = 3
 T dbg line 6: Vector.get(names, 1) = Some("Grace")
 T dbg line 7: Vector.get(names, 5) = None
-T dbg line 8: Vector.get(names, 1)! = "Grace"
+T dbg line 8: must Vector.get(names, 1) = "Grace"
 T dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
 C collections.md:L188
@@ -4580,7 +4580,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L144
+C frontends.md:L147
 E 0
 N 0
 H 5087e06afbd58b0d12e9d117411fc70455df8ab0f6f7aab349cf764ac1d7e8bf
@@ -4589,10 +4589,10 @@ T
 C frontends.md:L37
 E 0
 N 0
-H 61dd03b3c7dea4986079580c71f8091974a6566a62c24ded26d9c06e7591d07b
-T dbg line 12: post("ada@example.com").status = Status(303)
-T dbg line 14: bad.status = Status(422)
-T dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+H ed7b177b71e5472f1594af0934824800323b79c1a7936f35d6689bf0ecac4c59
+T dbg line 15: post("ada@example.com").status = Status(303)
+T dbg line 17: bad.status = Status(422)
+T dbg line 18: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 T
 C functions-and-lambdas.md:L12
 E 0
@@ -4724,16 +4724,16 @@ T
 C http.md:L500
 E 0
 N 0
-H ca25d055e8276b8f5d0d513f41afb2a40175be07b0dda07b5fb1ef7622f39498
-T dbg line 29: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 30: app(testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 37: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H 34b04bac0ec49c59ffa395be8e12785c1a6b3c3ab7cb9e90671b7dc7dd9a7a88
+T dbg line 31: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 32: app(testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 39: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L609
+C http.md:L611
 E 0
 N 0
-H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
-T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+H fe652a666c2d4a2f1a523899068b34b33a9b1c23fc79ee162be429444d160e72
+T dbg line 11: "${must save_avatar(store, 7, String.to_bytes("png"))}" = "/files/avatars/7.png"
 T dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
 C http.md:L67
@@ -4744,7 +4744,7 @@ T dbg line 10: Response.text(found) = Ok("user 7")
 T dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L728
+C http.md:L730
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

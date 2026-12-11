@@ -567,9 +567,9 @@ fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Respons
 end
 ```
 <!-- expect
-dbg line 29: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 30: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 37: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 31: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 32: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 39: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,
@@ -634,7 +634,7 @@ fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Err
 end
 ```
 <!-- expect
-dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+dbg line 11: "${must save_avatar(store, 7, String.to_bytes("png"))}" = "/files/avatars/7.png"
 dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 

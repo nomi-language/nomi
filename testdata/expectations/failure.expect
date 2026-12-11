@@ -1064,7 +1064,7 @@ T
 C subtests_names_report.nomi
 E 1
 N 12
-H e8971573883033e180be3cf82e78adc9dc17d7e60f654e50707f5e7c9a6f5540
+H e81e9ed35b13b2eef134cfa1f7466d2b58f9908e264ef25fbff11569703c540d
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a failed row reports its name
 T   subtest "year divisible by 400 is leap year": line 20: assertion failed
 T     assert leap_year?(year) == expected
@@ -1094,7 +1094,7 @@ T         = 4
 T   2 of 3 subtests failed
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a name that traps fails its row without running it
 T   subtest 0: line 31: its name trapped: `NonZeroInt.try_from(n)` found nothing
-T     "${10 / NonZeroInt.try_from(n)!}"
+T     "${10 / must NonZeroInt.try_from(n)}"
 T   subtest "10": line 32: assertion failed
 T     assert n > 1
 T     values:
@@ -1532,11 +1532,11 @@ T
 C try_attached.nomi
 E 1
 N 3
-H fabcb86521592f156d203511655c39a67a89fc80e9797bfd62542bd482ffb3ed
+H 76caa28ddc3037a4e623968c5a2411070185836fc9d164855cc19792e199a609
 T ok <root>/internal/irbuild/testdata/try_attached.nomi :: passing //! test lines 26-27
 T FAIL <root>/internal/irbuild/testdata/try_attached.nomi :: propagating //! test lines 33-34
 T   line 33: test returned early
-T     parse(-1)?
+T     try parse(-1)
 T     returned:
 T       Err("negative")
 T ok <root>/internal/irbuild/testdata/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
@@ -1545,7 +1545,7 @@ T
 C try_check_in_test.nomi
 E 1
 N 5
-H 35323745ace5d8e2f9177d7b4937bfcfe7b7a5e7e5eff891d86dc58ee2898bc5
+H fc7a499c4f7168b1551ca1e9e1c4651b66f310d6e6e7a4b473720cff6099417d
 T ok <root>/internal/irbuild/testdata/try_check_in_test.nomi :: a passing check unwraps and the case runs on
 T   after the passing check
 T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: a failing check reports the check and not an early return
@@ -1558,7 +1558,7 @@ T     check shape(-3)
 T     actual: Err("bad -3")
 T FAIL <root>/internal/irbuild/testdata/try_check_in_test.nomi :: an ordinary `?` still reports test returned early
 T   line 76: test returned early
-T     parse(-1)?
+T     try parse(-1)
 T     returned:
 T       Err("negative -1")
 T ok <root>/internal/irbuild/testdata/try_check_in_test.nomi :: the case after a propagating one still runs
@@ -1567,27 +1567,27 @@ T
 C try_in_test.nomi
 E 1
 N 7
-H a6acb59b69be284e3ea80a5708e2022576e8ef1c761d008d531f22d8dd5445a5
+H 928ea4c887e19e44727dde87c26bdbd7848ada27640a00c7bf73e47da4391d8d
 T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: succeeds?
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: propagates?
 T   before the ?
 T   line 46: test returned early
-T     parse(-1)?
+T     try parse(-1)
 T     returned:
 T       Err("negative -1")
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: propagates? None
 T   line 53: test returned early
-T     find(4)?
+T     try find(4)
 T     returned:
 T       None
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` inside a nested construct
 T   line 62: test returned early
-T     parse(-7)?
+T     try parse(-7)
 T     returned:
 T       Err("negative -7")
 T FAIL <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` in pipe position
 T   line 71: test returned early
-T     -1 |> parse()?
+T     -1 |> try parse()
 T     returned:
 T       Err("negative -1")
 T ok <root>/internal/irbuild/testdata/try_in_test.nomi :: `?` inside a lambda
