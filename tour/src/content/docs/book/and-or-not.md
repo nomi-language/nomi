@@ -194,41 +194,175 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 140.0, y: -125.0}
+Save
+Scale{factor: 3.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
+Restore
+Save
+Move{x: -100.0, y: 30.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Paint{red: 95, green: 140, blue: 205}, outline: None}
+Save
+Move{x: 8.0, y: 0.0}
+Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Paint{red: 170, green: 205, blue: 245}, outline: None}
+Restore
+Save
+Move{x: 4.0, y: 3.0}
+Circle{radius: 1.5, fill: Paint{red: 20, green: 30, blue: 48}, outline: None}
+Restore
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 140.0, y: -125.0}
+Save
+Scale{factor: 3.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Turn{degrees: 45.0}
-Rectangle{width: 113.0, height: 113.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: -50.0}
-Rectangle{width: 40.0, height: 40.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 30.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-22.0, 3.0), (-29.0, 10.0), (-32.0, 6.0), (-27.0, 2.5), (-32.0, -1.0), (-28.0, -4.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(2.0, 10.0), (-6.0, 9.6), (-13.0, 8.0), (-19.0, 5.8), (-24.0, 4.6), (-24.0, 1.0), (-18.0, -2.0), (-11.0, -6.0), (-4.0, -9.0), (2.0, -10.0)], fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 125, green: 170, blue: 230}, outline: None}
+Polygon{points: [(-1.0, -6.0), (-8.0, -13.0), (-3.5, -13.5), (3.0, -8.0)], fill: Paint{red: 95, green: 140, blue: 205}, outline: None}
+Save
+Move{x: 8.0, y: 0.0}
+Polygon{points: [(0.0, 1.4), (24.0, 0.0), (0.0, -1.4)], fill: Paint{red: 170, green: 205, blue: 245}, outline: None}
+Restore
+Save
+Move{x: 4.0, y: 3.0}
+Circle{radius: 1.5, fill: Paint{red: 20, green: 30, blue: 48}, outline: None}
+Restore
+Restore
 Restore
 -->
 
@@ -907,9 +1041,9 @@ end
 dbg line 2: 3 < 5 and 5 < 4 = False
 dbg line 3: 3 < 5 or 5 < 4 = True
 dbg line 4: not (3 < 5) = False
-dbg line 5: hour(100) = 10
-dbg line 6: day?(100) = True
-dbg line 7: day?(200) = False
+dbg line 5: lap(750) = 350
+dbg line 6: safe?(750) = True
+dbg line 7: safe?(250) = False
 -->
 
 The answers are `False`, `True`, `False`, 350, `True` and `False`. At
@@ -979,12 +1113,32 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 140.0, y: -125.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 140.0, y: -125.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
 -->
 
 ```nomi-hint
@@ -1039,12 +1193,32 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 140.0, y: -50.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 140.0, y: -50.0}
+Save
+Scale{factor: 3.0}
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 140.0, y: -115.0}
+Circle{radius: 55.0, fill: Paint{red: 60, green: 70, blue: 70}, outline: None}
+Restore
 -->
 
 ### A bubble that blinks on the way out
@@ -1095,12 +1269,18 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 10.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 10.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ```nomi-hint
@@ -1148,12 +1328,18 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 10.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Circle{radius: 30.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
+Save
+Move{x: 0.0, y: -200.0}
+Circle{radius: 10.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
 -->
 
 ## What you learned
