@@ -3529,19 +3529,19 @@ It works, but the part that matters most sits two levels in, under the
 `Some` arm. A function that looked up two things would go a level
 deeper again.
 
-### Passing a failure up with `?`
+### Passing a failure up with `try`
 
 `Option.to_result` turns an `Option` into a `Result`: `Some(offer)`
 becomes `Ok(offer)`, and `None` becomes `Err` with the reason you give
-it. Then a `?` after the `Result` does one of two things:
+it. `buy` wants to say: if this failed, stop here and hand the failure
+to whoever called us. The word `try` in front of the step says that:
 
 - On `Ok`, it hands over the value inside, and the function goes on.
 - On `Err`, the function stops there and hands that `Err` back to its
   caller. The failure is passed up.
 
-A `?` after a `Result` works only in a function that hands back a
-`Result` itself, since the `Err` becomes its answer. Here is `buy` with
-them. Add it to `Shop`, below `open`:
+`try` works only in a function that hands back a `Result`, since the
+`Err` becomes its answer. Put this `buy` in `Shop`, below `open`:
 
 ```nomi
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
@@ -3680,9 +3680,9 @@ Make these changes, and press **Play** after each. With `health: 50` in
    `.AlreadySold -> {..shop, notice: "That one is sold"}`. Buy a card.
    The notice says "That one is sold" at once, because the key is still
    down on the next tick. Take the arm out.
-3. In `buy`, delete the `?` at the end of the first line. The program
+3. In `buy`, delete the `try` in the first line. The program
    does not run: `Offer.price` expected an `Offer` and got a
-   `Result<Offer, Refusal>`. Put the `?` back.
+   `Result<Offer, Refusal>`. Put the `try` back.
 4. In `Controls.read`, change `[.Enter]` to `[.Enter, .Space]`. The
    space bar now starts the next wave, and a new game after the last.
    Change it back.
@@ -5365,9 +5365,9 @@ dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
 
 - `sell` finds the snack with `Iter.find`, which hands back an
   `Option`, and turns a missing one into `Err(.NoSuchCode)` with
-  `Option.to_result` and `?`, as `buy` does.
+  `Option.to_result` and `try`, as `buy` does.
 - Its `Ok` holds a tuple: the snack's name and the change.
-- `two` buys a second snack with the change from the first. Each `?`
+- `two` buys a second snack with the change from the first. Each `try`
   passes a refusal up, so `two` stops at the first snack it cannot buy.
   With 5, the pretzels leave 2, and the crackers cost 4: 2 more.
 - `said`'s arms look inside the `Err`, as `Err(.NotEnough(more))`, so
@@ -5412,7 +5412,7 @@ dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no suc
 `quarter(12)` halves 12 to 6, and 6 to 3. `quarter(10)` halves 10 to 5,
 and then `half(5)` is an `Err`, which `quarter` hands back as its own
 answer. `quarter(7)` stops at its first line: `half(7)` is an `Err`, and
-the `?` passes it up before the second half is tried. `[4, 8]` has
+the `try` passes it up before the second half is tried. `[4, 8]` has
 nothing at place 5, so the last line is an `Err`.
 
 ## Your turn
@@ -5672,7 +5672,7 @@ Result.with_default turns an Err into 0. The second ride's line passes its refus
 ```
 
 ```nomi-hint
-Change the first line of both to one = tickets(rides, first, height)?
+Change the first line of both to one = try tickets(rides, first, height).
 ```
 
 ```nomi-solution
@@ -5744,8 +5744,8 @@ end
 - The reasons can be an enum you write, such as `Refusal`, and a reason
   can carry a value, such as how many more sand dollars you need.
 - `Option.to_result` turns a missing value into an `Err` with a reason.
-- A `?` after a `Result` hands over the value inside an `Ok`. On an
-  `Err`, the function stops and passes the `Err` up to its caller.
+- `try` in front of a `Result` hands over the value inside an `Ok`. On
+  an `Err`, the function stops and passes the `Err` up to its caller.
 - A `case` on a `Result` has an arm for `Ok` and one for `Err`.
 - `is Err(.NotEnough(2))` in a test checks the reason.
   `assert Ok(purchase) = ...` checks that something worked and names

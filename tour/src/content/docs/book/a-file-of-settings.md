@@ -2176,10 +2176,10 @@ fn hearts(text: String, line: String) -> Result<Int, Problem>
 end
 ```
 
-`hearts` puts `?` after the `Result`, as `Shop.buy` does. With a number,
-`?` takes it out of its `Ok`. With a problem, `hearts` hands that `Err`
-back at once, and the last line does not run. A count below 1 is a
-problem of its own.
+`hearts` puts `try` in front of the step, as `Shop.buy` does. With a
+number, `try` takes it out of its `Ok`. With a problem, `hearts` hands
+that `Err` back at once, and the last line does not run. A count below 1
+is a problem of its own.
 
 Now `changed`, which applies one line to the settings. Add it to
 `Settings`, below `built_in`:
@@ -2203,8 +2203,8 @@ A `case` tries its arms from the top and uses the first that matches.
 
 - `[]` is an empty line. It changes nothing, so a player may leave blank
   lines in the file.
-- `["hearts", text]` matches `hearts 3`. `hearts(text, line)?` is the
-  count, or the problem, which `?` hands back from `changed`.
+- `["hearts", text]` matches `hearts 3`. `try hearts(text, line)` is the
+  count, or the problem, which `try` hands back from `changed`.
 - `[name, _]` comes after the three names the game knows, so it matches
   two words whose first word is none of them, such as `sped 2`.
 - `_` is the rest: one word, or three or more.
@@ -2291,7 +2291,7 @@ Press **Play**. In the output, the four new tests pass.
 ## When the file is wrong
 
 `main` decides what a problem means for the game. It could hand the
-problem on with `?` too, but nothing is above `main` to handle it: the
+problem on with `try` too, but nothing is above `main` to handle it: the
 program would stop with an error, and nobody would play. A wrong file
 should not cost the player the game. So `main` handles the `Err`: it
 prints the problem in words and plays with the built-in numbers.
