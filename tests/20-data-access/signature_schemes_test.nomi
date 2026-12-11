@@ -95,8 +95,8 @@ test "each scheme checks a signature OpenSSL made, and only for its message"
     checked =
         fixtures()
         |> Iter.map(fn (pem, scheme, signature) ->
-            key = PublicKey.from_pem(pem)!!
-            bytes = hex.decode(signature)!!
+            key = PublicKey.from_pem(pem)!
+            bytes = hex.decode(signature)!
 
             (
                 signatures.valid_with?(key, scheme, message, bytes),
@@ -109,13 +109,13 @@ test "each scheme checks a signature OpenSSL made, and only for its message"
 end
 
 test "an ECDSA key's usual scheme is its curve's, and a signature of another hash fails"
-    key = PublicKey.from_pem(p384)!!
+    key = PublicKey.from_pem(p384)!
     assert PublicKey.kind(key) == KeyKind.EcdsaP384
-    assert PublicKey.kind(PublicKey.from_pem(p521)!!) == KeyKind.EcdsaP521
+    assert PublicKey.kind(PublicKey.from_pem(p521)!) == KeyKind.EcdsaP521
 
     fixed = hex.decode(
         "853b3b3d9ecb4906c17a8d87adaa41e560696a88fe465621fb87abd2b29b614a96cf665b492dc2b602d6e4fcbb4a2b1d6b9bedc70e912c7bcd1475743d67539c2b770b1f1a71bec057e4c8add5aba762d9ab56a11e3ea7152b0f3fdac45d6347"
-    )!!
+    )!
 
     assert signatures.valid?(key, message, fixed)
     refute signatures.valid_with?(key, Scheme.EcdsaSha512, message, fixed)
@@ -124,7 +124,7 @@ end
 test "each new scheme signs what it then checks"
     p384_key = PrivateKey.generate_ecdsa_p384()
     p521_key = PrivateKey.generate_ecdsa_p521()
-    rsa_key = PrivateKey.generate_rsa()!!
+    rsa_key = PrivateKey.generate_rsa()!
 
     pairs = [
         (p384_key, Scheme.EcdsaSha384),
@@ -140,7 +140,7 @@ test "each new scheme signs what it then checks"
     checked =
         pairs
         |> Iter.map(fn (key, scheme) ->
-            signature = signatures.sign_with(key, scheme, message)!!
+            signature = signatures.sign_with(key, scheme, message)!
             signatures.valid_with?(PrivateKey.public_key(key), scheme, message, signature)
         end)
         |> Iter.to_list()
@@ -185,7 +185,7 @@ once rsa_private = """
     """
 
 test "each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its label"
-    key = PrivateKey.from_pem(rsa_private)!!
+    key = PrivateKey.from_pem(rsa_private)!
     secret = String.to_bytes("a secret for ada")
     none = Bytes.from_list([])
 
@@ -193,15 +193,15 @@ test "each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its labe
     // both `rsa_oaep_md` and `rsa_mgf1_md`, and the label "nomi" for SHA-256.
     sha256 = hex.decode(
         "7bb4bddafd2ffb72f9b0b8adf85edce98b3bdf27136c8eaabe71ce51514a8ae35ca2754400e20b37edaa5ff8f3234f66935af97380413eb06c725a095631755a8410e45b131f51c5caaf323fa9990d4b63751e804b55451a322404a0ef0514a210fe8208221b6fe2ba0d85d2cb0df20e27c2eab7389a33b9b0e5b37c5cdd342c23e5bd7f05d5944276fedf657bf86c6dafb14fcd4dfe77d1173085b06bf97176f6f2696983acfcc2eda795cf5adb53ece6de67ca6c698f5410050d76e36c5394c7a7fa67d05d6ea74c2fb2e95394d78601a897b95f463ece3bfe5162d2c9158341f8381685f5ebadf8e7a05f12e6aa1a37fe3f5d7ee78fc3f401c54b033012dc"
-    )!!
+    )!
 
     sha384 = hex.decode(
         "b4b42182710d6d5cf0b47cbfe1ad31be2a3f910ecc1b583dee20e651ffbc7347264bea191ce0006e7c53fe0b625176c4212e3bec964af98b7eb3b5f0d38fef9c2764ad260adae7b1f9165286153e0b577f8e8fdb87dd54ec2b1004e622d4036dcab99ae2df30af4ad50aa187a27b31ed318908f63210ce539dfc35c379adc54fbe3ce6cd2fbae94370582b5efe452dec202a0bcb4c0787695b3dcb2c237eb3510aaca30a4978723324fd09058536f5f3c9c1052b36fa6597e121ba1e481defb97d78cdcb6b89fcf68bbd869292c901ac5d7536dd10979f5c75ecf6540058f27822f28594038c48dc3e82a7ec08e908651f9cc78e4effdd67f3d0b7233aed38bc"
-    )!!
+    )!
 
     sha512 = hex.decode(
         "662e014e19f0805b0171269209aacc19dce6025d58acf1746cfdc082e635e8e2ce0c13cc2f25d2e4296a4629462aa50f307f410e123c9e1a087d1e30d573b53887c17d9c93a77be14f13a3f1fced1243c83cdd09e08f4244e0fd00efa3f81e1afbb604ca94aaa4d68c29bf1b534ddb40a066f58d1fd23fbc064ce07e446e5e7566cd17e087727cab9fdf769a97a3028f41e461ce4689b7c61f42d2a69796e09526f3fea26b979a44fbb9637131e7f56aafe311bffdcf82955fa8b2a7f2a82a791cd195b32321770331596107407790d54d84de3cfc1b6e1ba0f8eda309653ac7956be24d2006d30d8a92472631f13a4e4dd07c032b7a87eb91677061d69da3fa"
-    )!!
+    )!
 
     assert signatures.decrypt(key, Encryption.RsaOaepSha256, sha256, String.to_bytes("nomi"))
         == Ok(secret)
@@ -216,11 +216,11 @@ test "each RSA-OAEP hash decrypts what OpenSSL encrypted, and only with its labe
     assert signatures.decrypt(key, Encryption.RsaOaepSha512, Bytes.slice(sha512, 1, 256), none)
         == refused
 
-    assert PrivateKey.public_key(key) == PublicKey.from_pem(rsa)!!
+    assert PrivateKey.public_key(key) == PublicKey.from_pem(rsa)!
 end
 
 test "each RSA-OAEP hash decrypts what it encrypted, and other keys refuse"
-    key = PrivateKey.from_pem(rsa_private)!!
+    key = PrivateKey.from_pem(rsa_private)!
     public = PrivateKey.public_key(key)
     secret = String.to_bytes("a secret for ada")
     label = String.to_bytes("label")
@@ -228,7 +228,7 @@ test "each RSA-OAEP hash decrypts what it encrypted, and other keys refuse"
     round_trips =
         [Encryption.RsaOaepSha256, Encryption.RsaOaepSha384, Encryption.RsaOaepSha512]
         |> Iter.map(fn encryption ->
-            sealed = signatures.encrypt(public, encryption, secret, label)!!
+            sealed = signatures.encrypt(public, encryption, secret, label)!
             signatures.decrypt(key, encryption, sealed, label)
         end)
         |> Iter.to_list()

@@ -1169,7 +1169,7 @@ func TestTestCommand_TryEarlyReturnShowsSourceAndValue(t *testing.T) {
 end
 
 test "formats parsed id"
-  id = parse_id("42x")??
+  id = parse_id("42x")?
   assert id == 42
 end
 `)
@@ -1178,7 +1178,7 @@ end
 		t.Fatalf("expected nomi test to fail, output:\n%s", out)
 	}
 	if !strings.Contains(out, "line 6: test returned early") ||
-		!strings.Contains(out, `parse_id("42x")??`) ||
+		!strings.Contains(out, `parse_id("42x")?`) ||
 		!strings.Contains(out, "returned:") ||
 		!strings.Contains(out, `Err("expected a numeric id")`) {
 		t.Fatalf("expected early?-return context, got:\n%s", out)
@@ -1636,7 +1636,7 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	cacheRoot := t.TempDir()
 	stdPath := copyStdTree(t, t.TempDir())
 	calendar := filepath.Join(stdPath, "calendar.nomi")
-	const prompt = "//! assert Time.new(8, 30)?? == Time\"08:30:00\""
+	const prompt = "//! assert Time.new(8, 30)? == Time\"08:30:00\""
 	line := strconv.Itoa(lineNumberContaining(t, calendar, prompt))
 
 	out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
@@ -1645,13 +1645,13 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	}
 
 	t.Run("edited prompt", func(t *testing.T) {
-		replaceInFile(t, calendar, "Time.new(8, 30)?? ==", "Time.new(8, 31)?? ==")
-		defer replaceInFile(t, calendar, "Time.new(8, 31)?? ==", "Time.new(8, 30)?? ==")
+		replaceInFile(t, calendar, "Time.new(8, 30)? ==", "Time.new(8, 31)? ==")
+		defer replaceInFile(t, calendar, "Time.new(8, 31)? ==", "Time.new(8, 30)? ==")
 		out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
 		if err == nil {
 			t.Fatalf("an edited prompt that no longer holds passed, so the embedded one ran:\n%s", out)
 		}
-		if !strings.Contains(out, "assert Time.new(8, 31)?? == Time\"08:30:00\"") ||
+		if !strings.Contains(out, "assert Time.new(8, 31)? == Time\"08:30:00\"") ||
 			!strings.Contains(out, "0 passed, 1 failed") {
 			t.Fatalf("the edited prompt did not fail as itself:\n%s", out)
 		}

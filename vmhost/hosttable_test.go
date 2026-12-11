@@ -63,7 +63,7 @@ pub fn refuse_second(s: String) -> Result<String, String>
 end
 
 pub fn parse_twice(s: String) -> Result<String, String>
-    apply_twice(s, fn x -> Ok(Int.to_string(String.to_int(x)!! + 1)))
+    apply_twice(s, fn x -> Ok(Int.to_string(String.to_int(x)! + 1)))
 end
 `
 

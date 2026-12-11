@@ -136,11 +136,11 @@ func TestLiteralWithoutSlots_EffectfulHandlerIsACompileError(t *testing.T) {
 	}
 }
 
-// `??` on a literal without slots is the checker's "try requires a Result or
+// `?` on a literal without slots is the checker's "try requires a Result or
 // Option" error, with the hint.
 func TestLiteralWithoutSlots_TryIsRejected(t *testing.T) {
-	ds := literalDiagnostics(t, "import std::regex.Regex\n\nfn main() -> Result<Unit, String>\n    _ = Regex`\\d+`??\n    Ok(Unit)\nend\n")
-	if len(ds) != 1 || ds[0].Message != "`??` requires a Result or Option, got Regex<Unit>" {
+	ds := literalDiagnostics(t, "import std::regex.Regex\n\nfn main() -> Result<Unit, String>\n    _ = Regex`\\d+`?\n    Ok(Unit)\nend\n")
+	if len(ds) != 1 || ds[0].Message != "`?` requires a Result or Option, got Regex<Unit>" {
 		t.Fatalf("diagnostics = %v", ds)
 	}
 	if len(ds[0].Hints) != 1 || !strings.Contains(ds[0].Hints[0], "checked at compile time") {
@@ -212,7 +212,7 @@ func TestLiteralWithoutSlots_InfallibleHandlerRunsAtCompileTime(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil || out.String() != "hi\n" {
 		t.Fatalf("run = %q, %v; want hi", out.String(), err)
 	}
-	traps := handler("        zero = Iter.count(fragments) - Iter.count(fragments)\n        Word{text: Int.to_string(1 / NonZeroInt.try_from(zero)!!)}\n")
+	traps := handler("        zero = Iter.count(fragments) - Iter.count(fragments)\n        Word{text: Int.to_string(1 / NonZeroInt.try_from(zero)!)}\n")
 	ds := literalDiagnostics(t, traps+"fn main()\n    io.print(Word\"x\".text)\nend\n")
 	if len(ds) != 1 || !strings.HasPrefix(ds[0].Message, "typed literal Word\"x\" cannot be checked at compile time: its handler failed: ") {
 		t.Errorf("a trapping handler: diagnostics = %v", ds)

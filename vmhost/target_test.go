@@ -19,8 +19,8 @@ fn save(text: String) -> Result<Unit, io.Error>
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("notes.txt")??
-    save(text + "!")??
+    text = fs.read_text("notes.txt")?
+    save(text + "!")?
     io.print("saved")
     Ok(Unit)
 end
@@ -128,7 +128,7 @@ func TestCheckTarget_WebAssemblyRefusesProcesses(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = process.run(Command{program: "make"})??
+    _ = process.run(Command{program: "make"})?
     Ok(Unit)
 end
 `
@@ -183,7 +183,7 @@ func TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient(t *testing.T) {
 	server := load(`import std::http
 
 fn main() -> Result<Unit, http.Error>
-    listener = http.listen()??
+    listener = http.listen()?
     dbg http.Listener.address(listener)
     Ok(Unit)
 end
@@ -194,7 +194,7 @@ end
 end
 
 fn main() -> Result<Unit, http.Error>
-    _ = http.get(Url.parse("https://example.com")!!)??
+    _ = http.get(Url.parse("https://example.com")!)?
     Ok(Unit)
 end
 `)

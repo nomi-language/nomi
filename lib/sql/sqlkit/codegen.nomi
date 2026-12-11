@@ -1680,7 +1680,7 @@ fn field_line(field: Field, name: String, anonymous: Bool) -> String
         "            ",
         "${field.name}: runtime.${field.reader}${suffix}${type_args}(",
         args,
-        ")??,",
+        ")?,",
     )
 end
 

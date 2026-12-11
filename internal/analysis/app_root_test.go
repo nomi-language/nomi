@@ -44,7 +44,7 @@ func TestBootReturningTheStructBareIsAnErrorAtItsAnnotation(t *testing.T) {
 }
 
 // A boot's application type is its Result's Ok type: field reads resolve
-// against it, and `??` in its body propagates to the boot's own Result as
+// against it, and `?` in its body propagates to the boot's own Result as
 // in any function's.
 func TestBootResultsOkTypeIsTheApplicationType(t *testing.T) {
 	expectNoErrorsT(t, buildProjectForDefaultConfig(`
@@ -55,7 +55,7 @@ fn port(text: String) -> Result<Int, String>
     if text == "" then Err("no port") else Ok(3)
 end
 fn boot(startup: Startup) -> Result<MyApp, String>
-  p = port(List.first(startup.args) |> Option.with_default(""))??
+  p = port(List.first(startup.args) |> Option.with_default(""))?
   Ok(MyApp{port: p})
 end
 fn main()
@@ -70,12 +70,12 @@ fn port() -> Result<Int, Int>
     Ok(3)
 end
 fn boot() -> Result<MyApp, String>
-  p = port()??
+  p = port()?
   Ok(MyApp{port: p})
 end
 fn main()
     _ = MyApp.port
-end`), "`??` error type mismatch: expected String, got Int")
+end`), "`?` error type mismatch: expected String, got Int")
 }
 
 // An entry boot takes no parameter, one Startup, or one Startup with a

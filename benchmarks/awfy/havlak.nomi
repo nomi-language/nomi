@@ -100,8 +100,8 @@ struct ControlFlowGraph
     fn add_edge(cfg: ControlFlowGraph, from: Int, to: Int) -> ControlFlowGraph
         cfg = cfg |> ControlFlowGraph.create_node(from) |> ControlFlowGraph.create_node(to)
         blocks = cfg.basic_block_map
-        blocks = Vector.set(blocks, from, BasicBlock.add_out_edge(Vector.get(blocks, from)!!, to))!!
-        blocks = Vector.set(blocks, to, BasicBlock.add_in_edge(Vector.get(blocks, to)!!, from))!!
+        blocks = Vector.set(blocks, from, BasicBlock.add_out_edge(Vector.get(blocks, from)!, to))!
+        blocks = Vector.set(blocks, to, BasicBlock.add_in_edge(Vector.get(blocks, to)!, from))!
         {..cfg, basic_block_map: blocks, edge_list: Vector.push(.., BasicBlockEdge{from:, to:})}
     end
 
@@ -110,7 +110,7 @@ struct ControlFlowGraph
     end
 
     fn block(cfg: ControlFlowGraph, name: Int) -> BasicBlock
-        Vector.get(cfg.basic_block_map, name)!!
+        Vector.get(cfg.basic_block_map, name)!
     end
 end
 
@@ -168,7 +168,7 @@ struct LoopStructureGraph
     end
 
     fn get(lsg: LoopStructureGraph, loop: Int) -> SimpleLoop
-        Vector.get(lsg.loops, loop)!!
+        Vector.get(lsg.loops, loop)!
     end
 
     fn update(
@@ -176,7 +176,7 @@ struct LoopStructureGraph
         loop: Int,
         f:    (SimpleLoop) -> SimpleLoop,
     ) -> LoopStructureGraph
-        {..lsg, loops: Vector.set(.., loop, f(LoopStructureGraph.get(lsg, loop)))!!}
+        {..lsg, loops: Vector.set(.., loop, f(LoopStructureGraph.get(lsg, loop)))!}
     end
 
     /// The suite's `SimpleLoop.setParent`: sets `loop`'s parent and adds it
@@ -245,19 +245,19 @@ struct UnionFindNode
     /// node passed on the way whose parent is not the root is pointed at the
     /// starting node's parent, as the suite does.
     fn find_set(nodes: Vector<UnionFindNode>, start: Int) -> (Vector<UnionFindNode>, Int)
-        target = Vector.get(nodes, start)!!.parent
+        target = Vector.get(nodes, start)!.parent
         (root, node_list) = UnionFindNode.walk(nodes, start, [])
         (Iter.reduce(node_list, nodes, &UnionFindNode.union(&1, &2, target)), root)
     end
 
     /// The root above `node`, and the nodes to compress, newest first.
     fn walk(nodes: Vector<UnionFindNode>, node: Int, node_list: List<Int>) -> (Int, List<Int>)
-        parent = Vector.get(nodes, node)!!.parent
+        parent = Vector.get(nodes, node)!.parent
 
         if node == parent then
             (node, node_list)
         else
-            grandparent = Vector.get(nodes, parent)!!.parent
+            grandparent = Vector.get(nodes, parent)!.parent
             node_list = if parent != grandparent then [node, ..node_list] else node_list
             UnionFindNode.walk(nodes, parent, node_list)
         end
@@ -265,7 +265,7 @@ struct UnionFindNode
 
     /// Union/Find Algorithm - The union routine: points `node` at `parent`.
     fn union(nodes: Vector<UnionFindNode>, node: Int, parent: Int) -> Vector<UnionFindNode>
-        Vector.set(nodes, node, {..Vector.get(nodes, node)!!, parent:})!!
+        Vector.set(nodes, node, {..Vector.get(nodes, node)!, parent:})!
     end
 end
 
@@ -282,36 +282,36 @@ struct HavlakLoopFinder
 
     /// Whether `w` is a true ancestor of `v` in the depth-first spanning tree.
     fn ancestor?(f: HavlakLoopFinder, w: Int, v: Int) -> Bool
-        w <= v and v <= Vector.get(f.last, w)!!
+        w <= v and v <= Vector.get(f.last, w)!
     end
 
     fn node(f: HavlakLoopFinder, i: Int) -> UnionFindNode
-        Vector.get(f.nodes, i)!!
+        Vector.get(f.nodes, i)!
     end
 
     fn set_type(f: HavlakLoopFinder, w: Int, t: BlockType) -> HavlakLoopFinder
-        {..f, block_type: Vector.set(.., w, t)!!}
+        {..f, block_type: Vector.set(.., w, t)!}
     end
 
     /// Depth-first search along out edges, numbering the nodes.
     fn do_dfs(f: HavlakLoopFinder, current_node: Int, current: Int) -> (HavlakLoopFinder, Int)
         f = {
             ..f,
-            nodes:  Vector.set(.., current, UnionFindNode.init_node(current_node, current))!!,
+            nodes:  Vector.set(.., current, UnionFindNode.init_node(current_node, current))!,
             number: Map.put(.., current_node, current),
         }
 
         (f, last_id) =
             ControlFlowGraph.block(f.cfg, current_node).out_edges
             |> Iter.reduce((f, current), fn (f, last_id), target ->
-                if Map.get(f.number, target)!! == unvisited then
+                if Map.get(f.number, target)! == unvisited then
                     HavlakLoopFinder.do_dfs(f, target, last_id + 1)
                 else
                     (f, last_id)
                 end
             end)
 
-        ({..f, last: Vector.set(.., current, last_id)!!}, last_id)
+        ({..f, last: Vector.set(.., current, last_id)!}, last_id)
     end
 
     fn init_all_nodes(f: HavlakLoopFinder, start: Int) -> HavlakLoopFinder
@@ -325,7 +325,7 @@ struct HavlakLoopFinder
 
     fn identify_edges(f: HavlakLoopFinder, size: Int) -> HavlakLoopFinder
         Iter.reduce(0..size, f, fn f, w ->
-            f = {..f, header: Vector.set(.., w, 0)!!} |> HavlakLoopFinder.set_type(w, .NonHeader)
+            f = {..f, header: Vector.set(.., w, 0)!} |> HavlakLoopFinder.set_type(w, .NonHeader)
 
             case HavlakLoopFinder.node(f, w).bb
                 None         -> HavlakLoopFinder.set_type(f, w, .Dead)
@@ -339,7 +339,7 @@ struct HavlakLoopFinder
 
         if BasicBlock.num_pred(bb) > 0 then
             Iter.reduce(bb.in_edges, f, fn f, node_v ->
-                v = Map.get(f.number, node_v)!!
+                v = Map.get(f.number, node_v)!
 
                 if v == unvisited then
                     f
@@ -349,8 +349,8 @@ struct HavlakLoopFinder
                         back_preds: Vector.set(
                             ..,
                             w,
-                            Vector.push(Vector.get(f.back_preds, w)!!, v),
-                        )!!,
+                            Vector.push(Vector.get(f.back_preds, w)!, v),
+                        )!,
                     }
                 else
                     {
@@ -358,8 +358,8 @@ struct HavlakLoopFinder
                         non_back_preds: Vector.set(
                             ..,
                             w,
-                            Set.insert(Vector.get(f.non_back_preds, w)!!, v),
-                        )!!,
+                            Set.insert(Vector.get(f.non_back_preds, w)!, v),
+                        )!,
                     }
                 end
             end)
@@ -393,7 +393,7 @@ struct HavlakLoopFinder
                 f = HavlakLoopFinder.identify_edges(f, size)
 
                 // Start node is root of all other loops.
-                f = {..f, header: Vector.set(.., 0, 0)!!}
+                f = {..f, header: Vector.set(.., 0, 0)!}
 
                 HavlakLoopFinder.step_c(f, size - 1)
         end
@@ -436,7 +436,7 @@ struct HavlakLoopFinder
                 if not finished then
                     (f, False)
                 else
-                    t = Vector.get(f.block_type, w)!!
+                    t = Vector.get(f.block_type, w)!
 
                     if Vector.length(node_pool) > 0 or t == .SelfLoop then
                         (lsg, loop) = LoopStructureGraph.create_new_loop(
@@ -468,10 +468,10 @@ struct HavlakLoopFinder
         if head == Vector.length(work_list) then
             (f, node_pool, True)
         else
-            x = Vector.get(work_list, head)!!
+            x = Vector.get(work_list, head)!
 
             non_back_size =
-                Vector.get(f.non_back_preds, HavlakLoopFinder.node(f, x).dfs_number)!! |> Set.size()
+                Vector.get(f.non_back_preds, HavlakLoopFinder.node(f, x).dfs_number)! |> Set.size()
 
             if non_back_size > max_non_back_preds then
                 (f, node_pool, False)
@@ -498,7 +498,7 @@ struct HavlakLoopFinder
         work_list: Vector<Int>,
         x:         Int,
     ) -> (HavlakLoopFinder, Vector<Int>, Vector<Int>)
-        Vector.get(f.non_back_preds, HavlakLoopFinder.node(f, x).dfs_number)!!
+        Vector.get(f.non_back_preds, HavlakLoopFinder.node(f, x).dfs_number)!
         |> Iter.reduce((f, node_pool, work_list), fn (f, node_pool, work_list), iter ->
             (nodes, ydash) = UnionFindNode.find_set(f.nodes, iter)
             f = {..f, nodes:}
@@ -512,8 +512,8 @@ struct HavlakLoopFinder
                     non_back_preds: Vector.set(
                         ..,
                         w,
-                        Set.insert(Vector.get(f.non_back_preds, w)!!, ydash_dfs),
-                    )!!,
+                        Set.insert(Vector.get(f.non_back_preds, w)!, ydash_dfs),
+                    )!,
                 }
 
                 (f, node_pool, work_list)
@@ -531,7 +531,7 @@ struct HavlakLoopFinder
         node_pool: Vector<Int>,
         loop:      Int,
     ) -> HavlakLoopFinder
-        f = {..f, nodes: Vector.set(.., w, {..HavlakLoopFinder.node(f, w), loop: Some(loop)})!!}
+        f = {..f, nodes: Vector.set(.., w, {..HavlakLoopFinder.node(f, w), loop: Some(loop)})!}
 
         Iter.reduce(node_pool, f, fn f, node ->
             n = HavlakLoopFinder.node(f, node)
@@ -539,7 +539,7 @@ struct HavlakLoopFinder
             // Add nodes to loop descriptor.
             f = {
                 ..f,
-                header: Vector.set(.., n.dfs_number, w)!!,
+                header: Vector.set(.., n.dfs_number, w)!,
                 nodes:  UnionFindNode.union(f.nodes, node, w),
             }
 
@@ -554,7 +554,7 @@ struct HavlakLoopFinder
                         lsg: LoopStructureGraph.update(
                             f.lsg,
                             loop,
-                            &SimpleLoop.add_node(&1, n.bb!!),
+                            &SimpleLoop.add_node(&1, n.bb!),
                         ),
                     }
             end
@@ -566,7 +566,7 @@ struct HavlakLoopFinder
         w:         Int,
         node_pool: Vector<Int>,
     ) -> (HavlakLoopFinder, Vector<Int>)
-        Vector.get(f.back_preds, w)!!
+        Vector.get(f.back_preds, w)!
         |> Iter.reduce((f, node_pool), fn (f, node_pool), v ->
             if v != w then
                 (nodes, root) = UnionFindNode.find_set(f.nodes, v)

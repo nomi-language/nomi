@@ -88,22 +88,22 @@ fn count<T>(found: Result<List<T>, net.Error>) -> String
 end
 
 fn main()
-    listeners = net.inherited_listeners()!!
+    listeners = net.inherited_listeners()!
     io.print("listeners ${List.length(listeners)} web ${count(net.inherited_listeners(name: Some("web")))} stats ${count(net.inherited_listeners(name: Some("stats")))}")
     io.print("sockets ${count(udp.inherited_sockets())} stats ${count(udp.inherited_sockets(name: Some("stats")))}")
 
-    listener = List.first(listeners)!!
-    conn = Listener.accept(listener)!!
-    line = Reader.read_line(Connection.reader(conn))!! |> Option.with_default("")
+    listener = List.first(listeners)!
+    conn = Listener.accept(listener)!
+    line = Reader.read_line(Connection.reader(conn))! |> Option.with_default("")
     _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
     Connection.close(conn)
 
-    socket = List.first(udp.inherited_sockets()!!)!!
-    (data, from) = Socket.receive(socket)!!
-    Socket.send_to(socket, data, from)!!
+    socket = List.first(udp.inherited_sockets()!)!
+    (data, from) = Socket.receive(socket)!
+    Socket.send_to(socket, data, from)!
 
     Listener.close(listener)
-    again = List.first(net.inherited_listeners()!!)!!
+    again = List.first(net.inherited_listeners()!)!
     io.print("again ${Listener.address(again) == Listener.address(listener)} ${Listener.accept(again) |> Result.map(fn _ -> "accepted")}")
 end
 `
@@ -185,8 +185,8 @@ fn show(request: Request) -> Response
 end
 
 fn main()
-    inherited = List.first(net.inherited_listeners(name: Some("web"))!!)!!
-    listener = http.listen(Server{listener: Some(inherited)})!!
+    inherited = List.first(net.inherited_listeners(name: Some("web"))!)!
+    listener = http.listen(Server{listener: Some(inherited)})!
     http.serve(listener, show, App.web)
 end
 `

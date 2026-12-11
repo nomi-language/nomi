@@ -8,7 +8,7 @@
 //# violated constraint's name. `sql.transaction` runs a body in a
 //# transaction, or in a savepoint when the connection already is one.
 //# A connection is closed with `defer sql.close_quietly(conn)` on the line
-//# after it is opened, and `Conn.close(conn)??` on the success path when a
+//# after it is opened, and `Conn.close(conn)?` on the success path when a
 //# failed close should be reported.
 //#
 //# std holds no driver. The first-party drivers and the checked-SQL library
@@ -664,7 +664,7 @@ end
 /// that name) or by its position from 0.
 //! row = Row.new("SELECT id, name FROM users", [("id", Value.Int(7)), ("name", Value.Null)])
 //! assert Row.columns(row) == ["id", "name"]
-//! id: Int = Row.get(row, "id")??
+//! id: Int = Row.get(row, "id")?
 //! assert id == 7
 //! assert Row.get_position<Option<String>>(row, 1) == Ok(None)
 //
@@ -741,10 +741,10 @@ pub opaque struct Row
     /// type is `Err(.Decode)`, whose `expected` is what `from_sql` returned
     /// and `found` the value's `Value.kind`, and NULL read as a type that is
     /// not an `Option` is `Err(.UnexpectedNull)`. `T` is inferred from the
-    /// expected type (`n: Int = Row.get(row, "n")??`) or given
+    /// expected type (`n: Int = Row.get(row, "n")?`) or given
     /// (`Row.get<Int>(row, "n")`).
     //! row = Row.new("SELECT n, t", [("n", Value.Int(1)), ("t", Value.Null)])
-    //! n: Int = Row.get(row, "n")??
+    //! n: Int = Row.get(row, "n")?
     //! assert n == 1
     //!
     //! assert Row.get<String>(row, "n")
@@ -754,14 +754,14 @@ pub opaque struct Row
     //! assert Row.get<Option<String>>(row, "t") == Ok(None)
     //
     pub fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql
-        value = Row.value(row, column)??
+        value = Row.value(row, column)?
         T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
     end
 
     /// The value at `position`, counting from 0, as a `T`, with `get`'s
     /// errors. The column the errors name is the one at `position`.
     pub fn get_position<T>(row: Row, position: Int) -> Result<T, Error> where T: FromSql
-        value = Row.value_position(row, position)??
+        value = Row.value_position(row, position)?
 
         column =
             case Iter.get(row.columns, position)
@@ -992,27 +992,27 @@ end
 /// task it happens in ([Failure](/spec/failure/)), so the rollback on a trap is seen
 /// from another task, after a spawned task's `Failed` outcome.
 pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
-    tx = Conn.begin_transaction(conn)??
+    tx = Conn.begin_transaction(conn)?
     defer settle(tx)
-    value = body(tx)??
-    Conn.commit(tx)??
+    value = body(tx)?
+    Conn.commit(tx)?
     Ok(value)
 end
 
 /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
 /// which cannot return anything. Defer it on the line after the
 /// connection is opened, so the connection is closed however the function
-/// ends; end the success path with `Conn.close(conn)??` when a failed close
+/// ends; end the success path with `Conn.close(conn)?` when a failed close
 /// should be reported, since a close after a close does nothing (Conn's
 /// rules).
 ///
 /// ```nomi
 /// fn purge(path: String) -> Result<Int, sql.Error>
-///     conn = sqlite.open(path)??
+///     conn = sqlite.open(path)?
 ///     defer sql.close_quietly(conn)
 ///
-///     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")??
-///     Conn.close(conn)??
+///     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
+///     Conn.close(conn)?
 ///     Ok(count)
 /// end
 /// ```
@@ -1023,7 +1023,7 @@ end
 /// ```nomi
 /// group "sessions"
 ///     setup begin
-///         conn = sqlite.open("app.db")??
+///         conn = sqlite.open("app.db")?
 ///         defer sql.close_quietly(conn)
 ///         conn
 ///     end
@@ -1049,8 +1049,8 @@ end
 //!
 //! fn purge(conn: Fake) -> Result<Int, Error>
 //!     defer close_quietly(conn)
-//!     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")??
-//!     Conn.close(conn)??
+//!     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
+//!     Conn.close(conn)?
 //!     Ok(count)
 //! end
 //!

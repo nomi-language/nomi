@@ -6,7 +6,7 @@
 //# ```nomi
 //# import std::xml.{self, Element}
 //#
-//# doc = xml.decode("<feed><title>News</title></feed>")??
+//# doc = xml.decode("<feed><title>News</title></feed>")?
 //#
 //# title = Element.child_text(doc, "title")
 //# ```
@@ -123,7 +123,7 @@ pub struct Element
     end
 
     /// The child elements, in order.
-    //! doc = decode("<a>x<b/><!-- c --><d/></a>")!!
+    //! doc = decode("<a>x<b/><!-- c --><d/></a>")!
     //! assert Element.elements(doc) |> Iter.map(fn e -> e.name.local) |> Iter.to_list() == ["b", "d"]
     //
     pub fn elements(element: Element) -> List<Element>
@@ -139,7 +139,7 @@ pub struct Element
 
     /// The first child element named `local`, in the namespace `space`, or
     /// in any namespace when `space` is `None`.
-    //! doc = decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")!!
+    //! doc = decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")!
     //! assert Element.child(doc, "k") |> Option.map(&Element.text(&1)) == Some("1")
     //! assert Element.child(doc, "k", space: Some("urn:y")) == None
     //
@@ -149,7 +149,7 @@ pub struct Element
 
     /// Every child element named `local`, in the namespace `space`, or in
     /// any namespace when `space` is `None`.
-    //! doc = decode("<r><k>1</k><j/><k>2</k></r>")!!
+    //! doc = decode("<r><k>1</k><j/><k>2</k></r>")!
     //!
     //! assert Element.children_named(doc, "k") |> Iter.map(&Element.text(&1)) |> Iter.to_list() == [
     //!     "1",
@@ -168,7 +168,7 @@ pub struct Element
 
     /// The text of the first child element named `local`, as
     /// `Element.text` reads it.
-    //! doc = decode("<Error><Code>NoSuchKey</Code></Error>")!!
+    //! doc = decode("<Error><Code>NoSuchKey</Code></Error>")!
     //! assert Element.child_text(doc, "Code") == Some("NoSuchKey")
     //! assert Element.child_text(doc, "Message") == None
     //
@@ -182,7 +182,7 @@ pub struct Element
 
     /// All the text in the element and the elements in it, in document
     /// order, with no comment or instruction.
-    //! doc = decode("<p>a <b>bold</b> <![CDATA[<raw>]]>&amp; more<!-- no --></p>")!!
+    //! doc = decode("<p>a <b>bold</b> <![CDATA[<raw>]]>&amp; more<!-- no --></p>")!
     //! assert Element.text(doc) == "a bold <raw>& more"
     //
     pub fn text(element: Element) -> String
@@ -199,7 +199,7 @@ pub struct Element
 
     /// The value of the attribute named `local` in the namespace `space`,
     /// which is `""`, none, for an attribute written with no prefix.
-    //! doc = decode("<a id='7' xmlns:x='urn:x' x:id='8'/>")!!
+    //! doc = decode("<a id='7' xmlns:x='urn:x' x:id='8'/>")!
     //! assert Element.attribute(doc, "id") == Some("7")
     //! assert Element.attribute(doc, "id", space: "urn:x") == Some("8")
     //! assert Element.attribute(doc, "name") == None
@@ -301,7 +301,7 @@ end
 //!       <Contents><Key>a&amp;b.jpg</Key><Size>42</Size></Contents>
 //!     </ListBucketResult>
 //!     """
-//! )!!
+//! )!
 //!
 //! assert doc.name == Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"}
 //!
@@ -354,7 +354,7 @@ end
 //! assert read(Reader.from_text("<a>1</a>")) == Ok(Element.new("a", [Node.Text("1")]))
 //
 pub fn read(reader: Reader, allow_doctype = False) -> Result<Element, Error>
-    tokens(reader, allow_doctype:) |> Result.collect()?? |> root_of()
+    tokens(reader, allow_doctype:) |> Result.collect()? |> root_of()
 end
 
 /// Each token left in `reader`, read as the iterator runs, so a large
@@ -587,7 +587,7 @@ end
 //!
 //! assert encode(a) == Ok("<a xmlns=\"urn:x\" q=\"1 &lt; 2 &amp; &quot;3&quot;\">&lt;&amp;&gt;</a>")
 //!
-//! assert decode(encode(a)!!) == Ok({
+//! assert decode(encode(a)!) == Ok({
 //!         ..a,
 //!         namespaces: [Namespace{prefix: "", uri: "urn:x"}],
 //!     })
@@ -595,7 +595,7 @@ end
 //! assert encode(Element.new("a b")) == Err(Error.Invalid{message: "\"a b\" is not an XML name"})
 //
 pub fn encode(root: Element, options: WriteOptions = WriteOptions{}) -> Result<String, Error>
-    body = element_text(root, {"xml" => xml_namespace()}, options, 0, False)??
+    body = element_text(root, {"xml" => xml_namespace()}, options, 0, False)?
 
     if options.declaration then
         Ok("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${body}")
@@ -614,7 +614,7 @@ pub fn write(
     root:    Element,
     options: WriteOptions = WriteOptions{},
 ) -> Result<Unit, Error>
-    text = encode(root, options)??
+    text = encode(root, options)?
     Writer.write_text(w, text) |> Result.map_err(fn e -> Error.Io{error: e})
 end
 
@@ -709,7 +709,7 @@ fn element_text(
     depth:    NonNegativeInt,
     inline:   Bool,
 ) -> Result<String, Error>
-    check_name(element.name)??
+    check_name(element.name)?
 
     declared = Iter.reduce(element.namespaces, Ok(Scope{bindings:, declared: []}), fn state, n ->
         case state
@@ -737,9 +737,9 @@ fn element_text(
 
                 bind(scope, n.prefix, n.uri)
         end
-    end)??
+    end)?
 
-    scope = bind(declared, element.name.prefix, element.name.space)??
+    scope = bind(declared, element.name.prefix, element.name.space)?
 
     (scope, attributes) = Iter.reduce(element.attributes, Ok((scope, [])), fn state, a ->
         case state
@@ -752,7 +752,7 @@ fn element_text(
                     Err(e)            -> break Err(e)
                 end
         end
-    end)??
+    end)?
 
     expanded =
         element.attributes |> Iter.map(fn a -> (a.name.space, a.name.local)) |> Iter.to_list()
@@ -807,7 +807,7 @@ fn element_text(
                     Err(e)   -> break Err(e)
                 end
         end
-    end)??
+    end)?
 
     inner =
         if indented then
@@ -845,13 +845,13 @@ fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String),
     else
         prefix = attribute_prefix(scope, name)
         written = Name{local: name.local, space: name.space, prefix:}
-        check_name(written)??
+        check_name(written)?
 
         bound =
             if prefix == "xml" then
                 scope
             else
-                bind(scope, prefix, name.space)??
+                bind(scope, prefix, name.space)?
             end
 
         Ok((bound, " ${written}=\"${value}\""))

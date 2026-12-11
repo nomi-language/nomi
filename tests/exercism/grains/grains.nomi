@@ -16,5 +16,5 @@ end
 
 fn grains_on(square: Int) -> Int
     // Squares are numbered from 1, so the exponent is never negative.
-    Int.pow(2, NonNegativeInt.try_from(square - 1)!!)
+    Int.pow(2, NonNegativeInt.try_from(square - 1)!)
 end

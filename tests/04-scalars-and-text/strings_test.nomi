@@ -134,7 +134,7 @@ test "a pattern whose every group is named gives a struct"
 
     assert String.captures("on 2024-05", date) == Some({year: "2024", month: "05", day: None})
 
-    {year:, month:, day:} = String.captures("2024-05-17", date)!!
+    {year:, month:, day:} = String.captures("2024-05-17", date)!
     assert year == "2024"
     assert month == "05"
     assert day == Some("17")
@@ -144,7 +144,7 @@ test "a pattern whose every group is named gives a struct"
 end
 
 test "a regex compiled while the program runs lists its groups"
-    re = Regex.compile("(\\d)(\\d)?")!!
+    re = Regex.compile("(\\d)(\\d)?")!
     assert String.captures("7", re) == Some([Some("7"), None])
     assert String.captures_all("1 23", re) == [[Some("1"), None], [Some("2"), Some("3")]]
 end
@@ -166,7 +166,7 @@ test "a typed regex passes through a generic function"
     assert first_groups(Regex`(\w)=(\d)`, ["a=1", "none", "b=2"]) == [("a", "1"), ("b", "2")]
     assert first_groups(Regex`(\d)`, ["x", "7"]) == ["7"]
     assert match_count(Regex`\d`, "1 2 3") == 3
-    assert match_count(Regex.compile("(\\d)")!!, "1 2") == 2
+    assert match_count(Regex.compile("(\\d)")!, "1 2") == 2
     assert String.contains?("a=1", Regex`(\w)=(\d)`)
     assert String.split("a1b2c", Regex`(\d)`) == ["a", "b", "c"]
 

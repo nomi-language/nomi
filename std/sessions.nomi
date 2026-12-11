@@ -26,9 +26,9 @@
 //# The key comes from a secret the app holds, read in `boot`:
 //#
 //# ```nomi
-//# secret = Map.get(startup.env, "SESSION_SECRET") |> Option.to_result("SESSION_SECRET is not set")??
+//# secret = Map.get(startup.env, "SESSION_SECRET") |> Option.to_result("SESSION_SECRET is not set")?
 //#
-//# store = CookieStore{key: SessionKey.derive(secret)??}
+//# store = CookieStore{key: SessionKey.derive(secret)?}
 //# ```
 //#
 //# ## Cross-site request forgery
@@ -105,8 +105,8 @@ impl Debug for SessionKey
     //! import std::assertions.AssertionFailure
     //! import std::testing
     //!
-    //! key = SessionKey.derive("a test secret of 32 bytes or more")!!
-    //! other = SessionKey.derive("another secret of 32 bytes or more")!!
+    //! key = SessionKey.derive("a test secret of 32 bytes or more")!
+    //! other = SessionKey.derive("another secret of 32 bytes or more")!
     //! store = CookieStore{key:, previous_keys: [other]}
     //!
     //! assert Debug.inspect(key) == "SessionKey(<hidden>)"
@@ -176,7 +176,7 @@ pub struct Session<T>
     /// handler is given.
     //! import std::sessions.{CookieStore, Session, SessionKey}
     //!
-    //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!}
+    //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
     //! session: Session<Int> = Session.new(store) |> Session.set(7)
     //! assert session.value == Some(7)
     //
@@ -236,7 +236,7 @@ end
 //! import std::http::testing
 //! import std::sessions.{self, CookieStore, Session, SessionKey}
 //!
-//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!}
+//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
 //!
 //! count =
 //!     fn _: Request, session: Session<Int> ->
@@ -248,7 +248,7 @@ end
 //! first = app(testing.request(Method.Get, "/"))
 //! assert Response.text(first) == Ok("1")
 //!
-//! cookie = List.first(Response.cookies(first))!!
+//! cookie = List.first(Response.cookies(first))!
 //! assert cookie.http_only and cookie.secure
 //!
 //! again = Request.add_cookie(testing.request(Method.Get, "/"), cookie)
@@ -281,11 +281,11 @@ end
 //! import std::http.Response
 //! import std::sessions.{self, CookieStore, Session, SessionKey}
 //!
-//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!!, secure: False}
+//! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!, secure: False}
 //! session: Session<String> = Session.new(store)
 //!
 //! saved = sessions.write(Response{}, Session.set(session, "ada"))
-//! cookie = List.first(Response.cookies(saved))!!
+//! cookie = List.first(Response.cookies(saved))!
 //! assert cookie.name == "session" and cookie.path == Some("/") and not cookie.secure
 //!
 //! cleared = sessions.write(Response{}, Session.clear(session))
@@ -367,9 +367,9 @@ fn empty<T>(store: CookieStore, at: Int) -> Session<T>
 end
 
 fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> where T: FromJson
-    sealed = base64.decode_url(text) |> Result.to_option()??
-    plain = unseal(store, sealed)??
-    decoded = Bytes.to_string(plain) |> Result.to_option()??
+    sealed = base64.decode_url(text) |> Result.to_option()?
+    plain = unseal(store, sealed)?
+    decoded = Bytes.to_string(plain) |> Result.to_option()?
 
     fields =
         case Json.decode(decoded)
@@ -377,9 +377,9 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> wher
             _               -> return None
         end
 
-    created = int_field(fields, "c")??
-    seen = int_field(fields, "s")??
-    flash = strings_field(fields, "f")??
+    created = int_field(fields, "c")?
+    seen = int_field(fields, "s")?
+    flash = strings_field(fields, "f")?
 
     if at >= created + Duration.as_seconds(store.max_age) then return None
 
@@ -391,7 +391,7 @@ fn open<T>(store: CookieStore, text: String, at: Int) -> Option<Session<T>> wher
             Some(json) ->
                 Some(
                     T.from_json(json)
-                    |> Result.to_option()??
+                    |> Result.to_option()?
                 )
 
             None ->

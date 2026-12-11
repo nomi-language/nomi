@@ -2,7 +2,7 @@ package irbuild
 
 import "testing"
 
-// A `??` whose boundary's error type is an interface takes a concrete
+// A `?` whose boundary's error type is an interface takes a concrete
 // implementor's error (spec §11): the Err edge holds the error as the
 // interface, a type std names its impl by and one the program declares
 // alike.
@@ -23,8 +23,8 @@ fn check(ok: Bool) -> Result<Int, Code>
     if ok then Ok(1) else Err(Code{n: 7})
 end
 fn both(a: Bool, b: Bool) -> Result<Int, Display>
-  x = parse(a)??
-  y = check(b)??
+  x = parse(a)?
+  y = check(b)?
   Ok(x + y)
 end
 fn show(r: Result<Int, Display>) -> String
@@ -75,8 +75,8 @@ fn wait(n: Int) -> Result<Int, Failure>
     if n < 10 then Ok(n * 2) else Err(.Timeout)
 end
 fn run(n: Int) -> Result<Int, Problem>
-  a = lookup(n)??
-  b = wait(a)??
+  a = lookup(n)?
+  b = wait(a)?
   Ok(b)
 end
 fn show(r: Result<Int, Problem>) -> String
@@ -93,7 +93,7 @@ end
 `, "ok 6\nerr missing n\nerr failure: timeout\n")
 }
 
-// A `??` whose boundary's error type is an enum that embeds the operand's
+// A `?` whose boundary's error type is an enum that embeds the operand's
 // error type widens the error into the embedding variant, as a binding of
 // the enum's type does.
 func TestTry_IntoAnEmbeddingErrorBoundary(t *testing.T) {
@@ -109,7 +109,7 @@ fn lookup(n: Int) -> Result<Int, Missing>
     if n > 0 then Ok(n) else Err(Missing{key: "n"})
 end
 fn run(n: Int) -> Result<Int, Failure>
-  a = lookup(n)??
+  a = lookup(n)?
   Ok(a)
 end
 fn main()
@@ -125,7 +125,7 @@ end
 `, "Ok(3)\nTrue\nmissing n\n")
 }
 
-// A `??` whose error is a structure the boundary's error type holds at wider
+// A `?` whose error is a structure the boundary's error type holds at wider
 // type arguments rebuilds it there: a List of Ints as a List of Displays,
 // an Option of an embedded struct as an Option of the enum.
 func TestTry_IntoAWiderStructuredErrorBoundary(t *testing.T) {
@@ -141,14 +141,14 @@ fn codes(n: Int) -> Result<Int, List<Int>>
     if n > 0 then Ok(n) else Err([n, 1])
 end
 fn shown(n: Int) -> Result<Int, List<Display>>
-  a = codes(n)??
+  a = codes(n)?
   Ok(a)
 end
 fn lookup(n: Int) -> Result<Int, Option<Missing>>
     if n > 0 then Ok(n) else Err(Some(Missing{key: "k"}))
 end
 fn failed(n: Int) -> Result<Int, Option<Failure>>
-  a = lookup(n)??
+  a = lookup(n)?
   Ok(a)
 end
 fn main()

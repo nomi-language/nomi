@@ -62,17 +62,17 @@ fn run() -> Result<Unit, Error>
     // totality, which is why std declares one returning a Result and the other
     // not.
     literal = OffsetDateTime"2026-05-04T14:30:00.25-05:00"
-    parsed = OffsetDateTime.parse("2026-05-04T14:30:00.25-05:00")??
+    parsed = OffsetDateTime.parse("2026-05-04T14:30:00.25-05:00")?
     io.print("literal = " + OffsetDateTime.to_string(literal))
     io.print("parsed_equal = " + Bool.to_string(literal == parsed))
 
-    built = OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(-5))??
+    built = OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(-5))?
 
     io.print("with_offset = " + OffsetDateTime.to_string(built))
 
     io.print(
         "from_instant = " + OffsetDateTime.to_string(
-            OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))??
+            OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))?
         )
     )
 

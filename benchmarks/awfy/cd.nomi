@@ -592,10 +592,10 @@ struct CollisionDetector
             size = Vector.length(reduced)
 
             Iter.reduce(0..size, collisions, fn collisions, i ->
-                motion1 = Vector.get(reduced, i)!!
+                motion1 = Vector.get(reduced, i)!
 
                 Iter.reduce(i + 1..size, collisions, fn collisions, j ->
-                    motion2 = Vector.get(reduced, j)!!
+                    motion2 = Vector.get(reduced, j)!
 
                     case Motion.find_intersection(motion1, motion2)
                         Some(position) ->
@@ -637,12 +637,12 @@ struct Simulator
             offset = Int.to_float(i) * 3.0
 
             first = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i)!!,
+                callsign: Vector.get(simulator.aircraft, i)!,
                 position: Vector3D{x: time, y: Float.cos(time) * 2.0 + offset, z: 10.0},
             }
 
             second = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i + 1)!!,
+                callsign: Vector.get(simulator.aircraft, i + 1)!,
                 position: Vector3D{x: time, y: Float.sin(time) * 2.0 + offset, z: 10.0},
             }
 

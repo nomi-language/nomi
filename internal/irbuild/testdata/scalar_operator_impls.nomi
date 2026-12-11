@@ -54,7 +54,7 @@ test "a Float divide by zero is IEEE and does not trap"
 end
 
 test "a divisor checked while the program runs divides in both spellings"
-    divisor = NonZeroInt.try_from(Iter.count([1, 2, 3, 4]))!!
+    divisor = NonZeroInt.try_from(Iter.count([1, 2, 3, 4]))!
     assert Divide.divide(20, divisor) == 20 / divisor
     assert Remainder.remainder(22, divisor) == Int.remainder(22, divisor)
 end

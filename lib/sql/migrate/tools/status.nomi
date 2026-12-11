@@ -13,14 +13,14 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{options: cli.options("status", startup.args, startup.env)??})
+    Ok(App{options: cli.options("status", startup.args, startup.env)?})
 end
 
 fn main() -> Result<Unit, String>
-    migrations = migrate.read(App.options.dir) |> Result.map_err(fn e -> "${e}")??
-    db = cli.open(App.options.url) |> Result.map_err(fn e -> "${e}")??
+    migrations = migrate.read(App.options.dir) |> Result.map_err(fn e -> "${e}")?
+    db = cli.open(App.options.url) |> Result.map_err(fn e -> "${e}")?
     defer sql.close_quietly(db)
-    status = migrate.status(db, migrations) |> Result.map_err(fn e -> "${e}")??
+    status = migrate.status(db, migrations) |> Result.map_err(fn e -> "${e}")?
 
     Iter.each(status.applied, fn path -> io.print("applied  ${path}"))
     Iter.each(status.pending, fn path -> io.print("pending  ${path}"))

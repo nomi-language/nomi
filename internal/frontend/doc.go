@@ -100,7 +100,7 @@
 //     with parenTypeNoArrow set, leaving the `->` to the lambda
 //     (parseParamPattern); the tree-sitter grammar keeps both readings by a
 //     declared conflict. A call's `(` must be on the line its callee ends
-//     on, so a line starting with `(` after `f()!!` starts a statement. `#(`
+//     on, so a line starting with `(` after `f()!` starts a statement. `#(`
 //     is hashTupleError, whose fix drops the `#`.
 //   - Paths at a use (parser's paths.go). The lexer emits `::` as
 //     COLONCOLON and the parser joins each run of words with `::` and no

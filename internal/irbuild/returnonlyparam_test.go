@@ -48,7 +48,7 @@ end
 `, "Some(Heads)\nHeads\nSome(Heads)\n[Heads, Tails]\n2\n")
 }
 
-// A type parameter only the result names is solved through `??` under an
+// A type parameter only the result names is solved through `?` under an
 // annotated binding, where the expected type is `Result<Int, ?E>`, and
 // through an operator, where the call has no expected type at all. The
 // checker records the call at those solutions, so the builder instantiates
@@ -73,12 +73,12 @@ type Row
 end
 
 fn annotated() -> Result<Int, String>
-    n: Int = Row.get(3)??
+    n: Int = Row.get(3)?
     Ok(n + 1)
 end
 
 fn operand() -> Result<Int, String>
-    Ok(1 + Row.get(4)??)
+    Ok(1 + Row.get(4)?)
 end
 
 fn main()

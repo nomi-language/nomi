@@ -5,7 +5,7 @@ subtype Many<T> List<T>
     when fn xs -> not Iter.empty?(xs)
 
     fn head<T>(xs: Many<T>) -> T
-        List.first(xs)!!
+        List.first(xs)!
     end
 end
 
@@ -79,7 +79,7 @@ test "try_from checks every rule at its type arguments"
 end
 
 test "values convert as their parents do"
-    squares: Many<Square> = Many.try_from([Square{side: 2.0}, Square{side: 1.0}])!!
+    squares: Many<Square> = Many.try_from([Square{side: 2.0}, Square{side: 1.0}])!
     run: Run<Int> = [1, 4]
     positives: Many<PositiveInt> = [3, 4]
 
@@ -91,7 +91,7 @@ test "values convert as their parents do"
         if Iter.count(run) > 1 then
             run
         else
-            Ascending.try_from([7])!!
+            Ascending.try_from([7])!
         end
 
     assert largest(joined) == Some(4)

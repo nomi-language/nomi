@@ -16,7 +16,7 @@ once shop_migrations = [
 ]
 
 fn shop(statements: List<String>) -> Result<Description, sql.Error>
-    d = describe.describe(postgres.scratch()??, shop_migrations, statements)
+    d = describe.describe(postgres.scratch()?, shop_migrations, statements)
 
     if d.error != "" then
         return Err(
@@ -45,7 +45,7 @@ fn nullable(d: Description, i: Int) -> List<Bool>
 end
 
 test "the tables, their types, and the migration each column came from"
-    d = shop([])??
+    d = shop([])?
     users = table(d, "users")
     assert Option.map(users, .migration) == Some("db/1.up.sql")
     assert Some(id) = column(users, "id")
@@ -69,7 +69,7 @@ test "the parameters, the columns and the table column each reads"
         "SELECT id, email, name FROM users WHERE id = ANY ($1) AND status = $2",
         "INSERT INTO posts (user_id, title) VALUES ($1, $2) RETURNING id, total",
         "SELECT count(*) AS n, max(title) AS last FROM posts",
-    ])??
+    ])?
 
     assert [select, insert, aggregate] = d.statements
     assert select.error == "" and select.params == ["uuid[]", "text"]
@@ -101,7 +101,7 @@ test "a column an outer join may leave out is nullable"
         "SELECT p.title, u.email FROM posts p JOIN users u ON u.id = p.user_id",
         "SELECT p.title, u.email FROM posts p FULL JOIN users u ON u.id = p.user_id",
         "WITH active AS (SELECT * FROM users WHERE status = 'active') SELECT p.title, a.email FROM posts p LEFT JOIN active a ON a.id = p.user_id",
-    ])??
+    ])?
 
     assert [nullable(d, 0), nullable(d, 1), nullable(d, 2), nullable(d, 3), nullable(d, 4)] == [
         [False, True],
@@ -118,7 +118,7 @@ test "a view's column is nullable as its definition's column is"
         text: "\nCREATE VIEW post_authors AS\n  SELECT p.title, u.email, u.name, p.title || '!' AS shout, u.status\n  FROM posts p\n  JOIN users u ON u.id = p.user_id;\nCREATE VIEW post_readers AS\n  SELECT p.title, u.email FROM posts p LEFT JOIN users u ON u.id = p.user_id;\nCREATE VIEW post_titles AS SELECT title FROM post_authors;\nCREATE MATERIALIZED VIEW post_counts AS\n  SELECT u.email, count(*) AS n FROM posts p JOIN users u ON u.id = p.user_id GROUP BY u.email;",
     }
 
-    d = describe.describe(postgres.scratch()??, shop_migrations + [views], [
+    d = describe.describe(postgres.scratch()?, shop_migrations + [views], [
         "SELECT d.title, d.email, d.name, d.shout, d.status FROM post_authors d",
         "SELECT r.title, r.email FROM post_readers r",
         "SELECT t.title FROM post_titles t",
@@ -156,7 +156,7 @@ test "a view's column is nullable as its definition's column is"
 end
 
 test "the plan is read on a connection whose encoding is not UTF8"
-    url = postgres.scratch()?? + "&client_encoding=SQL_ASCII"
+    url = postgres.scratch()? + "&client_encoding=SQL_ASCII"
 
     d = describe.describe(url, shop_migrations, [
         "SELECT p.title, u.email FROM posts p LEFT JOIN users u ON u.id = p.user_id WHERE p.id = $1",
@@ -168,19 +168,19 @@ end
 
 test "an error, and the byte it is at"
     text = "SELECT émail, nope FROM users"
-    d = shop([text])??
+    d = shop([text])?
     assert [s] = d.statements
     assert String.contains?(s.error, "émail")
     assert s.offset == 7
 
     bad = [Migration{path: "m.sql", text: "CREATE TABLE t (id int);\nCREATE TABLE u (x nonsense);"}]
-    failed = describe.describe(postgres.scratch()??, bad, [])
+    failed = describe.describe(postgres.scratch()?, bad, [])
     assert failed.migration == "m.sql" and failed.offset == 43
 end
 
 test "the scratch database is dropped"
-    url = postgres.scratch()??
-    db = postgres.connect(url)??
+    url = postgres.scratch()?
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
 
     names =
@@ -191,7 +191,7 @@ test "the scratch database is dropped"
             end)
         end
 
-    before = names()??
+    before = names()?
     d = describe.describe(url, shop_migrations, ["SELECT 1"])
     assert d.error == ""
     assert names() == Ok(before)

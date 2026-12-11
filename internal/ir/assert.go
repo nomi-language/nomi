@@ -22,7 +22,7 @@ import "strconv"
 // `renderNode` is a one-line alias for it. WHICH NODE is rendered is the
 // producer's choice, and two cases need care:
 //
-//   - `??` in pipe position. The pipe renders the whole `*ast.Binary` and the
+//   - `?` in pipe position. The pipe renders the whole `*ast.Binary` and the
 //     prefix form the `*ast.TryOp`, so the builder is handed the node to
 //     render SEPARATELY from the node carrying the position (irbuild's tryOp
 //     takes both `t` and `whole`).

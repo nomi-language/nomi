@@ -46,7 +46,7 @@ test "a struct field holds a channel of its own struct"
     c = Channel.buffered<Req>(1)
     r = Req{reply: c, pair: (c, 3), n: 1}
     _ = Sender.send(r.pair.first.sender, {..r, n: 7})
-    got = Receiver.receive(r.reply.receiver)!!
+    got = Receiver.receive(r.reply.receiver)!
     assert got.n == 7
 end
 

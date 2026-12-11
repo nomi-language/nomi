@@ -3030,16 +3030,16 @@ end`
 
 // --- TryOp (try keyword) tests ---
 
-// These two assert what `??` UNWRAPS — that `v` is usable as an Int. The
+// These two assert what `?` UNWRAPS — that `v` is usable as an Int. The
 // enclosing function declares a Result boundary, since spec §11 requires one
-// for `??` to propagate into.
+// for `?` to propagate into.
 func TestCheckTryOpResult(t *testing.T) {
 	src := `enum Result<T, E>
     Ok T
     Err E
 end
 fn demo(r: Result<Int, String>) -> Result<Int, String>
-  v = r??
+  v = (r)?
   Result.Ok(v + 1)
 end`
 	_, errs := checkSource(src)
@@ -3052,7 +3052,7 @@ func TestCheckTryOpOption(t *testing.T) {
     None
 end
 fn demo(m: Option<Int>) -> Option<Int>
-  v = m??
+  v = (m)?
   Option.Some(v + 1)
 end`
 	_, errs := checkSource(src)
@@ -3068,7 +3068,7 @@ fn safe_div(a: Int, b: Int) -> Result<Int, String>
   if b == 0 then Result.Err("div by zero") else Result.Ok(a / b)
 end
 fn calc(a: Int, b: Int) -> Result<Int, String>
-  result = safe_div(a, b)??
+  result = safe_div(a, b)?
   Result.Ok(result + 1)
 end`
 	_, errs := checkSource(src)
@@ -3093,7 +3093,7 @@ end
 fn demo(m: Option<Int>) -> Result<Int, String>
   n =
     m
-    |> to_result()??
+    |> to_result()?
   Result.Ok(n + 1)
 end`
 	_, errs := checkSource(src)
@@ -3116,7 +3116,7 @@ fn to_result(m: Option<Int>) -> Result<Int, String>
   end
 end
 fn demo(m: Option<Int>) -> Result<Int, String>
-  n = m |> to_result()??
+  n = m |> to_result()?
   Result.Ok(n)
 end`
 	_, errs := checkSource(src)
@@ -3160,11 +3160,11 @@ end`
 
 func TestCheckTryOpNonResultOption(t *testing.T) {
 	src := `fn demo() -> Int
-  v = 42??
+  v = 42?
   v
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`??` requires a Result or Option")
+	expectError(t, errs, "`?` requires a Result or Option")
 }
 
 func TestCheckTryOpWrongEnum(t *testing.T) {
@@ -3174,11 +3174,11 @@ func TestCheckTryOpWrongEnum(t *testing.T) {
     Blue
 end
 fn demo() -> Color
-  c = Color.Red??
+  c = Color.Red?
   c
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`??` requires a Result or Option")
+	expectError(t, errs, "`?` requires a Result or Option")
 }
 
 // --- Argument count mismatch tests ---

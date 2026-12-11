@@ -20,8 +20,8 @@
 //#
 //# fn publish(post_id: Int) -> Result<Unit, sql.Error>
 //#     sql.transaction(App.db, fn tx ->
-//#         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")??
-//#         _ = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:})??
+//#         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
+//#         _ = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:})?
 //#         Ok(Unit)
 //#     end)
 //# end
@@ -45,12 +45,12 @@
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")??
+//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
 //#     Ok(App{..., queue:, worker: Worker.new(queue, max_running: 4)})
 //# end
 //#
 //# fn main()
-//#     Worker.start(App.worker, [email_job, batch_job])!!
+//#     Worker.start(App.worker, [email_job, batch_job])!
 //#     ...
 //# end
 //# ```
@@ -76,7 +76,7 @@
 //# ```nomi
 //# unique = Unique{key: "post:${post_id}", period: Some(Duration"10m")}
 //#
-//# enqueued = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:}, unique: Some(unique))??
+//# enqueued = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:}, unique: Some(unique))?
 //# ```
 //#
 //# A worker claims the due job of the highest `priority` first, then the
@@ -96,10 +96,10 @@
 //#     report_job,
 //#     ReportArgs{},
 //#     zone: "America/New_York",
-//# )!!
+//# )!
 //#
 //# fn main()
-//#     Worker.start(App.worker, [report_job], schedules: [nightly])!!
+//#     Worker.start(App.worker, [report_job], schedules: [nightly])!
 //#     ...
 //# end
 //# ```
@@ -272,8 +272,8 @@ end
 //!
 //! queue = Inline.new()
 //! job = Job.new("greet", fn _: Int -> Ok(Unit))
-//! first = enqueue(queue, Fake.new(), job, 1, unique: Some(Unique{key: "ada"}))??
-//! again = enqueue(queue, Fake.new(), job, 2, unique: Some(Unique{key: "ada"}))??
+//! first = enqueue(queue, Fake.new(), job, 1, unique: Some(Unique{key: "ada"}))?
+//! again = enqueue(queue, Fake.new(), job, 2, unique: Some(Unique{key: "ada"}))?
 //! assert not first.duplicate
 //! assert again == Enqueued{id: first.id, duplicate: True}
 //
@@ -398,10 +398,10 @@ pub opaque struct Schedule
     /// A schedule that enqueues `job` for `args` at the times `cron`
     /// names on a wall clock in `zone`, an IANA zone name, or the
     /// `calendar.Error` for a zone the time zone database does not know,
-    /// as `DateTime.from_instant_in` gives. Write `!!` after it for a zone
+    /// as `DateTime.from_instant_in` gives. Write `!` after it for a zone
     /// written in the program.
     //! job = Job.new("report", fn _: Int -> Ok(Unit))
-    //! nightly = Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")!!
+    //! nightly = Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")!
     //! assert Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "Mars/Olympus") |> Result.err?()
     //!
     //! // On 8 March 2026 New York's clocks jump from 02:00 to 03:00, so
@@ -419,7 +419,7 @@ pub opaque struct Schedule
         zone:   String = "UTC",
         missed: Missed = Missed.RunLatest,
     ) -> Result<Schedule, calendar.Error> where A: ToJson
-        clock = DateTime.from_instant_in(Instant.from_seconds(0), zone)??
+        clock = DateTime.from_instant_in(Instant.from_seconds(0), zone)?
         Ok(Schedule{name:, timing: Timing.Cron{cron:, clock:}, job: template(job, args), missed:})
     end
 
@@ -542,13 +542,13 @@ pub opaque struct Cron
 
         case fields
             [minute, hour, day, month, weekday] ->
-                minutes = field(minute, minute_field())??
-                hours = field(hour, hour_field())??
-                days = field(day, day_field())??
-                months = field(month, month_field())??
+                minutes = field(minute, minute_field())?
+                hours = field(hour, hour_field())?
+                days = field(day, day_field())?
+                months = field(month, month_field())?
 
                 weekdays =
-                    field(weekday, weekday_field())??
+                    field(weekday, weekday_field())?
                     |> Iter.map(fn n -> Int.remainder(n, 7))
                     |> Iter.to_set()
 
@@ -597,7 +597,7 @@ pub opaque struct Cron
         at:   Instant,
         zone: String = "UTC",
     ) -> Result<Instant, calendar.Error>
-        clock = DateTime.from_instant_in(at, zone)??
+        clock = DateTime.from_instant_in(at, zone)?
         Ok(cron_next(cron, clock, at))
     end
 end
@@ -670,7 +670,7 @@ impl CheckedLiteral<String, Cron> for Cron
             end)
             |> String.join()
 
-        Cron.parse(text)!!
+        Cron.parse(text)!
     end
 end
 
@@ -743,8 +743,8 @@ end
 // The values a field's text names.
 fn field(piece: Piece, f: Field) -> Result<Set<Int>, CronError>
     Iter.reduce(pieces(piece.text, ",", piece.offset), Ok([]), fn acc, item ->
-        found = acc??
-        Ok(Set.union(found, item_values(item, f)??))
+        found = (acc)?
+        Ok(Set.union(found, item_values(item, f)?))
     end)
 end
 
@@ -784,7 +784,7 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
         else
             case String.split(range, "-")
                 [one] ->
-                    n = value(one, item.offset, f)??
+                    n = value(one, item.offset, f)?
 
                     if Option.some?(step) then
                         (n, f.star_high)
@@ -793,8 +793,8 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
                     end
 
                 [from, to] ->
-                    a = value(from, item.offset, f)??
-                    b = value(to, item.offset + String.length(from) + 1, f)??
+                    a = value(from, item.offset, f)?
+                    b = value(to, item.offset + String.length(from) + 1, f)?
 
                     if a > b then
                         return Err(
@@ -993,7 +993,7 @@ end
 // The instant a wall time names in `clock`'s zone: in a fold its first
 // occurrence, and in a gap the instant the clocks jump.
 fn resolve(w: Wall, clock: DateTime) -> Instant
-    naive = NaiveDateTime.new(w.year, w.month, w.day, w.hour, w.minute)!!
+    naive = NaiveDateTime.new(w.year, w.month, w.day, w.hour, w.minute)!
     zone = DateTime.zone(clock)
 
     case DateTime.in_zone(naive, zone, Disambiguation.Reject)
@@ -1001,11 +1001,11 @@ fn resolve(w: Wall, clock: DateTime) -> Instant
             Anchored.to_instant(reading)
 
         Err(.Ambiguous(_)) ->
-            Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Earlier)!!)
+            Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Earlier)!)
 
         Err(_) ->
-            before = Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Earlier)!!)
-            after = Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Later)!!)
+            before = Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Earlier)!)
+            after = Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Later)!)
 
             jump(
                 clock,
@@ -1132,14 +1132,14 @@ pub opaque struct Worker
     /// need not be one of `handlers`: another worker may run it. Two
     /// handlers of one kind are an `Err` naming the kind, and so are two
     /// schedules of one name, and the worker does not start. A `main` whose
-    /// lists are written in the program writes `!!` after it.
+    /// lists are written in the program writes `!` after it.
     pub fn start(
         worker:    Worker,
         handlers:  List<Handler>,
         schedules: List<Schedule> = [],
     ) -> Result<Unit, String>
-        by_kind = handlers_by_kind(handlers)??
-        _ = schedules_by_name(schedules)??
+        by_kind = handlers_by_kind(handlers)?
+        _ = schedules_by_name(schedules)?
         kinds = Map.keys(by_kind) |> Iter.to_list()
         Sender.close_on_drain(worker.wake.sender)
         Queue.watch(worker.queue, worker.loops, worker.wake.sender)
@@ -1417,7 +1417,7 @@ end
 //
 pub fn handlers_by_kind(handlers: List<Handler>) -> Result<Map<String, Handler>, String>
     Iter.reduce(handlers, Ok({}), fn acc, handler ->
-        by_kind = acc??
+        by_kind = (acc)?
         kind = Handler.kind(handler)
 
         if Map.contains?(by_kind, kind) then
@@ -1457,7 +1457,7 @@ pub fn enqueue_due(
     schedule: Schedule,
     now:      Instant,
 ) -> Result<Option<Enqueued>, sql.Error>
-    case Queue.last_tick(queue, schedule.name)??
+    case Queue.last_tick(queue, schedule.name)?
         None ->
             Queue.record_tick(queue, schedule.name, now, None)
 
@@ -1550,7 +1550,7 @@ end
 // An `Err` naming a schedule name two schedules share.
 fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
     Iter.reduce(schedules, Ok([]), fn acc, schedule ->
-        names = acc??
+        names = (acc)?
 
         if Set.contains?(names, schedule.name) then
             Err("two schedules named ${schedule.name}")

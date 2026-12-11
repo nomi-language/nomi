@@ -39,8 +39,8 @@ struct Board
 end
 
 fn put(grid: Vector<Vector<Int>>, row: Int, column: Int, value: Int) -> Option<Vector<Vector<Int>>>
-    cells = Vector.get(grid, row)??
-    Vector.set(grid, row, Vector.set(cells, column, value)??)
+    cells = Vector.get(grid, row)?
+    Vector.set(grid, row, Vector.set(cells, column, value)?)
 end
 
 fn sets() -> Result<Vector<Set<Int>>, String>
@@ -62,9 +62,9 @@ fn main()
     grid = Vector[Vector[0, 0], Vector[0, 0]]
     io.inspect(put(grid, 1, 0, 7))
     io.inspect(put(grid, 2, 0, 7))
-    written = Vector.set(grid, 0, Vector[5])!!
+    written = Vector.set(grid, 0, Vector[5])!
     io.inspect(written)
-    io.inspect(Option.map(Vector.get(grid, 0), fn cells -> Vector.set(grid, 1, cells)!!))
+    io.inspect(Option.map(Vector.get(grid, 0), fn cells -> Vector.set(grid, 1, cells)!))
     io.inspect(Board{rows: put(grid, 0, 1, 3)})
     io.inspect(sets())
     io.inspect(lists())

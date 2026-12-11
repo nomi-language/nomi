@@ -14,7 +14,7 @@ import (
 //
 //   - a list construction's typed tail is the operand, not a copy;
 //   - a list suffix projection is the operand's own cell;
-//   - `??`'s propagated operand is the operand itself.
+//   - `?`'s propagated operand is the operand itself.
 func TestRTIdentity_ConstructionAndProjectionShareTheirOperands(t *testing.T) {
 	pos := ir.At("identity.nomi", 1, 1)
 	mod := ir.NewModule("identity.nomi")

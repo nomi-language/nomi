@@ -19,8 +19,8 @@ end
 pub fn config(startup: Startup) -> Result<Config, String>
     case startup.args
         []                 -> Ok(Config{iterations: 1, inner: 1})
-        [outer]            -> Ok(Config{iterations: count(outer)??, inner: 1})
-        [outer, inner, ..] -> Ok(Config{iterations: count(outer)??, inner: count(inner)??})
+        [outer]            -> Ok(Config{iterations: count(outer)?, inner: 1})
+        [outer, inner, ..] -> Ok(Config{iterations: count(outer)?, inner: count(inner)?})
     end
 end
 
@@ -41,7 +41,7 @@ pub fn run(name: String, config: Config, inner_loop: (Int) -> Bool) -> Result<Un
         else
             Err("${name}: benchmark failed with incorrect result")
         end
-    end)??
+    end)?
 
     io.print("${name}: iterations=${config.iterations} inner=${config.inner} verified")
     Ok(Unit)

@@ -42,7 +42,7 @@ end
 
 /// `bottles` counted in words: "one green bottle", "two green bottles".
 fn green_bottles(bottles: Int) -> String
-    number = Vector.get(numbers, bottles)!!
+    number = Vector.get(numbers, bottles)!
 
     if bottles == 1 then
         "${number} green bottle"

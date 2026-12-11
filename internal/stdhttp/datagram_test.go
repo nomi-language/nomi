@@ -53,7 +53,7 @@ fn answer(socket: Socket, data: Bytes, from: Address) -> Unit
 end
 
 fn echo(conn: Connection) -> Unit
-    line = Reader.read_line(Connection.reader(conn))!! |> Option.with_default("")
+    line = Reader.read_line(Connection.reader(conn))! |> Option.with_default("")
     _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
 end
 
@@ -77,23 +77,23 @@ end
 fn main()
     soon = Instant.now() + Duration.seconds(10)
 
-    server = udp.bind("127.0.0.1:0")!!
+    server = udp.bind("127.0.0.1:0")!
     _ = Supervisor.spawn(App.work, fn -> udp.serve(server, fn data, from -> answer(server, data, from), App.work))
-    client = udp.bind("127.0.0.1:0")!!
+    client = udp.bind("127.0.0.1:0")!
     Socket.set_read_deadline(client, Some(soon))
-    Socket.send_to(client, String.to_bytes("ping"), Socket.local_address(server))!!
-    (reply, from) = Socket.receive(client)!!
+    Socket.send_to(client, String.to_bytes("ping"), Socket.local_address(server))!
+    (reply, from) = Socket.receive(client)!
     io.print("udp echo ${Bytes.to_string_lossy(reply)} ${from == Socket.local_address(server)}")
 
-    dialed = udp.dial("${Socket.local_address(server)}")!!
+    dialed = udp.dial("${Socket.local_address(server)}")!
     Socket.set_read_deadline(dialed, Some(soon))
-    Socket.send(dialed, String.to_bytes("connected"))!!
+    Socket.send(dialed, String.to_bytes("connected"))!
     io.print("dialed ${text(Socket.receive(dialed))} ${Socket.remote_address(dialed) == Some(Socket.local_address(server))}")
     Socket.close(dialed)
 
-    Socket.send_to(client, String.to_bytes("0123456789"), Socket.local_address(client))!!
+    Socket.send_to(client, String.to_bytes("0123456789"), Socket.local_address(client))!
     io.print("truncated ${Socket.receive(client, max: 4) |> Result.map(fn _ -> "fit")}")
-    Socket.send_to(client, String.to_bytes("next"), Socket.local_address(client))!!
+    Socket.send_to(client, String.to_bytes("next"), Socket.local_address(client))!
     io.print("then ${text(Socket.receive(client, max: 4))}")
 
     Socket.set_read_deadline(client, Some(Instant.now()))
@@ -107,25 +107,25 @@ fn main()
     io.print("buffer sizes ${Socket.read_buffer(client) |> Result.map(fn n -> n >= 65_536)} ${Socket.write_buffer(client) |> Result.map(fn n -> n >= 65_536)}")
     io.print("in use ${udp.bind("${Socket.local_address(client)}") |> Result.map(fn _ -> "bound")}")
 
-    idle = udp.bind("127.0.0.1:0")!!
+    idle = udp.bind("127.0.0.1:0")!
     waiting = Supervisor.spawn(App.work, fn -> wait_on(idle))
     timer.sleep(Duration.milliseconds(100))
     Task.cancel(waiting)
     io.print("stopped ${Debug.inspect(Task.outcome(waiting))}")
     Socket.set_read_deadline(idle, Some(soon))
-    Socket.send_to(client, String.to_bytes("after"), Socket.local_address(idle))!!
+    Socket.send_to(client, String.to_bytes("after"), Socket.local_address(idle))!
     io.print("after stop ${text(Socket.receive(idle))}")
     Socket.close(idle)
     io.print("closed ${Socket.receive(idle) |> Result.map(fn _ -> "got")}")
 
     path = "DIR/s.sock"
-    listener = net.listen_unix(path)!!
+    listener = net.listen_unix(path)!
     _ = Supervisor.spawn(App.work, fn -> net.serve(listener, echo, App.work))
-    conn = net.dial_unix(path)!!
-    io.print("unix buffers ${done(Connection.set_read_buffer(conn, 8_192))} ${done(Socket.set_ttl(udp.bind_unix("DIR/g.sock")!!, 3))}")
+    conn = net.dial_unix(path)!
+    io.print("unix buffers ${done(Connection.set_read_buffer(conn, 8_192))} ${done(Socket.set_ttl(udp.bind_unix("DIR/g.sock")!, 3))}")
     io.print("unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}")
     _ = Writer.write_text(Connection.writer(conn), "ping\n")
-    io.print("unix ${Reader.read_line(Connection.reader(conn))!! |> Option.with_default("-")} ${Connection.remote_address(conn) == path} ${net.Listener.address(listener) == path}")
+    io.print("unix ${Reader.read_line(Connection.reader(conn))! |> Option.with_default("-")} ${Connection.remote_address(conn) == path} ${net.Listener.address(listener) == path}")
     Connection.close(conn)
     net.Listener.close(listener)
     io.print("unix file ${fs.exists(path)}")
@@ -143,7 +143,7 @@ func TestDatagram_UDPAndUnixStreamEndToEnd(t *testing.T) {
 	src := datagramProgram
 	if runtime.GOOS == "windows" {
 		// Windows has no Unix datagram sockets; its answer is checked below.
-		src = strings.Replace(src, `${done(Socket.set_ttl(udp.bind_unix("DIR/g.sock")!!, 3))}`, `set_ttl: a Unix socket has no ttl option`, 1)
+		src = strings.Replace(src, `${done(Socket.set_ttl(udp.bind_unix("DIR/g.sock")!, 3))}`, `set_ttl: a Unix socket has no ttl option`, 1)
 	}
 	got := run(t, withDir(src, shortDir(t)))
 	for _, w := range []string{
@@ -182,15 +182,15 @@ const unixDatagramProgram = `import std::io
 import std::udp.{self, Address, Socket}
 
 fn main()
-    a = udp.bind_unix("DIR/a.sock")!!
-    b = udp.bind_unix("DIR/b.sock")!!
-    Socket.send_to(a, String.to_bytes("ready"), Address.Unix{path: "DIR/b.sock"})!!
-    (data, from) = Socket.receive(b)!!
+    a = udp.bind_unix("DIR/a.sock")!
+    b = udp.bind_unix("DIR/b.sock")!
+    Socket.send_to(a, String.to_bytes("ready"), Address.Unix{path: "DIR/b.sock"})!
+    (data, from) = Socket.receive(b)!
     io.print("unixgram ${Bytes.to_string_lossy(data)} ${from}")
     io.print("in use ${udp.bind_unix("DIR/b.sock") |> Result.map(fn _ -> "bound")}")
-    notify = udp.dial_unix("DIR/b.sock")!!
-    Socket.send(notify, String.to_bytes("READY=1"))!!
-    (sent, anonymous) = Socket.receive(b)!!
+    notify = udp.dial_unix("DIR/b.sock")!
+    Socket.send(notify, String.to_bytes("READY=1"))!
+    (sent, anonymous) = Socket.receive(b)!
     io.print("notify ${Bytes.to_string_lossy(sent)} ${anonymous == Address.Unix{path: ""}}")
     io.print("wrong family ${Socket.send_to(a, String.to_bytes("x"), Address.Ip{host: "127.0.0.1", port: 9}) |> Result.err?()}")
     Socket.close(b)
@@ -238,7 +238,7 @@ fn done(r: Result<Unit, Error>) -> String
 end
 
 fn main()
-    receiver = udp.bind("0.0.0.0:0", BindOptions{reuse_address: True})!!
+    receiver = udp.bind("0.0.0.0:0", BindOptions{reuse_address: True})!
     port =
         case Socket.local_address(receiver)
             .Ip{host: _, port:} -> port
@@ -250,7 +250,7 @@ fn main()
             io.print("no group: ${e}")
 
         Ok(_) ->
-            sender = udp.bind("0.0.0.0:0")!!
+            sender = udp.bind("0.0.0.0:0")!
             _ = Socket.set_multicast_loopback(sender, True)
             sent = Socket.send_to(sender, String.to_bytes("hello group"), Address.Ip{host: "239.255.42.99", port:})
             Socket.set_read_deadline(receiver, Some(Instant.now() + Duration.seconds(5)))

@@ -20,7 +20,7 @@ import (
 // element rebuilt at a wider type, a function value forwarding its
 // parameters, each result of a `flat_map` callback); a source below the
 // top of the expression's type (a field of a `Box<Vector<Int>>` entering a
-// `Box<Iter<Display>>`, the error of a `??`); a spread's part; and the
+// `Box<Iter<Display>>`, the error of a `?`); a spread's part; and the
 // receiver of a call its own type names (`Range.each_while?`,
 // `String.each_while?`).
 
@@ -77,7 +77,7 @@ func (g *gen) iterViewAt(n ast.Node) *analysis.IterView {
 // expression of their own; or for an expression whose own type is no
 // source and holds one below its top, which the node is only the position
 // of (`open(b)` for a `b: Box<Vector<Int>>` at a `Box<Iter<Display>>`, the
-// `??` of a `Result<Int, Vector<Int>>` whose boundary's error is an
+// `?` of a `Result<Int, Vector<Int>>` whose boundary's error is an
 // `Iter<Display>`).
 func (bl *irScalarBuilder) viewSourceAt(at ast.Node, sk kind) (viewSource, bool) {
 	if sk.tag != tagSeq && !bl.unwritten {

@@ -26,16 +26,16 @@ end
 
 fn main()
     path = "DIR/api.sock"
-    listener = http.listen(Server{listener: Some(net.listen_unix(path)!!)})!!
+    listener = http.listen(Server{listener: Some(net.listen_unix(path)!)})!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, show, App.web))
     io.print("address ${Listener.address(listener) == path}")
 
     client = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some(path)}})
-    response = Client.get(client, Url.parse("http://docker/v1.43/info")!!)!!
-    io.print("unix ${Response.text(response)!!}")
+    response = Client.get(client, Url.parse("http://docker/v1.43/info")!)!
+    io.print("unix ${Response.text(response)!}")
 
     elsewhere = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some("DIR/none.sock")}})
-    io.print("no socket ${Client.get(elsewhere, Url.parse("http://docker/")!!) |> Result.err?()}")
+    io.print("no socket ${Client.get(elsewhere, Url.parse("http://docker/")!) |> Result.err?()}")
 
     Listener.shutdown(listener)
     io.print("file ${fs.exists(path)}")

@@ -40,7 +40,7 @@ fn find(letters: Vector<Vector<String>>, word: String) -> Option<Span>
         |> Iter.with_index()
         |> Iter.flat_map(fn (row, line) -> Iter.map(0..Vector.length(line), &(row, &1)))
         |> Iter.flat_map(fn cell -> Iter.map(directions, &(cell, &1)))
-        |> Iter.find(fn (cell, step) -> reads?(letters, spelling, cell, step))??
+        |> Iter.find(fn (cell, step) -> reads?(letters, spelling, cell, step))?
 
     Some(Span{
         start: {column: column + 1, row: row + 1},
@@ -65,5 +65,5 @@ fn reads?(
 end
 
 fn letter_at(letters: Vector<Vector<String>>, row: Int, column: Int) -> Option<String>
-    letters |> Vector.get(row)?? |> Vector.get(column)
+    letters |> Vector.get(row)? |> Vector.get(column)
 end

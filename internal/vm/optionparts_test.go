@@ -36,8 +36,8 @@ end
 		{"Int.to_byte, ?", `import std::io
 
 fn sum(a: Int, b: Int) -> Option<Int>
-    x = Int.to_byte(a)??
-    y = Int.to_byte(b)??
+    x = Int.to_byte(a)?
+    y = Int.to_byte(b)?
     Some(Byte.to_int(x) + Byte.to_int(y))
 end
 
@@ -74,7 +74,7 @@ end
 }
 
 // Fused adapter answers answer as their records did: a Some and a None, an
-// Ok and an Err, `??` on both, the Err's payload read, and the fused value
+// Ok and an Err, `?` on both, the Err's payload read, and the fused value
 // read boxed by an interpolation of the whole value elsewhere.
 func TestOptionParts_AFusedAdapterAnswersAsTheRecordDid(t *testing.T) {
 	p, err := vmhost.LoadSource("main", partsProgram)
@@ -123,8 +123,8 @@ fn decoded(s: String) -> String
 end
 
 fn byte_sum(data: Bytes, i: Int) -> Option<Int>
-    a = Bytes.get(data, i)??
-    b = Bytes.get(data, i + 1)??
+    a = Bytes.get(data, i)?
+    b = Bytes.get(data, i + 1)?
     Some(Byte.to_int(a) - Byte.to_int(b))
 end
 

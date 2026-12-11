@@ -34,10 +34,10 @@ fn main()
 end
 
 fn scratch() -> Result<String, io.Error>
-    dir = fs.make_temp_dir()??
+    dir = fs.make_temp_dir()?
     defer fs.remove_all_quietly(dir)
 
-    fs.write_text(path.join(dir, "x.txt"), "x")??
+    fs.write_text(path.join(dir, "x.txt"), "x")?
     fs.read_text(path.join(dir, "x.txt"))
 end
 `)

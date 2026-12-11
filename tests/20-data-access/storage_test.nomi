@@ -18,7 +18,7 @@ end
 fn fresh_local(root: String) -> Result<Store, storage.Error>
     id =
         Uuid.v4()
-        |> Result.map_err(fn e -> storage.Error.Backend{code: "Random", message: "${e}"})??
+        |> Result.map_err(fn e -> storage.Error.Backend{code: "Random", message: "${e}"})?
 
     Ok(storage.local("${root}/${id}", public_base: Some(Url"/files/")))
 end
@@ -33,7 +33,7 @@ test "the local store passes the conformance suite in a sandbox"
 end
 
 test "the local store passes the conformance suite on disk"
-    dir = fs.make_temp_dir()??
+    dir = fs.make_temp_dir()?
     defer fs.remove_all_quietly(dir)
 
     assert storage_testing.conformance(fn -> fresh_local(dir)) == []
@@ -42,7 +42,7 @@ end
 test "the local store keeps a content type beside each object"
     ran = fs_testing.run(Sandbox{}, fn ->
         store = storage.local("files")
-        Store.put(store, "posts/a.jpg", String.to_bytes("jpeg"), "image/jpeg")??
+        Store.put(store, "posts/a.jpg", String.to_bytes("jpeg"), "image/jpeg")?
         Store.info(store, "posts/a.jpg")
     end)
 
@@ -64,9 +64,9 @@ end
 test "a delete removes the object and its type, and leaves directories"
     ran = fs_testing.run(Sandbox{}, fn ->
         store = storage.local("files")
-        Store.put(store, "a/b.txt", String.to_bytes("x"), "text/plain")??
-        Store.delete(store, "a/b.txt")??
-        Store.delete(store, "a/b.txt")??
+        Store.put(store, "a/b.txt", String.to_bytes("x"), "text/plain")?
+        Store.delete(store, "a/b.txt")?
+        Store.delete(store, "a/b.txt")?
         Store.delete(store, "a")
     end)
 
@@ -167,7 +167,7 @@ test "the local store writes the characters a file name cannot hold as escapes"
         _ =
             ["a:b*?.txt", "100%/x(1) é.jpg", "con.txt", "end. ", "Noah_-_3010(1).jpg"]
             |> Iter.map(fn key -> Store.put(store, key, String.to_bytes(key), "text/plain"))
-            |> Result.collect()??
+            |> Result.collect()?
 
         Store.get(store, "a:b*?.txt") |> Result.map(fn object -> object.data)
     end)
@@ -186,14 +186,14 @@ end
 test "a key's URL routes back to its object"
     store = Memory.new(public_base: Url"http://app.test/files/")
     files = storage.handler(store)
-    router = Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])!!
+    router = Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])!
     keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
 
     served =
         keys
         |> Iter.map(fn key ->
             _ = Store.put(store, key, String.to_bytes(key), "text/plain")
-            u = Store.url(store, key)!!
+            u = Store.url(store, key)!
             response = Router.serve(router, Request{method: Method.Get, url: u})
             (u.path, Response.text(response))
         end)
@@ -211,10 +211,10 @@ test "the local store lists keys as written, not as their file names"
         _ =
             keys
             |> Iter.map(fn key -> Store.put(store, key, String.to_bytes(key), "text/plain"))
-            |> Result.collect()??
+            |> Result.collect()?
 
-        all = storage.list_all(store)??
-        folded = Store.list(store, storage.ListOptions{delimiter: "/"})??
+        all = storage.list_all(store)?
+        folded = Store.list(store, storage.ListOptions{delimiter: "/"})?
         Ok((all, folded))
     end)
 

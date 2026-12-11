@@ -43,7 +43,7 @@ fn handshake(conn: Connection, host: String) -> List<String>
     reader = Connection.reader(conn)
 
     Iter.repeat(Unit)
-    |> Iter.map(fn _ -> Reader.read_line(reader)!! |> Option.with_default("") |> String.trim())
+    |> Iter.map(fn _ -> Reader.read_line(reader)! |> Option.with_default("") |> String.trim())
     |> Iter.take_while(fn line -> line != "")
     |> Iter.map(String.lowercase)
     |> Iter.to_list()
@@ -55,7 +55,7 @@ test "a server that compresses takes a browser's offer, and messages cross compr
     message = String.repeat("compress me ", 100)
 
     said = testing.with_server(echo(True), fn server ->
-        conn = net.dial(server.url.host)!!
+        conn = net.dial(server.url.host)!
         agreed = List.contains?(handshake(conn, server.url.host), agreed_line)
         ws = WebSocket.over(conn, client: True, compressed: agreed)
         _ = WebSocket.send_text(ws, message)
@@ -69,7 +69,7 @@ end
 
 test "a server that does not compress takes no offer"
     head = testing.with_server(echo(False), fn server ->
-        conn = net.dial(server.url.host)!!
+        conn = net.dial(server.url.host)!
         lines = handshake(conn, server.url.host)
         _ = WebSocket.close(WebSocket.over(conn, client: True))
         lines

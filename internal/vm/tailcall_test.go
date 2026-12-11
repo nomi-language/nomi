@@ -196,7 +196,7 @@ func TestTailCall_AFaultInADeepLoopReportsItsLine(t *testing.T) {
 
 fn spin(n: Int) -> Int
   if n == 0 then
-    10 / NonZeroInt.try_from(n)!!
+    10 / NonZeroInt.try_from(n)!
   else
     spin(n - 1)
   end
@@ -208,7 +208,7 @@ fn main()
 end
 `)
 	if err == nil {
-		t.Fatalf("the `!!` on None did not fault; output %q", out)
+		t.Fatalf("the `!` on None did not fault; output %q", out)
 	}
 	if want := "line 5: `NonZeroInt.try_from(n)` found nothing"; err.Error() != want {
 		t.Fatalf("failure %q, want %q", err.Error(), want)

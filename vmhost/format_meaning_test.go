@@ -437,10 +437,10 @@ fn stages(xs: List<Int>) -> Option<Int>
     |> Iter.map(fn x -> x * 2) // each one
     // the first
     // if there is one
-    |> List.first()?? // or none
+    |> List.first()? // or none
     |> then fn v -> v + 1 // one more
     |> tap fn v -> io.println(v) // shown
-    |> then?? fn v -> Some(v) // kept
+    |> then? fn v -> Some(v) // kept
     |> Some()
 end
 

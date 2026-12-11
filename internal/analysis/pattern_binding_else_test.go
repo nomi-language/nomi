@@ -107,7 +107,7 @@ end`,
 end`,
 		"try in the else": `fn f(r: Result<Int, String>, other: Result<Int, String>) -> Result<Int, String>
     Ok(n) = r else
-        other??
+        (other)?
     end
     Ok(n)
 end`,
@@ -277,7 +277,7 @@ end
 // A variant binding with no else, `Ok(x) = r`, is a pattern that can fail.
 // The parser reads `Name(x) = value` as a distinct-type destructure, and the
 // checker reports it as the refutable binding it is. On `Ok` over a Result
-// and `Some` over an Option the hint points at `??`, which is usually meant.
+// and `Some` over an Option the hint points at `?`, which is usually meant.
 // Each case fails if the source starts being accepted.
 func TestPatternBinding_RefutableVariantWithoutElse(t *testing.T) {
 	refutable := func(ty string) string {
@@ -311,19 +311,19 @@ end`, "19:5", refutable("Result<Int, String>"), ""},
     s
 end`, "19:5", refutable("LoadError"), ""},
 		// The program from a user's report: a pipe, whose hint is the
-		// a `??` stage stage, ending in `Option.to_result`, whose Result was
+		// a `?` stage stage, ending in `Option.to_result`, whose Result was
 		// copied before std/results.nomi filled in its variants.
 		"a pipe ending in Option.to_result": {`import std::io
 
 fn main() -> Result<Unit, String>
     Ok(balance) =
-        io.read_line()??
+        io.read_line()?
         |> String.to_int()
         |> Option.to_result("is not a number!")
     io.print(Int.to_string(balance))
     Ok(Unit)
 end`, "4:5", refutable("Result<Int, String>"),
-			"`Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and end the pipe's last stage with `??`"},
+			"`Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and end the pipe's last stage with `?`"},
 	} {
 		src := elseDecls + "\n" + tc.body + "\n"
 		if strings.HasPrefix(tc.body, "import") {

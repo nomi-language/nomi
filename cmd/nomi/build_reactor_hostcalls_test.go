@@ -220,7 +220,7 @@ async function start(module, hosts) {
       let answer;
       try {
         const args = JSON.parse(read(argsPtr, argsLen));
-        answer = { ok: hosts[read(keyPtr, keyLen)](...args) ?? null };
+        answer = { ok: hosts[read(keyPtr, keyLen)](...args) ? null };
       } catch (e) {
         answer = { error: e.message };
       }

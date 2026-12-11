@@ -159,7 +159,7 @@ end
 
 /// The node `id`.
 fn node(st: Doc, id: Int) -> Node
-    Vector.get(st.nodes, id)!!
+    Vector.get(st.nodes, id)!
 end
 
 /// The children of `id`, in order.
@@ -435,7 +435,7 @@ end
 
 // Nodes.
 fn put(st: Doc, id: Int, n: Node) -> Doc
-    {..st, nodes: Vector.set(st.nodes, id, n)!!}
+    {..st, nodes: Vector.set(st.nodes, id, n)!}
 end
 
 fn add_node(st: Doc, n: Node) -> (Doc, Int)
@@ -551,7 +551,7 @@ fn each_open(
     opened:     Vector<Int>,
 ) -> (Doc, Vector<Stat>, Bool)
     if i > last_index then return (st, stats, False)
-    be = Vector.get(opened, i)!!
+    be = Vector.get(opened, i)!
 
     case peek(st)
         None ->
@@ -581,8 +581,8 @@ fn each_open(
 
                 _ ->
                     blank = blank_record?(line_num - 1, i, stats)
-                    this_parent = if i != 0 then Vector.get(opened, i - 1)!! else 0
-                    last_node = Vector.get(opened, last_index)!!
+                    this_parent = if i != 0 then Vector.get(opened, i - 1)! else 0
+                    last_node = Vector.get(opened, last_index)!
                     (st, result) = open_blocks(st, this_parent, blank)
 
                     if result != .ParagraphContinuation then
@@ -609,7 +609,7 @@ end
 
 fn blank_scan?(line: Int, level: Int, stats: Vector<Stat>, i: Int) -> Bool
     if i < 0 then return False
-    s = Vector.get(stats, i)!!
+    s = Vector.get(stats, i)!
 
     case
         s.line == line and s.level <= level -> s.blank
@@ -919,7 +919,7 @@ end
 
 // Paragraphs.
 fn para_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     if blank_line?(st, l) then return (st, .Nothing)
     seg = segment(st)
     block(advance_to_eol(st), Node{kind: .Paragraph, lines: [seg]}, False)
@@ -958,7 +958,7 @@ fn quote_open(st: Doc) -> (Doc, Opened)
 end
 
 fn quote_process(st: Doc) -> Option<Doc>
-    l = peek(st)??
+    l = peek(st)?
     (w, pos) = indent_width(st, l, 0, line_offset(st))
     if w > 3 or pos >= len(l) or ch(st, l, pos) != 62 then return None
     pos = pos + 1
@@ -975,7 +975,7 @@ end
 
 // Thematic breaks.
 fn thematic_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     if not thematic?(st, l, 0, line_offset(st)) then return (st, .Nothing)
     block(advance_to_eol(st), Node{kind: .ThematicBreak}, False)
 end
@@ -999,7 +999,7 @@ end
 
 // ATX headings.
 fn atx_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     seg = segment(st)
     pos = st.offset
     if pos < 0 then return (st, .Nothing)
@@ -1068,7 +1068,7 @@ end
 fn setext_open(st: Doc, parent: Int) -> (Doc, Opened)
     case last_opened(st)
         Some(last) when paragraph?(st, last) and node(st, last).parent == parent ->
-            l = peek(st)!!
+            l = peek(st)!
             seg = segment(st)
 
             case setext_bar(st, l, 0)
@@ -1122,7 +1122,7 @@ end
 
 fn setext_close(st: Doc, id: Int) -> Doc
     heading = node(st, id)
-    seg = List.first(heading.lines)!!
+    seg = List.first(heading.lines)!
     st = put(st, id, {..heading, lines: []})
     tmp = st.tmp_para
     st = {..st, tmp_para: -1}
@@ -1151,7 +1151,7 @@ end
 
 // Indented code blocks.
 fn code_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     s = segment(st)
     (pos, padding) = indent_position(st, l, 0, line_offset(st), s.padding, 4)
     if pos < 0 or blank_line?(st, l) then return (st, .Nothing)
@@ -1165,7 +1165,7 @@ fn code_open(st: Doc) -> (Doc, Opened)
 end
 
 fn code_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!!
+    l = peek(st)!
     s = segment(st)
     (pos, padding) = indent_position(st, l, 0, line_offset(st), s.padding, 4)
 
@@ -1212,7 +1212,7 @@ end
 
 // Fenced code blocks.
 fn fenced_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     seg = segment(st)
     pos = st.offset
     if pos < 0 then return (st, .Nothing)
@@ -1254,9 +1254,9 @@ fn fenced_open(st: Doc) -> (Doc, Opened)
 end
 
 fn fenced_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!!
+    l = peek(st)!
     s = segment(st)
-    f = st.fence!!
+    f = st.fence!
     (w, pos) = indent_width(st, l, 0, line_offset(st))
 
     if w < 4 then
@@ -1349,7 +1349,7 @@ once allowed_tags: Set<String> = [
 ]
 
 fn html_open(st: Doc) -> (Doc, Opened)
-    l = peek(st)!!
+    l = peek(st)!
     seg = segment(st)
 
     last_is_paragraph =
@@ -1365,7 +1365,7 @@ end
 
 fn html_continue(st: Doc, id: Int) -> (Doc, Cont)
     n = node(st, id)
-    l = peek(st)!!
+    l = peek(st)!
     seg = segment(st)
     kind = if .HtmlBlock{kind:, ..} = n.kind then kind else 0
     first = last_of_segs(n.lines)
@@ -1388,7 +1388,7 @@ fn html_continue(st: Doc, id: Int) -> (Doc, Cont)
             if has_close_tag?(st.src, l.start, l.stop) then return closed_html(st, id)
 
         2 or 3 or 4 or 5 ->
-            pattern = String.to_bytes(closer!!)
+            pattern = String.to_bytes(closer!)
 
             if List.length(n.lines) == 1 and contains?(Seg.value(first, st.src), pattern) then
                 return (st, .Closed)
@@ -1501,7 +1501,7 @@ end
 
 fn tag_name(st: Doc, l: Line, from: Int, to: Int) -> String
     from..to
-    |> Iter.map(fn k -> Int.to_codepoint(text.lower(ch(st, l, k)))!!)
+    |> Iter.map(fn k -> Int.to_codepoint(text.lower(ch(st, l, k)))!)
     |> Iter.to_list()
     |> String.from_codepoints()
 end
@@ -1719,7 +1719,7 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
         end
 
     if last_is_list or st.skip_list then return ({..st, skip_list: False}, .Nothing)
-    l = peek(st)!!
+    l = peek(st)!
 
     case list_marker(st, l)
         None ->
@@ -1747,7 +1747,7 @@ fn list_open(st: Doc, parent: Int) -> (Doc, Opened)
 end
 
 fn list_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!!
+    l = peek(st)!
     s = segment(st)
 
     last_is_empty =
@@ -1854,7 +1854,7 @@ end
 fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
     if not (kind_of(st, parent) is .ListBlock{..}) then return (st, .Nothing)
     offset = last_offset(st, parent)
-    l = peek(st)!!
+    l = peek(st)!
 
     case list_marker(st, l)
         None ->
@@ -1876,7 +1876,7 @@ fn item_open(st: Doc, parent: Int) -> (Doc, Opened)
 end
 
 fn item_continue(st: Doc, id: Int) -> (Doc, Cont)
-    l = peek(st)!!
+    l = peek(st)!
     if blank_line?(st, l) then return (advance_to_eol(st), .Going{children: True})
     offset = last_offset(st, node(st, id).parent)
     is_empty = node(st, id).children == [] and st.empty_item
@@ -1999,19 +1999,19 @@ end
 
 fn reference_definition(lines: Lines, c: Cursor) -> Option<Definition>
     (c, _, _) = Cursor.skip_spaces(c, lines)
-    (ls, _) = Cursor.peek_line(c, lines)??
+    (ls, _) = Cursor.peek_line(c, lines)?
     start_line = c.line
     (width, pos) = buffer_indent(lines, ls, 0, 0)
     if width > 3 then return None
     pos = if width != 0 then pos + 1 else pos
     if Lines.at(lines, ls + pos) != 91 then return None
     c = Cursor.advance(c, lines, pos + 1)
-    ((a, b), c) = Cursor.find_closure(c, lines, 91, 93)??
+    ((a, b), c) = Cursor.find_closure(c, lines, 91, 93)?
     label = Bytes.slice(lines.buf, a, b)
     if text.blank?(label, 0, Bytes.length(label)) then return None
     if Cursor.peek(c, lines) != 58 then return None
     (c, _, _) = c |> Cursor.advance(lines, 1) |> Cursor.skip_spaces(lines)
-    (destination, c) = Cursor.destination(c, lines)??
+    (destination, c) = Cursor.destination(c, lines)?
 
     is_new_line =
         case Cursor.peek_line(c, lines)
@@ -2077,12 +2077,12 @@ end
 fn find_delimiter_row(st: Doc, id: Int, segs: Vector<Seg>, i: Int) -> Doc
     if i >= Vector.length(segs) then return st
 
-    case delimiter_row(st, Vector.get(segs, i)!!)
+    case delimiter_row(st, Vector.get(segs, i)!)
         None ->
             find_delimiter_row(st, id, segs, i + 1)
 
         Some(aligns) ->
-            header = row(st, Vector.get(segs, i - 1)!!, aligns, True)
+            header = row(st, Vector.get(segs, i - 1)!, aligns, True)
             if List.length(header) != List.length(aligns) then return st
             (st, table) = add_node(st, Node{kind: .Table})
             (st, head) = add_node(st, Node{kind: .TableHeader})
@@ -2091,7 +2091,7 @@ fn find_delimiter_row(st: Doc, id: Int, segs: Vector<Seg>, i: Int) -> Doc
 
             st = Iter.reduce((i + 1)..Vector.length(segs), st, fn st, j ->
                 (st, r) = add_node(st, Node{kind: .TableRow})
-                cells = row(st, Vector.get(segs, j)!!, aligns, False)
+                cells = row(st, Vector.get(segs, j)!, aligns, False)
                 st = Iter.reduce(cells, st, fn st, cell -> add_cell(st, r, cell))
                 append_child(st, table, r)
             end)

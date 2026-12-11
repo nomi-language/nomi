@@ -1499,7 +1499,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
           done(r) {
             result = {
               name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
-              compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
+              compares, frame: compared.frame || "", matches: !compared.matches, difference: compared.difference || "",
               tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
             };
             stop();
@@ -1565,7 +1565,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       }
       return {
         name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms,
-        frame: r.frame || "", matches: !!r.matches, difference: r.difference || "",
+        frame: r.frame || "", matches: !r.matches, difference: r.difference || "",
       };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };

@@ -1386,7 +1386,7 @@ func (s *queryScanner) stringLiteral() (string, int, error) {
 }
 
 // goQuoted is a C string literal from parser.c as a Go one. tree-sitter
-// writes a `?` as the escape `\?`, which C has to keep `??` from starting a
+// writes a `?` as the escape `\?`, which C has to keep `?` from starting a
 // trigraph and Go does not have; every other escape it writes is one Go
 // reads the same way.
 func goQuoted(c string) string {

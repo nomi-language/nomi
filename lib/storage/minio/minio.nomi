@@ -31,13 +31,13 @@ end
 /// next line.
 ///
 /// ```nomi
-/// server = minio.start()!!
+/// server = minio.start()!
 /// defer minio.stop(server)
 /// ```
 pub fn start() -> Result<Minio, String>
-    port = free_port()??
+    port = free_port()?
     address = "127.0.0.1:${port}"
-    endpoint = Url.parse("http://${address}") |> Result.map_err(fn e -> "${e}")??
+    endpoint = Url.parse("http://${address}") |> Result.map_err(fn e -> "${e}")?
 
     config = Config{
         endpoint:,
@@ -49,7 +49,7 @@ pub fn start() -> Result<Minio, String>
     }
 
     data = "${fs.temp_dir()}/nomi-minio-${port}"
-    fs.create_dir(data, parents: True) |> Result.map_err(fn e -> "${e}")??
+    fs.create_dir(data, parents: True) |> Result.map_err(fn e -> "${e}")?
 
     command = Command{
         program: "minio",
@@ -94,10 +94,10 @@ end
 // A port nothing listens on: one the system picked for a listener that is
 // then closed.
 fn free_port() -> Result<String, String>
-    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")??
+    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")?
     address = net.Listener.address(listener)
     net.Listener.close(listener)
-    (_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")??
+    (_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")?
     Ok(port)
 end
 
@@ -123,7 +123,7 @@ end
 // when it succeeds.
 fn signed(config: Config, request: Request) -> Result<Response, String>
     signed = s3.sign(request, config.credentials, config.region, Instant.now())
-    response = http.fetch(signed) |> Result.map_err(fn e -> "${e}")??
+    response = http.fetch(signed) |> Result.map_err(fn e -> "${e}")?
 
     if Status.success?(response.status) then
         Ok(response)
@@ -140,7 +140,7 @@ fn create_bucket(config: Config) -> Result<Unit, String>
     _ = signed(
         config,
         Request{method: Method.Put, url: Url.join_path(config.endpoint, [config.bucket])},
-    )??
+    )?
 
     Ok(Unit)
 end
@@ -149,7 +149,7 @@ end
 /// with a bucket policy, since MinIO keeps no object ACLs.
 fn public_bucket(config: Config, bucket: String) -> Result<Config, String>
     public = {..config, bucket:}
-    create_bucket(public)??
+    create_bucket(public)?
 
     policy = """
         {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"AWS": ["*"]},
@@ -157,7 +157,7 @@ fn public_bucket(config: Config, bucket: String) -> Result<Config, String>
         """
 
     url = {..Url.join_path(config.endpoint, [bucket]), query: Some("policy=")}
-    _ = signed(public, Request{method: Method.Put, url:, body: Body.Text(policy)})??
+    _ = signed(public, Request{method: Method.Put, url:, body: Body.Text(policy)})?
     Ok(public)
 end
 
@@ -201,21 +201,18 @@ fn expect(holds: Bool, message: String) -> Result<Unit, String>
 end
 
 fn presigned_get(config: Config) -> Result<Unit, String>
-    store = store_of(config)??
+    store = store_of(config)?
 
     Store.put(store, "presigned/get.txt", String.to_bytes("shared"), "text/plain")
-    |> Result.map_err(fn e -> "${e}")??
+    |> Result.map_err(fn e -> "${e}")?
 
     url =
         s3.presign_get(config, "presigned/get.txt", Duration.minutes(5))
-        |> Result.map_err(fn e -> "${e}")??
+        |> Result.map_err(fn e -> "${e}")?
 
-    response = http.get(url) |> Result.map_err(fn e -> "${e}")??
+    response = http.get(url) |> Result.map_err(fn e -> "${e}")?
 
-    expect(
-        Status.success?(response.status),
-        "GET ${url} answered ${Status.code(response.status)}",
-    )??
+    expect(Status.success?(response.status), "GET ${url} answered ${Status.code(response.status)}")?
 
     expect(Response.text(response) == Ok("shared"), "GET ${url} answered other bytes")
 end
@@ -223,7 +220,7 @@ end
 fn presigned_put(config: Config) -> Result<Unit, String>
     url =
         s3.presign_put(config, "presigned/put.txt", "text/plain", Duration.minutes(5))
-        |> Result.map_err(fn e -> "${e}")??
+        |> Result.map_err(fn e -> "${e}")?
 
     response =
         http.fetch(
@@ -234,15 +231,12 @@ fn presigned_put(config: Config) -> Result<Unit, String>
                 body:    Body.Text("uploaded"),
             }
         )
-        |> Result.map_err(fn e -> "${e}")??
+        |> Result.map_err(fn e -> "${e}")?
 
-    expect(
-        Status.success?(response.status),
-        "PUT ${url} answered ${Status.code(response.status)}",
-    )??
+    expect(Status.success?(response.status), "PUT ${url} answered ${Status.code(response.status)}")?
 
-    object = Store.get(store_of(config)??, "presigned/put.txt") |> Result.map_err(fn e -> "${e}")??
-    expect(object.data == String.to_bytes("uploaded"), "the presigned PUT stored other bytes")??
+    object = Store.get(store_of(config)?, "presigned/put.txt") |> Result.map_err(fn e -> "${e}")?
+    expect(object.data == String.to_bytes("uploaded"), "the presigned PUT stored other bytes")?
 
     expect(
         object.info.content_type == "text/plain",
@@ -251,14 +245,14 @@ fn presigned_put(config: Config) -> Result<Unit, String>
 end
 
 fn public_read(config: Config) -> Result<Unit, String>
-    public = public_bucket(config, "${config.bucket}-public")??
-    store = store_of(public)??
+    public = public_bucket(config, "${config.bucket}-public")?
+    store = store_of(public)?
 
     Store.put(store, "a.txt", String.to_bytes("public"), "text/plain")
-    |> Result.map_err(fn e -> "${e}")??
+    |> Result.map_err(fn e -> "${e}")?
 
-    url = Store.url(store, "a.txt") |> Result.map_err(fn e -> "${e}")??
-    response = http.get(url) |> Result.map_err(fn e -> "${e}")??
+    url = Store.url(store, "a.txt") |> Result.map_err(fn e -> "${e}")?
+    response = http.get(url) |> Result.map_err(fn e -> "${e}")?
 
     expect(
         Response.text(response) == Ok("public"),

@@ -1,5 +1,5 @@
 // A function that returns Bool is named with a `?`, which is part of its
-// name wherever the name is written; a `??` after a name is the operator.
+// name wherever the name is written; a try on a name is written `(found)?`.
 // The caret lines below each line name the highlight of the token they
 // point at.
 import std::path.{absolute?}
@@ -23,16 +23,16 @@ pub fn any_some?(xs: List<Option<Int>>) -> Bool
 end
 
 pub fn first(xs: List<Int>) -> Option<Int>
-    found = List.first(xs)??
+    found = List.first(xs)?
     //    ^ operator
-    //                    ^^ keyword
+    //                    ^ keyword
     Some(found)
 end
 
 pub fn plus_one(found: Option<Int>) -> Option<Int>
-    n = found??
-    //  ^^^^^ variable
-    //       ^^ keyword
+    n = (found)?
+    //   ^^^^^ variable
+    //         ^ keyword
     Some(n + 1)
 end
 

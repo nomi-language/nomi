@@ -151,7 +151,7 @@ end
 /// `Generator.uniform` or `Generator.weighted`, change it with `map` and
 /// `flat_map`, then run it with `Generator.step`. `Generator.weighted`
 /// returns a `Result`, since its weights may come from data: unwrap it with
-/// `??` or `case` before composing.
+/// `?` or `case` before composing.
 pub opaque struct Generator<T>
     run: (Seed) -> (T, Seed)
 
@@ -186,7 +186,7 @@ pub opaque struct Generator<T>
     //! (n, _) = Generator.step(Generator.int(-5..=9_223_372_036_854_775_807), Seed.from_int(7))
     //! assert n >= -5
     //! huge = Int.pow(10, 30)
-    //! wide = BoundedRange.try_from(huge..=huge * 2)!!
+    //! wide = BoundedRange.try_from(huge..=huge * 2)!
     //! (big, _) = Generator.step(Generator.int(wide), Seed.from_int(7))
     //! assert big >= huge and big <= huge * 2
     //
@@ -212,7 +212,7 @@ pub opaque struct Generator<T>
     //! (wide, _) = Generator.step(Generator.float(-1.0e308..1.0e308), Seed.from_int(7))
     //! assert Float.finite?(wide)
     //! low = 0.25
-    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!!), Seed.from_int(7))
+    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!), Seed.from_int(7))
     //! assert y >= low and y < 1.0
     //
     pub fn float(range: FiniteRange) -> Generator<Float>
@@ -251,7 +251,7 @@ pub opaque struct Generator<T>
     pub fn uniform<T>(options: NonEmptyList<T>) -> Generator<T>
         all = Iter.to_vector(options)
 
-        unsafe_int(0, Vector.length(all) - 1) |> map(&Vector.get(all, &1)!!)
+        unsafe_int(0, Vector.length(all) - 1) |> map(&Vector.get(all, &1)!)
     end
 
     /// Weighted choice among `options`, a `NonEmptyList`; each option carries
@@ -263,11 +263,11 @@ pub opaque struct Generator<T>
     //! (choice, _) = Generator.step(gen, Seed.from_int(123))
     //! assert choice == "always"
     //! assert Err(Error.ZeroWeightTotal) = Generator.weighted([(0.0, "never")])
-    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!!
+    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!
     //! assert Err(Error.InvalidWeight{weight: _}) = Generator.weighted([(endless, "all")])
     //
     pub fn weighted<T>(options: NonEmptyList<(NonNegativeFloat, T)>) -> Result<Generator<T>, Error>
-        total = total_weight(options, 0.0)??
+        total = total_weight(options, 0.0)?
         first = NonEmptyList.first(options)
         rest = NonEmptyList.tail(options)
 

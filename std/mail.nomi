@@ -5,8 +5,8 @@
 //# ```nomi
 //# fn send_login_link(email: String, link: Url) -> Result<Unit, mail.Error>
 //#     message = Message{
-//#         from:    Address.parse("Updates <no-reply@example.com>")??,
-//#         to:      [Address.new(email)??],
+//#         from:    Address.parse("Updates <no-reply@example.com>")?,
+//#         to:      [Address.new(email)?],
 //#         subject: "Your login link",
 //#         text:    Some("Open ${link} to log in."),
 //#         html:    Some(Html"<p><a href='${link}'>Log in</a></p>"),
@@ -111,7 +111,7 @@ derive Equatable for Attachment
 /// A mailbox: an address and an optional display name, checked when it is
 /// made. The address is ASCII: a dot-atom before the `@` and host-name
 /// labels after it.
-//! a = Address.parse("Ada Lovelace <ada@example.com>")??
+//! a = Address.parse("Ada Lovelace <ada@example.com>")?
 //! assert Address.email(a) == "ada@example.com"
 //! assert Address.name(a) == Some("Ada Lovelace")
 //! assert "${a}" == "Ada Lovelace <ada@example.com>"
@@ -143,8 +143,8 @@ pub opaque struct Address
     /// An address as a person writes it: `ada@example.com`,
     /// `Ada <ada@example.com>` or `"Lovelace, Ada" <ada@example.com>`.
     /// Text of none of these forms is `Err(.InvalidAddress)`.
-    //! assert Address.name(Address.parse("\"Lovelace, Ada\" <n@x.org>")??) == Some("Lovelace, Ada")
-    //! assert Address.name(Address.parse("  n@x.org ")??) == None
+    //! assert Address.name(Address.parse("\"Lovelace, Ada\" <n@x.org>")?) == Some("Lovelace, Ada")
+    //! assert Address.name(Address.parse("  n@x.org ")?) == None
     //! assert Result.err?(Address.parse("Ada n@x.org>"))
     //
     pub fn parse(text: String) -> Result<Address, Error>
@@ -266,7 +266,7 @@ fn email_problem(email: String) -> Result<Unit, String>
 
     case String.split(email, "@")
         [local, domain] ->
-            local_problem(local)??
+            local_problem(local)?
             domain_problem(domain)
 
         [_] ->
@@ -442,12 +442,12 @@ end
 //! import std::mail::testing.{SmtpServer, with_smtp_server}
 //!
 //! message = Message{
-//!     from: Address.new("a@example.com")??,
-//!     to:   [Address.new("b@example.com")??],
+//!     from: Address.new("a@example.com")?,
+//!     to:   [Address.new("b@example.com")?],
 //!     text: Some("hi"),
 //! }
 //!
-//! rejected = {..message, to: [Address.new("reject-me@example.com")??]}
+//! rejected = {..message, to: [Address.new("reject-me@example.com")?]}
 //! credentials = Credentials{username: "u", password: Secret.new("p")}
 //!
 //! answers = with_smtp_server(fn server ->
@@ -495,7 +495,7 @@ end
 
 impl Mailer for Smtp
     fn send(smtp: Smtp, message: Message) -> Result<Unit, Error>
-        data = render(message)??
+        data = render(message)?
         deliver(smtp.config, message.from.email, recipients(message), data)
     end
 end
@@ -524,7 +524,7 @@ pub fn deliver(
             _    -> net.dial(address, options)
         end
 
-    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})??
+    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
     defer Connection.close(conn)
     session = Session{conn:, timeout: config.timeout, encrypted: config.security == Security.Tls}
     converse(config, session, from, recipients, data)
@@ -555,22 +555,22 @@ fn converse(
     recipients: List<String>,
     data:       String,
 ) -> Result<Unit, Error>
-    expect(plain, read_reply(plain)??, [220], "the greeting")??
-    extensions = hello(plain, config)??
-    (session, extensions) = secure(plain, extensions, config)??
-    authenticate(session, extensions, config)??
-    expect(session, command(session, "MAIL FROM:<${from}>")??, [250], "MAIL FROM")??
+    expect(plain, read_reply(plain)?, [220], "the greeting")?
+    extensions = hello(plain, config)?
+    (session, extensions) = secure(plain, extensions, config)?
+    authenticate(session, extensions, config)?
+    expect(session, command(session, "MAIL FROM:<${from}>")?, [250], "MAIL FROM")?
 
     _ =
         recipients
         |> Iter.map(fn to ->
-            expect(session, command(session, "RCPT TO:<${to}>")??, [250, 251], "RCPT TO <${to}>")
+            expect(session, command(session, "RCPT TO:<${to}>")?, [250, 251], "RCPT TO <${to}>")
         end)
-        |> Result.collect()??
+        |> Result.collect()?
 
-    expect(session, command(session, "DATA")??, [354], "DATA")??
-    write(session, "${dot_stuffed(data)}.\r\n")??
-    expect(session, read_reply(session)??, [250], "the message")??
+    expect(session, command(session, "DATA")?, [354], "DATA")?
+    write(session, "${dot_stuffed(data)}.\r\n")?
+    expect(session, read_reply(session)?, [250], "the message")?
     _ = command(session, "QUIT")
     Ok(Unit)
 end
@@ -594,7 +594,7 @@ end
 
 // The server's extensions after EHLO, upper-cased, or none after HELO.
 fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
-    reply = command(session, "EHLO ${config.hello}")??
+    reply = command(session, "EHLO ${config.hello}")?
 
     if reply.code == 250 then
         Ok(
@@ -604,10 +604,10 @@ fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error>
             |> Iter.to_list()
         )
     else if reply.code >= 500 then
-        expect(session, command(session, "HELO ${config.hello}")??, [250], "HELO")??
+        expect(session, command(session, "HELO ${config.hello}")?, [250], "HELO")?
         Ok([])
     else
-        expect(session, reply, [250], "EHLO")??
+        expect(session, reply, [250], "EHLO")?
         Ok([])
     end
 end
@@ -621,14 +621,14 @@ fn secure(
     offered = Iter.any_match?(extensions, fn e -> e == "STARTTLS")
 
     if wants and offered then
-        expect(session, command(session, "STARTTLS")??, [220], "STARTTLS")??
+        expect(session, command(session, "STARTTLS")?, [220], "STARTTLS")?
 
         conn =
             tls.client(session.conn, tls_config(config))
-            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})??
+            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
 
         upgraded = Session{conn:, timeout: session.timeout, encrypted: True}
-        Ok((upgraded, hello(upgraded, config)??))
+        Ok((upgraded, hello(upgraded, config)?))
     else if config.security == Security.StartTls then
         Err(Error.Protocol{
             reason: "${config.host} does not offer STARTTLS, and the config requires it (Security.StartTls)",
@@ -672,12 +672,12 @@ fn authenticate(
     if Iter.contains?(mechanisms, "PLAIN") then
         zero = Bytes.from_list([0])
         token = base64.encode(Bytes.concat(zero, Bytes.concat(user, Bytes.concat(zero, password))))
-        expect(session, command(session, "AUTH PLAIN ${token}")??, [235], "AUTH PLAIN")??
+        expect(session, command(session, "AUTH PLAIN ${token}")?, [235], "AUTH PLAIN")?
         Ok(Unit)
     else if Iter.contains?(mechanisms, "LOGIN") then
-        expect(session, command(session, "AUTH LOGIN")??, [334], "AUTH LOGIN")??
-        expect(session, command(session, base64.encode(user))??, [334], "AUTH LOGIN")??
-        expect(session, command(session, base64.encode(password))??, [235], "AUTH LOGIN")??
+        expect(session, command(session, "AUTH LOGIN")?, [334], "AUTH LOGIN")?
+        expect(session, command(session, base64.encode(user))?, [334], "AUTH LOGIN")?
+        expect(session, command(session, base64.encode(password))?, [235], "AUTH LOGIN")?
         Ok(Unit)
     else
         offered =
@@ -705,7 +705,7 @@ fn expect(session: Session, reply: Reply, codes: List<Int>, what: String) -> Res
 end
 
 fn command(session: Session, line: String) -> Result<Reply, Error>
-    write(session, "${line}\r\n")??
+    write(session, "${line}\r\n")?
     read_reply(session)
 end
 
@@ -788,9 +788,9 @@ fn check_message(message: Message) -> Result<Unit, Error>
     _ =
         message.headers
         |> Iter.map(fn (name, value) -> check_header(name, value))
-        |> Result.collect()??
+        |> Result.collect()?
 
-    _ = message.attachments |> Iter.map(check_attachment) |> Result.collect()??
+    _ = message.attachments |> Iter.map(check_attachment) |> Result.collect()?
     Ok(Unit)
 end
 
@@ -866,15 +866,15 @@ end
 //! import std::instant.Instant
 //!
 //! message = Message{
-//!     from:    Address.new("a@example.com", name: "Ana")??,
-//!     to:      [Address.new("b@example.com")??],
-//!     bcc:     [Address.new("c@example.com")??],
+//!     from:    Address.new("a@example.com", name: "Ana")?,
+//!     to:      [Address.new("b@example.com")?],
+//!     bcc:     [Address.new("c@example.com")?],
 //!     subject: "Hello",
 //!     text:    Some("Hi B.\n"),
 //!     html:    Some(Html"<p>Hi B.</p>"),
 //! }
 //!
-//! text = render(message, message_id: Some("<1@example.com>"), date: Some(Instant.from_seconds(0)))??
+//! text = render(message, message_id: Some("<1@example.com>"), date: Some(Instant.from_seconds(0)))?
 //!
 //! assert text == String.join([
 //!         "Date: Thu, 01 Jan 1970 00:00:00 +0000",
@@ -905,7 +905,7 @@ pub fn render(
     message_id: Option<String> = None,
     date:       Option<Instant> = None,
 ) -> Result<String, Error>
-    check_message(message)??
+    check_message(message)?
 
     id =
         case message_id

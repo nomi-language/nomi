@@ -6,7 +6,7 @@ import (
 )
 
 // pathsFixture binds a handle `t` in a concurrent block that may leave by
-// `??`, and runs BODY, which ends with the block's value. With the import
+// `?`, and runs BODY, which ends with the block's value. With the import
 // analyzeConcurrent adds, t is bound at line 8 and BODY starts at line 9.
 const pathsFixture = `fn job(n: Int) -> Result<Int, String>
   Ok(n)
@@ -33,10 +33,10 @@ func TestTaskLifetime_SettledOnEveryPath_OK(t *testing.T) {
 			"if cached then\n      Task.cancel(t)\n    else\n      _ = Task.await(t)\n    end\n    Ok(0)"},
 		{"settled after a branch",
 			"if cached then\n      _ = Task.inspect(t)\n    end\n    _ = Task.await(t)\n    Ok(0)"},
-		{"settled after a `??`",
-			"x = job(n)??\n    _ = Task.await(t)\n    Ok(x)"},
-		{"a branch that leaves by `??` only",
-			"x =\n      if cached then\n        job(n)??\n      else\n        Task.await(t)\n      end\n    _ = Task.await(t)\n    Ok(x)"},
+		{"settled after a `?`",
+			"x = job(n)?\n    _ = Task.await(t)\n    Ok(x)"},
+		{"a branch that leaves by `?` only",
+			"x =\n      if cached then\n        job(n)?\n      else\n        Task.await(t)\n      end\n    _ = Task.await(t)\n    Ok(x)"},
 		{"a branch that returns",
 			"if cached then\n      return Err(\"cached\")\n    end\n    _ = Task.await(t)\n    Ok(0)"},
 		{"the other branch returns",

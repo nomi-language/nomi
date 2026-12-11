@@ -32,9 +32,9 @@ test "defer on error runs only when the function fails"
         end
 
         fn open(name: String, ok: Bool) -> Result<Store, String>
-          conn = connect(name)??
+          conn = connect(name)?
           defer on error close(conn)
-          _ = migrate(conn, ok)??
+          _ = migrate(conn, ok)?
           Ok(Store{conn:})
         end
 
@@ -103,13 +103,13 @@ test "a question mark before the hand-on leaks the resource"
         end
 
         fn open(name: String) -> Result<Conn, String>
-          conn = connect(name)??
-          _ = ready(conn)??
+          conn = connect(name)?
+          _ = ready(conn)?
           Ok(conn)
         end
         """
     )
 
     assert [diagnostic] = diagnostics
-    assert String.contains?(diagnostic.message, "`conn` leaks if this `??` returns an error")
+    assert String.contains?(diagnostic.message, "`conn` leaks if this `?` returns an error")
 end

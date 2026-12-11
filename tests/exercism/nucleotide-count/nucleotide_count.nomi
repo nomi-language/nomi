@@ -27,7 +27,7 @@ pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String>
     nucleotides =
         strand
         |> Iter.map(Nucleotide.parse)
-        |> Result.collect()??
+        |> Result.collect()?
 
     none =
         Nucleotide.variants()

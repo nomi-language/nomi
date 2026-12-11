@@ -4,7 +4,7 @@
 //# requests. A connection is read and written through std::io's streams:
 //#
 //# ```nomi
-//# conn = net.dial("example.com:7")??
+//# conn = net.dial("example.com:7")?
 //#
 //# _ = Writer.write_text(Connection.writer(conn), "ping\n")
 //#
@@ -369,7 +369,7 @@ fn dial_on(network: String, address: String, options: DialOptions) -> Result<Con
             options.reuse_address,
             options.reuse_port,
         )
-        |> Result.map_err(Error.from_parts)??
+        |> Result.map_err(Error.from_parts)?
 
     Ok(Connection{handle:})
 end
@@ -404,7 +404,7 @@ end
 //! assert net.split_host_port("[::1]:80") == Ok(("::1", "80"))
 //
 pub fn split_host_port(address: String) -> Result<(String, String), Error>
-    case (http_host.split_host_port(address) |> Result.map_err(Error.from_parts)??)
+    case (http_host.split_host_port(address) |> Result.map_err(Error.from_parts)?)
         [host, port] -> Ok((host, port))
         _            -> Err(Error.InvalidAddress{address:, reason: "no host and port"})
     end
@@ -463,7 +463,7 @@ end
 
 /// The canonical name of `host`.
 pub fn lookup_cname(host: String) -> Result<String, Error>
-    case lookup("cname", host)??
+    case lookup("cname", host)?
         [name] -> Ok(name)
         _      -> Ok("")
     end
@@ -481,7 +481,7 @@ end
 
 /// The mail exchangers of `domain`, most preferred first.
 pub fn lookup_mx(domain: String) -> Result<List<Mx>, Error>
-    Ok(mx_records(lookup("mx", domain)??))
+    Ok(mx_records(lookup("mx", domain)?))
 end
 
 fn mx_records(parts: List<String>) -> List<Mx>
@@ -495,7 +495,7 @@ end
 //! assert net.lookup_port("http") == Ok(80)
 //
 pub fn lookup_port(service: String) -> Result<NonNegativeInt, Error>
-    case lookup("port", service)??
+    case lookup("port", service)?
         [port] -> Ok(int(port))
         _      -> Ok(0)
     end
@@ -508,7 +508,7 @@ pub fn lookup_srv(
     protocol: String,
     domain:   String,
 ) -> Result<(String, List<Srv>), Error>
-    case lookup("srv", "${service} ${protocol} ${domain}")??
+    case lookup("srv", "${service} ${protocol} ${domain}")?
         [cname, ..rest] -> Ok((cname, srv_records(rest)))
         []              -> Ok(("", []))
     end
@@ -543,7 +543,7 @@ pub opaque struct Listener
     /// The next connection. `Error.Closed` once the listener is closed or
     /// the calling task is stopped.
     pub fn accept(listener: Listener) -> Result<Connection, Error>
-        handle = http_host.net_accept(listener.handle) |> Result.map_err(Error.from_parts)??
+        handle = http_host.net_accept(listener.handle) |> Result.map_err(Error.from_parts)?
         Ok(Connection{handle:})
     end
 
@@ -583,11 +583,11 @@ end
 //! import std::io.{Reader, Writer}
 //! import std::path
 //!
-//! dir = fs.make_temp_dir()!!
+//! dir = fs.make_temp_dir()!
 //! socket = path.join(dir, "echo.sock")
-//! listener = net.listen_unix(socket)!!
-//! client = net.dial_unix(socket)!!
-//! server = Listener.accept(listener)!!
+//! listener = net.listen_unix(socket)!
+//! client = net.dial_unix(socket)!
+//! server = Listener.accept(listener)!
 //! _ = Writer.write_text(Connection.writer(client), "ping\n")
 //! assert Reader.read_line(Connection.reader(server)) == Ok(Some("ping"))
 //! assert Connection.remote_address(client) == socket
@@ -621,7 +621,7 @@ fn listen_on(network: String, address: String, options: ListenOptions) -> Result
             options.reuse_address,
             options.reuse_port,
         )
-        |> Result.map_err(Error.from_parts)??
+        |> Result.map_err(Error.from_parts)?
 
     Ok(Listener{handle:})
 end

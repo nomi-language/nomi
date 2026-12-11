@@ -33,7 +33,7 @@ func TestStdRuleFuncsAreDeclared(t *testing.T) {
 
 // Every std type a checker rule recognizes a checked type or a call's
 // qualifier as is one a std module declares, so renaming or moving one
-// fails here instead of silently taking its rule away: a Result's `??`, a
+// fails here instead of silently taking its rule away: a Result's `?`, a
 // Duration's value ranges, a Struct.update patch.
 func TestStdRuleTypesAreDeclared(t *testing.T) {
 	lib := loadStd()

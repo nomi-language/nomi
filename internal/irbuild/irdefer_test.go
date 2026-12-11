@@ -156,7 +156,7 @@ end
 
 fn attempt(ok: Bool) -> Result<Int, String>
   defer note("attempt")
-  v = check(ok)??
+  v = check(ok)?
   io.print("checked")
   Ok(v + 1)
 end
@@ -182,7 +182,7 @@ fn divide(a: Int, b: Int) -> Int
   defer note("divide")
   begin
     defer note("inner")
-    io.print(a / NonZeroInt.try_from(b)!!)
+    io.print(a / NonZeroInt.try_from(b)!)
   end
   a
 end
@@ -228,7 +228,7 @@ end
 }
 
 // A `defer` in a lambda runs when that invocation ends, on each exit: the
-// normal end, `return`, `??` propagating, and in an iteration callback
+// normal end, `return`, `?` propagating, and in an iteration callback
 // `break` and `continue`. Several run most recent first. The builder
 // declined a defer in any lambda.
 func TestIRDefer_ALambdaRunsItsDeferredCallsWhenEachInvocationEnds(t *testing.T) {
@@ -258,7 +258,7 @@ fn main()
   io.print(early(1) + early(2))
   attempt = fn n: Int ->
     defer note("attempt")
-    v = check(n)??
+    v = check(n)?
     io.print("checked")
     Ok(v + 1)
   end
@@ -378,7 +378,7 @@ fn main()
   defer note("main")
   divide = fn d: Int ->
     defer note("divide")
-    10 / NonZeroInt.try_from(d)!!
+    10 / NonZeroInt.try_from(d)!
   end
   io.print(divide(2))
   _ = Iter.loop(1, fn n ->

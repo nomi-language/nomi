@@ -32,7 +32,7 @@ fn handle(count: Int, message: Counter) -> Int
 
         .Crash{reply:} ->
             // A text that is no number traps the handler.
-            Reply.send(reply, String.to_int("none")!!)
+            Reply.send(reply, String.to_int("none")!)
             count
     end
 end

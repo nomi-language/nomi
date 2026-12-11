@@ -28,7 +28,7 @@ fn main()
             io.print("inner")
             Iter.loop(fn ->
                 io.print("again")
-                io.print(1 / NonZeroInt.try_from(zero)!!)
+                io.print(1 / NonZeroInt.try_from(zero)!)
             end)
         end
     end
@@ -43,7 +43,7 @@ fn tail_block() -> Int
     begin
         io.print("tail block")
         Iter.loop(0, fn n ->
-            if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!!)
+            if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!)
             n + 1
         end)
     end
@@ -71,7 +71,7 @@ fn pick(flag: Int) -> Int
             io.print("arm 0")
             begin
                 Iter.loop(0, fn n ->
-                    if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!!)
+                    if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!)
                     n + 1
                 end)
             end
@@ -82,7 +82,7 @@ fn pick(flag: Int) -> Int
         begin
             io.print("if branch")
             Iter.loop(fn ->
-                io.print(1 / NonZeroInt.try_from(y - y)!!)
+                io.print(1 / NonZeroInt.try_from(y - y)!)
             end)
         end
     else
@@ -106,7 +106,7 @@ fn main()
     io.inspect(pick(1) + begin
         io.print("operand")
         Iter.loop(0, fn n ->
-            if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!!)
+            if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!)
             n + 1
         end)
     end)
@@ -124,7 +124,7 @@ fn main()
         begin
             Iter.loop(fn ->
                 io.print("lambda loop")
-                io.print(1 / NonZeroInt.try_from(zero)!!)
+                io.print(1 / NonZeroInt.try_from(zero)!)
             end)
         end
     end
@@ -151,7 +151,7 @@ fn main()
         begin
             io.print("inner block")
             Iter.loop(0, fn n ->
-                if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!!)
+                if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!)
                 n + 1
             end)
         end
@@ -172,7 +172,7 @@ test "a block statement"
     begin
         io.print("block")
         Iter.loop(fn ->
-            io.print(1 / NonZeroInt.try_from(1 - 1)!!)
+            io.print(1 / NonZeroInt.try_from(1 - 1)!)
         end)
     end
 end
@@ -183,7 +183,7 @@ test "a bound block"
         io.print("bound block")
         begin
             Iter.loop(0, fn n ->
-                if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!!)
+                if n == 1 then io.print(1 / NonZeroInt.try_from(n - 1)!)
                 n + 1
             end)
         end

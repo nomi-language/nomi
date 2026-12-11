@@ -94,8 +94,8 @@ derive ToJson for Opt
 derive FromJson for Opt
 
 fn main() -> Result<Unit, Json.Error>
-    _p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")??
-    _o: Opt<String> = Json.decode_as("{\"Some\": \"x\"}")??
+    _p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")?
+    _o: Opt<String> = Json.decode_as("{\"Some\": \"x\"}")?
     Ok(Unit)
 end
 `

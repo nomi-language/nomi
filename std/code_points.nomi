@@ -43,7 +43,7 @@ pub opaque type Codepoint Int64
     /// emoji and combining marks (category M, such as U+0301 COMBINING ACUTE
     /// ACCENT) do not.
     //! assert Codepoint.letter?('a')
-    //! zhe = Int.to_codepoint(0x0436)??
+    //! zhe = Int.to_codepoint(0x0436)?
     //! assert Codepoint.letter?(zhe)
     //! refute Codepoint.letter?('7')
     //
@@ -55,7 +55,7 @@ pub opaque type Codepoint Int64
     /// (U+FF11) are not digits here. There is no function for Unicode decimal
     /// digits (general category Nd).
     //! assert Codepoint.digit?('7')
-    //! three = Int.to_codepoint(0x0663)??
+    //! three = Int.to_codepoint(0x0663)?
     //! refute Codepoint.digit?(three)
     //! refute Codepoint.digit?('x')
     //
@@ -68,7 +68,7 @@ pub opaque type Codepoint Int64
     /// rejects. ASCII-only on purpose, as `digit?` is: Arabic-Indic and
     /// full-width digits return `None`.
     //! assert Codepoint.to_digit('7') == Some(7)
-    //! one = Int.to_codepoint(0xFF11)??
+    //! one = Int.to_codepoint(0xFF11)?
     //! assert Codepoint.to_digit(one) == None
     //! assert Codepoint.to_digit('x') == None
     //
@@ -82,7 +82,7 @@ pub opaque type Codepoint Int64
     /// Unicode spaces and line separators. Zero-width space U+200B is not
     /// White_Space.
     //! assert Codepoint.whitespace?('\t')
-    //! nbsp = Int.to_codepoint(0x00A0)??
+    //! nbsp = Int.to_codepoint(0x00A0)?
     //! assert Codepoint.whitespace?(nbsp)
     //! refute Codepoint.whitespace?('a')
     //
@@ -93,7 +93,7 @@ pub opaque type Codepoint Int64
     /// upper nor lower, and neither are letters without case, such as
     /// `中`.
     //! assert Codepoint.upper?('A')
-    //! zhe = Int.to_codepoint(0x0416)??
+    //! zhe = Int.to_codepoint(0x0416)?
     //! assert Codepoint.upper?(zhe)
     //! refute Codepoint.upper?('a')
     //
@@ -104,7 +104,7 @@ pub opaque type Codepoint Int64
     /// lower nor upper, and neither are letters without case, such as
     /// `中`.
     //! assert Codepoint.lower?('a')
-    //! e_acute = Int.to_codepoint(0x00E9)??
+    //! e_acute = Int.to_codepoint(0x00E9)?
     //! assert Codepoint.lower?(e_acute)
     //! refute Codepoint.lower?('A')
     //
@@ -113,7 +113,7 @@ pub opaque type Codepoint Int64
     /// Reports whether `cp` is a title-case letter: general category Lt. These
     /// are the digraphs whose first part is capital, such as `ǅ` U+01C5, which
     /// start a word in title case.
-    //! dz = Int.to_codepoint(0x01C5)??
+    //! dz = Int.to_codepoint(0x01C5)?
     //! assert Codepoint.title?(dz)
     //! refute Codepoint.title?('D')
     //
@@ -122,7 +122,7 @@ pub opaque type Codepoint Int64
     /// Reports whether `cp` is a mark: general category M (Mn, Mc or Me). A
     /// mark combines with the codepoint before it, as U+0301 COMBINING ACUTE
     /// ACCENT puts an accent on a letter.
-    //! acute = Int.to_codepoint(0x0301)??
+    //! acute = Int.to_codepoint(0x0301)?
     //! assert Codepoint.mark?(acute)
     //! refute Codepoint.mark?('a')
     //
@@ -133,9 +133,9 @@ pub opaque type Codepoint Int64
     /// of every script, Roman numerals such as `Ⅻ` U+216B and fractions such as
     /// `½` U+00BD.
     //! assert Codepoint.number?('7')
-    //! three = Int.to_codepoint(0x0663)??
+    //! three = Int.to_codepoint(0x0663)?
     //! assert Codepoint.number?(three)
-    //! half = Int.to_codepoint(0x00BD)??
+    //! half = Int.to_codepoint(0x00BD)?
     //! assert Codepoint.number?(half)
     //! refute Codepoint.number?('x')
     //
@@ -146,7 +146,7 @@ pub opaque type Codepoint Int64
     /// symbols in Unicode: `+`, `<`, `=`, `>`, `|`, `~`, `$`, `^` and the
     /// backtick.
     //! assert Codepoint.punctuation?('!')
-    //! guillemet = Int.to_codepoint(0x00AB)??
+    //! guillemet = Int.to_codepoint(0x00AB)?
     //! assert Codepoint.punctuation?(guillemet)
     //! refute Codepoint.punctuation?('+')
     //
@@ -158,7 +158,7 @@ pub opaque type Codepoint Int64
     /// most emoji.
     //! assert Codepoint.symbol?('+')
     //! assert Codepoint.symbol?('$')
-    //! copyright = Int.to_codepoint(0x00A9)??
+    //! copyright = Int.to_codepoint(0x00A9)?
     //! assert Codepoint.symbol?(copyright)
     //! refute Codepoint.symbol?('!')
     //
@@ -170,7 +170,7 @@ pub opaque type Codepoint Int64
     /// which also holds `'\t'`, `'\n'` and the other control characters that
     /// space text, none of them a separator.
     //! assert Codepoint.separator?(' ')
-    //! line = Int.to_codepoint(0x2028)??
+    //! line = Int.to_codepoint(0x2028)?
     //! assert Codepoint.separator?(line)
     //! refute Codepoint.separator?('\t')
     //
@@ -181,7 +181,7 @@ pub opaque type Codepoint Int64
     /// Format characters (category Cf, such as U+200B ZERO WIDTH SPACE) are not
     /// controls.
     //! assert Codepoint.control?('\n')
-    //! zwsp = Int.to_codepoint(0x200B)??
+    //! zwsp = Int.to_codepoint(0x200B)?
     //! refute Codepoint.control?(zwsp)
     //! refute Codepoint.control?('a')
     //
@@ -212,7 +212,7 @@ impl Discrete for Codepoint
     /// Returns the next valid Codepoint, skipping the UTF-16 surrogate block.
     /// Returns None after the largest Unicode scalar value.
     //! assert Codepoint.next('A') == Some('B')
-    //! assert Codepoint.next(Int.to_codepoint(0x10FFFF)??) == None
+    //! assert Codepoint.next(Int.to_codepoint(0x10FFFF)?) == None
     //
     fn next(cp: Codepoint) -> Option<Codepoint>
         n = Codepoint.to_int(cp)
