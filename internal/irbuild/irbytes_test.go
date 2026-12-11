@@ -9,7 +9,7 @@ func TestIRBytes_TourProgram(t *testing.T) {
 fn main()
  raw = String.to_bytes("café")
  dbg Bytes.length(raw)
- dbg raw |> Iter.map(Byte.to_int) |> Iter.to_list()
+ raw |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
  prefix = String.to_bytes("go:")
  case Bytes.to_string(prefix + raw)
   Ok(text) -> io.print(text)

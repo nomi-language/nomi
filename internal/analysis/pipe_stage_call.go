@@ -25,7 +25,7 @@ import (
 // of its expression, so `then` is what applies one to the piped value.
 
 // isPipeKeywordStage reports the keyword stages checkBinary judges after
-// the stage dispatch: `x |> todo`, and `x |> dbg expr`, which it rejects.
+// the stage dispatch: `x |> todo`, and `x |> (dbg expr)`, which it rejects.
 func isPipeKeywordStage(fa *FileAnalysis, stage ast.Node) bool {
 	switch fa.AsTodo(ungroupExpr(stage)).(type) {
 	case *ast.Todo, *ast.Unreachable, *ast.Dbg:

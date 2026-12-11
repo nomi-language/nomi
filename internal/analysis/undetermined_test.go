@@ -52,8 +52,8 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 			"the type argument T of `Result.collect` is not determined", 22},
 		{"Ok whose error type is collected", "dbg Result.partition([Ok(1)])",
 			"the type argument E of `Result.partition` is not determined", 24},
-		{"a pipe", "dbg [] |> Option.collect()",
-			"the element type of `[]` is not determined", 7},
+		{"a pipe", "[] |> Option.collect() |> dbg",
+			"the element type of `[]` is not determined", 3},
 		{"inside an assert", "assert Iter.count(Iter.to_map([])) == 0",
 			"the element type of `[]` is not determined", 33},
 		// Summable's empty_sum() makes a T with no element in hand.
@@ -98,7 +98,7 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 		"dbg [] == []",
 		"dbg Ok(1) == Ok(1)",
 		"dbg Iter.to_list([])",
-		"dbg [] |> Iter.to_list()",
+		"[] |> Iter.to_list() |> dbg",
 		"dbg Iter.count([])",
 		"dbg Iter.count([None])",
 		"dbg Iter.to_list([None])",
@@ -214,11 +214,11 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 		// An interface's function returns its Out bare, and the impl the
 		// arguments select fixes it.
 		"dbg Divide.divide(1.0, 2.0)",
-		"dbg 9 |> Divide.divide(2)",
+		"9 |> Divide.divide(2) |> dbg",
 		"dbg Add.add(1, 2)",
-		"dbg 1 |> Add.add(2)",
+		"1 |> Add.add(2) |> dbg",
 		"dbg Multiply.multiply(3, 4)",
-		"dbg 3 |> Multiply.multiply(4)",
+		"3 |> Multiply.multiply(4) |> dbg",
 		"_ = Divide.divide(20, 4)",
 	}
 	for _, body := range accepted {

@@ -48,7 +48,7 @@ end
 	for _, tc := range []struct{ name, src, at, want string }{
 		{"the inner call form is admitted", "fn main()\n    m = 5\n    dbg Percent(Small(m))\nend\n", "Small(m)",
 			"Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`"},
-		{"the inner call form is admitted, piped", "fn main()\n    m = 5\n    dbg m |> Small() |> Percent()\nend\n", "m |> Small()",
+		{"the inner call form is admitted, piped", "fn main()\n    m = 5\n    m |> Small() |> Percent() |> dbg\nend\n", "m |> Small()",
 			"Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`"},
 		{"the inner call form refuses its argument", "fn f(n: Int) -> Percent\n    Percent(Small(n))\nend\n\nfn main()\n    dbg f(1)\nend\n", "n)",
 			"Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule"},

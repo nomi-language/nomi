@@ -30,12 +30,12 @@ func TestUseCapture_RewritesAOneStepLambda(t *testing.T) {
 		{"negation", "", "ns = Iter.map([1, 2], ‸fn x -> -x) |> Iter.to_list()\ndbg ns", "ns = Iter.map([1, 2], &(-&1)) |> Iter.to_list()"},
 		{"two parameters", "", "add: (Int, Int) -> Int = ‸fn a, b -> a + b\ndbg add(1, 2)", "add: (Int, Int) -> Int = &(&1 + &2)"},
 		{"named argument", "", "s = Iter.map([1, 2], ‸fn n -> Int.to_string(n)) |> String.join(\",\")\ndbg s", "s = Iter.map([1, 2], &Int.to_string(&1)) |> String.join(\",\")"},
-		{"a then stage", "fn subtract(x: Int, y: Int) -> Int\n    x - y\nend\n\n", "dbg 10 |> then ‸fn n -> subtract(100, n)", "dbg 10 |> then &subtract(100, &1)"},
+		{"a then stage", "fn subtract(x: Int, y: Int) -> Int\n    x - y\nend\n\n", "10 |> then ‸fn n -> subtract(100, n) |> dbg", "10 |> then &subtract(100, &1) |> dbg"},
 		{"a call in another argument", "", "xs = Iter.map([1], ‸fn x -> Int.max(x, Int.abs(-3))) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &Int.max(&1, Int.abs(-3))) |> Iter.to_list()"},
 		{"string", "", "ids = Iter.map([1, 2], ‸fn x -> \"id ${x}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], &\"id ${&1}\") |> Iter.to_list()"},
 		{"two steps", "", "xs = Iter.map([1], ‸fn x -> x * 2 + 1) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &(&1 * 2 + 1)) |> Iter.to_list()"},
 		{"two uses", "", "xs = Iter.map([1], ‸fn n -> n * n) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &(&1 * &1)) |> Iter.to_list()"},
-		{"a use inside a call", "", "dbg \"level\" |> then ‸fn t -> t == String.reverse(t)", "dbg \"level\" |> then &(&1 == String.reverse(&1))"},
+		{"a use inside a call", "", "\"level\" |> then ‸fn t -> t == String.reverse(t) |> dbg", "\"level\" |> then &(&1 == String.reverse(&1)) |> dbg"},
 		{"nested use", "", "xs = Iter.map([1], ‸fn x -> Int.max(x + 1, 0)) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &Int.max(&1 + 1, 0)) |> Iter.to_list()"},
 		{"a field read and a use", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x + p.y) |> Iter.to_list()\ndbg xs", "xs = Iter.map([Point{x: 1, y: 2}], &(&1.x + &1.y)) |> Iter.to_list()"},
 		{"a field read below an operand", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> Int.max(Int.abs(p.x), 0)) |> Iter.to_list()\ndbg xs", "xs = Iter.map([Point{x: 1, y: 2}], &Int.max(Int.abs(&1.x), 0)) |> Iter.to_list()"},
@@ -91,7 +91,7 @@ func TestUseCapture_RewritesAFieldRead(t *testing.T) {
 		{"a tuple", pointDecl, "ps = Iter.map([Point{x: 1, y: 2}], ‸fn p -> (p.x, 0)) |> Iter.to_list()\ndbg ps", "ps = Iter.map([Point{x: 1, y: 2}], &(&1.x, 0)) |> Iter.to_list()"},
 		{"a tuple element", "", "xs = Iter.filter([(1, 2), (3, 4)], ‸fn t -> t.first > 1) |> Iter.to_list()\ndbg xs", "xs = Iter.filter([(1, 2), (3, 4)], &(&1.first > 1)) |> Iter.to_list()"},
 		{"a negation", pointDecl, "ns = Iter.map([Point{x: 1, y: 2}], ‸fn p -> -p.x) |> Iter.to_list()\ndbg ns", "ns = Iter.map([Point{x: 1, y: 2}], &(-&1.x)) |> Iter.to_list()"},
-		{"a then stage", pointDecl, "dbg Point{x: 1, y: 2} |> then ‸fn p -> Int.abs(p.x)", "|> then &Int.abs(&1.x)"},
+		{"a then stage", pointDecl, "Point{x: 1, y: 2} |> then ‸fn p -> Int.abs(p.x) |> dbg", "|> then &Int.abs(&1.x)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			src := captureMain(c.decls, c.body)
@@ -182,7 +182,7 @@ func TestWriteAsLambda_RewritesACapture(t *testing.T) {
 		{"struct", pointDecl, "ps = Iter.map([1, 2], &Point{x: ‸&1, y: 0}) |> Iter.to_list()\ndbg ps", "ps = Iter.map([1, 2], fn x -> Point{x:, y: 0}) |> Iter.to_list()"},
 		{"two parameters", "", "add: (Int, Int) -> Int = &(&1 ‸+ &2)\ndbg add(1, 2)", "add: (Int, Int) -> Int = fn x, y -> x + y"},
 		{"a name in scope", "", "x = 50\nbig = Iter.filter([1, 60], &(&1 ‸> x)) |> Iter.to_list()\ndbg big", "big = Iter.filter([1, 60], fn x2 -> x2 > x) |> Iter.to_list()"},
-		{"a then stage", "fn subtract(x: Int, y: Int) -> Int\n    x - y\nend\n\n", "dbg 10 |> then ‸&subtract(100, &1)", "|> then fn y -> subtract(100, y)"},
+		{"a then stage", "fn subtract(x: Int, y: Int) -> Int\n    x - y\nend\n\n", "10 |> then ‸&subtract(100, &1) |> dbg", "|> then fn y -> subtract(100, y)"},
 		{"a field read", studentDecls, studentsLine + "by_grade = ss |> Iter.group_by(‸&grade(&1.score))\ndbg by_grade", "by_grade = ss |> Iter.group_by(fn x -> grade(x.score))"},
 		{"two field reads", studentDecls, "by: (Student, Student) -> Int = ‸&compare(&1.score, &2.score)\ndbg by", "by: (Student, Student) -> Int = fn x, y -> compare(x.score, y.score)"},
 		{"string", "", "ids = Iter.map([1, 2], ‸&\"id ${&1}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], fn x -> \"id ${x}\") |> Iter.to_list()"},
@@ -238,8 +238,8 @@ func TestCaptureRoundTrip_KeepsTheProgram(t *testing.T) {
 func TestTapByName_RewritesAPassingCapture(t *testing.T) {
 	decls := "fn log_it(n: Int)\n    io.print(n)\nend\n\n"
 	for _, c := range []struct{ name, body, title, want string }{
-		{"plain", "dbg 1 |> tap ‸&log_it(&1)", "Pass `log_it` by name", "dbg 1 |> tap log_it\n"},
-		{"qualified", "dbg 1 |> tap &io.‸print(&1)", "Pass `io.print` by name", "dbg 1 |> tap io.print\n"},
+		{"plain", "1 |> tap ‸&log_it(&1) |> dbg", "Pass `log_it` by name", "1 |> tap log_it |> dbg\n"},
+		{"qualified", "1 |> tap &io.‸print(&1) |> dbg", "Pass `io.print` by name", "1 |> tap io.print |> dbg\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := checkRefactor(t, fnMainAfter(decls, c.body), c.title, protocol.CodeActionKindRefactorRewrite)
@@ -255,8 +255,8 @@ func TestTapByName_RewritesAPassingCapture(t *testing.T) {
 func TestTapByName_RefusesACaptureThatDoesMore(t *testing.T) {
 	decls := "fn show(label: String, n: Int)\n    io.print(\"${label} ${n}\")\nend\n\n"
 	for _, body := range []string{
-		"dbg 1 |> tap ‸&show(\"n\", &1)",
-		"dbg 1 |> tap ‸&io.print(&1 + 1)",
+		"1 |> tap ‸&show(\"n\", &1) |> dbg",
+		"1 |> tap ‸&io.print(&1 + 1) |> dbg",
 		"show(\"a\", 1)\nxs = Iter.map([1], ‸&Int.abs(&1)) |> Iter.to_list()\ndbg xs",
 	} {
 		refuseRefactor(t, fnMainAfter(decls, body), "Pass `")

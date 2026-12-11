@@ -175,7 +175,7 @@ func OperandPrecedence(op string, side Side) int {
 }
 
 // OperandNeedsParens reports whether an operand whose own outermost
-// operator is child (an infix operator as written, or "not") must be
+// operator is child (an infix operator as written, "not" or "dbg") must be
 // written in parentheses on side of the operator parent (an infix
 // operator, or a prefix one with PrefixOperand): whether the parser reads
 // the operand differently, or refuses it, without them.
@@ -184,7 +184,19 @@ func OperandPrecedence(op string, side Side) int {
 //
 // An operand whose outermost operator is none of those (a call, a
 // literal, a prefix `-`) needs none for precedence.
+//
+// `dbg`'s operand runs as far right as an expression does, but holds no
+// pipe: in a pipeline `dbg` is a stage of its own, so `dbg x |> f()` is
+// an error, and `dbg (x |> f())` and `(dbg x) |> f()` say which is meant.
 func OperandNeedsParens(parent string, side Side, child string) bool {
+	switch {
+	case parent == "dbg" && side == PrefixOperand:
+		return child == "|>"
+	case child == "dbg":
+		// Bare on the left, `dbg` would take in the operator and what
+		// follows it.
+		return side == LeftOperand
+	}
 	need := OperandPrecedence(parent, side)
 	var p *Operator
 	if side != PrefixOperand {

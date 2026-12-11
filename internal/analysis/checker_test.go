@@ -721,12 +721,12 @@ end`
 	expectNoErrors(t, errs)
 }
 
-func TestCheckPipeDbgExpressionStage(t *testing.T) {
+func TestCheckPipeDbgStageAfterACall(t *testing.T) {
 	src := `fn double(n: Int) -> Int
     n + n
 end
 fn f() -> Int
-  5 |> dbg double()
+  5 |> double() |> dbg
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

@@ -51,16 +51,16 @@ end
 
 `
 	const sound = `fn main()
-    dbg [1] |> Few()
-    dbg [] |> Few()
-    dbg Short["a"] |> Tiny()
-    dbg ["b"] |> Tiny()
-    dbg [1.5] |> Short<Float>()
-    dbg (1, 2) |> Asc()
-    dbg [1, 2] |> Pair()
-    dbg {x: 1, y: 2} |> Right()
-    dbg [2] |> Held.Few()
-    dbg 50 |> Held.Percent()
+    [1] |> Few() |> dbg
+    [] |> Few() |> dbg
+    Short["a"] |> Tiny() |> dbg
+    ["b"] |> Tiny() |> dbg
+    [1.5] |> Short<Float>() |> dbg
+    (1, 2) |> Asc() |> dbg
+    [1, 2] |> Pair() |> dbg
+    {x: 1, y: 2} |> Right() |> dbg
+    [2] |> Held.Few() |> dbg
+    50 |> Held.Percent() |> dbg
     h: Held = [3] |> Held.Few()
     dbg h
     p: Option<Pair> = Some([4, 5] |> Pair())
@@ -94,21 +94,21 @@ end
 	}
 
 	for _, tc := range []struct{ name, body, want string }{
-		{"a list that breaks a validated type's rule", "dbg [1, 2, 3] |> Few()",
+		{"a list that breaks a validated type's rule", "[1, 2, 3] |> Few() |> dbg",
 			"this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
-		{"through an enum that embeds the type", "dbg [1, 2, 3] |> Held.Few()",
+		{"through an enum that embeds the type", "[1, 2, 3] |> Held.Few() |> dbg",
 			"this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
-		{"a number through an enum that embeds the type", "dbg 150 |> Held.Percent()",
+		{"a number through an enum that embeds the type", "150 |> Held.Percent() |> dbg",
 			"150 is not a Percent: `fn n -> n <= 100` is false"},
-		{"a tuple that breaks a subtype's rule", "dbg (2, 1) |> Asc()",
+		{"a tuple that breaks a subtype's rule", "(2, 1) |> Asc() |> dbg",
 			"this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
-		{"a list that breaks a subtype's rule", "dbg [1] |> Pair()",
+		{"a list that breaks a subtype's rule", "[1] |> Pair() |> dbg",
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
-		{"the inner type's rule under a type over it", `dbg ["a", "b", "c", "d"] |> Tiny()`,
+		{"the inner type's rule under a type over it", `["a", "b", "c", "d"] |> Tiny() |> dbg`,
 			"this Tiny<String> literal breaks the rule of Short<String>: Tiny<String> wraps Short<String>, and its rule `fn xs -> List.length(xs) < 4` is false"},
-		{"a computed list", "xs = [1]\n    dbg xs |> Few()",
+		{"a computed list", "xs = [1]\n    xs |> Few() |> dbg",
 			"Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`"},
-		{"a computed tuple", "t = (1, 2)\n    dbg t |> Asc()",
+		{"a computed tuple", "t = (1, 2)\n    t |> Asc() |> dbg",
 			"Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -139,8 +139,8 @@ end
 
 `
 	const sound = `fn main()
-    dbg {low: 1, high: 3} |> Span()
-    dbg {low: 2, high: 2} |> Amount.Span()
+    {low: 1, high: 3} |> Span() |> dbg
+    {low: 2, high: 2} |> Amount.Span() |> dbg
     a: Amount = {low: 1, high: 4} |> Span()
     dbg a
 end
@@ -165,14 +165,14 @@ end
 	const breaks = "this Span literal breaks its rule: `fn span -> span.low <= span.high` is false"
 	const computed = ": Span is a validated struct, and a record computed when the program runs may not satisfy its rule"
 	for _, tc := range []struct{ name, prefix, piped, want string }{
-		{"a literal that breaks the rule", "dbg Span({low: 3, high: 1})", "dbg {low: 3, high: 1} |> Span()", breaks},
-		{"through an enum that embeds the struct", "dbg Amount.Span({low: 3, high: 1})", "dbg {low: 3, high: 1} |> Amount.Span()", breaks},
-		{"a computed record", "r = {low: 3, high: 1}\n    dbg Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Span()",
+		{"a literal that breaks the rule", "dbg Span({low: 3, high: 1})", "{low: 3, high: 1} |> Span() |> dbg", breaks},
+		{"through an enum that embeds the struct", "dbg Amount.Span({low: 3, high: 1})", "{low: 3, high: 1} |> Amount.Span() |> dbg", breaks},
+		{"a computed record", "r = {low: 3, high: 1}\n    dbg Span(r)", "r = {low: 3, high: 1}\n    r |> Span() |> dbg",
 			"Span(...) takes a literal" + computed},
-		{"a computed record through an enum", "r = {low: 3, high: 1}\n    dbg Amount.Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Amount.Span()",
+		{"a computed record through an enum", "r = {low: 3, high: 1}\n    dbg Amount.Span(r)", "r = {low: 3, high: 1}\n    r |> Amount.Span() |> dbg",
 			"Amount.Span(...) takes a literal" + computed},
-		{"a value that is no record", "dbg Span(5)", "dbg 5 |> Span()", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
-		{"a value that is no record, through an enum", "dbg Amount.Span(5)", "dbg 5 |> Amount.Span()", "Amount.Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a value that is no record", "dbg Span(5)", "5 |> Span() |> dbg", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a value that is no record, through an enum", "dbg Amount.Span(5)", "5 |> Amount.Span() |> dbg", "Amount.Span expects an anonymous struct literal {...} matching its fields, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, body := range []string{tc.prefix, tc.piped} {
@@ -204,14 +204,14 @@ struct Box<T>
 end
 
 fn main()
-    dbg {x: 1} |> Point()
+    {x: 1} |> Point() |> dbg
     r = {x: 3, y: 4}
-    dbg r |> Point()
+    r |> Point() |> dbg
     h = {run: fn n -> n + 1} |> Handler()
     dbg h.run(1)
     b: Box<List<Int>> = {v: []} |> Box()
     dbg b
-    dbg {v: 1} |> Box<Int>()
+    {v: 1} |> Box<Int>() |> dbg
 end
 `
 	p, err := LoadSource("main", src)

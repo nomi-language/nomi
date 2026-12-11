@@ -2793,19 +2793,6 @@ func TestParseTryKeywordArithmeticPrecedence(t *testing.T) {
 	}
 }
 
-func TestParseDbgKeywordPipePrecedence(t *testing.T) {
-	// `dbg a() |> b()` parses as `dbg (a() |> b())` — unlike `?`, `dbg`
-	// observes the whole expression to its right unless parentheses narrow it.
-	expr := parseExpr(t, "dbg a() |> b()")
-	dbg, ok := expr.(*ast.Dbg)
-	if !ok {
-		t.Fatalf("expected Dbg at top, got %T", expr)
-	}
-	if bin, ok := dbg.Expr.(*ast.Binary); !ok || bin.Op != "|>" {
-		t.Fatalf("expected pipe inside Dbg, got %T %[1]v", dbg.Expr)
-	}
-}
-
 func TestParseDbgKeywordArithmeticPrecedence(t *testing.T) {
 	// `dbg a() + b()` parses as `dbg (a() + b())`.
 	expr := parseExpr(t, "dbg a() + b()")
