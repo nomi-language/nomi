@@ -26,7 +26,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Text{words: "Hello", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Hello", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 The words sit between two double quotes, `"`. The quotes tell the computer
@@ -86,15 +86,15 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 140.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 240.0, height: 100.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Rocket rides 🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -121,7 +121,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ### What the message says
@@ -198,11 +198,11 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -80.0, y: 0.0}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 80.0, y: 0.0}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -236,7 +236,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Text{words: "picture.circle(60)", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "picture.circle(60)", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 It draws the words `picture.circle(60)`, not a circle. Everything between
@@ -281,15 +281,15 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 140.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 240.0, height: 100.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Rocket rides", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -333,19 +333,19 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 140.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 240.0, height: 100.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Rocket rides", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 20.0}
-Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Text{words: "Half price", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -384,15 +384,15 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 140.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 240.0, height: 100.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -429,17 +429,17 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 140.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 240.0, height: 100.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 -->

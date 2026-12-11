@@ -34,10 +34,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Save
 Move{x: 0.0, y: -20.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 -->
 
@@ -84,9 +84,9 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -20.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 -->
 
 Only the wall shows. A group draws its pictures in the order of the list,
@@ -138,10 +138,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Save
 Move{x: 0.0, y: -20.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 -->
 
@@ -187,17 +187,17 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -40.0}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 15.0}
 Save
 Turn{degrees: 45.0}
-Rectangle{width: 120.0, height: 120.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 120.0, height: 120.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -238,16 +238,16 @@ Save
 Move{x: 0.0, y: 15.0}
 Save
 Turn{degrees: 45.0}
-Rectangle{width: 120.0, height: 120.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 120.0, height: 120.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -40.0}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 -->
 
@@ -284,12 +284,12 @@ Save
 Move{x: 0.0, y: 15.0}
 Save
 Turn{degrees: 45.0}
-Rectangle{width: 120.0, height: 120.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 120.0, height: 120.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -40.0}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
@@ -329,16 +329,16 @@ Save
 Move{x: 0.0, y: 15.0}
 Save
 Turn{degrees: 45.0}
-Rectangle{width: 120.0, height: 120.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 120.0, height: 120.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -40.0}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 170.0, height: 110.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 40.0, height: 70.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 -->
 

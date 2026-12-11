@@ -52,26 +52,26 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -155,50 +155,50 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -120.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -120.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -248,98 +248,98 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -150.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -50.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 50.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 150.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -150.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -50.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 50.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 150.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -150.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -50.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 50.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 150.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 10.0, height: 30.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 18.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -396,50 +396,50 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -489,50 +489,50 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: -40.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 40.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -582,29 +582,29 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 25.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Save
 Move{x: -120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -656,30 +656,30 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 140.0, y: 100.0}
-Circle{radius: 25.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 25.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: -120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -771,44 +771,44 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
 Save
 Move{x: 140.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 100.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
 Save
 Turn{degrees: 45.0}
-Rectangle{width: 85.0, height: 85.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 85.0, height: 85.0, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: -5.0}
-Rectangle{width: 120.0, height: 90.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 120.0, height: 90.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -25.0}
-Rectangle{width: 30.0, height: 50.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 30.0, height: 50.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Restore
 Save
 Move{x: -140.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
 Move{x: 140.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
 Save
 Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->

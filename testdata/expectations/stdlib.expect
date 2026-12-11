@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1628
+declared-cases 1633
 failing 0
 C actors
 E 0
@@ -1531,30 +1531,31 @@ T test result: ok. 1 passed, 0 failed
 T
 C picture
 E 0
-N 42
-H 29e4d54bce2430fc8efaab7d199be2ab35fd08f690a725a031824ae607fc961d
-T ok <root>/std/picture.nomi :: Color //! test line 59
-T ok <root>/std/picture.nomi :: Picture //! test lines 89-97
-T ok <root>/std/picture.nomi :: Paint //! test lines 125-130
-T ok <root>/std/picture.nomi :: Outline //! test lines 142-147
-T ok <root>/std/picture.nomi :: Step //! test lines 167-178
-T ok <root>/std/picture.nomi :: circle //! test lines 199-200
-T ok <root>/std/picture.nomi :: ring //! test lines 209-217
-T ok <root>/std/picture.nomi :: rectangle //! test lines 224-225
-T ok <root>/std/picture.nomi :: line //! test lines 232-233
-T ok <root>/std/picture.nomi :: polygon //! test lines 241-247
-T ok <root>/std/picture.nomi :: text //! test line 255
-T ok <root>/std/picture.nomi :: group //! test lines 262-263
-T ok <root>/std/picture.nomi :: empty //! test lines 270-271
-T ok <root>/std/picture.nomi :: fill //! test lines 278-282
-T ok <root>/std/picture.nomi :: outline //! test lines 292-294
-T ok <root>/std/picture.nomi :: move //! test lines 303-312
-T ok <root>/std/picture.nomi :: Direction //! test line 319
-T ok <root>/std/picture.nomi :: turn //! test lines 330-332
-T ok <root>/std/picture.nomi :: scale //! test lines 347-349
-T ok <root>/std/picture.nomi :: flip //! test lines 359-370
-T ok <root>/std/picture.nomi :: fade //! test lines 427-430
-T ok <root>/std/picture.nomi :: steps //! test lines 439-443
+N 47
+H 4a1bd1fb4b531342e24e1e376ee87cbf8588d2d23e92741fbc02189ec9954077
+T ok <root>/std/picture.nomi :: Color //! test lines 61-64
+T ok <root>/std/picture.nomi :: Picture //! test lines 95-103
+T ok <root>/std/picture.nomi :: Paint //! test lines 132-137
+T ok <root>/std/picture.nomi :: Outline //! test lines 149-154
+T ok <root>/std/picture.nomi :: Step //! test lines 176-187
+T ok <root>/std/picture.nomi :: circle //! test lines 209-210
+T ok <root>/std/picture.nomi :: oval //! test lines 218-219
+T ok <root>/std/picture.nomi :: rectangle //! test lines 226-227
+T ok <root>/std/picture.nomi :: line //! test lines 234-235
+T ok <root>/std/picture.nomi :: polygon //! test lines 243-249
+T ok <root>/std/picture.nomi :: curve //! test lines 259-265
+T ok <root>/std/picture.nomi :: text //! test line 273
+T ok <root>/std/picture.nomi :: group //! test lines 280-281
+T ok <root>/std/picture.nomi :: empty //! test lines 288-289
+T ok <root>/std/picture.nomi :: fill //! test lines 298-302
+T ok <root>/std/picture.nomi :: outline //! test lines 312-314
+T ok <root>/std/picture.nomi :: move //! test lines 323-332
+T ok <root>/std/picture.nomi :: Direction //! test line 339
+T ok <root>/std/picture.nomi :: turn //! test lines 350-352
+T ok <root>/std/picture.nomi :: scale //! test lines 367-369
+T ok <root>/std/picture.nomi :: flip //! test lines 379-390
+T ok <root>/std/picture.nomi :: fade //! test lines 450-453
+T ok <root>/std/picture.nomi :: steps //! test lines 462-466
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: a picture turns and grows where it is
@@ -1563,7 +1564,11 @@ T ok <root>/std/picture.nomi :: a group's fill reaches the shapes with none near
 T ok <root>/std/picture.nomi :: the later of two fills or outlines on a picture wins
 T ok <root>/std/picture.nomi :: a group's own fill is the later one, and its shapes' fills still win
 T ok <root>/std/picture.nomi :: an outline reaches shapes, and a line takes its color
-T ok <root>/std/picture.nomi :: a ring is an edge alone, colored by a fill or an outline
+T ok <root>/std/picture.nomi :: a transparent fill leaves every shape with nothing inside
+T ok <root>/std/picture.nomi :: a transparent fill in a group reaches the shapes with none nearer
+T ok <root>/std/picture.nomi :: a line keeps its color under a transparent fill
+T ok <root>/std/picture.nomi :: a transparent outline draws no edge
+T ok <root>/std/picture.nomi :: an oval and a curve flip and move as a polygon does
 T ok <root>/std/picture.nomi :: a size of zero or less draws nothing
 T ok <root>/std/picture.nomi :: a size, a move or a turn that is not finite draws nothing
 T ok <root>/std/picture.nomi :: a move and a turn by part of a unit reach the steps as they are
@@ -1575,7 +1580,7 @@ T ok <root>/std/picture.nomi :: fades inside fades multiply
 T ok <root>/std/picture.nomi :: pictures that draw the same steps are equal
 T ok <root>/std/picture.nomi :: pictures that draw other steps differ
 T ok <root>/std/picture.nomi :: two pictures built alike are equal
-T test result: ok. 42 passed, 0 failed
+T test result: ok. 47 passed, 0 failed
 T
 C plural
 E 0
