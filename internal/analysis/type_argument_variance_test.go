@@ -108,7 +108,7 @@ func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 		"embedded type, contravariant": `s = Sink{take: radius}; u: Sink<Circle> = s; dbg u.take(Circle{r: 1})`,
 		"argument":                     `xs = [1]; dbg take(xs)`,
 		"named argument":               `xs = [1]; dbg take(xs:)`,
-		"pipe":                         `xs = [1]; dbg xs |> take()`,
+		"pipe":                         `xs = [1]; xs |> take() |> dbg`,
 		"field":                        `xs = [Pt{x: 1}]; g = Gallery{items: xs}; dbg Iter.count(g.items)`,
 		"result":                       `dbg Iter.count(widen([1]))`,
 		"branches":                     `a = [1]; b = ["x"]; c: List<Display> = if True then a else b; dbg Iter.count(c)`,

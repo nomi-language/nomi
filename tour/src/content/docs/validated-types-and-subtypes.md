@@ -393,7 +393,7 @@ fn main()
     dbg greet(["Ada", "Bo"])
 
     typed = String.words("Cy Di")
-    dbg NonEmptyList.try_from(typed) |> Option.map(greet)
+    NonEmptyList.try_from(typed) |> Option.map(greet) |> dbg
     dbg welcome(typed)
 
     // Below this check, typed is a NonEmptyList.

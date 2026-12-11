@@ -223,7 +223,10 @@
 // reads internal/token's precedence table, the one the parser parses
 // with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
 // holds it to the parser for every operator, side and operand. The
-// formatter has no precedence table of its own.
+// formatter has no precedence table of its own. `dbg` is one of its
+// operators: a `dbg`'s operand holds no pipe bare and a `dbg` on an
+// operator's left needs parentheses (emitDbg, outermostOperator), so
+// `dbg (x |> f())` and `(dbg x) |> f()` keep theirs.
 //
 // A TryOp is written `try` before its operand and an Unwrap `must`
 // (emitFailing). Each keyword is a prefix that binds as `-` does, so its

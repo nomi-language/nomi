@@ -49,7 +49,7 @@ end
     dbg f
     p: Port = 80
     dbg Port(p)
-    dbg p |> Port()
+    p |> Port() |> dbg
     pair: Pair = [1, 2]
     dbg Pair(pair)
     pc = Percent(5)
@@ -80,7 +80,7 @@ end
 
 	for _, tc := range []struct{ name, body, want string }{
 		{"a validated type", "f = Few[1, 2]\n    dbg Few(f)", "Few(...) is not needed: `f` is already a Few"},
-		{"a validated type, piped", "f = Few[1, 2]\n    dbg f |> Few()", "Few() is not needed: `f` is already a Few"},
+		{"a validated type, piped", "f = Few[1, 2]\n    f |> Few() |> dbg", "Few() is not needed: `f` is already a Few"},
 		{"a validated struct", "s = Span{low: 1, high: 2}\n    dbg Span(s)", "Span(...) is not needed: `s` is already a Span"},
 		{"through an enum that embeds the type", "pc = Percent(5)\n    dbg Amount.Percent(pc)",
 			"Amount.Percent constructs a Percent with Amount.Percent(<Int>); this argument is already a Percent — use it where an Amount is expected and it widens"},

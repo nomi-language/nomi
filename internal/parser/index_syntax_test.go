@@ -53,7 +53,7 @@ func TestParser_SubscriptCheckLeavesBracketFormsAlone(t *testing.T) {
 		"v = Vector[1, 2]",
 		"s = Set[1, 2]",
 		`p = Path["a", "b"]`,
-		"dbg Set[1] |> Set.size()",
+		"Set[1] |> Set.size() |> dbg",
 		"f(x, [1])",
 		"f(\n    [1],\n  )",
 		"dbg [1]",

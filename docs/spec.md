@@ -1595,7 +1595,7 @@ end
 fn main()
     b = Box({v: 1})                  // a Box<Int>
     dbg b == Box{v: 1, label: "box"} // True
-    dbg {v: 2} |> Box()              // Box{v: 2, label: "box"}
+    {v: 2} |> Box() |> dbg           // Box{v: 2, label: "box"}
 end
 ```
 
@@ -2093,7 +2093,7 @@ end
 fn main()
     c = Circle{radius: 1.0}
     shapes: List<Shape> = [c, Shape.Point]
-    dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
+    Iter.map(shapes, total) |> Iter.to_list() |> dbg // [3.0, 0.0]
 end
 
 fn total(s: Shape) -> Float
@@ -2252,9 +2252,9 @@ type Id Int end
 
 fn main()
     id = Id(42)
-    dbg raw(id)   // 42
-    dbg 7 |> Id() // Id(7)
-    dbg Iter.map([1, 2], Id) |> Iter.to_list() // [Id(1), Id(2)]
+    dbg raw(id)      // 42
+    7 |> Id() |> dbg // Id(7)
+    Iter.map([1, 2], Id) |> Iter.to_list() |> dbg // [Id(1), Id(2)]
 end
 
 fn raw(Id(n)) -> Int
@@ -2734,7 +2734,7 @@ end
 derive FromJson for Server
 
 fn main()
-    dbg Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.ok?() // True
+    Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.ok?() |> dbg // True
     bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
     dbg Result.map_err(bad, &Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
 end
@@ -5107,7 +5107,7 @@ whose help suggests the capture `&g(&1)`.
 fn main()
     f: (String) -> Option<Int> = parse
     dbg f("12") // Some(12)
-    dbg Iter.map(["1", "x"], parse) |> Iter.to_list() // [Some(1), None]
+    Iter.map(["1", "x"], parse) |> Iter.to_list() |> dbg // [Some(1), None]
 end
 
 fn parse(s: String, strict: Bool = False) -> Option<Int>
@@ -5347,8 +5347,8 @@ takes one tuple apart writes the tuple pattern as its parameter,
 fn main()
     double = fn x: Int -> x * 2
     dbg double(4) // 8
-    dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x)    // 6
-    dbg Iter.map([("a", 1)], fn (_, n) -> n) |> Iter.to_list() // [1]
+    dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x)       // 6
+    Iter.map([("a", 1)], fn (_, n) -> n) |> Iter.to_list() |> dbg // [1]
     dbg (fn -> 7)() // 7
 end
 ```
@@ -5381,12 +5381,13 @@ fn main()
             "${loud}!"
         end
 
-    dbg [1, 2]
+    [1, 2]
     |> Iter.map(fn n ->
         doubled = n * 2
         doubled + 1
     end)
-    |> Iter.to_list() // [3, 5]
+    |> Iter.to_list()
+    |> dbg // [3, 5]
 
     dbg shout("hi") // "HI!"
 end
@@ -5442,11 +5443,11 @@ body, which is one of:
 
 ```nomi
 fn main()
-    dbg Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list()       // [3]
-    dbg Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() // [2]
+    Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list() |> dbg       // [3]
+    Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() |> dbg // [2]
     add: (Int, Int) -> Int = &(&1 + &2)
     dbg add(1, 2) // 3
-    dbg Iter.map([7], &"id ${&1}") |> Iter.to_list() // ["id 7"]
+    Iter.map([7], &"id ${&1}") |> Iter.to_list() |> dbg // ["id 7"]
 end
 ```
 
@@ -5601,8 +5602,8 @@ enum Shape
 end
 
 fn main()
-    dbg Iter.map([1.0], Shape.Circle) |> Iter.to_list()     // [Circle(1.0)]
-    dbg Iter.map([(1, 2)], Shape.Segment) |> Iter.to_list() // [Segment(1, 2)]
+    Iter.map([1.0], Shape.Circle) |> Iter.to_list() |> dbg     // [Circle(1.0)]
+    Iter.map([(1, 2)], Shape.Segment) |> Iter.to_list() |> dbg // [Segment(1, 2)]
     somes: List<Option<Int>> = Iter.map([1, 2], Some) |> Iter.to_list()
     dbg somes // [Some(1), Some(2)]
 end
@@ -5652,9 +5653,9 @@ end
 
 fn main()
     users = [User{name: "Ada", age: 36}, User{name: "Alan", age: 41}]
-    dbg users |> Iter.map(.name) |> Iter.to_list() // ["Ada", "Alan"]
+    users |> Iter.map(.name) |> Iter.to_list() |> dbg // ["Ada", "Alan"]
     age: (User) -> Int = .age
-    dbg Iter.map(users, age) |> Iter.to_list() // [36, 41]
+    Iter.map(users, age) |> Iter.to_list() |> dbg // [36, 41]
 end
 ```
 
@@ -6462,9 +6463,9 @@ end
 
 fn main()
     blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
-    dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() // 2
-    dbg 3 is (1 or 2)                      // False
-    dbg not [1, 2] |> List.first() is None // True
+    blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() |> dbg // 2
+    dbg 3 is (1 or 2)                        // False
+    dbg (not [1, 2] |> List.first() is None) // True
 end
 ```
 
@@ -6703,11 +6704,12 @@ body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
 
 ```nomi
 fn main()
-    dbg 10 |> then &divide(100, &1) // 10
-    dbg 3 |> then &add(&1, b: &1)   // 6
+    10 |> then &divide(100, &1) |> dbg // 10
+    3 |> then &add(&1, b: &1) |> dbg   // 6
 
-    dbg (1, 2)
-    |> then fn (a, b) -> a + b // 3
+    (1, 2)
+    |> then fn (a, b) -> a + b
+    |> dbg // 3
 end
 
 fn divide(a: Int, b: NonZeroInt) -> Int
@@ -6805,9 +6807,9 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
 
 Taught in [Pipes](/pipes/#other-stages).
 
-`dbg`, `if` and `case` consume one piped value. Each is a bare stage, or
-prefixes the one call stage that computes its operand, condition or
-scrutinee:
+`dbg`, `if` and `case` consume one piped value. `dbg` is a bare stage only
+(*`dbg`*). `if` and `case` are each a bare stage, or prefix the one call
+stage that computes the condition or scrutinee:
 
 ```nomi
 status
@@ -7073,8 +7075,10 @@ end
 ### `dbg`
 
 `dbg expr` prints a Debug rendering of `expr` with its source line and source
-text, and has the value of `expr`. `|> dbg` is the same as a pipe stage, and
-passes the value on.
+text, and has the value of `expr`. Its operand runs as far right as an
+expression does: `dbg a + b` prints the sum. In a pipeline `dbg` is a stage of
+its own: `|> dbg` prints the value that reaches it, with the pipeline before
+it as its source text, and passes the value on.
 
 ```nomi
 fn main()
@@ -7091,6 +7095,17 @@ end
 
 - The rendering is `Debug.inspect`'s, as `io.inspect` prints it (§12 *Display
   and Debug*).
+- A `dbg`'s operand holds no pipe outside parentheses, since a reader could
+  not tell whether it shows the head or the pipeline. `dbg xs |>
+  Iter.count()` is the error `` a `dbg` in a pipeline is a stage of its own:
+  write `|> dbg` after the stage whose value you want to see ``, whose help
+  says to put the `dbg` and the head in parentheses to see the head, and
+  whose fix writes `xs |> Iter.count() |> dbg`, which shows what the `dbg`
+  showed. Parentheses say which is meant: `(dbg xs) |> Iter.count()` prints
+  `xs`, and `dbg (xs |> Iter.count())` prints the count.
+- A `dbg` prefixes no stage: `xs |> dbg Iter.count()` is the error `` a `dbg`
+  in a pipeline is a stage of its own: write it after the stage whose value
+  you want to see, as in `|> f() |> dbg` ``.
 - A parenthesized `dbg expr` is the value of `expr`, not a stage: `x |> (dbg
   1)` is the error `` a parenthesized `dbg expr` is not a pipe stage: it is
   the value of `expr`, and the pipe has nothing to call ``, whose help names
@@ -8467,9 +8482,9 @@ the value is there, so a failure is a bug in the program.
 ```nomi
 fn main()
     ages = {"Ada" => 36}
-    dbg must Map.get(ages, "Ada")    // 36
-    dbg must half(10)                // 5
-    dbg "42" |> must String.to_int() // 42
+    dbg must Map.get(ages, "Ada")       // 36
+    dbg must half(10)                   // 5
+    "42" |> must String.to_int() |> dbg // 42
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -8768,7 +8783,7 @@ impl Shape for Dot end
 
 fn main()
     shapes: List<Shape> = [Circle{r: 2}, Dot{}]
-    dbg shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() // [40, 1]
+    shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() |> dbg // [40, 1]
 end
 ```
 - An operation with no `self` that belongs with the interface goes in an
@@ -9637,7 +9652,7 @@ end
 
 fn main()
     items: List<Priced and Costed> = [Coffee{beans: 2}, Coffee{beans: 5}]
-    dbg items |> Iter.map(margin) |> Iter.to_list() // [4, 10]
+    items |> Iter.map(margin) |> Iter.to_list() |> dbg // [4, 10]
     both: Priced and Costed = Coffee{beans: 2}
     one: Priced = both
     dbg Priced.price(one) // 6
@@ -10244,8 +10259,8 @@ impl Iter for Countdown
 end
 
 fn main()
-    dbg Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() // [30, 20, 10]
-    dbg Iter.sum(Countdown{remaining: 3})                                 // 6
+    Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() |> dbg // [30, 20, 10]
+    dbg Iter.sum(Countdown{remaining: 3})                                    // 6
 end
 ```
 

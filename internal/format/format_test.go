@@ -501,29 +501,22 @@ func TestFormat_Pipe_AuthoredMultiline_StaysStacked(t *testing.T) {
 	}
 }
 
-func TestFormat_PipeDbgPrefixCanonicalizesToStage(t *testing.T) {
-	src := `fn double(n: Int) -> Int
-    n * 2
-end
-
-fn main() -> Int
-    5
-    |> dbg double()
-end
-`
-	want := `fn double(n: Int) -> Int
-    n * 2
-end
-
-fn main() -> Int
-    5
-    |> double()
-    |> dbg
-end
-`
-	got, _ := Format(src)
-	if got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+// A `dbg` in a pipeline is a stage of its own, so parentheses say whether
+// a `dbg` beside a pipe shows the head or the pipeline, and they stay.
+func TestFormat_DbgParenthesesBesideAPipeStay(t *testing.T) {
+	for _, src := range []string{
+		"fn main()\n    (dbg x) |> f()\nend\n",
+		"fn main()\n    dbg (x |> f())\nend\n",
+		"fn main()\n    n = (dbg x) |> f() |> g()\n    m = dbg (x |> f() |> g())\nend\n",
+	} {
+		formatsKeepingMeaning(t, src, src)
+		again, err := Format(src)
+		if err != nil {
+			t.Fatalf("Format(%q): %v", src, err)
+		}
+		if twice, _ := Format(again); twice != again {
+			t.Errorf("formatting %q again moves it:\n%s", again, twice)
+		}
 	}
 }
 
@@ -3089,15 +3082,14 @@ func TestFormat_PartialApp_Pipe(t *testing.T) {
 // reports ("`assert` must be placed at the head of the pipeline"); the
 // formatter prints it as written. Rewriting it to the head form would change
 // the syntax tree, which `nomi fmt` must not do (SameMeaning). A keyword
-// never decorates another keyword stage either: `|> dbg f()?` is the stages
-// `f()`, `?` and `dbg`, written `|> try f() |> dbg`.
+// never decorates another keyword stage either: `|> assert try f()` is the
+// stages `f()`, `try` and `assert`, written `|> try f() |> assert`.
 func TestFormat_KeywordPipeStagesKeepTheirSyntaxTree(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{`"" |> assert` + "\n", `"" |> assert` + "\n"},
 		{"x |> refute\n", "x |> refute\n"},
 		{"x |> assert f()\n", "x |> f() |> assert\n"},
 		{"x |> assert try f()\n", "x |> try f() |> assert\n"},
-		{"x |> dbg try f()\n", "x |> try f() |> dbg\n"},
 		{
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",

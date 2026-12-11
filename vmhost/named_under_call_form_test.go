@@ -224,7 +224,7 @@ end
 	const sound = `fn main()
     dbg Over(S3(["a"]))
     dbg Held.Over(S3(["b"]))
-    dbg S3(["c"]) |> Over()
+    S3(["c"]) |> Over() |> dbg
     dbg B(One([1]))
     dbg B(One(Few([2])))
     dbg C(B(One([3])))

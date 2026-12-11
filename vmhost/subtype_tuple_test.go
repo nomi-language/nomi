@@ -189,7 +189,7 @@ func TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile(t *testing.T) {
 			"type mismatch: expected Asc, got (Int, Int)", "`Asc.try_from(...)`"},
 		{"a computed tuple in a validated type's call form", "    t = (2, n)\n    dbg Ordered(t)\n",
 			"Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`", "`Ordered.try_from(t)`"},
-		{"a piped tuple", "    t = (2, n)\n    dbg t |> Asc()\n",
+		{"a piped tuple", "    t = (2, n)\n    t |> Asc() |> dbg\n",
 			"Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule", "`Asc.try_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

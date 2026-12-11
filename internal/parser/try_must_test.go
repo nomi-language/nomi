@@ -111,7 +111,7 @@ func TestTryMust_InAPipeActOnTheStage(t *testing.T) {
 		{"x |> try (make())", "((x |> [make()]) |> ?)"},
 		{"x |> must (make())", "(x |> (must [make()]))"},
 		{"xs |> not must Iter.empty?()", "(xs |> (not (must Iter.empty?())))"},
-		{"x |> dbg try f()", "(((x |> f()) |> ?) |> dbg)"},
+		{"x |> try f() |> dbg", "(((x |> f()) |> ?) |> dbg)"},
 		{"x |> try then fn v -> parse(v)", "((x |> *ast.Then) |> ?)"},
 		{"x |> must then fn v -> parse(v) |> g()", "((x |> (must *ast.Then)) |> g())"},
 		{"x |> try case\n    _ -> parse(x)\nend", "((x |> *ast.Case) |> ?)"},

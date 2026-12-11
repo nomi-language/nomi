@@ -437,7 +437,7 @@ import std::io
 fn main()
     raw = String.to_bytes("café")
     dbg Bytes.length(raw)
-    dbg raw |> Iter.map(Byte.to_int) |> Iter.to_list()
+    raw |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
 
     prefix = Bytes.from_list([0x67, 0x6F, 0x3A])
 
@@ -502,7 +502,7 @@ fn main()
         |> Builder.push_string("hi")
         |> Builder.to_bytes()
 
-    dbg frame |> Iter.map(Byte.to_int) |> Iter.to_list()
+    frame |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
 
     case Cursor.read_uint16_be(Cursor.new(frame))
         Some((kind, rest)) -> io.print("kind ${kind}, ${Cursor.remaining(rest)} bytes left")

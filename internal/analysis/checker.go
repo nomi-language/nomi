@@ -7749,7 +7749,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				right, stageSameOwner = c.callCallee(call, true)
 			}
 		} else if isPipeKeywordStage(c.fa, rhs) {
-			// `x |> todo` and the rejected `x |> dbg expr`, both judged
+			// `x |> todo` and the rejected `x |> (dbg expr)`, both judged
 			// below.
 			right = c.checkNode(n.Right)
 		} else {

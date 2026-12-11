@@ -373,8 +373,8 @@ func endsInOpenLambda(n ast.Node) bool {
 //
 // A stage that ends in a lambda's bare body is parenthesized when another
 // stage follows, since the body would take that stage in: the parser builds
-// `x |> dbg fn -> y` as the stages `fn -> y` and `dbg`, and
-// `x |> fn -> y |> dbg` reads as one lambda whose body is `y |> dbg`.
+// `x |> assert fn -> y` as the stages `fn -> y` and `assert`, and
+// `x |> fn -> y |> assert` reads as one lambda whose body is `y |> assert`.
 //
 // A `must` stage is the Unwrap, and the parentheses are under it:
 // `x |> must (f())` keeps them as `x |> (f())` does. An `if` stage under
@@ -1872,11 +1872,18 @@ func groupedExprCanDropParens(n ast.Node) bool {
 	}
 }
 
+// emitDbg writes `dbg` and its operand, which runs as far right as an
+// expression does, so an inline `if` stands bare in it, but holds no pipe
+// bare (token.OperandNeedsParens): `dbg (x |> f())`.
 func emitDbg(v *ast.Dbg) Doc {
 	if v.Expr == nil {
 		return Text("dbg")
 	}
-	return Group(Concat(Text("dbg "), emit(v.Expr)))
+	operand := emit(v.Expr)
+	if inner, ok := outermostOperator(v.Expr); ok && token.OperandNeedsParens("dbg", token.PrefixOperand, inner) {
+		operand = Concat(Text("("), operand, Text(")"))
+	}
+	return Group(Concat(Text("dbg "), operand))
 }
 
 // emitTodo renders `todo` and `todo "reason"`, keeping the reason's source
@@ -4059,9 +4066,11 @@ func emitOperand(child ast.Node, op string, side token.Side, next follower) Doc 
 }
 
 // outermostOperator is the operator n applies last, as the precedence
-// table names it: an infix operator as written, or "not".
+// table names it: an infix operator as written, "not" or "dbg".
 func outermostOperator(n ast.Node) (string, bool) {
 	switch v := n.(type) {
+	case *ast.Dbg:
+		return "dbg", v.Expr != nil
 	case *ast.Binary:
 		return v.Op, true
 	case *ast.Is:
@@ -5877,9 +5886,9 @@ func pipeStageIsBlock(stage ast.Node) bool {
 
 // isKeywordStage reports whether a pipe stage is a keyword the piped value
 // feeds: an `if` with no condition, a `case` with no subject, or a bare
-// `try`, `dbg`, `assert` or `refute`. The parser builds `|> dbg try f()`
-// as the stages `f()`, `try`, `dbg`, so a keyword never decorates another
-// keyword.
+// `try`, `dbg`, `assert` or `refute`. The parser builds `|> assert try
+// f()` as the stages `f()`, `try`, `assert`, so a keyword never decorates
+// another keyword.
 func isKeywordStage(stage ast.Node) bool {
 	switch s := stage.(type) {
 	case *ast.If:
@@ -5897,7 +5906,7 @@ func isKeywordStage(stage ast.Node) bool {
 }
 
 // emitDecoratedPipeStage writes stage with the keyword stage after it as its
-// prefix (`|> dbg f()`); more says another stage follows the keyword.
+// prefix (`|> case f()`); more says another stage follows the keyword.
 func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, bool) {
 	if u, ok := keyword.(*ast.Unwrap); ok {
 		// `|> must case f() ... end`.

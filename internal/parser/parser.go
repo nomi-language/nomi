@@ -2622,9 +2622,9 @@ func bareFailingStageError(tok token.Token) error {
 		Message: fmt.Sprintf("`%s` goes in front of the stage that can fail, a call: `|> %s parse()`", tok.Lexeme, tok.Lexeme)}
 }
 
-// peelTries takes the `try`s off a stage a `dbg`, `assert` or `refute`
-// prefixes: `x |> dbg try f()` is the stage `f()`, a `try` stage and then
-// the `dbg`, since the `try` propagates the stage's result, not a value
+// peelTries takes the `try`s off a stage an `assert` or `refute`
+// prefixes: `x |> assert try f()` is the stage `f()`, a `try` stage and
+// then the `assert`, since the `try` propagates the stage's result, not a value
 // `f()` would return without the piped argument. It answers the stage and
 // its `try`s, innermost first.
 func peelTries(stage ast.Node) (ast.Node, []*ast.TryOp) {
@@ -2776,6 +2776,9 @@ func (p *Parser) parsePipeValueKeywordStage(left ast.Node, pipeTok token.Token, 
 	for p.atPipeValueKeyword() {
 		kw := p.parseBarePipeValueKeyword()
 		keywords = append(keywords, kw)
+		if dbg, isDbg := kw.(*ast.Dbg); isDbg && !p.atEnd() && p.peek().Line == dbg.Line && (p.peek().Type == token.THEN || canStartRangeOperand(p.peek().Type)) {
+			return nil, dbgPrefixStageError(dbg)
+		}
 		if !p.atEnd() && (p.peek().Type == token.THEN || p.peek().Type == token.TAP) && p.peek().Line == kw.LineNum() {
 			stage := p.peek().Lexeme
 			return nil, errorAt(p.peek().Line, p.peek().Col, "%s does not prefix a `%s` stage: write `|> %s fn v -> ...` and `|> %s` as two stages",
@@ -3304,9 +3307,13 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		if p.atEnd() || p.peek().Line != tok.Line || !canStartRangeOperand(p.peek().Type) {
 			return &ast.Dbg{Line: tok.Line, Col: tok.Col}, nil
 		}
+		first := p.pos
 		expr, err := p.parseExpr(1)
 		if err != nil {
 			return nil, err
+		}
+		if pipe := pipeOutsideParens(expr); pipe != nil {
+			return nil, p.dbgOverPipeError(tok, first, expr, pipe)
 		}
 		return &ast.Dbg{Expr: expr, Line: tok.Line, Col: tok.Col}, nil
 

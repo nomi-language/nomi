@@ -4341,7 +4341,7 @@ fn main()
     dbg PositiveInt.try_from(0)
     dbg NonNegativeInt.try_from(0)
     dbg NonZeroInt.try_from(-2)
-    dbg PositiveInt.try_from(-4) |> Option.with_default(1)
+    PositiveInt.try_from(-4) |> Option.with_default(1) |> dbg
 end
 ```
 <!-- expect

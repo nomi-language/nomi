@@ -11,7 +11,7 @@ fn main()
     ages = {"Ada" => 36, "Bo" => 7}
     dbg Map.get(ages, "Ada")
     dbg Map.get(ages, "Cy")
-    dbg ages |> Map.get("Cy") |> Option.with_default(0)
+    ages |> Map.get("Cy") |> Option.with_default(0) |> dbg
 end
 ```
 <!-- expect

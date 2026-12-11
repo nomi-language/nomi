@@ -228,7 +228,7 @@ end
 
 fn main()
     rows = must csv.decode_rows("name,age\nAda,36\n")
-    dbg rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list()
+    rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list() |> dbg
 
     doc = must xml.decode("<feed><title>News &amp; notes</title></feed>")
     dbg Element.child_text(doc, "title")
