@@ -25,8 +25,8 @@ A program stops where it asks to:
 
 ```nomi-run error
 fn main()
-    dbg half(10)!
-    dbg half(3)!
+    dbg must half(10)
+    dbg must half(3)
 end
 
 fn half(n: Int) -> Result<Int, String>

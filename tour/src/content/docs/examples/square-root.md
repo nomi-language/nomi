@@ -32,7 +32,7 @@ fn newton(radicand: Int, guess: PositiveInt) -> Int
         guess
     else
         // A step from above the root lands at or above it, so at least 1.
-        newton(radicand, PositiveInt.try_from(next)!)
+        newton(radicand, must PositiveInt.try_from(next))
     end
 end
 

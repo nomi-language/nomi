@@ -39,7 +39,7 @@ pub fn receive(transmission: List<Int>) -> Result<List<Int>, String>
     data =
         transmission
         |> Iter.map(data_bits)
-        |> Result.collect()?
+        |> try Result.collect()
 
     data
     |> Iter.flatten()
@@ -69,7 +69,7 @@ end
 /// The number whose bits, most significant first, are `bits`. Every bit is
 /// a 0 or a 1, so each is a digit of base 2.
 fn from_bits(bits: List<Int>) -> Int
-    Int.from_digits(bits, 2)!
+    must Int.from_digits(bits, 2)
 end
 
 // FILE: intergalactic_transmission_test.nomi

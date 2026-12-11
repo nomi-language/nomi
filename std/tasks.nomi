@@ -210,7 +210,7 @@ pub host type Task<T>
                     max_running: size,
                 )
 
-            first = Receiver.receive(finished.receiver)!
+            first = must Receiver.receive(finished.receiver)
 
             runners
             |> Iter.with_index()
@@ -218,7 +218,7 @@ pub host type Task<T>
             |> Iter.map(.second)
             |> stop_all()
 
-            Task.await(Iter.get(runners, first)!)
+            Task.await(must Iter.get(runners, first))
         end
     end
 
@@ -306,7 +306,7 @@ pub host type Task<T>
     //! // A body that traps is `Failed`, and the program carries on.
     //! failed =
     //!     concurrent
-    //!         task = Task.spawn(fn -> Iter.find([1, 2], &(&1 > 5))!)
+    //!         task = Task.spawn(fn -> must Iter.find([1, 2], &(&1 > 5)))
     //!         Task.outcome(task)
     //!     end
     //!
@@ -434,13 +434,13 @@ fn read_next<U>(
 ) -> (List<(Int, Task<U>)>, Bool)
     number =
         if ordered then
-            (oldest, _) = List.first(window)!
+            (oldest, _) = must List.first(window)
             oldest
         else
-            Receiver.receive(finished)!
+            must Receiver.receive(finished)
         end
 
-    (_, task) = Iter.find(window, fn (n, _) -> n == number)!
+    (_, task) = must Iter.find(window, fn (n, _) -> n == number)
     rest = window |> Iter.reject(fn (n, _) -> n == number) |> Iter.to_list()
     (rest, yield(Task.await(task)))
 end
@@ -499,8 +499,8 @@ fn read_reports<U, E>(
     if left == 0 then
         Ok(Unit)
     else
-        index = Receiver.receive(finished)!
-        _ = Task.await(Vector.get(watchers, index)!)?
+        index = must Receiver.receive(finished)
+        _ = try Task.await(must Vector.get(watchers, index))
         read_reports(finished, watchers, left - 1)
     end
 end

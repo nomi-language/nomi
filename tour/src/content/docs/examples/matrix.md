@@ -25,7 +25,7 @@ pub opaque struct Matrix
             text
             |> String.lines()
             |> Iter.map(parse_row)
-            |> Result.collect()?
+            |> try Result.collect()
             |> Iter.to_vector()
 
         Ok({rows:})
@@ -34,7 +34,7 @@ pub opaque struct Matrix
     /// The numbers of row `index`, counted from 1, or `None` past the last.
     pub fn row(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
-        |> Vector.get(index - 1)?
+        |> try Vector.get(index - 1)
         |> Iter.to_list()
         |> Some()
     end
@@ -57,7 +57,7 @@ fn parse_row(line: String) -> Result<Vector<Int>, Error>
     line
     |> String.words()
     |> Iter.map(fn word -> String.to_int(word) |> Option.to_result(Error.NotANumber(word)))
-    |> Result.collect()?
+    |> try Result.collect()
     |> Iter.to_vector()
     |> Ok()
 end
@@ -115,7 +115,7 @@ test "a word that is not a number is an error"
 end
 
 test "an index past the last row or column is None"
-    matrix = Matrix.parse("1 2\n3 4")?
+    matrix = try Matrix.parse("1 2\n3 4")
 
     assert Matrix.row(matrix, 3) == None
     assert Matrix.column(matrix, 0) == None

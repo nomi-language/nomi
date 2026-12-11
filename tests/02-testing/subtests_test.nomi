@@ -161,7 +161,7 @@ test "a failed row's name stands where its row would"
 end
 
 fn named_by_quotient(ns: List<Int>) -> Result<Unit, AssertionFailure>
-    subtests ns, n, "${12 / NonZeroInt.try_from(n)!}"
+    subtests ns, n, "${12 / must NonZeroInt.try_from(n)}"
         assert n > 0
     end
 

@@ -10,13 +10,13 @@ pub fn half(n: Int) -> Result<Int, String>
 end
 
 pub fn quarter(n: Int) -> Int
-    half(half(n)!)!
+    must half(must half(n))
     //          ^ keyword
     // <- function.call
 end
 
 pub fn parsed(text: String) -> Int
-    text |> String.to_int()!
+    text |> must String.to_int()
     //                     ^ keyword
 end
 

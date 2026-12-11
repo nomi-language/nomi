@@ -81,13 +81,13 @@ fn main() -> Result<Unit, CurrencyMismatch>
     book = Money"12.50 USD"
     pen = Money"2.35 USD"
 
-    io.print(Money.add(book, pen)?)
-    io.print(Money.subtract(book, pen)?)
+    io.print(try Money.add(book, pen))
+    io.print(try Money.subtract(book, pen))
     io.print(book * 3)
-    io.print(Money.sum([book, pen, pen], Currency"USD")?)
+    io.print(try Money.sum([book, pen, pen], Currency"USD"))
 
     empty: List<Money> = []
-    io.print(Money.sum(empty, Currency"USD")?)
+    io.print(try Money.sum(empty, Currency"USD"))
     Ok(Unit)
 end
 ```
@@ -114,7 +114,7 @@ end
 fn main() -> Result<Unit, CurrencyMismatch>
     price = Money"12.50 USD"
     fee = Money"2.00 EUR"
-    total = Money.add(price, fee)?
+    total = try Money.add(price, fee)
     io.print(total)
     Ok(Unit)
 end
@@ -221,7 +221,7 @@ import
 end
 
 fn main()
-    points = Money.add(Money"1200 PTS:0", Money"300 PTS:0")!
+    points = must Money.add(Money"1200 PTS:0", Money"300 PTS:0")
     io.print(points)
     io.print(Money.format(points, Locale"en-US"))
     dbg Currency.parse("PTS:0") == Ok(points.currency)

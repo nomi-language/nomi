@@ -25,7 +25,7 @@ test "Int remainder takes the sign of the left operand"
 end
 
 test "Int remainder by a NonZeroInt cannot trap"
-    nz = NonZeroInt.try_from(4)!
+    nz = must NonZeroInt.try_from(4)
     assert Int.remainder(10, nz) == 2
     assert Int.remainder(-10, nz) == -2
 end

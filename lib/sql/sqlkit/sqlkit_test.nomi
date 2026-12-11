@@ -203,7 +203,7 @@ fn generate(
     text:      String,
     described: List<Result<List<Column>, QueryError>>,
 ) -> Result<String, List<Problem>>
-    file = parsed(text)?
+    file = try parsed(text)
     codegen.queries_file(users_schema(), file, described, stamp())
 end
 
@@ -896,13 +896,13 @@ test "a module that names sqlkit `db` reads `[db]` and gets code that imports sq
             Err(ps) -> return Err("${messages(ps)}")
         end
 
-    file = parsed(
+    file = try parsed(
         "-- query: q(id: Int) -> Changed\nDELETE FROM users WHERE id = @id;\n-- query: all() -> Rows<User>\nSELECT id, name FROM users;\n"
-    )?
+    )
 
     queries =
         codegen.queries_file(for_users, file, [Ok([]), Ok([id_column(), name_column()])], stamp())
-        |> Result.map_err(fn ps -> "${messages(ps)}")?
+        |> try Result.map_err(fn ps -> "${messages(ps)}")
 
     test_source = codegen.test_file(db, stamp())
 
@@ -943,13 +943,13 @@ test "the inputs are the `.sql` files of the two directories, in name order"
     }
 
     ran = testing.run(Sandbox{files:}, fn ->
-        m = inputs.read("db/migrations")?
-        q = inputs.read("db/queries")?
+        m = try inputs.read("db/migrations")
+        q = try inputs.read("db/queries")
 
         Ok(
             (
                 m |> Iter.map(fn i -> i.path) |> Iter.to_list(),
-                inputs.current("db/migrations", "db/queries")?,
+                try inputs.current("db/migrations", "db/queries"),
                 inputs.digest(m + q),
             )
         )
@@ -1118,23 +1118,23 @@ end
 // --- migrations ----------------------------------------------------------
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error>
-    db = sqlite.open(path)?
+    db = try sqlite.open(path)
     defer sql.close_quietly(db)
 
-    sqlkit.migrate(db, migrations)?
+    try sqlkit.migrate(db, migrations)
     Conn.close(db)
 end
 
 fn applied(path: String) -> Result<List<String>, sql.Error>
-    db = sqlite.open(path)?
+    db = try sqlite.open(path)
     defer sql.close_quietly(db)
 
-    rows = Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")?
+    rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
     rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
 end
 
 test "migrate runs only the migrations a database file has not run, and refuses a changed one"
-    dir = fs.make_temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})?
+    dir = fs.make_temp_dir() |> try Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})
     defer fs.remove_all_quietly(dir)
     path = "${dir}/shop.db"
 

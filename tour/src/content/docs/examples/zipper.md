@@ -51,14 +51,14 @@ pub opaque struct Zipper<T>
     pub fn left(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: (left)?, path: [.FromLeft{value:, right:}, ..zipper.path]})
+        Some(Zipper{focus: try left, path: [.FromLeft{value:, right:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's right subtree, or `None` when it has none.
     pub fn right(zipper: Zipper<T>) -> Option<Zipper<T>>
         {value:, left:, right:} = zipper.focus
 
-        Some(Zipper{focus: (right)?, path: [.FromRight{value:, left:}, ..zipper.path]})
+        Some(Zipper{focus: try right, path: [.FromRight{value:, left:}, ..zipper.path]})
     end
 
     /// The zipper on the focus's parent, or `None` at the root.
@@ -126,7 +126,7 @@ end
 fn follow(operations: List<Operation>) -> Option<Zipper<Int>>
     start = initial_tree() |> Zipper.from_tree() |> Some()
 
-    Iter.reduce(operations, start, fn zipper, operation -> apply((zipper)?, operation))
+    Iter.reduce(operations, start, fn zipper, operation -> apply(try zipper, operation))
 end
 
 fn apply(zipper: Zipper<Int>, operation: Operation) -> Option<Zipper<Int>>

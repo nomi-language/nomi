@@ -3545,7 +3545,7 @@ them. Add it to `Shop`, below `open`:
 
 ```nomi
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -5011,7 +5011,7 @@ struct Shop
     end
 
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -5310,7 +5310,7 @@ end
 fn sell(snacks: List<Snack>, code: String, paid: Int) -> Result<(String, Int), Refusal>
     snack =
         Iter.find(snacks, fn snack -> snack.code == code)
-        |> Option.to_result(Refusal.NoSuchCode)?
+        |> try Option.to_result(Refusal.NoSuchCode)
 
     if snack.left == 0 then
         Err(.SoldOut)
@@ -5323,8 +5323,8 @@ end
 
 // Two snacks, the second paid for with the change from the first.
 fn two(snacks: List<Snack>, first: String, second: String, paid: Int) -> Result<Int, Refusal>
-    (_, change) = sell(snacks, first, paid)?
-    (_, left) = sell(snacks, second, change)?
+    (_, change) = try sell(snacks, first, paid)
+    (_, left) = try sell(snacks, second, change)
 
     Ok(left)
 end
@@ -5396,7 +5396,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 
 fn quarter(n: Int) -> Result<Int, String>
-    halved = half(n)?
+    halved = try half(n)
 
     half(halved)
 end
@@ -5516,7 +5516,7 @@ end
 fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
     ride =
         Iter.find(rides, fn ride -> ride.name == name)
-        |> Option.to_result(Refusal.TooShort(0))?
+        |> try Option.to_result(Refusal.TooShort(0))
 
     if height < ride.least then
         Err(.TooShort(ride.least - height))
@@ -5570,7 +5570,7 @@ end
 fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
     ride =
         Iter.find(rides, fn ride -> ride.name == name)
-        |> Option.to_result(Refusal.NoSuchRide)?
+        |> try Option.to_result(Refusal.NoSuchRide)
 
     if height < ride.least then
         Err(.TooShort(ride.least - height))
@@ -5621,7 +5621,7 @@ end
 fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
     ride =
         Iter.find(rides, fn ride -> ride.name == name)
-        |> Option.to_result(Refusal.NoSuchRide)?
+        |> try Option.to_result(Refusal.NoSuchRide)
 
     if height < ride.least then
         Err(.TooShort(ride.least - height))
@@ -5633,7 +5633,7 @@ end
 // The tickets two rides cost together, or the reason one of them is refused.
 fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
     one = Result.with_default(tickets(rides, first, height), 0)
-    two = tickets(rides, second, height)?
+    two = try tickets(rides, second, height)
 
     Ok(one + two)
 end
@@ -5691,7 +5691,7 @@ end
 fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
     ride =
         Iter.find(rides, fn ride -> ride.name == name)
-        |> Option.to_result(Refusal.NoSuchRide)?
+        |> try Option.to_result(Refusal.NoSuchRide)
 
     if height < ride.least then
         Err(.TooShort(ride.least - height))
@@ -5702,8 +5702,8 @@ end
 
 // The tickets two rides cost together, or the reason one of them is refused.
 fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
-    one = tickets(rides, first, height)?
-    two = tickets(rides, second, height)?
+    one = try tickets(rides, first, height)
+    two = try tickets(rides, second, height)
 
     Ok(one + two)
 end

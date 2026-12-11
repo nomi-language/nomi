@@ -2825,7 +2825,7 @@ fn main()
 end
 
 fn longest(xs: NonEmpty<String>) -> String
-    Iter.max_by(xs, String.length)!
+    must Iter.max_by(xs, String.length)
 end
 ```
 
@@ -4516,7 +4516,7 @@ dbg Option.collect([None]) // error: the type argument T of `Option.collect` is 
 
 dbg Iter.sum([]) // error: the element type of `[]` is not determined
 
-_ = Vector.get([], 0)! // error: the element type of `[]` is not determined
+_ = must Vector.get([], 0) // error: the element type of `[]` is not determined
 ```
 
 An unsolved type argument that no value has is not an error: the element of
@@ -6124,10 +6124,10 @@ two functions.
 
 ```nomi
 fn main()
-    dbg per_hour(120, 4)                           // 30
-    dbg average(10, 4)                             // 2
-    dbg Int.remainder(7, 3)                        // 1
-    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
+    dbg per_hour(120, 4)                               // 30
+    dbg average(10, 4)                                 // 2
+    dbg Int.remainder(7, 3)                            // 1
+    dbg Int.divide(9, must NonZeroInt.try_from(3 - 1)) // 4
 end
 
 fn per_hour(count: Int, hours: Int) -> Int
@@ -7325,7 +7325,7 @@ would release that value too (*A released value stays in its block*, below).
 
 ```nomi
 fn option_open(path: String, want: Bool) -> Result<Option<Reader>, io.Error>
-    r = fs.open(path)?
+    r = try fs.open(path)
     defer on error Reader.close_quietly(r)
 
     if not want then
@@ -7387,9 +7387,9 @@ not seen.
 
 ```nomi
 pub fn open(path: String) -> Result<SqliteStore, sql.Error>
-    conn = sqlite.open(path)?
+    conn = try sqlite.open(path)
     defer on error sql.close_quietly(conn) // released if a later `?` fails
-    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
     Ok(SqliteStore{conn:})
 end
 ```
@@ -7398,7 +7398,7 @@ fn open_app(kind: String, path: String) -> Result<App, sql.Error>
     store =
         case kind
             "sqlite" ->
-                db = sqlite_store.open(path)?
+                db = try sqlite_store.open(path)
                 defer sql.close_quietly(db.conn) // error: `db` leaves the block as its value
                 db
 
@@ -7429,16 +7429,16 @@ when it must report one.
 
 ```nomi
 fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
 
-    Writer.write_lines(w, rows)?
+    try Writer.write_lines(w, rows)
 
     if rows == [] then
         return Ok(Unit) // `w` is discarded here: this path returns without `Writer.close(w)?`
     end
 
-    Writer.close(w)?
+    try Writer.close(w)
     Ok(Unit)
 end
 ```
@@ -8309,8 +8309,8 @@ fn main()
 end
 
 fn total(a: String, b: String) -> Option<Int>
-    x = String.to_int(a)?
-    y = String.to_int(b)?
+    x = try String.to_int(a)
+    y = try String.to_int(b)
     Some(x + y)
 end
 ```
@@ -8401,7 +8401,7 @@ fn main()
 end
 
 fn total(open: Bool) -> Result<Int, ApiError>
-    n = count(open)?
+    n = try count(open)
     Ok(n + 1)
 end
 
@@ -8431,7 +8431,7 @@ fn main()
 end
 
 fn port(text: String) -> Result<Int, String>
-    n = status(text) |> Result.map_err(&"error ${&1}")?
+    n = status(text) |> try Result.map_err(&"error ${&1}")
     Ok(n)
 end
 
@@ -8449,7 +8449,7 @@ it. A body whose last expression is `Ok(...)` fixes only the success type.
 outcome =
     concurrent
         t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
-        Ok(Task.await(t)?)
+        Ok(try Task.await(t))
     end
 ```
 
@@ -8472,9 +8472,9 @@ value is there, so a failure is a bug in the program.
 ```nomi
 fn main()
     ages = {"Ada" => 36}
-    dbg Map.get(ages, "Ada")!    // 36
-    dbg half(10)!                // 5
-    dbg "42" |> String.to_int()! // 42
+    dbg must Map.get(ages, "Ada")    // 36
+    dbg must half(10)                // 5
+    dbg "42" |> must String.to_int() // 42
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -10926,7 +10926,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     defer io.print("boot cleanup")
-    name = List.first(startup.args) |> Option.to_result("pass a name")?
+    name = List.first(startup.args) |> try Option.to_result("pass a name")
     Ok(App{name:})
 end
 ```
@@ -11055,8 +11055,8 @@ end
 
 concurrent
     t = Task.spawn(fn -> fetch(1))
-    n = fetch(0)? // an Err leaves the block and cancels t
-    Ok(n + Task.await(t)?)
+    n = try fetch(0) // an Err leaves the block and cancels t
+    Ok(n + try Task.await(t))
 end
 
 concurrent
@@ -11087,7 +11087,7 @@ concurrent
     a = Task.spawn(fn -> fetch_user(42))
     b = Task.spawn(fn -> fetch_order(101))
 
-    u = Task.await(a)? // an Err leaves the block and cancels b
+    u = try Task.await(a) // an Err leaves the block and cancels b
 
     o =
         case Task.await(b)
@@ -11380,7 +11380,7 @@ A test binds the setup's value with a pattern after its name: a name (`test "loa
 ```nomi
 group "store"
     setup begin
-        db = sqlite.open("tasks.tsv")?
+        db = try sqlite.open("tasks.tsv")
         defer sqlite.close(db)
         db
     end
@@ -12073,7 +12073,7 @@ pub embed site `
     `
 
 fn home() -> String
-    Files.read_text(site, "static/index.html")!
+    must Files.read_text(site, "static/index.html")
 end
 ```
 

@@ -18,7 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn to_rna(dna: String) -> Result<String, String>
     dna
     |> Iter.map(complement)
-    |> Result.collect()?
+    |> try Result.collect()
     |> String.join()
     |> Ok()
 end

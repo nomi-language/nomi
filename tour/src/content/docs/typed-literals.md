@@ -165,7 +165,7 @@ once digits = Regex`\d+`
 
 fn main() -> Result<Unit, String>
     word = "floor"
-    floor = Regex"${word} \\d+"?
+    floor = try Regex"${word} \\d+"
     text = "room 42, floor 7"
 
     dbg String.find_all(text, digits)

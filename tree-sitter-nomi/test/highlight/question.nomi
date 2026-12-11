@@ -10,13 +10,13 @@ pub fn half(n: Int) -> Result<Int, String>
 end
 
 pub fn quarter(n: Int) -> Result<Int, String>
-    half(half(n)?)
+    half(try half(n))
     //          ^ keyword
     // <- function.call
 end
 
 pub fn parsed(text: String) -> Option<Int>
-    n = String.to_int(text)?
+    n = try String.to_int(text)
     //                     ^ keyword
     Some(n + 1)
 end

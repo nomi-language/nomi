@@ -129,7 +129,7 @@ end
 import coffee.{Coffee, first_large, parse_size, total}
 
 test "the same program"
-    order = [Coffee{size: .Small}, Coffee{size: parse_size("large")!, shots: 2}]
+    order = [Coffee{size: .Small}, Coffee{size: must parse_size("large"), shots: 2}]
 
     assert total(order) == 8
     assert first_large(order) == Some(Coffee{size: .Large, shots: 2})

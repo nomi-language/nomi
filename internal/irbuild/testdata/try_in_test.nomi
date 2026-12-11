@@ -36,30 +36,30 @@ fn find(n: Int) -> Option<Int>
 end
 
 test "succeeds?"
-    v = parse(4)?
+    v = try parse(4)
 
     assert v == 8
 end
 
 test "propagates?"
     io.print("before the ?")
-    v = parse(-1)?
+    v = try parse(-1)
 
     io.print("after the ?")
     assert v == 0
 end
 
 test "propagates? None"
-    v = find(4)?
+    v = try find(4)
 
     assert v == 0
 end
 
 test "`?` inside a nested construct"
-    base = parse(2)?
+    base = try parse(2)
 
     if base > 0 then
-        inner = parse(-7)?
+        inner = try parse(-7)
 
         assert inner == 0
     else
@@ -68,7 +68,7 @@ test "`?` inside a nested construct"
 end
 
 test "`?` in pipe position"
-    v = -1 |> parse()?
+    v = -1 |> try parse()
 
     assert v == 0
 end
@@ -76,7 +76,7 @@ end
 test "`?` inside a lambda"
     f =
         fn x: Int ->
-            v = parse(x)?
+            v = try parse(x)
 
             Ok(v + 7)
         end

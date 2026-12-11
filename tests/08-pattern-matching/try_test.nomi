@@ -3,7 +3,7 @@ fn safe_div(a: Int, b: Int) -> Result<Int, String>
 end
 
 fn calc(a: Int, b: Int) -> Result<Int, String>
-    result = safe_div(a, b)?
+    result = try safe_div(a, b)
     Ok(result + 1)
 end
 
@@ -16,15 +16,15 @@ fn bool_result() -> Result<Bool, String>
 end
 
 fn try_arithmetic() -> Result<Int, String>
-    Ok(int_result()? + 1)
+    Ok(try int_result() + 1)
 end
 
 fn try_multiple_operands() -> Result<Int, String>
-    Ok(int_result()? + int_result()? + 2)
+    Ok(try int_result() + try int_result() + 2)
 end
 
 fn try_boolean_expression() -> Result<Bool, String>
-    value = bool_result()? and 1 == 1 and (2 > 1 or 4 == 5)
+    value = try bool_result() and 1 == 1 and (2 > 1 or 4 == 5)
     Ok(value)
 end
 
@@ -42,14 +42,14 @@ fn find(list: List<Int>, target: Int) -> Option<Int>
 end
 
 fn process(list: List<Int>) -> Option<Int>
-    val = find(list, 3)?
+    val = try find(list, 3)
     Some(val * 10)
 end
 
 fn pipe_unwrap(m: Option<Int>) -> Result<Int, String>
     n =
         m
-        |> Option.to_result("missing")?
+        |> try Option.to_result("missing")
 
     Ok(n * 10)
 end
@@ -61,7 +61,7 @@ end
 fn pipe_chain(m: Option<Int>) -> Result<Int, String>
     doubled =
         m
-        |> Option.to_result("missing")?
+        |> try Option.to_result("missing")
         |> double()
 
     Ok(doubled)

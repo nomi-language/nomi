@@ -385,8 +385,8 @@ failure it passes up, so each stage reads as one step:
 ```nomi
 order =
     text
-    |> parse()?
-    |> validate()?
+    |> try parse()
+    |> try validate()
 ```
 
 When a `then` lambda's result is what can fail, write `then?`. A `?` at the
@@ -1174,7 +1174,7 @@ case Vector.get(row, column)
 end
 
 // the index is within bounds by construction: a miss is a bug
-middle = Vector.get(sorted, Vector.length(sorted) / 2)!
+middle = must Vector.get(sorted, Vector.length(sorted) / 2)
 ```
 
 Don't return an `Option` whose `None` every caller must unwrap with an
@@ -1202,7 +1202,7 @@ not have the shape you want. Choose by what the failure path does:
 
 ```nomi
 // ?: the caller gets load's error as it is
-user = load(id)?
+user = try load(id)
 
 // else: the error is replaced with one that says which user
 Ok(user) = load(id) else
@@ -1300,7 +1300,7 @@ count =
     word
     |> String.trim()
     |> String.to_int()
-    |> Option.to_result(Error.NotANumber)?
+    |> try Option.to_result(Error.NotANumber)
 ```
 
 ### 30. Stub unwritten code with `todo`
@@ -1677,7 +1677,7 @@ test needs. Use a pattern assertion when the returned shape is itself under
 test:
 
 ```nomi
-t = Time.parse("09:30:00")?
+t = try Time.parse("09:30:00")
 
 assert Time.to_string(t) == "09:30:00"
 
@@ -2184,11 +2184,11 @@ deferred `Writer.discard` throws the output away on every other way out.
 
 ```nomi
 fn save(path: String, rows: List<String>) -> Result<Unit, io.Error>
-    w = fs.create(path, mode: .ReplaceAtomically)?
+    w = try fs.create(path, mode: .ReplaceAtomically)
     defer Writer.discard(w)
 
-    Writer.write_lines(w, rows)?
-    Writer.close(w)?
+    try Writer.write_lines(w, rows)
+    try Writer.close(w)
     Ok(Unit)
 end
 ```
@@ -2450,7 +2450,7 @@ priced =
     concurrent
         validation = Task.spawn(fn -> validate(id))
         pricing = Task.spawn(fn -> price(id))
-        Ok((Task.await(validation)?, Task.await(pricing)?))
+        Ok((try Task.await(validation), try Task.await(pricing)))
     end
 ```
 
@@ -2471,7 +2471,7 @@ changes or a websocket's messages, and for waiting on several different
 things with `Channel.select` (spec §16 *Channels*):
 
 ```nomi
-signals.receiver([Signal.Hangup])?
+try signals.receiver([Signal.Hangup])
 |> Receiver.iter()
 |> Iter.each(fn _ -> reload())
 ```

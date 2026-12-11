@@ -143,7 +143,7 @@ fn parse_square(text: String) -> Result<Shape, String>
     side =
         String.trim(text)
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> try Option.to_result("not a number: ${text}")
 
     Ok(.Square{side:})
 end

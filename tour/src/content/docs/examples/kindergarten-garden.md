@@ -63,7 +63,7 @@ pub opaque struct Garden
             diagram
             |> String.lines()
             |> Iter.map(parse_row)
-            |> Option.collect()?
+            |> try Option.collect()
 
         Some({rows:})
     end
@@ -127,7 +127,7 @@ group "partial garden"
     end
 
     test "multiple students for the same garden with three students"
-        garden = Garden.parse("VVCCGG\nVVCCGG")?
+        garden = try Garden.parse("VVCCGG\nVVCCGG")
 
         [
             ("second student's garden", Student.Bob, [Plant.Clover, .Clover, .Clover, .Clover]),
@@ -140,7 +140,7 @@ group "partial garden"
 end
 
 test "full garden"
-    garden = Garden.parse("VRCGVVRVCGGCCGVRGCVCGCGV\nVRCCCGCRRGVCGCRVVCVGCGCV")?
+    garden = try Garden.parse("VRCGVVRVCGGCCGVRGCVCGCGV\nVRCCCGCRRGVCGCRVVCVGCGCV")
 
     [
         (

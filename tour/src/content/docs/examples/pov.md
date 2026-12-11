@@ -31,7 +31,7 @@ pub struct Tree
     /// labeled `to`, both included. `None` when either label is missing.
     pub fn path_to(tree: Tree, from: String, to: String) -> Option<List<String>>
         tree
-        |> Tree.from_pov(from)?
+        |> try Tree.from_pov(from)
         |> labels_to(to)
     end
 end
@@ -55,7 +55,7 @@ end
 fn labels_to(tree: Tree, label: String) -> Option<List<String>>
     if tree.label == label then return Some([label])
 
-    below = Iter.find_map(tree.children, &labels_to(&1, label))?
+    below = try Iter.find_map(tree.children, &labels_to(&1, label))
     Some([tree.label, ..below])
 end
 

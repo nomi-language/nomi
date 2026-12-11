@@ -41,7 +41,7 @@ pub fn largest_product(digits: String, span: Int) -> Result<Int, Error>
     numbers
     |> Iter.windows(span)
     |> Iter.map(Iter.product)
-    |> Iter.max()!
+    |> must Iter.max()
     |> Ok()
 end
 

@@ -23,10 +23,14 @@ pub opaque struct Rational
     /// zero, so the reduction's divisor is not either.
     pub fn new(numerator: Int, denominator: NonZeroInt) -> Rational
         // The gcd of a number and a non-zero one is at least 1.
-        gcd = PositiveInt.try_from(Int.gcd(numerator, denominator))!
+        gcd = must PositiveInt.try_from(Int.gcd(numerator, denominator))
         common = if denominator < 0 then -gcd else gcd
+
         // `denominator / common` has the sign of `denominator * common`.
-        {numerator: numerator / common, denominator: PositiveInt.try_from(denominator / common)!}
+        {
+            numerator:   numerator / common,
+            denominator: must PositiveInt.try_from(denominator / common),
+        }
     end
 
     pub fn numerator(r: Rational) -> Int
@@ -50,11 +54,11 @@ pub opaque struct Rational
                 Rational.new(Int.pow(r.numerator, e), Int.pow(r.denominator, e))
 
             None ->
-                e = NonNegativeInt.try_from(-exponent)!
+                e = must NonNegativeInt.try_from(-exponent)
 
                 Rational.new(
                     Int.pow(r.denominator, e),
-                    NonZeroInt.try_from(Int.pow(r.numerator, e))!,
+                    must NonZeroInt.try_from(Int.pow(r.numerator, e)),
                 )
         end
     end
@@ -99,7 +103,7 @@ impl Divide<NonZeroRational, Rational> for Rational
     /// The divisor is not zero, as `/` on `Int` takes a `NonZeroInt`.
     fn divide(lhs: Rational, rhs: NonZeroRational) -> Rational
         // A NonZeroRational's numerator is not zero.
-        divisor = NonZeroInt.try_from(rhs.numerator)!
+        divisor = must NonZeroInt.try_from(rhs.numerator)
         Rational.new(lhs.numerator * rhs.denominator, lhs.denominator * divisor)
     end
 end
@@ -109,7 +113,7 @@ import rational_numbers.{NonZeroRational, Rational}
 
 /// The rational a canonical `[numerator, denominator]` pair writes.
 fn rational((numerator, denominator): (Int, Int)) -> Rational
-    Rational.new(numerator, NonZeroInt.try_from(denominator)!)
+    Rational.new(numerator, must NonZeroInt.try_from(denominator))
 end
 
 test "addition"
@@ -178,7 +182,7 @@ test "division"
         ("Divide a rational number by 1",        (1, 2),  (1, 1),  (1, 2)),
     ]
     |> subtests (description, a, b, expected), description
-        assert rational(a) / NonZeroRational.try_from(rational(b))! == rational(expected)
+        assert rational(a) / must NonZeroRational.try_from(rational(b)) == rational(expected)
     end
 end
 

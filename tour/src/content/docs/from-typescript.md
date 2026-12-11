@@ -89,7 +89,7 @@ fn cheapest(items: List<Item>) -> Option<String>
 end
 
 fn parse_qty(text: String) -> Result<Int, String>
-    qty = String.trim(text) |> String.to_int() |> Option.to_result("not a number: ${text}")?
+    qty = String.trim(text) |> String.to_int() |> try Option.to_result("not a number: ${text}")
 
     if qty < 1 then
         Err("bad quantity: ${qty}")

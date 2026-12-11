@@ -101,7 +101,7 @@ assertion instead when the result is the thing you are testing.
 import std::calendar.Date
 
 test "formats parsed date"
-    d = Date.parse("2026-05-04")?
+    d = try Date.parse("2026-05-04")
 
     assert Date.to_string(d) == "2026-05-04"
 end

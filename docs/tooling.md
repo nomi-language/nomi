@@ -782,7 +782,7 @@ dependency handed one needs no `std::fs` in its entry:
 ```nomi
 // main.nomi, whose [effects.self] allows std::fs
 fn main() -> Result<Unit, io.Error>
-    data = fs.open_dir("data")?
+    data = try fs.open_dir("data")
     defer Dir.close(data)
     reports.write_daily(data)
 end

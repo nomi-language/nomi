@@ -125,7 +125,7 @@ fn parse_port(text: String) -> Result<Int, String>
     n =
         text
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> try Option.to_result("not a number: ${text}")
 
     if n < 1 or n > 65535 then
         Err("out of range: ${n}")

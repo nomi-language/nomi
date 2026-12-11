@@ -1291,9 +1291,9 @@ struct Settings
     fn changed(settings: Settings, line: String) -> Result<Settings, Problem>
         case String.words(line)
             []               -> Ok(settings)
-            ["hearts", text] -> Ok({..settings, hearts: hearts(text, line)?})
-            ["speed", text]  -> Ok({..settings, speed: number(text, line)?})
-            ["range", text]  -> Ok({..settings, range: number(text, line)?})
+            ["hearts", text] -> Ok({..settings, hearts: try hearts(text, line)})
+            ["speed", text]  -> Ok({..settings, speed: try number(text, line)})
+            ["range", text]  -> Ok({..settings, range: try number(text, line)})
             [name, _]        -> Err(.NoSuchSetting(name))
             _                -> Err(.NotANameAndANumber(line))
         end
@@ -1323,7 +1323,7 @@ fn number(text: String, line: String) -> Result<Float, Problem>
 end
 
 fn hearts(text: String, line: String) -> Result<Int, Problem>
-    count = String.to_int(text) |> Option.to_result(Problem.NotANumber(line))?
+    count = String.to_int(text) |> try Option.to_result(Problem.NotANumber(line))
 
     if count < 1 then Err(.NoHearts) else Ok(count)
 end
@@ -1447,7 +1447,7 @@ struct Shop
     end
 
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -2331,7 +2331,7 @@ Chapter 30's test of the settings file starts with
 put `!` after the `Result`. In `settings.nomi`, change that line to this:
 
 ```nomi
-    settings = Settings.read("hearts 3\n\nspeed 2.5\n")!
+    settings = must Settings.read("hearts 3\n\nspeed 2.5\n")
 ```
 
 `!` takes the value out of an `Ok` or a `Some`, as `?` does. On an `Err`
@@ -2344,7 +2344,7 @@ of an empty file becomes `assert Settings.read("")! == Settings.built_in()`.
 In `shop.nomi`, the line that buys the Shell becomes:
 
 ```nomi
-    purchase = Shop.buy(Shop.open(), 2, narwhal, 10)!
+    purchase = must Shop.buy(Shop.open(), 2, narwhal, 10)
 ```
 
 ### Start where the game can be
@@ -3757,9 +3757,9 @@ struct Settings
     fn changed(settings: Settings, line: String) -> Result<Settings, Problem>
         case String.words(line)
             []               -> Ok(settings)
-            ["hearts", text] -> Ok({..settings, hearts: hearts(text, line)?})
-            ["speed", text]  -> Ok({..settings, speed: number(text, line)?})
-            ["range", text]  -> Ok({..settings, range: number(text, line)?})
+            ["hearts", text] -> Ok({..settings, hearts: try hearts(text, line)})
+            ["speed", text]  -> Ok({..settings, speed: try number(text, line)})
+            ["range", text]  -> Ok({..settings, range: try number(text, line)})
             [name, _]        -> Err(.NoSuchSetting(name))
             _                -> Err(.NotANameAndANumber(line))
         end
@@ -3789,13 +3789,13 @@ fn number(text: String, line: String) -> Result<Float, Problem>
 end
 
 fn hearts(text: String, line: String) -> Result<Int, Problem>
-    count = String.to_int(text) |> Option.to_result(Problem.NotANumber(line))?
+    count = String.to_int(text) |> try Option.to_result(Problem.NotANumber(line))
 
     if count < 1 then Err(.NoHearts) else Ok(count)
 end
 
 test "the file's lines change the built-in settings"
-    settings = Settings.read("hearts 3\n\nspeed 2.5\n")!
+    settings = must Settings.read("hearts 3\n\nspeed 2.5\n")
 
     assert settings.hearts == 3
     assert settings.speed == 2.5
@@ -3803,7 +3803,7 @@ test "the file's lines change the built-in settings"
 end
 
 test "an empty file gives the built-in settings"
-    assert Settings.read("")! == Settings.built_in()
+    assert must Settings.read("") == Settings.built_in()
 end
 
 test "each kind of bad line is named"
@@ -3913,7 +3913,7 @@ struct Shop
     end
 
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -4002,7 +4002,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = Shop.buy(Shop.open(), 2, narwhal, 10)!
+    purchase = must Shop.buy(Shop.open(), 2, narwhal, 10)
 
     assert purchase.dollars == 4
     assert purchase.narwhal.health == narwhal.health + 2
@@ -4226,23 +4226,23 @@ fn price(age: Int) -> Result<Int, String>
 end
 
 test "a grown-up pays the full price"
-    assert price(30)! == 9
+    assert must price(30) == 9
 end
 
 test "under 4 comes in free, and 4 pays"
-    assert price(0)! == 0
-    assert price(3)! == 0
-    assert price(4)! == 5
+    assert must price(0) == 0
+    assert must price(3) == 0
+    assert must price(4) == 5
 end
 
 test "11 pays the child's price, and 12 the full price"
-    assert price(11)! == 5
-    assert price(12)! == 9
+    assert must price(11) == 5
+    assert must price(12) == 9
 end
 
 test "64 pays the full price, and 65 less"
-    assert price(64)! == 9
-    assert price(65)! == 6
+    assert must price(64) == 9
+    assert must price(65) == 6
 end
 
 test "an age below 0 has no price"
@@ -4427,13 +4427,13 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "a ride takes one"
-    after = ride(Pass{rides: 2})!
+    after = must ride(Pass{rides: 2})
 
     assert after.rides == 1
 end
 
 test "the last ride leaves none"
-    after = ride(Pass{rides: 1})!
+    after = must ride(Pass{rides: 1})
 
     assert after.rides == 0
 end
@@ -4468,13 +4468,13 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "a ride takes one"
-    after = ride(Pass{rides: 2})!
+    after = must ride(Pass{rides: 2})
 
     assert after.rides == 1
 end
 
 test "the last ride leaves none"
-    after = ride(Pass{rides: 1})!
+    after = must ride(Pass{rides: 1})
 
     assert after.rides == 0
 end

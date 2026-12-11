@@ -152,7 +152,7 @@ end
 // How many words a file holds.
 fn words(path: String) -> Result<Int, io.Error>
     path
-    |> fs.read_text()?
+    |> try fs.read_text()
     |> String.words()
     |> Iter.count()
     |> Ok()
@@ -231,8 +231,8 @@ fn main()
         concurrent
             short = Task.spawn(short_fail)
             long = Task.spawn(long_sleep)
-            n = Task.await(short)?
-            _ = Task.await(long)?
+            n = try Task.await(short)
+            _ = try Task.await(long)
             Ok(n)
         end
 
@@ -261,9 +261,9 @@ await the task that has it. It doesn't watch all its tasks in the
 background. Swap the two awaits above:
 
 ```nomi
-_ = Task.await(long)? // blocks the full five seconds
+_ = try Task.await(long) // blocks the full five seconds
 
-n = Task.await(short)? // the Err has been sitting here the whole time
+n = try Task.await(short) // the Err has been sitting here the whole time
 ```
 
 Now the program takes five seconds. It still returns `Err("boom")`, but only

@@ -142,7 +142,7 @@ fn main()
     dbg Vector.length(names)
     dbg Vector.get(names, 1)
     dbg Vector.get(names, 5)
-    dbg Vector.get(names, 1)!
+    dbg must Vector.get(names, 1)
     dbg names + ["Dorothy"]
 end
 ```

@@ -1364,9 +1364,9 @@ struct Settings
     fn changed(settings: Settings, line: String) -> Result<Settings, Problem>
         case String.words(line)
             []               -> Ok(settings)
-            ["hearts", text] -> Ok({..settings, hearts: hearts(text, line)?})
-            ["speed", text]  -> Ok({..settings, speed: number(text, line)?})
-            ["range", text]  -> Ok({..settings, range: number(text, line)?})
+            ["hearts", text] -> Ok({..settings, hearts: try hearts(text, line)})
+            ["speed", text]  -> Ok({..settings, speed: try number(text, line)})
+            ["range", text]  -> Ok({..settings, range: try number(text, line)})
             [name, _]        -> Err(.NoSuchSetting(name))
             _                -> Err(.NotANameAndANumber(line))
         end
@@ -1396,13 +1396,13 @@ fn number(text: String, line: String) -> Result<Float, Problem>
 end
 
 fn hearts(text: String, line: String) -> Result<Int, Problem>
-    count = String.to_int(text) |> Option.to_result(Problem.NotANumber(line))?
+    count = String.to_int(text) |> try Option.to_result(Problem.NotANumber(line))
 
     if count < 1 then Err(.NoHearts) else Ok(count)
 end
 
 test "the file's lines change the built-in settings"
-    settings = Settings.read("hearts 3\n\nspeed 2.5\n")!
+    settings = must Settings.read("hearts 3\n\nspeed 2.5\n")
 
     assert settings.hearts == 3
     assert settings.speed == 2.5
@@ -1410,7 +1410,7 @@ test "the file's lines change the built-in settings"
 end
 
 test "an empty file gives the built-in settings"
-    assert Settings.read("")! == Settings.built_in()
+    assert must Settings.read("") == Settings.built_in()
 end
 
 test "each kind of bad line is named"
@@ -1520,7 +1520,7 @@ struct Shop
     end
 
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -1609,7 +1609,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = Shop.buy(Shop.open(), 2, narwhal, 10)!
+    purchase = must Shop.buy(Shop.open(), 2, narwhal, 10)
 
     assert purchase.dollars == 4
     assert purchase.narwhal.health == narwhal.health + 2
@@ -2390,7 +2390,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = Shop.buy(Shop.open(1), 1, narwhal, 10)!
+    purchase = must Shop.buy(Shop.open(1), 1, narwhal, 10)
 
     assert purchase.dollars == 4
     assert purchase.narwhal.health == narwhal.health + 2
@@ -3821,9 +3821,9 @@ struct Settings
     fn changed(settings: Settings, line: String) -> Result<Settings, Problem>
         case String.words(line)
             []               -> Ok(settings)
-            ["hearts", text] -> Ok({..settings, hearts: hearts(text, line)?})
-            ["speed", text]  -> Ok({..settings, speed: number(text, line)?})
-            ["range", text]  -> Ok({..settings, range: number(text, line)?})
+            ["hearts", text] -> Ok({..settings, hearts: try hearts(text, line)})
+            ["speed", text]  -> Ok({..settings, speed: try number(text, line)})
+            ["range", text]  -> Ok({..settings, range: try number(text, line)})
             [name, _]        -> Err(.NoSuchSetting(name))
             _                -> Err(.NotANameAndANumber(line))
         end
@@ -3853,13 +3853,13 @@ fn number(text: String, line: String) -> Result<Float, Problem>
 end
 
 fn hearts(text: String, line: String) -> Result<Int, Problem>
-    count = String.to_int(text) |> Option.to_result(Problem.NotANumber(line))?
+    count = String.to_int(text) |> try Option.to_result(Problem.NotANumber(line))
 
     if count < 1 then Err(.NoHearts) else Ok(count)
 end
 
 test "the file's lines change the built-in settings"
-    settings = Settings.read("hearts 3\n\nspeed 2.5\n")!
+    settings = must Settings.read("hearts 3\n\nspeed 2.5\n")
 
     assert settings.hearts == 3
     assert settings.speed == 2.5
@@ -3867,7 +3867,7 @@ test "the file's lines change the built-in settings"
 end
 
 test "an empty file gives the built-in settings"
-    assert Settings.read("")! == Settings.built_in()
+    assert must Settings.read("") == Settings.built_in()
 end
 
 test "each kind of bad line is named"
@@ -3981,7 +3981,7 @@ struct Shop
     end
 
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
-        offer = Iter.get(shop.offers, slot) |> Option.to_result(Refusal.NoSuchOffer)?
+        offer = Iter.get(shop.offers, slot) |> try Option.to_result(Refusal.NoSuchOffer)
         price = Offer.price(offer)
 
         if offer.sold then
@@ -4070,7 +4070,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = Shop.buy(Shop.open(1), 1, narwhal, 10)!
+    purchase = must Shop.buy(Shop.open(1), 1, narwhal, 10)
 
     assert purchase.dollars == 4
     assert purchase.narwhal.health == narwhal.health + 2

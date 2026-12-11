@@ -76,7 +76,7 @@ pub opaque struct RestApi
 
     /// The tracker over `database`, a JSON object `{"users": [...]}`.
     pub fn new(database: String) -> Result<RestApi, Error>
-        database: Users = Json.decode_as(database) |> Result.map_err(Error.InvalidJson)?
+        database: Users = Json.decode_as(database) |> try Result.map_err(Error.InvalidJson)
 
         Ok({users: database.users |> Iter.map(&(&1.name, &1)) |> Iter.to_map()})
     end
@@ -89,14 +89,14 @@ pub opaque struct RestApi
         names =
             case payload
                 Some(text) ->
-                    query: UserNames = Json.decode_as(text) |> Result.map_err(Error.InvalidJson)?
+                    query: UserNames = Json.decode_as(text) |> try Result.map_err(Error.InvalidJson)
                     query.users
 
                 None ->
                     Map.keys(api.users)
             end
 
-        users = names |> Iter.map(&find(api, &1)) |> Result.collect()?
+        users = names |> Iter.map(&find(api, &1)) |> try Result.collect()
         Ok(Json.encode_as(Users{users: Iter.sort_by(users, .name)}))
     end
 
@@ -106,7 +106,7 @@ pub opaque struct RestApi
     pub fn post(api: RestApi, url: String, payload: String) -> Result<(String, RestApi), Error>
         case url
             "/add" ->
-                request: NewUser = Json.decode_as(payload) |> Result.map_err(Error.InvalidJson)?
+                request: NewUser = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
 
                 if request.user in api.users then return Err(.UserExists(request.user))
 
@@ -114,9 +114,9 @@ pub opaque struct RestApi
                 Ok((Json.encode_as(user), RestApi{users: Map.put(api.users, user.name, user)}))
 
             "/iou" ->
-                iou: Iou = Json.decode_as(payload) |> Result.map_err(Error.InvalidJson)?
-                lender = find(api, iou.lender)?
-                borrower = find(api, iou.borrower)?
+                iou: Iou = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
+                lender = try find(api, iou.lender)
+                borrower = try find(api, iou.borrower)
                 net = net_owed(lender, borrower.name) + iou.amount
                 lender = with_net(lender, borrower.name, net)
                 borrower = with_net(borrower, lender.name, -net)
@@ -173,27 +173,27 @@ once adam_owes_bob = `{"users":[{"name":"Adam","owes":{"Bob":3.0},"owed_by":{},"
 
 group "user management"
     test "no users"
-        api = RestApi.new(`{"users":[]}`)?
-        answer = RestApi.get(api, "/users")?
+        api = try RestApi.new(`{"users":[]}`)
+        answer = try RestApi.get(api, "/users")
         assert Json.decode_as<Users>(answer) == Ok({users: []})
     end
 
     test "add user"
-        api = RestApi.new(`{"users":[]}`)?
-        (answer, _api) = RestApi.post(api, "/add", `{"user":"Adam"}`)?
-        user: User = Json.decode_as(answer)?
+        api = try RestApi.new(`{"users":[]}`)
+        (answer, _api) = try RestApi.post(api, "/add", `{"user":"Adam"}`)
+        user: User = try Json.decode_as(answer)
 
         assert user == {name: "Adam", owes: {}, owed_by: {}, balance: 0.0}
     end
 
     test "get single user"
-        api = RestApi.new(adam_and_bob)?
-        answer = RestApi.get(api, "/users", Some(`{"users":["Bob"]}`))?
-        users: Users = Json.decode_as(answer)?
+        api = try RestApi.new(adam_and_bob)
+        answer = try RestApi.get(api, "/users", Some(`{"users":["Bob"]}`))
+        users: Users = try Json.decode_as(answer)
 
-        expected: Users = Json.decode_as(
+        expected: Users = try Json.decode_as(
             `{"users":[{"name":"Bob","owes":{},"owed_by":{},"balance":0.0}]}`
-        )?
+        )
 
         assert users == expected
     end

@@ -345,7 +345,7 @@ import
 end
 
 fn parse_age(text: String) -> Result<Int, String>
-    age = String.to_int(text) |> Option.to_result("not a number: ${text}")?
+    age = String.to_int(text) |> try Option.to_result("not a number: ${text}")
 
     if age < 0 then
         Err("negative: ${age}")
@@ -373,7 +373,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, ApiError>
-    n = count()?
+    n = try count()
     Ok(n)
 end
 
@@ -391,10 +391,10 @@ test "branching and errors"
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
     assert (if 12 > 18 then Some("adult") else None) == None
-    assert String.to_int("7")! == 7
+    assert must String.to_int("7") == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!
+    patch = must Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 end

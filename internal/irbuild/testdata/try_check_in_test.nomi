@@ -49,7 +49,7 @@ fn shape(n: Int) -> Result<Int, String>
 end
 
 test "a passing check unwraps and the case runs on"
-    passed = testing.check(1 == 1)?
+    passed = try testing.check(1 == 1)
     io.print("after the passing check")
 
     assert passed
@@ -57,7 +57,7 @@ end
 
 test "a failing check reports the check and not an early return"
     io.print("before the failing check")
-    passed = testing.check(1 == 2)?
+    passed = try testing.check(1 == 2)
 
     io.print("this line must not run")
 
@@ -65,7 +65,7 @@ test "a failing check reports the check and not an early return"
 end
 
 test "a failing check over a shape subject reports the check"
-    v = testing.check(shape(-3))?
+    v = try testing.check(shape(-3))
 
     io.print("this line must not run either")
 
@@ -73,7 +73,7 @@ test "a failing check over a shape subject reports the check"
 end
 
 test "an ordinary `?` still reports test returned early"
-    v = parse(-1)?
+    v = try parse(-1)
 
     assert v == 0
 end

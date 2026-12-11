@@ -312,7 +312,7 @@ Opening something can fail. When it returns a `Result`, open it with `?`
 and then defer the cleanup:
 
 ```nomi
-notes = fs.open("notes.txt")?
+notes = try fs.open("notes.txt")
 
 defer Reader.close_quietly(notes)
 ```
@@ -328,9 +328,9 @@ function fails after that line, through a `?`, a `return` of `Err` or
 
 ```nomi
 fn open(path: String) -> Result<SqliteStore, sql.Error>
-    conn = sqlite.open(path)?
+    conn = try sqlite.open(path)
     defer on error sql.close_quietly(conn)
-    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
     Ok(SqliteStore{conn:})
 end
 ```
@@ -390,7 +390,7 @@ end
 fn boot(startup: Startup) -> Result<App, String>
     io.print("opening the log")
     defer io.print("closing the log")
-    database = setting(startup, "TOUR_DATABASE_PATH")?
+    database = try setting(startup, "TOUR_DATABASE_PATH")
     Ok(App{database:})
 end
 

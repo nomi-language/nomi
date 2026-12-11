@@ -28,8 +28,8 @@ end
 //! import std::json.Json
 //!
 //! d = Json.to_dynamic(Json.Obj{"name" => Json.String("Ada"), "age" => Json.Int(36)})
-//! assert Dynamic.as_string(Dynamic.field(d, "name")?) == Ok("Ada")
-//! assert Dynamic.as_int(Dynamic.field(d, "age")?) == Ok(36)
+//! assert Dynamic.as_string(try Dynamic.field(d, "name")) == Ok("Ada")
+//! assert Dynamic.as_int(try Dynamic.field(d, "age")) == Ok(36)
 //
 pub host type Dynamic
     /// The value under `name` in an object. `Err` when `d` is an object
@@ -140,8 +140,8 @@ pub host type Dynamic
     ///
     /// ```nomi
     /// d
-    /// |> Dynamic.field("user")?
-    /// |> Dynamic.field("zip")?
+    /// |> try Dynamic.field("user")
+    /// |> try Dynamic.field("zip")
     /// |> Dynamic.as_int()
     /// ```
     ///

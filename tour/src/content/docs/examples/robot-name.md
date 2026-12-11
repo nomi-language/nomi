@@ -74,8 +74,8 @@ end
 fn names() -> Generator<String>
     Generator.int(0..676_000)
     |> Generator.map(fn n ->
-        first = Vector.get(letters, n / 26_000)!
-        second = Vector.get(letters, Int.remainder(n / 1000, 26))!
+        first = must Vector.get(letters, n / 26_000)
+        second = must Vector.get(letters, Int.remainder(n / 1000, 26))
         digits = Int.to_string(Int.remainder(n, 1000)) |> String.pad_start(3, "0")
         String.from_codepoints([first, second]) + digits
     end)
@@ -104,7 +104,7 @@ fn names(factory: Factory, count: Int) -> List<String>
     (_factory, names) =
         1..=count
         |> Iter.map_reduce(factory, fn factory, _n ->
-            (robot, next) = Factory.build(factory)!
+            (robot, next) = must Factory.build(factory)
             (next, Robot.name(robot))
         end)
 

@@ -15,7 +15,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# Digits pass through unchanged, and everything else is dropped.
 
 once alphabet     = Iter.to_vector('a'..='z')
-once letter_count = PositiveInt.try_from(Vector.length(alphabet))!
+once letter_count = must PositiveInt.try_from(Vector.length(alphabet))
 
 /// Each lowercase letter's number, from 0 for `a`.
 once letter_numbers =
@@ -35,7 +35,7 @@ end
 
 /// The ciphertext of `phrase` under `key`, in lowercase groups of five.
 pub fn encode(phrase: String, key: Key) -> Result<String, Error>
-    _ = inverse(key.a)?
+    _ = try inverse(key.a)
 
     phrase
     |> translate(fn i -> key.a * i + key.b)
@@ -47,7 +47,7 @@ end
 
 /// The plaintext of `phrase` under `key`, with no spaces.
 pub fn decode(phrase: String, key: Key) -> Result<String, Error>
-    a_inverse = inverse(key.a)?
+    a_inverse = try inverse(key.a)
 
     phrase
     |> translate(fn y -> a_inverse * (y - key.b))
@@ -78,7 +78,7 @@ fn shift(cp: Codepoint, step: (Int) -> Int) -> Option<Codepoint>
     if Codepoint.digit?(cp) then return Some(cp)
 
     Map.get(letter_numbers, cp)
-    |> Option.map(fn i -> Vector.get(alphabet, Int.modulo(step(i), letter_count))!)
+    |> Option.map(fn i -> must Vector.get(alphabet, Int.modulo(step(i), letter_count)))
 end
 
 // FILE: affine_cipher_test.nomi

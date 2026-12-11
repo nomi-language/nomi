@@ -240,7 +240,7 @@ end
 fn parse(text: String) -> Option<Int>
     text
     |> String.trim()
-    |> String.to_int()?
+    |> try String.to_int()
     |> then &(&1 * 2)
     |> Some()
 end

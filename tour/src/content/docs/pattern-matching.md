@@ -407,8 +407,8 @@ fn main()
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
-    half = safe_div(x, 2)?
-    ratio = safe_div(half, y)?
+    half = try safe_div(x, 2)
+    ratio = try safe_div(half, y)
     Ok(ratio + 1)
 end
 
@@ -435,14 +435,14 @@ In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 
 ```nomi-run error
 fn main() -> Result<Unit, String>
-    ratio = calculate(100, 0)?
+    ratio = try calculate(100, 0)
     dbg ratio
     Ok(Unit)
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
-    half = safe_div(x, 2)?
-    ratio = safe_div(half, y)?
+    half = try safe_div(x, 2)
+    ratio = try safe_div(half, y)
     Ok(ratio + 1)
 end
 
@@ -488,7 +488,7 @@ fn main()
 end
 
 fn total(inputs: List<String>) -> Result<Int, String>
-    numbers = inputs |> Iter.map(parse) |> Result.collect()?
+    numbers = inputs |> Iter.map(parse) |> try Result.collect()
 
     Ok(Iter.sum(numbers))
 end
@@ -614,10 +614,10 @@ A `!` written right after an expression unwraps its `Option` or `Result`:
 ```nomi-run error
 fn main()
     ages = {"Ada" => 36, "Grace" => 45}
-    dbg Map.get(ages, "Ada")!
-    dbg half(10)!
-    dbg "8" |> String.to_int()!
-    dbg Map.get(ages, "Alan")!
+    dbg must Map.get(ages, "Ada")
+    dbg must half(10)
+    dbg "8" |> must String.to_int()
+    dbg must Map.get(ages, "Alan")
 end
 
 fn half(n: Int) -> Result<Int, String>

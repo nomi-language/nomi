@@ -57,8 +57,8 @@ stopped:
 import std::io.{self, Error, Writer}
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    try report(io.stdout, 3)
+    try report(io.stderr, 0)
     Ok(Unit)
 end
 
@@ -95,7 +95,7 @@ end
 
 // The lines of standard input that are not blank, until it ends.
 fn count_lines(count: Int) -> Result<Int, io.Error>
-    case io.read_line()?
+    case try io.read_line()
         Some("") -> count_lines(count)
         Some(_)  -> count_lines(count + 1)
         None     -> Ok(count)
@@ -217,10 +217,10 @@ end
 /// repository.
 fn current_branch() -> Result<Option<String>, io.Error>
     command = Command{program: "git", args: ["branch", "--show-current"]}
-    out = process.output(command)?
+    out = try process.output(command)
 
     if Status.success?(out.status) then
-        Ok(Some(String.trim(Bytes.to_string(out.stdout)!)))
+        Ok(Some(String.trim(must Bytes.to_string(out.stdout))))
     else
         Ok(None)
     end
@@ -253,11 +253,11 @@ programs: the window's size, a password read without echo, and raw mode, in
 which each key reaches the program as it is pressed:
 
 ```nomi
-raw = terminal.raw_mode()?
+raw = try terminal.raw_mode()
 
 defer RawMode.restore(raw)
 
-case terminal.read_key()?
+case try terminal.read_key()
     .Char('q') -> Ok(Unit)
     key        -> handle(key)
 end
