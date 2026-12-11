@@ -68,12 +68,12 @@ end
 		t.Fatalf("show presented %d frames, want 1", len(frames))
 	}
 	want := `Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Save
 Move{x: 0.0, y: 80.0}
 Save
 Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 `
@@ -102,10 +102,12 @@ fn main()
         picture.circle(9.5) |> picture.fill(.Red),
         picture.rectangle(2, 3.25) |> edged(),
         picture.line(1, -2.5) |> picture.outline(.Red, thickness: 0.5),
-        picture.ring(4.5) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
+        picture.circle(4.5) |> picture.fill(.Transparent) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
+        picture.oval(6, 2.5) |> edged(),
         picture.text("🚀") |> edged(),
         picture.text("two") |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
+        picture.curve([(0, 0), (-10.5, 5), (3, -4)]) |> picture.fill(.Transparent),
     ])
     |> picture.fade(75%)
     |> picture.scale(1.0 / 3.0)
@@ -131,13 +133,15 @@ Save
 Scale{factor: 0.3333333333333333}
 Save
 Opacity{amount: 0.25}
-Circle{radius: 9.5, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Rectangle{width: 2.0, height: 3.25, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Circle{radius: 9.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Rectangle{width: 2.0, height: 3.25, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
-Ring{radius: 4.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}
-Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Circle{radius: 4.5, fill: None, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75})}
+Oval{width: 6.0, height: 2.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "🚀", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "two", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Curve{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: None, outline: None}
 Restore
 Restore
 Restore

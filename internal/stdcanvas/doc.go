@@ -33,8 +33,9 @@
 // with `picture.steps`, and the frame crosses as numbers, as
 // std/signatures' keys cross as codes: its stage's width and height, then
 // each step's code and its fields (Op, and reader.step for each code's
-// fields; a polygon's points cross as their count and then each x and y),
-// and the words of its text steps in order. The numbers are one list of
+// fields; a polygon's or a curve's points cross as their count and then
+// each x and y, and a fill or an outline as 1 and its numbers, or 0 and
+// zeros for none), and the words of its text steps in order. The numbers are one list of
 // Ints. An Int (a color's part, a polygon's count of points) crosses as
 // itself, and a Float (every length, place and angle, Scale's factor,
 // Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
@@ -70,13 +71,16 @@
 // context's own calls: Save and Restore are save and restore (an
 // unmatched Restore does nothing, and a Save left open ends with the
 // frame), Move, Turn and Scale are translate, rotate and scale, and
-// Opacity sets globalAlpha. A text step is drawn upright, the y flip undone around
-// it, centered on its point, 24 units tall, in a font stack with emoji
-// faces. A ring is a circle's path stroked and never filled. A polygon is
-// a closed path through its points, and one of fewer than three draws
-// nothing. The drawing touches the context only by Call,
-// Set and its canvas's size, so a test hands it a JavaScript Proxy that
-// records them (browser_js_test.go, run under Node by scripts/test-js.sh).
+// Opacity sets globalAlpha. A text step is drawn upright, the y flip
+// undone around it, centered on its point, 24 units tall, in a font stack
+// with emoji faces. An oval is an ellipse. A polygon is a closed path
+// through its points, and a curve a closed path of cubic Béziers through
+// its points (curveSegment, the one place the curve's control points are
+// worked out); one of fewer than three points draws nothing. A shape with
+// no fill is not filled, so only its outline shows. The drawing touches
+// the context only by Call, Set and its canvas's size, so a test hands it
+// a JavaScript Proxy that records them (browser_js_test.go, run under Node
+// by scripts/test-js.sh).
 //
 // A page that shapes its canvas to the stage asks to hear of each new
 // stage (OnStage): the web runner's page does, since it knows no stage
@@ -191,15 +195,16 @@
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
 // differs, a different kind, size, color or place. A shape is a Circle,
-// Ring, Rectangle, Line, Text or Polygon step, placed by the Move, Turn
-// and Scale steps before it in its Save, so a shape grown after a move is
-// in another place than one moved after it grows. Its place is where its
-// center lands, and for a polygon where its first point lands. Its size is
-// its own measures (a polygon's are the width and height of the box around
-// its points) grown by those Scale steps, and its color is its fill (a
-// line's or a ring's color), its outline's color and its opacity, the
-// last Opacity step before it in its Save. A difference none of these names (a turn, other words, other
-// corners in the same box, the same size drawn by other steps) answers no
+// Oval, Rectangle, Line, Text, Polygon or Curve step, placed by the Move,
+// Turn and Scale steps before it in its Save, so a shape grown after a
+// move is in another place than one moved after it grows. Its place is
+// where its center lands, and for a polygon or a curve where its first
+// point lands. Its size is its own measures (a polygon's and a curve's are
+// the width and height of the box around its points) grown by those Scale
+// steps, and its color is its fill or that it has none (a line's color),
+// its outline's color and its opacity, the last Opacity step before it in
+// its Save. A difference none of these names (a turn, other words, other
+// points in the same box, the same size drawn by other steps) answers no
 // sentence.
 //
 // The tour's goal lessons check a reader's picture against a goal whose

@@ -29,7 +29,7 @@ import { inflateSync } from "node:zlib";
 import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
 const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(40) |> canvas.show()\nend`;
-const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 40.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 40.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}`;
 const twoFiles = `// FILE: main.nomi\nfn main()\n    dbg 1\nend\n\n// FILE: nomi.toml\n[package]\nname = "two"\nentry_points = ["main"]`;
 const twoRecord = "dbg line 2: 1 = 1";
 

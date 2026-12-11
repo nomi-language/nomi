@@ -866,13 +866,13 @@ entry_points = ["main"]
 
 [dependencies]
 ` + tourpackages.Entry("play") + "\n"
-	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
-	other := "Stage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0.0, y: 0.0}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n"
+	other := "Stage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	// A circle that moves right two units a tick, and its frame at the tick
 	// a goal lesson compares second (tourpackages.ScreenTicks).
 	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2, 0))\nend\n"
 	at := func(x int) string {
-		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n", x)
 	}
 	start := at(0)
 	goalLater := at(2 * tourpackages.ScreenTicks)

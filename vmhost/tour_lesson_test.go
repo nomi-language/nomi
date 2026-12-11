@@ -494,7 +494,7 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	ship := `Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 `
 	want := doctest.WithFrame("", ship, ship, true)
@@ -521,7 +521,7 @@ func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
 	b, solution, bug := onlyLesson(t, goalPage("30", "100", ""))
 	record, goal := checkTourLesson(t, b, solution, bug)
 	circle := func(r string) string {
-		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ".0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ".0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	}
 	if want := doctest.WithFrame("", circle("30"), "", false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
@@ -574,7 +574,7 @@ func sliding(speed, solved string) string {
 // frame.
 func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
-	still := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	still := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
 		{"a still", circleProgram("30"), doctest.WithFrame("", still, "", false)},
 		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
@@ -596,7 +596,7 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 func TestTourDoctest_AProgramThatReadsItsInputIsRecordedSo(t *testing.T) {
 	game := "import\n    std::canvas.{self, Input}\n    std::picture\nend\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n\nfn main()\n    canvas.run(30, grow, fn radius -> picture.circle(radius))\nend"
 	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
-	circle := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	circle := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
 		{"a game", game, doctest.WithFrame("", circle, circle, true)},
 		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
@@ -617,7 +617,7 @@ func TestTourDoctest_AProgramThatReadsItsInputIsRecordedSo(t *testing.T) {
 
 // slidAt is the frame of sliding's circle at x.
 func slidAt(x int) string {
-	return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+	return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n", x)
 }
 
 // A goal lesson whose solution is still running at the last tick of the

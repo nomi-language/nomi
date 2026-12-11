@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
-const circle = (r) => `Circle{radius: ${r}.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const circle = (r) => `Circle{radius: ${r}.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}`;
 const program = (r) => `import play\n\nfn main()\n    play.circle(${r}) |> play.show()\nend`;
 const project = (r) =>
   `// FILE: main.nomi\n${program(r)}\n\n// FILE: nomi.toml\n[package]\nname = "picture"\nentry_points = ["main"]\n\n[dependencies]\nplay = { dir = "tour_packages/play" }`;

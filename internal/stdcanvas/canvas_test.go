@@ -10,9 +10,9 @@ import (
 )
 
 // A frame's text reads back as the frame: its stage, and a step of every
-// kind, each field set to a value of its own, with and without an
-// outline, so a kind or a field Step.Text writes and ParseFrame does not
-// read fails.
+// kind, each field set to a value of its own, once with a fill and no
+// outline and once with an outline and no fill, so a kind or a field
+// Step.Text writes and ParseFrame does not read fails.
 func TestParseFrame_ReadsBackTheText(t *testing.T) {
 	frame := Frame{Stage: Stage{Width: 640, Height: 360}}
 	n := int64(-3)
@@ -26,6 +26,10 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 					*v = float64(n) / 8
 				case *Paint:
 					*v = Paint{Red: n, Green: n + 1, Blue: n + 2}
+				case **Paint:
+					if !edged {
+						*v = &Paint{Red: n + 2, Green: n, Blue: n + 1}
+					}
 				case **Outline:
 					if edged {
 						*v = &Outline{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: float64(-n) / 4}
@@ -66,16 +70,17 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 // and so is a text whose first line is not a stage.
 func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 	for line, want := range map[string]string{
-		"Square{size: 3}":                                 `"Square" is no step`,
-		"Move{x: 1.0}":                                    `want ", " at column 12`,
-		"Turn{degrees: ninety}":                           "want a Float at column 15",
-		"Scale{factor: 2}":                                "want a Float at column 15",
-		"Circle{radius: 30, fill: ":                       "want a Float at column 16",
-		"Save{}":                                          "more after the step at column 5",
-		"Text{words: rocket, fill: Paint{red":             "want a quoted string at column 13",
-		"Circle{radius: 1.0, fill: Paint{red: 1}":         `want ", green: " at column 39`,
-		"Polygon{points: [(1.0, 2.0) (3.0, 4.0)], fill: ": `want ", " at column 28`,
-		"Polygon{points: (1.0, 2.0), fill: ":              `want "[" at column 17`,
+		"Square{size: 3}":                              `"Square" is no step`,
+		"Move{x: 1.0}":                                 `want ", " at column 12`,
+		"Turn{degrees: ninety}":                        "want a Float at column 15",
+		"Scale{factor: 2}":                             "want a Float at column 15",
+		"Circle{radius: 30, fill: ":                    "want a Float at column 16",
+		"Save{}":                                       "more after the step at column 5",
+		"Text{words: rocket, fill: Paint{red":          "want a quoted string at column 13",
+		"Circle{radius: 1.0, fill: Some(Paint{red: 1}": `want ", green: " at column 44`,
+		"Circle{radius: 1.0, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}": `want "Some(" at column 27`,
+		"Polygon{points: [(1.0, 2.0) (3.0, 4.0)], fill: ":                            `want ", " at column 28`,
+		"Polygon{points: (1.0, 2.0), fill: ":                                         `want "[" at column 17`,
 	} {
 		_, err := ParseFrame("Stage{width: 4, height: 3}\n" + line + "\n")
 		if err == nil {
@@ -102,12 +107,17 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 	ints := func(ns ...int64) *rt.List[rt.Int] { return rt.ListFromGo(ns, rt.SmallInt) }
 	bits := func(f float64) int64 { return int64(math.Float64bits(f)) }
-	steps, err := readSteps(ints(11, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 9, 8, 7, 1, 1, 2, 3, bits(4), 2, 1), nil)
+	steps, err := readSteps(ints(
+		11, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 1, 9, 8, 7, 1, 1, 2, 3, bits(4),
+		13, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		2, 1), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	points := []Point{{1, 2.5}, {-3, 4}, {5, -6}}
 	want := []Step{
-		{Op: OpPolygon, Points: []Point{{1, 2.5}, {-3, 4}, {5, -6}}, Fill: Paint{9, 8, 7}, Outline: &Outline{Color: Paint{1, 2, 3}, Thickness: 4}},
+		{Op: OpPolygon, Points: points, Fill: &Paint{9, 8, 7}, Outline: &Outline{Color: Paint{1, 2, 3}, Thickness: 4}},
+		{Op: OpCurve, Points: points},
 		{Op: OpRestore},
 		{Op: OpSave},
 	}
@@ -116,6 +126,9 @@ func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 	}
 	if _, err := readSteps(ints(11, 4, 1, 2, 3, 4), nil); err == nil || err.Error() != "a polygon of 4 points ends early" {
 		t.Errorf("a polygon short of its points: %v", err)
+	}
+	if _, err := readSteps(ints(13, 2, 1, 2), nil); err == nil || err.Error() != "a curve of 2 points ends early" {
+		t.Errorf("a curve short of its points: %v", err)
 	}
 }
 
@@ -131,7 +144,8 @@ func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 		op(OpOpacity), bits(tenth),
 		op(OpMove), bits(0.5), bits(-20),
 		op(OpTurn), bits(22.5),
-		op(OpRing), bits(2.5), rt.SmallInt(1), rt.SmallInt(2), rt.SmallInt(3), bits(0.75),
+		op(OpOval), bits(2.5), bits(0.75), rt.SmallInt(1), rt.SmallInt(1), rt.SmallInt(2), rt.SmallInt(3),
+		rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0),
 	}, func(n rt.Int) rt.Int { return n })
 	steps, err := readSteps(codes, nil)
 	if err != nil {
@@ -139,14 +153,14 @@ func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 	}
 	want := []Step{
 		{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5},
-		{Op: OpRing, Radius: 2.5, Color: Paint{1, 2, 3}, Thickness: 0.75},
+		{Op: OpOval, Width: 2.5, Height: 0.75, Fill: &Paint{1, 2, 3}},
 	}
 	if !reflect.DeepEqual(steps, want) {
 		t.Errorf("read %+v, want %+v", steps, want)
 	}
 	for i, text := range []string{
 		"Scale{factor: 0.3333333333333333}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}",
-		"Ring{radius: 2.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}",
+		"Oval{width: 2.5, height: 0.75, fill: Some(Paint{red: 1, green: 2, blue: 3}), outline: None}",
 	} {
 		if got := steps[i].Text(); got != text {
 			t.Errorf("step %d reads as %q, want %q", i, got, text)

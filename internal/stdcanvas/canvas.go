@@ -91,7 +91,8 @@ func (s Stage) Text() string {
 	return fmt.Sprintf("Stage{width: %d, height: %d}", s.Width, s.Height)
 }
 
-// Point is one corner of a Polygon step: std::picture's `(Float, Float)`.
+// Point is one point of a Polygon or Curve step: std::picture's
+// `(Float, Float)`.
 type Point struct{ X, Y float64 }
 
 // Paint is std::picture's `Paint`: red, green and blue, each 0 to 255.
@@ -119,14 +120,15 @@ const (
 	OpLine
 	OpText
 	OpPolygon
-	OpRing
+	OpOval
+	OpCurve
 )
 
 // opNames is each Op's variant name, by code. A code past it names no step.
 var opNames = [...]string{
 	OpSave: "Save", OpRestore: "Restore", OpMove: "Move", OpTurn: "Turn", OpScale: "Scale",
 	OpOpacity: "Opacity", OpCircle: "Circle", OpRectangle: "Rectangle", OpLine: "Line", OpText: "Text",
-	OpPolygon: "Polygon", OpRing: "Ring",
+	OpPolygon: "Polygon", OpOval: "Oval", OpCurve: "Curve",
 }
 
 func (o Op) String() string {
@@ -147,19 +149,20 @@ type Step struct {
 	Factor float64
 	// Amount is Opacity's, 0 for unseen to 1 for solid.
 	Amount float64
-	// Radius is Circle's and Ring's.
-	Radius        float64
+	Radius float64
+	// Width and Height are Rectangle's and Oval's.
 	Width, Height float64
-	// Fill is Circle's, Rectangle's, Text's and Polygon's fill, and Color
-	// is Line's and Ring's.
-	Fill, Color Paint
-	// Outline is Circle's, Rectangle's, Text's and Polygon's edge, or nil
-	// for none.
+	// Fill is the inside of every shape but a Line, or nil for nothing
+	// inside.
+	Fill *Paint
+	// Color is Line's.
+	Color Paint
+	// Outline is the edge of every shape but a Line, or nil for none.
 	Outline *Outline
-	// Thickness is Line's and Ring's.
+	// Thickness is Line's.
 	Thickness float64
 	Words     string
-	// Points is Polygon's corners, in order.
+	// Points is Polygon's and Curve's points, in order.
 	Points []Point
 }
 
@@ -221,6 +224,15 @@ func (r *reader) float() float64 { return math.Float64frombits(uint64(r.num())) 
 
 func (r *reader) paint() Paint { return Paint{Red: r.num(), Green: r.num(), Blue: r.num()} }
 
+// fill reads a fill: 1 and its color, or 0 and three numbers for none.
+func (r *reader) fill() *Paint {
+	has, p := r.num(), r.paint()
+	if has == 0 {
+		return nil
+	}
+	return &p
+}
+
 func (r *reader) outline() *Outline {
 	has, edge := r.num(), Outline{Color: r.paint(), Thickness: r.float()}
 	if has == 0 {
@@ -244,6 +256,8 @@ func (r *reader) step() (Step, error) {
 			*v = r.float()
 		case *Paint:
 			*v = r.paint()
+		case **Paint:
+			*v = r.fill()
 		case **Outline:
 			*v = r.outline()
 		case *string:
@@ -255,7 +269,7 @@ func (r *reader) step() (Step, error) {
 			// Their count, then each x and y.
 			n := r.num()
 			if n < 0 || n > int64(len(r.nums)-r.at)/2 {
-				return s, fmt.Errorf("a polygon of %d points ends early", n)
+				return s, fmt.Errorf("a %s of %d points ends early", strings.ToLower(s.Op.String()), n)
 			}
 			for range n {
 				*v = append(*v, Point{X: r.float(), Y: r.float()})
@@ -266,8 +280,8 @@ func (r *reader) step() (Step, error) {
 }
 
 // A field is one field of a `Step` variant: its name, and where a Step
-// keeps it, as a *float64, a *Paint, a **Outline (nil for no outline), a
-// *string or a *[]Point.
+// keeps it, as a *float64, a *Paint, a **Paint (nil for no fill), a
+// **Outline (nil for no outline), a *string or a *[]Point.
 type field struct {
 	name string
 	of   func(*Step) any
@@ -311,10 +325,16 @@ var fields = [...][]field{
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
 	},
-	OpRing: {
-		{"radius", func(s *Step) any { return &s.Radius }},
-		{"color", func(s *Step) any { return &s.Color }},
-		{"thickness", func(s *Step) any { return &s.Thickness }},
+	OpOval: {
+		{"width", func(s *Step) any { return &s.Width }},
+		{"height", func(s *Step) any { return &s.Height }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
+	},
+	OpCurve: {
+		{"points", func(s *Step) any { return &s.Points }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
 	},
 }
 
@@ -322,7 +342,7 @@ var fields = [...][]field{
 func (o Op) known() bool { return o != 0 && int(o) < len(opNames) }
 
 // Text is the step as Nomi writes std::picture's `Step` value:
-// `Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}`.
+// `Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}`.
 // ParseFrame reads it back.
 func (s Step) Text() string {
 	if !s.Op.known() || len(fields[s.Op]) == 0 {
@@ -336,6 +356,11 @@ func (s Step) Text() string {
 			value = rt.FormatFloat(*v)
 		case *Paint:
 			value = paintText(*v)
+		case **Paint:
+			value = "None"
+			if p := *v; p != nil {
+				value = "Some(" + paintText(*p) + ")"
+			}
 		case **Outline:
 			value = "None"
 			if edge := *v; edge != nil {
@@ -430,6 +455,8 @@ func parseStep(line string) (Step, error) {
 				*v = p.float()
 			case *Paint:
 				*v = p.paint()
+			case **Paint:
+				*v = p.fill()
 			case **Outline:
 				*v = p.outline()
 			case *string:
@@ -544,8 +571,28 @@ func (p *textReader) stage() Stage {
 	return s
 }
 
-// points reads a polygon's corners as Step.Text writes them: a list of
-// pairs of Floats, `[(1.0, 2.0), (3.0, 4.5)]`.
+// fill reads a fill as Step.Text writes it: None, or Some of a Paint.
+func (p *textReader) fill() *Paint {
+	if p.none() {
+		return nil
+	}
+	p.literal("Some(")
+	c := p.paint()
+	p.literal(")")
+	return &c
+}
+
+// none reads None, and reports whether it was there.
+func (p *textReader) none() bool {
+	if p.err == nil && strings.HasPrefix(p.text[p.at:], "None") {
+		p.at += len("None")
+		return true
+	}
+	return false
+}
+
+// points reads a polygon's or a curve's points as Step.Text writes them:
+// a list of pairs of Floats, `[(1.0, 2.0), (3.0, 4.5)]`.
 func (p *textReader) points() []Point {
 	var corners []Point
 	p.literal("[")
@@ -565,11 +612,10 @@ func (p *textReader) points() []Point {
 	return corners
 }
 
-// outline reads an outline as Step.Text writes it: None, or Some of a
+// outline reads an outline as Step.Text writes it: None, or Some of an
 // Outline.
 func (p *textReader) outline() *Outline {
-	if p.err == nil && strings.HasPrefix(p.text[p.at:], "None") {
-		p.at += len("None")
+	if p.none() {
 		return nil
 	}
 	var edge Outline
