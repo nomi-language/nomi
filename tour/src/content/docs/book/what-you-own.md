@@ -205,7 +205,7 @@ end
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
-import std::canvas.{Input, Key}
+import std::canvas.{self, Input, Key}
 
 // What the player is asking for this tick. `read` is the only function in
 // the game that names a key.
@@ -248,6 +248,12 @@ end
 
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "key 1 picks the first card, key 2 the second and key 3 the third"
+    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
 end
 
 // FILE: drops.nomi
@@ -475,6 +481,16 @@ fn shark(color: picture.Color) -> Picture
         |> picture.move(24, -3)
 
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a shark takes three hits to beat"
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+    one = Enemy.hit(shark, 1)
+    two = Enemy.hit(one, 1)
+    three = Enemy.hit(two, 1)
+
+    assert two.health == 1
+    assert Enemy.beaten?(three)
 end
 
 // FILE: fight.nomi
@@ -1790,6 +1806,15 @@ test "every sixth newcomer of wave 2 is a shark"
     assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
+
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
+end
+
 // FILE: tusk.txt
 hearts 5
 speed 1.5
@@ -2677,7 +2702,7 @@ end
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
-import std::canvas.{Input, Key}
+import std::canvas.{self, Input, Key}
 
 // What the player is asking for this tick. `read` is the only function in
 // the game that names a key.
@@ -2720,6 +2745,12 @@ end
 
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "key 1 picks the first card, key 2 the second and key 3 the third"
+    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
 end
 
 // FILE: drops.nomi
@@ -2947,6 +2978,16 @@ fn shark(color: picture.Color) -> Picture
         |> picture.move(24, -3)
 
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a shark takes three hits to beat"
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+    one = Enemy.hit(shark, 1)
+    two = Enemy.hit(one, 1)
+    three = Enemy.hit(two, 1)
+
+    assert two.health == 1
+    assert Enemy.beaten?(three)
 end
 
 // FILE: fight.nomi
@@ -4282,6 +4323,15 @@ test "every sixth newcomer of wave 2 is a shark"
 
     assert Wave.newcomer(wave, 6).kind is .Shark
     assert Wave.newcomer(wave, 7).kind is .Crab
+end
+
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
+
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
 // FILE: tusk.txt
@@ -4579,7 +4629,7 @@ end
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
-import std::canvas.{Input, Key}
+import std::canvas.{self, Input, Key}
 
 // What the player is asking for this tick. `read` is the only function in
 // the game that names a key.
@@ -4622,6 +4672,12 @@ end
 
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "key 1 picks the first card, key 2 the second and key 3 the third"
+    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
 end
 
 // FILE: drops.nomi
@@ -4849,6 +4905,16 @@ fn shark(color: picture.Color) -> Picture
         |> picture.move(24, -3)
 
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a shark takes three hits to beat"
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+    one = Enemy.hit(shark, 1)
+    two = Enemy.hit(one, 1)
+    three = Enemy.hit(two, 1)
+
+    assert two.health == 1
+    assert Enemy.beaten?(three)
 end
 
 // FILE: fight.nomi
@@ -6184,6 +6250,15 @@ test "every sixth newcomer of wave 2 is a shark"
 
     assert Wave.newcomer(wave, 6).kind is .Shark
     assert Wave.newcomer(wave, 7).kind is .Crab
+end
+
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
+
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
 // FILE: tusk.txt
@@ -6609,5 +6684,5 @@ end
 - A long drawing reads better as a list of small functions, each named
   for what it draws.
 
-Next: flashes, pops and a body that curls into a turn: what makes a game
-feel alive.
+Next: [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
+and a body that curls into a turn.

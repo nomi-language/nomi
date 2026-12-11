@@ -1199,10 +1199,12 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T test result: ok. 34 passed, 0 failed
 T
-C book/finding-the-bug.md:L4308
+C book/finding-the-bug.md:L4309
 E 0
 N 1
-H 0cd704d5c9aaf2f2d430fc98c56a703d86204ae922ae0300bafff302f9ea3fb2
+H 1af045de1e336c805189dff9de07fb2581ace61ce7722cdebb10bde695f19394
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
 T ok with no shots and no enemies nothing lands
 T ok a shot hits the enemy it touches and no other
 T ok two shots on one enemy are two hits
@@ -1237,7 +1239,8 @@ T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
-T test result: ok. 34 passed, 0 failed
+T ok newcomers take turns at the top, right, bottom and left edges
+T test result: ok. 37 passed, 0 failed
 T
 C book/functions-that-use-functions.md:L1384
 E 0
@@ -1535,7 +1538,9 @@ T
 C book/making-it-feel-alive.md:L21
 E 0
 N 1
-H a9b47036591edcbfe12c1a17ffb36fa8eaf366729b85a7cee579c3d82a27572e
+H 4afcecdf059d6f847a620fb959317155d3a69bc48177573f07655e7fd7acf4a4
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
 T ok with no shots and no enemies nothing lands
 T ok a shot hits the enemy it touches and no other
 T ok two shots on one enemy are two hits
@@ -1572,9 +1577,10 @@ T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
-T test result: ok. 36 passed, 0 failed
+T ok newcomers take turns at the top, right, bottom and left edges
+T test result: ok. 39 passed, 0 failed
 T
-C book/making-it-feel-alive.md:L6612
+C book/making-it-feel-alive.md:L6687
 E 0
 N 0
 H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
@@ -1590,7 +1596,7 @@ T 8: 90.0, 10.0 to go
 T 9: 92.5, 7.5 to go
 T 10: 94.4, 5.6 to go
 T
-C book/making-it-feel-alive.md:L6657
+C book/making-it-feel-alive.md:L6732
 E 0
 N 0
 H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
@@ -1599,7 +1605,7 @@ T dbg line 3: eased(50, 100, 50%) = 75.0
 T dbg line 4: eased(0, 100, 100%) = 100.0
 T dbg line 5: eased(100, 0, 50%) = 50.0
 T
-C book/making-it-feel-alive.md:L6689
+C book/making-it-feel-alive.md:L6764
 E 1
 N 1
 H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
@@ -1615,7 +1621,7 @@ T         = [Cue{age: 20, mark: "pop"}]
 T ok no cues stay no cues
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/making-it-feel-alive.md:L6762
+C book/making-it-feel-alive.md:L6837
 E 1
 N 1
 H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
@@ -1634,7 +1640,7 @@ T       eased(100, 100, 25%)
 T         = 125.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/making-it-feel-alive.md:L6816
+C book/making-it-feel-alive.md:L6891
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1770,7 +1776,9 @@ T
 C book/money.md:L20
 E 0
 N 1
-H 0cd704d5c9aaf2f2d430fc98c56a703d86204ae922ae0300bafff302f9ea3fb2
+H 1af045de1e336c805189dff9de07fb2581ace61ce7722cdebb10bde695f19394
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
 T ok with no shots and no enemies nothing lands
 T ok a shot hits the enemy it touches and no other
 T ok two shots on one enemy are two hits
@@ -1805,9 +1813,10 @@ T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
-T test result: ok. 34 passed, 0 failed
+T ok newcomers take turns at the top, right, bottom and left edges
+T test result: ok. 37 passed, 0 failed
 T
-C book/money.md:L2106
+C book/money.md:L2131
 E 0
 N 0
 H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
@@ -1816,7 +1825,7 @@ T dbg line 4: dime + 0.70 >= 0.80 = False
 T dbg line 7: exact + 0.20 = 0.30d
 T dbg line 8: exact + 0.70 >= 0.80 = True
 T
-C book/money.md:L5932
+C book/money.md:L6007
 E 0
 N 0
 H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
@@ -1828,7 +1837,7 @@ T 15% off........-4.57
 T Tax 8.25%.......2.14
 T Total..........28.04
 T
-C book/money.md:L5989
+C book/money.md:L6064
 E 0
 N 0
 H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
@@ -1838,7 +1847,7 @@ T dbg line 5: price * 15% = 0.3750d
 T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
 T dbg line 7: price == 2.5 = True
 T
-C book/money.md:L6020
+C book/money.md:L6095
 E 1
 N 1
 H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
@@ -1852,7 +1861,7 @@ T         = 0.30000000000000004
 T ok no apples
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/money.md:L6074
+C book/money.md:L6149
 E 1
 N 1
 H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
@@ -1871,7 +1880,7 @@ T       "${sale(10.00, 25%)}"
 T         = "7.5000"
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/money.md:L6128
+C book/money.md:L6203
 E 1
 N 1
 H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029
@@ -2523,7 +2532,9 @@ T
 C book/what-you-own.md:L20
 E 0
 N 1
-H c297ffd293cb5285d619e7fc2e5822eb1a4b08cc51a8d1b19ab628b19a273949
+H 13e5aa90fa23cc37ce15d7940a04c63518a9e85a910c5a340311932a3f6fc147
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
 T ok with no shots and no enemies nothing lands
 T ok a shot hits the enemy it touches and no other
 T ok two shots on one enemy are two hits
@@ -2559,9 +2570,10 @@ T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
-T test result: ok. 35 passed, 0 failed
+T ok newcomers take turns at the top, right, bottom and left edges
+T test result: ok. 38 passed, 0 failed
 T
-C book/what-you-own.md:L6200
+C book/what-you-own.md:L6275
 E 0
 N 0
 H a552efbe05fd84e160234468f6d433e3fbcf42b6b3b6e5fe1a84609c646bc4e7
@@ -2571,7 +2583,7 @@ T chili oil, 0.50: 1 hotter
 T mushrooms, 1.25: no change
 T With all four: heat 3, cheese 2, 12.25
 T
-C book/what-you-own.md:L6285
+C book/what-you-own.md:L6360
 E 0
 N 0
 H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
@@ -2580,7 +2592,7 @@ T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{
 T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
 T dbg line 26: Bonus.applied(.Star, start).points = 10
 T
-C book/what-you-own.md:L6332
+C book/what-you-own.md:L6407
 E 1
 N 1
 H 7a309db941445a12b2306acc3f5b6c5cff9b93a28335faaf3f9c435c33e82f50
@@ -2597,7 +2609,7 @@ T         = 2
 T ok boots make the hero half again as fast
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/what-you-own.md:L6411
+C book/what-you-own.md:L6486
 E 1
 N 1
 H 4613d1a802c8dc751cdcc7acbbb3a7c3b383fee60b2262aaa17900b398eb0441
@@ -2608,7 +2620,7 @@ T     assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
 T     actual: None
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/what-you-own.md:L6496
+C book/what-you-own.md:L6571
 E 1
 N 1
 H 90c24487887262b4d15a6731430bcc6fc71d37bd520351cee950e6badf29712b

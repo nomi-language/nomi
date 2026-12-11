@@ -4620,4 +4620,5 @@ end
 - `main` handles the `Err`: it tells the player and goes on with numbers
   it trusts.
 
-Next: many bubbles at once, and the tests for them written first.
+Next: [Choosing tests](/book/choosing-tests/), where the narwhal fires
+many bubbles at once, and the tests for them are written first.

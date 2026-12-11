@@ -4369,4 +4369,5 @@ end
 - Start a test from a moment the program can reach. `Iter.reduce` gets
   there a step at a time, and `0..600` is 0 up to 600, without 600.
 
-Next: a type that rules a bad number out before the program runs.
+Next: [Types that rule things out](/book/types-that-rule-things-out/),
+where a type rules a bad number out before the program runs.

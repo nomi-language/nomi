@@ -87,7 +87,7 @@ All eight of these chapters are written.
 
 ### Part 4: When things are missing or wrong
 
-Five of these eight chapters are written.
+All eight of these chapters are written.
 
 26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
     may not be there
@@ -99,10 +99,23 @@ Five of these eight chapters are written.
     buying works or says why not
 30. [A file of settings](/book/a-file-of-settings/): the game's numbers,
     read from a file you edit
+31. [Choosing tests](/book/choosing-tests/): many bubbles, with the
+    tests written first
+32. [Types that rule things out](/book/types-that-rule-things-out/): a
+    number that can never be zero
+33. [Finding the bug](/book/finding-the-bug/): three broken copies of the
+    game, mended
 
-### Parts still to come
+### Part 5: A game of your own
 
-- The rest of Part 4
-- Part 5: A real program
+Three of these chapters are written.
+
+34. [Money](/book/money/): sand dollars with cents, and a percent off
+35. [What you own](/book/what-you-own/): five items, each a row of data
+36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
+    and a body that curls into a turn
+
+Still to come: the game on your own computer, and what other languages
+do.
 
 Start with [A first picture](/book/a-first-picture/).

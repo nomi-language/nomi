@@ -4370,4 +4370,5 @@ end
   for `None`.
 - `subtype Roll Int` with `when` and a rule writes a subtype of your own.
 
-Next: three broken copies of the game, and a method for finding a bug.
+Next: [Finding the bug](/book/finding-the-bug/), with three broken copies
+of the game and a method for finding a bug.

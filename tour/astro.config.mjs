@@ -292,6 +292,17 @@ export default defineConfig({
 								{ label: '28. Wave after wave', link: '/book/wave-after-wave/' },
 								{ label: '29. It worked, or why not', link: '/book/it-worked-or-why-not/' },
 								{ label: '30. A file of settings', link: '/book/a-file-of-settings/' },
+								{ label: '31. Choosing tests', link: '/book/choosing-tests/' },
+								{ label: '32. Types that rule things out', link: '/book/types-that-rule-things-out/' },
+								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
+							],
+						},
+						{
+							label: 'Part 5: A game of your own',
+							items: [
+								{ label: '34. Money', link: '/book/money/' },
+								{ label: '35. What you own', link: '/book/what-you-own/' },
+								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
 							],
 						},
 					],
