@@ -1821,6 +1821,8 @@ speed 1.5
 range 110
 ```
 <!-- expect
+ok key 1 picks the first card, key 2 the second and key 3 the third
+ok a shark takes three hits to beat
 ok with no shots and no enemies nothing lands
 ok a shot hits the enemy it touches and no other
 ok two shots on one enemy are two hits
@@ -1856,7 +1858,8 @@ ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
-test result: ok. 35 passed, 0 failed
+ok newcomers take turns at the top, right, bottom and left edges
+test result: ok. 38 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
