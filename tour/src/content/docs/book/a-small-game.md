@@ -385,14 +385,14 @@ matter and nothing is in it twice. `Set.contains?` answers `True` when
 something is in a set.
 
 The rest of this part happens in `narwhal.nomi`. Change its first lines
-to these, so the import brings in `Input` and `Key`:
+to these, so the import brings in `canvas`, `Input` and `Key`:
 
 ```nomi
 //# The narwhal the player steers: where it is, how it swims, and its picture.
 
 import
     std::angle.Angle
-    std::canvas.{Input, Key}
+    std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
 end
 ```
@@ -461,7 +461,8 @@ struct Narwhal
     end
 ```
 
-Last, replace `swum` with `steered`, which moves the narwhal by the keys:
+Last, replace `swum` with `steered`, which moves the narwhal by the keys.
+Delete the test of `swum` too: a test of code that is gone goes with it.
 
 ```nomi
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
@@ -497,6 +498,23 @@ Last, replace `swum` with `steered`, which moves the narwhal by the keys:
 - `up` does the same with the up and down arrows, W and S.
 - `drift` is this tick's move: each of them times the speed.
 - `facing` changes only while the narwhal swims across.
+
+Where the test of `swum` was, add a test of what a key does: the right
+arrow moves the narwhal 2.5 right in one tick, and W moves it 2.5 up. A
+test cannot press
+a key, so it makes the input itself. `canvas.idle` is the input with
+nothing held, and `{..canvas.idle, keys: [.ArrowRight]}` is a copy of it
+that holds the right arrow.
+
+```nomi
+test "a held arrow or letter key moves the narwhal its speed that way"
+    right = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+    up = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.W]})
+
+    assert right.place == Place{x: 2.5, y: 0}
+    assert up.place == Place{x: 0, y: 2.5}
+end
+```
 
 In `main.nomi`, `step` hands the input to `steered`, and the `dbg` line
 goes:
@@ -574,6 +592,33 @@ its tail beats even while it stays still. Change `steered` to this:
   grows by `beat`, so the tail beats only while you hold a key. `age`
   grows every tick, so the eye still blinks.
 
+After the test of the keys, add one that steers the narwhal right from
+far past the right wall and finds it at the wall:
+
+```nomi
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == 188
+end
+```
+
+At the end of the file, add one that checks the tail is still with no
+key held, and beats with one:
+
+```nomi
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+```
+
 <!-- edit here -->
 
 Press **Play**, click the picture, and swim into each wall.
@@ -581,7 +626,7 @@ Press **Play**, click the picture, and swim into each wall.
 ## Change it
 
 Make these changes to your program. After each, press **Play** and click
-the picture.
+the picture. Each of the first three also makes one of the new tests fail.
 
 1. In `new`, change `speed: 2.5` to `speed: 6`. The narwhal darts.
 2. In `steered`, change `narwhal.stroke + beat` to `narwhal.stroke + 1`.
@@ -872,10 +917,8 @@ end
 
 ## Predict it
 
-You can make an input yourself, without pressing a key. `canvas.idle` is
-the input with nothing held, and `{..canvas.idle, keys: [.ArrowRight]}`
-is a copy of it that holds the right arrow. This program draws nothing.
-It works out `across`, as `steered` does, for three inputs it made.
+This program draws nothing. Like the tests, it makes its inputs from
+`canvas.idle`, and it works out `across` for each, as `steered` does.
 Decide what the three lines print, then press **Show me**.
 
 ```nomi-run predict
@@ -920,8 +963,7 @@ and the left arrow it is -1, not -2: `or` asks whether either key is
 held. Each number has a point, as in `1.0`, because `axis` hands back a
 `Float`.
 
-Because an input can be made this way, a test can check what a key does.
-The first lesson below has tests like that.
+The first lesson below has tests that make their inputs the same way.
 
 ## A sand dollar to catch
 
@@ -1069,6 +1111,22 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
+A test pins down both sides of the rule. A narwhal 10 short of the first
+sand dollar gathers it, and one in the middle leaves the game as it was.
+Add the test at the end of `main.nomi`:
+
+```nomi
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+```
+
 <!-- edit here -->
 
 Press **Play**, click the picture, and swim to the sand dollar. When you
@@ -1080,7 +1138,7 @@ nothing draws it yet.
 `draw_top` turns the count into words. Inside a string, `${...}` stands
 for the value of what is between the braces, so with 3 sand dollars
 `"Sand dollars: ${game.dollars}"` makes `"Sand dollars: 3"`. Add
-`draw_top` at the end of `main.nomi`:
+`draw_top` after `draw_sand_dollar`:
 
 ```nomi
 fn draw_top(game: Game) -> Picture

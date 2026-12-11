@@ -3,8 +3,9 @@ title: "17. Change the game"
 description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
 ---
 
-The game of [chapter 16](/book/a-small-game/) works. In this chapter you
-change it: one change from start to finish, then two more the same way.
+The game of [chapter 16](/book/a-small-game/) works, and its seven tests
+pass. In this chapter you change it: one change from start to finish,
+then two more the same way. Each change starts with its tests.
 
 ## Plan a change
 
@@ -21,14 +22,16 @@ would leave behind.
    words at the top all use the size, and they are in two files. So the
    size goes in a third, `screen.nomi`, that both import.
 4. **Write the rule as a small function with tests.** A rule you can test
-   on its own is a rule you can trust inside the game.
+   on its own is a rule you can trust inside the game. A test of the old
+   rule changes before the code does.
 5. **Put it in, and play.** Press **Play** and try to break it.
 
 ## The game to start from
 
 Press **Play**, click the picture and swim into each wall. Then find the
 walls in `Narwhal.steered`: three numbers, and four `if`s that stop the
-narwhal at them.
+narwhal at them. Their test, "the narwhal stays in the arena", expects
+the narwhal at 188.
 
 ```nomi-run
 // FILE: main.nomi
@@ -572,20 +575,29 @@ back as that wall, however far past it was.
 
 ### Into the game
 
-In the game below, `screen.nomi` also holds the sea floor, and the words
-at the top are placed from the size. `Narwhal.steered` works out the walls
-from the size, and two calls of `between` take the place of the four
-`if`s.
+The test of the walls changes first. It expected 188, a number worked out
+by hand, and now it asks the rule where the right wall is:
 
-The tests at the bottom of `narwhal.nomi` include one that steers the
-narwhal into the right wall. `canvas.idle` is an input with no key held,
-and `{..canvas.idle, keys: [.ArrowRight]}` is a copy of it with the right
-arrow held.
+```nomi
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+```
+
+The test of `between` joins it in `narwhal.nomi`. Then the code: in the
+game below, `screen.nomi` also holds the sea floor, and the words at the
+top are placed from the size. `Narwhal.steered` works out the walls from
+the size, and two calls of `between` take the place of the four `if`s.
 
 Press **Play** and swim at each wall. Then, in `screen.nomi`, change
 `wide` to 300. The floor narrows, the narwhal stops at the new walls and
-the tests still pass, since they ask `screen.wide` where the wall is.
-Change it back.
+the tests still pass. With the old code, the test of the walls would fail
+now: the narwhal would stop at 188, past the new wall at 138. Change
+`wide` back.
 
 ```nomi-run
 // FILE: main.nomi
@@ -887,6 +899,14 @@ test "between keeps a number inside its limits"
     assert between(12, 0, 10) == 10
 end
 
+test "a held arrow or letter key moves the narwhal its speed that way"
+    right = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+    up = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.W]})
+
+    assert right.place == Place{x: 2.5, y: 0}
+    assert up.place == Place{x: 0, y: 2.5}
+end
+
 test "the narwhal stays in the arena"
     right = {..canvas.idle, keys: [.ArrowRight]}
 
@@ -1072,9 +1092,9 @@ reads input
 ### A smoother swing
 
 The tail turns sharply at each end of its swing, where a real tail slows
-down. The change belongs in `swing`, and its tests are already in the
-game: the tail's two ends, its middle, and that it comes back after 40
-ticks. In `narwhal.nomi` above, make `swing` this:
+down. The change belongs in `swing`, and its test has been in the game
+since chapter 12: the tail's two ends, its middle, and that it comes back
+after 40 ticks. In `narwhal.nomi` above, make `swing` this:
 
 ```nomi
 fn swing(tick: Int) -> Float
@@ -1086,8 +1106,8 @@ A turn is once round, and 40 ticks make one turn. `Angle.cos` gives the
 cosine of how far round you are, which goes smoothly from 1 to -1 halfway
 round and back. Times -10, that is a swing from -10 to 10 and back.
 
-The tests still pass. You changed how a function works, and they show it
-still does the same job. The middle is checked with
+The test still passes. You changed how a function works, and it shows the
+function still does the same job. The middle is checked with
 `Float.equal_within?(swing(10), 0, 0.001)`, which asks whether two numbers
 are within 0.001 of each other. The cosine's answer there is a tiny bit
 off 0.
@@ -1097,11 +1117,39 @@ off 0.
 Let go of the keys, and the narwhal stops dead. It should glide. The game
 already remembers how fast it goes, in `drift`, so the rule belongs to
 `Drift`: `Drift.eased` moves the drift a share of the way to the one the
-keys ask for, so the narwhal speeds up gently and slows down gently. One
-test asks for `50%`, half the way. A `%` after a number means percent, as
-in `picture.scale(50%)` in [chapter 2](/book/color-and-place/). Gliding,
-the narwhal moves with no key held, so the tail's beat now asks the drift
-instead of the keys.
+keys ask for, so the narwhal speeds up gently and slows down gently.
+
+The tests come first again. The test of the keys says one tick moves the
+narwhal its whole speed, and a narwhal that glides does not. That test
+goes, and one that asks for the glide takes its place: the second tick
+takes the narwhal farther than the first.
+
+```nomi
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+```
+
+`eased` gets a test of its own, after the test of `between`. It asks for
+`50%`, half the way. A `%` after a number means percent, as in
+`picture.scale(50%)` in [chapter 2](/book/color-and-place/).
+
+```nomi
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+```
+
+Gliding, the narwhal moves with no key held, so the tail's beat now asks
+the drift instead of the keys. Its test does not change, and it still
+passes.
 
 This is the game with all three changes. Press **Play**, then let go of
 the keys.
