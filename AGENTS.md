@@ -840,9 +840,13 @@ the doctest:
   block, combines with a block that draws, and with none of `lesson`,
   `error`, `no-run`, `compile-only` and `manual`.
 - **`build`**: the program a chapter's steps change, an editable block like
-  any other. Each line after it that reads exactly `<!-- edit here -->`,
+  any other. It starts with its code collapsed: where it was written the
+  page shows a header, "Your program so far", the program's tabs and its
+  first lines, fading, and under them the block's picture, with its Play,
+  and its output. A press on the tabs or lines opens the editor there.
+  Each line after the block that reads exactly `<!-- edit here -->`,
   before the next build block, is a step's place: the page shows a header there, "Your program", and joined under it the
-  program's tabs and its first lines, fading, a press on which brings the block's editor, with its picture and
+  program's tabs and first lines, a press on which brings the block's editor, with its picture and
   output, to that place under the header, and leaves the tabs and lines where it was. What the reader
   typed and a run in flight move with it. A ` ```nomi-step ` fence right
   after a marker, with only blank lines between, is the program after that
@@ -851,7 +855,7 @@ the doctest:
   place, and while the editor is there the header shows "Reset to this step", which asks and
   then types the step's program into the editor as an edit. Without a
   script no button shows
-  and the block stays where it was written. The doctest fails a marker with
+  and the block stays where it was written, its code shown. The doctest fails a marker with
   no build block above it on its page, a build block with no marker
   after it, and a step fence that follows no build block's marker or does
   not compile. It combines with none of `lesson`, `predict`, `compile-only`

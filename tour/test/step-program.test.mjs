@@ -5,7 +5,7 @@
 // code block. The first test holds the build's HTML to that. The second
 // loads tour-client.mjs into headless Chrome, with a run worker faked to
 // record each message: the place's header shows "Reset to this step" only
-// while the widget is in a place with a program, one press makes it ask
+// while the widget is open in a place with a program, one press makes it ask
 // "Are you sure?", Escape or leaving the button takes that back and
 // leaves the reader's text, and a second press types the step's
 // program into the editor, each file into the editor of its name, which
@@ -103,7 +103,7 @@ const shown = (el) => Boolean(el) && !el.hidden && el.getClientRects().length > 
 const reset = (id) => places(id).map((p) => p.querySelector(":scope > .nomi-edit-head > .nomi-reset")).find(Boolean);
 const bring = async (id, at) => {
   places(id)[at].querySelector(":scope > .nomi-edit-here .nomi-edit-tab").click();
-  await waitFor("the move to place " + at, () => places(id)[at].querySelector(":scope > .nomi-interactive"));
+  await waitFor("the move to place " + at, () => places(id)[at].classList.contains("is-held"));
 };
 `;
 
@@ -121,13 +121,16 @@ test("Reset to this step asks, and then puts the step's program in the editor as
     const first = await page.evaluate(`(async () => {${IN_PAGE}
       await waitFor("the first block's editor", () => places(1)[0].querySelector("textarea"));
       await waitFor("the reset where the block was written", () => reset(1));
+      const collapsed = shown(reset(1));
+      await bring(1, 0);
       const atFirst = shown(reset(1));
       window.written = places(1)[0].querySelector("textarea").value;
       await bring(1, 1);
       const atPlain = shown(reset(1));
       await bring(1, 2);
-      return { atFirst, atPlain, atStep: shown(reset(1)), label: reset(1).textContent, inHead: reset(1).parentElement === places(1)[2].querySelector(":scope > .nomi-edit-head") };
+      return { collapsed, atFirst, atPlain, atStep: shown(reset(1)), label: reset(1).textContent, inHead: reset(1).parentElement === places(1)[2].querySelector(":scope > .nomi-edit-head") };
     })()`);
+    assert.equal(first.collapsed, false, "no reset while the block is collapsed where it was written");
     assert.equal(first.atFirst, true, "the reset in the block's own place, for the program as written");
     assert.equal(first.atPlain, false, "no reset at a marker with no step program");
     assert.equal(first.atStep, true, "the reset at the step with a program");
