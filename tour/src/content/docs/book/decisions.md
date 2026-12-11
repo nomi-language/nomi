@@ -1,6 +1,6 @@
 ---
 title: "10. Decisions"
-description: "Learn Programming with Nomi, chapter 10: make a program choose between two things with if and else, by comparing numbers, and turn the narwhal around."
+description: "Learn Programming with Nomi, chapter 10: make a program choose between two things with if and else, by comparing numbers, turn the narwhal around and make its tail wag."
 ---
 
 In [chapter 9](/book/round-and-round/) the narwhal came back around, doing
@@ -10,7 +10,7 @@ Start with the program below: the sea from chapter 9 without the bubble.
 The function `lap` counts the ticks round to 400. Press **Play**: the
 narwhal swims to the right and comes back around. In this chapter you
 change this program, step by step, until it swims to the right, turns
-around, and swims back.
+around, and swims back, wagging its tail.
 
 ```nomi-run build
 import
@@ -30,7 +30,7 @@ end
 fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
-    [tail(), tusk(), body(), eye()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
     |> picture.scale(300%)
     |> picture.move(time - 200, 30)
@@ -40,9 +40,16 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -111,7 +118,13 @@ Save
 Move{x: -200.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -155,7 +168,13 @@ Save
 Move{x: -170.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -207,7 +226,7 @@ fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -255,7 +274,7 @@ fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(lap(tick))
 
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -278,9 +297,16 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -409,7 +435,7 @@ Then change `narwhal` to move to that place. It no longer needs `time`:
 ```nomi
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -444,7 +470,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -477,9 +503,16 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(flick * 2 - 20)
+    |> picture.move(-22, 2.5)
 end
 
 fn body() -> picture.Picture
@@ -547,19 +580,66 @@ until its tusk touches the right edge, turns around, and swims back,
 facing the way it goes. Drag the slider: it turns at tick 200, where the
 answer goes from `True` to `False`.
 
-[Chapter 11](/book/and-or-not/) adds a second thing that decides: a crab
-that peeks out from behind a rock when it is safe.
+The tail's flick snaps back. Make it swing back instead: add `swing`
+below `lap`:
 
-## Change it
+```nomi
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
 
-Make these changes to your program, and press **Play** after each.
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+```
 
-1. In `heading_right?`, change `<` to `<=`. At tick 200 the narwhal now
-   faces right, because 200 is less than or equal to 200.
-2. In `narwhal`, change `picture.flip(shape)` to `shape`. Nothing turns
-   the narwhal around now, so it swims back tail first.
-3. In `across`, change both `100` and `300` to `200`. The narwhal now
-   swims from the left edge to the middle and back.
+It is the same shape as `across`: one way for half its lap, the other way
+for the rest. Every 40 ticks it goes from -10 to 10 and back.
+
+Change `tail` to turn by `swing` in place of `flick`, and to move its base
+with the body:
+
+```nomi
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+```
+
+Change `body`, and in `narwhal` change `body()` to `body(tick)`:
+
+```nomi
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+```
 
 <!-- edit here -->
 
@@ -580,7 +660,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -613,22 +693,180 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
     back =
         picture.curve([
             (11,    0),
             (8,     6.5),
             (1,     9.5),
             (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
+end
+```
+
+Press **Play**. The body bends as the tail wags. A curve's points are
+numbers, so they can be worked out too. `body` moves the four points
+nearest the tail by `bend`, so the picture changes shape.
+
+## Change it
+
+Make these changes to your program, and press **Play** after each.
+
+1. In `heading_right?`, change `<` to `<=`. At tick 200 the narwhal now
+   faces right, because 200 is less than or equal to 200.
+2. In `narwhal`, change `picture.flip(shape)` to `shape`. Nothing turns
+   the narwhal around now, so it swims back tail first.
+3. In `tail`, change `* 2.5` to `* 5`. The tail now wags twice as far.
+
+<!-- edit here -->
+
+```nomi-step
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [water(), narwhal(tick), sand()]
+    |> picture.group()
+end
+
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(tick), tusk(), body(tick), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
+end
+
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
+end
+
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
             (-8,    -7),
             (1,     -9),
             (8,     -6.5),
@@ -743,7 +981,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -754,22 +992,36 @@ fn looking_right?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
     back =
         picture.curve([
             (11,    0),
             (8,     6.5),
             (1,     9.5),
             (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
             (-8,    -7),
             (1,     -9),
             (8,     -6.5),
@@ -817,7 +1069,13 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Curve{points: [(21.0, 2.5), (27.0, 8.0), (32.0, 9.5), (29.0, 4.0), (31.0, -2.0), (27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 22.0, y: 0.5}
+Save
+Turn{degrees: 25.0}
+Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: -8.0, y: 1.0}
 Polygon{points: [(-0.0, 1.5), (-25.0, 0.0), (-0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -842,7 +1100,7 @@ Move{x: -19.3, y: -0.25}
 Line{x: -1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(-11.0, 0.0), (-8.0, 6.5), (-1.0, 9.5), (8.0, 8.5), (16.0, 5.5), (23.0, 3.5), (23.5, 1.0), (17.0, -2.5), (8.0, -7.0), (-1.0, -9.0), (-8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-11.0, 0.0), (-8.0, 6.5), (-1.0, 9.5), (8.0, 8.5), (16.0, 4.5), (23.0, 1.5), (23.5, -1.0), (17.0, -3.5), (8.0, -7.0), (-1.0, -9.0), (-8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Curve{points: [(1.0, -6.0), (5.0, -11.0), (9.0, -13.5), (4.0, -12.5), (-2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
 Move{x: -5.0, y: 3.0}
@@ -854,7 +1112,13 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -909,7 +1173,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -924,22 +1188,36 @@ fn looking_right?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
     back =
         picture.curve([
             (11,    0),
             (8,     6.5),
             (1,     9.5),
             (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
             (-8,    -7),
             (1,     -9),
             (8,     -6.5),
@@ -987,7 +1265,13 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 0.5}
+Save
+Turn{degrees: -25.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -1012,7 +1296,7 @@ Move{x: 19.3, y: -0.25}
 Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 4.5), (-23.0, 1.5), (-23.5, -1.0), (-17.0, -3.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}
@@ -1024,7 +1308,13 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Scale{factor: 3.0}
-Curve{points: [(21.0, 2.5), (27.0, 8.0), (32.0, 9.5), (29.0, 4.0), (31.0, -2.0), (27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 22.0, y: 2.5}
+Save
+Turn{degrees: -0.0}
+Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: -8.0, y: 1.0}
 Polygon{points: [(-0.0, 1.5), (-25.0, 0.0), (-0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -1058,11 +1348,10 @@ Restore
 Restore
 -->
 
-### A bubble in the light
+### A narwhal that stays turned
 
-This bubble rises toward the light, and should turn white at tick 20 and
-stay white. It turns white for one tick only. Change the comparison in
-`bubble_color`.
+This narwhal should turn around at tick 20 and stay turned. It turns for
+one tick only. Change the comparison in `turned?`.
 
 ```nomi-run lesson
 import
@@ -1075,18 +1364,87 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), narwhal(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    picture.circle(20)
-    |> picture.fill(bubble_color(tick))
-    |> picture.move(0, Int.to_float(tick) - 60)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(tick), tusk(), body(tick), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    if turned?(tick) then picture.flip(shape) else shape
 end
 
-fn bubble_color(tick: Int) -> picture.Color
-    if tick == 20 then .White else .Gray
+fn turned?(tick: Int) -> Bool
+    tick == 20
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -1099,24 +1457,96 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -60.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Scale{factor: 3.0}
+Save
+Move{x: -22.0, y: 0.5}
+Save
+Turn{degrees: -25.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 4.5), (-23.0, 1.5), (-23.5, -1.0), (-17.0, -3.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -30.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Scale{factor: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 -->
 
 ```nomi-hint
-tick == 20 is True at one tick only, tick 20 itself. At tick 21 the answer is False again, and the bubble goes back to gray.
+tick == 20 is True at one tick only, tick 20 itself. At tick 21 the answer is False again, and the narwhal turns back.
 ```
 
 ```nomi-hint
-The bubble should be white at tick 20 and at every tick after it. That is greater than or equal to 20, written >=.
+The narwhal should be turned at tick 20 and at every tick after it. That is greater than or equal to 20, written >=.
 ```
 
 ```nomi-solution
@@ -1130,18 +1560,87 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), narwhal(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    picture.circle(20)
-    |> picture.fill(bubble_color(tick))
-    |> picture.move(0, Int.to_float(tick) - 60)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(tick), tusk(), body(tick), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    if turned?(tick) then picture.flip(shape) else shape
 end
 
-fn bubble_color(tick: Int) -> picture.Color
-    if tick >= 20 then .White else .Gray
+fn turned?(tick: Int) -> Bool
+    tick >= 20
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
 fn water() -> picture.Picture
@@ -1154,15 +1653,87 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -60.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Scale{factor: 3.0}
+Save
+Move{x: -22.0, y: 0.5}
+Save
+Turn{degrees: -25.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 4.5), (-23.0, 1.5), (-23.5, -1.0), (-17.0, -3.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -30.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 3.0}
+Save
+Move{x: 22.0, y: 2.5}
+Save
+Turn{degrees: -0.0}
+Curve{points: [(-1.0, 0.0), (5.0, 5.5), (10.0, 7.0), (7.0, 1.5), (9.0, -4.5), (5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: -8.0, y: 1.0}
+Polygon{points: [(-0.0, 1.5), (-25.0, 0.0), (-0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: -3.3, y: -1.2}
+Line{x: -1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -7.3, y: -1.0}
+Line{x: -1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -11.3, y: -0.75}
+Line{x: -1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -15.3, y: -0.5}
+Line{x: -1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: -19.3, y: -0.25}
+Line{x: -1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(-11.0, 0.0), (-8.0, 6.5), (-1.0, 9.5), (8.0, 8.5), (16.0, 5.5), (23.0, 3.5), (23.5, 1.0), (17.0, -2.5), (8.0, -7.0), (-1.0, -9.0), (-8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(1.0, -6.0), (5.0, -11.0), (9.0, -13.5), (4.0, -12.5), (-2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 -->
 
