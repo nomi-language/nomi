@@ -197,7 +197,7 @@ pear,4
 A writer over a file keeps what you write in memory and sends it to the
 file in large pieces, so writing to a disk can fail late, when the writer
 closes. That is why `Writer.close` returns a `Result`, and why the success
-path ends with `Writer.close(w)?`: the close commits the write and reports
+path ends with `try Writer.close(w)`: the close commits the write and reports
 a failed close. A `defer` cannot return an error, so the deferred
 `Writer.discard(w)` only gives the write up when the function leaves any
 other way, by an `Err` or a trap, and with `.ReplaceAtomically` the old
@@ -208,8 +208,8 @@ close.
 The compiler checks both halves. Leave out a `defer`, and the error is
 `` `r` is never released; write `defer Reader.close_quietly(r)` after it,
 or return it ``; return `Ok` without the close, and it is `` `w` is
-discarded here: this path returns without `Writer.close(w)?` ``. A
-reader dropped unread, `_ = fs.open(path)?`, is an error too. The
+discarded here: this path returns without `try Writer.close(w)` ``. A
+reader dropped unread, `_ = try fs.open(path)`, is an error too. The
 editor's quick fix writes the missing lines
 ([Releasing resources](/spec/statements-and-control-flow/#releasing-resources)).
 
