@@ -131,7 +131,7 @@ var explanations = map[string]string{
 	"released-value-escapes": "A `defer` releases a resource when its block ends, but the value (or a value holding it) " +
 		"leaves that block: as the block's value, in a `return`, inside a struct or constructor, or captured by a lambda. " +
 		"It would be used after it is closed. Defer the release where the value is finally used, or hand it on without deferring it here.",
-	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `??` " +
+	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `?` " +
 		"or an error `return` between the acquisition and the hand-on leaves without releasing it. Write `defer on error` " +
 		"with its release right after the binding (`defer on error sql.close_quietly(conn)`), which runs only if the function fails, " +
 		"or move an existing `defer` up to right after the binding.",
@@ -139,12 +139,12 @@ var explanations = map[string]string{
 		"(returns it, or stores it in what it returns), but this path returns normally without handing it on or releasing it. " +
 		"A `defer on error` does not run here, since the return is not a failure. Call the release on this path before the return " +
 		"(`Reader.close_quietly(r)` before `return Ok(None)`). A plain `defer` would release the value on the paths that hand it on too.",
-	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `??` or a `return` of `Err` or `None`, " +
+	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `?` or a `return` of `Err` or `None`, " +
 		"and this function returns a type that carries no failure, so only a trap would run it. Write `defer`.",
 	"discarded-resource": "A call acquires a resource and the value is dropped (bound to `_` or left unused), so nothing " +
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
-		"deferred discard throws the output away. Call `Writer.close(w)??` before each success return; error exits need nothing.",
+		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
 	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file: " +
 		"no other file sees it, a test file beside it included, so a test of it is a `test` block in the same file. Drop `private` " +
 		"so every file of the package sees it, write `pub` so every package does, or move the code into the declaring file.",
@@ -196,7 +196,7 @@ var explanations = map[string]string{
 		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
-		"A path that leaves the block early, by `??`, `return`, `break` or `continue`, needs nothing: the block cancels " +
+		"A path that leaves the block early, by `?`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
 		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
@@ -215,7 +215,11 @@ var explanations = map[string]string{
 		"a ``Currency`...` `` literal already names; the literal is checked at compile time.",
 	"undefined-variable": "A name is used as a value and nothing in scope binds it. Check the spelling against the help's " +
 		"suggestion, bind the name before the use, or import the file that declares it. The Bool literals are `True` and `False`, " +
-		"and an absent value is `None`.",
+		"and an absent value is `None`. A name takes the `?` written against it, so a try on a name is written in parentheses: " +
+		"`(found)?`, not `found?`.",
+	"no-field": "`value.field` reads a field the value's struct type does not have. Check the spelling against the help's " +
+		"suggestion, or call a function of the type as `Type.function(value)`. A field's name takes the `?` written against it, " +
+		"so a try on a field is written in parentheses: `(resp.body)?`, not `resp.body?`.",
 	"unknown-type": "A type name names no type in scope. Check the spelling, declare the type, or import the file or std module " +
 		"that declares it; the help names a std module or a dotted type when one matches.",
 	"undefined-type-or-variant": "A capitalized name is used as a value and names no type and no variant in scope. " +
@@ -281,6 +285,6 @@ var explanations = map[string]string{
 	"stray-question-mark": "A name ends in `?` and holds neither a `Bool` nor a function that returns `Bool`: a function with another " +
 		"result type, a parameter, a binding, a field or a `once` of another type (an `Option<Bool>`, a subtype of Bool and a type " +
 		"parameter count as other types), a module, or an import alias of a name without one. A Bool value may end in `?` " +
-		"(`near? = a > b`), and a function that returns Bool must. Remove it; the fix renames every use too. A `?` after a value is " +
-		"not an operator: to propagate a failure, write `value??`.",
+		"(`near? = a > b`), and a function that returns Bool must. Remove it; the fix renames every use too. A `?` written against a name " +
+		"is part of the name, so a try on a value is written in parentheses: `(value)?`.",
 }

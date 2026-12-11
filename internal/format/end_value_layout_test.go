@@ -221,7 +221,7 @@ end
     first = case xs
         [] -> None
         [x, ..] -> Some(x)
-    end??
+    end?
     Some(first)
 end
 `,
@@ -230,7 +230,7 @@ end
         case xs
             []      -> None
             [x, ..] -> Some(x)
-        end??
+        end?
 
     Some(first)
 end

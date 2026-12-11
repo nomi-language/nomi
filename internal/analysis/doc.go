@@ -475,13 +475,13 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, TypeExprTypes,
 // ExpectedTypes, References with each reference's CallType and DispatchImpl,
-// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `??` markers, the type each enum and distinct type declaration builds), and returns each place a record is
+// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers, the type each enum and distinct type declaration builds), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
 // declaration's own. A type the checker instantiates from a declaration
 // keeps the declaration's Origin, and a type it makes for std's `Result`
-// with no declaration in hand (a `??` operand's expected type) names
+// with no declaration in hand (a `?` operand's expected type) names
 // std/results, so no struct, enum, distinct type or interface an
 // expression's type or expected type holds is OriginUnresolved, and the
 // builder finds every declaration by identity. Derive-synthesized bodies and the functions a
@@ -754,7 +754,7 @@
 // `Route.to` and `Set.add`. A rule about a checked type asks whether it is
 // std's by its nominal identity (isStdType: origin and name, or a type the
 // checker builds for it with no declaration at hand), never by its name
-// alone: a `??` over a Result, an Option's payload, a Bool, a Vector, Iter,
+// alone: a `?` over a Result, an Option's payload, a Bool, a Vector, Iter,
 // Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
 // in a program's files, but `Localize` is not: a program's own interface
 // of that name is no phrase placeholder's. StdRuleTypes lists the types
@@ -984,7 +984,7 @@
 // what a call of a record's impl function reaches, which the builder
 // calls it by, a rendering's and an operator's alike. The error a typed literal is refused with, E of a fixed
 // literal's handler's `Result<T, E>` or a checked literal's check's
-// LiteralError (TypedLiteral.Failure), and the error a `!!` over a Result
+// LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays). DisplayOf answers that
 // record for any type, which the builder asks for a value it renders by
@@ -1309,7 +1309,7 @@
 // import of `Err as Fail` fails and a program enum's `Err` does not.
 //
 // collectAcquisitions walks the body for bindings whose name has a Release
-// type and whose value, without its `??`, `!!` and parentheses, is an
+// type and whose value, without its `?`, `!` and parentheses, is an
 // acquiring call or pipe (acquired): its type is a Release type or a
 // `Result` holding one, it contains no identifier or field access of a
 // Release type outside a lambda, and it is no constructor call. A `Reader`
@@ -1338,7 +1338,7 @@
 //     call of the release or the commit. The fix inserts the release
 //     before a return that starts its line.
 //   - `leaks-on-error` (checkErrorExits): in a body that can propagate, the
-//     first `??` or `return` of `Err` or `None` (firstErrorExit, outside
+//     first `?` or `return` of `Err` or `None` (firstErrorExit, outside
 //     lambdas) in the statements between the binding and the first `defer`
 //     or `defer on error` taking the name, or, with neither, the first
 //     statement that hands it on (handsOnIn, or the last one yielding it).
@@ -1476,7 +1476,12 @@
 // builder holds a function's name to it both ways, beside a function
 // type's other checks, and the checker holds each value the file declares
 // to it once the file's types are settled (checkValueNames), where a
-// value's `?` is allowed and never required.
+// value's `?` is allowed and never required. A name takes the `?` written
+// against it (lexer.NameEnd), so an unknown `found?` with `found` in scope
+// (UndefinedVariableCode) and an unknown field `body?` on a type with a
+// field `body` (NoFieldCode) are a try written without its parentheses:
+// their help and Fix write `(found)?` (tryOnRead, suggest.go, over
+// parser.TryOnRead, which the parser's error for `found ?` shares).
 //
 // Nothing recognizes a diagnostic by its message. The language server's
 // quick fixes read Code and Args, or offer the Fix as it is; a later pass
@@ -1510,8 +1515,8 @@
 // `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
 // recorded during the check, and FileHints reads them as hints, for the
 // language server and `nomi check --hints` alike. The last carries a fix
-// when a `!!` unwraps the call: it names the subtype's function and
-// drops the `!!`. The counterpart is the subtype's function of the same
+// when a `!` unwraps the call: it names the subtype's function and
+// drops the `!`. The counterpart is the subtype's function of the same
 // name and arity whose result is no Option, so `Iter.reduce`, which takes
 // a seed `NonEmptyList.reduce` does not, has none.
 //

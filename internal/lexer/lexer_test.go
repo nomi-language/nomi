@@ -1491,62 +1491,56 @@ func TestIsCompleteOpenMultilineString(t *testing.T) {
 }
 
 func TestLexQuestionIsItsOwnToken(t *testing.T) {
-	// A `??` is never part of a name: `empty??(xs)` is the name `empty`, a
-	// `??` and a call's parentheses.
-	assertTokens(t, "empty??(xs)", []token.Token{
+	// After anything but a name, a `?` is its own token: `(empty)?(xs)` is
+	// a parenthesized name, the try operator and a call's parentheses.
+	assertTokens(t, "(empty)?(xs)", []token.Token{
+		tok(token.LPAREN, "("),
 		tok(token.IDENT, "empty"),
-		tok(token.QUESTION, "??"),
+		tok(token.RPAREN, ")"),
+		tok(token.QUESTION, "?"),
 		tok(token.LPAREN, "("),
 		tok(token.IDENT, "xs"),
 		tok(token.RPAREN, ")"),
 		tok(token.EOF, ""),
 	})
-	assertTokens(t, "f(x)??.name", []token.Token{
+	assertTokens(t, "f(x)?.name", []token.Token{
 		tok(token.IDENT, "f"),
 		tok(token.LPAREN, "("),
 		tok(token.IDENT, "x"),
 		tok(token.RPAREN, ")"),
-		tok(token.QUESTION, "??"),
+		tok(token.QUESTION, "?"),
 		tok(token.DOT, "."),
 		tok(token.IDENT, "name"),
 		tok(token.EOF, ""),
 	})
-	// `!!` and `??` follow each other; `!=` stays not-equal.
-	assertTokens(t, "r!!?? != x", []token.Token{
+	// `!` and `?` follow each other; `!=` stays not-equal.
+	assertTokens(t, "r()!? != x", []token.Token{
 		tok(token.IDENT, "r"),
-		tok(token.BANGBANG, "!!"),
-		tok(token.QUESTION, "??"),
+		tok(token.LPAREN, "("),
+		tok(token.RPAREN, ")"),
+		tok(token.BANG, "!"),
+		tok(token.QUESTION, "?"),
 		tok(token.BANGEQ, "!="),
 		tok(token.IDENT, "x"),
 		tok(token.EOF, ""),
 	})
 }
 
-// TestLexDoubledMarks holds the postfix marks' tokens: `??` and `!!` are one
-// token each, a lone `?` is an ILLEGAL token whose Problem says to write
-// `??`, a lone `!` stays BANG, and `!!` is taken before `!=`, so `x!!= y`
-// is `x!!` and then `=`.
-func TestLexDoubledMarks(t *testing.T) {
-	assertTokens(t, "x??", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.QUESTION, "??"),
-		tok(token.EOF, ""),
-	})
-	assertTokens(t, "x!!", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.BANGBANG, "!!"),
+// TestLexPostfixMarks holds the postfix marks' tokens: `?` and `!` are one
+// token each, `!=` is not-equal, so `x!= y` is `x != y` and a trap before a
+// comparison is `x! == y`, and `??` and `!!` are ILLEGAL tokens whose
+// Problem says the operators are `?` and `!`.
+func TestLexPostfixMarks(t *testing.T) {
+	assertTokens(t, "f()?", []token.Token{
+		tok(token.IDENT, "f"),
+		tok(token.LPAREN, "("),
+		tok(token.RPAREN, ")"),
+		tok(token.QUESTION, "?"),
 		tok(token.EOF, ""),
 	})
 	assertTokens(t, "x!", []token.Token{
 		tok(token.IDENT, "x"),
 		tok(token.BANG, "!"),
-		tok(token.EOF, ""),
-	})
-	assertTokens(t, "x!!= y", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.BANGBANG, "!!"),
-		tok(token.EQ, "="),
-		tok(token.IDENT, "y"),
 		tok(token.EOF, ""),
 	})
 	assertTokens(t, "x!= y", []token.Token{
@@ -1555,36 +1549,50 @@ func TestLexDoubledMarks(t *testing.T) {
 		tok(token.IDENT, "y"),
 		tok(token.EOF, ""),
 	})
-	for _, src := range []string{"x ? y", "x???"} {
+	assertTokens(t, "x! == y", []token.Token{
+		tok(token.IDENT, "x"),
+		tok(token.BANG, "!"),
+		tok(token.EQEQ, "=="),
+		tok(token.IDENT, "y"),
+		tok(token.EOF, ""),
+	})
+	assertTokens(t, "x! != y", []token.Token{
+		tok(token.IDENT, "x"),
+		tok(token.BANG, "!"),
+		tok(token.BANGEQ, "!="),
+		tok(token.IDENT, "y"),
+		tok(token.EOF, ""),
+	})
+	for _, src := range []string{"f()??", "f()!!", "(x)??", "x!!"} {
 		tokens := Lex(src)
-		var lone *token.Token
+		var doubled *token.Token
 		for i := range tokens {
 			if tokens[i].Type == token.ILLEGAL {
-				lone = &tokens[i]
+				doubled = &tokens[i]
 				break
 			}
 		}
-		if lone == nil {
-			t.Errorf("%q: no ILLEGAL token for the lone `?`: %v", src, tokens)
+		if doubled == nil {
+			t.Errorf("%q: no ILLEGAL token for the doubled operator: %v", src, tokens)
 			continue
 		}
-		if lone.Lexeme != "?" || lone.Col != strings.LastIndex(src, "?")+1 {
-			t.Errorf("%q: the ILLEGAL token is %q at column %d, want the last `?`", src, lone.Lexeme, lone.Col)
+		if want := src[len(src)-2:]; doubled.Lexeme != want || doubled.Col != len(src)-1 {
+			t.Errorf("%q: the ILLEGAL token is %q at column %d, want %q at column %d", src, doubled.Lexeme, doubled.Col, want, len(src)-1)
 		}
-		if want := "`?` is not an operator: to propagate a failure, write `??`"; lone.Problem != want {
-			t.Errorf("%q: Problem = %q, want %q", src, lone.Problem, want)
+		if doubled.Problem != token.DoubledTryProblem {
+			t.Errorf("%q: Problem = %q, want %q", src, doubled.Problem, token.DoubledTryProblem)
 		}
 	}
 }
 
 func TestLexLineEndingInQuestionEndsTheStatement(t *testing.T) {
-	tokens := Lex("a = f()??\nb = 2")
+	tokens := Lex("a = f()?\nb = 2")
 	for i, tk := range tokens {
 		if tk.Type == token.QUESTION && i+1 < len(tokens) && tokens[i+1].Type == token.NEWLINE {
 			return
 		}
 	}
-	t.Fatalf("a line ending in `??` must end its statement: %v", tokens)
+	t.Fatalf("a line ending in `?` must end its statement: %v", tokens)
 }
 
 func TestLexTryIsAnIdentifier(t *testing.T) {

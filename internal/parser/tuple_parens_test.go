@@ -68,9 +68,9 @@ func TestLambdaTupleParameterAtTheTopLevel(t *testing.T) {
 }
 
 // A call's `(` is on the line its callee ends on: a `(` that starts the next
-// line starts a statement, here a tuple destructure after a `!!`.
+// line starts a statement, here a tuple destructure after a `!`.
 func TestParenOnTheNextLineIsNotACall(t *testing.T) {
-	nodes := parse(t, "fn main()\n    x = f()!!\n    (a, b) = x\nend\n")
+	nodes := parse(t, "fn main()\n    x = f()!\n    (a, b) = x\nend\n")
 	body := nodes[0].(*ast.FuncDef).Body.Stmts
 	if len(body) != 2 {
 		t.Fatalf("got %d statements, want 2", len(body))

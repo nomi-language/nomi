@@ -107,7 +107,7 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 			"fn f(xs: Option<Int>) -> Option<Int>\n" +
 				"    xs // c1\n" +
 				"    // c2\n" +
-				"    |> Option.map(fn x -> x)?? // c3\n" +
+				"    |> Option.map(fn x -> x)? // c3\n" +
 				"    // c4\n" +
 				"    // c5\n" +
 				"    |> case\n" +
@@ -128,7 +128,7 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 				"        2\n" +
 				"    end // c3\n" +
 				"    // c4\n" +
-				"    |> then?? fn v -> Some(v) // c5\n" +
+				"    |> then? fn v -> Some(v) // c5\n" +
 				"    // c6\n" +
 				"    |> Some()\n" +
 				"end\n",
@@ -140,7 +140,7 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 				"    xs\n" +
 				"    |> tap fn v -> io.println(v) // c1\n" +
 				"    // c2\n" +
-				"    |> then?? fn v -> List.first(v) // c3\n" +
+				"    |> then? fn v -> List.first(v) // c3\n" +
 				"    // c4\n" +
 				"    // c5\n" +
 				"    |> then fn v -> v + 1 // c6\n" +
@@ -159,19 +159,19 @@ func TestFormat_CommentLinesAboveAPipeStageParse(t *testing.T) {
 	}
 }
 
-// A comment after a `??` stage, before the next stage, stays at the end of
-// the `??`'s line.
+// A comment after a `?` stage, before the next stage, stays at the end of
+// the `?`'s line.
 func TestFormat_ACommentAfterAQuestionStageStays(t *testing.T) {
 	for name, body := range map[string]string{
-		"a ?? stage": "xs\n" +
-			"    |> List.first()?? // c\n" +
+		"a ? stage": "xs\n" +
+			"    |> List.first()? // c\n" +
 			"    |> Some()",
-		"a then?? stage": "xs\n" +
-			"    |> then?? fn v -> List.first(v) // c\n" +
+		"a then? stage": "xs\n" +
+			"    |> then? fn v -> List.first(v) // c\n" +
 			"    |> Some()",
-		"a ?? stage in a binding": "ys =\n" +
+		"a ? stage in a binding": "ys =\n" +
 			"        xs\n" +
-			"        |> List.first()?? // c\n" +
+			"        |> List.first()? // c\n" +
 			"        |> Some()",
 	} {
 		t.Run(name, func(t *testing.T) {

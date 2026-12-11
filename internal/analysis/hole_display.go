@@ -62,7 +62,7 @@ type DisplayRender struct {
 // the checker records once the file's variables are closed: an
 // interpolation hole (at, of the type the checker gave it), or, with
 // failure set, the error of type t a fixed typed literal's handler or a
-// `!!` over a Result shows when it fails (at the *ast.TaggedString or the
+// `!` over a Result shows when it fails (at the *ast.TaggedString or the
 // *ast.Unwrap).
 type displayUse struct {
 	at      ast.Node
@@ -72,7 +72,7 @@ type displayUse struct {
 
 // recordDisplays records how each value the file's bodies render by
 // Display renders (displayRenderOf): a hole's in HoleDisplays, a typed
-// literal's failure in its TypedLiteral's Failure, a `!!`'s in
+// literal's failure in its TypedLiteral's Failure, a `!`'s in
 // UnwrapFailures.
 func (c *checker) recordDisplays() {
 	if c.fa == nil || len(c.displayUses) == 0 {
