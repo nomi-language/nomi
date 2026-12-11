@@ -80,9 +80,15 @@ expect, in a form the computer can check.
 
 ## Change it
 
-The program below adds the crab's `safe?` from
-[chapter 11](/book/and-or-not/) and two tests for it. A test earns its
-place when something goes wrong, so break `heading_right?` and watch.
+The program below adds `swing` from [chapter 10](/book/decisions/),
+`safe?` and `blinking?` from [chapter 11](/book/and-or-not/), and five
+tests. `swing` is a good function to test: its answer is a number you
+know at four moments, and it repeats every 40 ticks. The last test checks
+a "never". At tick 360 the remainder says blink, but the crab is out, so
+`assert not blinking?(360)`.
+
+A test earns its place when something goes wrong, so break
+`heading_right?` and watch.
 
 1. In `heading_right?`, change `< 200` to `<= 200`. A moment after you
    stop typing, the page runs the tests again. The second test now says
@@ -90,7 +96,7 @@ place when something goes wrong, so break `heading_right?` and watch.
    the `assert` itself.
 2. Read which one failed: `assert not heading_right?(200)`. With `<= 200`,
    the narwhal still heads right at tick 200, and the test caught it.
-3. Change `<= 200` back to `< 200`. All five pass again.
+3. Change `<= 200` back to `< 200`. All eight pass again.
 
 ```nomi-run
 fn across(tick: Int) -> Float
@@ -113,6 +119,20 @@ end
 
 fn safe?(tick: Int) -> Bool
     across(tick) < 0 and not heading_right?(tick)
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and not safe?(tick)
 end
 
 test "the narwhal starts at the left, heading right"
@@ -138,6 +158,24 @@ end
 
 test "the crab peeks out once the narwhal swims away past the middle"
     assert safe?(340)
+end
+
+test "the tail swings from one side to the other and back"
+    assert swing(0) == -10
+    assert swing(10) == 0
+    assert swing(20) == 10
+    assert swing(30) == 0
+end
+
+test "the swing starts again every 40 ticks"
+    assert swing(40) == swing(0)
+    assert swing(95) == swing(15)
+end
+
+test "the narwhal blinks, but never while the crab is out"
+    assert blinking?(0)
+    assert not blinking?(30)
+    assert not blinking?(360)
 end
 ```
 <!-- expect
@@ -203,91 +241,68 @@ the middle.
 These two tasks are checked by tests, not by a picture. Press **Check**
 to run them.
 
-### A crab that hides
+### A tail that snaps back
 
-`safe?` should be `True` only when the narwhal is left of the middle and
-swimming away. It is wrong for part of the lap. Fix it until all three
-tests pass.
+`swing` should take the tail from -10 to 10 and back every 40 ticks. The
+way back is wrong. Fix it until all three tests pass.
 
 ```nomi-run lesson
-fn safe?(tick: Int) -> Bool
-    across(tick) < 0
-end
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
 
-fn across(tick: Int) -> Float
-    time = Int.to_float(lap(tick))
-
-    if heading_right?(tick) then
-        time - 100
+    if step < 20 then
+        Int.to_float(step) - 10
     else
-        300 - time
+        Int.to_float(step) - 30
     end
 end
 
-fn heading_right?(tick: Int) -> Bool
-    lap(tick) < 200
-end
-
-fn lap(tick: Int) -> Int
-    Int.remainder(tick, 400)
-end
-
 // The checks below run when you press Check. You don't need to change them.
-test "the crab peeks out behind the narwhal"
-    assert safe?(340)
+test "the tail starts all the way to one side"
+    assert swing(0) == -10
 end
 
-test "the crab hides on the narwhal's way back"
-    assert not safe?(250)
+test "halfway, it is all the way to the other side"
+    assert swing(20) == 10
 end
 
-test "the crab hides while the narwhal comes toward it"
-    assert not safe?(50)
+test "then it swings back"
+    assert swing(30) == 0
+    assert swing(35) == -5
 end
 ```
 
 ```nomi-hint
-Press Check and read which test fails. At tick 50 the narwhal is left of the middle but swimming toward the crab, and the crab peeks out anyway, because the function asks only one question.
+Press Check and read which tests fail. At tick 20 the tail should be at 10, but it is at -10. It snaps back, like the flick in chapter 9, and climbs again.
 ```
 
 ```nomi-hint
-Add the second question with and: the narwhal must also not be heading right.
+In the else branch the answer must go down as step grows. Take step away from 30, not 30 away from step.
 ```
 
 ```nomi-solution
-fn safe?(tick: Int) -> Bool
-    across(tick) < 0 and not heading_right?(tick)
-end
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
 
-fn across(tick: Int) -> Float
-    time = Int.to_float(lap(tick))
-
-    if heading_right?(tick) then
-        time - 100
+    if step < 20 then
+        Int.to_float(step) - 10
     else
-        300 - time
+        30 - Int.to_float(step)
     end
 end
 
-fn heading_right?(tick: Int) -> Bool
-    lap(tick) < 200
-end
-
-fn lap(tick: Int) -> Int
-    Int.remainder(tick, 400)
-end
-
 // The checks below run when you press Check. You don't need to change them.
-test "the crab peeks out behind the narwhal"
-    assert safe?(340)
+test "the tail starts all the way to one side"
+    assert swing(0) == -10
 end
 
-test "the crab hides on the narwhal's way back"
-    assert not safe?(250)
+test "halfway, it is all the way to the other side"
+    assert swing(20) == 10
 end
 
-test "the crab hides while the narwhal comes toward it"
-    assert not safe?(50)
+test "then it swings back"
+    assert swing(30) == 0
+    assert swing(35) == -5
 end
 ```
 
@@ -360,7 +375,8 @@ end
   of its asserts do.
 - The report says `ok` or `FAIL` for each test, and for a failure it
   shows the `assert` that was not true.
-- A test is worth the most at an edge, where the answer changes.
+- A test is worth the most at an edge, where the answer changes. With
+  `not`, it can check that something never happens.
 - A test can be wrong too. When one fails, decide which is mistaken, the
   code or the test.
 
