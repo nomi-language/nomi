@@ -331,7 +331,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -1401,7 +1401,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -2189,7 +2189,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -2941,7 +2941,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -3240,7 +3240,7 @@ Press **Play** and swim past a shark. It turns to face you.
 
 Make these changes, and press **Play** after each.
 
-1. In `Kind.traits`, change the shark's `speed` to 2. A shark now swims
+1. In `Kind.traits`, change the shark's `speed` to 3. A shark now swims
    faster than the narwhal. Put back 0.7.
 2. In `arriving`, change `6` to `2`. Every other enemy is a shark. Put
    back 6.
@@ -3662,7 +3662,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 

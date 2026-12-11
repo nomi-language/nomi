@@ -697,7 +697,7 @@ struct Narwhal
             drift:  Drift.still(),
             pose:   Pose.fresh(),
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
             range:  110,
             pickup: 25,
         }
@@ -1770,6 +1770,12 @@ end
 `Item.applied` is what an item does. Flippers make the narwhal swim a
 fifth faster, the Spyglass makes its tusk aim a fifth farther, and a
 Shell gives it two more hearts.
+
+A thing in a shop is only worth buying if you start without enough of
+it. Until now the narwhal swam at 2.5, which outruns everything, so
+nobody would pay to swim faster. In `Narwhal.new`, in `narwhal.nomi`,
+change `speed: 2.5` to `speed: 1.5`. A crab swims at 1.2, so the narwhal
+now only stays a little ahead of one, and the Flippers earn their price.
 
 An item on sale is an **offer**, and an offer can be sold. The shop is
 its offers. Add these below `Item`:

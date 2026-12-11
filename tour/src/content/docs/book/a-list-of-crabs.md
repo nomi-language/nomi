@@ -180,7 +180,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -890,7 +890,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -1514,7 +1514,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 

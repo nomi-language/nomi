@@ -428,7 +428,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -1516,7 +1516,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -2330,7 +2330,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -3158,7 +3158,7 @@ struct Narwhal
             stroke: 0,
             facing: 1,
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 

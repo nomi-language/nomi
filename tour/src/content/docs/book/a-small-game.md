@@ -409,7 +409,7 @@ end
 ```
 
 In `Narwhal`, add a `speed` part, and change `new` so the narwhal starts
-still, with a speed of 1.5:
+still, with a speed of 2.5:
 
 ```nomi
 struct Narwhal
@@ -427,7 +427,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 ```
@@ -554,7 +554,7 @@ Press **Play**, click the picture, and swim into each wall.
 Make these changes to your program. After each, press **Play** and click
 the picture.
 
-1. In `new`, change `speed: 1.5` to `speed: 4`. The narwhal darts.
+1. In `new`, change `speed: 2.5` to `speed: 6`. The narwhal darts.
 2. In `steered`, change `narwhal.stroke + beat` to `narwhal.stroke + 1`.
    The tail beats all the time again, as in chapter 15.
 3. Change `side: Float = 188` to `side: Float = 100`. The narwhal stops
@@ -619,7 +619,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 
@@ -1143,7 +1143,7 @@ struct Narwhal
             age:    0,
             stroke: 0,
             facing: 1,
-            speed:  1.5,
+            speed:  2.5,
         }
     end
 

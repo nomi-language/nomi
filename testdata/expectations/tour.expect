@@ -1295,7 +1295,7 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T test result: ok. 17 passed, 0 failed
 T
-C book/it-worked-or-why-not.md:L5102
+C book/it-worked-or-why-not.md:L5108
 E 0
 N 0
 H 98d6045ac9d1838b92776b2937087de270e80ee62bb1406f3e325058dcb0ac66
@@ -1306,7 +1306,7 @@ T No snack has that code.
 T dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
 T dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
 T
-C book/it-worked-or-why-not.md:L5191
+C book/it-worked-or-why-not.md:L5197
 E 0
 N 0
 H 2c64652a80d8784ddaa653b4dca0afae8655f180d9083c2bba321496a064c3d6
@@ -1316,7 +1316,7 @@ T dbg line 4: quarter(10) = Err("5 is odd")
 T dbg line 5: quarter(7) = Err("7 is odd")
 T dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
 T
-C book/it-worked-or-why-not.md:L5235
+C book/it-worked-or-why-not.md:L5241
 E 1
 N 1
 H e9cd9d27ba9a0e32c6945206a81c1b8a34f72206a17625821c5212bca676b0ec
@@ -1327,7 +1327,7 @@ T     assert ticket(10, 5, 2) is Err(.NotEnough(3))
 T ok none left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L5312
+C book/it-worked-or-why-not.md:L5318
 E 1
 N 1
 H 58ed8c06fd635c75ed6714e9829fa81e91e496dfe02ab42dcaa70f34ef17e745
@@ -1341,7 +1341,7 @@ T       rides
 T         = [Ride{least: 90, name: "carousel"}]
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L5418
+C book/it-worked-or-why-not.md:L5424
 E 1
 N 1
 H 1788413ca9445cb20068b928d69981562ec6610de7bff14db68ce1c967cc97fa

@@ -627,7 +627,7 @@ struct Narwhal
             drift:  Drift.still(),
             pose:   Pose.fresh(),
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
             range:  110,
             pickup: 25,
         }
@@ -2135,7 +2135,7 @@ struct Narwhal
             drift:  Drift.still(),
             pose:   Pose.fresh(),
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
             range:  110,
             pickup: 25,
         }
@@ -3685,7 +3685,7 @@ struct Narwhal
             drift:  Drift.still(),
             pose:   Pose.fresh(),
             health: 5,
-            speed:  1.5,
+            speed:  2.5,
             range:  110,
             pickup: 25,
         }
