@@ -38,7 +38,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 2: half(10)! = 5
+dbg line 2: must half(10) = 5
 line 3: `half(3)` failed: 3 is odd
 -->
 

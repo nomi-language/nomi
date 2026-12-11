@@ -151,7 +151,7 @@ dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 dbg line 5: Vector.length(names) = 3
 dbg line 6: Vector.get(names, 1) = Some("Grace")
 dbg line 7: Vector.get(names, 5) = None
-dbg line 8: Vector.get(names, 1)! = "Grace"
+dbg line 8: must Vector.get(names, 1) = "Grace"
 dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 -->
 
