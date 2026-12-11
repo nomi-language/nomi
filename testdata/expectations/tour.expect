@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 612
-declared-cases 263
-failing 55
+records 629
+declared-cases 274
+failing 62
 C app-fields.md:L105
 E 0
 N 1
@@ -1031,6 +1031,136 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/finding-the-bug.md:L2245
+E 1
+N 1
+H abe92732f227789ae9bb88c62665f235b1e441df55ed6a3b7c3a36f0284f0dcd
+T FAIL key 1 picks the first card, key 2 the second and key 3 the third
+T   line 51: assertion failed
+T     assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+T     values:
+T       {..canvas.idle, keys: [.Digit1]}
+T         = Input{keys: Set[Digit1], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       slot({..canvas.idle, keys: [.Digit1]})
+T         = Some(1)
+T test result: FAILED. 0 passed, 1 failed
+T
+C book/finding-the-bug.md:L2378
+E 1
+N 1
+H 4a14de5c7eff7a63cc03d99f53f64c035264635307ad31df410aef12b8d378f2
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T FAIL newcomers take turns at the top, right, bottom and left edges
+T   line 107: assertion failed
+T     assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+T     values:
+T       wave
+T         = Wave{boost: 1.0, gap: 60, length: 900, number: 1, sharks: None}
+T       Wave.newcomer(wave, 0).place.y
+T         = -150.0
+T       screen.high / 2
+T         = 150.0
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T test result: FAILED. 20 passed, 1 failed
+T
+C book/finding-the-bug.md:L35
+E 0
+N 1
+H 0cd704d5c9aaf2f2d430fc98c56a703d86204ae922ae0300bafff302f9ea3fb2
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 34 passed, 0 failed
+T
+C book/finding-the-bug.md:L4308
+E 0
+N 1
+H 0cd704d5c9aaf2f2d430fc98c56a703d86204ae922ae0300bafff302f9ea3fb2
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 34 passed, 0 failed
+T
 C book/functions-that-use-functions.md:L1384
 E 0
 N 0
@@ -1450,6 +1580,129 @@ T         = Place{x: 0.0, y: 0.0}
 T       in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110)
 T         = Some(Place{x: 300.0, y: 0.0})
 T ok no crab at all
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L20
+E 0
+N 1
+H 0cd704d5c9aaf2f2d430fc98c56a703d86204ae922ae0300bafff302f9ea3fb2
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 34 passed, 0 failed
+T
+C book/money.md:L2106
+E 0
+N 0
+H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
+T dbg line 3: dime + 0.20 = 0.30000000000000004
+T dbg line 4: dime + 0.70 >= 0.80 = False
+T dbg line 7: exact + 0.20 = 0.30d
+T dbg line 8: exact + 0.70 >= 0.80 = True
+T
+C book/money.md:L5932
+E 0
+N 0
+H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
+T Notebook........3.49
+T Pencils.........1.99
+T Backpack.......24.99
+T Subtotal.......30.47
+T 15% off........-4.57
+T Tax 8.25%.......2.14
+T Total..........28.04
+T
+C book/money.md:L5989
+E 0
+N 0
+H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
+T dbg line 3: price + 1 = 3.50d
+T dbg line 4: price * 2 = 5.00d
+T dbg line 5: price * 15% = 0.3750d
+T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
+T dbg line 7: price == 2.5 = True
+T
+C book/money.md:L6020
+E 1
+N 1
+H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
+T ok one apple
+T FAIL three apples
+T   line 12: assertion failed
+T     assert cost(3, 0.10) == 0.30
+T     values:
+T       cost(3, 0.10)
+T         = 0.30000000000000004
+T ok no apples
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/money.md:L6074
+E 1
+N 1
+H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
+T ok a quarter off
+T FAIL a third off
+T   line 12: assertion failed
+T     assert sale(9.99, 33%) == 6.69
+T     values:
+T       sale(9.99, 33%)
+T         = 6.6933d
+T FAIL the price is written with two places
+T   line 16: assertion failed
+T     assert "${sale(10.00, 25%)}" == "7.50"
+T     values:
+T       "${sale(10.00, 25%)}"
+T         = "7.5000"
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L6128
+E 1
+N 1
+H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029
+T ok this year
+T FAIL next year
+T   line 13: assertion failed
+T     assert later(20.00, 1) == 22.00
+T     values:
+T       later(20.00, 1)
+T         = 2.00d
+T FAIL in two years
+T   line 17: assertion failed
+T     assert later(20.00, 2) == 24.20
+T     values:
+T       later(20.00, 2)
+T         = 0.20d
 T test result: FAILED. 1 passed, 2 failed
 T
 C book/more-than-one-file.md:L1545
@@ -1899,6 +2152,102 @@ C book/time-is-a-number.md:L977
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/types-that-rule-things-out.md:L17
+E 0
+N 1
+H 1cb234dfa1a9025d38ec0e0472acc121eedbf2a8f8c101642ea4b382b3ba96e7
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 34 passed, 0 failed
+T
+C book/types-that-rule-things-out.md:L2337
+E 0
+N 0
+H c42f181caef20d79ac8bd07d1f6e016885e66d865434d4b477023e7054d6df9d
+T dbg line 8: lucky = 6
+T dbg line 9: lucky + 1 = 7
+T dbg line 10: Roll.try_from(4) = Some(4)
+T dbg line 11: Roll.try_from(7) = None
+T
+C book/types-that-rule-things-out.md:L4134
+E 0
+N 0
+H 5bd0f01733372868cd2ad4a4a06ad1bf7413b9be666d1f6bbf21db2433737aeb
+T dbg line 17: Month.days(2) = 28
+T dbg line 18: Month.days(7) = 31
+T Month 4 has 30 days
+T Month 12 has 31 days
+T 13 is not a month
+T 0 is not a month
+T June is not a month
+T
+C book/types-that-rule-things-out.md:L4192
+E 0
+N 0
+H 151c730cbb7dc63bfa7caccf1bde1fd2a137997f427501bd8b0b881f1ee2f4f9
+T dbg line 2: PositiveInt.try_from(3) = Some(3)
+T dbg line 3: PositiveInt.try_from(0) = None
+T dbg line 4: NonNegativeInt.try_from(0) = Some(0)
+T dbg line 5: NonZeroInt.try_from(-2) = Some(-2)
+T dbg line 6: PositiveInt.try_from(-4) |> Option.with_default(1) = 1
+T
+C book/types-that-rule-things-out.md:L4222
+E 1
+N 1
+H 0f81dfedd44f1ff96d9fbb83b8506d497afc705965c2e6394254eabb3bad379c
+T ok three players
+T FAIL no players is no game
+T   line 13: assertion failed
+T     assert players("0") is None
+T ok minus one and words are no number of players
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/types-that-rule-things-out.md:L4280
+E 1
+N 1
+H 0ce71546316efa874f1f3e0707ad1cf5989d89986d59a57a819a968e11edce16
+T ok the ace and the ten
+T FAIL the king is a rank
+T   line 24: assertion failed
+T     assert Rank.try_from(13) |> Option.map(name) == Some("king")
+T     values:
+T       Rank.try_from(13) |> Option.map(name)
+T         = None
+T ok there is no rank 0 or 14
+T test result: FAILED. 2 passed, 1 failed
 T
 C book/wave-after-wave.md:L19
 E 0
