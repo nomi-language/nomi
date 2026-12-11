@@ -1,9 +1,9 @@
 ---
 title: "4. Words"
-description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a sign, and see what happens when a function gets the wrong kind of value."
+description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a shop sign, and see what happens when a function gets the wrong kind of value."
 ---
 
-In this chapter you put words on the canvas and build a sign. You also
+In this chapter you put words on the canvas and build a shop sign. You also
 meet a mistake the computer catches for you: giving a function the wrong
 kind of value.
 
@@ -35,7 +35,7 @@ where the text starts and where it ends. Text written this way is called a
 
 A string is a value, as the number 60 is. Change it and the program's
 result changes. It can hold letters, spaces, digits, and small pictures
-such as 🚀.
+such as 🐚.
 
 The words are a picture like any other, so the steps you know work on
 them:
@@ -46,16 +46,17 @@ them:
 
 ## Change it
 
-The program below draws a sign from a list of three pictures: a post, a
-board, and the words. The words come last, so they are drawn on top of the
+The program below draws a shop sign from a list of three pictures: a post,
+a board, and the words. The words come last, so they are drawn on top of the
 board. Make these changes in it.
 
-1. Change `Rocket rides 🚀` to words of your own and press **Run**.
-2. Color the words. Click at the end of the line `picture.text(...)`, press
-   Enter, type this line, and press **Run**:
+1. Change `Shell Shop 🐚` to words of your own and press **Run**.
+2. Black words are hard to see on the dark board. Color them like sand.
+   Click at the end of the line `picture.text(...)`, press Enter, type this
+   line, and press **Run**:
 
    ```nomi
-   |> picture.fill(.Red)
+   |> picture.fill(.Rgb((240, 225, 190)))
    ```
 
 ```nomi-run frame
@@ -70,11 +71,11 @@ fn main()
         |> picture.fill(.Brown)
         |> picture.move(0, -80),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.rectangle(290, 110)
+        |> picture.fill(.Rgb((18, 48, 78)))
         |> picture.move(0, 40),
 
-        picture.text("Rocket rides 🚀")
+        picture.text("Shell Shop 🐚")
         |> picture.move(0, 40),
     ]
     |> picture.group()
@@ -250,8 +251,8 @@ picture matches it, and press **Run** to compare.
 
 ### A second line
 
-This sign says `Rocket rides`. Add a second line of words under the
-first: the text `Half price`, filled with `.Red` and moved to 0, 20.
+This sign says `Shell Shop`. Add a second line of words under the first:
+the text `Open today`, filled with `.Yellow` and moved to 0, 20.
 
 ```nomi-run lesson frame
 import
@@ -265,11 +266,12 @@ fn main()
         |> picture.fill(.Brown)
         |> picture.move(0, -80),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.rectangle(290, 110)
+        |> picture.fill(.Rgb((18, 48, 78)))
         |> picture.move(0, 40),
 
-        picture.text("Rocket rides")
+        picture.text("Shell Shop")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
     ]
     |> picture.group()
@@ -298,7 +300,7 @@ The second line is one more picture at the end of the list, after the last comma
 ```
 
 ```nomi-hint
-It takes three lines: picture.text("Half price"), then a pipe and picture.fill(.Red), then a pipe and picture.move(0, 20) with a comma after it.
+It takes three lines: picture.text("Open today"), then a pipe and picture.fill(.Yellow), then a pipe and picture.move(0, 20) with a comma after it.
 ```
 
 ```nomi-solution
@@ -313,15 +315,16 @@ fn main()
         |> picture.fill(.Brown)
         |> picture.move(0, -80),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.rectangle(290, 110)
+        |> picture.fill(.Rgb((18, 48, 78)))
         |> picture.move(0, 40),
 
-        picture.text("Rocket rides")
+        picture.text("Shell Shop")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
 
-        picture.text("Half price")
-        |> picture.fill(.Red)
+        picture.text("Open today")
+        |> picture.fill(.Yellow)
         |> picture.move(0, 20),
     ]
     |> picture.group()
@@ -349,12 +352,13 @@ Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: Non
 Restore
 -->
 
-### A bigger rocket
+### Bigger words
 
-The rocket on this sign is too small to see from the road. Make it three
-times as big, which is a scale of 300%. The rocket grows where it is, as
-the circle did in [chapter 2](/book/color-and-place/#predict-it), so it
-stays in its place on the sign.
+Under the words, this sign has a sand dollar: a small dark circle on a
+bigger light one. The words are too small to read from the beach. Make
+them bigger, which is a scale of 180%. The words grow where they are, as
+the circle did in [chapter 2](/book/color-and-place/#predict-it), so they
+stay in their place on the sign, above the sand dollar.
 
 ```nomi-run lesson frame
 import
@@ -368,12 +372,21 @@ fn main()
         |> picture.fill(.Brown)
         |> picture.move(0, -80),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.rectangle(290, 110)
+        |> picture.fill(.Rgb((18, 48, 78)))
         |> picture.move(0, 40),
 
-        picture.text("🚀")
-        |> picture.move(0, 40),
+        picture.text("Shell Shop")
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 62),
+
+        picture.circle(20)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 20),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(0, 20),
     ]
     |> picture.group()
     |> canvas.show()
@@ -397,7 +410,7 @@ Restore
 -->
 
 ```nomi-hint
-Add one line after picture.text("🚀"): a pipe, then picture.scale(300%).
+Add one line after the words' picture.fill(...): a pipe, then picture.scale(180%).
 ```
 
 ```nomi-solution
@@ -412,13 +425,22 @@ fn main()
         |> picture.fill(.Brown)
         |> picture.move(0, -80),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.rectangle(290, 110)
+        |> picture.fill(.Rgb((18, 48, 78)))
         |> picture.move(0, 40),
 
-        picture.text("🚀")
-        |> picture.scale(300%)
-        |> picture.move(0, 40),
+        picture.text("Shell Shop")
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.scale(180%)
+        |> picture.move(0, 62),
+
+        picture.circle(20)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 20),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(0, 20),
     ]
     |> picture.group()
     |> canvas.show()
@@ -460,5 +482,5 @@ Restore
 - Everything between two quotes is text. The computer never follows it as
   part of the program.
 
-Next: [Names](/book/names/), where you give a value a name and use it
-twice.
+Next: [Names](/book/names/), where you go back to the crab, give its
+parts names, and give it legs.
