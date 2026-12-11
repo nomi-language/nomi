@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 579
+records 578
 declared-cases 232
 failing 40
 C app-fields.md:L105
@@ -544,44 +544,44 @@ T       podium(runners)
 T         = ["MO", "ELI"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-thing-with-parts.md:L18
+C book/a-thing-with-parts.md:L1009
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L315
-E 0
-N 0
-H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
-T dbg line 11: moved.x = 150.0
-T dbg line 12: moved.size = 1.0
-T dbg line 13: ship.x = 0.0
-T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
-T
-C book/a-thing-with-parts.md:L519
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L645
+C book/a-thing-with-parts.md:L1363
 E 1
 N 1
-H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
+H 602cdb23741a2f01c42ff91586a5366d9b124b44abfc01eafe0d19cb529c76d2
 T FAIL grown doubles the size
-T   line 15: assertion failed
-T     assert grown(ship).size == 100%
+T   line 16: assertion failed
+T     assert grown(narwhal).size == 200%
 T     values:
-T       ship
-T         = Ship{size: 0.5, x: 10.0, y: 20.0}
-T       grown(ship).size
-T         = 0.5
+T       narwhal
+T         = Narwhal{age: 0, size: 1.0, x: 10.0, y: 20.0}
+T       grown(narwhal).size
+T         = 1.0
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L711
+C book/a-thing-with-parts.md:L1431
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L19
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L652
+E 0
+N 0
+H e27c9e5f37f196b57bef75b978685dcc61b63275f2bb029f489447a4dffede32
+T dbg line 12: moved.x = 150.0
+T dbg line 13: moved.size = 2.0
+T dbg line 14: narwhal.x = 0.0
+T dbg line 15: moved = Narwhal{x: 150.0, y: 50.0, size: 2.0, age: 0}
 T
 C book/and-or-not.md:L1212
 E 0
@@ -1035,27 +1035,44 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L127
+C book/more-than-one-file.md:L1545
+E 1
+N 1
+H 68ab181466243c544ed762a33fbdc9c9a341e18ec3101081d0a6a87ddd89bcf2
+T FAIL a narwhal of 50% grows to 100%
+T   line 8: assertion failed
+T     assert Narwhal.grown(narwhal).size == 100%
+T     values:
+T       narwhal
+T         = Narwhal{age: 0, size: 0.5, x: 10.0, y: 20.0}
+T       Narwhal.grown(narwhal).size
+T         = 0.6
+T FAIL a narwhal of 200% grows to 400%
+T   line 14: assertion failed
+T     assert Narwhal.grown(narwhal).size == 400%
+T     values:
+T       narwhal
+T         = Narwhal{age: 0, size: 2.0, x: 10.0, y: 20.0}
+T       Narwhal.grown(narwhal).size
+T         = 2.1
+T test result: FAILED. 0 passed, 2 failed
+T
+C book/more-than-one-file.md:L17
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L18
+C book/more-than-one-file.md:L277
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L245
+C book/more-than-one-file.md:L611
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L352
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/more-than-one-file.md:L461
+C book/more-than-one-file.md:L877
 E 0
 N 0
 H ff050541fdaa4755d6cda7a58cf84120bab54f17a0d0224e615ff166efb76cd0
@@ -1064,32 +1081,10 @@ T dbg line 19: Box.area(wide) = 24.0
 T dbg line 20: wide.width = 6.0
 T dbg line 21: small.width = 3.0
 T
-C book/more-than-one-file.md:L539
+C book/more-than-one-file.md:L951
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/more-than-one-file.md:L761
-E 1
-N 1
-H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
-T FAIL a ship of 50% grows to 100%
-T   line 8: assertion failed
-T     assert Ship.grown(ship).size == 100%
-T     values:
-T       ship
-T         = Ship{size: 0.5, x: 10.0, y: 20.0}
-T       Ship.grown(ship).size
-T         = 0.6
-T FAIL a ship of 100% grows to 200%
-T   line 14: assertion failed
-T     assert Ship.grown(ship).size == 200%
-T     values:
-T       ship
-T         = Ship{size: 1.0, x: 10.0, y: 20.0}
-T       Ship.grown(ship).size
-T         = 1.1
-T test result: FAILED. 0 passed, 2 failed
 T
 C book/names.md:L19
 E 0
