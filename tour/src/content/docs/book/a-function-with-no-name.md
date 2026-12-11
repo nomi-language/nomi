@@ -1070,8 +1070,7 @@ fn floor() -> Picture
 end
 ```
 
-Nothing calls `toward` yet, so **Play** shows the crabs walking left as
-before.
+Nothing calls `toward` yet, so the crabs still walk left.
 
 ## A rule with two inputs
 
@@ -2190,8 +2189,9 @@ placeholder
   names the four numbers.
 - Its body is on the lines below the `->`, so it ends with `end`.
 - The body uses `color`, `crab`'s parameter, from around the lambda.
-- `Iter.to_list()` makes a list, as `[..Iter.map(...)]` does, for
-  `picture.group`.
+- `Iter.map` hands on an `Iter`, and `Iter.to_list()` makes a list of
+  it, as `[..Iter.map(...)]` does. It fits at the end of a pipeline, and
+  `picture.group` takes a list.
 
 In `enemies.nomi`, change `crab` to the one above, and delete `leg` and
 `claw`, which nothing calls now.
@@ -2709,7 +2709,7 @@ fn floor() -> Picture
 end
 ```
 
-Press **Play**. The game looks and plays as before.
+The game looks and plays as before.
 
 ## Predict it
 
@@ -3121,8 +3121,8 @@ Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outl
 Restore
 -->
 
-This lambda is in a function that draws. A lambda is for any function
-that needs a name from around it, not only for the rules `step` uses.
+This lambda is in a function that draws. A lambda fits anywhere a
+function needs a name from around it.
 
 ## What you learned
 
