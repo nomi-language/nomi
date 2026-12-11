@@ -349,87 +349,64 @@ H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
 T dbg line 9: doubles = [2, 4, 6]
 T dbg line 10: numbers = [1, 2, 3]
 T
-C book/a-small-game.md:L1189
+C book/a-small-game.md:L1335
 E 1
 N 1
-H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
-T ok nothing held
-T ok the right arrow
-T FAIL the left arrow
+H 6f1b8dedac771bd35f41deb67672295fec13d3e8f3e80ba5057a68d22d169ad2
+T ok the up arrow
+T FAIL W swims up
 T   line 34: assertion failed
-T     assert step(ship, left).x == -4
+T     assert up(w) == 1
 T     values:
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       left
-T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
-T       step(ship, left).x
+T       w
+T         = Input{keys: Set[W], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       up(w)
 T         = 0.0
-T       -4
-T         = -4.0
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/a-small-game.md:L1363
-E 1
-N 1
-H 128eb9f839c99788239b90bed87ec48f2b89f51b1e8ccad42a989f7f42c4881e
-T ok the star is on the ship
-T ok the star is far to the right
-T FAIL the star is far above
-T   line 29: assertion failed
-T     assert not has_caught?(game)
+T FAIL S swims down
+T   line 40: assertion failed
+T     assert up(s) == -1
 T     values:
-T       game
-T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
-T test result: FAILED. 2 passed, 1 failed
+T       s
+T         = Input{keys: Set[S], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       up(s)
+T         = 0.0
+T       -1
+T         = -1.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-small-game.md:L1527
+C book/a-small-game.md:L14
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L17
-E 0
-N 0
-H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
+C book/a-small-game.md:L1438
+E 1
+N 1
+H 740e8def683b16a27453b828ba3ecba04e2b388e85c68631b247a3f656546174
+T ok the sand dollar is on the narwhal
+T ok the sand dollar is far to the right
+T FAIL the sand dollar is far above
+T   line 25: assertion failed
+T     assert not in_reach?(Place{x: 0, y: 100}, Place{x: 0, y: 0})
+T     values:
+T       Place{x: 0, y: 100}
+T         = Place{x: 0.0, y: 100.0}
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L544
+C book/a-small-game.md:L1510
 E 0
 N 0
-H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
-T dbg line 12: step(ship, nothing).x = 0.0
-T dbg line 13: step(ship, right).x = 4.0
-T dbg line 14: step(ship, both).x = 0.0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L808
+E 0
+N 0
+H f55a94e5ff17bfae6273fb575e7bb62cd9051db611a74c057806cd99e6851e65
+T dbg line 7: across(canvas.idle) = 0.0
+T dbg line 8: across(right) = 1.0
+T dbg line 9: across(both) = -1.0
 T
 C book/a-table.md:L18
 E 0
