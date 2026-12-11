@@ -184,7 +184,10 @@ ok it turns back at the right edge
 ok a lap later it starts again
 ok the crab hides while the narwhal comes close
 ok the crab peeks out once the narwhal swims away past the middle
-test result: ok. 5 passed, 0 failed
+ok the tail swings from one side to the other and back
+ok the swing starts again every 40 ticks
+ok the narwhal blinks, but never while the crab is out
+test result: ok. 8 passed, 0 failed
 -->
 
 The mistake was one sign, at the turn. The picture would have looked

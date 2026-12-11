@@ -709,13 +709,19 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/checking-your-work.md:L161
+C book/checking-your-work.md:L101
 E 0
-N 0
-H f2723c974efb769ab8ae23f2ab9a926e516a13cf6fbb43e57d0937ef9effe703
-T dbg line 2: heading_right?(199) = True
-T dbg line 3: safe?(250) = False
-T dbg line 4: across(300) == 0 = True
+N 1
+H 0a578949d489246c77b07aa8f371a1bff8d89c10b1cd43dbf8606971d8b1bf79
+T ok the narwhal starts at the left, heading right
+T ok it turns back at the right edge
+T ok a lap later it starts again
+T ok the crab hides while the narwhal comes close
+T ok the crab peeks out once the narwhal swims away past the middle
+T ok the tail swings from one side to the other and back
+T ok the swing starts again every 40 ticks
+T ok the narwhal blinks, but never while the crab is out
+T test result: ok. 8 passed, 0 failed
 T
 C book/checking-your-work.md:L18
 E 0
@@ -726,21 +732,36 @@ T ok it turns back at the right edge
 T ok a lap later it starts again
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L212
+C book/checking-your-work.md:L202
+E 0
+N 0
+H f2723c974efb769ab8ae23f2ab9a926e516a13cf6fbb43e57d0937ef9effe703
+T dbg line 2: heading_right?(199) = True
+T dbg line 3: safe?(250) = False
+T dbg line 4: across(300) == 0 = True
+T
+C book/checking-your-work.md:L252
 E 1
 N 1
-H 1d4e519c1f9258839ef83e9a3692d54bd129a88cd581d06b0b93ac026a38bb4d
-T ok the crab peeks out behind the narwhal
-T ok the crab hides on the narwhal's way back
-T FAIL the crab hides while the narwhal comes toward it
-T   line 33: assertion failed
-T     assert not safe?(50)
+H 4954747b102b22fc3c08f38c27b5ff5d7a4691acf31db9d94fe51d568d5695d4
+T ok the tail starts all the way to one side
+T FAIL halfway, it is all the way to the other side
+T   line 17: assertion failed
+T     assert swing(20) == 10
 T     values:
-T       50
-T         = 50
-T test result: FAILED. 2 passed, 1 failed
+T       swing(20)
+T         = -10.0
+T FAIL then it swings back
+T   line 22: assertion failed
+T     assert swing(35) == -5
+T     values:
+T       swing(35)
+T         = 5.0
+T       -5
+T         = -5.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/checking-your-work.md:L301
+C book/checking-your-work.md:L319
 E 1
 N 1
 H 888fe2ae8eceb79d10a6d30de184fcef0e795e9be6133ade665ab97a46705567
@@ -753,17 +774,6 @@ T       200
 T         = 200
 T ok on the way back it heads left
 T test result: FAILED. 2 passed, 1 failed
-T
-C book/checking-your-work.md:L95
-E 0
-N 1
-H a6b552320eeb57cd2102e087d5ee5782b358f15a68df093fd6ae781b72346ba5
-T ok the narwhal starts at the left, heading right
-T ok it turns back at the right edge
-T ok a lap later it starts again
-T ok the crab hides while the narwhal comes close
-T ok the crab peeks out once the narwhal swims away past the middle
-T test result: ok. 5 passed, 0 failed
 T
 C book/color-and-place.md:L16
 E 0
