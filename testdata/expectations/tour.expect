@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 579
-declared-cases 242
-failing 40
+records 597
+declared-cases 254
+failing 49
 C app-fields.md:L105
 E 0
 N 1
@@ -909,6 +909,89 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/it-worked-or-why-not.md:L18
+E 0
+N 1
+H ee9f0726520f6b783da30ef8dd82b6ab905f6b1c50686fea13f17abd66daae28
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 17 passed, 0 failed
+T
+C book/it-worked-or-why-not.md:L5102
+E 0
+N 0
+H 98d6045ac9d1838b92776b2937087de270e80ee62bb1406f3e325058dcb0ac66
+T Here are your pretzels. Change: 2
+T Sold out.
+T Put in 3 more.
+T No snack has that code.
+T dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
+T dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
+T
+C book/it-worked-or-why-not.md:L5191
+E 0
+N 0
+H 2c64652a80d8784ddaa653b4dca0afae8655f180d9083c2bba321496a064c3d6
+T dbg line 2: half(10) = Ok(5)
+T dbg line 3: quarter(12) = Ok(3)
+T dbg line 4: quarter(10) = Err("5 is odd")
+T dbg line 5: quarter(7) = Err("7 is odd")
+T dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
+T
+C book/it-worked-or-why-not.md:L5235
+E 1
+N 1
+H e9cd9d27ba9a0e32c6945206a81c1b8a34f72206a17625821c5212bca676b0ec
+T ok enough is paid
+T FAIL three short
+T   line 24: assertion failed
+T     assert ticket(10, 5, 2) is Err(.NotEnough(3))
+T ok none left
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/it-worked-or-why-not.md:L5312
+E 1
+N 1
+H 58ed8c06fd635c75ed6714e9829fa81e91e496dfe02ab42dcaa70f34ef17e745
+T ok tall enough
+T ok too short
+T FAIL no such ride
+T   line 42: assertion failed
+T     assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+T     values:
+T       rides
+T         = [Ride{least: 90, name: "carousel"}]
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/it-worked-or-why-not.md:L5418
+E 1
+N 1
+H 1788413ca9445cb20068b928d69981562ec6610de7bff14db68ce1c967cc97fa
+T ok both rides
+T ok the second ride refuses
+T FAIL the first ride refuses
+T   line 58: assertion failed
+T     assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+T     values:
+T       rides
+T         = [Ride{least: 90, name: "carousel", tickets: 2}, Ride{least: 130, name: "pirate ship", tickets: 5}]
+T test result: FAILED. 2 passed, 1 failed
+T
 C book/keeping-some.md:L17
 E 0
 N 1
@@ -1114,6 +1197,109 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/maybe-nothing.md:L20
+E 0
+N 1
+H f5b689ee39ba1c194da9f77248deeaf3f8d4e5cba59adf08698bf17f1ea99aee
+T ok every sixth enemy to arrive is a shark
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 13 passed, 0 failed
+T
+C book/maybe-nothing.md:L3258
+E 0
+N 0
+H fbf82941a2f4a6f8ea93abfa558f88a825b2093ce9c3a74654f3bf174b37f434
+T dbg line 7: Iter.first(queue) = Some("ada")
+T dbg line 8: Iter.first(nobody) = None
+T Next up: ada
+T Nobody is waiting
+T dbg line 13: String.to_int("41") = Some(41)
+T dbg line 14: String.to_int("forty") = None
+T Next year you will be 42
+T "forty" is not a number
+T
+C book/maybe-nothing.md:L3320
+E 0
+N 0
+H d3798a4a691eb5437cade381f4571ab79bdefd2d3392da7b6f251e8a629d765e
+T dbg line 4: Iter.min_by(words, fn word -> String.length(word)) = Some("fig")
+T dbg line 5: Iter.first(Iter.filter(words, fn word -> String.length(word) > 9)) = None
+T dbg line 6: String.to_int("twelve") = None
+T dbg line 7: doubled(String.to_int("21")) = 42
+T dbg line 8: doubled(String.to_int("twelve")) = 0
+T
+C book/maybe-nothing.md:L3360
+E 1
+N 1
+H bda053f5aad92fb117b224c19d79d98da11ac08fb4e8444a46f63beaffecef1e
+T ok a number
+T FAIL not a number
+T   line 17: assertion failed
+T     assert hearts("lots") == 5
+T     values:
+T       hearts("lots")
+T         = 0
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L3418
+E 1
+N 1
+H a08e8081e805b9f34fcce5cfb55d776d3ccf0619af553178c9576e6412824d9b
+T FAIL the nearest of three
+T   line 21: assertion failed
+T     assert nearest(Place{x: 0, y: 0}, [left, near, high]) == Some(near)
+T     values:
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       [left, near, high]
+T         = [Place{x: -90.0, y: 0.0}, Place{x: 30.0, y: 10.0}, Place{x: 0.0, y: 120.0}]
+T       nearest(Place{x: 0, y: 0}, [left, near, high])
+T         = Some(Place{x: 0.0, y: 120.0})
+T       Some(near)
+T         = Some(Place{x: 30.0, y: 10.0})
+T ok none to find
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L3490
+E 1
+N 1
+H 2c7db1e0a2b2889862c419c57033de579e23b8d8c1d29119acda6a573f94f530
+T FAIL a crab close by
+T   line 23: assertion failed
+T     assert in_range(Some(crab), Place{x: 0, y: 0}, 110) == Some(crab)
+T     values:
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(crab), Place{x: 0, y: 0}, 110)
+T         = None
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T FAIL a crab far away
+T   line 27: assertion failed
+T     assert in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110) == None
+T     values:
+T       Some(Place{x: 300, y: 0})
+T         = Some(Place{x: 300.0, y: 0.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110)
+T         = Some(Place{x: 300.0, y: 0.0})
+T ok no crab at all
+T test result: FAILED. 1 passed, 2 failed
+T
 C book/more-than-one-file.md:L1545
 E 1
 N 1
@@ -1277,6 +1463,96 @@ C book/one-of-several-kinds.md:L4213
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/one-shot-or-none.md:L18
+E 0
+N 1
+H 946784dfbe8b8b3fad30f94d05b0c450dc99e54c1447b13976e5a529740dcc36
+T ok every sixth enemy to arrive is a shark
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T test result: ok. 15 passed, 0 failed
+T
+C book/one-shot-or-none.md:L3904
+E 0
+N 0
+H 324c1e8db003f1748a6305708a37eb272bdb169f38f8818b97f800e22af3b56a
+T dbg line 2: next_year("41") = Some(42)
+T dbg line 3: next_year("forty") = None
+T dbg line 8: called(line) = Some("Ada, your order is ready")
+T dbg line 9: called(nobody) = None
+T
+C book/one-shot-or-none.md:L3942
+E 0
+N 0
+H 5095b919645051249d9591ced3023caa35ea4aaa45061a99dac91f518f12bb12
+T dbg line 2: Option.map(String.to_int("0"), fn n -> n + 5) = Some(5)
+T dbg line 3: Option.map(String.to_int("O"), fn n -> n + 5) = None
+T dbg line 4: Option.map(Iter.first([3, 1, 2]), fn n -> n * 10) = Some(30)
+T dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
+T
+C book/one-shot-or-none.md:L3972
+E 1
+N 1
+H 960a44816a9ddccbe6503fcb8e7da8642151b8b8750b4590be192530725166ea
+T FAIL the first number is doubled
+T   line 8: assertion failed
+T     assert first_doubled([4, 9, 2]) == Some(8)
+T     values:
+T       first_doubled([4, 9, 2])
+T         = Some(4)
+T ok an empty list has no first number
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/one-shot-or-none.md:L4018
+E 1
+N 1
+H 310d1df1110501fa3b28d4653012f4080b99a3efe2da050880c2689ce0acb00f
+T ok a bubble rises
+T ok no bubble stays no bubble
+T FAIL a bubble that rises above 100 pops
+T   line 22: assertion failed
+T     assert risen(Some(Bubble{x: 5, y: 95})) == None
+T     values:
+T       Some(Bubble{x: 5, y: 95})
+T         = Some(Bubble{x: 5.0, y: 95.0})
+T       risen(Some(Bubble{x: 5, y: 95}))
+T         = Some(Bubble{x: 5.0, y: 105.0})
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/one-shot-or-none.md:L4093
+E 1
+N 1
+H 63340ca5f9b9dd3aa01e0bdc2b536631d5207806763fe343e74daa6f6989f48f
+T ok with none in flight, the narwhal fires at its target
+T ok with no target, the narwhal does not fire
+T FAIL a shot in flight is kept
+T   line 37: assertion failed
+T     assert fired(Some(old), home, Some(Place{x: 60, y: 20})) == Some(old)
+T     values:
+T       Some(old)
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: -50.0, y: 0.0}})
+T       home
+T         = Place{x: 0.0, y: 0.0}
+T       Some(Place{x: 60, y: 20})
+T         = Some(Place{x: 60.0, y: 20.0})
+T       fired(Some(old), home, Some(Place{x: 60, y: 20}))
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: 60.0, y: 20.0}})
+T       Some(old)
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: -50.0, y: 0.0}})
+T test result: FAILED. 2 passed, 1 failed
 T
 C book/remembering.md:L1018
 E 0
