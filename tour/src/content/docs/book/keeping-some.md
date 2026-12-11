@@ -1254,6 +1254,20 @@ middle, and the narwhal about 10. When their middles are closer than
     end
 ```
 
+Its test sits at the limit. A crab 18.9 from the narwhal touches it, and
+one at 19 does not. A mistake at a limit, such as `<=` for `<`, changes
+nothing you see in play, and this test catches it. Add it at the bottom of
+`enemies.nomi`:
+
+```nomi
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy{place: Place{x: 18.9, y: 0}}, narwhal)
+    assert not Enemy.touching?(Enemy{place: Place{x: 19, y: 0}}, narwhal)
+end
+```
+
 ### Keeping some
 
 In `main.nomi`, add `bitten` to `Game`, below `advanced`. Its line is
@@ -1279,6 +1293,20 @@ and `False` into `True`, as in
 [chapter 11](/book/and-or-not/#the-other-way-around). `touching?` needs
 the narwhal as well as the crab, so the stage is a lambda that hands it
 both, as `advanced` does for `stepped`.
+
+The test of `bitten`, at the bottom of `main.nomi`, gives it a crab by
+the narwhal and one far off. Only the far one is left:
+
+```nomi
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy{place: Place{x: 10, y: 0}}
+    far = Enemy{place: Place{x: 100, y: 0}}
+    game = {..fresh(), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+```
 
 ### Which stage comes first
 

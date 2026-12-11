@@ -165,14 +165,6 @@ fn claw(x: Float, color: picture.Color) -> Picture
     |> picture.move(x, 10)
 end
 
-test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
-    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
-    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
-
-    assert walking.place == Place{x: -1.2, y: 30}
-    assert wrapped.place == Place{x: 215, y: 30}
-end
-
 // FILE: narwhal.nomi
 //# The narwhal the player steers: where it is, how it swims, and its picture.
 
@@ -828,15 +820,6 @@ test "a sand dollar in reach is gathered and one out of reach is not"
     assert Game.gathered(game, Narwhal.new()) == game
 end
 
-test "every crab takes its step each tick"
-    one = Enemy{place: Place{x: 50, y: 0}}
-    two = Enemy{place: Place{x: 100, y: 50}}
-    game = {..fresh(), enemies: [one, two]}
-    moved = Game.advanced(game)
-
-    assert moved.enemies == [Enemy.stepped(one), Enemy.stepped(two)]
-end
-
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -900,14 +883,6 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
-end
-
-test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
-    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
-    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
-
-    assert walking.place == Place{x: -1.2, y: 30}
-    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -1314,6 +1289,20 @@ struct Enemy
 end
 ```
 
+A test pins the rule down with two crabs: one in the middle, and one on
+the left edge, which one step takes past it. Add it at the bottom of
+`enemies.nomi`:
+
+```nomi
+test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
+    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
+    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
+
+    assert walking.place == Place{x: -1.2, y: 30}
+    assert wrapped.place == Place{x: 215, y: 30}
+end
+```
+
 `advanced` makes the next game, with every crab stepped. It maps the rule
 over the crabs and puts what comes out in a new list, with `[..` in front
 and `]` after, because the `enemies` part is a `List<Enemy>`. In
@@ -1323,6 +1312,21 @@ and `]` after, because the `enemies` part is a `List<Enemy>`. In
     fn advanced(game: Game) -> Game
         {..game, enemies: [..Iter.map(game.enemies, Enemy.stepped)]}
     end
+```
+
+Its test, at the bottom of `main.nomi`, checks that every crab moves, in
+the same order. It asks `Enemy.stepped` for each answer, so it still holds
+if you change how far a crab walks:
+
+```nomi
+test "every crab takes its step each tick"
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game)
+
+    assert moved.enemies == [Enemy.stepped(one), Enemy.stepped(two)]
+end
 ```
 
 `step` calls it before the narwhal gathers. Change `step` to this:

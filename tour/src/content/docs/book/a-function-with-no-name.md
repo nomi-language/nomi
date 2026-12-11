@@ -1328,13 +1328,12 @@ test "a sand dollar in reach is gathered and one out of reach is not"
 end
 
 test "every crab takes its step each tick"
-    narwhal = Narwhal.new()
     one = Enemy{place: Place{x: 50, y: 0}}
     two = Enemy{place: Place{x: 100, y: 50}}
     game = {..fresh(), enemies: [one, two]}
-    moved = Game.advanced(game, narwhal)
+    moved = Game.advanced(game)
 
-    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+    assert moved.enemies == [Enemy.stepped(one), Enemy.stepped(two)]
 end
 
 // FILE: enemies.nomi
@@ -1746,11 +1745,15 @@ struct Enemy
 end
 ```
 
+A crab no longer walks left, so delete the test of walking left from the
+bottom of `enemies.nomi`. The test of `toward` takes its place, since
+the new `stepped` is `toward` at a pace of 1.2.
+
 ## One crab at a time
 
-Press **Play** now, and Nomi refuses `advanced` in `main.nomi`. It maps
-`Enemy.stepped` over the crabs, and `Iter.map` calls its function with
-one crab and nothing more. It has no narwhal to hand to `stepped`, and
+Press **Play** now, and Nomi refuses `advanced` in `main.nomi`, and its
+test too. `advanced` maps `Enemy.stepped` over the crabs, and `Iter.map`
+calls its function with one crab and nothing more. It has no narwhal to hand to `stepped`, and
 the message says so.
 
 ## A function with no name
@@ -1766,6 +1769,21 @@ hand `Iter.map` something new:
 
 In `step`, hand it the narwhal, the one after this tick's steering:
 `moved = Game.advanced(game, narwhal)`.
+
+The test of `advanced`, at the bottom of `main.nomi`, hands the narwhal
+to both functions too:
+
+```nomi
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+```
 
 <!-- edit here -->
 
@@ -1962,14 +1980,6 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
-end
-
-test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
-    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
-    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
-
-    assert walking.place == Place{x: -1.2, y: 30}
-    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -2502,14 +2512,6 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
-end
-
-test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
-    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
-    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
-
-    assert walking.place == Place{x: -1.2, y: 30}
-    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
