@@ -290,19 +290,30 @@ A `build` block is the program a chapter's steps change, and each line
 after it that reads `<!-- edit here -->`, before the next build block, is
 a step's place. `rehype-shiki.mjs` (`editPlace`) puts the block in a
 `div.nomi-edit-place` and makes each marker an empty one, both named by
-the block's number on the page (`data-nomi-build`), each with a header, "Your program", and a
-row for the program's tabs, both hidden, so without
-a script the block stays where it was written and neither shows. The client
-shows every place's header, with the block or the row joined under it
-(tour.css), and writes the program's first lines under a row, which fade out; a press anywhere on the row and the lines brings the block: `bringBuild` in `tour-client.mjs` moves
-the block's widget, the same nodes, into its place,
-where it opens downward (at once under reduced motion), as `openModal` moves
-it into the large view: the text, the open tab, the cursor, the output
-and a run in flight stay with it, its canvas keeps drawing, and its
-observers keep watching it there. A block not enhanced yet is enhanced
-first. The widget is scrolled into view when its top is not, and its
-editor takes focus. `test/build-block.test.mjs` holds the build and the
-client to this.
+the block's number on the page (`data-nomi-build`), each with a header,
+"Your program", and a row for the program's tabs, both hidden, so without
+a script the block stays where it was written, with its code, and neither
+shows. The client shows every place's header and holds the block open in
+at most one place (`holds` in `tour-client.mjs`, the class `is-held`).
+Every other place has the row under its header, with the program's first
+lines under it, fading out. The block starts collapsed where it was
+written: that place has the block but does not hold it, so its header
+reads "Your program so far", the row and the lines come first, and under
+them are the block's picture, with its Play and time control, and its
+output, which run the program as written, or as edited once the reader
+has. tour.css puts the code and the file tree away under
+`@media (scripting: enabled)`, so the code does not show before the
+client runs. A press anywhere on a row and its lines opens the block
+there: `bringBuild` moves the block's widget, the same nodes, into the
+pressed place, or leaves it in the place it is collapsed in, and it opens
+downward from the height the place showed (at once under reduced motion).
+As `openModal` moves it into the large view, the text, the open tab, the
+cursor, the output and a run in flight stay with it, its canvas keeps
+drawing, and its observers keep watching it there. A block not enhanced
+yet is enhanced first. The widget is scrolled into view when its top is
+not, and its editor takes focus. A place the block leaves shows its row
+again, the place it was written in too, and stays "Your program".
+`test/build-block.test.mjs` holds the build and the client to this.
 
 A ` ```nomi-step ` fence right after a marker, with only blank lines
 between, is the block's program after that step. `rehype-shiki.mjs`
