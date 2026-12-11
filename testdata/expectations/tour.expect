@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 241
+declared-cases 242
 failing 40
 C app-fields.md:L105
 E 0
@@ -434,20 +434,33 @@ T dbg line 9: across(both) = -1.0
 T
 C book/a-table.md:L18
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H a5c74f6a8057f47e8c5da7c19b57417d6f3950b579f6b262d2ec98aab8a1bc7f
+T ok every sixth enemy to arrive is a shark
+T ok the time survived reads as minutes and seconds
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 12 passed, 0 failed
 T
-C book/a-table.md:L2581
+C book/a-table.md:L3835
 E 0
 N 0
-H 6b388afa428f6f74fb1dadbe85e3bf13c7bf0c1b1695223929c4a92bb31104a9
-T dbg line 4: row = ("grace", 7)
-T dbg line 8: player = "grace"
-T dbg line 9: score + 1 = 8
-T dbg line 13: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
-T dbg line 21: numbered = ["1. linus", "2. edsger", "3. grace"]
+H 6e924dc6a1c80d641c18e4d7d01029b7251059c9e03bd2cab668c223f06025ef
+T dbg line 6: player = "grace"
+T dbg line 7: score + 1 = 8
+T dbg line 9: (41, 150) > (30, 400) = True
+T dbg line 10: (41, 150) > (41, 90) = True
+T dbg line 14: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
 T
-C book/a-table.md:L2637
+C book/a-table.md:L3882
 E 0
 N 0
 H 1be3fcab05cef634783a73b66b1e2ca50fb22fe3151785939b53c185d761cd05
@@ -462,7 +475,7 @@ T edsger.....9
 T grace......7
 T linus.....12
 T
-C book/a-table.md:L2701
+C book/a-table.md:L3947
 E 0
 N 0
 H dbc2215831ea623b87fa653b95d1d598d68896b5d0212545763edea584b01a3a
@@ -472,77 +485,87 @@ T dbg line 6: Iter.sort_by(words, .Descending, fn word -> String.length(word)) =
 T dbg line 7: Iter.to_list(Iter.take(words, 2)) = ["pear", "fig"]
 T dbg line 8: Iter.to_list(Iter.take(Iter.sort(words), 9)) = ["banana", "fig", "kiwi", "pear"]
 T
-C book/a-table.md:L2735
+C book/a-table.md:L3981
 E 1
 N 1
-H 4ece3f49a7b745b623e4f56ca274de2b3d1a0305cc06033cbd452b7274fd40b3
-T FAIL the two cheapest, cheapest first
+H 4b0a913be8bbc28e0be30ee204af3fd4ae3362374dbf6689a42e94812bcacfbe
+T FAIL the two worst, worst first
 T   line 22: assertion failed
-T     assert cheapest(items) == ["tea", "soup"]
+T     assert worst(runs) == [3, 7]
 T     values:
-T       items
-T         = [Item{name: "cake", price: 5}, Item{name: "tea", price: 2}, Item{name: "soup", price: 4}]
-T       cheapest(items)
-T         = ["cake", "soup"]
-T ok one item
+T       runs
+T         = [Run{dollars: 12, seconds: 80}, Run{dollars: 3, seconds: 25}, Run{dollars: 7, seconds: 50}]
+T       worst(runs)
+T         = [12, 7]
+T ok one run
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-table.md:L2808
+C book/a-table.md:L4055
 E 1
 N 1
-H 5f0358a250c9b4793d16efa9536f97f5466328192b97941e3643611f68470acc
-T FAIL three words
-T   line 7: assertion failed
-T     assert longest_first(["fig", "banana", "pear"]) == ["banana", "pear", "fig"]
+H 82438e9ebabb695d1cacfb5abbf775e511c39a864cae5f1756eb9ba0463a53d5
+T FAIL three crabs
+T   line 16: assertion failed
+T     assert right_to_left([middle, left, right]) == [right, middle, left]
 T     values:
-T       longest_first(["fig", "banana", "pear"])
-T         = ["fig", "pear", "banana"]
+T       [middle, left, right]
+T         = [Place{x: 30.0, y: -70.0}, Place{x: -120.0, y: 40.0}, Place{x: 140.0, y: 20.0}]
+T       right_to_left([middle, left, right])
+T         = [Place{x: -120.0, y: 40.0}, Place{x: 30.0, y: -70.0}, Place{x: 140.0, y: 20.0}]
+T       [right, middle, left]
+T         = [Place{x: 140.0, y: 20.0}, Place{x: 30.0, y: -70.0}, Place{x: -120.0, y: 40.0}]
 T FAIL already in order
-T   line 11: assertion failed
-T     assert longest_first(["cherry", "plum"]) == ["cherry", "plum"]
+T   line 23: assertion failed
+T     assert right_to_left([right, left]) == [right, left]
 T     values:
-T       longest_first(["cherry", "plum"])
-T         = ["plum", "cherry"]
+T       [right, left]
+T         = [Place{x: 50.0, y: 0.0}, Place{x: -50.0, y: 0.0}]
+T       right_to_left([right, left])
+T         = [Place{x: -50.0, y: 0.0}, Place{x: 50.0, y: 0.0}]
+T       [right, left]
+T         = [Place{x: 50.0, y: 0.0}, Place{x: -50.0, y: 0.0}]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L2851
+C book/a-table.md:L4122
 E 1
 N 1
-H 5e3b3b775bbf27993078d8faa7e875480e55a0add914142e71259d97974aa0d6
-T FAIL three names
-T   line 10: assertion failed
-T     assert numbered(["ada", "grace", "linus"]) == ["1. ada", "2. grace", "3. linus"]
-T     values:
-T       numbered(["ada", "grace", "linus"])
-T         = ["0. ada", "1. grace", "2. linus"]
-T FAIL one name
-T   line 14: assertion failed
-T     assert numbered(["alan"]) == ["1. alan"]
-T     values:
-T       numbered(["alan"])
-T         = ["0. alan"]
-T test result: FAILED. 0 passed, 2 failed
-T
-C book/a-table.md:L2902
-E 1
-N 1
-H 0d1f4358142925c27c2a7063c08973a813e01d86731f386946e813f8f4074b21
-T FAIL the three fastest, fastest first
+H 61339f86c0b7123ddb799a9ac96f6ca8aa953434ac02bc45647ab4cef66a159d
+T FAIL three runs
 T   line 21: assertion failed
-T     assert podium(runners) == ["SAM", "ELI", "MO"]
+T     assert numbered(runs) == ["1. 41 sand dollars", "2. 30 sand dollars", "3. 9 sand dollars"]
 T     values:
-T       runners
-T         = [Runner{name: "mo", seconds: 62}, Runner{name: "eli", seconds: 58}, Runner{name: "ana", seconds: 71}, Runner{name: "sam", seconds: 55}]
-T       podium(runners)
-T         = ["MO", "ELI", "ANA", "SAM"]
-T FAIL two runners
+T       runs
+T         = [Run{dollars: 41, seconds: 150}, Run{dollars: 30, seconds: 120}, Run{dollars: 9, seconds: 40}]
+T       numbered(runs)
+T         = ["0. 41 sand dollars", "1. 30 sand dollars", "2. 9 sand dollars"]
+T FAIL one run
+T   line 25: assertion failed
+T     assert numbered([Run{dollars: 5, seconds: 30}]) == ["1. 5 sand dollars"]
+T     values:
+T       numbered([Run{dollars: 5, seconds: 30}])
+T         = ["0. 5 sand dollars"]
+T test result: FAILED. 0 passed, 2 failed
+T
+C book/a-table.md:L4195
+E 1
+N 1
+H 83d6ed2ac7e75c24d3a11284442e4f378e2b09038c343ec4c3e76914e23e65c1
+T FAIL the three longest, longest first
+T   line 21: assertion failed
+T     assert longest(runs) == [71, 62, 58]
+T     values:
+T       runs
+T         = [Run{dollars: 12, seconds: 62}, Run{dollars: 30, seconds: 58}, Run{dollars: 4, seconds: 71}, Run{dollars: 9, seconds: 55}]
+T       longest(runs)
+T         = [62, 58, 71, 55]
+T FAIL two runs
 T   line 27: assertion failed
-T     assert podium(runners) == ["ELI", "MO"]
+T     assert longest(runs) == [98, 62]
 T     values:
-T       runners
-T         = [Runner{name: "mo", seconds: 62}, Runner{name: "eli", seconds: 58}]
-T       podium(runners)
-T         = ["MO", "ELI"]
+T       runs
+T         = [Run{dollars: 12, seconds: 62}, Run{dollars: 30, seconds: 98}]
+T       longest(runs)
+T         = [62, 98]
 T test result: FAILED. 0 passed, 2 failed
 T
 C book/a-thing-with-parts.md:L1009
