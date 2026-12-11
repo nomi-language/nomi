@@ -19,6 +19,7 @@ type stdModuleRow struct {
 // std/*.nomi file.
 var stdlibInventory = []stdModuleRow{
 	{module: "add"},
+	{module: "angle"},
 	{module: "assertions"},
 	{module: "averageable"},
 	{module: "base64"},

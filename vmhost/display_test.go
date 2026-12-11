@@ -89,6 +89,7 @@ Restore
 // with nothing rounded on the way.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
 	src := `import
+    std::angle.Angle
     std::canvas.{self, Stage}
     std::picture.{self, Picture}
 end
@@ -111,7 +112,7 @@ fn main()
     ])
     |> picture.fade(75%)
     |> picture.scale(1.0 / 3.0)
-    |> picture.turn(22.5)
+    |> picture.turn(Angle"22.5deg")
     |> picture.move(-3, 0.5)
     |> canvas.show(Stage{width: 640, height: 360})
 end

@@ -7,6 +7,7 @@ package effects
 var stdNames = []string{
 	"std::actors",
 	"std::add",
+	"std::angle",
 	"std::assertions",
 	"std::averageable",
 	"std::base64",

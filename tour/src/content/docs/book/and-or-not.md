@@ -18,6 +18,7 @@ until the crab peeks out only when it is safe and the narwhal blinks.
 
 ```nomi-run build
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -90,7 +91,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -484,6 +485,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -560,7 +562,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -760,7 +762,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 0.5)
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
     |> picture.move(-2, -6)
 end
 ```
@@ -772,6 +774,7 @@ In `narwhal`, the list becomes
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -852,7 +855,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -878,7 +881,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 0.5)
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
     |> picture.move(-2, -6)
 end
 
@@ -996,6 +999,7 @@ Make these changes to your program, and press **Play** after each.
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1076,7 +1080,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1102,7 +1106,7 @@ end
 fn flipper(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - swing(tick) * 0.5)
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
     |> picture.move(-2, -6)
 end
 

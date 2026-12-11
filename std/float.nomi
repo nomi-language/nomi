@@ -26,12 +26,13 @@ end
 
 //# Operations on the IEEE 754 double-precision `Float` type: the special
 //# values (`nan`, `±infinity`), the constants `pi` and `e`, classification
-//# predicates, rounding, powers, roots, logarithms, trigonometry,
+//# predicates, rounding, powers, roots, logarithms, distances,
 //# conversion to `Int`, and the IEEE 754 bit patterns of 64- and 32-bit
 //# floats (`Float.to_bits`, `Float.from_bits`, `Float.to_bits_32` and
 //# `Float.from_bits_32`) that binary formats store. Its `Equatable`, `Hashable` and `Comparable` impls
 //# give `Float` a total order and hashing that agrees with `==` (NaN equals
-//# NaN, and `-0.0` equals `0.0`).
+//# NaN, and `-0.0` equals `0.0`). The trigonometric functions take and give
+//# an `Angle`, so they are [std::angle](/reference/angle/)'s.
 //#
 //# `Float.format` and `Float.format_percent` write a float as a reader of a
 //# locale writes it, and `Float.parse_in` and `Float.parse_percent_in` read
@@ -63,7 +64,6 @@ pub host type Float
     /// The Float nearest π, the ratio of a circle's circumference to its
     /// diameter: 3.141592653589793.
     //! assert Float.pi == 3.141592653589793
-    //! assert Float.cos(Float.pi) == -1.0
     //
     pub once pi = 3.141592653589793
 
@@ -300,56 +300,6 @@ pub host type Float
     //! assert Float.log10(0.0) == Float.negative_infinity()
     //
     pub host fn log10(x: Float) -> Float
-
-    /// The sine of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.sin(0.0) == 0.0
-    //! assert Float.sin(Float.atan2(1.0, 0.0)) == 1.0
-    //! assert Float.nan?(Float.sin(Float.positive_infinity()))
-    //
-    pub host fn sin(x: Float) -> Float
-
-    /// The cosine of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.cos(0.0) == 1.0
-    //! assert Float.cos(Float.atan2(0.0, -1.0)) == -1.0
-    //
-    pub host fn cos(x: Float) -> Float
-
-    /// The tangent of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.tan(0.0) == 0.0
-    //! assert Float.nan?(Float.tan(Float.negative_infinity()))
-    //
-    pub host fn tan(x: Float) -> Float
-
-    /// The angle in radians, from -π to π, between the positive x axis and
-    /// the point (`x`, `y`). The `y` argument comes first, as in C and
-    /// Python. The quadrant comes from both signs, so
-    /// `Float.atan2(0.0, -1.0)` is π, and the signed zeros follow IEEE 754:
-    /// `Float.atan2(-0.0, -1.0)` is -π. NaN when either is NaN.
-    //! assert Float.atan2(0.0, 1.0) == 0.0
-    //! assert Float.atan2(1.0, 1.0) * 4.0 == Float.atan2(0.0, -1.0)
-    //! assert Float.atan2(-0.0, -1.0) == -Float.atan2(0.0, -1.0)
-    //
-    pub host fn atan2(y: Float, x: Float) -> Float
-
-    /// The angle `degrees` in radians, which `Float.sin`, `Float.cos` and
-    /// `Float.tan` take: a full turn of 360 degrees is 2π radians.
-    //! assert Float.to_radians(180.0) == Float.pi
-    //! assert Float.to_radians(0.0) == 0.0
-    //! assert 90.0 |> Float.to_radians() |> Float.sin() == 1.0
-    //
-    pub fn to_radians(degrees: Float) -> Float
-        degrees * Float.pi / 180.0
-    end
-
-    /// The angle `radians` in degrees, which `picture.turn` takes. It turns
-    /// the angle `Float.atan2` gives into one a picture can turn by.
-    //! assert Float.to_degrees(Float.pi) == 180.0
-    //! assert Float.atan2(1.0, 0.0) |> Float.to_degrees() == 90.0
-    //! assert 45.0 |> Float.to_radians() |> Float.to_degrees() == 45.0
-    //
-    pub fn to_degrees(radians: Float) -> Float
-        radians * 180.0 / Float.pi
-    end
 
     /// The distance from 0, 0 to the point (`x`, `y`): the square root of
     /// `x * x + y * y`, without the overflow that sum has for large values.

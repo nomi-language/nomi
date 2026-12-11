@@ -452,19 +452,20 @@ Make these changes to your program in the `narwhal` function, and press
 
 A part of the narwhal can depend on the tick too. Make the tail turn.
 
-`picture.turn(90)` turns a picture a quarter turn counterclockwise, around
-its own 0, 0. So a part that should swing from its base is drawn with its
+`picture.turn(Angle.degrees(90))` turns a picture a quarter turn
+counterclockwise, around its own 0, 0. So a part that should swing from its base is drawn with its
 base at 0, 0, turned, and then moved into place. The new `tail` has its
 points rewritten so that its base is at 0, 0. It turns 3 degrees for each
 tick, and then moves to -22, 2.5, where it joins the body.
 
-Change `tail` to this, and in `narwhal` change `tail()` to `tail(tick)`:
+Change `tail` to this, in `narwhal` change `tail()` to `tail(tick)`, and
+add the line `std::angle.Angle` under `import`:
 
 ```nomi
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 ```
@@ -473,6 +474,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -498,7 +500,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 
@@ -621,6 +623,7 @@ these steps.
 
 ```nomi-run
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -646,7 +649,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 
@@ -829,6 +832,7 @@ Fix the `tail` function.
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -847,7 +851,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(0 - time * 3)
+    |> picture.turn(Angle.degrees(0 - time * 3))
     |> picture.scale(800%)
 end
 
@@ -899,6 +903,7 @@ The turn must grow as the tick grows. In 0 - time * 3 it shrinks, so the tail tu
 
 ```nomi-solution
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -917,7 +922,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(time * 3)
+    |> picture.turn(Angle.degrees(time * 3))
     |> picture.scale(800%)
 end
 
@@ -1105,7 +1110,7 @@ Restore
   count so far, and shows the picture it hands back.
 - The tick is an `Int`, a whole number. A place is a `Float`, and
   `Int.to_float(tick)` gives the tick as a Float.
-- `picture.turn` turns a picture by a number of degrees.
+- `picture.turn` turns a picture by an angle, such as `Angle.degrees(3)`.
 - A function's name with no parentheses stands for the function itself,
   which can be handed to another function.
 - `dbg` prints a value, with the line it is on. In a picture that moves, it
