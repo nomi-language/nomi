@@ -1,17 +1,16 @@
 ---
 title: "10. Decisions"
-description: "Learn Programming with Nomi, chapter 10: make a program choose between two things with if and else, by comparing numbers."
+description: "Learn Programming with Nomi, chapter 10: make a program choose between two things with if and else, by comparing numbers, and turn the narwhal around."
 ---
 
-So far a program has done the same thing at every tick, with bigger
-numbers. In this chapter it chooses.
+In [chapter 9](/book/round-and-round/) the narwhal came back around, doing
+the same thing in every lap. In this chapter it chooses.
 
-Start with the program below. It has a house where the sun was, and the
-`hour` function from the clock in
-[chapter 9](/book/round-and-round/#a-clock), which nothing uses yet. Press
-**Run**: you see the house under a blue sky. In this chapter you change
-this program, step by step, until the sky is blue by day and black at
-night.
+Start with the program below: the sea from chapter 9 without the bubble.
+The function `lap` counts the ticks round to 400. Press **Play**: the
+narwhal swims to the right and comes back around. In this chapter you
+change this program, step by step, until it swims to the right, turns
+around, and swims back.
 
 ```nomi-run build
 import
@@ -20,39 +19,81 @@ import
 end
 
 fn main()
-    [sky(), ground(), house()]
-    |> picture.group()
-    |> canvas.show()
+    canvas.animate(scene)
 end
 
-fn sky() -> picture.Picture
+fn scene(tick: Int) -> picture.Picture
+    [water(), narwhal(tick), sand()]
+    |> picture.group()
+end
+
+fn narwhal(tick: Int) -> picture.Picture
+    time = Int.to_float(lap(tick))
+
+    [tail(), body(), tusk(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
-end
-
-fn house() -> picture.Picture
-    roof =
-        picture.rectangle(113, 113)
-        |> picture.turn(45)
-        |> picture.fill(.Red)
-
-    wall =
-        picture.rectangle(160, 120)
-        |> picture.fill(.Orange)
-        |> picture.move(0, -60)
-
-    [roof, wall]
-    |> picture.group()
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
@@ -73,33 +114,43 @@ Rectangle{width: 160.0, height: 120.0, fill: Paint{red: 255, green: 165, blue: 0
 Restore
 -->
 
-## Day and night
+## There and back
 
 ### A question with two answers
 
-The sky's color will depend on the time, so `sky` needs the tick. Change
-`sky` to this, and add the new function `sky_color` under it. `sky_color`
-uses the clock to decide the sky's color:
+Which way the narwhal faces will depend on the time. Change `narwhal` to
+this. It makes the narwhal's picture, `shape`, then chooses which way it
+faces:
 
 ```nomi
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
-end
+fn narwhal(tick: Int) -> picture.Picture
+    time = Int.to_float(lap(tick))
 
-fn sky_color(tick: Int) -> picture.Color
-    if hour(tick) < 12 then .Blue else .Black
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(time - 200, 30)
 end
 ```
 
-`sky` needs a tick now, so give it one. In `main`, change `sky()` to
-`sky(0)`:
+`picture.flip` mirrors a picture left to right, so a narwhal that faced
+right faces left.
+
+The choice asks a question. Add `heading_right?` above `lap`:
 
 ```nomi
-fn main()
-    [sky(0), ground(), house()]
-    |> picture.group()
-    |> canvas.show()
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
 end
 ```
 
@@ -112,61 +163,113 @@ import
 end
 
 fn main()
-    [sky(0), ground(), house()]
-    |> picture.group()
-    |> canvas.show()
+    canvas.animate(scene)
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn scene(tick: Int) -> picture.Picture
+    [water(), narwhal(tick), sand()]
+    |> picture.group()
+end
+
+fn narwhal(tick: Int) -> picture.Picture
+    time = Int.to_float(lap(tick))
+
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(time - 200, 30)
+end
+
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-fn sky_color(tick: Int) -> picture.Color
-    if hour(tick) < 12 then .Blue else .Black
-end
-
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
-end
-
-fn house() -> picture.Picture
-    roof =
-        picture.rectangle(113, 113)
-        |> picture.turn(45)
-        |> picture.fill(.Red)
-
-    wall =
-        picture.rectangle(160, 120)
-        |> picture.fill(.Orange)
-        |> picture.move(0, -60)
-
-    [roof, wall]
-    |> picture.group()
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Run**. The sky is blue, because tick 0 is hour 0. Now change the
-`0` in `main` and press **Run** after each change:
+Press **Play**. The narwhal faces right, because tick 0 is lap 0. Now
+press **Pause** and drag the slider:
 
-- With `sky(150)`, hour 15, the sky is black.
-- With `sky(115)`, hour 11, it is blue.
-- With `sky(120)`, hour 12, it is black.
+- At tick 150 the narwhal faces right.
+- At tick 250 it faces left.
+- At tick 200 it faces left too.
 
-`hour(tick) < 12` is a question: is the hour less than 12? The answer is
+`lap(tick) < 200` is a question: is the lap less than 200? The answer is
 one of two values, `True` or `False`.
 
 A value that can only be `True` or `False` is called a **Boolean**. Its
 type is written `Bool`, as a whole number's is written `Int`.
 
-For hours 0 to 11 the answer is `True`, and for hours 12 to 23 it is
-`False`. So it is `True` for the first half of each day and `False` for
+For laps 0 to 199 the answer is `True`, and for laps 200 to 399 it is
+`False`. So it is `True` for the first half of each lap and `False` for
 the second.
 
 These are the signs that compare two numbers:
@@ -177,34 +280,61 @@ These are the signs that compare two numbers:
   means giving a value a name.
 - `!=` is not equal to.
 
+`heading_right?` gives the question a name. In Nomi the name of a function
+that hands back a `Bool` ends in `?`, so that `if heading_right?(tick)`
+reads the way you would say it. Nomi requires it: such a function without
+the `?` is an error. A `Bool` value's name may end in `?` too, and no
+other name may.
+
 ### Choosing by the answer
 
-`if hour(tick) < 12 then .Blue else .Black` reads almost as it would in
-English. When the answer is `True` the line stands for the value after
-`then`, and when it is `False`, for the value after `else`.
+The `if` in `narwhal` reads almost as it would in English: if heading
+right, then `shape`, else `picture.flip(shape)`. When the answer is `True`
+it stands for the value after `then`, and when it is `False`, for the
+value after `else`. Written over several lines, as here, it ends with
+`end`.
 
 An `if` that stands for a value needs both parts. Whichever way the answer
-goes, `sky_color` then has a color to hand back.
+goes, `facing` then has a picture.
 
-### A day that passes
+The narwhal still only swims to the right, so half the time it swims
+backwards.
 
-Now let the clock run, as the sun did in
-[chapter 8](/book/time-is-a-number/#handing-over-a-function). Add `scene`
-below `main`. It makes the whole picture from a tick and hands the tick on
-to `sky`:
+### A trip that turns
+
+Now let the narwhal swim back. Add `across` below `narwhal`. It chooses
+the narwhal's place by the same question:
 
 ```nomi
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
-    |> picture.group()
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 ```
 
-Then change `main` to hand `scene` to `canvas.animate`:
+Then change `narwhal` to move to that place. It no longer needs `time`:
 
 ```nomi
-fn main()
-    canvas.animate(scene)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
 end
 ```
 
@@ -221,63 +351,121 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
+end
+
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
+end
+
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-fn sky_color(tick: Int) -> picture.Color
-    if hour(tick) < 12 then .Blue else .Black
-end
-
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
-end
-
-fn house() -> picture.Picture
-    roof =
-        picture.rectangle(113, 113)
-        |> picture.turn(45)
-        |> picture.fill(.Red)
-
-    wall =
-        picture.rectangle(160, 120)
-        |> picture.fill(.Orange)
-        |> picture.move(0, -60)
-
-    [roof, wall]
-    |> picture.group()
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Run**. A day lasts four seconds. The sky is blue for half of each
-day and black for the other half. The button becomes **Pause**, with the
-tick and a slider beside it. Drag the slider: the sky turns black at tick
-120, where the hour goes from 11 to 12.
+Press **Play**. On the way out, `time - 100` goes from -100 to 99. On the
+way back, `300 - time` goes from 100 down to -99. So the narwhal swims
+until its tusk touches the right edge, turns around, and swims back,
+facing the way it goes. Drag the slider: it turns at tick 200, where the
+answer goes from `True` to `False`.
 
-This day is a simple one: light from midnight until noon, and dark after.
-[Chapter 11](/book/and-or-not/) gives it a morning and an evening.
+[Chapter 11](/book/and-or-not/) adds a second thing that decides: a crab
+that peeks out from behind a rock when it is safe.
 
 ## Change it
 
-Make these changes to your program in `sky_color`, and press **Play** after
-each.
+Make these changes to your program, and press **Play** after each.
 
-1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
-   evening, and the night is short.
-2. Change `<` to `>=`. Day and night change places: the sky is black
-   until hour 18 and blue after it.
-3. Change `.Black` to `.Purple`, or to any color you like.
+1. In `heading_right?`, change `<` to `<=`. At tick 200 the narwhal now
+   faces right, because 200 is less than or equal to 200.
+2. In `narwhal`, change `picture.flip(shape)` to `shape`. Nothing turns
+   the narwhal around now, so it swims back tail first.
+3. In `across`, change both `100` and `300` to `200`. The narwhal now
+   swims from the left edge to the middle and back.
 
 <!-- edit here -->
 
@@ -292,54 +480,103 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
+end
+
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
+end
+
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-fn sky_color(tick: Int) -> picture.Color
-    if hour(tick) < 12 then .Blue else .Black
-end
-
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
-end
-
-fn house() -> picture.Picture
-    roof =
-        picture.rectangle(113, 113)
-        |> picture.turn(45)
-        |> picture.fill(.Red)
-
-    wall =
-        picture.rectangle(160, 120)
-        |> picture.fill(.Orange)
-        |> picture.move(0, -60)
-
-    [roof, wall]
-    |> picture.group()
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
 ## Predict it
-
-A question can have a name. The function `morning?` below asks whether a
-tick is before noon, and hands back a `Bool`.
-
-In Nomi the name of a function that hands back a `Bool` ends in `?`, so
-that `if morning?(tick)` reads the way you would say it. Nomi requires
-it: such a function without the `?` is an error. A `Bool` value's name may
-end in `?` too, and no other name may.
 
 This program draws nothing. It prints five values. Decide each one, then
 press **Show me**.
@@ -348,17 +585,17 @@ press **Show me**.
 fn main()
     dbg 3 < 5
     dbg 4 == 5
-    dbg hour(50)
-    dbg morning?(50)
-    dbg morning?(150)
+    dbg lap(450)
+    dbg heading_right?(450)
+    dbg heading_right?(650)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
 end
 
-fn morning?(tick: Int) -> Bool
-    hour(tick) < 12
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
 end
 ```
 <!-- expect
@@ -369,8 +606,9 @@ dbg line 5: morning?(50) = True
 dbg line 6: morning?(150) = False
 -->
 
-The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
-which is less than 12. Tick 150 is hour 15, which is not.
+The answers are `True`, `False`, 50, `True` and `False`. Tick 450 is 50
+ticks into a lap, and 50 is less than 200. Tick 650 is 250 ticks into a
+lap, and 250 is not.
 
 A question with a name is easier to read than the comparison itself, and
 [chapter 11](/book/and-or-not/) uses that.
@@ -381,10 +619,11 @@ Each of these programs has a goal picture that changes. **Play** runs the
 goal and yours side by side, tick by tick; pause, or drag the slider, to
 compare them at any tick. Change the program until yours does the same.
 
-### A lamp the right way around
+### A narwhal the right way around
 
-This lamp should blink, starting lit: yellow when `blinking?` says `True`,
-and gray when it says `False`. It starts gray. Fix the `lamp` function.
+This narwhal should look one way and then the other, starting to the
+right: right when `looking_right?` says `True`, and left when it says
+`False`. It starts looking left. Fix the `narwhal` function.
 
 ```nomi-run lesson
 import
@@ -397,21 +636,71 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    night =
-        picture.rectangle(400, 300)
-        |> picture.fill(.Black)
-
-    [night, lamp(tick)]
+    [water(), narwhal(tick)]
     |> picture.group()
 end
 
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(if blinking?(tick) then .Gray else .Yellow)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    if looking_right?(tick) then picture.flip(shape) else shape
 end
 
-fn blinking?(tick: Int) -> Bool
+fn looking_right?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -426,7 +715,7 @@ Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
-The question is right, and the two colors are in the wrong places. The color after then is the one the lamp has when the answer is True.
+The question is right, and the two pictures are in the wrong places. The picture after then is the one the narwhal shows when the answer is True.
 ```
 
 ```nomi-solution
@@ -440,21 +729,75 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    night =
-        picture.rectangle(400, 300)
-        |> picture.fill(.Black)
-
-    [night, lamp(tick)]
+    [water(), narwhal(tick)]
     |> picture.group()
 end
 
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(if blinking?(tick) then .Yellow else .Gray)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    if looking_right?(tick) then
+        shape
+    else
+        picture.flip(shape)
+    end
 end
 
-fn blinking?(tick: Int) -> Bool
+fn looking_right?(tick: Int) -> Bool
     Int.remainder(tick, 40) < 20
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -468,10 +811,11 @@ Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, o
 Circle{radius: 40.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 -->
 
-### A sunset
+### A bubble in the light
 
-This sun sinks, and should turn orange at tick 20 and stay orange. It
-turns orange for one tick only. Change the comparison in `sun_color`.
+This bubble rises toward the light, and should turn white at tick 20 and
+stay white. It turns white for one tick only. Change the comparison in
+`bubble_color`.
 
 ```nomi-run lesson
 import
@@ -484,22 +828,23 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    sky =
-        picture.rectangle(400, 300)
-        |> picture.fill(.Blue)
-
-    [sky, sun(tick)]
+    [water(), bubble(tick)]
     |> picture.group()
 end
 
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - Int.to_float(tick))
+fn bubble(tick: Int) -> picture.Picture
+    picture.circle(20)
+    |> picture.fill(bubble_color(tick))
+    |> picture.move(0, Int.to_float(tick) - 60)
 end
 
-fn sun_color(tick: Int) -> picture.Color
-    if tick == 20 then .Orange else .Yellow
+fn bubble_color(tick: Int) -> picture.Color
+    if tick == 20 then .White else .Gray
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -520,11 +865,11 @@ Restore
 -->
 
 ```nomi-hint
-tick == 20 is True at one tick only, tick 20 itself. At tick 21 the answer is False again, and the sun goes back to yellow.
+tick == 20 is True at one tick only, tick 20 itself. At tick 21 the answer is False again, and the bubble goes back to gray.
 ```
 
 ```nomi-hint
-The sun should be orange at tick 20 and at every tick after it. That is greater than or equal to 20, written >=.
+The bubble should be white at tick 20 and at every tick after it. That is greater than or equal to 20, written >=.
 ```
 
 ```nomi-solution
@@ -538,22 +883,23 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    sky =
-        picture.rectangle(400, 300)
-        |> picture.fill(.Blue)
-
-    [sky, sun(tick)]
+    [water(), bubble(tick)]
     |> picture.group()
 end
 
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - Int.to_float(tick))
+fn bubble(tick: Int) -> picture.Picture
+    picture.circle(20)
+    |> picture.fill(bubble_color(tick))
+    |> picture.move(0, Int.to_float(tick) - 60)
 end
 
-fn sun_color(tick: Int) -> picture.Color
-    if tick >= 20 then .Orange else .Yellow
+fn bubble_color(tick: Int) -> picture.Color
+    if tick >= 20 then .White else .Gray
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -575,13 +921,14 @@ Restore
 
 ## What you learned
 
-- A comparison such as `hour(tick) < 12` is a question whose answer is
+- A comparison such as `lap(tick) < 200` is a question whose answer is
   `True` or `False`. Such a value is a **Boolean**, and its type is `Bool`.
 - The comparing signs are `<`, `>`, `<=`, `>=`, `==` and `!=`.
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
 - A function can hand back a `Bool`, which gives a question a name. Its
   name ends in `?`, and Nomi requires it.
+- `picture.flip` mirrors a picture left to right.
 
-Next: [And, or, not](/book/and-or-not/), where a window lights up only at
-night.
+Next: [And, or, not](/book/and-or-not/), where a crab peeks out from
+behind a rock when it is safe.
