@@ -102,7 +102,7 @@ end
 			"pub struct Resp\n    body: Option<Int>\nend\n\npub fn f(resp: Resp) -> Option<Int>\n    Some(try resp.body + 1)\nend\n",
 		},
 		{
-			"a space before a try", "Write `try found`",
+			"another language's postfix try", "Write `try` in front",
 			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(found ? + 1)\nend\n",
 			"pub fn f(xs: List<Int>) -> Option<Int>\n    found = List.first(xs)\n    Some(try found + 1)\nend\n",
 		},

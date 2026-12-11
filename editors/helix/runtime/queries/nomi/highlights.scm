@@ -682,12 +682,6 @@
 (once_binding
   name: (identifier) @constant)
 
-; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
-; does, and a postfix `?` (`parse(s)?`) can return from it, as `return`
-; does, so both read as keywords.
-(question) @keyword
-(bang) @keyword
-
 ; A name that ends in `?` after a type's name is a function that returns
 ; Bool, read as a value: `Iter.filter(xs, Int.even?)`. A bare one
 ; (`ready?`) or one after a value (`user.admin?`) may be a Bool binding or

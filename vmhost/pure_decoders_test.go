@@ -42,7 +42,7 @@ pub fn csv_decode_rows() -> Result<List<Int>, csv.Error>
 end
 
 pub fn xml_decode() -> Result<String, xml.Error>
-    root = xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")?
+    root = try xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")
     xml.encode(root)
 end
 

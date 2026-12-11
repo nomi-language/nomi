@@ -18,8 +18,9 @@ func TestTryAndMustAreKeywords(t *testing.T) {
 	for _, name := range []string{"try_send", "try_from", "trying", "must_have", "mustard", "try?"} {
 		tokens := Lex(name)
 		if name == "try?" {
-			// A reserved word takes no `?`: this is the keyword and a `?`.
-			if tokens[0].Type != token.TRY || tokens[1].Type != token.QUESTION {
+			// A reserved word takes no `?`: this is the keyword and an
+			// ILLEGAL `?`.
+			if tokens[0].Type != token.TRY || tokens[1].Type != token.ILLEGAL {
 				t.Errorf("try?: got %v", tokens)
 			}
 			continue

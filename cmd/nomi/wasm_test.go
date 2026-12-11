@@ -67,7 +67,7 @@ func TestWasm_OnlyAnInstanceIsAnEffect(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"fx\"\nentry_points = [\"main\"]\n\n[effects.self]\neffects = []\n")
 	program := func(body string) string {
 		return "import\n    std::hex\n    std::wasm.{self, Instance}\nend\n\n" +
-			"once upper = wasm.compile(hex.decode(\"" + wasmUpper + "\")!)!\n\n" +
+			"once upper = must wasm.compile(must hex.decode(\"" + wasmUpper + "\"))\n\n" +
 			"fn shout(text: String) -> String\n" +
 			"    wasm.run(upper, \"upper\", String.to_bytes(text)) |> Result.map(Bytes.to_string_lossy) |> Result.with_default(\"\")\n" +
 			"end\n\n" +
@@ -93,7 +93,7 @@ func TestWasm_ARuleRefusesAModuleRun(t *testing.T) {
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "import\n    std::hex\n    std::io\n    std::wasm\nend\n\n"+
 		"fn shout(text: String) -> String\n"+
-		"    upper = wasm.compile(hex.decode(\""+wasmUpper+"\")!)!\n"+
+		"    upper = must wasm.compile(must hex.decode(\""+wasmUpper+"\"))\n"+
 		"    wasm.run(upper, \"upper\", String.to_bytes(text)) |> Result.map(Bytes.to_string_lossy) |> Result.with_default(\"\")\n"+
 		"end\n"+
 		"\n"+
@@ -116,7 +116,7 @@ func TestWasm_ARuleRefusesAModuleRun(t *testing.T) {
 // through `wasm.run` and prints what it returns.
 const wasmShout = "import\n    std::hex\n    std::io\n    std::wasm\nend\n\n" +
 	"fn main()\n" +
-	"    upper = wasm.compile(hex.decode(\"" + wasmUpper + "\")!)!\n" +
+	"    upper = must wasm.compile(must hex.decode(\"" + wasmUpper + "\"))\n" +
 	"    io.print(Bytes.to_string_lossy(must wasm.run(upper, \"upper\", String.to_bytes(\"built\"))))\n" +
 	"end\n"
 

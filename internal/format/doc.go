@@ -225,18 +225,14 @@
 // holds it to the parser for every operator, side and operand. The
 // formatter has no precedence table of its own.
 //
-// A TryOp is written `try` before its operand and an Unwrap `must`,
-// whichever spelling the source used (emitFailing): `parse(text)?` becomes
-// `try parse(text)` and `(found)?` becomes `try found`. Each keyword is a
-// prefix that binds as `-` does, so its operand goes through emitOperand
-// (`try (a |> f())`), and a call or a field read after one puts it in
-// parentheses (emitPostfixed): `load()?.name` becomes `(try load()).name`.
-// In a pipe, the `?` stage after a call stage is written as a `try` in
-// front of the stage, `|> try parse()`, and an Unwrap stage over a call as
-// `|> must parse()` (callStage). A `?` after any other stage (`then?`, a
-// `case` stage's `end?`) stays a `?`, and so does the `!` of an Unwrap stage
-// over one, since a `try` or `must` stage takes a call or a parenthesized
-// expression.
+// A TryOp is written `try` before its operand and an Unwrap `must`
+// (emitFailing). Each keyword is a prefix that binds as `-` does, so its
+// operand goes through emitOperand (`try (a |> f())`), and a call or a
+// field read after one puts it in parentheses (emitPostfixed): `(try
+// load()).name`. In a pipe, a `try` stage, a TryOp with no operand, is
+// written in front of the stage before it, `|> try parse()`, `|> try then
+// fn v -> ...`, `|> try case ... end` (pipeStage), and an Unwrap stage as
+// `must` in front of the stage it holds.
 //
 // # Comparison and boolean operators
 //
