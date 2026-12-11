@@ -1547,7 +1547,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 14 passed, 0 failed
 T
-C book/lists-from-numbers.md:L4153
+C book/lists-from-numbers.md:L4169
 E 0
 N 0
 H 9f184bcd9803806a4f5713143abcab4103e2953e24c2e1889d5f1a033690030d
@@ -1557,7 +1557,7 @@ T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L4194
+C book/lists-from-numbers.md:L4210
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -1567,7 +1567,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L4232
+C book/lists-from-numbers.md:L4248
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -1586,7 +1586,7 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L4288
+C book/lists-from-numbers.md:L4304
 E 1
 N 1
 H e6a65feb24234794dc0b5a5c0bf2b03b3be48e02922b717fd58e5a2945e06d9a
@@ -1614,7 +1614,7 @@ T       heart_spots(0)
 T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L4345
+C book/lists-from-numbers.md:L4361
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -2125,7 +2125,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 16 passed, 0 failed
 T
-C book/one-of-several-kinds.md:L4259
+C book/one-of-several-kinds.md:L4263
 E 0
 N 0
 H dd39b7a80282ee77a3cff8781554316c35835ca45fdae79cc0b9c25f68ff5379
@@ -2135,7 +2135,7 @@ T dbg line 10: price(bigger(.Small)) = 3
 T dbg line 11: price(bigger(bigger(.Small))) = 4
 T dbg line 12: price(bigger(.Large)) = 4
 T
-C book/one-of-several-kinds.md:L4310
+C book/one-of-several-kinds.md:L4314
 E 1
 N 1
 H 9774bc529295b9a7ea4a3d5047ead301f103fbe2c4c01e7ef578e5b979e5b813
@@ -2151,7 +2151,7 @@ T       cents(.Dime)
 T         = 5
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-of-several-kinds.md:L4382
+C book/one-of-several-kinds.md:L4386
 E 1
 N 1
 H f9934616c5feb0b0fc9bd86028025e2e2a060d7d0f0db414a22ff6916cdeae12
@@ -2182,7 +2182,7 @@ T       2 * Kind.traits(.Crab).size
 T         = 18.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/one-of-several-kinds.md:L4468
+C book/one-of-several-kinds.md:L4472
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
