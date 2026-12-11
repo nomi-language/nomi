@@ -1569,5 +1569,5 @@ The Language Tour covers these ideas for readers who have programmed
 before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
 [Testing](/testing/) and [Modules & Imports](/modules-and-imports/).
 
-Next: [chapter 18](/book/a-list-of-rocks/), the first chapter of Part 3,
+Next: [chapter 18](/book/a-list-of-crabs/), the first chapter of Part 3,
 where a list of crabs walks across the arena.

@@ -3,7 +3,7 @@ title: "19. A function with no name"
 description: "Learn Programming with Nomi, chapter 19: write a function at the place it is used, where it can use the names around it, and make the crabs follow the narwhal."
 ---
 
-In [chapter 18](/book/a-list-of-rocks/) five crabs walked across the
+In [chapter 18](/book/a-list-of-crabs/) five crabs walked across the
 arena, whatever the narwhal did. In this chapter they walk toward it, and
 you meet a way to write a function at the place it is used.
 

@@ -304,19 +304,19 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1152
+C book/a-list-of-crabs.md:L1152
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1208
+C book/a-list-of-crabs.md:L1208
 E 0
 N 0
 H 29aafc41ba757a25206e6191176e46d4e4dab19563100115858b36de845d5226
 T dbg line 6: doubles = [2, 4, 6]
 T dbg line 7: numbers = [1, 2, 3]
 T
-C book/a-list-of-rocks.md:L1786
+C book/a-list-of-crabs.md:L1786
 E 1
 N 1
 H ecefbc82d4c63ffd83856fd2dc816381f0c15304a901678691455df734646a60
@@ -349,12 +349,12 @@ T         = [Enemy{place: Place{x: 5.0, y: 7.0}}]
 T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1889
+C book/a-list-of-crabs.md:L1889
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L20
+C book/a-list-of-crabs.md:L20
 E 0
 N 1
 H 1b8b19fa33cdf2f1cf350ad3e2fc5de85c7a12714b30dec0f3d893134dad6175
@@ -368,7 +368,7 @@ T ok the nose does not curl and the tail end curls the whole pull
 T ok the tail beats only while the narwhal moves
 T test result: ok. 8 passed, 0 failed
 T
-C book/a-list-of-rocks.md:L2054
+C book/a-list-of-crabs.md:L2054
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

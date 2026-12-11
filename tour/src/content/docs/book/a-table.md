@@ -4301,7 +4301,7 @@ Part 3 taught. They are in order, easiest first.
 ## What you learned in Part 3
 
 - A **list** in the state holds as many things as the game needs, and
-  `Iter.map` makes something from each ([chapter 18](/book/a-list-of-rocks/)).
+  `Iter.map` makes something from each ([chapter 18](/book/a-list-of-crabs/)).
 - A **lambda** is a function with no name, written where it is used
   ([chapter 19](/book/a-function-with-no-name/)).
 - `Iter.filter` keeps the items a rule says yes to

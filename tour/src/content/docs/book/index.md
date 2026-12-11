@@ -47,40 +47,42 @@ was.
 
 ### Part 2: Decisions and motion
 
-8. [Time is a number](/book/time-is-a-number/): the sun crossing your
-   scene
-9. [Round and round](/book/round-and-round/): a sun that comes back
-10. [Decisions](/book/decisions/): day turns to night
-11. [And, or, not](/book/and-or-not/): a window lit only at night
-12. [Checking your work](/book/checking-your-work/): checks for the clock
-    and the night
-13. [A thing with parts](/book/a-thing-with-parts/): a ship with a place and a size
-14. [More than one file](/book/more-than-one-file/): the ship gets a file
-    of its own
-15. [Remembering](/book/remembering/): a ship that drifts and bounces
-16. [A small game](/book/a-small-game/): the ship catches a star
-17. [Change the game](/book/change-the-game/): walls, then changes of
-    your own
+8. [Time is a number](/book/time-is-a-number/): a sand dollar that spins
+9. [Round and round](/book/round-and-round/): a tail that flicks, again
+   and again
+10. [Decisions](/book/decisions/): a tail that wags and a body that bends
+11. [And, or, not](/book/and-or-not/): a crab that peeks out, and a blink
+12. [Checking your work](/book/checking-your-work/): tests for the swing
+    and the blink
+13. [A thing with parts](/book/a-thing-with-parts/): a narwhal with a
+    place and a size
+14. [More than one file](/book/more-than-one-file/): the narwhal gets a
+    file of its own
+15. [Remembering](/book/remembering/): a narwhal that swims and turns at
+    the walls
+16. [A small game](/book/a-small-game/): the narwhal catches a sand dollar
+17. [Change the game](/book/change-the-game/): walls, a smoother swing
+    and a glide, each with its tests
 
 ### Part 3: Data
 
 All eight of these chapters are written.
 
-18. [A list of rocks](/book/a-list-of-rocks/): five rocks fall through
-    the sky, from one field
-19. [A function with no name](/book/a-function-with-no-name/): rocks
-    that follow the ship
-20. [Keeping some](/book/keeping-some/): a rock that hits the ship
-    breaks
-21. [Boiling it down](/book/boiling-it-down/): crashes counted from the
-    rocks, and a game that ends
-22. [Lists from numbers](/book/lists-from-numbers/): fifteen rocks from a
-    range of numbers
-23. [One of several kinds](/book/one-of-several-kinds/): silver, gold and
-    emerald stars
-24. [Text is data too](/book/text-is-data-too/): a scoreboard line made
-    with text functions
-25. [A table](/book/a-table/): the top three scores, from a sorted list
+18. [A list of crabs](/book/a-list-of-crabs/): five crabs cross the sea,
+    from one field
+19. [A function with no name](/book/a-function-with-no-name/): crabs
+    that follow the narwhal
+20. [Keeping some](/book/keeping-some/): a crab that reaches the narwhal
+    bites and is gone
+21. [Boiling it down](/book/boiling-it-down/): bites counted from the
+    crabs, and a game that ends
+22. [Lists from numbers](/book/lists-from-numbers/): crabs from every
+    side, and hearts, from a range of numbers
+23. [One of several kinds](/book/one-of-several-kinds/): sharks, a second
+    kind of enemy
+24. [Text is data too](/book/text-is-data-too/): the top row, with the
+    time survived
+25. [A table](/book/a-table/): the best three runs, from a sorted list
     of records
 
 ### Parts still to come

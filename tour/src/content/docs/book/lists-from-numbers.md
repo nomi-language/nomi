@@ -1947,7 +1947,7 @@ to write "every whole number from here to there". `1..=5` is the numbers
 1, 2, 3, 4 and 5.
 
 `Iter.map` takes a range where it took a list in
-[chapter 18](/book/a-list-of-rocks/). It calls `Enemy.arriving` with each
+[chapter 18](/book/a-list-of-crabs/). It calls `Enemy.arriving` with each
 number of the range and hands on the crabs, and `[..` collects them into
 a list, as it does in `advanced`. Change the list of crabs to this:
 
