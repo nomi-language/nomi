@@ -1948,8 +1948,11 @@ of its units, an encoding or a collection, on the type it builds:
 `String.from_codepoints`, `Bytes.from_list`. A function that returns a
 value of the type it takes is named for what it does, with no `to_`:
 `String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
-A conversion to a unit is `to_<unit>`, whatever type carries it:
-`Instant.to_seconds`, `Float.to_radians`, `Float.to_degrees`.
+Reading a value out in a unit is `as_<unit>` (`Duration.as_seconds`,
+`Angle.as_degrees`), and building one from a unit is the unit's name on
+the type (`Duration.seconds`, `Angle.degrees`). An `Instant` is a moment,
+not an amount, so `Instant.from_seconds` and `Instant.to_seconds` convert
+it to and from a count of seconds since the Unix epoch.
 A conversion interface sits on the target type, `impl From<sql.Error> for
 ApiError`, because the orphan rule puts it there: `impl To<ApiError> for
 sql.Error` would put the local type in a type parameter only a result names,

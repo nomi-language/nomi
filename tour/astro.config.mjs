@@ -29,6 +29,7 @@ const referenceItems = [
 	...[
 		'actors',
 		'add',
+		'angle',
 		'assertions',
 		'averageable',
 		'base64',

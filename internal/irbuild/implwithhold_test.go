@@ -183,20 +183,20 @@ func implWithholdAllImplDefs(g *gen) []*implDef {
 }
 
 // A gen built without the stdlib's index (as implWithholdGensOf builds one)
-// declines a `once` whose initializer calls a std owner function, and names
-// the reason, where it used to panic past the decline and close it
-// unnamed: complex-numbers' `once pi = Float.atan2(0.0, -1.0)`. The same
-// program lowered with the stdlib runs.
+// declines a `once` whose initializer calls a std owner function, such as
+// `once five = Float.hypot(3.0, 4.0)`, and names the reason rather than
+// closing the decline unnamed. The same program lowered with the stdlib
+// runs.
 func TestIRImplWithhold_AGenWithoutTheStdlibIndexDeclinesAOnceByName(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
 	const src = `import std::io
 
-once pi = Float.atan2(0.0, -1.0)
+once five = Float.hypot(3.0, 4.0)
 
 fn main()
-    io.inspect(pi > 3.0)
+    io.inspect(five > 3.0)
 end
 `
 	prog, err := AnalyzeSource("entry.nomi", src)

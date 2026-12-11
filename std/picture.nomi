@@ -19,21 +19,22 @@
 //# end
 //# ```
 //#
-//# Lengths, places and angles are `Float`s, in the units of the stage the
-//# picture is drawn on. A number written in the call is one: `circle(30)`
-//# and `move(0, -20)` need no `.0`. An `Int` value needs `Int.to_float`. The
+//# Lengths and places are `Float`s, in the units of the stage the picture
+//# is drawn on. A number written in the call is one: `circle(30)` and
+//# `move(0, -20)` need no `.0`. An `Int` value needs `Int.to_float`. The
 //# point 0, 0 is the center, `x` grows to the right and `y` grows upward, as
-//# in school math. `turn` is in degrees, counterclockwise unless it is told
+//# in school math. `turn` takes a std::angle `Angle` (`Angle"30deg"`,
+//# `Angle.degrees(30)`) and turns counterclockwise unless it is told
 //# `.Clockwise`. `scale` and `fade` are most easily written as a percent:
 //# `scale(300%)` is `scale(3.0)`, three times as big, and `fade(25%)` is
 //# `fade(0.25)`.
 //#
 //# A size of zero or less, or one that is not finite, draws nothing: a
 //# circle's radius, an oval's or a rectangle's width or height, and the
-//# factor `scale` takes. So do a `move` or `turn` by a number that is not
-//# finite and a polygon or a curve of fewer than three points. An outline
-//# whose thickness is zero or less, or not finite, draws no outline. `fade`
-//# and colors are clamped into their range.
+//# factor `scale` takes. So do a `move` by a number and a `turn` by an
+//# angle that is not finite, and a polygon or a curve of fewer than three
+//# points. An outline whose thickness is zero or less, or not finite, draws
+//# no outline. `fade` and colors are clamped into their range.
 //#
 //# A picture is made of shapes only. Reading or writing an image file, such
 //# as a PNG, is not this module's job.
@@ -43,6 +44,7 @@
 //# in.
 
 import
+    angle.Angle
     bool.Bool.{self, False, True}
     debug.Debug
     equatable.Equatable
@@ -95,12 +97,12 @@ derive Debug for Color
 //! sun = circle(40) |> fill(.Yellow) |> move(150, 100)
 //! assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
 //!
-//! assert rectangle(40, 10) |> move(150, 100) |> turn(90) == rectangle(40, 10)
-//! |> turn(90)
+//! assert rectangle(40, 10) |> move(150, 100) |> turn(Angle"90deg") == rectangle(40, 10)
+//! |> turn(Angle"90deg")
 //! |> move(150, 100)
 //!
-//! orbit = group([circle(5) |> move(100, 0)]) |> turn(90)
-//! assert orbit != circle(5) |> move(100, 0) |> turn(90)
+//! orbit = group([circle(5) |> move(100, 0)]) |> turn(Angle"90deg")
+//! assert orbit != circle(5) |> move(100, 0) |> turn(Angle"90deg")
 //
 pub opaque enum Picture
     Empty
@@ -336,22 +338,27 @@ pub fn move(picture: Picture, x: Float, y: Float) -> Picture
 end
 
 /// The way `turn` turns a picture.
-//! assert rectangle(40, 10) |> turn(45, .Clockwise) == rectangle(40, 10) |> turn(-45)
+//! assert rectangle(40, 10) |> turn(Angle"45deg", .Clockwise) == rectangle(40, 10)
+//! |> turn(Angle"-45deg")
 //
 pub enum Direction
     Clockwise
     Counterclockwise
 end
 
-/// Turns a picture by `degrees` where it is, around its own 0, 0,
+/// Turns a picture by `angle` where it is, around its own 0, 0,
 /// counterclockwise unless `direction` says `.Clockwise`. A picture that
 /// was moved turns in its new place. A group turns as one picture, around
 /// the group's 0, 0, so a picture moved inside a group circles that point.
-//! tilted = rectangle(40, 10) |> turn(45)
+/// The steps carry the angle in degrees.
+//! tilted = rectangle(40, 10) |> turn(Angle"45deg")
 //! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
-//! assert tilted == rectangle(40, 10) |> turn(45, .Counterclockwise)
+//! assert tilted == rectangle(40, 10) |> turn(Angle"45deg", .Counterclockwise)
+//! assert tilted == rectangle(40, 10) |> turn(Angle"0.125turn")
 //
-pub fn turn(picture: Picture, degrees: Float, direction: Direction = .Counterclockwise) -> Picture
+pub fn turn(picture: Picture, angle: Angle, direction: Direction = .Counterclockwise) -> Picture
+    degrees = Angle.as_degrees(angle)
+
     case direction
         .Clockwise        -> Picture.Turn{picture:, degrees: -degrees}
         .Counterclockwise -> Picture.Turn{picture:, degrees:}
@@ -754,26 +761,25 @@ test "a picture turns and grows where it is"
     assert steps(
         circle(1)
         |> move(10, 0)
-        |> turn(90)
+        |> turn(Angle"90deg")
     ) == turned
 
     assert steps(
         circle(1)
-        |> turn(90)
+        |> turn(Angle"90deg")
         |> move(10, 0)
     ) == turned
 
     assert circle(1) |> move(10, 0) |> scale(200%) == circle(1) |> scale(200%) |> move(10, 0)
 
     // The move is found under a fill, a fade and an earlier turn.
-    assert circle(1) |> move(10, 0) |> fill(.Red) |> fade(50%) |> turn(45) |> scale(200%) == circle(
-        1
-    )
-    |> fill(.Red)
-    |> fade(50%)
-    |> turn(45)
-    |> scale(200%)
-    |> move(10, 0)
+    moved_first =
+        circle(1) |> move(10, 0) |> fill(.Red) |> fade(50%) |> turn(Angle"45deg") |> scale(200%)
+
+    moved_last =
+        circle(1) |> fill(.Red) |> fade(50%) |> turn(Angle"45deg") |> scale(200%) |> move(10, 0)
+
+    assert moved_first == moved_last
 
     // Two moves both stay outside.
     assert circle(1) |> move(10, 0) |> move(0, 5) |> scale(200%) == circle(1)
@@ -787,7 +793,7 @@ test "a group turns and grows as one picture, around its own 0, 0"
 
     assert steps(
         group([circle(1) |> move(10, 0)])
-        |> turn(90)
+        |> turn(Angle"90deg")
     ) == [
         .Save,
         .Turn{degrees: 90},
@@ -1013,12 +1019,12 @@ test "a size, a move or a turn that is not finite draws nothing"
 
     assert steps(
         circle(5)
-        |> turn(Float.negative_infinity())
+        |> turn(Angle.degrees(Float.negative_infinity()))
     ) == []
 
     assert steps(
         circle(5)
-        |> turn(Float.nan())
+        |> turn(Angle.degrees(Float.nan()))
     ) == []
 
     assert circle(5) |> outline(.Red, thickness: infinity) == circle(5)
@@ -1035,12 +1041,12 @@ test "a move and a turn by part of a unit reach the steps as they are"
 
     assert steps(
         circle(0.5)
-        |> turn(22.5)
+        |> turn(Angle"22.5deg")
     ) == [.Save, .Turn{degrees: 22.5}, dot, .Restore]
 
     assert steps(
         circle(0.5)
-        |> turn(22.5, .Clockwise)
+        |> turn(Angle"22.5deg", .Clockwise)
     ) == [.Save, .Turn{degrees: -22.5}, dot, .Restore]
 end
 
@@ -1060,7 +1066,7 @@ test "a polygon takes the fill, the outline and the moves of its pictures"
         |> fill(.Blue)
         |> outline(.Red)
         |> move(5, 5)
-        |> turn(90)
+        |> turn(Angle"90deg")
         |> scale(50%)
         |> fade(50%)
 
@@ -1091,7 +1097,7 @@ test "wrappers around nothing draw nothing"
     wrapped =
         empty
         |> move(1, 1)
-        |> turn(5)
+        |> turn(Angle"5deg")
         |> scale(50%)
         |> fade(10%)
         |> fill(.Red)
@@ -1138,7 +1144,10 @@ test "pictures that draw the same steps are equal"
 end
 
 test "pictures that draw other steps differ"
-    refute group([circle(1) |> move(10, 0)]) |> turn(90) == circle(1) |> move(10, 0) |> turn(90)
+    refute group([circle(1) |> move(10, 0)]) |> turn(Angle"90deg") == circle(1)
+    |> move(10, 0)
+    |> turn(Angle"90deg")
+
     refute circle(1) |> fill(.Red) == circle(1) |> fill(.Blue)
 end
 

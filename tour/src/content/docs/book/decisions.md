@@ -14,6 +14,7 @@ around, and swims back, wagging its tail.
 
 ```nomi-run build
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -48,7 +49,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -257,6 +258,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -305,7 +307,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -455,6 +457,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -511,7 +514,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -606,7 +609,7 @@ the tail follows the body a moment late, as a real tail does:
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 ```
@@ -646,6 +649,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -707,7 +711,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -790,6 +794,7 @@ Make these changes to your program, and press **Play** after each.
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -851,7 +856,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -967,6 +972,7 @@ right: right when `looking_right?` says `True`, and left when it says
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1006,7 +1012,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1159,6 +1165,7 @@ The question is right, and the two pictures are in the wrong places. The picture
 
 ```nomi-solution
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1202,7 +1209,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1356,6 +1363,7 @@ one tick only. Change the comparison in `turned?`.
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1395,7 +1403,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 
@@ -1552,6 +1560,7 @@ The narwhal should be turned at tick 20 and at every tick after it. That is grea
 
 ```nomi-solution
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1591,7 +1600,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(swing(tick - 5) * 2.5)
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
     |> picture.move(-22, 2.5 + swing(tick) / 5)
 end
 

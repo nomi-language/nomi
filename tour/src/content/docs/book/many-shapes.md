@@ -94,16 +94,19 @@ The program below is the sea and the shell again. Make these changes in
 it.
 
 1. Add a gem. Click at the end of the shell's last line, after its comma,
-   and press Enter. Then type these four lines and press **Run**:
+   and press Enter. Then type these four lines:
 
    ```nomi
    picture.rectangle(30, 30)
-   |> picture.turn(45)
+   |> picture.turn(Angle.degrees(45))
    |> picture.fill(.Yellow)
    |> picture.move(140, 100),
    ```
 
-   The gem is a square that `picture.turn(45)` turns onto its corner.
+   Add the line `std::angle.Angle` under `import`, and press **Run**. The
+   gem is a square that `picture.turn(Angle.degrees(45))` turns onto its
+   corner. A turn takes an angle, and `Angle.degrees(45)` makes one of 45
+   degrees.
 
    You don't need to line the new lines up or match the spaces. When a
    program runs, the page tidies its text for you.
@@ -445,8 +448,8 @@ Restore
 - `picture.group` makes one picture from a list of pictures.
 - A group draws its pictures in the order of the list, so a later picture
   covers an earlier one. Put what is at the back first.
-- `picture.turn(45)` turns a picture by 45 degrees, counterclockwise: the
-  opposite way to the hands of a clock. `picture.turn(45, .Clockwise)` turns
-  it the other way.
+- `picture.turn(Angle.degrees(45))` turns a picture by 45 degrees,
+  counterclockwise: the opposite way to the hands of a clock.
+  `picture.turn(Angle.degrees(45), .Clockwise)` turns it the other way.
 
 Next: [Words](/book/words/), where you put text on a shop sign.

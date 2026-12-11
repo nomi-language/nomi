@@ -14,6 +14,7 @@ narwhal comes back.
 
 ```nomi-run build
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -39,7 +40,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 
@@ -241,6 +242,7 @@ the picture shows at each tick.
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -270,7 +272,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 
@@ -379,6 +381,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -407,7 +410,7 @@ end
 fn tail(tick: Int) -> picture.Picture
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Int.to_float(tick) * 3)
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
     |> picture.move(-22, 2.5)
 end
 
@@ -496,7 +499,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 ```
@@ -525,6 +528,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -569,7 +573,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -697,6 +701,7 @@ of the sea, and go round from there as before.
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -730,7 +735,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -905,6 +910,7 @@ Start the pipeline from tick + 280 in place of tick.
 
 ```nomi-solution
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -938,7 +944,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.move(-22, 2.5)
 end
 
@@ -1110,6 +1116,7 @@ around. Make its turn start again every 20 ticks.
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1128,7 +1135,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.scale(500%)
 end
 
@@ -1170,6 +1177,7 @@ That count is Int.remainder(tick, 20). Make flick from it in place of tick, with
 
 ```nomi-solution
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -1191,7 +1199,7 @@ fn tail(tick: Int) -> picture.Picture
 
     picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
     |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(flick * 2 - 20)
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
     |> picture.scale(500%)
 end
 

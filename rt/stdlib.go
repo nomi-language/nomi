@@ -500,18 +500,34 @@ func FloatLog2(x float64) float64 { return math.Log2(x) }
 // FloatLog10 is `Float.log10`.
 func FloatLog10(x float64) float64 { return math.Log10(x) }
 
-// FloatSin is `Float.sin`, of an angle in radians.
-func FloatSin(x float64) float64 { return math.Sin(x) }
+// AngleSine is std/angle's `sine`, the sine of an angle in radians, which
+// `Angle.sin` calls.
+func AngleSine(x float64) float64 { return math.Sin(x) }
 
-// FloatCos is `Float.cos`, of an angle in radians.
-func FloatCos(x float64) float64 { return math.Cos(x) }
+// AngleCosine is std/angle's `cosine`, the cosine of an angle in radians,
+// which `Angle.cos` calls.
+func AngleCosine(x float64) float64 { return math.Cos(x) }
 
-// FloatTan is `Float.tan`, of an angle in radians.
-func FloatTan(x float64) float64 { return math.Tan(x) }
+// AngleTangent is std/angle's `tangent`, the tangent of an angle in radians,
+// which `Angle.tan` calls.
+func AngleTangent(x float64) float64 { return math.Tan(x) }
 
-// FloatAtan2 is `Float.atan2`: the angle of the point (x, y) from the
-// positive x axis, in radians from -π to π.
-func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
+// AngleArcsine is std/angle's `arcsine`: the angle in radians, from -π/2 to
+// π/2, whose sine is x, which `Angle.asin` returns.
+func AngleArcsine(x float64) float64 { return math.Asin(x) }
+
+// AngleArccosine is std/angle's `arccosine`: the angle in radians, from 0 to
+// π, whose cosine is x, which `Angle.acos` returns.
+func AngleArccosine(x float64) float64 { return math.Acos(x) }
+
+// AngleArctangent is std/angle's `arctangent`: the angle in radians, from
+// -π/2 to π/2, whose tangent is x, which `Angle.atan` returns.
+func AngleArctangent(x float64) float64 { return math.Atan(x) }
+
+// AngleArctangent2 is std/angle's `arctangent2`: the angle of the point
+// (x, y) from the positive x axis, in radians from -π to π, which
+// `Angle.atan2` returns.
+func AngleArctangent2(y, x float64) float64 { return math.Atan2(y, x) }
 
 // FloatHypot is `Float.hypot`: the distance of the point (x, y) from 0, 0,
 // computed without overflowing where x*x or y*y would.
