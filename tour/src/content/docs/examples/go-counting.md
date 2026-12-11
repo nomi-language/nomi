@@ -118,7 +118,7 @@ fn spread(
             end)
 
             new = empty |> Iter.reject(&(&1 in area)) |> Iter.to_list()
-            touched = stones |> Iter.map(&Map.get(points, &1)!!) |> Iter.to_set()
+            touched = stones |> Iter.map(&Map.get(points, &1)!) |> Iter.to_set()
 
             spread(
                 points,

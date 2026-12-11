@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 99
-declared-cases 1558
+declared-cases 1561
 failing 0
 C actors
 E 0
@@ -542,8 +542,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 51
-H 26b596a72590457f93295479326cfb0f74cb9a6284a6395c76e1f309b2cff953
+N 52
+H a034068c3b91a23ba9290bd323d45eb2cdaf96ada9bc85f55a85766e33c44b1d
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -573,6 +573,7 @@ T ok Float.sin
 T ok Float.cos
 T ok Float.tan
 T ok Float.atan2
+T ok Float.hypot
 T ok Float.format
 T ok Float.format_percent
 T ok Float.parse_in
@@ -1361,14 +1362,15 @@ T ok path.relative
 T ok path.matches?
 C picture
 E 0
-N 20
-H f94c1f22178a487074cac311753030396a44b15bfd988c3e21e6286ab215559b
+N 22
+H 82cb5ebe70ec07490633e42cf4a2719e80f2ccbcf5330ae1203d6627f5f02217
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
 T ok struct Outline
 T ok enum Step
 T ok picture.circle
+T ok picture.ring
 T ok picture.rectangle
 T ok picture.line
 T ok picture.polygon
@@ -1381,6 +1383,7 @@ T ok picture.move
 T ok enum Direction
 T ok picture.turn
 T ok picture.scale
+T ok picture.flip
 T ok picture.fade
 T ok picture.steps
 C plural

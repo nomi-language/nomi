@@ -40,13 +40,13 @@ end
 test "not takes a pipeline and the postfix marks"
     assert not [1, 2] |> Iter.empty?()
     assert not -3 |> positive?()
-    assert not small(12)!!
+    assert not small(12)!
     option: Option<Bool> = Some(False)
-    assert not option!!
+    assert not option!
 end
 
 fn large_check(n: Int) -> Result<Bool, String>
-    large = not small(n)??
+    large = not small(n)?
     Ok(large)
 end
 
@@ -61,7 +61,7 @@ test "a pipe stage can start with not"
     refute "abc" |> not String.contains?("b")
     assert -1 |> not positive?()
     assert 3 |> not not positive?()
-    assert 12 |> not small()!!
+    assert 12 |> not small()!
     seen = Set[1, 2]
     fresh = [1, 2, 3, 4] |> Iter.filter(fn n -> seen |> not Set.contains?(n)) |> Iter.to_list()
     assert fresh == [3, 4]

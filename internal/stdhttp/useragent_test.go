@@ -85,13 +85,13 @@ fn agent(r: Request) -> Response
 end
 
 fn fetched(request: Request) -> String
-    Response.text(http.fetch(request)!!)!!
+    Response.text(http.fetch(request)!)!
 end
 
 fn main()
-    base = Url.parse("BACKEND")!!
-    ua = Url.resolve_text(base, "/ua")!!
-    moved = Url.resolve_text(base, "/moved")!!
+    base = Url.parse("BACKEND")!
+    ua = Url.resolve_text(base, "/ua")!
+    moved = Url.resolve_text(base, "/moved")!
     io.print("default ${fetched(Request{url: ua})}")
     io.print("set ${fetched(Request{url: ua, headers: Headers[("User-Agent", "probe/2")]})}")
     io.print("empty ${fetched(Request{url: ua, headers: Headers[("User-Agent", "")]})}")
@@ -99,33 +99,33 @@ fn main()
     io.print("redirect empty ${fetched(Request{url: moved, headers: Headers[("User-Agent", "")]})}")
 
     testing.with_server(agent, tls: True, http2: True, fn server ->
-        io.print("h2 default ${Response.text(Client.get(server.client, server.url)!!)!!}")
+        io.print("h2 default ${Response.text(Client.get(server.client, server.url)!)!}")
         empty = Request{url: server.url, headers: Headers[("User-Agent", "")]}
-        io.print("h2 empty ${Response.text(Client.fetch(server.client, empty)!!)!!}")
+        io.print("h2 empty ${Response.text(Client.fetch(server.client, empty)!)!}")
     end)
     testing.with_server(agent, http2: True, fn server ->
-        io.print("h2c default ${Response.text(Client.get(server.client, server.url)!!)!!}")
+        io.print("h2c default ${Response.text(Client.get(server.client, server.url)!)!}")
     end)
 
-    proxy = Proxy.Fixed(Url.parse("http://PROXY")!!)
-    target = Url.parse("https://tunnel.invalid/")!!
+    proxy = Proxy.Fixed(Url.parse("http://PROXY")!)
+    target = Url.parse("https://tunnel.invalid/")!
     _ = Client.get(Client.new(ClientOptions{transport: {..Transport.default, proxy:}}), target)
     _ = Client.get(Client.new(ClientOptions{transport: {..Transport.default, proxy:, proxy_connect_headers: Headers[("User-Agent", "")]}}), target)
 
-    socket = Url.parse("ws://WEBSOCKET/")!!
+    socket = Url.parse("ws://WEBSOCKET/")!
     _ = websocket.connect(socket)
     _ = websocket.connect(socket, ConnectOptions{headers: Headers[("User-Agent", "")]})
 
-    outgoing = Request.dump_outgoing(Request{url: ua})!!
+    outgoing = Request.dump_outgoing(Request{url: ua})!
     io.print("dump_outgoing ${String.contains?(outgoing, "User-Agent: nomi\r\n")}")
-    received = Request.dump(Request{url: ua})!!
+    received = Request.dump(Request{url: ua})!
     io.print("dump ${String.contains?(received, "User-Agent")}")
 
     forward = http.reverse_proxy(ReverseProxy.to(base))
     testing.with_server(forward, fn server ->
-        none = Request{url: Url.resolve_text(server.url, "/ua")!!, headers: Headers[("User-Agent", "")]}
-        io.print("proxied none ${Response.text(Client.fetch(server.client, none)!!)!!}")
-        io.print("proxied default ${Response.text(Client.get(server.client, Url.resolve_text(server.url, "/ua")!!)!!)!!}")
+        none = Request{url: Url.resolve_text(server.url, "/ua")!, headers: Headers[("User-Agent", "")]}
+        io.print("proxied none ${Response.text(Client.fetch(server.client, none)!)!}")
+        io.print("proxied default ${Response.text(Client.get(server.client, Url.resolve_text(server.url, "/ua")!)!)!}")
     end)
 end
 `

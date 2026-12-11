@@ -747,9 +747,9 @@ func describeConstruct(n ast.Node) string {
 	case *ast.Return:
 		return "`return` here"
 	case *ast.TryOp:
-		return "this `??`"
+		return "this `?`"
 	case *ast.Unwrap:
-		return "this `!!`"
+		return "this `!`"
 	case *ast.Block:
 		return "this block"
 	case *ast.FuncDef:

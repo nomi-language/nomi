@@ -155,16 +155,16 @@ end
 pub fn open(config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
-    if Config.socket?(config) then return start(config, plain(config)??, False, deadline)
+    if Config.socket?(config) then return start(config, plain(config)?, False, deadline)
 
     case config.ssl_mode
         .Disable ->
-            start(config, plain(config)??, False, deadline)
+            start(config, plain(config)?, False, deadline)
 
         .Allow ->
-            case start(config, plain(config)??, False, deadline)
+            case start(config, plain(config)?, False, deadline)
                 Err(sql.Error.Connection{message: _}) ->
-                    start(config, secured(config, deadline)??, True, deadline)
+                    start(config, secured(config, deadline)?, True, deadline)
 
                 other ->
                     other
@@ -173,11 +173,11 @@ pub fn open(config: Config) -> Result<Link, sql.Error>
         .Prefer ->
             case secured(config, deadline)
                 Ok(conn) -> start(config, conn, True, deadline)
-                Err(_)   -> start(config, plain(config)??, False, deadline)
+                Err(_)   -> start(config, plain(config)?, False, deadline)
             end
 
         _ ->
-            start(config, secured(config, deadline)??, True, deadline)
+            start(config, secured(config, deadline)?, True, deadline)
     end
 end
 
@@ -198,16 +198,16 @@ end
 // TLS on a plain connection, then the handshake. A server that does not is
 // a Connection error.
 fn secured(config: Config, deadline: Instant) -> Result<Connection, sql.Error>
-    conn = plain(config)??
+    conn = plain(config)?
     reader = Connection.reader(conn)
 
     _ =
         Writer.write(Connection.writer(conn), messages.ssl_request())
-        |> Result.map_err(fn e -> unreachable_server(config, "${e}"))??
+        |> Result.map_err(fn e -> unreachable_server(config, "${e}"))?
 
     case read_until(conn, reader, deadline)
         Ok(Some(b)) when b == String.to_bytes("S") ->
-            tls_config = client_config(config)??
+            tls_config = client_config(config)?
 
             tls.client(conn, tls_config)
             |> Result.map_err(fn e -> unreachable_server(config, "TLS: ${e}"))
@@ -248,7 +248,7 @@ fn client_config(config: Config) -> Result<ClientConfig, sql.Error>
                     Certificate.load(cert, key)
                     |> Result.map_err(fn e ->
                         unreachable_server(config, "the client certificate: ${e}")
-                    end)??,
+                    end)?,
                 ]
 
             _ ->
@@ -308,7 +308,7 @@ fn start(
         born: Instant.now(),
     }
 
-    send(link, messages.startup(Config.startup(config)), 1)??
+    send(link, messages.startup(Config.startup(config)), 1)?
 
     case handshake(link, config, Some(deadline), [], Opening{scram: None, proof: None, key:})
         Ok(given) ->
@@ -338,13 +338,13 @@ fn handshake(
 ) -> Result<CancelKey, sql.Error>
     case queue
         [] ->
-            handshake(link, config, deadline, receive(link, deadline)??, at)
+            handshake(link, config, deadline, receive(link, deadline)?, at)
 
         [.ReadyForQuery{status: _}, ..] ->
             Ok(at.key)
 
         [message, ..rest] ->
-            handshake(link, config, deadline, rest, answer(link, config, message, at)??)
+            handshake(link, config, deadline, rest, answer(link, config, message, at)?)
     end
 end
 
@@ -353,15 +353,15 @@ end
 fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<Opening, sql.Error>
     case message
         .AuthenticationCleartext ->
-            send(link, messages.password(password(config)??), 0)??
+            send(link, messages.password(password(config)?), 0)?
             Ok(at)
 
         .AuthenticationMd5{salt:} ->
             send(
                 link,
-                messages.password(auth.md5_password(config.user, password(config)??, salt)),
+                messages.password(auth.md5_password(config.user, password(config)?, salt)),
                 0,
-            )??
+            )?
 
             Ok(at)
 
@@ -380,13 +380,13 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                 binding(link.conn, mechanisms),
             )
 
-            _ = password(config)??
+            _ = password(config)?
 
             send(
                 link,
                 messages.sasl_initial(Scram.mechanism(started), Scram.first_message(started)),
                 0,
-            )??
+            )?
 
             Ok({..at, scram: Some(started)})
 
@@ -399,10 +399,10 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
             end
 
             proof =
-                Scram.answer(started, password(config)??, data)
-                |> Result.map_err(&refused(config, &1))??
+                Scram.answer(started, password(config)?, data)
+                |> Result.map_err(&refused(config, &1))?
 
-            send(link, messages.sasl_response(proof.message), 0)??
+            send(link, messages.sasl_response(proof.message), 0)?
             Ok({..at, proof: Some(proof)})
 
         .AuthenticationSaslFinal{data:} ->
@@ -413,7 +413,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                     )
             end
 
-            Scram.verify(proof, data) |> Result.map_err(&refused(config, &1))??
+            Scram.verify(proof, data) |> Result.map_err(&refused(config, &1))?
             Ok(at)
 
         .AuthenticationOther{code:} ->
@@ -536,7 +536,7 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
         end
     end)
 
-    case found??
+    case (found)?
         Some(heard) ->
             Ok(Some(heard))
 
@@ -675,7 +675,7 @@ pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
 
     if claim_cancel?(link, state.exchange) then cancel(link.key)
 
-    drain(link)??
+    drain(link)?
     Ok(status(link))
 end
 
@@ -707,7 +707,7 @@ pub fn flush_cancels()
 end
 
 fn drain(link: Link) -> Result<Unit, sql.Error>
-    _ = receive(link, None)??
+    _ = receive(link, None)?
 
     if Cell.read(link.io).owed > 0 then
         drain(link)

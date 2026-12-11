@@ -56,7 +56,7 @@ pub struct Tally
 end
 
 pub fn five() -> PositiveDuration
-    PositiveDuration.try_from(Duration.seconds(5))!!
+    PositiveDuration.try_from(Duration.seconds(5))!
 end
 `,
 		"main.nomi": `import
@@ -88,7 +88,7 @@ fn share(d: PositiveDuration) -> Int
 end
 
 fn main()
-    io.print(share(PositiveDuration.try_from(Dur.nanoseconds(3))!!))
+    io.print(share(PositiveDuration.try_from(Dur.nanoseconds(3))!))
 end
 `,
 	})

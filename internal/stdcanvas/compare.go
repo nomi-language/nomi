@@ -248,7 +248,7 @@ func reordered(want, got []shape) bool {
 	return !inOrder
 }
 
-// A shape is a step that draws (a Circle, Rectangle, Line, Text or
+// A shape is a step that draws (a Circle, Ring, Rectangle, Line, Text or
 // Polygon), with what the Move, Turn, Scale and Opacity steps before it in
 // its Save do to it: where its center (a polygon's first point) lands on
 // the stage, how much it is grown, how it
@@ -283,7 +283,7 @@ func (t transform) apply(s Step) (transform, bool) {
 		t.a, t.b, t.c, t.d = t.a*k, t.b*k, t.c*k, t.d*k
 	case OpOpacity:
 		t.opacity = s.Amount
-	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon:
+	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon, OpRing:
 		return t, false
 	default:
 		panic("stdcanvas: Compare does not know the step " + s.Op.String())
@@ -341,6 +341,8 @@ func (s shape) sizes() []float64 {
 		own = []float64{s.step.Width, s.step.Height}
 	case OpLine:
 		own = []float64{math.Hypot(s.step.X, s.step.Y), s.step.Thickness}
+	case OpRing:
+		own = []float64{s.step.Radius, s.step.Thickness}
 	case OpText:
 		own = []float64{1}
 	case OpPolygon:
@@ -358,11 +360,11 @@ func (s shape) sizes() []float64 {
 }
 
 // colors is the shape's paint as a value to compare: its fill (a line's
-// color), whether it has an outline and the outline's color, and its
-// opacity.
+// or a ring's color), whether it has an outline and the outline's color,
+// and its opacity.
 func (s shape) colors() [4]any {
 	fill := s.step.Fill
-	if s.step.Op == OpLine {
+	if s.step.Op == OpLine || s.step.Op == OpRing {
 		fill = s.step.Color
 	}
 	var edge any

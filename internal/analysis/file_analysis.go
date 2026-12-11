@@ -452,9 +452,9 @@ type FileBodies struct {
 	// value holds, or a type parameter's instance. The IR builder renders
 	// a hole from this record. Nil until the first record.
 	HoleDisplays map[ast.Node]*DisplayRender
-	// UnwrapFailures maps each `!!` over a Result to how its error renders
+	// UnwrapFailures maps each `!` over a Result to how its error renders
 	// by Display when it traps (hole_display.go): the record a hole of the
-	// error's type holds. The IR builder renders a failed `!!`'s error from
+	// error's type holds. The IR builder renders a failed `!`'s error from
 	// this record. Nil until the first record.
 	UnwrapFailures map[*ast.Unwrap]*DisplayRender
 	// Operators maps each operator that goes through an interface, an

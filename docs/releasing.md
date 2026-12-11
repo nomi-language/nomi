@@ -71,9 +71,15 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    makes no tag for another version.
 
    Gather the release's notes in `next-notes.txt` as for any batch.
-2. **The whole-tree check.** `make check-full` on `next`, then
-   `make publish-main`, which pushes `next`'s tree to `main` as one commit.
-3. **The tag.** In a clean checkout of the new `main` commit:
+2. **The whole-tree check and the publish.** `make check-full` on `next`,
+   then `RELEASE=v0.0.1 make publish-main`. Before it pushes anything it
+   refuses a `tour/release.txt` that holds another version, a tag that
+   exists, and what `scripts/release-tags.sh v0.0.1` refuses. It then
+   pushes `next`'s tree to `main` as one commit, tags that commit and
+   pushes the tag. `publish-main` refuses to run without `RELEASE`;
+   `RELEASE=none` publishes without a tag, for a change to the site alone.
+3. **The tag, when step 2 could not make it.** In a clean checkout of the
+   new `main` commit:
 
    ```console
    $ scripts/release-tags.sh v0.0.1
@@ -105,29 +111,39 @@ package under `lib/`: a release `nomi` takes them at its own version, so
    before):
 
    ```console
-   $ NOMI_INSTALL_DIR="$(mktemp -d)" sh scripts/install.sh
+   $ NOMI_NO_MODIFY_PATH=1 NOMI_INSTALL_DIR="$(mktemp -d)" sh scripts/install.sh
    ```
 
-   It must name `v0.0.1` and run `nomi --version`.
-6. **The Homebrew formula, by hand.** The tap is the repository
+   It must name `v0.0.1` and run `nomi --version`. `NOMI_NO_MODIFY_PATH=1`
+   keeps the scratch directory out of your shell profile.
+6. **The Homebrew formula.** The tap is the repository
    `nomi-language/homebrew-nomi`, which `brew install
-   nomi-language/nomi/nomi` reads; make it, public and empty, before the
-   first release. Render the formula from the published checksums and push
-   it as `Formula/nomi.rb`:
+   nomi-language/nomi/nomi` reads. The release workflow's last step pushes
+   the formula `scripts/release.sh` rendered from the release's checksums
+   to it as `Formula/nomi.rb`, in a commit named `nomi v0.0.1`. A
+   prerelease's is not pushed. Check that
+   the tap's newest commit names the release, then:
+
+   ```console
+   $ brew update && brew upgrade nomi && brew test nomi
+   ```
+
+   The step pushes with a deploy key: an SSH key whose public half is a
+   deploy key of the tap with write access, and whose private half is the
+   Actions secret `HOMEBREW_TAP_DEPLOY_KEY` of this repository. Without
+   the secret the step fails the run, after the archives are attached.
+   Then, and when Actions cannot run, render and push the formula by hand
+   from a clone of the tap beside this checkout:
 
    ```console
    $ gh release download v0.0.1 --pattern nomi_v0.0.1_checksums.txt
-   $ mkdir -p ../homebrew-nomi/Formula
    $ scripts/homebrew-formula.sh v0.0.1 nomi_v0.0.1_checksums.txt > ../homebrew-nomi/Formula/nomi.rb
-   $ git -C ../homebrew-nomi add Formula/nomi.rb
-   $ git -C ../homebrew-nomi commit -m "nomi v0.0.1"
+   $ git -C ../homebrew-nomi commit -m "nomi v0.0.1" Formula/nomi.rb
    $ git -C ../homebrew-nomi push
-   $ brew install nomi-language/nomi/nomi && brew test nomi
    ```
 
-   The template is `packaging/homebrew/nomi.rb`; `scripts/release.sh` also
-   renders `dist/nomi.rb` when it builds every target. Never type a
-   checksum into the formula.
+   The template is `packaging/homebrew/nomi.rb`. Never type a checksum
+   into the formula.
 7. **The install scripts.** The site serves `scripts/install.sh` at
    `https://nomi-lang.org/install.sh` and `scripts/install.ps1` at
    `https://nomi-lang.org/install.ps1`: `make deploy-tour`, the site's

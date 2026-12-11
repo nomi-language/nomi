@@ -196,7 +196,7 @@ fn durations() -> (Bool, Int, Int)
     b = Duration{n: 2}
     m = {a => 1, b => 2}
     s = Set[a, b, a]
-    (a == b, Map.get(m, b)!!, Set.size(s))
+    (a == b, Map.get(m, b)!, Set.size(s))
 end
 
 fn dates() -> String

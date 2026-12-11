@@ -463,7 +463,7 @@ pub host type String
     //! assert String.split("abc", "-") == ["abc"]
     //! assert String.split("hello", "") == ["h", "e", "l", "l", "o"]
     //! assert String.split("", "") == [""]
-    //! assert String.split("", Regex.compile("")!!) == [""]
+    //! assert String.split("", Regex.compile("")!) == [""]
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
     //! assert "key=value" |> String.split("=") |> NonEmptyList.first() == "key"
@@ -528,7 +528,7 @@ pub host type String
     //! date = Regex`(?P<year>\d{4})-(?P<month>\d\d)?`
     //! assert String.captures("2024-", date) == Some({year: "2024", month: None})
     //! assert String.captures("no address", Regex`(\w+)@(\w+)`) == None
-    //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")??) == Some([Some("a"), Some("1")])
+    //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")?) == Some([Some("a"), Some("1")])
     //
     pub fn captures<C>(s: String, re: Regex<C>) -> Option<C>
         case capture_groups(s, re)
@@ -890,7 +890,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.first("👋🏽!") == "👋🏽"
     //
     pub fn first(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.first(s)!!)
+        NonEmptyString.unchecked(Iter.first(s)!)
     end
 
     /// The last character, a grapheme cluster, as `Iter.last` reads it with
@@ -898,7 +898,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.last("café") == "é"
     //
     pub fn last(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.last(s)!!)
+        NonEmptyString.unchecked(Iter.last(s)!)
     end
 
     /// The first `n` characters, grapheme clusters as `String.take` counts
@@ -1058,7 +1058,7 @@ impl Matcher for Codepoint
     // A codepoint matches its own one-codepoint text, so each search is the
     // String matcher's over `Codepoint.to_string(cp)`. Declared here rather
     // than in std/code_points so the String host functions are this module's.
-    //! e_acute = Int.to_codepoint(0xE9)??
+    //! e_acute = Int.to_codepoint(0xE9)?
     //! assert String.contains?("café", e_acute)
     //! refute String.contains?("cafe", e_acute)
     //! assert String.split("a,b", ',') == ["a", "b"]

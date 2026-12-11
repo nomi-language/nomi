@@ -12,7 +12,7 @@ import (
 //
 // A nil *AssertionFailure boxed into an interface compares non-nil, so a plain
 // `error` return would let a passing case be reported as a failure with no
-// failure in it. Test.Fn returns TestFailure, an interface, because a `??`
+// failure in it. Test.Fn returns TestFailure, an interface, because a `?`
 // propagating inside a test body ends the case as an EarlyReturnFailure. The
 // nil-receiver Failure() method is what keeps a nil failure of either concrete
 // type reading as a pass.
@@ -57,7 +57,7 @@ func TestTypedNilTestFailureIsAPass(t *testing.T) {
 // early-return branch is unreachable from a lowered test body.
 //
 // The text is spelled out because it IS the contract: `nomi test` produces these
-// exact bytes for a `??` that propagates in a test body. The program-level
+// exact bytes for a `?` that propagates in a test body. The program-level
 // reference for this shape is internal/irbuild/testdata/try_in_test.nomi.
 func TestEarlyReturnFailureReachesTheReporter(t *testing.T) {
 	fr := NewFrame(context.Background())

@@ -6,7 +6,7 @@ import
 end
 
 fn insert(conn: Conn, name: String) -> Result<Unit, sql.Error>
-    _ = Conn.exec(conn, Sql"INSERT INTO users (name) VALUES (${name})")??
+    _ = Conn.exec(conn, Sql"INSERT INTO users (name) VALUES (${name})")?
     Ok(Unit)
 end
 
@@ -82,8 +82,8 @@ test "a transaction commits when its body returns Ok"
     fake = Fake.new()
 
     answer = sql.transaction(fake, fn tx ->
-        insert(tx, "Ada")??
-        insert(tx, "Grace")??
+        insert(tx, "Ada")?
+        insert(tx, "Grace")?
         Ok(2)
     end)
 
@@ -103,7 +103,7 @@ test "a transaction rolls back when its body returns Err, and answers that Err"
     fake = Fake.new()
 
     answer = sql.transaction<Int>(fake, fn tx ->
-        insert(tx, "Ada")??
+        insert(tx, "Ada")?
         Err(sql.Error.Timeout)
     end)
 
@@ -119,9 +119,9 @@ test "a transaction rolls back when its body traps"
         concurrent
             task = Task.spawn(fn ->
                 sql.transaction(fake, fn tx ->
-                    insert(tx, "Ada")??
-                    // `!!` on None traps.
-                    divisor = NonZeroInt.try_from(Iter.count([]))!!
+                    insert(tx, "Ada")?
+                    // `!` on None traps.
+                    divisor = NonZeroInt.try_from(Iter.count([]))!
                     Ok(1 / divisor)
                 end)
             end)
@@ -138,18 +138,18 @@ test "a transaction inside a transaction is a savepoint"
     fake = Fake.new()
 
     answer = sql.transaction(fake, fn tx ->
-        insert(tx, "Ada")??
+        insert(tx, "Ada")?
 
         inner = sql.transaction(tx, fn sp ->
-            insert(sp, "Grace")??
+            insert(sp, "Grace")?
             Ok("kept")
         end)
 
         failed = sql.transaction(tx, fn sp ->
-            insert(sp, "Edsger")??
+            insert(sp, "Edsger")?
 
             sql.transaction<Unit>(sp, fn deeper ->
-                insert(deeper, "Barbara")??
+                insert(deeper, "Barbara")?
                 Err(sql.Error.Timeout)
             end)
         end)
@@ -215,7 +215,7 @@ end
 
 test "the suite closes every connection it opens"
     // One place per rule; the suite has rules, so the count is positive.
-    opened: Channel<Fake> = Channel.buffered(PositiveInt.try_from(Iter.count(testing.rules()))!!)
+    opened: Channel<Fake> = Channel.buffered(PositiveInt.try_from(Iter.count(testing.rules()))!)
 
     open =
         fn ->
@@ -262,7 +262,7 @@ impl Conn for ForgetsRollback
     end
 
     fn begin_transaction(conn: ForgetsRollback) -> Result<Conn, sql.Error>
-        tx = Conn.begin_transaction(conn.inner)??
+        tx = Conn.begin_transaction(conn.inner)?
         Ok(ForgetsRollback{inner: tx})
     end
 
@@ -338,7 +338,7 @@ impl Conn for NeverCloses
     end
 
     fn begin_transaction(conn: NeverCloses) -> Result<Conn, sql.Error>
-        tx = Conn.begin_transaction(conn.inner)??
+        tx = Conn.begin_transaction(conn.inner)?
         Ok(NeverCloses{inner: tx})
     end
 
@@ -456,8 +456,8 @@ end
 fn add_then(conn: Fake, outcome: Result<Unit, sql.Error>) -> Result<Unit, sql.Error>
     defer sql.close_quietly(conn)
 
-    insert(conn, "Ada")??
-    outcome??
+    insert(conn, "Ada")?
+    (outcome)?
     Conn.close(conn)
 end
 
@@ -474,8 +474,8 @@ end
 fn add_then_trap(conn: Fake) -> Result<Int, sql.Error>
     defer sql.close_quietly(conn)
 
-    insert(conn, "Ada")??
-    divisor = NonZeroInt.try_from(Iter.count([]))!!
+    insert(conn, "Ada")?
+    divisor = NonZeroInt.try_from(Iter.count([]))!
     Ok(1 / divisor)
 end
 

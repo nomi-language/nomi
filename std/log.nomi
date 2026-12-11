@@ -161,7 +161,7 @@ pub opaque struct Logger
     //! import std::io.Writer
     //!
     //! (_, out) = Writer.collect(fn w -> info(Logger.text(w), "hi", [int("n", 2)]))
-    //! line = Bytes.to_string(out)!!
+    //! line = Bytes.to_string(out)!
     //! assert String.ends_with?(line, " level=INFO msg=hi n=2\n")
     //
     pub fn text(writer: Writer = io.stderr, min = Level.Info) -> Logger
@@ -174,7 +174,7 @@ pub opaque struct Logger
     //! import std::io.Writer
     //!
     //! (_, out) = Writer.collect(fn w -> warn(Logger.json(w), "slow", [bool("cached", False)]))
-    //! line = Bytes.to_string(out)!!
+    //! line = Bytes.to_string(out)!
     //! assert String.ends_with?(line, "\"level\":\"WARN\",\"msg\":\"slow\",\"cached\":false}\n")
     //
     pub fn json(writer: Writer = io.stderr, min = Level.Info) -> Logger

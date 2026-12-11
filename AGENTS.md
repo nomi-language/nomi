@@ -932,16 +932,21 @@ of nothing held and then closed, and its expect block holds its output
 and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as
 a `Stage` value, then one step per line, as std::picture's `Step` values.
-A program still running at the screen's last tick, an animation, ends the
-section with a `later frame:` line and the frame it showed then. An
+A program still running at the screen's last tick, an animation, has in
+the section a `later frame:` line and the frame it showed then. A program
+that reads its input, a game, ends the section with a `reads input` line:
+a file of its own or of a package it links reads a field of
+std::canvas's `Input` or calls `canvas.next_input`, as the checker
+recorded it (`Program.ReadsInput` in `vmhost/display.go`). An
 animation's output in the block is what it wrote at tick 0, before it
 first asked for input, since its page shows each tick's output with that
 tick's frame. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
 picture above its output, shaped like that stage and showing that frame.
-The page draws a faint coordinate grid over every picture and reads the
-point under the pointer in its heading, until the reader turns both off
-with the picture's Grid button (`tour/README.md`, "Blocks that draw").
+The page draws a faint coordinate grid over every picture but a game's
+and reads the point under the pointer in its heading, until the reader
+turns both off with the picture's Grid button (`tour/README.md`, "Blocks
+that draw"). A game's picture has no grid, readout or Grid button.
 The program runs only on the picture's button, on its own goroutine in
 the worker, drawing on an OffscreenCanvas, and one block's pictures run
 at a time. A still picture's button is Run, which reads Stop once the
@@ -955,7 +960,9 @@ it. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). The record only chooses the control a picture
+package doc, "Seeking"). A game's control is its button alone, from
+before any run, and so is any other run's once the reader gives it a key,
+until the next start. The record only chooses the control a picture
 starts with: a run that draws a frame past tick 0 gets the time control
 there and then, and a run that ends on its own at tick 0 with no error
 gets Run back, but in a goal lesson. An animation's output panel shows what the
@@ -1103,7 +1110,11 @@ rt code linked into wasm.
   after `make check-full`; `--dry-run` prints the message) builds the squash
   commit's message from it (the title, then `Highlights`, `Added`, `Changed`,
   `Fixed` and `Removed` as lists), commits `next`'s tree on `origin/main`,
-  pushes it, and moves the file to `next-notes-<date>-pushed.txt`.
+  pushes it, and moves the file to `next-notes-<date>-pushed.txt`. It
+  refuses to run without `RELEASE`: `RELEASE=<version> make publish-main`
+  refuses unless `tour/release.txt` holds that version, and after the push
+  tags the commit and pushes the tag (`docs/releasing.md`); `RELEASE=none`
+  publishes without a tag.
 - Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`,
   and every complete program (a `fn main` at column 0, no `...`) is loaded
   and run by `vmhost.TestSpecPrograms`.

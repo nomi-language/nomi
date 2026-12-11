@@ -83,7 +83,7 @@ pub struct Scram
     /// leaves it out:
     //! s = {..Scram.start("rOprNGfwEbeRWgbNEkqO"), first_bare: "n=user,r=rOprNGfwEbeRWgbNEkqO"}
     //! server = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"
-    //! proof = Scram.answer(s, "pencil", server)!!
+    //! proof = Scram.answer(s, "pencil", server)!
     //!
     //! assert proof.message == "c=biws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ="
     //!
@@ -98,7 +98,7 @@ pub struct Scram
     /// with Python's hashlib and hmac:
     //! import std::hex
     //!
-    //! data = hex.decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")!!
+    //! data = hex.decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")!
     //!
     //! server = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"
     //!
@@ -107,7 +107,7 @@ pub struct Scram
     //!     first_bare: "n=user,r=rOprNGfwEbeRWgbNEkqO",
     //! }
     //!
-    //! proof = Scram.answer(bound, "pencil", server)!!
+    //! proof = Scram.answer(bound, "pencil", server)!
     //!
     //! assert proof.message == "c=cD10bHMtc2VydmVyLWVuZC1wb2ludCwsAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,p=nY1Wus9a+gM2DrbQ1msXFgyhW6KM5ktOxWiU+/P/EGY="
     //!
@@ -118,7 +118,7 @@ pub struct Scram
     //!     first_bare: "n=user,r=rOprNGfwEbeRWgbNEkqO",
     //! }
     //!
-    //! answered = Scram.answer(offered, "pencil", server)!!
+    //! answered = Scram.answer(offered, "pencil", server)!
     //!
     //! assert answered.message == "c=eSws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,p=FoqiHTtQEDE8lz1CdaEe3tK4mS+iMDTl77SPyDS53DY="
     //!
@@ -130,18 +130,18 @@ pub struct Scram
         server_first: String,
     ) -> Result<ScramProof, String>
         fields = attributes(server_first)
-        nonce = field(fields, "r")??
+        nonce = field(fields, "r")?
 
         salt =
-            field(fields, "s")??
+            field(fields, "s")?
             |> base64.decode()
-            |> Result.map_err(fn _ -> "the server's salt is not base64")??
+            |> Result.map_err(fn _ -> "the server's salt is not base64")?
 
         iterations =
-            field(fields, "i")??
+            field(fields, "i")?
             |> String.to_int()
             |> Option.flat_map(PositiveInt.try_from)
-            |> Option.to_result("the server's iteration count is not a positive number")??
+            |> Option.to_result("the server's iteration count is not a positive number")?
 
         if not String.starts_with?(nonce, scram.nonce) then
             return Err("the server's nonce does not extend the client's")
@@ -174,7 +174,7 @@ pub struct Scram
             (Ok(signature), _) ->
                 sent =
                     base64.decode(signature)
-                    |> Result.map_err(fn _ -> "the server's signature is not base64")??
+                    |> Result.map_err(fn _ -> "the server's signature is not base64")?
 
                 if hash.equal_in_constant_time?(sent, proof.signature) then
                     Ok(Unit)

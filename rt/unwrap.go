@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 )
 
-// The traps of a postfix `!!`, `expr!!`, whose expression answered Err or
+// The traps of a postfix `!`, `expr!`, whose expression answered Err or
 // None. Each names the expression as the program wrote it, on one line and
 // cut after bangSourceMax characters:
 //
@@ -16,17 +16,17 @@ import (
 // Display and its Debug text otherwise (the caller renders it). A None has
 // no error to show.
 
-// bangSourceMax is how many characters of the expression a `!!` trap shows.
+// bangSourceMax is how many characters of the expression a `!` trap shows.
 // A longer one is cut there and followed by `...`.
 const bangSourceMax = 60
 
-// BangFailedError is the fault of `expr!!` whose expression answered
+// BangFailedError is the fault of `expr!` whose expression answered
 // `Err(e)`: `line N: `expr` failed: <text>`, where text is e rendered.
 func BangFailedError(line int, source, text string) error {
 	return positioned(line, fmt.Sprintf("line %d: `%s` failed: %s", line, bangSource(source), text))
 }
 
-// BangNoneError is the fault of `expr!!` whose expression answered `None`:
+// BangNoneError is the fault of `expr!` whose expression answered `None`:
 // `line N: `expr` found nothing`.
 func BangNoneError(line int, source string) error {
 	return positioned(line, fmt.Sprintf("line %d: `%s` found nothing", line, bangSource(source)))

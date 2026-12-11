@@ -1256,12 +1256,12 @@ type Dbg struct {
 func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
-// Unwrap is `expr!!`, a postfix `!!` written against an expression whose type
-// is a Result or an Option: `Map.get(m, k)!!`, `user.nickname!!`. Its value is
-// the payload of Ok or Some; an Err or a None traps at the `!!`'s line. Line
-// and Col are the `!!`'s position.
+// Unwrap is `expr!`, a postfix `!` written against an expression whose type
+// is a Result or an Option: `Map.get(m, k)!`, `user.nickname!`. Its value is
+// the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
+// and Col are the `!`'s position.
 //
-// As a pipe stage, `text |> String.to_int()!!` unwraps the stage's result:
+// As a pipe stage, `text |> String.to_int()!` unwraps the stage's result:
 // the pipe's Right is the Unwrap, and its Expr the stage.
 type Unwrap struct {
 	TriviaCarrier
@@ -1329,7 +1329,7 @@ func (n *Unreachable) ReasonText() string {
 
 // ConcurrentBlock is `concurrent { body }` — the structured-
 // concurrency scope from spec §16. The body type-checks
-// like a lambda body (last expression is the value; `return` / `??`
+// like a lambda body (last expression is the value; `return` / `?`
 // unwind to the block boundary, not the enclosing fn). At runtime
 // `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
 // must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
@@ -2971,13 +2971,13 @@ type Continue struct {
 func (*Continue) NodeType() string { return "Continue" }
 func (n *Continue) LineNum() int   { return n.Line }
 
-// TryOp is a postfix `??`, `parse(text)??`: on an Ok or a Some its value is
+// TryOp is a postfix `?`, `parse(text)?`: on an Ok or a Some its value is
 // the payload, and on an Err or a None the enclosing function, lambda or
-// test returns that value. Line and Col are the `??`'s position.
+// test returns that value. Line and Col are the `?`'s position.
 //
-// Expr is nil for a `??` stage of a pipe, whose operand is the pipe's Left:
-// `text |> parse()??` is the pipe `text |> parse()` and then a `??` stage, and
-// so is the `??` of `|> then?? fn v -> ...`.
+// Expr is nil for a `?` stage of a pipe, whose operand is the pipe's Left:
+// `text |> parse()?` is the pipe `text |> parse()` and then a `?` stage, and
+// so is the `?` of `|> then? fn v -> ...`.
 type TryOp struct {
 	TriviaCarrier
 	SpanCarrier

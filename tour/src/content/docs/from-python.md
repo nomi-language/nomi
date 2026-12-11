@@ -20,7 +20,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `s.strip()`, `len(xs)` | `String.trim(s)`, `List.length(xs)`: functions are called through their owner |
 | `class User:` with `self.name` | `struct User` with a `name: String` field, read as `user.name`; behavior goes in its body, after the fields |
 | `None` | `None`, but only in an `Option<T>`: a value that may be missing says so in its type |
-| `raise ValueError(..)`, `try:` | Return `Result<T, E>`; a postfix `??` passes an `Err` up |
+| `raise ValueError(..)`, `try:` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `if xs:` on any value | `if` takes a `Bool`: `if not Iter.empty?(xs)`, `if count > 0` |
 | `match`, which does nothing when no case matches | `case`, which must cover every value; the checker rejects one that does not |
 | `pair[0]` | `pair.first`, `pair.second`, ...: a tuple's items are read by name |

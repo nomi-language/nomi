@@ -484,7 +484,7 @@ for constants and configuration.
 
 - The initializer runs once even when several tasks read the value at the
   same time.
-- An initializer is not a function body, so `??`, `return`, `break` and
+- An initializer is not a function body, so `?`, `return`, `break` and
   `continue` written directly in it are errors. A lambda inside it is a body
   of its own.
 - A `once` whose initializer reads itself, directly or through the

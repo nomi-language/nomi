@@ -3,7 +3,7 @@
 //# `hex.encode` writes lowercase digits, and `hex.decode` reads either case:
 //#
 //# ```nomi
-//# key = hex.decode("00ff10")??
+//# key = hex.decode("00ff10")?
 //# ```
 //#
 //# Both are pure, so a typed literal's handler may call them.

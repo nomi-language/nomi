@@ -49,7 +49,7 @@ func TestReaderSources_ATrapInTheSourceIsTheProgramsTrap(t *testing.T) {
 fn main()
     r = io.Reader.from_fn(fn ->
         zero = 0
-        n = 1 / NonZeroInt.try_from(zero)!!
+        n = 1 / NonZeroInt.try_from(zero)!
         Ok(Some(String.to_bytes("${n}")))
     end)
     io.print(io.Reader.read_line(r))
@@ -58,7 +58,7 @@ end
 		"from_chunks": `import std::io
 
 fn main()
-    r = io.Reader.from_chunks(Iter.from(0) |> Iter.map(fn n -> String.to_bytes("${1 / NonZeroInt.try_from(n)!!}")))
+    r = io.Reader.from_chunks(Iter.from(0) |> Iter.map(fn n -> String.to_bytes("${1 / NonZeroInt.try_from(n)!}")))
     io.print(io.Reader.read_line(r))
 end
 `,

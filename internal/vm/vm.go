@@ -511,7 +511,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// Feeding a channel from the process's signals (signals.go).
 		"Signal.subscribe": {fn: signalSubscribeHost, world: outside, std: "signals"},
 
-		// The two traps of a failed postfix `!!` (unwrap.go).
+		// The two traps of a failed postfix `!` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
 		"vm.bang_none":   {fn: bangNoneHost, pure: true},
 		"vm.when_rule":   {fn: subtypeRuleHost, pure: true},
@@ -1523,7 +1523,7 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 // activation of its body over args and its captures, on runtime with the
 // app fields the value kept in force (rt.EnterKeptFields). The caller's
 // frame is untouched, so its fields are back in force however the body
-// leaves: a return, a `??`, a failure or a cancellation's unwind. owned is
+// leaves: a return, a `?`, a failure or a cancellation's unwind. owned is
 // activateOwned's.
 func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
 	runtime, release := rt.EnterKeptFields(runtime, f.kept)

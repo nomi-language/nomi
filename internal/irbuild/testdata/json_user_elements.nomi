@@ -27,17 +27,17 @@ fn shape(text: String) -> Json
 end
 
 fn main() -> Result<Unit, Json.ShapeError>
-    notes: List<Note> = FromJson.from_json(shape("[{\"title\": \"b\"}, {\"title\": \"a\"}]"))??
+    notes: List<Note> = FromJson.from_json(shape("[{\"title\": \"b\"}, {\"title\": \"a\"}]"))?
     dbg notes
-    turbo = FromJson.from_json<List<Note>>(shape("[{\"title\": \"c\"}]"))??
+    turbo = FromJson.from_json<List<Note>>(shape("[{\"title\": \"c\"}]"))?
     dbg turbo
-    by_key: Map<String, Note> = FromJson.from_json(shape("{\"k\": {\"title\": \"d\"}}"))??
+    by_key: Map<String, Note> = FromJson.from_json(shape("{\"k\": {\"title\": \"d\"}}"))?
     dbg by_key
-    option: Option<Note> = FromJson.from_json(shape("{\"title\": \"e\"}"))??
+    option: Option<Note> = FromJson.from_json(shape("{\"title\": \"e\"}"))?
     dbg option
-    none: Option<Note> = FromJson.from_json(Json.Null)??
+    none: Option<Note> = FromJson.from_json(Json.Null)?
     dbg none
-    nested: List<List<Note>> = FromJson.from_json(shape("[[{\"title\": \"f\"}], []]"))??
+    nested: List<List<Note>> = FromJson.from_json(shape("[[{\"title\": \"f\"}], []]"))?
     dbg nested
     bad: Result<List<Note>, Json.ShapeError> = FromJson.from_json(shape("[{\"title\": 1}]"))
     dbg bad

@@ -100,14 +100,14 @@ import
 end
 
 fn main() -> Result<Unit, String>
-    text = fs.read_text("enums.choices") |> Result.map_err(fn e -> "enums.choices: ${e}")??
+    text = fs.read_text("enums.choices") |> Result.map_err(fn e -> "enums.choices: ${e}")?
 
     enums =
         String.split(text, "\n")
         |> Iter.with_index()
         |> Iter.filter(fn (_, line) -> String.trim(line) != "")
         |> Iter.map(fn (i, line) -> enum_of(i + 1, line))
-        |> Result.collect()??
+        |> Result.collect()?
 
     body = String.join(enums, "\n\n")
 
@@ -116,8 +116,8 @@ fn main() -> Result<Unit, String>
         ${body}
         """
 
-    text = compiler.format(source) |> Result.map_err(fn e -> "enums.nomi does not parse: ${e}")??
-    fs.write_text("enums.nomi", text) |> Result.map_err(fn e -> "enums.nomi: ${e}")??
+    text = compiler.format(source) |> Result.map_err(fn e -> "enums.nomi does not parse: ${e}")?
+    fs.write_text("enums.nomi", text) |> Result.map_err(fn e -> "enums.nomi: ${e}")?
     io.print("wrote enums.nomi")
     Ok(Unit)
 end

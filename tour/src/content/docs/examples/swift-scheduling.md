@@ -40,7 +40,7 @@ pub fn delivery_date(
     today = NaiveDateTime.to_date(meeting_start)
     year = Date.year(today)
 
-    case parse(description)??
+    case parse(description)?
         .Now ->
             Ok(meeting_start + Hours(2))
 
@@ -121,7 +121,7 @@ end
 
 /// The first Monday to Friday of `month` in `year`.
 fn first_workday(year: Int, month: Int) -> Date
-    first = Date.new(year, month, 1)!!
+    first = Date.new(year, month, 1)!
 
     Some(found) =
         0..7
@@ -136,7 +136,7 @@ end
 
 /// The last Monday to Friday of `quarter` in `year`.
 fn last_workday_of_quarter(year: Int, quarter: Int) -> Date
-    last_month = Date.new(year, quarter * 3, 1)!!
+    last_month = Date.new(year, quarter * 3, 1)!
     last_day = last_month + Months(1) - Days(1)
 
     Some(found) =

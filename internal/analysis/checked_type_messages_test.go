@@ -76,7 +76,7 @@ end
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
-        n = FromJson.from_json<Int>(json)??
+        n = FromJson.from_json<Int>(json)?
         case Percent.try_from(n)
             Some(p) -> Ok(p)
             None    -> Err(js.shape_error_root("Percent", json))

@@ -20,7 +20,7 @@ pub fn saddle_points(matrix: Vector<Vector<Int>>) -> List<Position>
         heights
         |> Iter.with_index()
         |> Iter.filter(fn (column, height) ->
-            Some(height) == tallest and Vector.get(minima, column)!! == height
+            Some(height) == tallest and Vector.get(minima, column)! == height
         end)
         |> Iter.map(fn (column, _height) -> Position{row: row + 1, column: column + 1})
     end)

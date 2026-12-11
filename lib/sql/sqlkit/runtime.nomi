@@ -136,7 +136,7 @@ end
 /// what SQLite's floating-point arithmetic made of the decimals (a sum of
 /// many), or more digits than a float holds.
 fn at_scale(query: String, row: Row, position: Int, scale: Int) -> Result<Row, sql.Error>
-    value = Row.value_position(row, position) |> Result.map_err(fn e -> named(query, e))??
+    value = Row.value_position(row, position) |> Result.map_err(fn e -> named(query, e))?
     columns = Row.columns(row)
     column = Iter.get(columns, position) |> Option.with_default("")
     place = "the column `${column}` of `${query}`, read at scale ${scale},"
@@ -281,7 +281,7 @@ pub fn numeric_scaled<T>(
     position: Int,
     scale:    Int,
 ) -> Result<T, sql.Error> where T: SqlNumeric and FromSql
-    read(query, at_scale(query, row, position, scale)??, position)
+    read(query, at_scale(query, row, position, scale)?, position)
 end
 
 pub fn numeric_scaled_null<T>(
@@ -290,7 +290,7 @@ pub fn numeric_scaled_null<T>(
     position: Int,
     scale:    Int,
 ) -> Result<Option<T>, sql.Error> where T: SqlNumeric and FromSql
-    read(query, at_scale(query, row, position, scale)??, position)
+    read(query, at_scale(query, row, position, scale)?, position)
 end
 
 pub fn numeric_null<T>(
@@ -451,7 +451,7 @@ fn rows_of<T>(
     statement: Statement,
     decode:    (Row) -> Result<T, sql.Error>,
 ) -> Result<List<T>, sql.Error>
-    rows = Conn.query(conn, statement)??
+    rows = Conn.query(conn, statement)?
     rows |> Iter.map(decode) |> Result.collect()
 end
 
@@ -462,7 +462,7 @@ pub fn one<T>(
     statement: Statement,
     decode:    (Row) -> Result<T, sql.Error>,
 ) -> Result<T, sql.Error>
-    rows = rows_of(conn, statement, decode)??
+    rows = rows_of(conn, statement, decode)?
 
     case rows
         [row] -> Ok(row)
@@ -477,7 +477,7 @@ pub fn optional<T>(
     statement: Statement,
     decode:    (Row) -> Result<T, sql.Error>,
 ) -> Result<Option<T>, sql.Error>
-    rows = rows_of(conn, statement, decode)??
+    rows = rows_of(conn, statement, decode)?
 
     case rows
         []    -> Ok(None)
@@ -516,7 +516,7 @@ end
 /// A statement that returns no rows, run for its effect alone: what a
 /// `-> Unit` query returns.
 pub fn run(conn: Conn, statement: Statement) -> Result<Unit, sql.Error>
-    _ = Conn.exec(conn, statement)??
+    _ = Conn.exec(conn, statement)?
     Ok(Unit)
 end
 

@@ -16,7 +16,7 @@ func TestAnalyze_PipeHovers(t *testing.T) {
 	const src = `import std::io
 
 fn parse(s: String) -> Result<Int, String>
-  n = s |> String.to_int() |> Option.to_result("bad")??
+  n = s |> String.to_int() |> Option.to_result("bad")?
   Ok(n)
 end
 
@@ -33,7 +33,7 @@ fn main()
 end
 
 test "parses"
-  n = "4" |> String.to_int() |> Option.to_result("no")??
+  n = "4" |> String.to_int() |> Option.to_result("no")?
   assert n == 4
 end
 `
@@ -55,8 +55,8 @@ end
 		{"tap", "  |> tap fn v", 1, "`Int` → `tap fn v -> …` → `Int`\n\n`v` is the `Int`; the lambda runs for its effect and the value passes on unchanged."},
 		{"then", "  |> then fn v", 1, "`Int` → `then fn v -> …` → `Int`\n\n`v` is the `Int`; the stage returns the lambda's result."},
 		{"dbg", "  |> dbg", 1, "`Int` → `dbg` → `Int`\n\nPrints the value with its source line and passes it on unchanged."},
-		{"a ?? in a function", `  n = s |> String.to_int()`, 2, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `??` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
-		{"a ?? in a test", `  n = "4" |>`, 2, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `??` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
+		{"a ? in a function", `  n = s |> String.to_int()`, 2, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `fn parse`."},
+		{"a ? in a test", `  n = "4" |>`, 2, "`Option<Int>` → `Option.to_result(option, error)` → `Result<Int, String>` → `?` → `Int`\n\n```nomi\nfn to_result(option: Option<Int>, error: String) -> Result<Int, String>\n```\n\nThe piped value fills `option`.\n\nAnswers the success value, or returns the `Err` from `test \"parses\"`."},
 		{"a pipe inside a lambda", "  xs = [1, 2]", 2, "`Int` → `Int.to_string(n)` → `String`\n\n```nomi\nfn to_string(n: Int) -> String\n```\n\nThe piped value fills `n`."},
 		{"a stage that fails to type", "  io.inspect((total", 1, "`String` → `nope()`"},
 	}

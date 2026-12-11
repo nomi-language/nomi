@@ -92,7 +92,7 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return bl.pipeTap(t, r)
 
 	case *ast.Unwrap:
-		// `x |> f()!!`: the stage's result unwrapped (unwrap.go).
+		// `x |> f()!`: the stage's result unwrapped (unwrap.go).
 		return bl.unwrapStage(t, r)
 
 	case *ast.Unary:

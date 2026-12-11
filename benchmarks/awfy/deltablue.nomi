@@ -73,7 +73,7 @@ struct Strength
     arithmetic_value: Int
 
     fn of(sym: Sym) -> Strength
-        Strength{arithmetic_value: Map.get(strength_table, sym)!!}
+        Strength{arithmetic_value: Map.get(strength_table, sym)!}
     end
 
     fn same_as?(strength: Strength, s: Strength) -> Bool
@@ -270,7 +270,7 @@ struct Planner
     constraints:  Map<Int, Constraint> = {}
 
     fn variable(p: Planner, v: Int) -> Variable
-        Map.get(p.variables, v)!!
+        Map.get(p.variables, v)!
     end
 
     fn update_variable(p: Planner, v: Int, f: (Variable) -> Variable) -> Planner
@@ -282,7 +282,7 @@ struct Planner
     end
 
     fn constraint(p: Planner, c: Int) -> Constraint
-        Map.get(p.constraints, c)!!
+        Map.get(p.constraints, c)!
     end
 
     fn update_constraint(p: Planner, c: Int, f: (Constraint) -> Constraint) -> Planner
@@ -709,7 +709,7 @@ fn chain_test(n: Int) -> Result<Unit, String>
         else
             Err("Chain test failed!")
         end
-    end)??
+    end)?
 
     _ = Planner.destroy_constraint(p, edit_c)
     Ok(Unit)
@@ -745,7 +745,7 @@ fn projection_test(n: Int) -> Result<Unit, String>
     p = Planner.change(p, scale, 5)
 
     if not Iter.all_match?(0..n - 1, fn i ->
-        value(p, Vector.get(dests, i)!!) == (i + 1) * 5 + 1000
+        value(p, Vector.get(dests, i)!) == (i + 1) * 5 + 1000
     end) then
         return Err("Projection test 3 failed!")
     end
@@ -753,7 +753,7 @@ fn projection_test(n: Int) -> Result<Unit, String>
     p = Planner.change(p, offset, 2000)
 
     if not Iter.all_match?(0..n - 1, fn i ->
-        value(p, Vector.get(dests, i)!!) == (i + 1) * 5 + 2000
+        value(p, Vector.get(dests, i)!) == (i + 1) * 5 + 2000
     end) then
         return Err("Projection test 4 failed!")
     end

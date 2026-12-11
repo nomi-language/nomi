@@ -121,7 +121,7 @@ func TestBigInt_ValuesPastInt64RunThroughEveryWordPath(t *testing.T) {
 }
 
 // TestBigInt_AnIndexPastInt64IsPastAnyCollection: an index, a count or a
-// bound past int64's range reads as past the collection, so `get(...)!!`
+// bound past int64's range reads as past the collection, so `get(...)!`
 // finds nothing there.
 func TestBigInt_AnIndexPastInt64IsPastAnyCollection(t *testing.T) {
 	out, err := runDepth(t, `import std::io
@@ -135,7 +135,7 @@ fn main()
   io.print(String.slice("hello", 1, big))
   io.print(Bytes.get(String.to_bytes("ab"), -big))
   io.print(Vector.get(Vector[1, 2], big))
-  io.print(Vector.get(Vector[1, 2], big)!!)
+  io.print(Vector.get(Vector[1, 2], big)!)
 end
 `)
 	want := "None\n[1, 2, 3]\n[]\nello\nNone\nNone\n"

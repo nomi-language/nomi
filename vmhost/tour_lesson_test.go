@@ -156,7 +156,7 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 	if same, _, _ := stdcanvas.CompareSeen(want, starter); same {
 		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
 	}
-	return doctest.WithFrame("", want.First.Text(), later), ""
+	return doctest.WithFrame("", want.First.Text(), later, false), ""
 }
 
 // lessonSeen runs a goal lesson's files as cmd/nomi-wasm's nomiRun runs
@@ -488,14 +488,16 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	b, solution, bug := onlyLesson(t, page)
 	got, goal := checkTourLesson(t, b, solution, bug)
 	// The game runs on, so its record holds its frame at the screen's last
-	// tick too, the ship where it started with nothing held.
+	// tick too, the ship where it started with nothing held. play reads the
+	// keys held, so the record says the program reads its input, though the
+	// starter's own update ignores it.
 	ship := `Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 `
-	want := doctest.WithFrame("", ship, ship)
+	want := doctest.WithFrame("", ship, ship, true)
 	if got != want || goal != "" {
 		t.Errorf("the lesson records\n%s\nand its solution\n%s\nwant\n%s\nand nothing", got, goal, want)
 	}
@@ -521,10 +523,10 @@ func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
 	circle := func(r string) string {
 		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ".0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	}
-	if want := doctest.WithFrame("", circle("30"), ""); record != want {
+	if want := doctest.WithFrame("", circle("30"), "", false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", circle("100"), ""); goal != want {
+	if want := doctest.WithFrame("", circle("100"), "", false); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
 }
@@ -574,8 +576,8 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
 	still := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
-		{"a still", circleProgram("30"), doctest.WithFrame("", still, "")},
-		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100))},
+		{"a still", circleProgram("30"), doctest.WithFrame("", still, "", false)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
 	} {
 		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
 		if len(blocks) != 1 {
@@ -583,6 +585,32 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 		}
 		if got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, ""); got != c.want || failure != "" {
 			t.Errorf("%s records\n%s\nfailing %q; want\n%s", c.name, got, failure, c.want)
+		}
+	}
+}
+
+// A block whose program reads its input ends its frame section with the
+// line that says so, which gives its picture the time control's button
+// alone and no grid (rehype-shiki.mjs's data-nomi-reads-input). An
+// animation, built on canvas.run inside std, reads none.
+func TestTourDoctest_AProgramThatReadsItsInputIsRecordedSo(t *testing.T) {
+	game := "import\n    std::canvas.{self, Input}\n    std::picture\nend\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n\nfn main()\n    canvas.run(30, grow, fn radius -> picture.circle(radius))\nend"
+	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
+	circle := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	for _, c := range []struct{ name, code, want string }{
+		{"a game", game, doctest.WithFrame("", circle, circle, true)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
+	} {
+		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
+		if len(blocks) != 1 {
+			t.Fatalf("%s: %d blocks", c.name, len(blocks))
+		}
+		got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, "")
+		if got != c.want || failure != "" {
+			t.Errorf("%s records\n%s\nfailing %q; want\n%s", c.name, got, failure, c.want)
+		}
+		if reads := strings.HasSuffix(got, "\n"+doctest.InputHeading+"\n"); reads != (c.name == "a game") {
+			t.Errorf("%s: its record ends in %q: %v", c.name, doctest.InputHeading, reads)
 		}
 	}
 }
@@ -600,13 +628,13 @@ func slidAt(x int) string {
 func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	b, solution, bug := onlyLesson(t, sliding("0", "2"))
 	record, goal := checkTourLesson(t, b, solution, bug)
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100)); record != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100)); goal != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
-	_, first, later, draws := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
+	_, first, later, draws, _ := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
 	if !draws || strings.Join(first, "\n")+"\n" != slidAt(-100) || strings.Join(later, "\n")+"\n" != slidAt(2*tourpackages.ScreenTicks-100) {
 		t.Errorf("the goal reads back as %q and %q", first, later)
 	}
@@ -627,7 +655,7 @@ func TestTourDoctest_AMovingGoalLessonIsRefused(t *testing.T) {
 	if refusal != "" {
 		t.Fatalf("its goal runs on, standing still, where its starter starts: refused with %q", refusal)
 	}
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100)); goal != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), false); goal != want {
 		t.Errorf("the goal is\n%s\nwant\n%s", goal, want)
 	}
 }

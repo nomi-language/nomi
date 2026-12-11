@@ -24,7 +24,7 @@ end
 once new_years_days =
     1900..=2023
     |> Iter.reject(Date.leap_year?)
-    |> Iter.map(fn year -> Date.new(year, 1, 1)!!)
+    |> Iter.map(fn year -> Date.new(year, 1, 1)!)
     |> Iter.to_vector()
 
 /// Whether two of `birthdates` fall on the same day of the year, whatever
@@ -74,8 +74,8 @@ end
 fn birthdate() -> Generator<Date>
     // The number of years is computed, so the range goes through try_from;
     // the list of years is never empty.
-    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!!)
-    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)!! + Days(Int.remainder(n, 365)))
+    Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!)
+    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)! + Days(Int.remainder(n, 365)))
 end
 
 // FILE: baffling_birthdays_test.nomi

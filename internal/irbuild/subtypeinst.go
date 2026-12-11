@@ -67,7 +67,7 @@ func subtypeReadsKey(reads []string) string {
 
 // writeInstArgs spells an instance's type arguments for its linkage name:
 // each kind (writePortableKind), and after an argument whose parameter
-// reads a subtype, `!!` and where it holds them.
+// reads a subtype, `!` and where it holds them.
 func writeInstArgs(b *strings.Builder, args []kind, reads []string) {
 	for i, a := range args {
 		if i > 0 {

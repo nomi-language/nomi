@@ -85,8 +85,8 @@ end
 
 fn below_hundred(n: Int) -> String
     case
-        n < 20 -> Vector.get(small, n)!!
-        Int.remainder(n, 10) == 0 -> Vector.get(tens, n / 10)!!
-        _ -> "${Vector.get(tens, n / 10)!!}-${Vector.get(small, Int.remainder(n, 10))!!}"
+        n < 20 -> Vector.get(small, n)!
+        Int.remainder(n, 10) == 0 -> Vector.get(tens, n / 10)!
+        _ -> "${Vector.get(tens, n / 10)!}-${Vector.get(small, Int.remainder(n, 10))!}"
     end
 end

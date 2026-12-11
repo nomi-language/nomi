@@ -25,13 +25,13 @@ test "the conformance suite runs every rule"
 end
 
 test "a connection says it is SQLite"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
     assert Conn.dialect(db) == Dialect.Sqlite
 end
 
 fn values_db() -> Result<Conn, sql.Error>
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
@@ -42,20 +42,20 @@ fn values_db() -> Result<Conn, sql.Error>
             day DATE, at TIME, ts DATETIME, tz TIMESTAMPTZ, id UUID, j JSON
         )
         """,
-    )??
+    )?
 
     Ok(db)
 end
 
 test "every Value reads back as the Value it was written as"
-    db = values_db()??
+    db = values_db()?
     defer sql.close_quietly(db)
     day = Date"2026-10-19"
     at = Time"12:30:05"
     ts = NaiveDateTime"2026-10-19T12:30:05"
     tz = Instant.from_seconds(1_760_000_000)
     id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
-    j = Json.decode("{\"a\":[1,2]}")??
+    j = Json.decode("{\"a\":[1,2]}")?
     bytes = String.to_bytes("hi")
 
     _ = Conn.exec(
@@ -64,9 +64,9 @@ test "every Value reads back as the Value it was written as"
         INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
         ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j})
         """,
-    )??
+    )?
 
-    rows = Conn.query(db, Sql"SELECT * FROM v")??
+    rows = Conn.query(db, Sql"SELECT * FROM v")?
 
     Some(row) = Iter.first(rows) else
         None -> return Err(sql.Error.Database{code: "", message: "no row"})
@@ -89,18 +89,18 @@ test "every Value reads back as the Value it was written as"
 end
 
 test "NULL reads back as Null in a column of every type"
-    db = values_db()??
+    db = values_db()?
     defer sql.close_quietly(db)
     nothing: Option<Int> = None
-    _ = Conn.exec(db, Sql"INSERT INTO v (i, day) VALUES (${nothing}, ${nothing})")??
-    rows = Conn.query(db, Sql"SELECT i, day, j FROM v")??
+    _ = Conn.exec(db, Sql"INSERT INTO v (i, day) VALUES (${nothing}, ${nothing})")?
+    rows = Conn.query(db, Sql"SELECT i, day, j FROM v")?
     assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Null, Value.Null, Value.Null]]
 end
 
 test "an expression's column has no declared type and keeps its storage class"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
-    rows = Conn.query(db, Sql"SELECT count(*) AS n, 'x' || ${"y"} AS s, 1.5 AS f")??
+    rows = Conn.query(db, Sql"SELECT count(*) AS n, 'x' || ${"y"} AS s, 1.5 AS f")?
 
     assert rows |> Iter.map(Row.values) |> Iter.to_list() == [
         [Value.Int(1), Value.Text("xy"), Value.Float(1.5)],
@@ -108,15 +108,15 @@ test "an expression's column has no declared type and keeps its storage class"
 end
 
 fn money_db() -> Result<Conn, sql.Error>
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer on error sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE m (id INTEGER PRIMARY KEY, amount DECIMAL(12, 2))")??
+    _ = Conn.exec(db, Sql"CREATE TABLE m (id INTEGER PRIMARY KEY, amount DECIMAL(12, 2))")?
     Ok(db)
 end
 
 // The text of each amount, which shows its scale: `==` on Decimal does not.
 fn amounts(db: Conn) -> Result<List<String>, sql.Error>
-    rows = Conn.query(db, Sql"SELECT amount FROM m ORDER BY id")??
+    rows = Conn.query(db, Sql"SELECT amount FROM m ORDER BY id")?
 
     rows
     |> Iter.map(fn row -> Row.get<Decimal>(row, "amount") |> Result.map(fn d -> "${d}"))
@@ -133,22 +133,22 @@ fn mismatch<T>(result: Result<T, sql.Error>) -> String
 end
 
 test "a Decimal reads back at its column's scale"
-    db = money_db()??
+    db = money_db()?
     defer sql.close_quietly(db)
 
     _ = Conn.exec(
         db,
         Sql"INSERT INTO m (amount) VALUES (${12.50d}), (${12.5d}), (${7d}), (${0.10d}), (${-3.05d})",
-    )??
+    )?
 
     // SQLite keeps them as the REALs 12.5, 7 and 0.1: the scale is the column's.
-    assert amounts(db)?? == ["12.50", "12.50", "7.00", "0.10", "-3.05"]
-    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${9_999_999_999_999.99d})")??
-    assert amounts(db)?? |> Iter.last() == Some("9999999999999.99")
+    assert amounts(db)? == ["12.50", "12.50", "7.00", "0.10", "-3.05"]
+    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${9_999_999_999_999.99d})")?
+    assert amounts(db)? |> Iter.last() == Some("9999999999999.99")
 end
 
 test "a Decimal SQLite would round is refused when it is written"
-    db = money_db()??
+    db = money_db()?
     defer sql.close_quietly(db)
     big = 123_456_789_012_345_678.91d
 
@@ -160,11 +160,11 @@ test "a Decimal SQLite would round is refused when it is written"
     assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${90_071_992_547_409.93d})"))
         |> String.starts_with?("parameter ?1 is the Decimal 90071992547409.93, of 16 digits")
 
-    assert amounts(db)?? == []
+    assert amounts(db)? == []
 end
 
 test "an Int past 64 bits is refused when it is written"
-    db = money_db()??
+    db = money_db()?
     defer sql.close_quietly(db)
     top = 9_223_372_036_854_775_807
 
@@ -175,20 +175,20 @@ test "an Int past 64 bits is refused when it is written"
     assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${-top - 2})"))
         |> String.starts_with?("parameter ?1 is the Int -9223372036854775809,")
 
-    assert amounts(db)?? == []
+    assert amounts(db)? == []
 end
 
 test "the Ints at the ends of the 64-bit range are written and read back"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE n (v INTEGER NOT NULL)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE n (v INTEGER NOT NULL)")?
 
     _ = Conn.exec(
         db,
         Sql"INSERT INTO n (v) VALUES (${9_223_372_036_854_775_807}), (${-9_223_372_036_854_775_808})",
-    )??
+    )?
 
-    rows = Conn.query(db, Sql"SELECT v FROM n ORDER BY v")??
+    rows = Conn.query(db, Sql"SELECT v FROM n ORDER BY v")?
     values = rows |> Iter.map(&Row.value(&1, "v")) |> Iter.to_list()
 
     assert values == [
@@ -198,24 +198,24 @@ test "the Ints at the ends of the 64-bit range are written and read back"
 end
 
 test "a stored value that is not exactly a decimal of the column's scale is refused"
-    db = money_db()??
+    db = money_db()?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (12.555)")??
+    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (12.555)")?
 
     assert mismatch(
         amounts(db)
     ) == "the column `amount` is DECIMAL(12, 2) and holds 12.555, which has more than 2 decimals: SQLite does not round a DECIMAL column to its scale, so round the value before writing it"
 
     // Written by SQL the driver did not bind: SQLite rounds it to a float.
-    _ = Conn.exec(db, Sql"DELETE FROM m")??
-    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (90071992547409.93)")??
+    _ = Conn.exec(db, Sql"DELETE FROM m")?
+    _ = Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (90071992547409.93)")?
 
     assert mismatch(amounts(db))
         |> String.starts_with?("the column `amount` is DECIMAL(12, 2) and holds 90071992547409.94")
 end
 
 fn users_db() -> Result<Conn, sql.Error>
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
@@ -228,18 +228,18 @@ fn users_db() -> Result<Conn, sql.Error>
             age INTEGER CONSTRAINT age_positive CHECK (age > 0)
         )
         """,
-    )??
+    )?
 
-    _ = Conn.exec(db, Sql"CREATE UNIQUE INDEX users_handle_key ON users (handle)")??
+    _ = Conn.exec(db, Sql"CREATE UNIQUE INDEX users_handle_key ON users (handle)")?
 
     _ = Conn.exec(
         db,
         Sql"""
         CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id))
         """,
-    )??
+    )?
 
-    _ = Conn.exec(db, Sql"INSERT INTO users (email, handle) VALUES ('a@example.com', 'a')")??
+    _ = Conn.exec(db, Sql"INSERT INTO users (email, handle) VALUES ('a@example.com', 'a')")?
     Ok(db)
 end
 
@@ -251,7 +251,7 @@ fn constraint(result: Result<Int, sql.Error>) -> Option<sql.Error>
 end
 
 test "a UNIQUE column's violation has Postgres's name for it, and names the table and column"
-    db = users_db()??
+    db = users_db()?
     defer sql.close_quietly(db)
     e = constraint(Conn.exec(db, Sql"INSERT INTO users (email) VALUES ('a@example.com')"))
 
@@ -266,7 +266,7 @@ test "a UNIQUE column's violation has Postgres's name for it, and names the tabl
 end
 
 test "a unique index's violation names the index"
-    db = users_db()??
+    db = users_db()?
     defer sql.close_quietly(db)
 
     e = constraint(
@@ -284,7 +284,7 @@ test "a unique index's violation names the index"
 end
 
 test "NOT NULL, CHECK and foreign key violations are constraint errors"
-    db = users_db()??
+    db = users_db()?
     defer sql.close_quietly(db)
     nothing: Option<String> = None
 
@@ -330,7 +330,7 @@ test "NOT NULL, CHECK and foreign key violations are constraint errors"
 end
 
 test "SQL the engine rejects is a Database error with its message"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
 
     assert Conn.query(db, Sql"SELECT nope FROM nowhere")
@@ -338,54 +338,54 @@ test "SQL the engine rejects is a Database error with its message"
 end
 
 test "exec answers the rows a statement changed"
-    db = users_db()??
+    db = users_db()?
     defer sql.close_quietly(db)
 
-    _ = Conn.exec(db, Sql"INSERT INTO users (email) VALUES ('b@example.com'), ('c@example.com')")??
+    _ = Conn.exec(db, Sql"INSERT INTO users (email) VALUES ('b@example.com'), ('c@example.com')")?
 
     assert Conn.exec(db, Sql"UPDATE users SET age = 30") == Ok(3)
 end
 
 fn events_db() -> Result<Conn, sql.Error>
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
         db,
         Sql"CREATE TABLE events (n INTEGER, at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-    )??
+    )?
 
     Ok(db)
 end
 
 fn ns(db: Conn, statement: sql.Statement) -> Result<List<Int>, sql.Error>
-    rows = Conn.query(db, statement)??
+    rows = Conn.query(db, statement)?
     rows |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Result.collect()
 end
 
 test "an Instant compares in time order with CURRENT_TIMESTAMP"
-    db = events_db()??
+    db = events_db()?
     defer sql.close_quietly(db)
     now = Instant.now()
     hour_ago = now - Duration.hours(1)
     hour_later = now + Duration.hours(1)
-    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${hour_ago})")??
-    _ = Conn.exec(db, Sql"INSERT INTO events (n) VALUES (2)")??
-    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, ${hour_later})")??
-    assert ns(db, Sql"SELECT n FROM events WHERE at > ${hour_ago} ORDER BY n")?? == [2, 3]
-    assert ns(db, Sql"SELECT n FROM events WHERE at < ${hour_later} ORDER BY n")?? == [1, 2]
-    assert ns(db, Sql"SELECT n FROM events ORDER BY at")?? == [1, 2, 3]
-    assert ns(db, Sql"SELECT n FROM events ORDER BY at DESC")?? == [3, 2, 1]
+    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${hour_ago})")?
+    _ = Conn.exec(db, Sql"INSERT INTO events (n) VALUES (2)")?
+    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, ${hour_later})")?
+    assert ns(db, Sql"SELECT n FROM events WHERE at > ${hour_ago} ORDER BY n")? == [2, 3]
+    assert ns(db, Sql"SELECT n FROM events WHERE at < ${hour_later} ORDER BY n")? == [1, 2]
+    assert ns(db, Sql"SELECT n FROM events ORDER BY at")? == [1, 2, 3]
+    assert ns(db, Sql"SELECT n FROM events ORDER BY at DESC")? == [3, 2, 1]
 end
 
 test "an Instant is written as SQLite writes a timestamp, and either form reads back"
-    db = events_db()??
+    db = events_db()?
     defer sql.close_quietly(db)
     whole = Instant.from_seconds(1_760_000_000)
     half = whole + Duration.milliseconds(500)
-    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${whole}), (2, ${half})")??
-    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, '2025-10-09T08:53:20+00:00')")??
-    texts = Conn.query(db, Sql"SELECT '' || at AS text FROM events ORDER BY n")??
+    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${whole}), (2, ${half})")?
+    _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, '2025-10-09T08:53:20+00:00')")?
+    texts = Conn.query(db, Sql"SELECT '' || at AS text FROM events ORDER BY n")?
 
     assert texts |> Iter.map(fn row -> Row.get<String>(row, "text")) |> Iter.to_list() == [
         Ok("2025-10-09 08:53:20"),
@@ -393,7 +393,7 @@ test "an Instant is written as SQLite writes a timestamp, and either form reads 
         Ok("2025-10-09T08:53:20+00:00"),
     ]
 
-    rows = Conn.query(db, Sql"SELECT at FROM events ORDER BY n")??
+    rows = Conn.query(db, Sql"SELECT at FROM events ORDER BY n")?
 
     assert rows |> Iter.map(fn row -> Row.get<Instant>(row, "at")) |> Iter.to_list() == [
         Ok(whole),
@@ -414,7 +414,7 @@ test "a path that cannot be opened is a Connection error"
 end
 
 test "an Array parameter is refused, since SQLite has no arrays"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
 
     assert Conn.query(db, Sql"SELECT 1 WHERE 1 IN (${[1, 2]})") == Err(
@@ -431,9 +431,9 @@ end
 fn beside_a_transaction(
     outcome: Result<Unit, sql.Error>,
 ) -> Result<(Result<Unit, sql.Error>, Result<Int, sql.Error>, List<Int>, List<Int>), sql.Error>
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
     opened: Channel<Unit> = Channel.buffered(1)
     finish: Channel<Unit> = Channel.buffered(1)
 
@@ -441,7 +441,7 @@ fn beside_a_transaction(
         concurrent
             holder = Task.spawn(fn ->
                 sql.transaction(db, fn tx ->
-                    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")??
+                    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
                     _ = Sender.send(opened.sender, Unit)
                     _ = Receiver.receive(finish.receiver)
                     outcome
@@ -464,12 +464,12 @@ fn beside_a_transaction(
         end
 
     seen =
-        read??
+        (read)?
         |> Iter.map(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
         |> Iter.to_list()
 
     after =
-        Conn.query(db, Sql"SELECT n FROM t ORDER BY n")??
+        Conn.query(db, Sql"SELECT n FROM t ORDER BY n")?
         |> Iter.map(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
         |> Iter.to_list()
 
@@ -488,7 +488,7 @@ end
 // A statement stops when its task does: a recursive query with no end
 // runs until its task is canceled, and the connection works afterward.
 test "a statement stops when its task is canceled, and the connection goes on"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
     started: Channel<Unit> = Channel.buffered(1)
 
@@ -510,7 +510,7 @@ test "a statement stops when its task is canceled, and the connection goes on"
         end
 
     assert outcome is .Canceled
-    rows = Conn.query(db, Sql"SELECT 1 AS one")??
+    rows = Conn.query(db, Sql"SELECT 1 AS one")?
     assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
 end
 
@@ -519,14 +519,14 @@ fn temp_dir() -> Result<String, sql.Error>
 end
 
 fn file_db(dir: String) -> Result<Conn, sql.Error>
-    db = sqlite.open("${dir}/shared.db")??
+    db = sqlite.open("${dir}/shared.db")?
     defer on error sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS t (n INTEGER)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS t (n INTEGER)")?
     Ok(db)
 end
 
 fn values_of(db: Conn, statement: sql.Statement) -> Result<List<List<Value>>, sql.Error>
-    rows = Conn.query(db, statement)??
+    rows = Conn.query(db, statement)?
 
     Ok(
         rows
@@ -536,47 +536,47 @@ fn values_of(db: Conn, statement: sql.Statement) -> Result<List<List<Value>>, sq
 end
 
 test "a file database waits up to 5 seconds for a lock"
-    dir = temp_dir()??
+    dir = temp_dir()?
     defer fs.remove_all_quietly(dir)
-    db = file_db(dir)??
+    db = file_db(dir)?
     defer sql.close_quietly(db)
-    assert values_of(db, Sql"PRAGMA busy_timeout")?? == [[Value.Int(5000)]]
+    assert values_of(db, Sql"PRAGMA busy_timeout")? == [[Value.Int(5000)]]
 end
 
 // Two connections to one file lock it as SQLite does: a write waits for
 // the other connection's transaction, as long as its busy timeout, and
 // sees what that transaction committed.
 test "two connections to one file take turns at its lock"
-    dir = temp_dir()??
+    dir = temp_dir()?
     defer fs.remove_all_quietly(dir)
-    first = file_db(dir)??
+    first = file_db(dir)?
     defer sql.close_quietly(first)
-    second = file_db(dir)??
+    second = file_db(dir)?
     defer sql.close_quietly(second)
-    _ = Conn.exec(second, Sql"PRAGMA busy_timeout = 50")??
+    _ = Conn.exec(second, Sql"PRAGMA busy_timeout = 50")?
 
-    tx = Conn.begin_transaction(first)??
-    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")??
+    tx = Conn.begin_transaction(first)?
+    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
     blocked = Conn.exec(second, Sql"INSERT INTO t VALUES (2)")
-    Conn.commit(tx)??
+    Conn.commit(tx)?
 
     assert blocked is Err(sql.Error.Database{code: "SQLITE_BUSY", ..})
     assert Conn.exec(second, Sql"INSERT INTO t VALUES (2)") == Ok(1)
-    assert ns(first, Sql"SELECT n FROM t ORDER BY n")?? == [1, 2]
+    assert ns(first, Sql"SELECT n FROM t ORDER BY n")? == [1, 2]
 end
 
 // The file layer has no shared memory, so a connection keeps its rollback
 // journal unless it holds its database's lock for itself.
 test "WAL needs the exclusive locking mode"
-    dir = temp_dir()??
+    dir = temp_dir()?
     defer fs.remove_all_quietly(dir)
-    db = file_db(dir)??
+    db = file_db(dir)?
     defer sql.close_quietly(db)
-    assert values_of(db, Sql"PRAGMA journal_mode = WAL")?? == [[Value.Text("delete")]]
-    _ = Conn.exec(db, Sql"PRAGMA locking_mode = EXCLUSIVE")??
-    assert values_of(db, Sql"PRAGMA journal_mode = WAL")?? == [[Value.Text("wal")]]
-    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (7)")??
-    assert ns(db, Sql"SELECT n FROM t")?? == [7]
+    assert values_of(db, Sql"PRAGMA journal_mode = WAL")? == [[Value.Text("delete")]]
+    _ = Conn.exec(db, Sql"PRAGMA locking_mode = EXCLUSIVE")?
+    assert values_of(db, Sql"PRAGMA journal_mode = WAL")? == [[Value.Text("wal")]]
+    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (7)")?
+    assert ns(db, Sql"SELECT n FROM t")? == [7]
 end
 
 /// What the system's sqlite3 answers for `statement` on the database in
@@ -595,20 +595,20 @@ end
 test "the system's sqlite3 shares a database with the driver"
     if not (fs.exists("/usr/bin/sqlite3") |> Result.with_default(False)) then return
 
-    dir = temp_dir()??
+    dir = temp_dir()?
     defer fs.remove_all_quietly(dir)
-    db = file_db(dir)??
+    db = file_db(dir)?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")??
+    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")?
 
     assert system(dir, "SELECT n FROM t") == (True, "1")
     assert system(dir, "INSERT INTO t VALUES (2)") == (True, "")
-    assert ns(db, Sql"SELECT n FROM t ORDER BY n")?? == [1, 2]
+    assert ns(db, Sql"SELECT n FROM t ORDER BY n")? == [1, 2]
 
-    tx = Conn.begin_transaction(db)??
-    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")??
+    tx = Conn.begin_transaction(db)?
+    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")?
     (wrote, _) = system(dir, "INSERT INTO t VALUES (4)")
-    Conn.rollback(tx)??
+    Conn.rollback(tx)?
 
     refute wrote
     assert system(dir, "SELECT count(*) FROM t") == (True, "2")
@@ -619,7 +619,7 @@ end
 // TestLibModules runs these tests under TZ=America/New_York, where the
 // winter and summer moments are 5 and 4 hours behind UTC.
 test "localtime is the zone the machine is set to"
-    db = sqlite.memory()??
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
 
     // Noon UTC on 2026-01-15 and on 2026-07-15.
@@ -628,11 +628,11 @@ test "localtime is the zone the machine is set to"
 
     case DateTime.local_zone()
         Ok(zone) ->
-            assert datetime_at(db, winter, "localtime")?? == [[Value.Text(wall(winter, zone))]]
-            assert datetime_at(db, summer, "localtime")?? == [[Value.Text(wall(summer, zone))]]
+            assert datetime_at(db, winter, "localtime")? == [[Value.Text(wall(winter, zone))]]
+            assert datetime_at(db, summer, "localtime")? == [[Value.Text(wall(summer, zone))]]
 
             back = Sql"SELECT datetime(datetime(${summer}, 'unixepoch', 'localtime'), 'utc') AS t"
-            assert values_of(db, back)?? == [[Value.Text("2026-07-15 12:00:00")]]
+            assert values_of(db, back)? == [[Value.Text("2026-07-15 12:00:00")]]
 
         Err(_) ->
             assert datetime_at(db, winter, "localtime") is Err(.Database{
@@ -670,14 +670,14 @@ fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
 end
 
 fn commit_one(full: Bool) -> Result<Int, sql.Error>
-    db = sqlite.open("s.db")??
+    db = sqlite.open("s.db")?
     defer sql.close_quietly(db)
 
     if full then
-        _ = Conn.exec(db, Sql"PRAGMA fullfsync = ON")??
+        _ = Conn.exec(db, Sql"PRAGMA fullfsync = ON")?
     end
 
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
     Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
 end
 
@@ -717,29 +717,29 @@ test "open_in keeps a database's files under the Dirs it is handed"
     temp = fs_testing.dir(fs_testing.Sandbox{cwd: "/scratch"})
     defer Dir.close(temp)
 
-    db = sqlite.open_in(data, "app.db", temp: Some(temp))??
+    db = sqlite.open_in(data, "app.db", temp: Some(temp))?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
-    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
+    _ = Conn.exec(db, Sql"INSERT INTO t VALUES (1)")?
     // A temporary table bigger than its cache spills to a temporary file.
-    _ = Conn.exec(db, Sql"PRAGMA temp_store = FILE")??
-    _ = Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")??
+    _ = Conn.exec(db, Sql"PRAGMA temp_store = FILE")?
+    _ = Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")?
 
     _ = Conn.exec(
         db,
         Sql"CREATE TEMP TABLE scratch AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 2000) SELECT x, zeroblob(100) AS b FROM c",
-    )??
+    )?
 
-    spilled = names(temp)??
-    Conn.close(db)??
+    spilled = names(temp)?
+    Conn.close(db)?
 
     assert Iter.count(spilled) == 1
-    assert names(temp)?? == []
-    assert names(data)?? == ["app.db"]
+    assert names(temp)? == []
+    assert names(data)? == ["app.db"]
 
-    again = sqlite.open_in(data, "app.db")??
+    again = sqlite.open_in(data, "app.db")?
     defer sql.close_quietly(again)
-    assert ns(again, Sql"SELECT n FROM t")?? == [1]
+    assert ns(again, Sql"SELECT n FROM t")? == [1]
 end
 
 test "a name that leads outside the Dir does not open"

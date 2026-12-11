@@ -78,7 +78,7 @@ func TestCodepointRangeElementsAllocateOneRecord(t *testing.T) {
 	const src = `import std::io
 
 fn main()
-  last = Int.to_codepoint(32 + %d)!!
+  last = Int.to_codepoint(32 + %d)!
   Iter.reduce(' '..last, 0, fn acc, c -> if c == 'a' then acc + 1 else acc) |> io.print()
 end
 `

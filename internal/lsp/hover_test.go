@@ -2272,17 +2272,17 @@ func hoverAtMark(t *testing.T, marked string) string {
 	return renderHover(sym)
 }
 
-// Hovering over the `??` in `r??` (where r: Result<Int, String>) shows the
+// Hovering over the `?` in `(r)?` (where r: Result<Int, String>) shows the
 // unwrapped success type, the Err payload propagated on failure, and the
-// enclosing fn the `??` unwinds to. The checker registers a synthetic symbol
-// at the `??`'s position; renderHover dispatches on it.
+// enclosing fn the `?` unwinds to. The checker registers a synthetic symbol
+// at the `?`'s position; renderHover dispatches on it.
 func TestHover_TryOp_Result(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn calc(r: Result<Int, String>) -> Int\n"+
-		"  v = r▮??\n"+
+		"  v = (r)▮?\n"+
 		"  v + 1\n"+
 		"end")
-	expected := "```nomi\n??: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn calc`."
+	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn calc`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
@@ -2293,84 +2293,84 @@ func TestHover_TryOp_Result(t *testing.T) {
 func TestHover_TryOp_Option(t *testing.T) {
 	got := hoverAtMark(t, "enum Option<T>\n    Some T\n    None\nend\n"+
 		"fn lookup(m: Option<Int>) -> Int\n"+
-		"  v = m▮??\n"+
+		"  v = (m)▮?\n"+
 		"  v + 1\n"+
 		"end")
-	expected := "```nomi\n??: Option<Int> -> Int\n```\n\nOn `None`, unwinds to `fn lookup`."
+	expected := "```nomi\n?: Option<Int> -> Int\n```\n\nOn `None`, unwinds to `fn lookup`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
 }
 
-// `x |> f()??`: the `??` stage unwraps the stage's result.
+// `x |> f()?`: the `?` stage unwraps the stage's result.
 func TestHover_TryOp_InPipe(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn parse(_s: String) -> Result<Int, String>\n    Result.Ok(0)\nend\n"+
 		"fn run(s: String) -> Result<Int, String>\n"+
-		"  n = s |> parse()▮??\n"+
+		"  n = s |> parse()▮?\n"+
 		"  Result.Ok(n + 1)\n"+
 		"end")
-	expected := "```nomi\n??: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn run`."
+	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn run`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
 }
 
-// A `??` inside a lambda unwinds to the lambda boundary, not the enclosing fn
+// A `?` inside a lambda unwinds to the lambda boundary, not the enclosing fn
 // (Nomi has no non-local returns). Hover should reflect that.
 func TestHover_TryOp_InLambda(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn outer() -> (Result<Int, String>) -> Result<Int, String>\n"+
 		"  fn r ->\n"+
-		"    v = r▮??\n"+
+		"    v = (r)▮?\n"+
 		"    Result.Ok(v + 1)\n"+
 		"  end\n"+
 		"end")
-	expected := "```nomi\n??: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `lambda`."
+	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `lambda`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
 }
 
-// A `??` in a test body unwinds to the test.
+// A `?` in a test body unwinds to the test.
 func TestHover_TryOp_InTest(t *testing.T) {
 	got := hoverAtMark(t, "enum Option<T>\n    Some T\n    None\nend\n"+
 		"fn find() -> Option<Int>\n    Option.Some(1)\nend\n"+
 		"test \"finds\"\n"+
-		"  v = find()▮??\n"+
+		"  v = find()▮?\n"+
 		"  assert v == 1\n"+
 		"end")
-	expected := "```nomi\n??: Option<Int> -> Int\n```\n\nOn `None`, unwinds to `test \"finds\"`."
+	expected := "```nomi\n?: Option<Int> -> Int\n```\n\nOn `None`, unwinds to `test \"finds\"`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
 }
 
-// A postfix `!!` gets the same kind of hover: what it unwraps, and that it
+// A postfix `!` gets the same kind of hover: what it unwraps, and that it
 // traps on the Err or None.
 func TestHover_Bang(t *testing.T) {
 	for name, c := range map[string]struct{ src, want string }{
 		"option in a function": {
 			"enum Option<T>\n    Some T\n    None\nend\n" +
 				"fn first(m: Option<Int>) -> Int\n" +
-				"  m▮!!\n" +
+				"  m▮!\n" +
 				"end",
-			"```nomi\n!!: Option<Int> -> Int\n```\n\nOn `None`, traps.",
+			"```nomi\n!: Option<Int> -> Int\n```\n\nOn `None`, traps.",
 		},
 		"result in a lambda": {
 			"enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
 				"fn outer() -> (Result<Int, String>) -> Int\n" +
-				"  fn r -> r▮!! + 1\n" +
+				"  fn r -> r▮! + 1\n" +
 				"end",
-			"```nomi\n!!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
+			"```nomi\n!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
 		},
 		"a pipe stage": {
 			"enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
 				"fn parse(_s: String) -> Result<Int, String>\n    Result.Ok(0)\nend\n" +
 				"fn run(s: String) -> Int\n" +
-				"  s |> parse()▮!!\n" +
+				"  s |> parse()▮!\n" +
 				"end",
-			"```nomi\n!!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
+			"```nomi\n!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
 		},
 	} {
 		if got := hoverAtMark(t, c.src); got != c.want {

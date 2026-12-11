@@ -66,7 +66,7 @@ func TestWordBounds(t *testing.T) {
 	}{
 		{"x = fo‸o + 1", "foo", "fo"},
 		{"x = empty?‸", "empty?", "empty?"},
-		{"x = emp‸ty??", "empty", "emp"},
+		{"x = (emp‸ty)?", "empty", "emp"},
 		{"x = ‸", "", ""},
 		{"io.pr‸", "pr", "pr"},
 	}

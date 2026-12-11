@@ -6,7 +6,7 @@
 //# ```nomi
 //# import std::csv
 //#
-//# rows = csv.decode_rows("name,age\nAda,36\n")??
+//# rows = csv.decode_rows("name,age\nAda,36\n")?
 //#
 //# ages = rows |> Iter.map(fn row -> csv.Row.get(row, "age")) |> Option.values()
 //# ```
@@ -136,7 +136,7 @@ end
 
 /// A record read under a header: the header's columns, the record's
 /// fields in the same order, and the line the record starts on.
-//! rows = decode_rows("id,name\n7,Ada")!!
+//! rows = decode_rows("id,name\n7,Ada")!
 //!
 //! assert rows == [
 //!     Row{header: ["id", "name"], fields: ["7", "Ada"], line: 2},
@@ -215,7 +215,7 @@ end
 
 /// The records of `text` after its first, each a `Row` under the header
 /// the first record is. Text with no records has no rows.
-//! rows = decode_rows("name,age\nAda,36\nAlan,41\n")!!
+//! rows = decode_rows("name,age\nAda,36\nAlan,41\n")!
 //! assert rows |> Iter.map(fn row -> Row.get(row, "age")) |> Iter.to_list() == [Some("36"), Some("41")]
 //! assert decode_rows("name,age\n") == Ok([])
 //

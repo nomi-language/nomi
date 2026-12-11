@@ -71,10 +71,10 @@ test "the converted functions take subtype arguments"
     assert Decimal.split(1d, 3, 2) == [0.34d, 0.33d, 0.33d]
 
     computed = 10 - 7
-    exp = NonNegativeInt.try_from(computed)!!
+    exp = NonNegativeInt.try_from(computed)!
     assert Int.pow(2, exp) == 8
 
-    base = Radix.try_from(computed)!!
+    base = Radix.try_from(computed)!
     assert Int.to_digits(5, base) == [1, 2]
     assert Radix.try_from(1) == None
 end

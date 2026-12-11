@@ -23,7 +23,7 @@ fn main() -> Result<Unit, Json.ShapeError>
 
   dbg Json.encode(shape)
 
-  user = User.from_json(shape)??
+  user = User.from_json(shape)?
 
   user
   |> ToJson.to_json()
@@ -212,7 +212,7 @@ end
 impl FromJson for Pair<T> where T: FromJson
   fn from_json(json: Json) -> Result<Pair<T>, Json.ShapeError>
     case json
-      .Arr([l, r]) -> Ok(Pair{left: T.from_json(l)??, right: T.from_json(r)??})
+      .Arr([l, r]) -> Ok(Pair{left: T.from_json(l)?, right: T.from_json(r)?})
       _ -> Err(Json.ShapeError{path: [], expected: "a pair", got: "other"})
     end
   end
@@ -239,7 +239,7 @@ derive ToJson for Profile
 derive Debug for Profile
 
 fn main() -> Result<Unit, Json.Error>
-  p: Profile = Json.decode_as("{\"bio\": null, \"age\": 4, \"tags\": [\"x\", null], \"span\": [1, 2], \"names\": [\"l\", null]}")??
+  p: Profile = Json.decode_as("{\"bio\": null, \"age\": 4, \"tags\": [\"x\", null], \"span\": [1, 2], \"names\": [\"l\", null]}")?
   dbg p
   dbg Json.encode(ToJson.to_json(p))
   Ok(Unit)
@@ -276,12 +276,12 @@ derive FromJson for Opt<T>
 derive Debug for Opt
 
 fn main() -> Result<Unit, Json.Error>
-  p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")??
+  p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")?
   dbg p
   dbg Json.encode(ToJson.to_json(p))
   text = Json.encode(ToJson.to_json(Pair{a: Opt.Some("x"), b: Opt.Nothing}))
   dbg text
-  back: Pair<Opt<String>> = Json.decode_as(text)??
+  back: Pair<Opt<String>> = Json.decode_as(text)?
   dbg back
   o = FromJson.from_json<Opt<Int>>(Json.Arr([]))
   dbg o

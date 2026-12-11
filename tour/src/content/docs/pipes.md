@@ -211,10 +211,10 @@ the program keeps.
 <p class="tour-details-label">Fine print</p>
 
 - A `tap` body may end in `dbg`, as a `Unit` function body may.
-- A `??` inside the lambda exits the lambda, so its result is a `Result` or
+- A `?` inside the lambda exits the lambda, so its result is a `Result` or
   `Option`, not `Unit`, and the stage is rejected.
-- `tap??` is an error: `tap` passes its input on, so there is nothing for
-  the `??` to propagate. Use `then??`.
+- `tap?` is an error: `tap` passes its input on, so there is nothing for
+  the `?` to propagate. Use `then?`.
 
 Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 
@@ -226,7 +226,7 @@ A bare `dbg` stage prints the value and passes it on. A stage that starts
 with `not` negates the stage's result: `name |> not String.empty?()` is
 `not String.empty?(name)`.
 
-A [`??`](/pattern-matching/#passing-failures-up) after a stage unwraps its
+A [`?`](/pattern-matching/#passing-failures-up) after a stage unwraps its
 [`Option`](/reference/option/) or [`Result`](/reference/results/). It passes
 on the value inside a `Some` or an `Ok`. On `None` or `Err`, it returns that
 from the function straight away:
@@ -240,7 +240,7 @@ end
 fn parse(text: String) -> Option<Int>
     text
     |> String.trim()
-    |> String.to_int()??
+    |> String.to_int()?
     |> then &(&1 * 2)
     |> Some()
 end
@@ -250,8 +250,8 @@ dbg line 2: parse("  21  ") = Some(42)
 dbg line 3: parse("abc") = None
 -->
 
-When a `then` lambda's result is what can fail, write `then??`:
-`|> then?? fn n -> half(n)` passes on the value inside, or returns the `None`
+When a `then` lambda's result is what can fail, write `then?`:
+`|> then? fn n -> half(n)` passes on the value inside, or returns the `None`
 or `Err` from the function.
 
 An [assertion](/testing/#assertions) can check the result of a whole

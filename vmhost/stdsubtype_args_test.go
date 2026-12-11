@@ -73,18 +73,18 @@ end
 
 fn main()
     zero = 0
-    io.inspect((NonZeroInt.try_from(zero), Int.modulo(-1, NonZeroInt.try_from(zero + 1440)!!)))
+    io.inspect((NonZeroInt.try_from(zero), Int.modulo(-1, NonZeroInt.try_from(zero + 1440)!)))
     io.inspect(NonZeroDecimal.try_from(Int.to_decimal(zero)))
-    io.inspect(Int.bit_count(NonNegativeInt.try_from(zero + 13)!!))
-    io.inspect((Ratios.try_from([zero, zero]), Decimal.allocate(1d, Ratios.try_from([zero + 1, 3])!!, 2)))
+    io.inspect(Int.bit_count(NonNegativeInt.try_from(zero + 13)!))
+    io.inspect((Ratios.try_from([zero, zero]), Decimal.allocate(1d, Ratios.try_from([zero + 1, 3])!, 2)))
     io.inspect(FiniteRange.try_from(Float.negative_infinity()..1.0))
-    (x, _) = Generator.step(Generator.float(FiniteRange.try_from(0.5..=0.5)!!), Seed.from_int(1))
+    (x, _) = Generator.step(Generator.float(FiniteRange.try_from(0.5..=0.5)!), Seed.from_int(1))
     io.inspect(x)
-    io.inspect((Delimiter.try_from('"'), csv.decode("a|b", csv.Options{delimiter: Delimiter.try_from('|')!!})))
-    io.inspect((FieldBits.try_from(Bits"10xx"), Bits.field(FieldBits.try_from(Bits.parse("1a")!!)!!, 3)))
+    io.inspect((Delimiter.try_from('"'), csv.decode("a|b", csv.Options{delimiter: Delimiter.try_from('|')!})))
+    io.inspect((FieldBits.try_from(Bits"10xx"), Bits.field(FieldBits.try_from(Bits.parse("1a")!)!, 3)))
     io.inspect((JsonObject.try_from(Json.Int(1)), JsonObject.try_from(ToJson.to_json({id: 7})) |> Option.map(JsonObject.fields)))
     digits: Range<NonNegativeInt> = 1..=Int.abs(zero - 1)
-    io.inspect(Float.format(1.25, Locale"en", ClosedRange.try_from(digits)!!))
+    io.inspect(Float.format(1.25, Locale"en", ClosedRange.try_from(digits)!))
 end
 `)
 	if err != nil {

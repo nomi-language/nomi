@@ -17,7 +17,7 @@ import (
 // `x |> Type.func` are errors that name the call to write.
 //
 // The stages that are not calls are the keyword stages (`|> dbg`,
-// a `??` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
+// a `?` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
 // checkBinary recognizes before it reaches reportBarePipeStage. A field
 // accessor (`user |> .name`) has its own error
 // (fieldAccessorPipeStageMessage), and so does a bare lambda

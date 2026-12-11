@@ -52,7 +52,7 @@ import (
 //     lambda argument) is not on the spine: pipeStageValues keeps a stage
 //     per spine prefix only, so `x |> f(y |> g())` records `x` and the
 //     whole chain.
-//   - A stage that is not a call, a `then`, a `tap`, an `if` or a `case`. a `??` stage
+//   - A stage that is not a call, a `then`, a `tap`, an `if` or a `case`. a `?` stage
 //     and `|> dbg` are what is left, and both are refused as pipe stages in
 //     their own right.
 //

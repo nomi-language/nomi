@@ -42,7 +42,7 @@ import (
 // position converts through, names the record's impl when the expression
 // has one. A value enters an interface inside a conversion the checker
 // records as a whole, with no record of its own: a function's result
-// through an adapter (irfuncwiden.go), a `??` operand's error, an element a
+// through an adapter (irfuncwiden.go), a `?` operand's error, an element a
 // view converts as it reads it, an operand of `==` against an interface
 // value. There the box's impl is the program's one impl of the interface
 // instance for the value's kind, which the checker's coherence makes one.
@@ -104,7 +104,7 @@ type irBoxTypeToken struct{ key string }
 // the caller has none. impl is the impl block the checker recorded for the
 // coercion (analysis.Coercion.Impl), nil for a value entering an interface
 // inside a conversion the checker records as a whole (a function's result
-// through an adapter, a `??` operand's error, an operand of `==` against an
+// through an adapter, a `?` operand's error, an operand of `==` against an
 // interface value), where the program's one impl of the interface
 // instance for have is the impl.
 //

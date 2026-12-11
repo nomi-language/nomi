@@ -49,7 +49,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Int
     timer.sleep(Duration.seconds(seconds))
-    Iter.find([1], &(&1 > 5))!!
+    Iter.find([1], &(&1 > 5))!
 end
 
 fn drained<T>(channel: Channel<T>) -> List<T>

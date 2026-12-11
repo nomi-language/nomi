@@ -125,10 +125,14 @@ when the page has not baked it.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
-the frame's text beside the record. A section that ends with a `later
-frame:` line, the frame the program showed at the recording screen's last
-tick, marks an animation, a program still running then
-(`data-nomi-animates`). `drawingStage` in `tour-client.mjs`
+the frame's text beside the record. A section with a `later frame:` line,
+the frame the program showed at the recording screen's last tick, marks
+an animation, a program still running then (`data-nomi-animates`). A
+section that ends with a `reads input` line marks a game, a program that
+reads its input (`data-nomi-reads-input`): the doctest writes it when a
+file of the program outside std reads a field of std::canvas's `Input` or
+calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
+`splitFrame` cuts that line, so no frame holds it. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
 pixels. Before any run the
@@ -147,7 +151,7 @@ focuses it, and the pointer and its main button are the program's. An
 edit, or another block's pictures starting, ends the run, leaving its
 last frame.
 
-Every picture has a coordinate grid over its canvas (`stageGrid`): a
+Every picture but a game's has a coordinate grid over its canvas (`stageGrid`): a
 faint line at each multiple of 100 inside the stage, the two through the
 origin a little stronger, numbered along the bottom edge for x and the
 left edge for y, with the origin at the center and y growing up
@@ -168,8 +172,9 @@ lesson's goal turns the grid and the readout off and on for every picture
 on the page (the root's `nomi-grid-off` class and each button's
 `aria-pressed`). The grid is on until the reader turns it off, and the
 page keeps that choice in `localStorage` (`nomi-grid`); a page whose
-storage throws keeps it for the page. `test/picture-grid.test.mjs` holds
-the client to this.
+storage throws keeps it for the page. A game's picture has no grid, no
+readout and no Grid button, whatever the choice, and neither has its
+static view. `test/picture-grid.test.mjs` holds the client to this.
 
 A still picture's button is Run. It reads Stop once the program has run
 for 400 ms (`STOP_AFTER_MS`), so a picture that is drawn and done never
@@ -189,7 +194,14 @@ started, the slider starts it held at that tick. One seek is out at a
 time: while it waits for its frame the control shows the newest tick the
 slider asked for, and only that one is sent next. The slider spans
 `TIME_SPAN_TICKS`, 1000, or reaches the furthest tick the run has shown
-when that is later, and its arrow keys step one tick. An animation has no Stop: after
+when that is later, and its arrow keys step one tick. A game's control
+is its button alone, the slider and the tick hidden (`keyed`): a game's
+course is the reader's, a seek back plays it again from tick 0, and it
+runs past any span a slider reads well at. A block marked as a game is
+keyed from before any run, in its static view too, and in every run.
+Any other run is keyed once the reader gives it a key (a key the canvas
+sends the program, so any but Escape), until the next start, which
+covers a block the reader edits into a game. An animation has no Stop: after
 an edit ends its run the control stays at the tick shown, and the next
 Play starts the program from tick 0. While the canvas is out of the
 window or the page is hidden, the page pauses the program too, and it
@@ -370,7 +382,8 @@ several files is in the page as the editor's first view, built by
 build alike: the editor's box and classes, its tab strip or file tree with
 the open file marked, the file the editor opens on (`firstFile` in
 `highlight.mjs`, which the editor calls too), and the output panel with
-the block's picture, with its grid and its Grid button shown pressed, and
+the block's picture, with its grid and its Grid button shown pressed (a
+game's with neither, and its time control's button alone), and
 recorded output, or a predict block's question in their place. A reader
 who turned the grid off sees it go when the script loads. Its `<code>` holds the block's whole text with every other
 line in hidden spans, and the editor reads its source from there. So the

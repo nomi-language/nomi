@@ -12,9 +12,9 @@ fn find(s: String) -> Option<Int>
     end
 end
 
-group "`??` on a Result in setup"
+group "`?` on a Result in setup"
     setup begin
-        n = parse("abc")??
+        n = parse("abc")?
         {n:}
     end
 
@@ -23,9 +23,9 @@ group "`??` on a Result in setup"
     end
 end
 
-group "`??` on an Option in setup"
+group "`?` on an Option in setup"
     setup begin
-        n = find("abcd")??
+        n = find("abcd")?
         {n:}
     end
 
@@ -34,9 +34,9 @@ group "`??` on an Option in setup"
     end
 end
 
-group "`??` in a pipe stage in setup"
+group "`?` in a pipe stage in setup"
     setup begin
-        n = "ab" |> parse()??
+        n = "ab" |> parse()?
 
         {n:}
     end
@@ -46,14 +46,14 @@ group "`??` in a pipe stage in setup"
     end
 end
 
-group "`??` after other statements in setup"
+group "`?` after other statements in setup"
     setup begin
         base = 10
-        extra = parse("abcde")??
+        extra = parse("abcde")?
         {total: base + extra}
     end
 
-    test "the setup's earlier bindings reach the result of the `??`", {total:}
+    test "the setup's earlier bindings reach the result of the `?`", {total:}
         assert total == 15
     end
 end

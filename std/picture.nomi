@@ -1,4 +1,4 @@
-//# Pictures as values. A picture is built from shapes, `circle`,
+//# Pictures as values. A picture is built from shapes, `circle`, `ring`,
 //# `rectangle`, `line`, `polygon` and `text`, changed with pipes through
 //# `fill`, `outline`, `move`, `turn`, `scale` and `fade`, and put together
 //# with `group`. Making a picture draws nothing, so a test compares
@@ -29,11 +29,11 @@
 //# `fade(0.25)`.
 //#
 //# A size of zero or less, or one that is not finite, draws nothing: a
-//# circle's radius, a rectangle's width or height, and the factor `scale`
-//# takes. So do a `move` or `turn` by a number that is not finite and a
-//# polygon of fewer than three points. An outline whose thickness is zero
-//# or less, or not finite, draws no outline. `fade` and colors are clamped
-//# into their range.
+//# circle's or a ring's radius, a rectangle's width or height, and the
+//# factor `scale` takes. So do a `move` or `turn` by a number that is not
+//# finite and a polygon of fewer than three points. An outline whose
+//# thickness is zero or less, or not finite, draws no outline. `fade` and
+//# colors are clamped into their range.
 //#
 //# A picture is made of shapes only. Reading or writing an image file, such
 //# as a PNG, is not this module's job.
@@ -76,7 +76,7 @@ end
 derive Equatable for Color
 derive Debug for Color
 
-/// A picture to draw. Make one with `circle`, `rectangle`, `line`,
+/// A picture to draw. Make one with `circle`, `ring`, `rectangle`, `line`,
 /// `polygon`, `text` or `group`, and change it with `fill`, `outline`,
 /// `move`, `turn`, `scale` and `fade`. Two pictures are equal when they draw
 /// the same steps, so filling and then moving equals moving and then
@@ -99,6 +99,7 @@ derive Debug for Color
 pub opaque enum Picture
     Empty
     Circle Float
+    Ring Float
     Rectangle {width: Float, height: Float}
     Line {x: Float, y: Float}
     Polygon List<(Float, Float)>
@@ -160,9 +161,9 @@ derive Debug for Outline
 /// `Save`. `Turn` is counterclockwise and `y` grows upward. A `Move`'s and
 /// a `Turn`'s numbers are finite, and a size, a thickness and `Scale`'s
 /// factor are above zero and finite. `Opacity` runs from 0.0, unseen, to
-/// 1.0, solid, and replaces the one before. A `Polygon` is the closed
-/// shape through its points in order, and one of fewer than three points
-/// draws nothing.
+/// 1.0, solid, and replaces the one before. A `Ring` is a circle's edge
+/// with nothing inside it. A `Polygon` is the closed shape through its
+/// points in order, and one of fewer than three points draws nothing.
 //! black = Paint{red: 0, green: 0, blue: 0}
 //!
 //! moved: List<Step> = [
@@ -186,6 +187,7 @@ pub enum Step
     Circle {radius: Float, fill: Paint, outline: Option<Outline>}
     Rectangle {width: Float, height: Float, fill: Paint, outline: Option<Outline>}
     Line {x: Float, y: Float, color: Paint, thickness: Float}
+    Ring {radius: Float, color: Paint, thickness: Float}
     Text {words: String, fill: Paint, outline: Option<Outline>}
     Polygon {points: List<(Float, Float)>, fill: Paint, outline: Option<Outline>}
 end
@@ -199,6 +201,23 @@ derive Debug for Step
 //
 pub fn circle(radius: Float) -> Picture
     Picture.Circle(radius)
+end
+
+/// The edge of a circle with its center at 0, 0, 2 thick, with nothing
+/// inside it. It is black until it is filled. `fill` colors it, and
+/// `outline` sets its color and thickness, as with `line`.
+//! halo = ring(30)
+//! assert [Step.Ring{radius: 30, thickness: 2, ..}] = steps(halo)
+//!
+//! assert [Step.Ring{color:, thickness: 4, ..}] = steps(
+//!     halo
+//!     |> outline(.White, thickness: 4)
+//! )
+//!
+//! assert color == Paint{red: 255, green: 255, blue: 255}
+//
+pub fn ring(radius: Float) -> Picture
+    Picture.Ring(radius)
 end
 
 /// A rectangle with its center at 0, 0.
@@ -266,12 +285,12 @@ pub fn fill(picture: Picture, color: Color) -> Picture
     Picture.Fill{picture:, color:}
 end
 
-/// Draws an edge around a picture, `thickness` wide. A line takes the
-/// outline's color and thickness. A picture outlined twice has the later
+/// Draws an edge around a picture, `thickness` wide. A line and a ring take
+/// the outline's color and thickness. A picture outlined twice has the later
 /// edge, and in a group a shape that has an outline of its own keeps it,
 /// as with `fill`.
-//! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
-//! assert [Step.Circle{outline: Some(edge), ..}] = steps(ring)
+//! badge = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
+//! assert [Step.Circle{outline: Some(edge), ..}] = steps(badge)
 //! assert edge.thickness == 4
 //
 pub fn outline(picture: Picture, color: Color, thickness: Float = 2) -> Picture
@@ -331,6 +350,75 @@ end
 //
 pub fn scale(picture: Picture, factor: Float) -> Picture
     Picture.Scale{picture:, factor:}
+end
+
+/// Mirrors a picture left to right where it is, around its own 0, 0. A
+/// picture that was moved stays in its place, and a group flips as one
+/// picture, around the group's 0, 0, so a picture moved to the right inside
+/// it ends up on the left. Words in the picture still read left to right.
+//! fin = polygon([(0, 0), (10, 0), (0, 20)])
+//! assert flip(fin) == polygon([(0, 0), (-10, 0), (0, 20)])
+//! assert flip(flip(fin)) == fin
+//!
+//! assert flip(
+//!     fin
+//!     |> move(30, 0)
+//! ) == flip(fin) |> move(30, 0)
+//!
+//! fish = group([fin, circle(3) |> move(8, 2)])
+//! assert flip(fish) == group([flip(fin), circle(3) |> move(-8, 2)])
+//! assert flip(text("hi")) == text("hi")
+//
+pub fn flip(picture: Picture) -> Picture
+    case placed(picture)
+        Some((x, y, rest)) -> Picture.Move{picture: mirrored(rest), x:, y:}
+        None               -> mirrored(picture)
+    end
+end
+
+// `picture` mirrored around 0, 0: each point's x, each move's x and each
+// turn's degrees take the other sign. A circle, a ring, a rectangle and a
+// text are their own mirror.
+fn mirrored(picture: Picture) -> Picture
+    case picture
+        .Empty or .Circle(_) or .Ring(_) or .Rectangle{..} or .Text(_) ->
+            picture
+
+        .Line{x:, y:} ->
+            .Line{x: -x, y:}
+
+        .Polygon(points) ->
+            .Polygon(
+                points
+                |> Iter.map(fn (x, y) -> (-x, y))
+                |> Iter.to_list()
+            )
+
+        .Group(pictures) ->
+            .Group(
+                pictures
+                |> Iter.map(mirrored)
+                |> Iter.to_list()
+            )
+
+        .Fill{picture: inner, color:} ->
+            .Fill{picture: mirrored(inner), color:}
+
+        .Outline{picture: inner, color:, thickness:} ->
+            .Outline{picture: mirrored(inner), color:, thickness:}
+
+        .Move{picture: inner, x:, y:} ->
+            .Move{picture: mirrored(inner), x: -x, y:}
+
+        .Turn{picture: inner, degrees:} ->
+            .Turn{picture: mirrored(inner), degrees: -degrees}
+
+        .Scale{picture: inner, factor:} ->
+            .Scale{picture: mirrored(inner), factor:}
+
+        .Fade{picture: inner, amount:} ->
+            .Fade{picture: mirrored(inner), amount:}
+    end
 end
 
 /// Makes a picture see-through by `amount`. `0%` leaves it solid, `50%` is
@@ -395,11 +483,17 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                 []
             end
 
-        .Line{x:, y:} ->
-            case style.outline
-                Some(edge) -> [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
-                None       -> [.Line{x:, y:, color: style.fill, thickness: 2}]
+        .Ring(radius) ->
+            if drawn?(radius) then
+                edge = stroke(style)
+                [.Ring{radius:, color: edge.color, thickness: edge.thickness}]
+            else
+                []
             end
+
+        .Line{x:, y:} ->
+            edge = stroke(style)
+            [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
 
         .Polygon(points) ->
             if List.length(points) >= 3 then
@@ -525,6 +619,15 @@ fn placed(picture: Picture) -> Option<(Float, Float, Picture)>
     end
 end
 
+// The color and thickness of a shape that is only an edge, a line or a
+// ring: the outline's, or else the fill's color, 2 thick.
+fn stroke(style: Style) -> Outline
+    case style.outline
+        Some(edge) -> edge
+        None       -> Outline{color: style.fill, thickness: 2}
+    end
+end
+
 // Whether a size, a thickness or a factor draws: above zero and finite.
 fn drawn?(size: Float) -> Bool
     size > 0 and Float.finite?(size)
@@ -575,6 +678,7 @@ test "each shape draws one step in black"
     assert steps(circle(1)) == [.Circle{radius: 1, fill: black, outline: None}]
     assert steps(rectangle(3, 4)) == [.Rectangle{width: 3, height: 4, fill: black, outline: None}]
     assert steps(line(5, 6)) == [.Line{x: 5, y: 6, color: black, thickness: 2}]
+    assert steps(ring(5)) == [.Ring{radius: 5, color: black, thickness: 2}]
     assert steps(text("hi")) == [.Text{words: "hi", fill: black, outline: None}]
 
     assert steps(polygon([(0, 0), (4, 0), (0, 3)])) == [
@@ -720,6 +824,39 @@ test "an outline reaches shapes, and a line takes its color"
 
     thin = circle(1) |> outline(.Green, thickness: 0)
     assert steps(thin) == [.Circle{radius: 1, fill: black, outline: None}]
+end
+
+test "a ring is an edge alone, colored by a fill or an outline"
+    red = paint(.Red)
+    green = paint(.Green)
+
+    assert steps(
+        ring(5)
+        |> fill(.Red)
+    ) == [.Ring{radius: 5, color: red, thickness: 2}]
+
+    assert steps(
+        ring(5)
+        |> outline(.Green, thickness: 3)
+    ) == [.Ring{radius: 5, color: green, thickness: 3}]
+
+    // The outline wins over the fill, whichever comes first.
+    assert steps(
+        ring(5)
+        |> fill(.Red)
+        |> outline(.Green, thickness: 3)
+    ) == [.Ring{radius: 5, color: green, thickness: 3}]
+
+    assert steps(
+        ring(5)
+        |> outline(.Green, thickness: 3)
+        |> fill(.Red)
+    ) == [.Ring{radius: 5, color: green, thickness: 3}]
+
+    assert steps(ring(0)) == []
+    assert steps(ring(-5)) == []
+    assert steps(ring(Float.nan())) == []
+    assert flip(ring(5)) == ring(5)
 end
 
 test "a size of zero or less draws nothing"

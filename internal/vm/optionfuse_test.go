@@ -11,7 +11,7 @@ import (
 )
 
 // A Map.get or Vector.get whose Option is only taken apart (`case` arms,
-// `??`) keeps it as a payload and a tag in registers: a Some allocates
+// `?`) keeps it as a payload and a tag in registers: a Some allocates
 // nothing. The count is per activation over a loop doing one lookup each.
 func TestOptionFuse_AMatchedLookupAllocatesNothing(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
@@ -75,7 +75,7 @@ fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
     if n < 1 then
         0
     else
-        k = Vector.get(keys, Int.remainder(n, 4))!!
+        k = Vector.get(keys, Int.remainder(n, 4))!
         x = case Map.get(m, k)
             Some(x) -> x
             None -> 0
@@ -110,8 +110,8 @@ end
 		{"?", `import std::io
 
 fn get(v: Vector<Int>, i: Int) -> Option<Int>
-    x = Vector.get(v, i)??
-    y = Vector.get(v, i + 1)??
+    x = Vector.get(v, i)?
+    y = Vector.get(v, i + 1)?
     Some(x + y)
 end
 
@@ -133,7 +133,7 @@ end
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// get builds its own Some(x + y) for the caller: one
-			// allocation. Every index hits, so neither `??` leaves.
+			// allocation. Every index hits, so neither `?` leaves.
 			want := 0.0
 			if tc.name == "?" {
 				want = 1
@@ -186,7 +186,7 @@ func opcodesOf(listing string) map[string]bool {
 }
 
 // Fused lookups answer what the record did: hits, misses, a negative and a
-// big index, a big key, a key compared through its kernels, `??` on both
+// big index, a big key, a key compared through its kernels, `?` on both
 // variants, and an Option matched twice.
 func TestOptionFuse_AFusedLookupAnswersAsTheRecordDid(t *testing.T) {
 	p, err := vmhost.LoadSource("main", fusedProgram)
@@ -280,8 +280,8 @@ fn pairs(m: Map<(Int, Int), Int>, a: Int, b: Int) -> Int
 end
 
 fn plus(v: Vector<Int>, i: Int) -> Option<Int>
-    x = Vector.get(v, i)??
-    y = Vector.get(v, i + 1)??
+    x = Vector.get(v, i)?
+    y = Vector.get(v, i + 1)?
     Some(x + y)
 end
 

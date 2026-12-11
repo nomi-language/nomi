@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
@@ -42,19 +43,49 @@ const UndefinedVariableCode = "undefined-variable"
 // literals are the variants `True` and `False`, which the hint names and
 // the fix writes (undefinedVariableConfusion, as for `nil`).
 //
-// `value?` where `value` is in scope and `value?` is not is the habit of a
-// language whose `?` propagates a failure: Nomi writes `value??`, which the
-// hint names and the fix writes.
+// `value?` where `value` is in scope and `value?` is not is a try on the
+// name written without its parentheses: the name takes the `?`, so the try
+// is `(value)?`, which the hint names and the fix writes (tryOnRead).
 func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
 	e := errAt(n, "undefined variable '"+n.Name+"'").coded(UndefinedVariableCode, n.Name)
 	if ce, ok := undefinedVariableConfusion(e, n); ok {
 		return ce
 	}
 	if base, ok := strings.CutSuffix(n.Name, "?"); ok && slices.Contains(candidates, base) {
-		return e.WithHint("to propagate a failure, write `" + base + "??`").
-			withFix(nameFix("Write `"+base+"??`", n, base+"??"))
+		return tryOnRead(e, base, n, n.Line, n.Col)
 	}
 	return e.WithHint(didYouMean(n.Name, candidates))
+}
+
+// fieldTryOnRead is e, the error at the field n reads, which none of fields
+// names, with the help and fix for a try on the read when the field's name
+// is one of fields' with a `?`: `resp.body?` reads a field `body?`, and the
+// try on `resp.body` is `(resp.body)?`. ok is false for any other name.
+func fieldTryOnRead(e TypeError, n *ast.FieldAccess, fields []FieldDef) (TypeError, bool) {
+	base, ok := strings.CutSuffix(n.Field.Name, "?")
+	if !ok || !slices.Contains(fieldNames(fields), base) {
+		return e, false
+	}
+	receiver := calleeText(unparen(n.Object))
+	if spellsUnknown(receiver) {
+		receiver = "value"
+	}
+	line, col := exprStartLineCol(n)
+	if sp, ok := spanOf(n); ok {
+		line, col = sp.StartLine, sp.StartCol
+	}
+	return tryOnRead(e, receiver+"."+base, n.Field, line, col), true
+}
+
+// tryOnRead is e, the error at name, a name or a field written with a `?`
+// that names nothing, with the help and fix for a try on the read without
+// it: shown is the read as written without the `?` (`found`, `resp.body`),
+// starting at line:col (parser.TryOnRead).
+func tryOnRead(e TypeError, shown string, name *ast.Ident, line, col int) TypeError {
+	nameEnd := parser.Pos{Line: name.Line, Col: name.Col + len(name.Name) - len("?")}
+	hint, fix := parser.TryOnRead(shown, parser.Pos{Line: line, Col: col}, nameEnd,
+		parser.Pos{Line: name.Line, Col: name.Col + len(name.Name)})
+	return e.WithHint(hint).withFix(fix)
 }
 
 // valueNamesAt are the value names in scope at (line, col): functions,

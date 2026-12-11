@@ -2,7 +2,12 @@
 # publish-main.sh: publish next to main as one squash commit whose message
 # is built from the release notes.
 #
-# Run it on next, on a clean tree, after `make check-full` passes.
+# Run it on next, on a clean tree, after `make check-full` passes, with
+# RELEASE naming the version the commit is tagged as, or `none` for a
+# publish that updates the site and tags nothing:
+#
+#   RELEASE=v0.0.9 make publish-main
+#   RELEASE=none make publish-main
 #
 # The notes file is next-notes.txt in the clone's common git directory
 # (`git rev-parse --git-common-dir`; NOTES=<file> names another). It starts
@@ -26,7 +31,11 @@
 #      must equal the tree of some commit on next's first-parent history.
 #      When none does, main moved outside this script or next was rewritten.
 #      It also refuses when next's tree equals origin/main's: nothing to
-#      publish.
+#      publish. It refuses when RELEASE is unset. With a version there,
+#      it refuses when tour/release.txt holds another version, when the
+#      tag exists already, and when scripts/release-tags.sh <version> finds
+#      a problem in the libraries, so the commit it pushes is one step 5
+#      can tag.
 #   2. When tree-sitter-nomi/ differs between origin/main and next, runs
 #      scripts/publish-grammar.sh --remote "$REMOTE" and commits the two pin
 #      files on next.
@@ -38,6 +47,9 @@
 #   4. Renames the notes file to next-notes-<YYYY-MM-DD>-pushed.txt (with b,
 #      c, ... after the date when that name is taken) and starts a fresh one
 #      holding the four header lines.
+#   5. With a version in RELEASE, runs scripts/release-tags.sh --create
+#      --at <the commit> <version> and pushes the tag, which starts the
+#      release workflow.
 #
 # Usage:
 #   scripts/publish-main.sh [--dry-run]
@@ -46,6 +58,8 @@
 #               commit nothing, push nothing, rename nothing. A refusal is
 #               reported and the message still printed when the notes allow.
 #
+#   RELEASE=<version>  required: the version the commit is tagged as
+#                   (v0.0.9), or `none` to tag nothing
 #   NOTES=<file>    the notes file (default <git common dir>/next-notes.txt)
 #   REMOTE=<url>    the grammar mirror publish-grammar.sh pushes to
 #                   (default git@github.com:nomi-language/tree-sitter-nomi.git)
@@ -128,6 +142,22 @@ grep -qxF "$main_tree" <<<"$next_trees" \
 [[ "$(g rev-parse 'next^{tree}')" != "$main_tree" ]] \
   || refuse "nothing to publish: next's tree equals origin/main's"
 
+# --- 1. The release.
+RELEASE="${RELEASE:-}"
+if [[ -z "$RELEASE" ]]; then
+  refuse "RELEASE is not set: name the version this commit is tagged as (RELEASE=v0.0.9), or RELEASE=none to publish without a tag"
+elif [[ "$RELEASE" != none ]]; then
+  shown="$(tr -d '[:space:]' <"$ROOT/tour/release.txt" 2>/dev/null || true)"
+  [[ "$shown" == "$RELEASE" ]] \
+    || refuse "tour/release.txt holds \"$shown\", and RELEASE is $RELEASE: set the file to $RELEASE and commit, so this commit can be tagged"
+  g fetch --quiet --tags origin || die "could not fetch origin's tags"
+  if g rev-parse -q --verify "refs/tags/$RELEASE" >/dev/null; then
+    refuse "the tag $RELEASE exists already"
+  fi
+  "$ROOT/scripts/release-tags.sh" "$RELEASE" >/dev/null \
+    || refuse "scripts/release-tags.sh $RELEASE found problems, above"
+fi
+
 # --- 2. The grammar.
 if ! g diff --quiet origin/main next -- tree-sitter-nomi/; then
   if $DRY_RUN; then
@@ -168,6 +198,11 @@ sed 's/^/   /' "$MSG"
 tree="$(g rev-parse 'next^{tree}')"
 if $DRY_RUN; then
   echo ">> Dry run: would commit tree $tree on origin/main ($(g rev-parse --short origin/main)) and push it to origin main"
+  if [[ -n "$RELEASE" && "$RELEASE" != none ]]; then
+    echo ">> Dry run: would tag that commit $RELEASE and push the tag"
+  else
+    echo ">> Dry run: would make no tag"
+  fi
   $REFUSED && exit 1
   exit 0
 fi
@@ -190,3 +225,12 @@ done
 mv "$NOTES" "$target"
 printf 'Added\nChanged\nFixed\nRemoved\n' > "$NOTES"
 echo ">> Published $hash to main. Notes moved to $target; $NOTES starts afresh."
+
+# --- 5. The tag.
+[[ "$RELEASE" != none ]] || exit 0
+by_hand="scripts/release-tags.sh --create --at $hash $RELEASE && git push origin $RELEASE"
+"$ROOT/scripts/release-tags.sh" --create --at "$hash" "$RELEASE" >/dev/null \
+  || die "main is pushed, but the tag $RELEASE was not made; make and push it by hand: $by_hand"
+g push origin "refs/tags/$RELEASE" \
+  || die "main is pushed and the tag $RELEASE is made here, but its push failed; push it by hand: git push origin $RELEASE"
+echo ">> Tagged $hash as $RELEASE and pushed the tag; the release workflow runs on it."

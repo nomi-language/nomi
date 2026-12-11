@@ -2,8 +2,11 @@ package analysis
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // predicateErrors are the errors of errs with code, as "line:col name ->
@@ -175,24 +178,86 @@ func TestPredicateName_ImportsAndAliases(t *testing.T) {
 	}
 }
 
-// An unknown name with a `?` is most often the try operator written as
-// another language writes it, so its help says how Nomi writes it.
+// A name takes the `?` written against it, so an unknown `value?` where
+// `value` is in scope, and an unknown field `body?` where the field `body`
+// is the type's, is a try written without its parentheses: the help and the
+// fix write `(value)?` and `(resp.body)?`.
 func TestPredicateName_UnknownNameSuggestsTheTryOperator(t *testing.T) {
-	src := "fn f(value: Int) -> Int\n  value?\nend\n"
-	_, errs := checkSource(src)
-	for _, e := range errs {
-		if !strings.Contains(e.Message, "value?") {
-			continue
-		}
-		for _, h := range e.Hints {
-			if h == "to propagate a failure, write `value??`" {
-				if e.Fix == nil || len(e.Fix.Edits) != 1 || e.Fix.Edits[0].Text != "value??" {
-					t.Fatalf("fix = %+v, want one edit writing `value??`", e.Fix)
+	for _, tc := range []struct{ name, src, code, hint, fixed string }{
+		{"a parameter",
+			"fn f(value: Option<Int>) -> Option<Int>\n  Some(value? + 1)\nend\n",
+			UndefinedVariableCode, "to pass up `value`'s failure, write `(value)?`",
+			"fn f(value: Option<Int>) -> Option<Int>\n  Some((value)? + 1)\nend\n"},
+		{"a binding",
+			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some(found?)\nend\n",
+			UndefinedVariableCode, "to pass up `found`'s failure, write `(found)?`",
+			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some((found)?)\nend\n"},
+		{"a field",
+			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some(resp.body?)\nend\n",
+			NoFieldCode, "to pass up `resp.body`'s failure, write `(resp.body)?`",
+			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some((resp.body)?)\nend\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSource(tc.src)
+			var found *TypeError
+			for i := range errs {
+				if errs[i].Code == tc.code {
+					found = &errs[i]
 				}
-				return
 			}
+			if found == nil {
+				t.Fatalf("the checker admits the unknown name; got %v", errs)
+			}
+			if len(found.Hints) != 1 || found.Hints[0] != tc.hint {
+				t.Errorf("hints = %q, want %q", found.Hints, tc.hint)
+			}
+			if found.Fix == nil {
+				t.Fatalf("no fix")
+			}
+			if got := applyFixEdits(tc.src, found.Fix); got != tc.fixed {
+				t.Errorf("the fix writes\n%s\nwant\n%s", got, tc.fixed)
+			}
+			// This checker has no std, so Option names nothing here; the
+			// fixed source reads the name or the field it meant.
+			_, errs = checkSource(applyFixEdits(tc.src, found.Fix))
+			for _, e := range errs {
+				if e.Code == UndefinedVariableCode || e.Code == NoFieldCode {
+					t.Errorf("the fixed source still reads an unknown name: %v", e)
+				}
+			}
+		})
+	}
+}
+
+// An unknown `value?` with no `value` in scope gets no try help.
+func TestPredicateName_UnknownNameWithoutItsBaseGetsNoTryHelp(t *testing.T) {
+	_, errs := checkSource("fn f() -> Option<Int>\n  Some(value?)\nend\n")
+	for _, e := range errs {
+		if e.Code == UndefinedVariableCode {
+			for _, h := range e.Hints {
+				if strings.Contains(h, "failure") {
+					t.Errorf("hint %q names a try on a name that is not in scope", h)
+				}
+			}
+			return
 		}
-		t.Fatalf("hints = %v, want the try operator's", e.Hints)
 	}
 	t.Fatalf("the checker admits an unknown `value?`; got %v", errs)
+}
+
+// applyFixEdits is src with fix's edits applied.
+func applyFixEdits(src string, fix *parser.Fix) string {
+	starts := []int{0}
+	for i, c := range src {
+		if c == '\n' {
+			starts = append(starts, i+1)
+		}
+	}
+	at := func(p parser.Pos) int { return starts[p.Line-1] + p.Col - 1 }
+	edits := append([]parser.Edit(nil), fix.Edits...)
+	sort.Slice(edits, func(i, j int) bool { return at(edits[i].Start) > at(edits[j].Start) })
+	for _, e := range edits {
+		src = src[:at(e.Start)] + e.Text + src[at(e.End):]
+	}
+	return src
 }

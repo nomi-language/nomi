@@ -681,8 +681,8 @@
 (once_binding
   name: (identifier) @constant)
 
-; A postfix `!!` (`Map.get(m, k)!!`) can stop the program, as `unreachable`
-; does, and a postfix `??` (`parse(s)??`) can return from it, as `return`
+; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
+; does, and a postfix `?` (`parse(s)?`) can return from it, as `return`
 ; does, so both read as keywords.
 (question) @keyword
 (bang) @keyword

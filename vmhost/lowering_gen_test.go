@@ -16,7 +16,7 @@ import (
 // the same value reached through user generic functions at new type
 // arguments, lambdas, named functions, nested functions, constructors and
 // partial applications as callbacks, pipes and `then` stages, blocks, `if`
-// and `case`, `??`, and values wrapped in Some, Ok, tuples, lists, a
+// and `case`, `?`, and values wrapped in Some, Ok, tuples, lists, a
 // generic struct, a generic enum and a distinct type, and functions held in
 // tuples and boxes and called through the field chain that reads them. A
 // program's types sit at file level or inside the body that uses them, and
@@ -747,7 +747,7 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 		},
 		func() string {
 			f, v := g.fresh("attempt"), g.fresh("t")
-			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = ok(" + g.expr(t, d, sc) + ")??\nOk(" + v + ")\nend\n" +
+			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = ok(" + g.expr(t, d, sc) + ")?\nOk(" + v + ")\nend\n" +
 				"case " + f + "()\nOk(r) -> r\nErr(_) -> " + g.expr(t, d, sc) + "\nend\nend"
 		},
 	)
@@ -1852,7 +1852,7 @@ func (g *gen) callBlock() string {
 // engineering reasons alone: an `and` or `or` whose right operand leaves (a
 // block ending in `return`, `break` or `continue`, a `case` or `if` every
 // arm of which leaves, in parentheses, under `not` or as a call's argument,
-// a failing `??`), a nested fn's destructuring parameter, and a
+// a failing `?`), a nested fn's destructuring parameter, and a
 // `Struct.update` patch that is a value rather than a literal, and a
 // partial whose open slot has a computed default, and a Context value keyed
 // by a std type with an rt Go type, list patterns over `[]` and of a suffix
@@ -1947,9 +1947,9 @@ func (g *gen) leaveBlock() string {
 			name("lm"), n+1, n+2+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("lm"))
 	case 3:
-		// A `??` that fails as the right operand.
+		// A `?` that fails as the right operand.
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif Int.remainder(x, 2) == 0 then Ok(x) else Err(\"odd ${x}\")\nend\n", name("lh"))
-		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)?? > 0)\nend\n", name("lt"), n, op, name("lh"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)? > 0)\nend\n", name("lt"), n, op, name("lh"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lt"), r.Intn(7)-1)
 	default:
 		// A nested fn's destructuring parameter.
@@ -2038,7 +2038,7 @@ func (g *gen) holdBlock() string {
 
 // deferBlock writes a block whose lambdas and `Iter.loop` callbacks hold
 // `defer`s, each run when its invocation or iteration ends (by its end,
-// `return`, `break`, `continue` or `??`), or, at file level, an `equal`
+// `return`, `break`, `continue` or `?`), or, at file level, an `equal`
 // that compares fields of its own type with `==`.
 func (g *gen) deferBlock() string {
 	r := g.dfr
@@ -2058,7 +2058,7 @@ func (g *gen) deferBlock() string {
 		fmt.Fprintf(&out, "%s = [%d, %d, %d, %d]\n|> Iter.filter(fn x ->\ndefer io.print(\"seen\")\nif x == %d then\ncontinue\nend\nif x > %d then\nbreak\nend\nTrue\nend)\n|> Iter.to_list()\n", name("df"), n, n+1, n+2, n+3, n+1, n+2)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("df"))
 	case 3:
-		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = checked??\nOk(v + 1)\nend\n", name("dr"), n)
+		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = (checked)?\nOk(v + 1)\nend\n", name("dr"), n)
 		fmt.Fprintf(&out, "%s: Result<Int, String> = %s(%d)\n", name("dv"), name("dr"), n+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("dv"))
 	case 4:

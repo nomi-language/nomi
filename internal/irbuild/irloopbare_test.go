@@ -22,7 +22,7 @@ end
 fn bound()
     _x = loop(0, fn n ->
         if n == 2 then return 10
-        if n == 11 then io.print(1 / NonZeroInt.try_from(n - 11)!!)
+        if n == 11 then io.print(1 / NonZeroInt.try_from(n - 11)!)
         io.print("bound ${n}")
         n + 1
     end)
@@ -42,7 +42,7 @@ fn main()
     io.print("start")
     forever(fn ->
         io.print("again")
-        io.print(1 / NonZeroInt.try_from(1 - 1)!!)
+        io.print(1 / NonZeroInt.try_from(1 - 1)!)
     end)
 end
 `, "line 10: `NonZeroInt.try_from(1 - 1)` found nothing", "start\nagain\n")

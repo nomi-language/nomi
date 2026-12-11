@@ -62,8 +62,8 @@ fn run_once<A>(
     step:   (A, Row) -> (A, Bool),
 ) -> Result<(A, Int), sql.Error>
     defer wire.abandon(link)
-    prepared = prepare(link, sql)??
-    (formats, values) = bound(prepared, params)??
+    prepared = prepare(link, sql)?
+    (formats, values) = bound(prepared, params)?
 
     wire.send(
         link,
@@ -72,7 +72,7 @@ fn run_once<A>(
             0,
         ) + messages.sync(),
         1,
-    )??
+    )?
 
     names = prepared.fields |> Iter.map(.name) |> Iter.to_list()
 
@@ -102,7 +102,7 @@ fn fold<A>(
     gathered: Gather<A>,
     step:     (A, Row) -> (A, Bool),
 ) -> Result<(A, Int), sql.Error>
-    batch = wire.receive(link, None)??
+    batch = wire.receive(link, None)?
 
     next =
         batch
@@ -192,7 +192,7 @@ fn bound(
                 message: "parameter $${position + 1}: ${reason}",
             })
         end)
-        |> Result.collect()??
+        |> Result.collect()?
 
     Ok(
         (
@@ -219,8 +219,8 @@ pub fn prepare(link: Link, sql: String) -> Result<Prepared, sql.Error>
                 |> Bytes.concat_all()
 
             (params, fields) =
-                described(exchange(link, closes + parse_describe(name, sql))??)
-                |> Result.map_err(failures.of_report)??
+                described(exchange(link, closes + parse_describe(name, sql))?)
+                |> Result.map_err(failures.of_report)?
 
             codecs = fields |> Iter.map(fn f -> types.codec(f.type_oid)) |> Iter.to_list()
 
@@ -260,7 +260,7 @@ end
 /// Runs SQL with no parameters as a simple query, which may hold several
 /// statements, and answers how many rows the last one changed.
 pub fn simple(link: Link, sql: String) -> Result<Int, sql.Error>
-    answers = exchange(link, messages.query(sql))??
+    answers = exchange(link, messages.query(sql))?
 
     if Iter.contains?(answers, Message.CopyInResponse) then
         return Err(
@@ -285,17 +285,17 @@ end
 /// answers every message the server sends up to its `ReadyForQuery`.
 pub fn exchange(link: Link, bytes: Bytes) -> Result<List<Message>, sql.Error>
     defer wire.abandon(link)
-    wire.send(link, bytes, 1)??
+    wire.send(link, bytes, 1)?
     until_ready(link, [])
 end
 
 fn until_ready(link: Link, done: List<Message>) -> Result<List<Message>, sql.Error>
-    batch = wire.receive(link, None)??
+    batch = wire.receive(link, None)?
 
     // A `COPY ... FROM STDIN` waits for its data, which no statement here
     // has: it is refused, and the server answers with an error.
     if Iter.any_match?(batch, fn m -> m == Message.CopyInResponse) then
-        wire.send(link, messages.copy_fail("the Nomi driver does not send COPY data"), 0)??
+        wire.send(link, messages.copy_fail("the Nomi driver does not send COPY data"), 0)?
     end
 
     all = done + batch

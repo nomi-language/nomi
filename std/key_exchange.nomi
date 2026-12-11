@@ -13,11 +13,11 @@
 //#
 //# send(PublicKey.to_bytes(PrivateKey.public_key(ours)))
 //#
-//# theirs = PublicKey.from_bytes(.X25519, received)??
+//# theirs = PublicKey.from_bytes(.X25519, received)?
 //#
-//# secret = key_exchange.shared_secret(ours, theirs)??
+//# secret = key_exchange.shared_secret(ours, theirs)?
 //#
-//# key = hash.hkdf_sha256(secret, salt, String.to_bytes("my protocol v1"), 32)??
+//# key = hash.hkdf_sha256(secret, salt, String.to_bytes("my protocol v1"), 32)?
 //# ```
 //#
 //# Never use the shared secret as a key itself: its bytes are not uniformly
@@ -154,8 +154,8 @@ pub opaque struct PrivateKey
     //! // RFC 7748, section 6.1: Alice's keys.
     //! alice = PrivateKey.from_bytes(
     //!     Curve.X25519,
-    //!     hex.decode("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")!!,
-    //! )!!
+    //!     hex.decode("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")!,
+    //! )!
     //!
     //! assert hex.encode(PublicKey.to_bytes(PrivateKey.public_key(alice)))
     //!     == "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"
@@ -193,7 +193,7 @@ pub opaque struct PublicKey
     //! assert PublicKey.from_bytes(Curve.P384, PublicKey.to_bytes(key)) == Ok(key)
     //! assert Bytes.length(PublicKey.to_bytes(key)) == 97
     //!
-    //! assert PublicKey.from_bytes(Curve.P256, hex.decode("04")!!)
+    //! assert PublicKey.from_bytes(Curve.P256, hex.decode("04")!)
     //!     == Err(Error.InvalidPublicKey{curve: Curve.P256})
     //
     pub fn from_bytes(curve: Curve, data: Bytes) -> Result<PublicKey, Error>
@@ -245,9 +245,9 @@ impl Debug for PublicKey
     //! import std::hex
     //! import std::key_exchange.{Curve, PublicKey}
     //!
-    //! data = hex.decode("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")!!
+    //! data = hex.decode("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")!
     //!
-    //! assert Debug.inspect(PublicKey.from_bytes(Curve.X25519, data)!!)
+    //! assert Debug.inspect(PublicKey.from_bytes(Curve.X25519, data)!)
     //!     == "PublicKey(X25519, de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f)"
     //
     fn inspect(key: PublicKey) -> String
@@ -268,15 +268,15 @@ end
 //! // RFC 7748, section 6.1.
 //! alice = PrivateKey.from_bytes(
 //!     Curve.X25519,
-//!     hex.decode("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")!!,
-//! )!!
+//!     hex.decode("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")!,
+//! )!
 //!
 //! bob = PublicKey.from_bytes(
 //!     Curve.X25519,
-//!     hex.decode("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")!!,
-//! )!!
+//!     hex.decode("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")!,
+//! )!
 //!
-//! secret = key_exchange.shared_secret(alice, bob)!!
+//! secret = key_exchange.shared_secret(alice, bob)!
 //! assert hex.encode(secret) == "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
 //
 //! import std::key_exchange.{self, Curve, Error, PrivateKey, PublicKey}
@@ -291,7 +291,7 @@ end
 //! assert key_exchange.shared_secret(ours, PrivateKey.public_key(PrivateKey.generate(Curve.P256)))
 //!     == Err(Error.CurveMismatch{private: Curve.P521, public: Curve.P256})
 //!
-//! zero = PublicKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("\u{0}", 32)))!!
+//! zero = PublicKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("\u{0}", 32)))!
 //!
 //! assert key_exchange.shared_secret(PrivateKey.generate(Curve.X25519), zero)
 //!     == Err(Error.LowOrderPoint)

@@ -56,7 +56,7 @@ func dumpErrors(b *strings.Builder, prefix string, errs []TypeError, path func(s
 // canonical text: the given diagnostics in order, then, each sorted, the type
 // the checker gave every expression (by position and node kind), every
 // definition's type, what every reference resolves to and the type, call,
-// dispatch and `??` conversion it carries, every other fact the checker
+// dispatch and `?` conversion it carries, every other fact the checker
 // records about a body node (expected types, target structs, field
 // accessors, lambda patterns,
 // subtests rows, application-field reads, punned labels, inferred bounds,

@@ -37,27 +37,27 @@ func TestTypedLiteral_LiteralWithoutSlotsHasTheHandlersOkType(t *testing.T) {
 	}
 }
 
-// A `??` on a literal without slots, in any quote style, is the ordinary
-// "`??` requires a Result or Option" error, at the `??`, with a hint that the
-// literal is already the handler's Ok type. A `??` on a literal with a slot
+// A `?` on a literal without slots, in any quote style, is the ordinary
+// "`?` requires a Result or Option" error, at the `?`, with a hint that the
+// literal is already the handler's Ok type. A `?` on a literal with a slot
 // stands.
 func TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint(t *testing.T) {
 	for _, line := range []string{
-		"  digits = Regex`\\d+`??\n",
-		"  digits = Regex\"\\\\d+\"??\n",
+		"  digits = Regex`\\d+`?\n",
+		"  digits = Regex\"\\\\d+\"?\n",
 	} {
 		src := "import std::regex.Regex\n\nfn f() -> Result<Regex<Unit>, String>\n" + line + "  Ok(digits)\nend\n"
 		errs := checkTypedLiteralSource(src)
 		var found *analysis.TypeError
 		for i := range errs {
-			if errs[i].Message == "`??` requires a Result or Option, got Regex<Unit>" {
+			if errs[i].Message == "`?` requires a Result or Option, got Regex<Unit>" {
 				found = &errs[i]
 			}
 		}
 		if found == nil {
 			t.Fatalf("%q: no error, got %v", strings.TrimSpace(line), errs)
 		}
-		want := "a typed literal without slots is checked at compile time, so this one is already a Regex<Unit>: remove the `??`"
+		want := "a typed literal without slots is checked at compile time, so this one is already a Regex<Unit>: remove the `?`"
 		if len(found.Hints) != 1 || found.Hints[0] != want {
 			t.Errorf("%q: hints = %q, want %q", strings.TrimSpace(line), found.Hints, want)
 		}
@@ -65,7 +65,7 @@ func TestTypedLiteral_TryOnLiteralWithoutSlotsIsRejectedWithHint(t *testing.T) {
 			t.Errorf("%q: the error is at %d:%d, want line 4 at the `try`", strings.TrimSpace(line), found.Line, found.Col)
 		}
 	}
-	src := "import std::regex.Regex\n\nfn f(w: String) -> Result<Regex<List<Option<String>>>, String>\n  digits = Regex\"${w}\\\\d+\"??\n  Ok(digits)\nend\n"
+	src := "import std::regex.Regex\n\nfn f(w: String) -> Result<Regex<List<Option<String>>>, String>\n  digits = Regex\"${w}\\\\d+\"?\n  Ok(digits)\nend\n"
 	if errs := checkTypedLiteralSource(src); len(errs) != 0 {
 		t.Fatalf("try on a literal with a slot is rejected: %v", errs)
 	}

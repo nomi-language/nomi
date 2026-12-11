@@ -1104,7 +1104,7 @@ func (r *selfRecursion) primitive(n ast.Node) bool {
 }
 
 // mayExit over-approximates whether evaluating n may leave the function
-// early without faulting: a `return`, a `??`, a binding's `else`, and
+// early without faulting: a `return`, a `?`, a binding's `else`, and
 // every node kind not listed. A lambda or nested `fn` exits only itself.
 func (r *selfRecursion) mayExit(n ast.Node) bool {
 	if v, ok := r.exits[n]; ok {

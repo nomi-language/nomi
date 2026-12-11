@@ -13,7 +13,7 @@ import (
 
 // effectDbgMain holds a `dbg` in main, in a function main calls, in a
 // function nothing calls, in a generic function nothing instantiates and
-// in a test, and an `assert`, a `todo` and a `??`, which stop or leave and
+// in a test, and an `assert`, a `todo` and a `?`, which stop or leave and
 // act on nothing.
 const effectDbgMain = `import std::io
 
@@ -30,7 +30,7 @@ fn first<T>(xs: List<T>) -> Option<T>
 end
 
 fn later(n: Int) -> Result<Int, String>
-    m = Ok(n)??
+    m = Ok(n)?
     if m > 0 then
         Ok(m)
     else

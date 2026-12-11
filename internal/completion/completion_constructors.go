@@ -21,7 +21,7 @@ import (
 //     that return that same Option or Result (`Date.parse(s)` where
 //     `Result<Date, Error>` is expected). A function returning `Result<T, _>`
 //     is not offered where a plain T is expected: it does not fit there
-//     without a `??` or a match.
+//     without a `?` or a match.
 //   - Where T is std's Map, Set or Vector, its empty literal (`{}`, or `[]`,
 //     which the expected type makes a set or a vector): the collections have
 //     no empty constructor.

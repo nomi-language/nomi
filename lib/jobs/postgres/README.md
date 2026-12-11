@@ -46,20 +46,20 @@ once notify_job = Job.new("notify", notify)
 pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
     db = postgres.pool(url)
-    pgjobs.install(db) |> Result.map_err(fn e -> "${e}")??
-    queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")??
+    pgjobs.install(db) |> Result.map_err(fn e -> "${e}")?
+    queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
     Ok(App{context: Context.root(), db:, queue:, worker: Worker.new(queue, max_running: 4)})
 end
 
 fn main()
-    Worker.start(App.worker, [notify_job])!!
+    Worker.start(App.worker, [notify_job])!
     // ... serve requests that call publish
 end
 
 fn publish(post_id: Int) -> Result<Unit, sql.Error>
     sql.transaction(App.db, fn tx ->
-        _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")??
-        _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})??
+        _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
+        _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})?
         Ok(Unit)
     end)
 end

@@ -423,7 +423,7 @@ type gen struct {
 	// checkSites holds each checked literal whose check site this unit
 	// declared (irchecked.go), and whether it lowered.
 	checkSites map[*ast.TaggedString]bool
-	// bangRenders holds the function that renders a failed `!!` call's error,
+	// bangRenders holds the function that renders a failed `!` call's error,
 	// by the error's kind (unwrap.go); nil for a kind with no rendering.
 	bangRenders map[kind]*ir.Symbol
 	// types is, by the name it was reached by, each struct, enum and

@@ -15,7 +15,7 @@ end
 // functions that make a failure a sql.Error: a statement's, and an open's
 // or a close's.
 test "the engine's fault is an Engine error, not a Connection one"
-    e = engine.start(vfs.Place{})??
+    e = engine.start(vfs.Place{})?
     defer engine.stop(e)
 
     shared = sqlite.Shared{

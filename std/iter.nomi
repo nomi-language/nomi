@@ -434,7 +434,7 @@ impl Iter<T>
     /// the state and each element in turn, and returns `Ok` of the final
     /// state, or the first `Err` the step gives. Stops at that element, so it
     /// reads no further and ends on an infinite source that fails. An empty
-    /// source returns `Ok(from)`. Use it, not `Iter.reduce` with `??` on the
+    /// source returns `Ok(from)`. Use it, not `Iter.reduce` with `?` on the
     /// accumulator, which visits every element.
     //
     //! fn add_digit(total: Int, text: String) -> Result<Int, String>
@@ -1022,7 +1022,7 @@ impl Iter<T>
     //
     pub fn chunks<T>(source: Iter<T>, size: PositiveInt) -> Iter<NonEmptyList<T>>
         Seq{run: fn yield: (List<T>) -> Bool -> chunks_each?(source, size, yield)}
-        |> map(fn chunk -> NonEmptyList.try_from(chunk)!!)
+        |> map(fn chunk -> NonEmptyList.try_from(chunk)!)
     end
 
     /// Lazy: yields every run of `size` neighboring elements as a
@@ -1046,7 +1046,7 @@ impl Iter<T>
         source
         |> Iter.scan([], fn window: List<T>, item -> slide(window, item, size))
         |> Iter.filter(fn window -> Iter.count(window) == size)
-        |> Iter.map(fn window -> NonEmptyList.try_from(window)!!)
+        |> Iter.map(fn window -> NonEmptyList.try_from(window)!)
     end
 
     /// Lazy: yields adjacent runs whose elements produce equal keys, each a
@@ -1070,7 +1070,7 @@ impl Iter<T>
         key_fn: (T) -> K,
     ) -> Iter<NonEmptyList<T>> where K: Equatable
         Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each?(source, key_fn, yield)}
-        |> map(fn run -> NonEmptyList.try_from(run)!!)
+        |> map(fn run -> NonEmptyList.try_from(run)!)
     end
 
     /// Lazy: yields each run of equal neighboring elements as a NonEmptyList,
@@ -1515,7 +1515,7 @@ fn transpose_columns<T>(
             left
             |> Iter.flat_map(fn row -> Iter.take(row, 1))
             |> Iter.to_list()
-            |> NonEmptyList.try_from()!!
+            |> NonEmptyList.try_from()!
 
         rests = left |> Iter.map(fn row -> row |> Iter.drop(1) |> Iter.to_list()) |> Iter.to_list()
         transpose_columns(rests, [column, ..columns])
@@ -1607,7 +1607,7 @@ fn permutations_of<T>(left: List<T>) -> Iter<List<T>>
         left
         |> Iter.with_index()
         |> Iter.flat_map(fn (index, item) ->
-            List.remove_at(left, index)!!
+            List.remove_at(left, index)!
             |> permutations_of()
             |> Iter.map(fn rest -> [item, ..rest])
         end)

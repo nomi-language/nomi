@@ -159,8 +159,8 @@ test "untyped empty lists"
 end
 
 test "lists of Byte and Bytes equality"
-  a = Int.to_byte(97)??
-  b = Int.to_byte(98)??
+  a = Int.to_byte(97)?
+  b = Int.to_byte(98)?
   assert Bytes.from_list([a, b]) |> Bytes.to_list() == [a, b]
   refute Bytes.from_list([a]) == Bytes.from_list([b])
   assert Display.to_string(Bytes.from_list([a, b])) == "Bytes(2)"

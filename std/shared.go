@@ -181,7 +181,7 @@ import (
 
 // stdBaseModules are the modules the stdlib is first built with, with
 // every module they import: the prelude, which every program file imports,
-// and std/assertions, whose AssertionFailure is the error every test, `??`
+// and std/assertions, whose AssertionFailure is the error every test, `?`
 // in a test and `assert` carries (analysis.TypeAssertionFailure), which a
 // file declaring tests does not import, and which the first build that
 // holds it installs for the process. std/io adds one module to them, and

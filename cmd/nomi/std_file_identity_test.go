@@ -85,8 +85,8 @@ func TestStdFile_AnEditedListedModuleCallsItselfThroughItsOwnName(t *testing.T) 
 	stdPath := copyStdTree(t, t.TempDir())
 	sessions := filepath.Join(stdPath, "sessions.nomi")
 	replaceInFile(t, sessions,
-		"//! import std::sessions.{self, CookieStore, Session, SessionKey}\n//!\n//! store = CookieStore{key: SessionKey.derive(\"a test secret of 32 bytes or more\")!!, secure: False}\n",
-		"//! import std::sessions.{self, CookieStore, Session, SessionKey, write}\n//!\n//! store = CookieStore{key: SessionKey.derive(\"a test secret of 32 bytes or more\")!!, secure: False}\n")
+		"//! import std::sessions.{self, CookieStore, Session, SessionKey}\n//!\n//! store = CookieStore{key: SessionKey.derive(\"a test secret of 32 bytes or more\")!, secure: False}\n",
+		"//! import std::sessions.{self, CookieStore, Session, SessionKey, write}\n//!\n//! store = CookieStore{key: SessionKey.derive(\"a test secret of 32 bytes or more\")!, secure: False}\n")
 	replaceInFile(t, sessions,
 		"//! cleared = sessions.write(Response{}, Session.clear(session))\n",
 		"//! cleared = sessions.write(Response{}, Session.clear(session))\n"+

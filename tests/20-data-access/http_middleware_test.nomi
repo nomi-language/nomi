@@ -60,7 +60,7 @@ test "a preflight from another origin gets no CORS headers and no handler"
     assert r.status == Status.no_content
     assert Headers.get(r.headers, "Access-Control-Allow-Origin") == None
     assert Headers.get(r.headers, "Access-Control-Allow-Methods") == None
-    assert String.contains?(Headers.get(r.headers, "Vary")!!, "Access-Control-Request-Method")
+    assert String.contains?(Headers.get(r.headers, "Vary")!, "Access-Control-Request-Method")
 end
 
 test "an OPTIONS request that is no preflight reaches the handler"
@@ -301,7 +301,7 @@ test "a compressed response reaches a client whole"
     got = testing.with_server(app, fn server ->
         fetched =
             fn path: String ->
-                response = Client.get(server.client, {..server.url, path:})!!
+                response = Client.get(server.client, {..server.url, path:})!
                 (response.uncompressed, Response.text(response))
             end
 

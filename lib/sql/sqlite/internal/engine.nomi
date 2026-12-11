@@ -107,12 +107,12 @@ end
 
 /// A new engine, with no database open, whose files are in `place`.
 fn start(place: vfs.Place) -> Result<Engine, String>
-    module = compiled??
+    module = (compiled)?
     files = vfs.files(place)
 
     instance =
         wasm.instantiate(module, vfs.imports(files))
-        |> Result.map_err(&"the SQLite engine cannot start: ${&1}")??
+        |> Result.map_err(&"the SQLite engine cannot start: ${&1}")?
 
     Ok(Engine{instance:, files:})
 end
@@ -126,13 +126,13 @@ end
 
 /// The connection to the database `name` opens, creating it.
 fn open(e: Engine, name: String) -> Result<Int, Failure>
-    data = call(e, "open", String.to_bytes(name))??
+    data = call(e, "open", String.to_bytes(name))?
     Ok(i32(data, 4))
 end
 
 /// Whether the engine still answers: its instance has not trapped.
 fn alive(e: Engine) -> Result<Unit, Failure>
-    _ = Instance.size(e.instance) |> Result.map_err(fault)??
+    _ = Instance.size(e.instance) |> Result.map_err(fault)?
     Ok(Unit)
 end
 
@@ -145,15 +145,15 @@ fn close(e: Engine, db: Int) -> Result<Unit, Failure>
         Builder.new()
         |> Builder.push_int32_le(db)
         |> Builder.to_bytes(),
-    )??
+    )?
 
     Ok(Unit)
 end
 
 /// Runs the statements of `sql` on `db` with `params` bound to each.
 fn exec(e: Engine, db: Int, sql: String, params: List<Cell>) -> Result<Answer, Failure>
-    data = call(e, "exec", statement(db, sql, params))??
-    changed = Bytes.int64_le_at(data, 4)!!
+    data = call(e, "exec", statement(db, sql, params))?
+    changed = Bytes.int64_le_at(data, 4)!
     (columns, at) = columns(data, 12)
     count = i32(data, at)
     (_, rows) = rows(data, at + 4, count, Iter.count(columns.names))
@@ -163,7 +163,7 @@ end
 /// Runs the statements of `sql` on `db` but the last, and prepares the
 /// last, for `step`.
 fn prepare(e: Engine, db: Int, sql: String, params: List<Cell>) -> Result<Prepared, Failure>
-    data = call(e, "prepare", statement(db, sql, params))??
+    data = call(e, "prepare", statement(db, sql, params))?
     (columns, _) = columns(data, 8)
     Ok(Prepared{handle: i32(data, 4), columns:})
 end
@@ -178,9 +178,9 @@ fn step(e: Engine, handle: Int, max: Int, width: Int) -> Result<Stepped, Failure
         |> Builder.push_int32_le(handle)
         |> Builder.push_int32_le(max)
         |> Builder.to_bytes(),
-    )??
+    )?
 
-    ended = Bytes.uint8_at(data, 4)!! != 0
+    ended = Bytes.uint8_at(data, 4)! != 0
     (_, rows) = rows(data, 9, i32(data, 5), width)
     Ok(Stepped{rows:, ended:})
 end
@@ -207,9 +207,9 @@ fn describe(e: Engine, db: Int, sql: String) -> Result<Description, Failure>
         |> Builder.push_int32_le(db)
         |> Builder.push_bytes(String.to_bytes(sql))
         |> Builder.to_bytes(),
-    )??
+    )?
 
-    more = Bytes.uint8_at(data, 4)!! != 0
+    more = Bytes.uint8_at(data, 4)! != 0
     params = i32(data, 5)
 
     (_, columns) = Iter.map_reduce(1..=i32(data, 9), 13, fn at, _ ->
@@ -217,7 +217,7 @@ fn describe(e: Engine, db: Int, sql: String) -> Result<Description, Failure>
         (declared, at) = text(data, at)
         (table, at) = text(data, at)
         (origin, at) = text(data, at)
-        not_null = Bytes.uint8_at(data, at)!! != 0
+        not_null = Bytes.uint8_at(data, at)! != 0
         (at + 1, Described{name:, declared:, table:, origin:, not_null:})
     end)
 
@@ -227,7 +227,7 @@ end
 /// The export `name` run over `input`: its answer, from its code on, or
 /// its failure.
 fn call(e: Engine, name: String, input: Bytes) -> Result<Bytes, Failure>
-    data = Instance.run(e.instance, name, input) |> Result.map_err(fault)??
+    data = Instance.run(e.instance, name, input) |> Result.map_err(fault)?
     code = i32(data, 0)
     if code == 0 then return Ok(data)
 
@@ -281,7 +281,7 @@ fn push_data(b: Builder, data: Bytes) -> Builder
 end
 
 fn i32(data: Bytes, at: Int) -> Int
-    Bytes.int32_le_at(data, at)!!
+    Bytes.int32_le_at(data, at)!
 end
 
 /// The bytes of the string at `at`, and where what follows it starts.
@@ -321,12 +321,12 @@ end
 
 /// The value at `at`, and where what follows it starts.
 fn cell(data: Bytes, at: Int) -> (Int, Cell)
-    case Bytes.uint8_at(data, at)!!
+    case Bytes.uint8_at(data, at)!
         1 ->
-            (at + 9, .Integer(Bytes.int64_le_at(data, at + 1)!!))
+            (at + 9, .Integer(Bytes.int64_le_at(data, at + 1)!))
 
         2 ->
-            (at + 9, .Real(Bytes.float64_le_at(data, at + 1)!!))
+            (at + 9, .Real(Bytes.float64_le_at(data, at + 1)!))
 
         3 ->
             (s, next) = text(data, at + 1)

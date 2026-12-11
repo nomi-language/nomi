@@ -16,17 +16,17 @@ end
 // Every test runs on a fresh database of the process's scratch server,
 // which needs `initdb` and `postgres` on PATH.
 fn fresh() -> Result<Conn, sql.Error>
-    postgres.connect(postgres.scratch()??)
+    postgres.connect(postgres.scratch()?)
 end
 
 test "the driver passes std/sql/testing's conformance suite"
-    url = postgres.scratch()??
+    url = postgres.scratch()?
     failures = testing.conformance(fn -> postgres.connect(url))
     assert failures == []
 end
 
 test "describe answers the schema and each statement's types and nullability"
-    url = postgres.scratch()??
+    url = postgres.scratch()?
 
     migrations = [
         describe.Migration{
@@ -67,13 +67,13 @@ test "describe answers the schema and each statement's types and nullability"
 end
 
 test "a connection says it is Postgres"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
     assert Conn.dialect(db) == Dialect.Postgres
 end
 
 test "every Value reads back as the Value it was written as"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
 
     _ = Conn.exec(
@@ -84,14 +84,14 @@ test "every Value reads back as the Value it was written as"
             day DATE, at TIME, ts TIMESTAMP, tz TIMESTAMPTZ, id UUID, j JSONB, ns BIGINT[]
         )
         """,
-    )??
+    )?
 
     day = Date"2026-10-19"
     at = Time"12:30:05"
     ts = NaiveDateTime"2026-10-19T12:30:05"
     tz = Instant.from_seconds(1_760_000_000)
     id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
-    j = Json.decode("{\"a\":[1,2]}")??
+    j = Json.decode("{\"a\":[1,2]}")?
     bytes = String.to_bytes("hi")
 
     _ = Conn.exec(
@@ -100,9 +100,9 @@ test "every Value reads back as the Value it was written as"
         INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
         ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j}, ${[1, 2, 3]})
         """,
-    )??
+    )?
 
-    rows = Conn.query(db, Sql"SELECT * FROM v")??
+    rows = Conn.query(db, Sql"SELECT * FROM v")?
 
     Some(row) = Iter.first(rows) else
         None -> return Err(sql.Error.Finished)
@@ -124,28 +124,28 @@ test "every Value reads back as the Value it was written as"
         Value.Array([Value.Int(1), Value.Int(2), Value.Int(3)]),
     ]
 
-    ns: List<Int> = Row.get(row, "ns")??
+    ns: List<Int> = Row.get(row, "ns")?
     assert ns == [1, 2, 3]
 end
 
 test "a List parameter matches with = ANY"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL)")??
-    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a'), (2, 'b'), (3, 'c')")??
+    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL)")?
+    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a'), (2, 'b'), (3, 'c')")?
     ids = [1, 3]
-    rows = Conn.query(db, Sql"SELECT name FROM users WHERE id = ANY(${ids}) ORDER BY id")??
+    rows = Conn.query(db, Sql"SELECT name FROM users WHERE id = ANY(${ids}) ORDER BY id")?
 
-    names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> Result.collect()??
+    names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> Result.collect()?
 
     assert names == ["a", "c"]
 end
 
 test "an Int past BIGINT is written as a decimal"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
     big = 123_456_789_012_345_678_901
-    rows = Conn.query(db, Sql"SELECT ${big}::NUMERIC AS n")??
+    rows = Conn.query(db, Sql"SELECT ${big}::NUMERIC AS n")?
 
     Some(row) = Iter.first(rows) else
         None -> return Err(sql.Error.Finished)
@@ -155,10 +155,10 @@ test "an Int past BIGINT is written as a decimal"
 end
 
 test "a constraint error names the constraint, its table and its columns"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL UNIQUE)")??
-    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a@example.com')")??
+    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL UNIQUE)")?
+    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a@example.com')")?
 
     assert Conn.exec(db, Sql"INSERT INTO users VALUES (2, 'a@example.com')") == Err(
         sql.Error.Constraint{
@@ -180,7 +180,7 @@ test "a constraint error names the constraint, its table and its columns"
 end
 
 test "SQL the server rejects is a Database error with its SQLSTATE"
-    db = fresh()??
+    db = fresh()?
     defer sql.close_quietly(db)
 
     assert Conn.query(db, Sql"SELECT * FROM missing")
@@ -188,18 +188,18 @@ test "SQL the server rejects is a Database error with its SQLSTATE"
 end
 
 test "a pool's transaction holds one connection until it ends"
-    url = postgres.scratch()??
+    url = postgres.scratch()?
     db = postgres.pool(url)
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")??
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
 
-    tx = Conn.begin_transaction(db)??
-    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")??
-    savepoint = Conn.begin_transaction(tx)??
-    _ = Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")??
-    Conn.rollback(savepoint)??
+    tx = Conn.begin_transaction(db)?
+    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
+    savepoint = Conn.begin_transaction(tx)?
+    _ = Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")?
+    Conn.rollback(savepoint)?
 
-    outside = Conn.query(db, Sql"SELECT count(*) AS n FROM t")??
+    outside = Conn.query(db, Sql"SELECT count(*) AS n FROM t")?
 
     Some(before) = Iter.first(outside) else
         None -> return Err(sql.Error.Finished)
@@ -207,21 +207,21 @@ test "a pool's transaction holds one connection until it ends"
 
     assert Row.get<Int>(before, "n") == Ok(0)
 
-    Conn.commit(tx)??
-    after = Conn.query(db, Sql"SELECT n FROM t")??
+    Conn.commit(tx)?
+    after = Conn.query(db, Sql"SELECT n FROM t")?
     assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
 end
 
 test "a listener answers a notification sent on its channel"
-    url = postgres.scratch()??
-    listener = postgres.listen(url, "orders")??
-    db = postgres.connect(url)??
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
-    _ = Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 7"})")??
+    _ = Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 7"})")?
 
     assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "order 7"})
 
-    Listener.close(listener)??
+    Listener.close(listener)?
     assert Listener.wait(listener) == Err(sql.Error.Closed)
 end
 
@@ -281,16 +281,16 @@ fn saw_cancel?<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
 end
 
 test "a forwarded listener is one arm of a select"
-    url = postgres.scratch()??
-    listener = postgres.listen(url, "orders")??
-    db = postgres.connect(url)??
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
     notes = Channel.buffered<Result<Notification, sql.Error>>(4)
 
     got =
         concurrent
             forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-            _ = Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 8"})")??
+            _ = Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 8"})")?
 
             first = Channel.select([
                 Arm.receive(notes.receiver, fn n -> n),
@@ -307,8 +307,8 @@ test "a forwarded listener is one arm of a select"
 end
 
 test "closing a listener ends forward and closes its channel"
-    url = postgres.scratch()??
-    listener = postgres.listen(url, "orders")??
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
     notes = Channel.buffered<Result<Notification, sql.Error>>(4)
 
     after =
@@ -325,16 +325,16 @@ test "closing a listener ends forward and closes its channel"
 end
 
 test "closing a listener ends forward while its channel is full"
-    url = postgres.scratch()??
-    listener = postgres.listen(url, "orders")??
-    db = postgres.connect(url)??
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
     notes = Channel.buffered<Result<Notification, sql.Error>>(1)
 
     ended =
         concurrent
             forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-            _ = Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")??
+            _ = Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")?
             // The first fills the channel, so once the listener has returned
             // the second, the task holds it and nothing reads the channel.
             held = until_received?(listener, 2)
@@ -347,8 +347,8 @@ test "closing a listener ends forward while its channel is full"
 end
 
 test "canceling a task ends its wait on a listener, which still works"
-    url = postgres.scratch()??
-    listener = postgres.listen(url, "orders")??
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
     defer close_quietly(listener)
 
     (outcome, waited) =
@@ -362,9 +362,9 @@ test "canceling a task ends its wait on a listener, which still works"
     assert waited
     assert saw_cancel?(outcome)
 
-    db = postgres.connect(url)??
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
-    _ = Conn.query(db, Sql"SELECT pg_notify('orders', 'after')")??
+    _ = Conn.query(db, Sql"SELECT pg_notify('orders', 'after')")?
     assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "after"})
 end
 
@@ -373,7 +373,7 @@ fn sleeping(db: Conn) -> Result<Int, sql.Error>
     rows = Conn.query(
         db,
         Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'SELECT pg_sleep%'",
-    )??
+    )?
 
     Some(row) = Iter.first(rows) else
         None -> return Err(sql.Error.Finished)
@@ -385,7 +385,7 @@ end
 // Waits in steps of 10 milliseconds, at most 1,000 of them, until the
 // server runs `count` sleeping statements.
 fn until_sleeping(db: Conn, count: Int, steps: Int = 1000) -> Result<Bool, sql.Error>
-    if sleeping(db)?? == count then
+    if sleeping(db)? == count then
         Ok(True)
     else if steps == 0 then
         Ok(False)
@@ -396,10 +396,10 @@ fn until_sleeping(db: Conn, count: Int, steps: Int = 1000) -> Result<Bool, sql.E
 end
 
 test "canceling a task stops its query on the server, and the connection still works"
-    url = postgres.scratch()??
-    db = postgres.connect(url)??
+    url = postgres.scratch()?
+    db = postgres.connect(url)?
     defer sql.close_quietly(db)
-    watcher = postgres.connect(url)??
+    watcher = postgres.connect(url)?
     defer sql.close_quietly(watcher)
 
     (outcome, started) =
@@ -414,16 +414,16 @@ test "canceling a task stops its query on the server, and the connection still w
     assert saw_cancel?(outcome)
     assert until_sleeping(watcher, 0) == Ok(True)
 
-    rows = Conn.query(db, Sql"SELECT 1 AS n")??
+    rows = Conn.query(db, Sql"SELECT 1 AS n")?
     assert rows |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
 end
 
 test "a host that is a directory connects over the Unix socket in it, with no TLS"
-    url = postgres.scratch()??
-    dir = scratch.socket_directory()??
-    db = postgres.connect("${url}&host=${dir}&sslmode=require")??
+    url = postgres.scratch()?
+    dir = scratch.socket_directory()?
+    db = postgres.connect("${url}&host=${dir}&sslmode=require")?
     defer sql.close_quietly(db)
 
-    rows = Conn.query(db, Sql"SELECT inet_client_addr() IS NULL AS local")??
+    rows = Conn.query(db, Sql"SELECT inet_client_addr() IS NULL AS local")?
     assert rows |> Iter.map(fn row -> Row.get<Bool>(row, "local")) |> Iter.to_list() == [Ok(True)]
 end

@@ -51,15 +51,15 @@ func TestCheckedLiteral_UrlRefusesUnescapableSlots(t *testing.T) {
 }
 
 // Code written for a Url literal that was a Result is refused with a hint
-// that says the literal is a Url: a `!!`, a `??` and a case on Ok and Err.
+// that says the literal is a Url: a `!`, a `?` and a case on Ok and Err.
 func TestCheckedLiteral_ResultHabitsGetAHint(t *testing.T) {
 	for _, c := range []struct{ body, message, hint string }{
-		{"fn f(v: String) -> Url\n    Url\"https://example.com/${v}\"!!\nend\n",
-			"`!!` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url",
-			"remove the `!!`: the value is not wrapped"},
-		{"fn f(v: String) -> Result<Url, String>\n    Ok(Url\"https://example.com/${v}\"??)\nend\n",
-			"`??` requires a Result or Option, got Url",
-			"a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `??`"},
+		{"fn f(v: String) -> Url\n    Url\"https://example.com/${v}\"!\nend\n",
+			"`!` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url",
+			"remove the `!`: the value is not wrapped"},
+		{"fn f(v: String) -> Result<Url, String>\n    Ok(Url\"https://example.com/${v}\"?)\nend\n",
+			"`?` requires a Result or Option, got Url",
+			"a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?`"},
 		{"fn f?(v: String) -> Bool\n    case Url\"https://example.com/${v}\"\n        Ok(_) -> True\n        Err(_) -> False\n    end\nend\n",
 			"enum pattern requires an enum type, got Url",
 			"a `Url` literal is a Url, not a Result: it is checked when the program is checked"},

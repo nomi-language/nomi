@@ -1772,7 +1772,10 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // frame of the tick chosen and the program is held there
 // (stdcanvas.Browser.Seek), and before the program has started it starts
 // the program held at that tick. It spans TIME_SPAN_TICKS, or reaches
-// the furthest tick the run has shown when that is later, and its arrow keys step one tick. An
+// the furthest tick the run has shown when that is later, and its arrow keys step one tick. A
+// game's control is the button alone: a program that reads its input,
+// which its record says (data-nomi-reads-input), from before any run, and
+// any other once the reader gives its run a key, until the next start. An
 // animation has no Stop: an edit ends its run, and so does another block's
 // pictures starting, and the next Play starts it from tick 0.
 //
@@ -1881,8 +1884,11 @@ function timeControl() {
     // show draws the control at tick, its slider reaching max unless the
     // reader holds it (dragging), its button reading Pause while the
     // program goes (playing) and Play while it is held (started) or has
-    // not started.
-    show({ tick, max, playing, started, dragging }) {
+    // not started. A run the reader has given a key (keyed) has no
+    // slider and no tick: its course is the reader's, a seek would play it again from
+    // its start, and a game goes on past any span a slider reads well at.
+    show({ tick, max, playing, started, dragging, keyed }) {
+      slider.hidden = readout.hidden = keyed;
       readout.textContent = "tick " + tick;
       button.textContent = playing ? "Pause" : "Play";
       button.classList.toggle("is-held", !playing);
@@ -1905,8 +1911,9 @@ function timeControl() {
 // on each picture but a goal lesson's goal turns it on and off everywhere
 // (the root's nomi-grid-off class, which tour.css reads, and each button's
 // aria-pressed). It is on until the reader turns it off, and that choice is
-// kept in localStorage. rehype-shiki.mjs's static view draws the same grid
-// and button.
+// kept in localStorage. A picture whose program reads its input, a game,
+// has no grid, no readout and no Grid button, whatever the choice.
+// rehype-shiki.mjs's static view draws the same grid and button.
 const GRID_STORE = "nomi-grid";
 let gridShown = true;
 try {
@@ -1986,7 +1993,10 @@ function pointerPlace(c, shape, e) {
 // and the pointer's readout, and one with a launch a Grid button (the
 // section above). With no launch the picture only shows frames, and has no
 // button: a goal lesson's goal, whose grid the reader's picture's Grid
-// button reaches. With animates the picture's program runs on, and the
+// button reaches. With readsInput, a program that reads its input (the
+// block's data-nomi-reads-input), the picture has no grid, no readout and
+// no Grid button, and its time control is keyed from the start, the
+// button alone. With animates the picture's program runs on, and the
 // picture has a time control (timeControl, stage.control) in place of a
 // Run button; without it, a Run button that reads Stop while the program
 // runs. With follows the control changes with what a run does
@@ -1997,7 +2007,7 @@ function pointerPlace(c, shape, e) {
 // solution's program (lend, follow), which runs beside this one's, in
 // step, and this picture's time control reaches both; the block puts the
 // control under the two.
-function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false, follows = false) {
+function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false, follows = false, readsInput = false) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
   const head = document.createElement("div");
@@ -2012,7 +2022,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   where.className = "nomi-stage-where";
   // The Grid button sits beside the title, before the pointer's place it
   // turns on and off, and away from the Run button at the heading's end.
-  head.append(title, ...(launch ? [gridButton()] : []), where, note);
+  // A picture played with keys has neither.
+  head.append(title, ...(readsInput ? [] : [...(launch ? [gridButton()] : []), where]), note);
   el.append(head);
   const supported =
     typeof OffscreenCanvas === "function" &&
@@ -2032,7 +2043,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let shape = DEFAULT_STAGE; // the stage the canvas shows
   // fresh puts a new canvas in the old one's place, since a canvas is
   // handed to the worker once, shaped like the stage of text, a frame's
-  // text, and draws the grid over it for that stage.
+  // text, and draws the grid over it for that stage, but on a picture
+  // played with keys.
   const fresh = (text = frame) => {
     const c = document.createElement("canvas");
     c.className = "nomi-stage-canvas";
@@ -2054,7 +2066,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     else el.append(c);
     canvas = c;
     const now = named ?? DEFAULT_STAGE;
-    if (!grid || now[0] !== shape[0] || now[1] !== shape[1]) {
+    if (readsInput) shape = now;
+    else if (!grid || now[0] !== shape[0] || now[1] !== shape[1]) {
       shape = now;
       const g = stageGrid(shape);
       if (grid) grid.replaceWith(g);
@@ -2067,10 +2080,12 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // The readout names the point of the stage under the pointer, and
   // nothing while the pointer is elsewhere. It listens on the picture, not
   // the canvas, and takes nothing from the program's own listeners.
-  el.addEventListener("pointermove", (e) => {
-    where.textContent = e.target === canvas ? pointerPlace(canvas, shape, e) : "";
-  });
-  el.addEventListener("pointerleave", () => (where.textContent = ""));
+  if (!readsInput) {
+    el.addEventListener("pointermove", (e) => {
+      where.textContent = e.target === canvas ? pointerPlace(canvas, shape, e) : "";
+    });
+    el.addEventListener("pointerleave", () => (where.textContent = ""));
+  }
   // size is the canvas's box in device pixels, or its own size before it
   // has a box.
   const size = (c) => {
@@ -2095,6 +2110,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let sought = null; // the tick a seek asked for, until its frame is drawn
   let next = null; // the newest tick the slider asked for while that seek was out
   let dragging = false; // whether the reader holds the slider
+  let keyed = false; // whether the reader has given this run a key
   // live answers whether the picture's run goes on: started and not stopped.
   const live = () => runId !== null && !stopped;
   // runs is the runs this picture's controls reach: its own, and its
@@ -2139,6 +2155,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       if (!e.code || e.code === "Escape") return;
       if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       postDisplay(runId, "key", e.code, down);
+      if (down && !keyed) {
+        keyed = true;
+        showTime();
+      }
     };
     on("keydown", key(true));
     on("keyup", key(false));
@@ -2200,9 +2220,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   };
   let drew = false; // whether this run has drawn a frame
   let beyond = false; // whether this run has drawn a frame past tick 0
-  // showTime draws the time control at the tick the canvas shows.
+  // showTime draws the time control at the tick the canvas shows, keyed
+  // from the start for a program that reads its input.
   const showTime = () =>
-    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging });
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging, keyed: keyed || readsInput });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -2335,7 +2356,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       stopped = false;
       show(true);
       tick = furthest = 0;
-      drew = beyond = false;
+      drew = beyond = keyed = false;
       if (!supported) {
         [runId] = launch(null);
         return;
@@ -2468,12 +2489,14 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
 // A goal that moves (lesson.later) is the reader's picture's partner: their
 // one time control, under the two, plays the solution there too
 // (drawOnStage). A goal that stands still leaves the reader's picture its
-// Run button. The block draws their frames (still) once it is in the page.
-function blockPicture(out, frame, launch, lesson, animates) {
+// Run button. With readsInput (the block's data-nomi-reads-input) both
+// pictures are a game's (drawingStage). The block draws their frames
+// (still) once it is in the page.
+function blockPicture(out, frame, launch, lesson, animates, readsInput) {
   if (frame === null) return { stage: null, goal: null };
-  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
+  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL, null, false, false, readsInput) : null;
   const moves = goal ? lesson.later != null : animates;
-  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves, !goal);
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves, !goal, readsInput);
   if (goal) {
     const pair = document.createElement("div");
     pair.className = "nomi-goal-pair";
@@ -3316,7 +3339,7 @@ async function enhanceBlock(pre) {
     "</div>";
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1");
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
@@ -3955,7 +3978,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1");
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);

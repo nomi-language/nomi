@@ -22,11 +22,11 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    fs.write_text("todo.txt", "milk\n", mode: .Append)??
-    io.write(fs.read_text("todo.txt")??)
+    fs.write_text("todo.txt", "milk\n", mode: .Append)?
+    io.write(fs.read_text("todo.txt")?)
 
-    fs.write_text("done.txt", "nothing yet\n")??
-    io.write(fs.read_text("done.txt")??)
+    fs.write_text("done.txt", "nothing yet\n")?
+    io.write(fs.read_text("done.txt")?)
     Ok(Unit)
 end
 
@@ -111,9 +111,9 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    lines = Result.collect(fs.lines("server.log"))??
+    lines = Result.collect(fs.lines("server.log"))?
     io.print("${Iter.count(lines)} lines")
-    io.print("${count_errors("server.log")??} errors")
+    io.print("${count_errors("server.log")?} errors")
     io.print(Iter.first(fs.lines("server.log")))
     Ok(Unit)
 end
@@ -121,7 +121,7 @@ end
 fn count_errors(path: String) -> Result<Int, io.Error>
     fs.lines(path)
     |> Iter.try_reduce(0, fn count, line ->
-        if String.starts_with?(line??, "ERROR") then
+        if String.starts_with?((line)?, "ERROR") then
             Ok(count + 1)
         else
             Ok(count)
@@ -164,22 +164,22 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    copied = prepend_header("prices.csv", "with-header.csv")??
+    copied = prepend_header("prices.csv", "with-header.csv")?
     io.print("copied ${copied} bytes")
-    io.write(fs.read_text("with-header.csv")??)
+    io.write(fs.read_text("with-header.csv")?)
     Ok(Unit)
 end
 
 fn prepend_header(input: String, output: String) -> Result<Int, io.Error>
-    r = fs.open(input)??
+    r = fs.open(input)?
     defer Reader.close_quietly(r)
 
-    w = fs.create(output, mode: .ReplaceAtomically)??
+    w = fs.create(output, mode: .ReplaceAtomically)?
     defer Writer.discard(w)
 
-    Writer.write_text(w, "name,price\n")??
-    copied = Reader.copy_to(r, w)??
-    Writer.close(w)??
+    Writer.write_text(w, "name,price\n")?
+    copied = Reader.copy_to(r, w)?
+    Writer.close(w)?
     Ok(copied)
 end
 
@@ -197,7 +197,7 @@ pear,4
 A writer over a file keeps what you write in memory and sends it to the
 file in large pieces, so writing to a disk can fail late, when the writer
 closes. That is why `Writer.close` returns a `Result`, and why the success
-path ends with `Writer.close(w)??`: the close commits the write and reports
+path ends with `Writer.close(w)?`: the close commits the write and reports
 a failed close. A `defer` cannot return an error, so the deferred
 `Writer.discard(w)` only gives the write up when the function leaves any
 other way, by an `Err` or a trap, and with `.ReplaceAtomically` the old
@@ -208,8 +208,8 @@ close.
 The compiler checks both halves. Leave out a `defer`, and the error is
 `` `r` is never released; write `defer Reader.close_quietly(r)` after it,
 or return it ``; return `Ok` without the close, and it is `` `w` is
-discarded here: this path returns without `Writer.close(w)??` ``. A
-reader dropped unread, `_ = fs.open(path)??`, is an error too. The
+discarded here: this path returns without `Writer.close(w)?` ``. A
+reader dropped unread, `_ = fs.open(path)?`, is an error too. The
 editor's quick fix writes the missing lines
 ([Releasing resources](/spec/statements-and-control-flow/#releasing-resources)).
 
@@ -237,7 +237,7 @@ fn main()
 end
 
 fn count_lines(r: Reader) -> Result<Int, io.Error>
-    lines = Reader.lines(r) |> Result.collect()??
+    lines = Reader.lines(r) |> Result.collect()?
     Ok(Iter.count(lines))
 end
 ```
@@ -284,16 +284,16 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    fs.create_dir("photos/2026/summer", parents: True)??
-    fs.write_text(path.join("photos/2026", "notes.txt"), "trip\n")??
+    fs.create_dir("photos/2026/summer", parents: True)?
+    fs.write_text(path.join("photos/2026", "notes.txt"), "trip\n")?
 
-    entries = fs.list("photos")??
+    entries = fs.list("photos")?
     Iter.each(entries, fn e -> io.print("${e.path} ${Debug.inspect(e.kind)}"))
 
     io.print(path.extension("photos/beach.jpg"))
     io.print(path.base("photos/2026/notes.txt"))
     io.print(path.clean("photos/2026/../alps.jpg"))
-    io.print(fs.exists("photos/2026/notes.txt")??)
+    io.print(fs.exists("photos/2026/notes.txt")?)
     Ok(Unit)
 end
 
@@ -331,10 +331,10 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    entries = Result.collect(fs.walk("notes"))??
+    entries = Result.collect(fs.walk("notes"))?
     Iter.each(entries, fn e -> io.print("${e.path} ${Debug.inspect(e.kind)}"))
 
-    io.print(fs.glob("notes/**/*.md")??)
+    io.print(fs.glob("notes/**/*.md")?)
     Ok(Unit)
 end
 
@@ -412,7 +412,7 @@ import
 end
 
 fn main() -> Result<Unit, io.Error>
-    site = fs.open_dir("site")??
+    site = fs.open_dir("site")?
     defer Dir.close(site)
 
     io.print(page(site, "index.txt"))
@@ -451,9 +451,9 @@ import
 end
 
 fn sort_file(input: String, output: String) -> Result<Int, io.Error>
-    lines = Result.collect(fs.lines(input))??
+    lines = Result.collect(fs.lines(input))?
     sorted = Iter.sort(lines)
-    fs.write_text(output, String.join(sorted, "\n") + "\n", mode: .ReplaceAtomically)??
+    fs.write_text(output, String.join(sorted, "\n") + "\n", mode: .ReplaceAtomically)?
     Ok(Iter.count(sorted))
 end
 

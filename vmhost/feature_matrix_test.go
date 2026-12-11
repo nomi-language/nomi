@@ -211,7 +211,7 @@ const (
 	mxCoin  = "enum Coin\n    Penny\n    Dime\nend"
 	mxVTree = "enum VTree\n    Leaf Int\n    Node Vector<VTree>\nend\n\nderive Equatable for VTree"
 	mxVDir  = "struct VDir\n    name: String\n    kids: Vector<VDir>\nend"
-	// A function whose Result a `!!` call unwraps.
+	// A function whose Result a `!` call unwraps.
 	mxHalf  = "fn half(n: Int) -> Result<Int, String>\n    if Int.remainder(n, 2) == 0 then\n        Ok(n / 2)\n    else\n        Err(\"odd\")\n    end\nend"
 	mxHolds = "fn has?<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains?(c, x)\nend"
 	// An interface with a default, implemented for a generic struct.
@@ -320,7 +320,7 @@ var mxFeatures = []mxFeature{
 	{name: "is test", typ: "Bool", expr: `Some(2) is Some(1 or 2) and not [1] is []`, want: "True"},
 	{name: "in test", typ: "Bool", expr: `2 in [1, 2] and 3 in 1..5 and not "z" in {"a" => 1}`, want: "True"},
 	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
-	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)!! &&& 0xFF", want: "240"},
+	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& 0xFF", want: "240"},
 	{name: "byte literal", typ: "Byte", expr: "0x81", want: "129", tags: tagWidens},
 
 	// Declared types.
@@ -337,10 +337,10 @@ var mxFeatures = []mxFeature{
 	{name: "subtype try_from", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Option<Port>", expr: "Port.try_from(0)", want: "None"},
 	{name: "validated type", decls: "type Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
 	{name: "type over a subtype", decls: "type UserId PositiveInt end", typ: "Option<UserId>", expr: "UserId.try_from(4)", want: "Some(UserId(4))"},
-	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "PositiveInt.try_from(3)!!", want: "3"},
+	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "PositiveInt.try_from(3)!", want: "3"},
 	{name: "collection subtype", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
-	{name: "generic subtype", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "Many.try_from([3, 4])!!",
+	{name: "generic subtype", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "Many.try_from([3, 4])!",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	// A subtype of a collection takes the named literal, its empty map
 	// form through the builder's `Name{}` (spec §3 *Literal forms*).
@@ -351,7 +351,7 @@ var mxFeatures = []mxFeature{
 	// A value of a subtype is read and matched as its base's (spec §4
 	// *Subtypes*): a field of a subtype of a struct, and a subtype of a
 	// collection named in front of a bracket pattern, which tests its rule.
-	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!!",
+	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!",
 		obs: `"${$v.x + $v.y}"`, want: "7"},
 	{name: "collection subtype named pattern", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
 	// A subtype of a struct takes the struct's literal under its own name
@@ -491,8 +491,8 @@ var mxFeatures = []mxFeature{
 	{name: "option map", typ: "Option<Int>", expr: "Option.map(Some(2), fn n -> n * 3)", want: "Some(6)"},
 	{name: "option grid", typ: "Option<Vector<Vector<Int>>>", expr: "Vector.get(Vector[Vector[Vector[1]], Vector[Vector[3]]], 1)",
 		want: "Some(Vector[Vector[3]])"},
-	{name: "vector get!", typ: "String", expr: `Vector.get(Vector["a", "b"], 1)!!`, want: `"b"`, tags: tagCall},
-	{name: "result bang", decls: mxHalf, typ: "Int", expr: `8 |> half()!! |> half()!!`, want: "2", tags: tagCall},
+	{name: "vector get!", typ: "String", expr: `Vector.get(Vector["a", "b"], 1)!`, want: `"b"`, tags: tagCall},
+	{name: "result bang", decls: mxHalf, typ: "Int", expr: `8 |> half()! |> half()!`, want: "2", tags: tagCall},
 	{name: "list contains", typ: "Bool", expr: `List.contains?(["a", "b"], "b")`, want: "True", tags: tagCall},
 	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has?({"k" => 1}, "k") and not has?(Vector[1, 2], 3)`,
 		want: "True", tags: tagCall},
@@ -544,9 +544,9 @@ var mxFeatures = []mxFeature{
 	{name: "if", typ: "String", expr: `if 2 > 1 then "yes" else "no"`, want: `"yes"`},
 	{name: "block", typ: "Int", expr: "begin\n    a = 2\n    a * 3\nend", want: "6", tags: tagNested},
 	{name: "try", decls: "fn half(n: Int) -> Result<Int, String>\n    Ok(n / 2)\nend", typ: "Result<Int, String>",
-		expr: "begin\n    f = fn ->\n        h = half(8)??\n        Ok(h + 1)\n    end\n    f()\nend", want: "Ok(5)", tags: tagNested},
+		expr: "begin\n    f = fn ->\n        h = half(8)?\n        Ok(h + 1)\n    end\n    f()\nend", want: "Ok(5)", tags: tagNested},
 	{name: "option?", typ: "Option<Int>",
-		expr: "begin\n    f = fn ->\n        h = Some(8)??\n        Some(h + 1)\n    end\n    f()\nend", want: "Some(9)", tags: tagNested},
+		expr: "begin\n    f = fn ->\n        h = Some(8)?\n        Some(h + 1)\n    end\n    f()\nend", want: "Some(9)", tags: tagNested},
 	{name: "dbg", typ: "Int", expr: "dbg 7", want: "7", tags: tagDbg},
 	{name: "and or", typ: "Bool", expr: "1 > 2 or (3 > 2 and True)", want: "True"},
 	{name: "user operator", decls: "struct Money\n    n: Int\nend\n\nimpl Add<Int, Int> for Money\n    fn add(lhs: Money, rhs: Int) -> Int\n        lhs.n + rhs\n    end\nend",
@@ -1078,7 +1078,7 @@ var mxShells = []*mxContext{
 		// of zero, which fails the row, unless the observation is the one
 		// expected.
 		return "test \"" + mxCase + "\"\n    subtests [" + mxIndentTail(e) + "], got, Int.to_string(100 / NonZeroInt.try_from(if " + mxObs(obs, "got") + " == " +
-			mxString(want) + " then 1 else 0)!!)\n        assert True\n    end\nend", nil, "\n--- " + mxCase + ": ok: <nil>\n"
+			mxString(want) + " then 1 else 0)!)\n        assert True\n    end\nend", nil, "\n--- " + mxCase + ": ok: <nil>\n"
 	}},
 	{name: "defer", shell: func(b *mxBuild, e, obs, want string) (string, []string, string) {
 		// One deferred call reads the local, widening it to the parameter's

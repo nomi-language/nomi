@@ -37,7 +37,7 @@ func TestPreludeInstanceSlotsAreNeverBoxed(t *testing.T) {
 	}
 }
 
-// TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow asserts that each `??`
+// TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow asserts that each `?`
 // whose propagated value its boundary cannot hold is rejected by the FRONT
 // END, naming both types. The checker implements spec §11's boundary rule
 // (analysis.checker.checkTryBoundary and checkInferredBoundaryFlavor), so
@@ -67,45 +67,45 @@ func TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow(t *testing.T) {
 		// a `None` from a function declared `Result`, and the caller's `case`
 		// then faulted with "no matching case branch".
 		{"option into a result fn",
-			"`??` on an Option cannot propagate out of a function returning Result<Int, String>",
+			"`?` on an Option cannot propagate out of a function returning Result<Int, String>",
 			"fn find() -> Option<Int>\n  None\nend\n\n" +
-				"fn f() -> Result<Int, String>\n  v = find()??\n\n  Ok(v)\nend\n"},
+				"fn f() -> Result<Int, String>\n  v = find()?\n\n  Ok(v)\nend\n"},
 		// Same prelude enum, different error type: `Result<Int, Int>`
 		// propagated into `Result<Int, String>`.
 		{"error type laundered",
-			"`??` error type mismatch: expected String, got Int",
+			"`?` error type mismatch: expected String, got Int",
 			"fn r() -> Result<Int, Int>\n  Err(7)\nend\n\n" +
-				"fn f() -> Result<Int, String>\n  v = r()??\n\n  Ok(v)\nend\n"},
+				"fn f() -> Result<Int, String>\n  v = r()?\n\n  Ok(v)\nend\n"},
 		// A boundary that is not a prelude enum at all.
 		{"boundary is not a result or option",
-			"`??` cannot propagate a Result out of a function returning Int",
+			"`?` cannot propagate a Result out of a function returning Int",
 			"fn r() -> Result<Int, Int>\n  Err(7)\nend\n\n" +
-				"fn f() -> Int\n  v = r()??\n\n  v\nend\n"},
-		// A `??` stage: the parser builds `x |> f()??` as the stage and then a
-		// `??` stage whose operand is the pipe.
+				"fn f() -> Int\n  v = r()?\n\n  v\nend\n"},
+		// A `?` stage: the parser builds `x |> f()?` as the stage and then a
+		// `?` stage whose operand is the pipe.
 		{"pipe spelling",
-			"`??` on an Option cannot propagate out of a function returning Result<Int, String>",
-			"fn f() -> Result<Int, String>\n  n = Some(1) |> Option.map(fn v -> v)??\n\n  Ok(n)\nend\n"},
+			"`?` on an Option cannot propagate out of a function returning Result<Int, String>",
+			"fn f() -> Result<Int, String>\n  n = Some(1) |> Option.map(fn v -> v)?\n\n  Ok(n)\nend\n"},
 		// A LAMBDA whose inferred result cannot hold the propagated value. This
 		// one is the INFERRING boundary and it has its own checker path: a
 		// lambda declares no result, so the rule is applied to the result the
 		// body produced. That is why the checker has two entry points onto one
 		// rule.
 		{"lambda result cannot hold it",
-			"`??` cannot propagate a Result out of a lambda whose result is Int",
+			"`?` cannot propagate a Result out of a lambda whose result is Int",
 			"fn parse(n: Int) -> Result<Int, String>\n  Ok(n)\nend\n\n" +
-				"fn main()\n  _ = fn x: Int ->\n    v = parse(x)??\n\n    v\n  end\nend\n"},
-		// Two shapes inside a test FILE. Neither is a test-body `??`: a test
+				"fn main()\n  _ = fn x: Int ->\n    v = parse(x)?\n\n    v\n  end\nend\n"},
+		// Two shapes inside a test FILE. Neither is a test-body `?`: a test
 		// body declares no result, so it has no boundary to mismatch.
 		{"option into a result fn, in a test file",
-			"`??` on an Option cannot propagate out of a function returning Result<Int, String>",
+			"`?` on an Option cannot propagate out of a function returning Result<Int, String>",
 			"fn find() -> Option<Int>\n  None\nend\n\n" +
-				"fn f() -> Result<Int, String>\n  v = find()??\n\n  Ok(v)\nend\n\n" +
+				"fn f() -> Result<Int, String>\n  v = find()?\n\n  Ok(v)\nend\n\n" +
 				"test \"calls it\"\n  assert f() == Ok(1)\nend\n"},
 		{"lambda result cannot hold it, in a test body",
-			"`??` cannot propagate a Result out of a lambda whose result is Int",
+			"`?` cannot propagate a Result out of a lambda whose result is Int",
 			"fn parse(n: Int) -> Result<Int, String>\n  Ok(n)\nend\n\n" +
-				"test \"lambda result cannot hold it\"\n  f = fn x: Int ->\n    v = parse(x)??\n\n    v\n  end\n\n  assert f(1) == 1\nend\n"},
+				"test \"lambda result cannot hold it\"\n  f = fn x: Int ->\n    v = parse(x)?\n\n    v\n  end\n\n  assert f(1) == 1\nend\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

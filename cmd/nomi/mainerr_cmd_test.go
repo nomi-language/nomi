@@ -55,7 +55,7 @@ end
 end
 
 fn main() -> Result<Unit, String>
-  _ = port("")??
+  _ = port("")?
   Ok(Unit)
 end
 `, "", "error: no port given\n", 1},
@@ -164,7 +164,7 @@ end
 fn boot() -> Result<App, String>
   defer io.print("first registered, last run")
   defer io.print("last registered, first run")
-  p = port("")??
+  p = port("")?
   Ok(App{port: p})
 end
 

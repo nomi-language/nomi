@@ -750,7 +750,7 @@ func (fr *frame) deliver(t ir.Temp) {
 
 // activate runs one activation of f over boxed operands: args, then the
 // captures a function value appends after them. testBody marks a
-// test case's own body, whose `??` propagation leaves the activation as a
+// test case's own body, whose `?` propagation leaves the activation as a
 // *tryReturn instead of becoming its result. caller is the depth of the
 // activation that called it. stk is the caller's register stack when the
 // call is made from a bytecode activation on this goroutine, nil for a call
@@ -1015,7 +1015,7 @@ func (fr *frame) enterCode(c *code) {
 
 // fault decides where an error out of the instruction at pc goes: to its
 // block's fault handler (answering the handler's pc), out of the function as
-// the activation's result (a `??` propagation, answering -1 and nil), or out
+// the activation's result (a `?` propagation, answering -1 and nil), or out
 // of the function as an error.
 func (m *Machine) fault(fr *frame, pc int, err error) (int, error) {
 	if _, internal := AsCompilePanic(err); internal {

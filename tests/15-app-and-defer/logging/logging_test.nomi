@@ -22,7 +22,7 @@ group "logging through an app field"
 
         assert testing.messages(got.records) == ["checking stock", "order placed"]
 
-        placed = Iter.last(got.records)!!
+        placed = Iter.last(got.records)!
         assert placed.level == Level.Info
 
         assert placed.fields == [

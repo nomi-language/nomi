@@ -88,9 +88,9 @@ pub opaque struct Reactor
         fired =
             reactor.callbacks
             |> Iter.filter(fn (_, cell) ->
-                Map.get(values, cell)!! != Map.get(reactor.values, cell)!!
+                Map.get(values, cell)! != Map.get(reactor.values, cell)!
             end)
-            |> Iter.map(fn (callback, cell) -> (callback, Map.get(values, cell)!!))
+            |> Iter.map(fn (callback, cell) -> (callback, Map.get(values, cell)!))
             |> Iter.to_map()
 
         Ok(({..reactor, values:}, fired))
@@ -136,7 +136,7 @@ end
 fn value_of(cell: Computed, values: Map<String, Int>) -> Int
     inputs =
         cell.inputs
-        |> Iter.map(&Map.get(values, &1)!!)
+        |> Iter.map(&Map.get(values, &1)!)
         |> Iter.to_vector()
 
     cell.compute(inputs)
@@ -225,7 +225,7 @@ test "react"
             "compute cells calculate initial value",
             [
                 .Input("input", 1),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [.Value("output", 2)],
         ),
@@ -235,7 +235,7 @@ test "react"
                 .Input("one", 1),
                 .Input("two", 2),
                 .Compute("output", ["one", "two"], fn v ->
-                    Vector.get(v, 0)!! + Vector.get(v, 1)!! * 10
+                    Vector.get(v, 0)! + Vector.get(v, 1)! * 10
                 end),
             ],
             [.Value("output", 21)],
@@ -244,7 +244,7 @@ test "react"
             "compute cells update value when dependencies are changed",
             [
                 .Input("input", 1),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [.Set("input", 3, {}), .Value("output", 4)],
         ),
@@ -252,10 +252,10 @@ test "react"
             "compute cells can depend on other compute cells",
             [
                 .Input("input", 1),
-                .Compute("times_two", ["input"], fn v -> Vector.get(v, 0)!! * 2),
-                .Compute("times_thirty", ["input"], fn v -> Vector.get(v, 0)!! * 30),
+                .Compute("times_two", ["input"], fn v -> Vector.get(v, 0)! * 2),
+                .Compute("times_thirty", ["input"], fn v -> Vector.get(v, 0)! * 30),
                 .Compute("output", ["times_two", "times_thirty"], fn v ->
-                    Vector.get(v, 0)!! + Vector.get(v, 1)!!
+                    Vector.get(v, 0)! + Vector.get(v, 1)!
                 end),
             ],
             [.Value("output", 32), .Set("input", 3, {}), .Value("output", 96)],
@@ -264,7 +264,7 @@ test "react"
             "compute cells fire callbacks",
             [
                 .Input("input", 1),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [.AddCallback("output", "callback1"), .Set("input", 3, {"callback1" => 4})],
         ),
@@ -273,7 +273,7 @@ test "react"
             [
                 .Input("input", 1),
                 .Compute("output", ["input"], fn v ->
-                    if Vector.get(v, 0)!! < 3 then 111 else 222
+                    if Vector.get(v, 0)! < 3 then 111 else 222
                 end),
             ],
             [
@@ -286,7 +286,7 @@ test "react"
             "callbacks do not report already reported values",
             [
                 .Input("input", 1),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [
                 .AddCallback("output", "callback1"),
@@ -298,8 +298,8 @@ test "react"
             "callbacks can fire from multiple cells",
             [
                 .Input("input", 1),
-                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)!! + 1),
-                .Compute("minus_one", ["input"], fn v -> Vector.get(v, 0)!! - 1),
+                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)! + 1),
+                .Compute("minus_one", ["input"], fn v -> Vector.get(v, 0)! - 1),
             ],
             [
                 .AddCallback("plus_one", "callback1"),
@@ -311,7 +311,7 @@ test "react"
             "callbacks can be added and removed",
             [
                 .Input("input", 11),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [
                 .AddCallback("output", "callback1"),
@@ -326,7 +326,7 @@ test "react"
             "removing a callback multiple times doesn't interfere with other callbacks",
             [
                 .Input("input", 1),
-                .Compute("output", ["input"], fn v -> Vector.get(v, 0)!! + 1),
+                .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
             [
                 .AddCallback("output", "callback1"),
@@ -341,11 +341,11 @@ test "react"
             "callbacks should only be called once even if multiple dependencies change",
             [
                 .Input("input", 1),
-                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)!! + 1),
-                .Compute("minus_one1", ["input"], fn v -> Vector.get(v, 0)!! - 1),
-                .Compute("minus_one2", ["minus_one1"], fn v -> Vector.get(v, 0)!! - 1),
+                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)! + 1),
+                .Compute("minus_one1", ["input"], fn v -> Vector.get(v, 0)! - 1),
+                .Compute("minus_one2", ["minus_one1"], fn v -> Vector.get(v, 0)! - 1),
                 .Compute("output", ["plus_one", "minus_one2"], fn v ->
-                    Vector.get(v, 0)!! * Vector.get(v, 1)!!
+                    Vector.get(v, 0)! * Vector.get(v, 1)!
                 end),
             ],
             [.AddCallback("output", "callback1"), .Set("input", 4, {"callback1" => 10})],
@@ -354,10 +354,10 @@ test "react"
             "callbacks should not be called if dependencies change but output value doesn't change",
             [
                 .Input("input", 1),
-                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)!! + 1),
-                .Compute("minus_one", ["input"], fn v -> Vector.get(v, 0)!! - 1),
+                .Compute("plus_one", ["input"], fn v -> Vector.get(v, 0)! + 1),
+                .Compute("minus_one", ["input"], fn v -> Vector.get(v, 0)! - 1),
                 .Compute("always_two", ["plus_one", "minus_one"], fn v ->
-                    Vector.get(v, 0)!! - Vector.get(v, 1)!!
+                    Vector.get(v, 0)! - Vector.get(v, 1)!
                 end),
             ],
             [
@@ -379,21 +379,19 @@ end
 // Not canonical: the canonical cells are all well made and every operation
 // names a cell that exists.
 test "a cell's name is used once"
-    reactor = Reactor.new() |> Reactor.input("input", 1)??
+    reactor = Reactor.new() |> Reactor.input("input", 1)?
 
     assert Err(.Duplicate("input")) = Reactor.input(reactor, "input", 2)
 end
 
 test "a compute cell reads only cells that exist"
-    result = Reactor.new() |> Reactor.compute("output", ["input"], fn v -> Vector.get(v, 0)!!)
+    result = Reactor.new() |> Reactor.compute("output", ["input"], fn v -> Vector.get(v, 0)!)
 
     assert Err(.UnknownCell("input")) = result
 end
 
 test "only an input cell can be set"
-    reactor = build(
-        [.Input("input", 1), .Compute("output", ["input"], fn v -> Vector.get(v, 0)!!)]
-    )??
+    reactor = build([.Input("input", 1), .Compute("output", ["input"], fn v -> Vector.get(v, 0)!)])?
 
     assert Err(.NotAnInput("output")) = Reactor.set_value(reactor, "output", 2)
     assert Err(.UnknownCell("missing")) = Reactor.set_value(reactor, "missing", 2)
@@ -411,7 +409,7 @@ test result: ok. 17 passed, 0 failed
 
 - Adapted: the exercise asks for cells that are objects updated in place and callbacks that are functions run for their effect when a value changes. Nomi values cannot change and a function cannot record that it ran, so the reactor is a value, `set_value` answers the reactor after the change, and a callback is a name: `set_value` also answers the callbacks that fire, each with its cell's new value, as a `Map<String, Int>`. The canonical "expect callbacks" and "expect callbacks not to be called" become that one map, compared whole.
 - `Reactor` is an opaque struct of every cell's value by name, the set of input names, the compute cells in the order they were made, and each callback's cell. A compute cell may read only cells made before it, so the cells in order are already sorted by dependency: `set_value` recomputes them in one `Iter.reduce`, each exactly once, which is why a cell with two changed inputs fires its callbacks once. A callback fires when its cell's value before and after differ, so a recomputed cell whose value stays the same fires nothing.
-- Every name a cell reads or a callback watches was checked when it was made, so the reactor reads values with `Map.get(...)!!`, which traps on a missing key, rather than `Map.get`.
-- A compute cell's function takes its inputs' values as a `Vector<Int>` in the order the cell names them, so the canonical `inputs[0] + inputs[1] * 10` is `fn v -> Vector.get(v, 0)!! + Vector.get(v, 1)!! * 10`.
+- Every name a cell reads or a callback watches was checked when it was made, so the reactor reads values with `Map.get(...)!`, which traps on a missing key, rather than `Map.get`.
+- A compute cell's function takes its inputs' values as a `Vector<Int>` in the order the cell names them, so the canonical `inputs[0] + inputs[1] * 10` is `fn v -> Vector.get(v, 0)! + Vector.get(v, 1)! * 10`.
 - Making or setting a cell answers a `Result`: a name used twice, an unknown cell, and setting a compute cell are `Error` variants. The canonical data never makes these mistakes; the test file adds three tests, marked not canonical, for them. They assert with a pattern, `assert Err(Error.NotAnInput("output")) = ...`, since a reactor holds functions and so has no `==`.
 - The canonical cases are cells and lists of operations, so the test file follows circular-buffer: each case lists its `Cell`s, which `build` makes in order, and its `Step`s (`Value`, `Set` with the callbacks it fires, `AddCallback`, `RemoveCallback`), which `replay` runs with one `Iter.map_reduce`; each row asserts `replay(reactor, steps) == Ok(steps)`. The 14 cases are one `subtests` table named by the description column.

@@ -122,24 +122,31 @@ func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
 }
 
 // SplitFrame reads back what WithFrame writes: the output, the first
-// frame, and a later frame when there is one.
+// frame, a later frame when there is one, and whether the program reads
+// its input, whose line neither frame holds.
 func TestSplitFrameReadsWhatWithFrameWrites(t *testing.T) {
 	const first, later = "Stage{width: 4, height: 3}\nSave\n", "Stage{width: 4, height: 3}\nRestore\n"
 	for _, c := range []struct {
 		name, shown, first, later string
+		readsInput                bool
 		wantLater                 []string
 	}{
-		{"a still picture", "hi", first, "", nil},
-		{"a moving picture", "", first, later, []string{"Stage{width: 4, height: 3}", "Restore"}},
+		{"a still picture", "hi", first, "", false, nil},
+		{"a moving picture", "", first, later, false, []string{"Stage{width: 4, height: 3}", "Restore"}},
+		{"a still picture that reads its input", "hi", first, "", true, nil},
+		{"a game", "", first, later, true, []string{"Stage{width: 4, height: 3}", "Restore"}},
 	} {
-		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later), "\n")
-		shown, gotFirst, gotLater, draws := SplitFrame(strings.Split(text, "\n"))
-		if !draws || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) {
-			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %v", c.name, text, shown, gotFirst, gotLater, draws)
+		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later, c.readsInput), "\n")
+		if got := strings.HasSuffix(text, "\n"+InputHeading); got != c.readsInput {
+			t.Errorf("%s: the section ends in %q: %v, want %v:\n%s", c.name, InputHeading, got, c.readsInput, text)
+		}
+		shown, gotFirst, gotLater, draws, readsInput := SplitFrame(strings.Split(text, "\n"))
+		if !draws || readsInput != c.readsInput || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) {
+			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %v, %v", c.name, text, shown, gotFirst, gotLater, draws, readsInput)
 		}
 	}
-	if shown, first, later, draws := SplitFrame([]string{"hi"}); draws || first != nil || later != nil || len(shown) != 1 {
-		t.Errorf("a block that draws nothing: %q, %q, %q, %v", shown, first, later, draws)
+	if shown, first, later, draws, readsInput := SplitFrame([]string{"hi"}); draws || readsInput || first != nil || later != nil || len(shown) != 1 {
+		t.Errorf("a block that draws nothing: %q, %q, %q, %v, %v", shown, first, later, draws, readsInput)
 	}
 }
 

@@ -84,7 +84,7 @@ fn main() -> Result<Unit, String>
             _           -> return Err("usage: nomi tool ${kit} generate [--check]")
         end
 
-    config = sqlkit_config(kit)??
+    config = sqlkit_config(kit)?
 
     case databases.problems(config, kit)
         []       -> Unit
@@ -92,18 +92,18 @@ fn main() -> Result<Unit, String>
     end
 
     dbs = databases.read(config, kit)
-    made = dbs |> Iter.map(generate) |> Result.collect()??
+    made = dbs |> Iter.map(generate) |> Result.collect()?
     files = made |> Iter.flat_map(fn m -> m) |> Iter.to_list()
-    distinct(files)??
-    old = leftovers(dbs, files)??
+    distinct(files)?
+    old = leftovers(dbs, files)?
 
     stale =
         Iter.zip(dbs, made)
         |> Iter.map(fn (db, generated) -> settle(db, generated, check))
         |> Result.collect()
 
-    changed = (stale??) |> Iter.flat_map(fn s -> s) |> Iter.to_list()
-    remove(old, check)??
+    changed = ((stale)?) |> Iter.flat_map(fn s -> s) |> Iter.to_list()
+    remove(old, check)?
 
     if check and not (Iter.empty?(changed) and Iter.empty?(old)) then
         Err("the generated files are out of date: run `nomi tool ${kit} generate`")
@@ -115,8 +115,8 @@ end
 // The table of the package's nomi.toml named `kit`, the name the package
 // gives sqlkit, as JSON, `null` when there is none.
 fn sqlkit_config(kit: String) -> Result<Json, String>
-    text = fs.read_text("nomi.toml") |> Result.map_err(fn e -> "${e}")??
-    manifest = Toml.decode(text) |> Result.map_err(fn e -> "nomi.toml: ${e}")??
+    text = fs.read_text("nomi.toml") |> Result.map_err(fn e -> "${e}")?
+    manifest = Toml.decode(text) |> Result.map_err(fn e -> "nomi.toml: ${e}")?
 
     case Map.get(manifest, kit)
         Some(table) -> Ok(ToJson.to_json(table))
@@ -173,7 +173,7 @@ fn settle(db: Database, files: List<Generated>, check: Bool) -> Result<List<Stri
             end)
             |> Result.collect()
 
-        _ = written??
+        _ = (written)?
         io.print("${db.name}: wrote ${paths}")
     end
 
@@ -201,7 +201,7 @@ fn leftovers(dbs: List<Database>, files: List<Generated>) -> Result<List<String>
         |> Result.collect()
 
     Ok(
-        (found??)
+        ((found)?)
         |> Iter.flat_map(fn paths -> paths)
         |> Iter.reject(&Iter.contains?(made, &1))
         |> Iter.filter(fn path ->
@@ -226,8 +226,8 @@ end
 
 // The files db generates, or why it generates none.
 fn generate(db: Database) -> Result<List<Generated>, String>
-    migrations = inputs.read(db.migrations)??
-    query_inputs = inputs.read(db.queries)??
+    migrations = inputs.read(db.migrations)?
+    query_inputs = inputs.read(db.queries)?
 
     if Iter.empty?(migrations) then
         return Err(
@@ -258,7 +258,7 @@ fn generate(db: Database) -> Result<List<Generated>, String>
         |> Iter.to_list()
 
     names = file_problems(db, query_inputs)
-    report(syntax + names)??
+    report(syntax + names)?
 
     queries = files |> Iter.flat_map(fn f -> f.queries) |> Iter.to_list()
     tokens = queries |> Iter.map(fn q -> sqltext.tokens(q.sql)) |> Iter.to_list()
@@ -266,7 +266,7 @@ fn generate(db: Database) -> Result<List<Generated>, String>
     found =
         case db.dialect
             .Sqlite ->
-                sqlite_found(migrations, tokens)??
+                sqlite_found(migrations, tokens)?
 
             .Postgres ->
                 postgres_found(
@@ -278,7 +278,7 @@ fn generate(db: Database) -> Result<List<Generated>, String>
                     |> Iter.to_list(),
 
                     tokens,
-                )??
+                )?
         end
 
     tables = found.tables
@@ -316,7 +316,7 @@ fn generate(db: Database) -> Result<List<Generated>, String>
         end)
         |> Iter.to_list()
 
-    report(problems)??
+    report(problems)?
 
     query_files =
         made
@@ -353,7 +353,7 @@ fn formatted(file: Generated) -> Result<Generated, String>
         compiler.format(file.text)
         |> Result.map_err(fn e ->
             "sqlkit generated ${file.path} that does not parse (a sqlkit bug): ${e}"
-        end)??
+        end)?
 
     Ok(Generated{path: file.path, text:})
 end

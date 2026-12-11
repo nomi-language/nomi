@@ -30,7 +30,7 @@ fn options(tool: String, args: List<String>, env: Map<String, String>) -> Result
         url: Map.get(env, "DATABASE_URL") |> Option.with_default(""),
     }
 
-    parsed = read(tool, args, start)??
+    parsed = read(tool, args, start)?
 
     if parsed.url == "" then
         return Err("no database: pass --url or set DATABASE_URL\n${usage(tool)}")

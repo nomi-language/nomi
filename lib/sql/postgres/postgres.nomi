@@ -60,12 +60,12 @@ end
 /// `Conn` its `begin` returned. What a temporary table needs, since it
 /// lives on one connection.
 pub fn connect(url: String) -> Result<Conn, sql.Error>
-    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
-    Ok(PgConn{db: pooled.single(parsed)??, level: None})
+    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})?
+    Ok(PgConn{db: pooled.single(parsed)?, level: None})
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
-/// `postgres.connect(postgres.scratch()??)`. The first call in a process
+/// `postgres.connect(postgres.scratch()?)`. The first call in a process
 /// starts the server, with the `initdb` and `postgres` on `PATH`, in a
 /// temporary directory and on a free local port; it stops and its directory
 /// is removed when the process ends. Each call makes another database on
@@ -181,8 +181,8 @@ derive Equatable for Notification
 /// notification sent on the channel from then on waits for the listener's
 /// next `wait`, in the order they were sent.
 pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
-    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})??
-    link = wire.open(parsed)??
+    parsed = config.parse(url) |> Result.map_err(fn message -> sql.Error.Connection{message:})?
+    link = wire.open(parsed)?
 
     case session.simple(link, "LISTEN ${identifier(channel)}")
         Ok(_) ->
@@ -214,7 +214,7 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
     mark_waiting(h, True)
     defer mark_waiting(h, False)
 
-    case wire.hear(h.link, fn -> Cell.read(h.state).closing)??
+    case wire.hear(h.link, fn -> Cell.read(h.state).closing)?
         Some(note) ->
             Cell.update(h.state, fn state -> ({..state, received: state.received + 1}, Unit))
             Ok(Notification{channel: note.channel, payload: note.payload})
@@ -282,7 +282,7 @@ impl Conn for PgConn
             session.run(link, sql, label, statement.params, [], fn rows, row ->
                 ([row, ..rows], True)
             end)
-        end)??
+        end)?
 
         Ok(Iter.reverse(rows))
     end
@@ -314,8 +314,8 @@ impl Conn for PgConn
     fn begin_transaction(conn: PgConn) -> Result<Conn, sql.Error>
         level =
             case conn.level
-                None     -> pooled.start(conn.db)??
-                Some(at) -> pooled.savepoint(conn.db, at)??
+                None     -> pooled.start(conn.db)?
+                Some(at) -> pooled.savepoint(conn.db, at)?
             end
 
         Ok(PgConn{db: conn.db, level: Some(level)})

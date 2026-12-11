@@ -121,7 +121,7 @@ func TestElaborationGate(t *testing.T) {
 // classified callee (Calls),
 // a call leaving defaulted parameters
 // out (CallDefaults), an interpolation hole (HoleDisplays), the error a
-// failed `!!` or a fixed typed literal's failing handler shows
+// failed `!` or a fixed typed literal's failing handler shows
 // (UnwrapFailures, TypedLiteral.Failure), the type whose handler builds a
 // typed literal (TypedLiteral.Tag), every operator that goes
 // through an interface, a primitive's included (Operators), whose impl

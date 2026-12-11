@@ -13,5 +13,5 @@ pub embed assets `
 
 /// The static files, served at the root.
 pub fn static_files() -> (Request) -> Response
-    http.file_server_embedded(Files.sub(assets, "web/public")!!)
+    http.file_server_embedded(Files.sub(assets, "web/public")!)
 end

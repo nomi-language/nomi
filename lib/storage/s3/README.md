@@ -39,7 +39,7 @@ fn boot(startup: Startup) -> Result<App, String>
             acl: Some("public-read"),
             cache_control: Some("public, max-age=31536000, immutable"),
         })
-        |> Result.map_err(fn e -> "${e}")??
+        |> Result.map_err(fn e -> "${e}")?
     else
         storage.local("tmp/files", public_base: Some(Url`/files/`))
     end

@@ -73,7 +73,7 @@
 // # Source text
 //
 // An assertion's report prints the source it was written as, and so does the
-// report of a `??` that leaves a function. That text is stored on the node:
+// report of a `?` that leaves a function. That text is stored on the node:
 // Assert.Text, Record.Text and Try.Text. The producer renders it with
 // `format.RenderNode` and chooses which AST node to render; a consumer
 // prints the field (assert.go, try.go).
@@ -183,7 +183,7 @@
 // field read of a class owned deep (a Some's or an Ok's payload among
 // them) owns the value it reads when nothing reads that field through the
 // class again (fields.go). A collection operation that answers an Option
-// (`Vector.set`) answers it owned deep, so `Vector.set(v, i, x)!!` hands
+// (`Vector.set`) answers it owned deep, so `Vector.set(v, i, x)!` hands
 // the vector on owned. From that it answers the updates
 // and collection operations that may write in place, the arguments each
 // direct call hands on, the folds (`Iter.reduce`, `Iter.map_reduce`, with a

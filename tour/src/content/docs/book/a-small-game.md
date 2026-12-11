@@ -1660,6 +1660,7 @@ Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None
 Restore
 Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
+reads input
 -->
 
 ```nomi-hint

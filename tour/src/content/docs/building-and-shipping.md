@@ -50,7 +50,7 @@ embed site `static`
 
 fn main()
     io.print(Files.paths(site))
-    io.print(Files.read_text(site, "static/index.html")!!)
+    io.print(Files.read_text(site, "static/index.html")!)
 end
 
 // FILE: static/index.html

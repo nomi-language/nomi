@@ -20,7 +20,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
 | `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, &(&1 * 2))`, lazy until `Iter.to_list` |
 | `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
-| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `??` instead of `with` |
+| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `?` instead of `with` |
 | `nil` | `None`, from `Option<T>` |
 | `:atom` | An enum variant: `.Ready` |
 | `{a, b}`, `elem(t, 0)` | `(a, b)`, `t.first` |

@@ -37,12 +37,12 @@ pub fn csv_decode_bytes() -> Result<List<List<String>>, csv.Error>
 end
 
 pub fn csv_decode_rows() -> Result<List<Int>, csv.Error>
-    rows = csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")??
+    rows = csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")?
     Ok(rows |> Iter.map(.line) |> Iter.to_list())
 end
 
 pub fn xml_decode() -> Result<String, xml.Error>
-    root = xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")??
+    root = xml.decode("<?xml version='1.0'?><!-- c --><a x='1'>t<b/>u<?p d?></a>")?
     xml.encode(root)
 end
 

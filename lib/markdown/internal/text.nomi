@@ -222,7 +222,7 @@ fn write_raw(out: Builder, data: Bytes, from: Int, to: Int) -> Builder
         Some(stop) ->
             out =
                 push_slice(out, data, from, from + stop)
-                |> Builder.push_string(html_escape(at(data, from + stop))!!)
+                |> Builder.push_string(html_escape(at(data, from + stop))!)
 
             write_raw(out, data, from + stop + 1, to)
 

@@ -23,4 +23,4 @@ One indexed read.
 
 | Read | Where | Result | Real use for a miss? |
 |---|---|---|---|
-| `Vector.get(numbers, bottles)!!` | `green_bottles`, line 44 | the count's word | No: the song counts from at most ten down to none, and `numbers` has a word for each |
+| `Vector.get(numbers, bottles)!` | `green_bottles`, line 44 | the count's word | No: the song counts from at most ten down to none, and `numbers` has a word for each |

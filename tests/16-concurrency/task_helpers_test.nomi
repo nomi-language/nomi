@@ -18,7 +18,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Result<Int, String>
     timer.sleep(Duration.seconds(seconds))
-    Ok(Iter.find([1], &(&1 > 5))!!)
+    Ok(Iter.find([1], &(&1 > 5))!)
 end
 
 // Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it says on

@@ -107,9 +107,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 ## Type checker
 
 - [ ] The compile-time `once` cycle check (spec §6 *`once` Bindings*) does not follow a call through a function value, an interface value or a type parameter, an operator's implementation or a default argument; a cycle closed through one traps at run time. It follows every branch, so a read on a branch initialization never takes still counts.
-- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `fs.open(path)!!`), which a caller is not held to release.
+- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `fs.open(path)!`), which a caller is not held to release.
 - [ ] Unused file-private declarations are not reported.
-- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = Vector.get(v, i)!!` can fail on an index past the end and is observable.
+- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = Vector.get(v, i)!` can fail on an index past the end and is observable.
 
 ## Language server
 
@@ -119,7 +119,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Code the compiler cannot lower yet, reported in the background as `nomi check` reports it.
 - Hover on a typed literal without slots shows its value, evaluated on the VM.
 - `embed`: hover on the name and on each pattern says what it matched, go to definition on a pattern opens the file or folder, and a bad pattern is a diagnostic at it.
-- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `??`, `!!` and a lambda's `fn` and `->`.
+- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, a postfix `?` or `!`, and a lambda's `fn` and `->`.
 - Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, field accessors, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
 - Signature help and inlay hints (parameter names, binding types, pipe stage types), each hint kind with an `inlayHints.*` setting.
 - Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.

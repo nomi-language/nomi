@@ -1,6 +1,6 @@
 # Tag-triggered release. Push a `v*` tag and this builds every platform from a
-# single runner and attaches the archives plus their checksum manifest to a
-# GitHub release.
+# single runner, attaches the archives plus their checksum manifest to a
+# GitHub release, and pushes the release's Homebrew formula to the tap.
 #
 # One runner, not a matrix: Go cross-compiles with GOOS/GOARCH and needs no
 # cross-toolchain, and scripts/release.sh reads each artifact's own recorded
@@ -81,6 +81,47 @@ jobs:
             dist/*.zip
             dist/*_checksums.txt
           generate_release_notes: true
+
+      - name: Publish the Homebrew formula
+        # The tap, nomi-language/homebrew-nomi, holds the formula
+        # scripts/release.sh rendered from this release's checksums, as
+        # Formula/nomi.rb. It is pushed with a deploy key of the tap, which
+        # the secret HOMEBREW_TAP_DEPLOY_KEY holds. A release with no key
+        # fails here, after its archives are attached, so a tap left at an
+        # older release shows as a failed run. A prerelease (v0.0.9-rc1) is
+        # not pushed: brew users get releases.
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          case "$VERSION" in
+            *-*)
+              echo "$VERSION is a prerelease; the tap stays at the last release"
+              exit 0
+              ;;
+          esac
+          if [ -z "$TAP_KEY" ]; then
+            echo "::error::the secret HOMEBREW_TAP_DEPLOY_KEY is not set, so the tap has no formula for $VERSION; push it by hand (docs/releasing.md, the Homebrew formula)"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/tap_key"
+          install -m 600 /dev/null "$key"
+          printf '%s\n' "$TAP_KEY" > "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          tap="$RUNNER_TEMP/homebrew-nomi"
+          git clone --depth 1 git@github.com:nomi-language/homebrew-nomi.git "$tap"
+          mkdir -p "$tap/Formula"
+          cp dist/nomi.rb "$tap/Formula/nomi.rb"
+          git -C "$tap" add Formula/nomi.rb
+          if git -C "$tap" diff --cached --quiet; then
+            echo "the tap already holds the formula for $VERSION"
+            exit 0
+          fi
+          git -C "$tap" -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "nomi $VERSION"
+          git -C "$tap" push
 
       - uses: actions/upload-artifact@v4
         if: "!startsWith(github.ref, 'refs/tags/')"

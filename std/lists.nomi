@@ -136,10 +136,10 @@ pub host type List<T>
     /// `Some` of the list without the element at zero-based `index`, or None
     /// when the index is outside the list. O(n): the elements before `index`
     /// are copied, and the ones after it are shared. For an index the code
-    /// knows is in range, `List.remove_at(list, index)!!` returns the list and
+    /// knows is in range, `List.remove_at(list, index)!` returns the list and
     /// traps on any other index.
     //! assert List.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
-    //! assert List.remove_at(["a", "b", "c"], 0)!! == ["b", "c"]
+    //! assert List.remove_at(["a", "b", "c"], 0)! == ["b", "c"]
     //! assert List.remove_at(["a", "b", "c"], 3) == None
     //
     pub host fn remove_at<T>(list: List<T>, index: Int) -> Option<List<T>>
@@ -186,7 +186,7 @@ pub host type List<T>
     //
     pub fn remove<T>(list: List<T>, value: T) -> List<T> where T: Equatable
         case Iter.find_index(list, fn item -> item == value)
-            Some(index) -> List.remove_at(list, index)!!
+            Some(index) -> List.remove_at(list, index)!
             None        -> list
         end
     end
@@ -437,14 +437,14 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.first([4, 5]) == 4
     //
     pub fn first<T>(list: NonEmptyList<T>) -> T
-        List.first(list)!!
+        List.first(list)!
     end
 
     /// The last element.
     //! assert NonEmptyList.last([4, 5]) == 5
     //
     pub fn last<T>(list: NonEmptyList<T>) -> T
-        Iter.last(list)!!
+        Iter.last(list)!
     end
 
     /// The first `n` elements, or all of them when there are fewer; at least
@@ -470,7 +470,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.tail([4]) == []
     //
     pub fn tail<T>(list: NonEmptyList<T>) -> List<T>
-        List.tail(list)!!
+        List.tail(list)!
     end
 
     /// The number of elements, at least one.
@@ -484,28 +484,28 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.max([3, 9, 4]) == 9
     //
     pub fn max<T>(list: NonEmptyList<T>) -> T where T: Comparable
-        Iter.max(list)!!
+        Iter.max(list)!
     end
 
     /// The smallest element; the first of several equal ones.
     //! assert NonEmptyList.min([3, 9, 4]) == 3
     //
     pub fn min<T>(list: NonEmptyList<T>) -> T where T: Comparable
-        Iter.min(list)!!
+        Iter.min(list)!
     end
 
     /// The element whose key is largest.
     //! assert NonEmptyList.max_by(["bb", "a", "ccc"], String.length) == "ccc"
     //
     pub fn max_by<T, K>(list: NonEmptyList<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.max_by(list, key)!!
+        Iter.max_by(list, key)!
     end
 
     /// The element whose key is smallest.
     //! assert NonEmptyList.min_by(["bb", "a", "ccc"], String.length) == "a"
     //
     pub fn min_by<T, K>(list: NonEmptyList<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.min_by(list, key)!!
+        Iter.min_by(list, key)!
     end
 
     /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
@@ -514,7 +514,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.mean([1.50d, 2.25d]) == 1.875d
     //
     pub fn mean<T, R>(list: NonEmptyList<T>) -> R where T: Averageable<R>
-        Iter.mean(list)!!
+        Iter.mean(list)!
     end
 
     /// The arithmetic mean of `key` of each element, rounded as
@@ -522,7 +522,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.mean_by(["ab", "c"], String.length) == 1.5
     //
     pub fn mean_by<T, N, R>(list: NonEmptyList<T>, key: (T) -> N) -> R where N: Averageable<R>
-        Iter.mean_by(list, key)!!
+        Iter.mean_by(list, key)!
     end
 
     /// Combines the elements left to right with `f`, starting from the
@@ -640,7 +640,7 @@ pub subtype NonEmptyList<T> List<T>
         list:   NonEmptyList<T>,
         key_fn: (T) -> K,
     ) -> NonEmptyMap<K, NonEmptyList<T>>
-        NonEmptyMap.try_from(Iter.group_by(list, key_fn))!!
+        NonEmptyMap.try_from(Iter.group_by(list, key_fn))!
     end
 
     /// How often each element occurs, as `Iter.frequencies` counts; a
@@ -648,14 +648,14 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.frequencies(["a", "b", "a"]) == {"a" => 2, "b" => 1}
     //
     pub fn frequencies<T>(list: NonEmptyList<T>) -> NonEmptyMap<T, PositiveInt>
-        NonEmptyMap.try_from(Iter.frequencies(list))!!
+        NonEmptyMap.try_from(Iter.frequencies(list))!
     end
 
     /// The elements as a NonEmptyVector, in order.
     //! assert NonEmptyList.to_vector([1, 2]) == Vector[1, 2]
     //
     pub fn to_vector<T>(list: NonEmptyList<T>) -> NonEmptyVector<T>
-        NonEmptyVector.try_from(Iter.to_vector(list))!!
+        NonEmptyVector.try_from(Iter.to_vector(list))!
     end
 
     /// The distinct elements as a NonEmptySet, in the order each first
@@ -663,7 +663,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.to_set([2, 1, 2]) == Set[2, 1]
     //
     pub fn to_set<T>(list: NonEmptyList<T>) -> NonEmptySet<T>
-        NonEmptySet.try_from(Iter.to_set(list))!!
+        NonEmptySet.try_from(Iter.to_set(list))!
     end
 
     /// `item` before the elements of `list`, which may be empty. O(1).

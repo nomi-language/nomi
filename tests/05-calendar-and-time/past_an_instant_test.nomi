@@ -11,7 +11,7 @@ end
 
 // The moment a clock in UTC shows `text`.
 fn utc(text: String) -> Instant
-    OffsetDateTime.to_instant(OffsetDateTime.parse(text)!!)
+    OffsetDateTime.to_instant(OffsetDateTime.parse(text)!)
 end
 
 // Self-signed for forever.test, valid from 1600-01-01 to 9999-12-31T23:59:59Z.
@@ -36,7 +36,7 @@ once forever_key = """
     """
 
 test "a certificate valid until 9999 says so"
-    info = Certificate.info(Certificate.from_pem(forever_cert, forever_key)!!)
+    info = Certificate.info(Certificate.from_pem(forever_cert, forever_key)!)
 
     assert info.not_before == utc("1600-01-01T00:00:00Z")
     assert info.not_after == utc("9999-12-31T23:59:59Z")
@@ -54,7 +54,7 @@ test "an HTTP date past 2262 is that moment"
 end
 
 test "a cookie expiring in 9999 keeps its expiry"
-    c = Cookie.parse_set_cookie("id=7; Expires=Fri, 31 Dec 9999 23:59:59 GMT")!!
+    c = Cookie.parse_set_cookie("id=7; Expires=Fri, 31 Dec 9999 23:59:59 GMT")!
 
     assert c.expires == Some(utc("9999-12-31T23:59:59Z"))
     assert c.raw_expires == Some("Fri, 31 Dec 9999 23:59:59 GMT")

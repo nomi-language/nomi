@@ -49,7 +49,7 @@ end
 func TestIRStringHost_CompletePrograms(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn parse(s: String) -> Option<Int>
-  s |> String.trim() |> String.to_int()?? |> Some()
+  s |> String.trim() |> String.to_int()? |> Some()
 end
 fn main()
   io.print(String.lowercase(String.trim("  JANE  ")))

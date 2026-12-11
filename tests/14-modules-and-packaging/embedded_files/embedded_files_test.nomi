@@ -65,7 +65,7 @@ test "a directory lists and walks"
 end
 
 test "metadata gives the size and a fixed time"
-    meta = Files.metadata(data, "data/greeting.txt")!!
+    meta = Files.metadata(data, "data/greeting.txt")!
     assert meta.kind == Kind.File
     assert meta.size == 6
     assert Instant.as_nanos(meta.modified) == 0
@@ -117,7 +117,7 @@ end
 
 test "a file server sends each file's SHA-256 as its ETag, taken when the program compiled"
     home = get("/")
-    etag = Headers.get(home.headers, "ETag")!!
+    etag = Headers.get(home.headers, "ETag")!
     assert etag == "\"b5099f092335ab78f581425bd45b226578160c325c80f234b3fae951e2c35e44\""
     assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 
@@ -128,7 +128,7 @@ test "a file server sends each file's SHA-256 as its ETag, taken when the progra
 end
 
 test "a single-page file server answers a page route with the root index.html"
-    app = http.file_server_embedded(Files.sub(site.assets, "web/public")!!, single_page: True)
+    app = http.file_server_embedded(Files.sub(site.assets, "web/public")!, single_page: True)
     page = with_header(testing.request(Method.Get, "/settings"), "Accept", "text/html")
 
     assert app(page).status == Status.ok
@@ -144,7 +144,7 @@ test "a single-page file server answers a page route with the root index.html"
 end
 
 test "a file whose path matches an immutable pattern is cached for a year"
-    app = http.file_server_embedded(Files.sub(site.assets, "web/public")!!, immutable: ["css/**"])
+    app = http.file_server_embedded(Files.sub(site.assets, "web/public")!, immutable: ["css/**"])
     year = Some("public, max-age=31536000, immutable")
 
     assert Headers.get(app(testing.request(Method.Get, "/css/site.css")).headers, "Cache-Control")
@@ -153,7 +153,7 @@ test "a file whose path matches an immutable pattern is cached for a year"
     assert Headers.get(app(testing.request(Method.Get, "/")).headers, "Cache-Control")
         == Some("no-cache")
 
-    bare = http.file_server_embedded(Files.sub(site.assets, "web/public")!!, immutable: ["css"])
+    bare = http.file_server_embedded(Files.sub(site.assets, "web/public")!, immutable: ["css"])
 
     assert Headers.get(bare(testing.request(Method.Get, "/css/site.css")).headers, "Cache-Control")
         == year

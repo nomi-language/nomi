@@ -43,7 +43,7 @@ import std::io
 //     stage body leaves the enclosing FUNCTION (`early`), and a `return` inside
 //     a pipe stage body that is itself inside a LAMBDA leaves the LAMBDA
 //     (`lambda_early`), which is observable because the caller keeps printing.
-//     `??` in the same two positions unwinds to the same two boundaries
+//     `?` in the same two positions unwinds to the same two boundaries
 //     (`propagate`, `lambda_try`). Those four are the interaction this shape
 //     makes reachable for the first time, and getting one wrong is a wrong
 //     ANSWER rather than a refusal.
@@ -161,13 +161,13 @@ fn early(n: Int) -> String
     "tag=${tag}"
 end
 
-// `??` inside a pipe stage body unwinds to the FUNCTION's boundary.
+// `?` inside a pipe stage body unwinds to the FUNCTION's boundary.
 fn propagate(s: String) -> Result<Int, String>
     doubled =
         s
         |> case
             "" -> 0
-            _  -> parse_id(s)??
+            _  -> parse_id(s)?
         end
 
     Ok(doubled * 2)

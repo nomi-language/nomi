@@ -202,7 +202,7 @@ group "virtual clock"
     outcome = concurrent
       short = Task.spawn(fn -> short_fail())
       long = Task.spawn(fn -> long_sleep())
-      first = Task.await(short)??
+      first = Task.await(short)?
       Task.await(long)
       Ok(first)
     end

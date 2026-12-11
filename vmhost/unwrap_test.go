@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// bangProgram is the declarations every `!!` call case runs against: a
+// bangProgram is the declarations every `!` call case runs against: a
 // sibling file, a local function, a function value, an interface's
 // function, a generic function, and errors with and without Display.
 const bangProgram = `import std::io
@@ -118,23 +118,23 @@ func runBang(t *testing.T, body string) (string, string) {
 // bodyLine is the line of main's last statement in bangProgram.
 var bodyLine = strings.Count(bangProgram[:strings.Index(bangProgram, "%BODY%")], "\n") + 1
 
-// A postfix `!!` answers the Ok's or the Some's payload, over every kind of
+// A postfix `!` answers the Ok's or the Some's payload, over every kind of
 // expression.
 func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 	cases := []struct{ body, want string }{
-		{`    io.print("${half(10)!!}")`, "5\n"},
-		{`    io.print("${local(5)!!}")`, "5\n"},
-		{`    io.print("${f(6)!!}")`, "6\n"},
-		{`    io.print("${helper.twice(7)!!}")`, "14\n"},
-		{`    io.print("${Int.scan("9")!!}")`, "9\n"},
-		{`    io.print("${first([10])!!} ${first<Int>([11])!!}")`, "10 11\n"},
-		{`    io.print("${Map.get(m, "a")!!}")`, "1\n"},
-		{`    io.print("${"12" |> String.to_int()!! |> Int.abs()}")`, "12\n"},
-		{`    io.print("${Iter.map([2, 4], &half(&1)!!) |> Iter.to_list()}")`, "[1, 2]\n"},
-		{`    io.print("${User{name: "a", nickname: Some("b")}.nickname!!}")`, "b\n"},
-		{`    io.print("${(8 |> half())!! + 1}")`, "5\n"},
+		{`    io.print("${half(10)!}")`, "5\n"},
+		{`    io.print("${local(5)!}")`, "5\n"},
+		{`    io.print("${f(6)!}")`, "6\n"},
+		{`    io.print("${helper.twice(7)!}")`, "14\n"},
+		{`    io.print("${Int.scan("9")!}")`, "9\n"},
+		{`    io.print("${first([10])!} ${first<Int>([11])!}")`, "10 11\n"},
+		{`    io.print("${Map.get(m, "a")!}")`, "1\n"},
+		{`    io.print("${"12" |> String.to_int()! |> Int.abs()}")`, "12\n"},
+		{`    io.print("${Iter.map([2, 4], &half(&1)!) |> Iter.to_list()}")`, "[1, 2]\n"},
+		{`    io.print("${User{name: "a", nickname: Some("b")}.nickname!}")`, "b\n"},
+		{`    io.print("${(8 |> half())! + 1}")`, "5\n"},
 		{`    found = local(3)
-    io.print("${found!!}")`, "3\n"},
+    io.print("${found!}")`, "3\n"},
 	}
 	for _, tc := range cases {
 		out, errText := runBang(t, tc.body)
@@ -144,22 +144,22 @@ func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 	}
 }
 
-// A failed `!!` traps at its line, naming the expression as written: an Err
+// A failed `!` traps at its line, naming the expression as written: an Err
 // shows the error by Display when its type has one and by Debug otherwise,
 // and a None says it found nothing.
 func TestUnwrap_FailureTrapText(t *testing.T) {
 	cases := []struct{ body, want string }{
-		{`    io.print("${half(3)!!}")`, "`half(3)` failed: 3 is odd"},
-		{`    io.print("${oops(-1)!!}")`, "`oops(-1)` failed: Oops{code: -1}"},
-		{`    io.print("${nice(-1)!!}")`, "`nice(-1)` failed: nice: too small"},
-		{`    io.print("${local(0)!!}")`, "`local(0)` found nothing"},
-		{`    io.print("${f(-2)!!}")`, "`f(-2)` found nothing"},
-		{`    io.print("${helper.twice(200)!!}")`, "`helper.twice(200)` found nothing"},
-		{`    io.print("${Map.get(m, "z")!!}")`, "`Map.get(m, \"z\")` found nothing"},
-		{`    io.print("${"abc" |> String.to_int()!!}")`, "`\"abc\" |> String.to_int()` found nothing"},
-		{`    io.print("${User{name: "a", nickname: None}.nickname!!}")`, "`User{name: \"a\", nickname: None}.nickname` found nothing"},
-		{`    io.print("${(9 |> half())!! + 1}")`, "`(9 |> half())` failed: 9 is odd"},
-		{`    io.print("${pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1.50d, 2.5, True, "a long string")!!}")`,
+		{`    io.print("${half(3)!}")`, "`half(3)` failed: 3 is odd"},
+		{`    io.print("${oops(-1)!}")`, "`oops(-1)` failed: Oops{code: -1}"},
+		{`    io.print("${nice(-1)!}")`, "`nice(-1)` failed: nice: too small"},
+		{`    io.print("${local(0)!}")`, "`local(0)` found nothing"},
+		{`    io.print("${f(-2)!}")`, "`f(-2)` found nothing"},
+		{`    io.print("${helper.twice(200)!}")`, "`helper.twice(200)` found nothing"},
+		{`    io.print("${Map.get(m, "z")!}")`, "`Map.get(m, \"z\")` found nothing"},
+		{`    io.print("${"abc" |> String.to_int()!}")`, "`\"abc\" |> String.to_int()` found nothing"},
+		{`    io.print("${User{name: "a", nickname: None}.nickname!}")`, "`User{name: \"a\", nickname: None}.nickname` found nothing"},
+		{`    io.print("${(9 |> half())! + 1}")`, "`(9 |> half())` failed: 9 is odd"},
+		{`    io.print("${pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1.50d, 2.5, True, "a long string")!}")`,
 			"`pick(User{name: \"a\", nickname: None}, .Red, (1, \"x\"), 'q', 1...` found nothing"},
 	}
 	for _, tc := range cases {

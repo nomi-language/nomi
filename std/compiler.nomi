@@ -87,7 +87,7 @@ pub host fn check(source: String) -> List<Diagnostic>
 //!     n*2
 //!     end
 //!     """
-//! )??
+//! )?
 //!
 //! assert formatted == "fn double(n: Int) -> Int\n    n * 2\nend\n"
 //! assert Err(_) = compiler.format("fn (")
@@ -140,7 +140,7 @@ pub host fn run_file(run: RunFile) -> Result<String, String>
 //!       _ = answer
 //!     end
 //!     """
-//! )??
+//! )?
 //!
 //! assert hover.signature == "answer: Int"
 //

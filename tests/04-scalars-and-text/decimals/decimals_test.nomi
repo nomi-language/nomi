@@ -221,7 +221,7 @@ end
 test "a computed divisor goes through NonZeroDecimal.try_from"
     zero = 0d
     assert NonZeroDecimal.try_from(zero) == None
-    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!!) == Some(0.125d)
+    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!) == Some(0.125d)
 end
 
 test "computed ratios go through Ratios.try_from"
@@ -229,7 +229,7 @@ test "computed ratios go through Ratios.try_from"
     assert Ratios.try_from([]) == None
     assert Ratios.try_from([2, -1]) == None
     assert Ratios.try_from([0, 0]) == None
-    assert Decimal.allocate(1d, Ratios.try_from(prices)!!, 2) == [0.75d, 0.25d]
+    assert Decimal.allocate(1d, Ratios.try_from(prices)!, 2) == [0.75d, 0.25d]
 end
 
 test "a number literal beside a decimal or float literal takes its type"

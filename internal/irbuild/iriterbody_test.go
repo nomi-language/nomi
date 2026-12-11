@@ -27,7 +27,7 @@ func TestIRIterBody_CallbackFaultKeepsItsPosition(t *testing.T) {
 fn main()
  xs = Iter.map([1, 0, 2], fn n ->
   io.print(n)
-  10 / NonZeroInt.try_from(n)!!
+  10 / NonZeroInt.try_from(n)!
  end)
  io.print("created")
  io.inspect(Iter.to_list(xs))

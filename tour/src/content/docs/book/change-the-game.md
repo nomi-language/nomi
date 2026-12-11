@@ -180,6 +180,7 @@ Save
 Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
+reads input
 -->
 
 ## A change from start to finish
@@ -444,6 +445,7 @@ Save
 Move{x: 0.0, y: 125.0}
 Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
+reads input
 -->
 
 Nothing else in the game had to change. `has_caught?`, `scored` and `scene`

@@ -24,12 +24,12 @@ end
 /// Read one with the navigators `Dynamic.field`, `Dynamic.index` and
 /// `Dynamic.path`, then an extractor such as `Dynamic.as_string` or
 /// `Dynamic.as_int`. Each step returns a `Result` whose `Error` names the
-/// path it failed at, so a chain propagates with `??`.
+/// path it failed at, so a chain propagates with `?`.
 //! import std::json.Json
 //!
 //! d = Json.to_dynamic(Json.Obj{"name" => Json.String("Ada"), "age" => Json.Int(36)})
-//! assert Dynamic.as_string(Dynamic.field(d, "name")??) == Ok("Ada")
-//! assert Dynamic.as_int(Dynamic.field(d, "age")??) == Ok(36)
+//! assert Dynamic.as_string(Dynamic.field(d, "name")?) == Ok("Ada")
+//! assert Dynamic.as_int(Dynamic.field(d, "age")?) == Ok(36)
 //
 pub host type Dynamic
     /// The value under `name` in an object. `Err` when `d` is an object
@@ -57,7 +57,7 @@ pub host type Dynamic
 
     /// The value at a dotted path of field names: `Dynamic.path(d, "a.b.c")`
     /// is
-    /// `d |> Dynamic.field("a")?? |> Dynamic.field("b")?? |> Dynamic.field("c")`.
+    /// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.field("c")`.
     /// A path names fields only; use `index` for a list. An empty segment
     /// (`"a..b"`) is an `Err`.
     //! import std::json.Json
@@ -140,12 +140,12 @@ pub host type Dynamic
     ///
     /// ```nomi
     /// d
-    /// |> Dynamic.field("user")??
-    /// |> Dynamic.field("zip")??
+    /// |> Dynamic.field("user")?
+    /// |> Dynamic.field("zip")?
     /// |> Dynamic.as_int()
     /// ```
     ///
-    /// gives the same failure an empty path, since `??` returns the `Err` as
+    /// gives the same failure an empty path, since `?` returns the `Err` as
     /// it is.
     ///
     /// A missing field already carries `[Field(name)]` from `field`, and
@@ -235,8 +235,8 @@ derive Display for PathSegment
 
 /// Why a `Dynamic` could not be read. `expected` and `got` name the
 /// mismatch, and `path` says where it was, one segment per navigator that
-/// added one. A chain of `??` returns an `Err` as it is, so
-/// `d |> Dynamic.field("a")?? |> Dynamic.field("b")?? |> Dynamic.as_int()`
+/// added one. A chain of `?` returns an `Err` as it is, so
+/// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.as_int()`
 /// gives an empty path when `as_int` fails. `at_field` and `at_index` add
 /// their segment to an error their decoder returns. `Display` writes
 /// `decode error at a.b[3]: expected Int, got String`, with `<root>` for an

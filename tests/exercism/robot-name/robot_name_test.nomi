@@ -20,7 +20,7 @@ fn names(factory: Factory, count: Int) -> List<String>
     (_factory, names) =
         1..=count
         |> Iter.map_reduce(factory, fn factory, _n ->
-            (robot, next) = Factory.build(factory)!!
+            (robot, next) = Factory.build(factory)!
             (next, Robot.name(robot))
         end)
 

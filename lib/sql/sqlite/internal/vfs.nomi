@@ -175,7 +175,7 @@ fn imports(files: Files) -> List<Import>
                     [
                         .I32(
                             on_file(files, fd, fn f ->
-                                File.truncate(f.file, NonNegativeInt.try_from(size)??)
+                                File.truncate(f.file, NonNegativeInt.try_from(size)?)
                                 |> Result.to_option()
                             end)
                         ),
@@ -419,8 +419,8 @@ end
 /// `fd` names at `offset`: 0, or -1 for a failure.
 fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
     on_file(files, fd, fn f ->
-        data = Memory.read(memory, at, amount) |> Result.to_option()??
-        position = NonNegativeInt.try_from(offset)??
+        data = Memory.read(memory, at, amount) |> Result.to_option()?
+        position = NonNegativeInt.try_from(offset)?
         File.write_at(f.file, position, data) |> Result.to_option()
     end)
 end
@@ -438,7 +438,7 @@ fn sync(f: Opened, how: Int) -> Option<Unit>
             File.sync_data(f.file)
         end
 
-    _ = synced |> Result.to_option()??
+    _ = synced |> Result.to_option()?
 
     if (how &&& 2) != 0 then
         Dir.sync_dir(

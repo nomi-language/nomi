@@ -604,6 +604,7 @@ func RtFuncs() []Binding {
 		{Name: "float.Float.cos", Fn: rt.FloatCos, Pure: true},
 		{Name: "float.Float.tan", Fn: rt.FloatTan, Pure: true},
 		{Name: "float.Float.atan2", Fn: rt.FloatAtan2, Pure: true},
+		{Name: "float.Float.hypot", Fn: rt.FloatHypot, Pure: true},
 		{Name: "decimal.Decimal.to_string", Fn: rt.DecimalToString, Pure: true},
 		{Name: "decimal.Decimal.equal?", Fn: rt.EqDecimal, Pure: true},
 		{Name: "decimal.Decimal.hash", Fn: rt.DecimalHash, Pure: true, Seeded: true},

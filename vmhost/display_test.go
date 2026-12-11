@@ -102,6 +102,7 @@ fn main()
         picture.circle(9.5) |> picture.fill(.Red),
         picture.rectangle(2, 3.25) |> edged(),
         picture.line(1, -2.5) |> picture.outline(.Red, thickness: 0.5),
+        picture.ring(4.5) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
         picture.text("🚀") |> edged(),
         picture.text("two") |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
@@ -133,6 +134,7 @@ Opacity{amount: 0.25}
 Circle{radius: 9.5, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Rectangle{width: 2.0, height: 3.25, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
+Ring{radius: 4.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}
 Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
@@ -353,5 +355,42 @@ func TestCheckRun_AProgramThatDrawsRunsInABrowser(t *testing.T) {
 	}
 	if refused := shown.CheckRun("nomi run"); refused != nil {
 		t.Errorf("nomi run refuses a program whose host gave it a display:\n%s", refused.Error())
+	}
+}
+
+// A program reads its input when a file of its own reads a field of the
+// Input its screen gives it, in a helper file as in main, in an access, a
+// field accessor or a pattern, or calls canvas.next_input. A program that
+// animates, or runs a step that ignores its input, does not.
+func TestDisplay_ReadsInput(t *testing.T) {
+	const imports = "import\n    std::canvas.{self, Input}\n    std::picture\nend\n\n"
+	const plain = "import\n    std::canvas\n    std::picture\nend\n\n"
+	const runs = "fn main()\n    canvas.run(30, grow, fn radius -> picture.circle(radius))\nend\n"
+	for _, c := range []struct {
+		name, main, helper string
+		want               bool
+	}{
+		{"a helper file reads input.keys",
+			"import\n    std::canvas\n    std::picture\n    steer\nend\n\nfn main()\n    canvas.run(30, steer.grow, fn radius -> picture.circle(radius))\nend\n",
+			"import std::canvas.Input\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n", true},
+		{"it animates", plain + "fn main()\n    canvas.animate(fn tick -> picture.circle(Int.to_float(tick)))\nend\n", "", false},
+		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
+		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
+		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},
+		{"it calls canvas.next_input", plain + "fn main()\n    picture.circle(30) |> canvas.show()\n    _ = canvas.next_input()\nend\n", "", true},
+	} {
+		block := "// FILE: main.nomi\n" + c.main
+		if c.helper != "" {
+			block += "\n// FILE: steer.nomi\n" + c.helper
+		}
+		block += "\n// FILE: nomi.toml\n[package]\nname = \"picture\"\nentry_points = [\"main\"]\n"
+		p, _, err := vmhost.LoadMarked(block, t.TempDir())
+		if err != nil {
+			t.Errorf("%s: the program does not load: %v", c.name, err)
+			continue
+		}
+		if got := p.ReadsInput(); got != c.want {
+			t.Errorf("%s: ReadsInput is %v, want %v", c.name, got, c.want)
+		}
 	}
 }

@@ -30,7 +30,7 @@ group "partial garden"
     end
 
     test "multiple students for the same garden with three students"
-        garden = Garden.parse("VVCCGG\nVVCCGG")??
+        garden = Garden.parse("VVCCGG\nVVCCGG")?
 
         [
             ("second student's garden", Student.Bob, [Plant.Clover, .Clover, .Clover, .Clover]),
@@ -43,7 +43,7 @@ group "partial garden"
 end
 
 test "full garden"
-    garden = Garden.parse("VRCGVVRVCGGCCGVRGCVCGCGV\nVRCCCGCRRGVCGCRVVCVGCGCV")??
+    garden = Garden.parse("VRCGVVRVCGGCCGVRGCVCGCGV\nVRCCCGCRRGVCGCRVVCVGCGCV")?
 
     [
         (

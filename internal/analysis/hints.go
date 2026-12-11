@@ -20,7 +20,7 @@ const (
 // its path (FileAnalysis.RestatedPaths), spanning the path, then each call
 // whose Option the value's subtype answers plainly
 // (FileAnalysis.PlainCounterparts), spanning the callee, with a fix when a
-// `!!` unwraps it. The program means the same either way. Columns count
+// `!` unwraps it. The program means the same either way. Columns count
 // bytes. The language server publishes them as hints and `nomi check
 // --hints` reports them; both read them here.
 func FileHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {

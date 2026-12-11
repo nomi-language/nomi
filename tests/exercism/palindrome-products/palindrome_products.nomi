@@ -81,7 +81,7 @@ fn factors(value: Int, min: Int, max: Int) -> List<(Int, Int)>
     // A factor of a palindrome here is at least 1.
     from = Int.max(1, Int.max(min, (value + max - 1) / max))
     // A product of the factors is never negative.
-    to = Int.min(max, Int.sqrt(NonNegativeInt.try_from(value)!!))
+    to = Int.min(max, Int.sqrt(NonNegativeInt.try_from(value)!))
 
     from..=to
     |> Iter.filter(&(Int.remainder(value, &1) == 0))
@@ -93,7 +93,7 @@ end
 /// digits: `100` and `999` for five or six digits.
 fn halves(length: Int) -> (Int, Int)
     // A palindrome has at least one digit.
-    half_length = NonNegativeInt.try_from((length + 1) / 2 - 1)!!
+    half_length = NonNegativeInt.try_from((length + 1) / 2 - 1)!
     low = Int.pow(10, half_length)
     (low, low * 10 - 1)
 end
@@ -111,5 +111,5 @@ fn mirror(half: Int, length: Int) -> Int
 end
 
 fn digit_count(n: Int) -> Int
-    NonNegativeInt.try_from(n)!! |> Int.to_digits() |> Iter.count()
+    NonNegativeInt.try_from(n)! |> Int.to_digits() |> Iter.count()
 end

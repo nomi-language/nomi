@@ -13,16 +13,16 @@ import (
 // with no error.
 func TestResourceIdentity_AProgramCommitIsNoCommit(t *testing.T) {
 	expectReleaseErrors(t, `fn keep(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Writer.discard(w)
-    Commit.commit(w)??
+    Commit.commit(w)?
     Ok(Unit)
 end
 
 fn keep_too(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Writer.discard(w)
-    Writer.commit(w)??
+    Writer.commit(w)?
     Ok(Unit)
 end
 `)
@@ -31,12 +31,12 @@ end
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Writer.discard(w)
-    commit(w)??
+    commit(w)?
     Ok(Unit)
 end
-`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)??`"))
+`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
 }
 
 // A deferred release is the discarding one when it is the protocol's
@@ -45,17 +45,17 @@ end
 // read by the name, a `defer` of it was taken for the discard.
 func TestResourceIdentity_AProgramReleaseIsNoDiscard(t *testing.T) {
 	expectReleaseErrors(t, `fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Release.release(w)
     Ok(Unit)
 end
-`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)??`"))
+`, at(4, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
 	expectReleaseErrors(t, `fn release(w: Writer)
     Writer.close_quietly(w)
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer release(w)
     Ok(Unit)
 end
@@ -97,16 +97,16 @@ end
 
 // A path commits a Commit value with a call of the function the type's
 // `impl Commit` calls, by the declaration its callee names: under
-// `import std::io.{Writer as Sink}`, `Sink.close(w)??` commits. A program's
+// `import std::io.{Writer as Sink}`, `Sink.close(w)?` commits. A program's
 // own `close` is not Writer's; read by the function's name, it took the
 // commit's place and the writer's work was discarded with no error.
 func TestResourceIdentity_AProgramCloseIsNoCommit(t *testing.T) {
 	expectReleaseErrors(t, `import std::io.{Writer as Sink}
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Sink.discard(w)
-    Sink.close(w)??
+    Sink.close(w)?
     Ok(Unit)
 end
 `)
@@ -115,12 +115,12 @@ end
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer Writer.discard(w)
-    close(w)??
+    close(w)?
     Ok(Unit)
 end
-`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)??`"))
+`, at(9, 5, "`w` is discarded here: this path returns without `Writer.close(w)?`"))
 }
 
 // A deferred call is the type's usual release, which discards a Commit
@@ -134,7 +134,7 @@ func TestResourceIdentity_AProgramDiscardIsNoUsualRelease(t *testing.T) {
 end
 
 fn save(path: String) -> Result<Unit, Error>
-    w = fs.create(path, mode: .ReplaceAtomically)??
+    w = fs.create(path, mode: .ReplaceAtomically)?
     defer discard(w)
     Ok(Unit)
 end
@@ -148,7 +148,7 @@ func TestResourceIdentity_ABareNamedStdReleaseSettlesAPath(t *testing.T) {
 	expectReleaseErrors(t, `import std::sql.{self, Conn}
 
 fn option(connect: () -> Result<Conn, sql.Error>, want: Bool) -> Result<Option<Conn>, sql.Error>
-    conn = connect()??
+    conn = connect()?
     defer on error sql.close_quietly(conn)
     if not want then
         sql.close_quietly(conn)
@@ -175,7 +175,7 @@ func TestResourceIdentity_AnotherFilesReleaseIsItsDeclaration(t *testing.T) {
 	for _, e := range full.Errors[p.entry] {
 		msgs = append(msgs, e.Error())
 	}
-	wantMsg := "line 18, col 5: `d` is discarded here: this path returns without `Draft.publish(d)??`"
+	wantMsg := "line 18, col 5: `d` is discarded here: this path returns without `Draft.publish(d)?`"
 	if len(msgs) != 1 || msgs[0] != wantMsg {
 		t.Fatalf("got %q, want only %q", msgs, wantMsg)
 	}
@@ -240,16 +240,16 @@ fn publish(_d: Draft) -> Result<Unit, String>
 end
 
 fn kept() -> Result<Unit, String>
-    d = Draft.open("a")??
+    d = Draft.open("a")?
     defer Draft.discard(d)
-    Draft.publish(d)??
+    Draft.publish(d)?
     Ok(Unit)
 end
 
 fn lost() -> Result<Unit, String>
-    d = Draft.open("b")??
+    d = Draft.open("b")?
     defer Draft.discard(d)
-    publish(d)??
+    publish(d)?
     Ok(Unit)
 end
 
@@ -301,7 +301,7 @@ fn wrap(raw: Int) -> Int
 end
 
 fn forgotten() -> Result<Unit, String>
-    lock = Lock.Take("a")??
+    lock = Lock.Take("a")?
     _ = lock.name
     Ok(Unit)
 end

@@ -11,7 +11,7 @@ import (
 
 // An `if` with no `else`, and an `else if` chain with no final `else`, is
 // a statement, of type Unit (spec §8 *`if`/`else`*). Its branches are Unit,
-// leave (`return`, `break`, a `??` that propagates, a call that never
+// leave (`return`, `break`, a `?` that propagates, a call that never
 // returns) or end in a statement whose value a block drops (`assert`,
 // `dbg`). Any other branch type is an error, an `Option` included: its fix
 // adds `else None` for an Option, and drops the value with `_ = ...` where a

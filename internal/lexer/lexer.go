@@ -277,7 +277,7 @@ func (l *lexer) scanNewline() {
 // with: `==`, `!=`, `<`, `<=`, `>`, `>=`, `<<<`, `>>>`, `&&&`, `|||`, `^^^`,
 // `and`, `or`, `is` or `in`. Such a line
 // continues the expression on the line above, as one starting with `|>`
-// does. `-` and `!!` start expressions too, so a line starting with one
+// does. `-` and `!` start expressions too, so a line starting with one
 // keeps its line break.
 func startsContinuationOperator(rest string) bool {
 	switch {
@@ -1306,17 +1306,25 @@ func ContextualWords() []string {
 }
 
 // NameEnd is where the name whose word is src[start:end] ends. A name that
-// does not start with an uppercase letter takes one `?` after its word,
-// the name of a function that returns Bool (`empty?`), when the character
-// after the `?` is not another `?`: `found??` is `found` and then the try
-// operator. The lexer reads names by it, and so does anything else that
-// finds a name's extent in text.
+// does not start with an uppercase letter takes the one `?` right after its
+// word (`empty?`, `found?`), so a try on a bare name is written in
+// parentheses, `(found)?`. The lexer reads names by it, and so does
+// anything else that finds a name's extent in text. A reserved word takes
+// no `?`: `then?` is `then` and the try operator.
 func NameEnd(src string, start, end int) int {
-	if start < end && end < len(src) && src[end] == '?' && !unicode.IsUpper(rune(src[start])) &&
-		(end+1 >= len(src) || src[end+1] != '?') {
+	if start < end && end < len(src) && src[end] == '?' && TakesQuestionMark(src[start:end]) {
 		return end + 1
 	}
 	return end
+}
+
+// TakesQuestionMark reports whether a `?` written right after word, a name
+// or a reserved word, is part of a name rather than the try operator: word
+// does not start with an uppercase letter, has no `?` of its own and is not
+// a reserved word. The formatter asks it to keep the parentheses of
+// `(found)?`.
+func TakesQuestionMark(word string) bool {
+	return word != "" && !unicode.IsUpper(rune(word[0])) && !strings.HasSuffix(word, "?") && !IsReservedWord(word)
 }
 
 func (l *lexer) scanIdentifier() {
@@ -1440,22 +1448,25 @@ func (l *lexer) scanOperatorOrDelimiter() {
 				Problem: token.CaptureBodyProblem})
 		}
 	case '?':
-		// `??` propagates a failure. A lone `?` is no operator: it is an
-		// ILLEGAL token whose Problem the parser reports.
+		// `?` propagates a failure. `??` is no operator: it is an ILLEGAL
+		// token whose Problem the parser reports.
 		if l.peekAt(1) == '?' {
 			l.advanceN(2)
-			l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "??", Line: startLine, Col: startCol})
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "??", Line: startLine, Col: startCol,
+				Problem: token.DoubledTryProblem})
 		} else {
 			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "?", Line: startLine, Col: startCol,
-				Problem: "`?` is not an operator: to propagate a failure, write `??`"})
+			l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "?", Line: startLine, Col: startCol})
 		}
 	case '!':
-		// `!!` unwraps, and is taken before `!=`: `x!!= y` is `x!!` and
-		// then `=`. A lone `!` is the token the parser diagnoses.
+		// `!` unwraps, and a prefix `!x` is the token the parser
+		// diagnoses. `!=` is not-equal, so `x!= y` is `x != y`, and a trap
+		// before a comparison is written `x! == y`. `!!` is no operator: it
+		// is an ILLEGAL token whose Problem the parser reports.
 		if l.peekAt(1) == '!' {
 			l.advanceN(2)
-			l.tokens = append(l.tokens, token.Token{Type: token.BANGBANG, Lexeme: "!!", Line: startLine, Col: startCol})
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "!!", Line: startLine, Col: startCol,
+				Problem: token.DoubledTryProblem})
 		} else if l.peekAt(1) == '=' {
 			l.advance()
 			l.advance()
@@ -1681,7 +1692,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.END,
-		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANGBANG, token.BANG,
+		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANG,
 		token.ASSERT, token.REFUTE, token.DBG,
 		token.UNDERSCORE, token.PLACEHOLDER:
 		return true

@@ -158,7 +158,7 @@ end
 
 impl Hashable for Bad
   fn hash(b: Bad) -> Int
-    b.n / NonZeroInt.try_from(b.n - b.n)!!
+    b.n / NonZeroInt.try_from(b.n - b.n)!
   end
 end
 

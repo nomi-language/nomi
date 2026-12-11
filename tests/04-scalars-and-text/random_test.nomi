@@ -29,7 +29,7 @@ test "random generators compose dependent draws"
     (sized, _) =
         size
         |> Generator.flat_map(fn n ->
-            Generator.list(Generator.bool(), NonNegativeInt.try_from(n)!!)
+            Generator.list(Generator.bool(), NonNegativeInt.try_from(n)!)
         end)
         |> Generator.step(seed)
 
@@ -42,7 +42,7 @@ test "weighted generators require positive total weight"
 end
 
 test "weighted generators reject infinite weights"
-    endless = NonNegativeFloat.try_from(Float.positive_infinity())!!
+    endless = NonNegativeFloat.try_from(Float.positive_infinity())!
 
     assert Generator.weighted([(endless, "bad")])
         |> Result.err?()
@@ -84,7 +84,7 @@ test "an integer range of any width draws in range"
     huge = Int.pow(10, 40)
 
     (past, _) =
-        Generator.int(BoundedRange.try_from(-huge..=huge)!!)
+        Generator.int(BoundedRange.try_from(-huge..=huge)!)
         |> Generator.list(16)
         |> Generator.step(seed)
 
@@ -119,7 +119,7 @@ test "a range computed when the program runs goes through try_from"
     assert BoundedRange.try_from(width..=0) == None
 
     (n, _) =
-        Generator.int(BoundedRange.try_from(0..width)!!)
+        Generator.int(BoundedRange.try_from(0..width)!)
         |> Generator.step(Seed.from_int(1))
 
     assert n >= 0 and n < width

@@ -110,7 +110,7 @@ fn probe?<C>(s: String, re: Regex<C>) -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    probe?("a,b", Regex.compile(",")??) |> io.print()
+    probe?("a,b", Regex.compile(",")?) |> io.print()
     Ok(Unit)
 end
 `)

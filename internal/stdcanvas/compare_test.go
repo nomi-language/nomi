@@ -23,6 +23,9 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	polygon := func(points, fill string) string {
 		return "Polygon{points: " + points + ", fill: " + fill + ", outline: None}\n"
 	}
+	ring := func(r, color, thickness string) string {
+		return "Ring{radius: " + r + ", color: " + color + ", thickness: " + thickness + "}\n"
+	}
 	const (
 		stage = "Stage{width: 400, height: 300}\n"
 		wide  = "Stage{width: 800, height: 300}\n"
@@ -68,6 +71,14 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		// Turned about the origin, the first point lands elsewhere.
 		{"a polygon turned", turned("90.0", polygon("[(10.0, 0.0), (20.0, 0.0), (10.0, 10.0)]", green)), polygon("[(10.0, 0.0), (20.0, 0.0), (10.0, 10.0)]", green), false, DifferentPlace},
 		{"the same box, other corners", polygon("[(0.0, 0.0), (40.0, 0.0), (0.0, 30.0)]", green), polygon("[(0.0, 0.0), (40.0, 30.0), (0.0, 30.0)]", green), false, ""},
+		// A ring is sized by its radius and thickness, and colored by its
+		// color.
+		{"the same ring", ring("20.0", green, "2.0"), ring("20.0", green, "2.0"), true, ""},
+		{"a circle for a ring", ring("20.0", black, "2.0"), circle("20.0"), false, DifferentKind},
+		{"a wider ring", ring("20.0", green, "2.0"), ring("30.0", green, "2.0"), false, DifferentSize},
+		{"a thicker ring", ring("20.0", green, "2.0"), ring("20.0", green, "4.0"), false, DifferentSize},
+		{"a ring left black", ring("20.0", green, "2.0"), ring("20.0", black, "2.0"), false, DifferentColor},
+		{"a ring moved", moved("5.0", "0.0", ring("20.0", green, "2.0")), ring("20.0", green, "2.0"), false, DifferentPlace},
 	} {
 		goal, err := ParseFrame(stage + c.goal)
 		if err != nil {

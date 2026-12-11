@@ -156,7 +156,7 @@ func TestSpecSlugs(t *testing.T) {
 		{"Enums (Algebraic Data Types)", "enums-algebraic-data-types", "enums-algebraic-data-types"},
 		{"Module & Dependency Management", "module-dependency-management", "module--dependency-management"},
 		{"38.1 `derive` — Compile-time impl synthesis", "38-1-derive-compile-time-impl-synthesis", "381-derive--compile-time-impl-synthesis"},
-		{"Unwrapping with `!!`", "unwrapping-with", "unwrapping-with-"},
+		{"Unwrapping with `!`", "unwrapping-with", "unwrapping-with-"},
 		{"Bindings with `else`", "bindings-with-else", "bindings-with-else"},
 		{"If/Else", "if-else", "ifelse"},
 	} {

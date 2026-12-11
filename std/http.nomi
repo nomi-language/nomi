@@ -6,9 +6,9 @@
 //# `Status.success?`.
 //#
 //# ```nomi
-//# response = http.get(Url"https://api.example.com/users")??
+//# response = http.get(Url"https://api.example.com/users")?
 //#
-//# if Status.success?(response.status) then dbg Response.text(response)??
+//# if Status.success?(response.status) then dbg Response.text(response)?
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
@@ -494,7 +494,7 @@ pub enum FormPart
         flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
 
         case http_host.encode_multipart(flat)
-            [content_type, body] -> {content_type: Bytes.to_string(content_type)!!, body:}
+            [content_type, body] -> {content_type: Bytes.to_string(content_type)!, body:}
             _                    -> {content_type: "multipart/form-data", body: String.to_bytes("")}
         end
     end
@@ -731,7 +731,7 @@ pub struct Request
     //! assert Request.form(r) == Ok(Query[("a", "1"), ("b", "2")])
     //
     pub fn form(request: Request) -> Result<Query, Error>
-        Query(posted) = Request.post_form(request)??
+        Query(posted) = Request.post_form(request)?
         Query(query) = Url.query_values(request.url)
         Ok(Query([..posted, ..query]))
     end
@@ -750,7 +750,7 @@ pub struct Request
     //!             ..testing.request(Method.Post, "/"),
     //!             headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
     //!             body: Body.Stream(
-    //!                 Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!!)}")
+    //!                 Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!)}")
     //!             ),
     //!         }
     //!     end
@@ -775,11 +775,11 @@ pub struct Request
 
         if not posts or media != "application/x-www-form-urlencoded" then return Ok(Query[])
         max = Option.with_default(request.body_limit, max_form_body)
-        data = read_capped(request.body, max, request.body_limit)??
+        data = read_capped(request.body, max, request.body_limit)?
 
         text =
             Bytes.to_string(data)
-            |> Result.map_err(fn _ -> Error.Form{reason: "the form is not UTF-8"})??
+            |> Result.map_err(fn _ -> Error.Form{reason: "the form is not UTF-8"})?
 
         Query.parse(text) |> Result.map_err(fn e -> Error.Form{reason: e.reason})
     end
@@ -816,7 +816,7 @@ pub struct Request
     //!         overhead = Bytes.length(FormPart.encode([file("")]).body)
     //!
     //!         encoded = FormPart.encode(
-    //!             [file(String.repeat("x", NonNegativeInt.try_from(size - overhead)!!))]
+    //!             [file(String.repeat("x", NonNegativeInt.try_from(size - overhead)!))]
     //!         )
     //!
     //!         {
@@ -835,11 +835,11 @@ pub struct Request
     pub fn multipart_form(request: Request) -> Result<MultipartForm, Error>
         content_type = Headers.get(request.headers, "Content-Type") |> Option.with_default("")
         max = Option.with_default(request.body_limit, max_multipart_body)
-        data = read_capped(request.body, max, request.body_limit)??
+        data = read_capped(request.body, max, request.body_limit)?
 
         flat =
             http_host.parse_multipart(content_type, data)
-            |> Result.map_err(fn reason -> Error.Form{reason:})??
+            |> Result.map_err(fn reason -> Error.Form{reason:})?
 
         Ok(multipart_of(flat, MultipartForm{}))
     end
@@ -860,14 +860,14 @@ pub struct Request
     //!     body:    Body.Multipart(parts),
     //! }
     //!
-    //! file = Request.form_file(request, "doc")!!
+    //! file = Request.form_file(request, "doc")!
     //! assert file.filename == "a.txt"
     //! assert file.size == 3
     //! assert Request.form_value(request, "note") == Some("hi")
     //! assert Request.form_file(request, "nope") == Err(Error.MissingFile{field: "nope"})
     //
     pub fn form_file(request: Request, field: String) -> Result<FormFile, Error>
-        form = Request.multipart_form(request)??
+        form = Request.multipart_form(request)?
 
         Map.get(form.files, field)
         |> Option.flat_map(List.first)
@@ -877,7 +877,7 @@ pub struct Request
     /// The whole body as text. It reads at most 10 MB, or the request's
     /// `body_limit`, as `post_form` does, and returns `Error.BodyTooLarge`
     /// past that; a body that is not UTF-8 is `Error.MalformedBody`, which a
-    /// handler's `??` answers with a 400. It reads the body, which a request
+    /// handler's `?` answers with a 400. It reads the body, which a request
     /// can do once.
     //! import std::http.{Body, Method, Request}
     //! import std::http::testing
@@ -894,7 +894,7 @@ pub struct Request
     //
     pub fn text(request: Request) -> Result<String, Error>
         max = Option.with_default(request.body_limit, max_form_body)
-        data = read_capped(request.body, max, request.body_limit)??
+        data = read_capped(request.body, max, request.body_limit)?
 
         Bytes.to_string(data)
         |> Result.map_err(fn _ -> Error.MalformedBody{reason: "the body is not UTF-8 text"})
@@ -903,7 +903,7 @@ pub struct Request
     /// The body read as JSON into a `T`: `Request.text`, then
     /// `Json.decode_as`. Text that is not JSON, or JSON that is not a `T`, is
     /// `Error.MalformedBody`, so a handler that returns `Result<_,
-    /// http.Error>` answers it with a 400 through `??`. It does not check the
+    /// http.Error>` answers it with a 400 through `?`. It does not check the
     /// `Content-Type`. Give `T` with a binding's annotation or as
     /// `Request.json_as<T>(request)`.
     //! import std::http.{Body, Method, Request, Response, Status}
@@ -921,7 +921,7 @@ pub struct Request
     //!
     //! create =
     //!     fn request: Request ->
-    //!         fields = Request.json_as<Map<String, String>>(request)??
+    //!         fields = Request.json_as<Map<String, String>>(request)?
     //!         Ok(Response{status: Status.created, body: Body.Text("${Map.get(fields, "title")}")})
     //!     end
     //!
@@ -933,7 +933,7 @@ pub struct Request
     //!     == Ok("malformed body: title: expected String, got int\n")
     //
     pub fn json_as<T>(request: Request) -> Result<T, Error> where T: FromJson
-        text = Request.text(request)??
+        text = Request.text(request)?
 
         Json.decode_as<T>(text)
         |> Result.map_err(fn e -> Error.MalformedBody{reason: "${e}"})
@@ -1079,14 +1079,14 @@ pub struct Request
     //! import std::io.Reader
     //!
     //! r = Reader.from_text("POST /a?b=1 HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhi")
-    //! request = Request.read(r)!!
+    //! request = Request.read(r)!
     //! assert request.method == Method.Post
     //! assert request.url.path == "/a"
     //! assert Body.read_all(request.body) == Ok(String.to_bytes("hi"))
     //
     pub fn read(r: Reader) -> Result<Request, Error>
         message =
-            http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason:})??
+            http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason:})?
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
 
@@ -1098,7 +1098,7 @@ pub struct Request
 
         url =
             Url.parse(target)
-            |> Result.map_err(fn e -> Error.InvalidUrl{url: target, reason: "${e}"})??
+            |> Result.map_err(fn e -> Error.InvalidUrl{url: target, reason: "${e}"})?
 
         Ok(Request{
             method: Method.parse(method),
@@ -1121,7 +1121,7 @@ pub struct Request
     /// Writes the request to `w` as a client sends it, naming its path and
     /// query, or with `proxy` as a proxy is sent it, naming the whole URL.
     pub fn write_to(request: Request, w: Writer, proxy = False) -> Result<Unit, Error>
-        _ = wire_request(if proxy then 1 else 0, request, w)??
+        _ = wire_request(if proxy then 1 else 0, request, w)?
         Ok(Unit)
     end
 
@@ -1131,7 +1131,7 @@ pub struct Request
     //! import std::http.{Request, Method}
     //! import std::url.Url
     //!
-    //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!!})!!
+    //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!})!
     //! assert String.starts_with?(dumped, "GET /a HTTP/1.1")
     //
     pub fn dump(request: Request, body = True) -> Result<String, Error>
@@ -1214,7 +1214,7 @@ pub struct Response
     pub fn read(r: Reader, request: Request) -> Result<Response, Error>
         message =
             http_host.wire_read_response(r, Method.text(request.method))
-            |> Result.map_err(fn reason -> Error.Protocol{reason:})??
+            |> Result.map_err(fn reason -> Error.Protocol{reason:})?
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
 
@@ -1248,10 +1248,10 @@ pub struct Response
     //! import std::io.Writer
     //!
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
-    //! assert String.starts_with?(Bytes.to_string(wire)!!, "HTTP/1.1 200 OK")
+    //! assert String.starts_with?(Bytes.to_string(wire)!, "HTTP/1.1 200 OK")
     //
     pub fn write_to(response: Response, w: Writer) -> Result<Unit, Error>
-        _ = wire_response(0, response, w)??
+        _ = wire_response(0, response, w)?
         Ok(Unit)
     end
 
@@ -1306,7 +1306,7 @@ pub struct Response
     //!
     //! page = Html.text("a < b")
     //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
-    //! sent = Bytes.to_string(wire)!!
+    //! sent = Bytes.to_string(wire)!
     //! assert String.contains?(sent, "Content-Type: text/html; charset=utf-8")
     //! assert String.contains?(sent, "Content-Length: 8")
     //! assert String.ends_with?(sent, "a &lt; b")
@@ -1492,7 +1492,7 @@ pub struct Response
 
     /// The whole body as text.
     pub fn text(response: Response) -> Result<String, Error>
-        Body.read_all(response.body)??
+        Body.read_all(response.body)?
         |> Bytes.to_string()
         |> Result.map_err(fn _ -> Error.Protocol{reason: "the body is not UTF-8 text"})
     end
@@ -1515,7 +1515,7 @@ pub struct Response
     //! assert Response.json_as<List<Int>>(r) |> Result.err?()
     //
     pub fn json_as<T>(response: Response) -> Result<T, Error> where T: FromJson
-        text = Response.text(response)??
+        text = Response.text(response)?
 
         Json.decode_as<T>(text)
         |> Result.map_err(fn e -> Error.Protocol{reason: "the body is not JSON: ${e}"})
@@ -1544,7 +1544,7 @@ end
 /// A value a handler may return: every place std::http takes a
 /// handler takes a `Handler`, a `(Request) -> ToResponse`, and calls
 /// `to_response` once on what it returns. A handler with several steps
-/// that can fail returns `Result<Response, AppError>` and uses `??`, and
+/// that can fail returns `Result<Response, AppError>` and uses `?`, and
 /// the program's error type implements `ToResponse` to render itself, as
 /// axum's `IntoResponse` does.
 ///
@@ -1565,7 +1565,7 @@ end
 //!             None    -> Err(Response.error(Status.bad_request, "not a number"))
 //!         end
 //!     end),
-//! ])!!
+//! ])!
 //!
 //! answer = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
 //! assert Response.text(answer("/plain")) == Ok("plain")
@@ -1613,7 +1613,7 @@ impl ToResponse for Result<T, E> where T: ToResponse, E: ToResponse
 end
 
 /// An error as a handler's answer, so a handler that returns
-/// `Result<Response, http.Error>` passes a failure up with `??`. A request
+/// `Result<Response, http.Error>` passes a failure up with `?`. A request
 /// the handler could not read is the client's fault and gets a 4xx whose
 /// body says why: 413 for `BodyTooLarge`, 403 for `CrossOrigin`, and 400 for
 /// `MalformedBody`, `Form`, `MissingFile` and `Body`. A request the handler
@@ -2091,7 +2091,7 @@ pub opaque struct Client
     //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.ok?()
     //
     pub fn with_tls(client: Client, config: tls.ClientConfig) -> Result<Client, tls.Error>
-        host = tls.ClientConfig.host(config)??
+        host = tls.ClientConfig.host(config)?
         Ok({..client, handle: http_host.with_tls(client.handle, host)})
     end
 
@@ -2121,7 +2121,7 @@ pub opaque struct Client
         if Some(answer) = faked then return answer
         Client{handle:, options:} = client
         if Some(round_trip) = options.round_trip then return round_trip(request)
-        exchange = send_following(handle, request, False, options.max_body, options.redirects, [])??
+        exchange = send_following(handle, request, False, options.max_body, options.redirects, [])?
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
     end
 
@@ -2139,7 +2139,7 @@ pub opaque struct Client
             return Result.map(round_trip(request), StreamedResponse.of)
         end
 
-        exchange = send_following(handle, request, True, None, options.redirects, [])??
+        exchange = send_following(handle, request, True, None, options.redirects, [])?
         head = response_of(exchange, Body.Empty)
 
         Ok(StreamedResponse{
@@ -2196,7 +2196,7 @@ end
 /// `StreamedResponse.close` on the next line.
 ///
 /// ```nomi
-/// response = http.stream(Request{url:})??
+/// response = http.stream(Request{url:})?
 ///
 /// defer StreamedResponse.close(response)
 /// ```
@@ -2205,7 +2205,7 @@ end
 //! import std::url.Url
 //!
 //! fn first_line(url: Url) -> Result<Option<String>, Error>
-//!     response = stream(Request{url:})??
+//!     response = stream(Request{url:})?
 //!     defer StreamedResponse.close(response)
 //!     Reader.read_line(response.body) |> Result.map_err(fn e -> Error.Body{error: e})
 //! end
@@ -2340,7 +2340,7 @@ fn send_following(
     redirects: Redirects,
     via:       List<Request>,
 ) -> Result<http_host.Exchange, Error>
-    exchange = send(handle, request, stream, max_body)??
+    exchange = send(handle, request, stream, max_body)?
 
     decide =
         case redirects
@@ -2349,7 +2349,7 @@ fn send_following(
         end
 
     following =
-        case redirected(request, response_of(exchange, Body.Empty))??
+        case redirected(request, response_of(exchange, Body.Empty))?
             Some(next) -> next
             None       -> return Ok(exchange)
         end
@@ -2378,7 +2378,7 @@ end
 /// changes. `None` for any other response, as for one with no `Location`.
 fn redirected(request: Request, response: Response) -> Result<Option<Request>, Error>
     target =
-        case Response.location(response)??
+        case Response.location(response)?
             Some(url) -> url
             None      -> return Ok(None)
         end
@@ -2604,7 +2604,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
             Some(config) ->
                 host =
                     tls.ServerConfig.host(config)
-                    |> Result.map_err(fn e -> Error.Tls{reason: "${e}"})??
+                    |> Result.map_err(fn e -> Error.Tls{reason: "${e}"})?
 
                 http_host.listen_tls(
                     server.address,
@@ -2627,7 +2627,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     host,
                 )
         end
-        |> Result.map_err(Error.from_parts)??
+        |> Result.map_err(Error.from_parts)?
 
     Ok(Listener{handle:, server:})
 end
@@ -2711,7 +2711,7 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Result<Request,
 
     Ok(Request{
         method: Method.parse(method),
-        url: served_url(target_url(method, target)??, host, local_address, connection is Some(_)),
+        url: served_url(target_url(method, target)?, host, local_address, connection is Some(_)),
         headers: Headers(pairs(http_host.in_headers(incoming))),
         body: Body.Stream(http_host.in_body(incoming)),
         host: Some(host),
@@ -2920,10 +2920,10 @@ pub opaque type Route<P = Unit> String
     //! import std::http.{Body, Method, Request, Response, Route, Router}
     //! import std::http::testing
     //!
-    //! propfind = Route.with_method<{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!!
+    //! propfind = Route.with_method<{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!
     //! assert "${propfind}" == "PROPFIND /files/{name}"
     //!
-    //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!!
+    //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!
     //!
     //! answer = Router.serve(router, testing.request(Method.Other("PROPFIND"), "/files/a.txt"))
     //! assert Response.text(answer) == Ok("a.txt")
@@ -2996,7 +2996,7 @@ pub opaque type Route<P = Unit> String
                 end
             end)
 
-        Url.parse(String.join(Iter.to_list(filled), "/"))!!
+        Url.parse(String.join(Iter.to_list(filled), "/"))!
     end
 
     /// The router entry that sends a request the route matches to
@@ -3019,7 +3019,7 @@ pub opaque type Route<P = Unit> String
     //!
     //! router = Router.new(
     //!     [Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id + 1}")})]
-    //! )!!
+    //! )!
     //!
     //! answer = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
     //! assert Response.text(answer("/items/7")) == Ok("item 8")
@@ -3400,7 +3400,7 @@ impl CheckedLiteral<String, Route<P>> for Route<P>
     end
 
     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
-        check(statics)??
+        check(statics)?
 
         case (statics, arguments)
             ([text], [params]) ->
@@ -3447,9 +3447,9 @@ end
 //!     Route.to_with("GET /users/{id}", fn _, p -> Response{body: Body.Text("user ${p.id}")}),
 //!     Route.to("/files/", fn r -> Response{body: Body.Text(r.url.path)}),
 //!     Route.to_with("/raw/{path...}", fn r, _ -> Response{
-//!         body: Body.Text(Request.path_value(r, "path")!!),
+//!         body: Body.Text(Request.path_value(r, "path")!),
 //!     }),
-//! ])!!
+//! ])!
 //!
 //! user = Router.serve(router, testing.request(Method.Get, "/users/7"))
 //! assert Response.text(user) == Ok("user 7")
@@ -3481,7 +3481,7 @@ pub opaque struct Router
     //
     pub fn new(routes: List<Entry>) -> Result<Router, Error>
         patterns = routes |> Iter.map(fn e -> e.pattern) |> Iter.to_list()
-        mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)??
+        mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
         Ok(Router{mux:, handlers: routes |> Iter.map(fn e -> e.serve) |> Iter.to_list()})
     end
 
@@ -3894,7 +3894,7 @@ end
 //!
 //! admin = [Route.to("GET /admin/users", users)]
 //! routes = [Route.to("GET /", home)] + http.wrap_routes(admin, require_token)
-//! router = Router.new(routes)!!
+//! router = Router.new(routes)!
 //!
 //! assert Router.serve(router, testing.request(Method.Get, "/")).status == Status.ok
 //!
@@ -4101,7 +4101,7 @@ end
 //!     app({..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! end)
 //!
-//! record = List.first(got.records)!!
+//! record = List.first(got.records)!
 //! assert record.message == "request"
 //! assert List.contains?(record.fields, log.string("method", "POST"))
 //! assert List.contains?(record.fields, log.string("path", "/items"))
@@ -4246,11 +4246,11 @@ end
 //! import std::http.{self, Body, Method, Request, Response}
 //! import std::http::testing
 //!
-//! echo = fn r: Request -> Response{body: Body.Text(Headers.get(r.headers, "X-Request-Id")!!)}
+//! echo = fn r: Request -> Response{body: Body.Text(Headers.get(r.headers, "X-Request-Id")!)}
 //! app = echo |> http.request_id()
 //!
 //! made = app(testing.request(Method.Get, "/"))
-//! id = Headers.get(made.headers, "X-Request-Id")!!
+//! id = Headers.get(made.headers, "X-Request-Id")!
 //! assert String.length(id) == 36
 //! assert Response.text(made) == Ok(id)
 //!
@@ -4357,7 +4357,7 @@ end
 //! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
 //! assert Headers.get(zipped.headers, "Content-Type") == Some("text/plain; charset=utf-8")
 //! assert Headers.get(zipped.headers, "Vary") == Some("Accept-Encoding")
-//! assert Bytes.length(Response.bytes(zipped)!!) < 100
+//! assert Bytes.length(Response.bytes(zipped)!) < 100
 //! assert testing.decompressed(zipped) == Ok(String.to_bytes(page))
 //!
 //! plain = app(asking("gzip;q=0, identity"))
@@ -4570,7 +4570,7 @@ end
 //!         user_ok and password_ok
 //!     end
 //!
-//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!!.first}")}
+//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!.first}")}
 //! app = hello |> http.basic_auth("admin", admin_only)
 //! visit = testing.request(Method.Get, "/admin")
 //!
@@ -4625,10 +4625,10 @@ end
 //! router = Router.new([
 //!     Route.to("POST /posts", fn _ -> Response{body: Body.Text("created")}),
 //!     Route.to_with("PATCH /posts/{id}", fn r, _ -> Response{
-//!         body: Body.Text("titled ${Request.form_value(r, "title")!!}"),
+//!         body: Body.Text("titled ${Request.form_value(r, "title")!}"),
 //!     }),
 //!     Route.to_with("DELETE /posts/{id}", fn _, _ -> Response{body: Body.Text("deleted")}),
-//! ])!!
+//! ])!
 //!
 //! app = Router.handler(router) |> http.method_override()
 //!
@@ -4898,7 +4898,7 @@ end
 //! assert Response.text(zipped) == Ok("zipped")
 //!
 //! home = serve_embedded(testing.request(Method.Get, "/"), files, ".")
-//! etag = Headers.get(home.headers, "ETag")!!
+//! etag = Headers.get(home.headers, "ETag")!
 //! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 //!
 //! again = testing.request(Method.Get, "/")
@@ -4974,7 +4974,7 @@ end
 /// embed site `static`
 ///
 /// fn static_files() -> (Request) -> Response
-///     http.file_server_embedded(Files.sub(site, "static")!!)
+///     http.file_server_embedded(Files.sub(site, "static")!)
 /// end
 /// ```
 ///
@@ -4990,7 +4990,7 @@ end
 ///
 /// fn frontend() -> (Request) -> Response
 ///     http.file_server_embedded(
-///         Files.sub(web, "web/dist")!!,
+///         Files.sub(web, "web/dist")!,
 ///         single_page: True,
 ///         immutable:   ["assets/**"],
 ///     )
@@ -5307,7 +5307,7 @@ pub struct Cookie
     /// token or a value a cookie cannot hold is an `Err`.
     //! import std::http.Cookie
     //!
-    //! names = Cookie.parse_header("a=1; b=2")!! |> Iter.map(fn c -> c.name) |> Iter.to_list()
+    //! names = Cookie.parse_header("a=1; b=2")! |> Iter.map(fn c -> c.name) |> Iter.to_list()
     //! assert names == ["a", "b"]
     //
     pub fn parse_header(text: String) -> Result<List<Cookie>, Error>
@@ -5320,7 +5320,7 @@ pub struct Cookie
     /// its attributes, with its `expires` in UTC whatever zone the date names.
     //! import std::http.{Cookie, MaxAge}
     //!
-    //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!!
+    //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!
     //! assert c.path == Some("/")
     //! assert c.max_age == MaxAge.Seconds(60)
     //! assert c.secure
@@ -5731,7 +5731,7 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
     if Some(answer) = faked then return answer
     Client{handle:, options: client_options} = options.client
     if Some(round_trip) = client_options.round_trip then return round_trip(outgoing)
-    exchange = send(handle, outgoing, True, None)??
+    exchange = send(handle, outgoing, True, None)?
     reader = http_host.body_reader(exchange)
     head = response_of(exchange, Body.Empty)
 
@@ -5762,12 +5762,12 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
 end
 
 fn pump(r: Reader, w: Writer, every: Option<Duration>, flushed: Instant) -> Result<Unit, io.Error>
-    case Reader.read(r)??
+    case Reader.read(r)?
         None ->
             Writer.flush(w)
 
         Some(chunk) ->
-            Writer.write(w, chunk)??
+            Writer.write(w, chunk)?
             now = Instant.now()
 
             due =
@@ -5780,7 +5780,7 @@ fn pump(r: Reader, w: Writer, every: Option<Duration>, flushed: Instant) -> Resu
                 end
 
             if due then
-                Writer.flush(w)??
+                Writer.flush(w)?
                 pump(r, w, every, now)
             else
                 pump(r, w, every, flushed)
@@ -5927,7 +5927,7 @@ fn wire_length(text: String) -> Option<Int>
 end
 
 fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error>
-    data = Body.read_all(request.body)??
+    data = Body.read_all(request.body)?
 
     http_host.wire_request(
         op,
@@ -5946,7 +5946,7 @@ fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error>
 end
 
 fn wire_response(op: Int, response: Response, w: Writer) -> Result<String, Error>
-    data = Body.read_all(response.body)??
+    data = Body.read_all(response.body)?
 
     http_host.wire_response(
         op,
@@ -6077,11 +6077,11 @@ pub fn read_multipart_form(
     boundary: String,
     max:      Int = 33_554_432,
 ) -> Result<MultipartForm, Error>
-    data = read_capped(Body.Stream(r), max, None)??
+    data = read_capped(Body.Stream(r), max, None)?
 
     flat =
         http_host.parse_multipart("multipart/form-data; boundary=${boundary}", data)
-        |> Result.map_err(fn reason -> Error.Form{reason:})??
+        |> Result.map_err(fn reason -> Error.Form{reason:})?
 
     Ok(multipart_of(flat, MultipartForm{}))
 end

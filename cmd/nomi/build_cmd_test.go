@@ -144,7 +144,7 @@ end
 		"fault.nomi": `import std::io
 
 fn divide(a: Int, b: Int) -> Int
-  a / NonZeroInt.try_from(b)!!
+  a / NonZeroInt.try_from(b)!
 end
 
 fn main()

@@ -24,7 +24,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `xs.each { \|x\| total += x }` | `Iter.reduce(xs, 0, fn total, x -> total + x)`: nothing mutates, so a fold carries the state |
 | `nil`, `&.` | `Option<T>`: `None` or `Some(v)`, with `Option.map` |
 | `x = (y if c)` is `nil` when `c` is false | An `if` without `else` is a statement with no value. Write `if c then Some(y) else None`. |
-| `raise`, `rescue` | Return `Result<T, E>`; a postfix `??` passes an `Err` up |
+| `raise`, `rescue` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `:paid` | An enum variant, `.Paid`, or a string where any text will do |
 | Duck typing, `include Comparable` | An `interface`, and a type implements one by saying so: `impl Speak for Dog`, `derive Comparable for Order` |
 | `n.to_f`, `"12".to_i`, where `"x".to_i` is `0` | `Int.to_float(n)`, `String.to_int(s)`, which returns an `Option`: `None` for `"x"` |
@@ -44,7 +44,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `case x in {status: :paid, total:}` | `case x`, an arm `{status: .Paid, total:, ..} -> ..`, `end` |
 | `do .. end` | `end` without `do`: `fn x ->` .. `end`, `if c then` .. `end` |
 | `xs.empty?`, `h.key?(k)` | `Iter.empty?(xs)`, `k in h`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may |
-| `fetch`, `save!` that raise | A postfix `!!` on an `Option` or `Result`, which traps on `None` or `Err` |
+| `fetch`, `save!` that raise | A postfix `!` on an `Option` or `Result`, which traps on `None` or `Err` |
 | `BigDecimal("1.50")` | `1.50d`, a `Decimal` literal. `+`, `-` and `*` are exact. `/` returns an exact quotient when it ends and otherwise rounds to 34 significant digits, half-even. `Decimal.divide(a, b, 2, RoundingMode.HalfEven)` rounds to a scale you name. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `require_relative "db/posts"` | `import db::posts`, then `posts.find(1)`. Nothing is global: each file imports what it uses. |
 | `public` and `private` methods | `pub fn` opens a function to other packages, and `private fn` keeps it to its file. An unmarked one, the default, is seen by every file of its package |

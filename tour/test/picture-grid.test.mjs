@@ -9,7 +9,9 @@
 // pointer while the grid shows, and nothing while the pointer is elsewhere.
 // The grid takes no pointer events, so the canvas keeps the pointer. A goal
 // lesson has one Grid button, the reader's picture's, and both pictures
-// have the grid and the readout.
+// have the grid and the readout. A game, a block whose record says its
+// program reads its input, has no grid, no Grid button and no readout,
+// whatever the page's choice.
 //
 // The first tests read gridLines, stagePoint and the build's HTML. The last
 // load tour-client.mjs into headless Chrome (chrome.mjs) with the site's
@@ -51,6 +53,10 @@ const program = (body) => `import play\n\nfn main()\n    ${body} |> play.show()\
 const twoFiles = (body) => `// FILE: main.nomi\n${program(body)}\n\n// FILE: nomi.toml\n${toml}`;
 const circle = (r) => `Circle{radius: ${r}.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 const frame = (r) => `first frame:\nStage{width: 400, height: 300}\n${circle(r)}`;
+// An animation's record, and a game's: an animation whose program reads
+// its input.
+const later = (r) => `${frame(r)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(r)}`;
+const gameFrame = (r) => `${later(r)}\nreads input`;
 
 test("the static view draws the grid and a pressed Grid button", async () => {
   const draws = await built(fence("nomi-run", "", twoFiles("play.circle(60)"), frame(60)));
@@ -74,9 +80,28 @@ test("the static view draws the grid and a pressed Grid button", async () => {
   assert.match(lesson, /Yours<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span>/);
 });
 
-// The page: a still picture, a goal lesson whose goal stands still, then a
-// block of several files that draws, each opened as its editor; with
-// ?storage=throw a localStorage whose every call throws.
+test("the static view of a game has no grid and its time control is the button alone", async () => {
+  const game = await built(fence("nomi-run", "", twoFiles("play.circle(60)"), gameFrame(60)));
+  assert.match(game, /data-nomi-reads-input="1"/);
+  assert.match(game, /data-nomi-animates="1"/);
+  assert.doesNotMatch(game, /class="nomi-grid-button"|class="nomi-stage-where"|class="nomi-stage-grid"/);
+  assert.match(game, /<div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><\/div>/);
+  assert.match(game, /<span class="nomi-hold-button is-held">Play<\/span><input [^>]*class="nomi-stage-time"[^>]* hidden><span class="nomi-stage-tick" hidden>tick 0<\/span>/);
+  // The frame the page draws holds no line of the record's section.
+  const [, shown] = game.match(/<span hidden data-nomi-frame="" data-pagefind-ignore="">([^<]*)<\/span>/);
+  assert.equal(shown, `Stage{width: 400, height: 300}\n${circle(60)}`);
+  // An animation without the mark keeps its grid, Grid button, readout
+  // and slider.
+  const animation = await built(fence("nomi-run", "", twoFiles("play.circle(60)"), later(60)));
+  assert.doesNotMatch(animation, /data-nomi-reads-input/);
+  assert.match(animation, /class="nomi-grid-button"/);
+  assert.match(animation, /class="nomi-stage-grid"/);
+  assert.match(animation, /<span class="nomi-stage-tick">tick 0<\/span>/);
+});
+
+// The page: a still picture, a goal lesson whose goal stands still, a
+// block of several files that draws, then a game, each opened as its
+// editor; with ?storage=throw a localStorage whose every call throws.
 const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> canvas.show()\nend`;
 const stillFrame = `first frame:\nStage{width: 400, height: 300}\n${circle(10)}`;
 const PAGE = async () => `<!doctype html>
@@ -105,14 +130,16 @@ ${await built([
   ...fence("nomi-run", "lesson", still, stillFrame),
   ...fence("nomi-solution", "", still, stillFrame),
   ...fence("nomi-run", "", twoFiles("play.circle(60)"), frame(60)),
+  ...fence("nomi-run", "", still, `${stillFrame}\nreads input`),
 ])}
 </main></body></html>`;
 
 // STATE answers, once every block is an editor, each picture's title,
-// whether its grid shows, and its readout, and each Grid button's
-// aria-pressed and what the page keeps.
+// whether its grid shows (null for a picture with none), whether it has a
+// Grid button and a readout, and each Grid button's aria-pressed and what
+// the page keeps.
 const STATE = `(async () => {
-  for (let i = 0; document.querySelectorAll(".nomi-stage canvas").length < 4 || document.querySelector(".is-static"); i++) {
+  for (let i = 0; document.querySelectorAll(".nomi-stage canvas").length < 5 || document.querySelector(".is-static"); i++) {
     if (i === 300) throw new Error("the pictures did not open");
     window.scrollTo(0, (i % 10) * 300);
     await new Promise((r) => setTimeout(r, 50));
@@ -121,17 +148,29 @@ const STATE = `(async () => {
   let kept = "unavailable";
   try { kept = localStorage.getItem("nomi-grid"); } catch {}
   return {
-    pictures: [...document.querySelectorAll(".nomi-stage")].map((s) => ({
-      title: s.querySelector(".nomi-out-title").textContent,
-      grid: getComputedStyle(s.querySelector(".nomi-stage-grid")).display !== "none",
-    })),
+    pictures: [...document.querySelectorAll(".nomi-stage")].map((s) => {
+      const grid = s.querySelector(".nomi-stage-grid");
+      return {
+        title: s.querySelector(".nomi-out-title").textContent,
+        grid: grid ? getComputedStyle(grid).display !== "none" : null,
+        button: !!s.querySelector("button.nomi-grid-button"),
+        readout: !!s.querySelector(".nomi-stage-where"),
+      };
+    }),
     pressed: [...document.querySelectorAll("button.nomi-grid-button")].map((b) => b.getAttribute("aria-pressed")),
     kept,
   };
 })()`;
 
-const ON = ["Picture", "Goal", "Yours", "Picture"].map((title) => ({ title, grid: true }));
-const OFF = ON.map((p) => ({ ...p, grid: false }));
+const ON = [
+  { title: "Picture", grid: true, button: true, readout: true },
+  { title: "Goal", grid: true, button: false, readout: true },
+  { title: "Yours", grid: true, button: true, readout: true },
+  { title: "Picture", grid: true, button: true, readout: true },
+  // The game has no grid, Grid button or readout, whatever the choice.
+  { title: "Picture", grid: null, button: false, readout: false },
+];
+const OFF = ON.map((p) => ({ ...p, grid: p.grid === null ? null : false }));
 
 async function withPage(t, query, fn) {
   const chrome = findChrome();

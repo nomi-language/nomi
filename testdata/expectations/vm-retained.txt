@@ -283,9 +283,9 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00+01:00" at 128:11 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00Z" at 134:15 failure	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
-05-calendar-and-time/past_an_instant_test.nomi:`!!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
 05-calendar-and-time/past_an_instant_test.nomi:utc	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
@@ -1515,7 +1515,7 @@
 14-modules-and-packaging/derives_for_tests/todos.nomi:encoded	ran
 14-modules-and-packaging/derives_for_tests/todos.nomi:todos.Tag.to_json_field	ran
 14-modules-and-packaging/derives_for_tests/todos.nomi:todos.TodoJson.to_json_field	ran
-14-modules-and-packaging/derives_for_tests/todos_test.nomi:`!!` failure Json.Error	ran
+14-modules-and-packaging/derives_for_tests/todos_test.nomi:`!` failure Json.Error	ran
 14-modules-and-packaging/directory_imports/db/notifications.nomi:pending	ran
 14-modules-and-packaging/directory_imports/db/schema.nomi:Post.blank	ran
 14-modules-and-packaging/directory_imports/db/schema.nomi:post	ran
@@ -1528,10 +1528,10 @@
 14-modules-and-packaging/directory_imports/views/admin/users.nomi:render	ran
 14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:local_on?	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:severity	ran
-14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!!` failure Error	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!` failure Error	ran
 14-modules-and-packaging/embedded_files/embedded_files_test.nomi:get	ran
 14-modules-and-packaging/embedded_files/embedded_files_test.nomi:with_header	ran
-14-modules-and-packaging/embedded_files/web/site.nomi:`!!` failure Error	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:`!` failure Error	ran
 14-modules-and-packaging/embedded_files/web/site.nomi:static_files	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:call	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
@@ -1715,7 +1715,7 @@
 16-concurrency/jobs/jobs_test.nomi:eventually? default 1	ran
 16-concurrency/jobs/jobs_test.nomi:handlers	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
-16-concurrency/jobs/schedules_test.nomi:`!!` failure Error	ran
+16-concurrency/jobs/schedules_test.nomi:`!` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:again	ran
 16-concurrency/jobs/schedules_test.nomi:at	ran
 16-concurrency/jobs/schedules_test.nomi:check Cron literal at 129:24 failure	ran
@@ -1940,7 +1940,7 @@
 18-json-and-dynamic/json_enum_derive_test.nomi:decoded	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Circle.to_json_field	ran
 18-json-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Shape.to_json_field	ran
-18-json-and-dynamic/json_test.nomi:`!!` failure Json.DecodeError	ran
+18-json-and-dynamic/json_test.nomi:`!` failure Json.DecodeError	ran
 18-json-and-dynamic/json_test.nomi:describe_root	ran
 18-json-and-dynamic/json_test.nomi:extract_first_tag	ran
 18-json-and-dynamic/json_test.nomi:sample_json	ran
@@ -2501,18 +2501,18 @@
 19-locales/shop/order_test.nomi:literal Locale"pt" at 64:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 107:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 29:22 failure	ran
-20-data-access/csv_test.nomi:`!!` failure Error	ran
-20-data-access/http_middleware_test.nomi:`!!` failure Error	ran
+20-data-access/csv_test.nomi:`!` failure Error	ran
+20-data-access/http_middleware_test.nomi:`!` failure Error	ran
 20-data-access/http_middleware_test.nomi:answer	ran
 20-data-access/http_middleware_test.nomi:from	ran
 20-data-access/http_middleware_test.nomi:gzip_request	ran
 20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 33:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
-20-data-access/jwt_algorithms_test.nomi:`!!` failure JwtError	ran
+20-data-access/jwt_algorithms_test.nomi:`!` failure JwtError	ran
 20-data-access/jwt_algorithms_test.nomi:tokens	ran
 20-data-access/jwt_test.nomi:FromJson.from_json for Login	ran
 20-data-access/jwt_test.nomi:ToJson.to_json for Login	ran
-20-data-access/jwt_test.nomi:`!!` failure JwtError	ran
+20-data-access/jwt_test.nomi:`!` failure JwtError	ran
 20-data-access/jwt_test.nomi:before_expiry	ran
 20-data-access/jwt_test.nomi:ec_public	ran
 20-data-access/jwt_test.nomi:jwt_test.Login.to_json_field	ran
@@ -2526,7 +2526,7 @@
 20-data-access/passwords_test.nomi:fast	ran
 20-data-access/sessions_test.nomi:FromJson.from_json for Visit	ran
 20-data-access/sessions_test.nomi:ToJson.to_json for Visit	ran
-20-data-access/sessions_test.nomi:`!!` failure Error	ran
+20-data-access/sessions_test.nomi:`!` failure Error	ran
 20-data-access/sessions_test.nomi:app	ran
 20-data-access/sessions_test.nomi:carry	ran
 20-data-access/sessions_test.nomi:check Route literal at 46:13 failure	ran
@@ -2571,8 +2571,8 @@
 20-data-access/sql_test.nomi:round_trips?	ran
 20-data-access/sql_test.nomi:round_trips?	ran
 20-data-access/sql_test.nomi:user_row	ran
-20-data-access/storage_test.nomi:`!!` failure Error	ran
-20-data-access/storage_test.nomi:`!!` failure Error	ran
+20-data-access/storage_test.nomi:`!` failure Error	ran
+20-data-access/storage_test.nomi:`!` failure Error	ran
 20-data-access/storage_test.nomi:check Route literal at 189:40 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 187:37 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 23:57 failure	ran
@@ -2621,15 +2621,15 @@
 20-data-access/websocket_chat/chat.nomi:hold	ran
 20-data-access/websocket_chat/chat.nomi:join	ran
 20-data-access/websocket_chat/chat.nomi:main	ran
-20-data-access/websocket_compression_test.nomi:`!!` failure Error	ran
-20-data-access/websocket_compression_test.nomi:`!!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
+20-data-access/websocket_compression_test.nomi:`!` failure Error	ran
 20-data-access/websocket_compression_test.nomi:echo	ran
 20-data-access/websocket_compression_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:echo	ran
 20-data-access/websocket_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:literal Origin"https://app.example.com" at 61:55 failure	ran
 20-data-access/websocket_test.nomi:stacked	ran
-20-data-access/xml_test.nomi:`!!` failure Error	ran
+20-data-access/xml_test.nomi:`!` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/affine-cipher/affine_cipher.nomi:decode	ran
 exercism/affine-cipher/affine_cipher.nomi:encode	ran
@@ -2652,7 +2652,7 @@ exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
 exercism/atbash-cipher/atbash_cipher.nomi:translate	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:`!!` failure Error	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:`!` failure Error	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
@@ -3010,7 +3010,7 @@ exercism/matrix/matrix.nomi:Matrix.column	ran
 exercism/matrix/matrix.nomi:Matrix.parse	ran
 exercism/matrix/matrix.nomi:Matrix.row	ran
 exercism/matrix/matrix.nomi:parse_row	ran
-exercism/meetup/meetup.nomi:`!!` failure Error	ran
+exercism/meetup/meetup.nomi:`!` failure Error	ran
 exercism/meetup/meetup.nomi:days_on	ran
 exercism/meetup/meetup.nomi:meetup	ran
 exercism/meetup/meetup.nomi:teenth	ran
@@ -3270,7 +3270,7 @@ exercism/robot-name/robot_name.nomi:Factory.new	ran
 exercism/robot-name/robot_name.nomi:Factory.reset	ran
 exercism/robot-name/robot_name.nomi:Robot.name	ran
 exercism/robot-name/robot_name.nomi:names	ran
-exercism/robot-name/robot_name_test.nomi:`!!` failure Error	ran
+exercism/robot-name/robot_name_test.nomi:`!` failure Error	ran
 exercism/robot-name/robot_name_test.nomi:names	ran
 exercism/robot-name/robot_name_test.nomi:well_formed?	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.left	ran
@@ -3427,7 +3427,7 @@ exercism/strain/strain.nomi:keep	ran
 exercism/sublist/sublist.nomi:contains_run?	ran
 exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
-exercism/swift-scheduling/swift_scheduling.nomi:`!!` failure Error	ran
+exercism/swift-scheduling/swift_scheduling.nomi:`!` failure Error	ran
 exercism/swift-scheduling/swift_scheduling.nomi:at	ran
 exercism/swift-scheduling/swift_scheduling.nomi:delivery_date	ran
 exercism/swift-scheduling/swift_scheduling.nomi:end_of_week	ran
@@ -4272,7 +4272,7 @@ std/http.nomi:ToResponse.to_response for Response	NETWORK: declared in std/http,
 std/http.nomi:TraceEvent.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.events	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.new	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:`!!` failure UrlError	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:`!` failure UrlError	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4398,10 +4398,10 @@ std/http.nomi:wrap_routes	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:wrap_serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http/testing.nomi:TestServer.close_client_connections	ran
-std/http/testing.nomi:`!!` failure Error	ran
-std/http/testing.nomi:`!!` failure Error	ran
-std/http/testing.nomi:`!!` failure UrlError	ran
-std/http/testing.nomi:`!!` failure UrlError	ran
+std/http/testing.nomi:`!` failure Error	ran
+std/http/testing.nomi:`!` failure Error	ran
+std/http/testing.nomi:`!` failure UrlError	ran
+std/http/testing.nomi:`!` failure UrlError	ran
 std/http/testing.nomi:check Url literal at 117:28 failure	ran
 std/http/testing.nomi:chunks	ran
 std/http/testing.nomi:decompressed	ran
@@ -4471,8 +4471,8 @@ std/jobs.nomi:Worker.new default 7	ran
 std/jobs.nomi:Worker.new default 8	ran
 std/jobs.nomi:Worker.start	ran
 std/jobs.nomi:Worker.start default 3	ran
-std/jobs.nomi:`!!` failure CronError	ran
-std/jobs.nomi:`!!` failure Error	ran
+std/jobs.nomi:`!` failure CronError	ran
+std/jobs.nomi:`!` failure Error	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
 std/jobs.nomi:claim_loop	ran
@@ -5308,7 +5308,7 @@ std/toml.nomi:Toml.decode	ran
 std/toml.nomi:Toml.encode	ran
 std/toml.nomi:Toml.parse	ran
 std/toml.nomi:Toml.text	ran
-std/toml.nomi:`!!` failure Error	ran
+std/toml.nomi:`!` failure Error	ran
 std/toml.nomi:read_entries	ran
 std/toml.nomi:read_float	ran
 std/toml.nomi:read_items	ran
@@ -5342,7 +5342,7 @@ std/url.nomi:Url.request_uri	ran
 std/url.nomi:Url.resolve	ran
 std/url.nomi:Url.resolve_text	ran
 std/url.nomi:Url.with_query	ran
-std/url.nomi:`!!` failure UrlError	ran
+std/url.nomi:`!` failure UrlError	ran
 std/url.nomi:escapable?	ran
 std/url.nomi:escape_path_segment	ran
 std/url.nomi:escape_query	ran

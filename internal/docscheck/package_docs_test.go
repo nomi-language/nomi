@@ -12,7 +12,7 @@ import (
 // A citation of a package doc's section names the package by its directory
 // and the section by its heading: `(internal/irbuild package doc, "Linkage
 // names")`. The citation may wrap across comment lines.
-var packageDocCitation = regexp.MustCompile(`(?:^|[\s(])((?:internal|cmd|lib|rt|vmhost|vmrunner|hostadapt|std)(?:/[\w./-]+)??)(?:'s)? package doc,? (?:section )?"([^"]+)"`)
+var packageDocCitation = regexp.MustCompile(`(?:^|[\s(])((?:internal|cmd|lib|rt|vmhost|vmrunner|hostadapt|std)(?:/[\w./-]+)?)(?:'s)? package doc,? (?:section )?"([^"]+)"`)
 
 // commentPrefix is what a line of a comment starts with, stripped before the
 // lines are joined so that a citation can wrap.

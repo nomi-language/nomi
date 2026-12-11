@@ -131,7 +131,7 @@ end
 
 test "equal UUIDs are one key"
     a = Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8"
-    b = Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")??
+    b = Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")?
     assert a == b
     assert Hashable.hash(a) == Hashable.hash(b)
     refute a == Uuid.nil()

@@ -19,7 +19,7 @@ type checker struct {
 	// is not probed again.
 	probingLiteral bool
 	// displayUses is each value rendered by Display checked so far, an
-	// interpolation hole or the error a typed literal's or a `!!`'s failure
+	// interpolation hole or the error a typed literal's or a `!`'s failure
 	// shows, whose rendering recordDisplays records once the file's
 	// variables are closed.
 	displayUses []displayUse
@@ -197,7 +197,7 @@ type checker struct {
 	// not determined (undetermined.go).
 	undetermined         []undeterminedCall
 	undeterminedReported []ast.Node
-	// unwrapped is each `!!` and `??` whose value is checked for a
+	// unwrapped is each `!` and `?` whose value is checked for a
 	// determined type once every body is checked (undetermined.go).
 	unwrapped []unwrappedValue
 	// calledFuncs is each function type a call made of an open variable
@@ -249,15 +249,15 @@ type checker struct {
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
 	attachedTestScope *Scope               // declaration-associated fallback scope while checking an attached test body
 	// tryBoundary describes the innermost enclosing fn or lambda for
-	// purposes of `??` (and `return`) unwinding. Push/pop in checkFunc
+	// purposes of `?` (and `return`) unwinding. Push/pop in checkFunc
 	// and checkLambda(Expecting); read in checkTryOp when registering
 	// the SymbolTryOp hover marker. Empty when not inside any function
-	// body (top-level expressions don't legally contain `??`).
+	// body (top-level expressions don't legally contain `?`).
 	tryBoundary string
 	// subtestsRow is the `subtests` statement whose body is being checked,
 	// and nil inside any boundary within it (enterBoundaryExits). A failed
 	// assertion there ends the row, so it has no boundary of its own to
-	// check, and `return`, `break`, `continue` and `??` have nothing to
+	// check, and `return`, `break`, `continue` and `?` have nothing to
 	// leave (subtests.go).
 	subtestsRow *ast.Subtests
 	// subtestsRowAsserts is set when an assertion is checked directly in the
@@ -275,8 +275,8 @@ type checker struct {
 	// testBoundaryOverride lets attached tests reuse the ordinary test-checking
 	// path while presenting a declaration-oriented boundary in assertion hovers.
 	testBoundaryOverride string
-	// tryUnwinds accumulates one entry per `??` site within the innermost
-	// `??`-boundary that INFERS its own result type — a `concurrent` block or
+	// tryUnwinds accumulates one entry per `?` site within the innermost
+	// `?`-boundary that INFERS its own result type — a `concurrent` block or
 	// a lambda. Pushed/restored by checkBoundaryBody, appended by
 	// unwrapTryResult (and by the two assertion sites, whose failure is a
 	// propagating Err of its own), consumed by resolveBoundaryErr to check the
@@ -284,12 +284,12 @@ type checker struct {
 	//
 	// It carries the operand's FLAVOR and not only its error type, because
 	// spec §11's boundary rule has three clauses and two of them are about the
-	// flavor: a `??` on an `Option` contributes no error type at all, so an
+	// flavor: a `?` on an `Option` contributes no error type at all, so an
 	// error-type-only accumulator cannot see an `Option` propagating out of a
 	// boundary that produces neither an `Option` nor anything else.
 	//
 	// nil outside such a boundary, and that is load-bearing rather than
-	// incidental: a function's `??` sites are pinned by its DECLARED return
+	// incidental: a function's `?` sites are pinned by its DECLARED return
 	// type, so they neither accumulate nor need resolving — checkTryBoundary
 	// checks them against the declaration instead, and reads exactly this
 	// field to tell the two regimes apart. checkFunc therefore drops the
@@ -2752,16 +2752,16 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	c.currentFnDecl = fn
 	defer func() { c.currentFnDecl = prevFnDecl }()
 
-	// `??` (and `return`) inside this body unwind to the function itself.
+	// `?` (and `return`) inside this body unwind to the function itself.
 	// Push the boundary so checkTryOp can label the SymbolTryOp marker.
 	prevBoundary := c.tryBoundary
 	c.tryBoundary = "fn " + fn.Name
 	defer func() { c.tryBoundary = prevBoundary }()
 	defer c.enterBoundaryExits()()
 
-	// A declared return type PINS this body's `??` sites, so they neither
+	// A declared return type PINS this body's `?` sites, so they neither
 	// accumulate nor need resolving — and a nested `fn` inside a lambda must
-	// not contribute its own `??` error types to the LAMBDA's accumulator,
+	// not contribute its own `?` error types to the LAMBDA's accumulator,
 	// which is what happens if the pointer is left live across the boundary.
 	// Dropping it is also what makes `c.tryUnwinds == nil` mean exactly "the
 	// innermost boundary declares its own result", which checkTryBoundary
@@ -2960,7 +2960,7 @@ func (c *checker) checkWith(n *ast.With) Type {
 // withTargetText spells a `with` target as written, in backticks.
 func withTargetText(target *ast.FieldAccess) string {
 	if target == nil {
-		return "`??`"
+		return "`?`"
 	}
 	var spell func(ast.Node) string
 	spell = func(n ast.Node) string {
@@ -3778,7 +3778,7 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // checkConcurrentBlock type-checks `concurrent { body }` — the
 // structured-concurrency scope from spec §16. Semantically it's a
 // lambda-shaped value: the body is a fresh expression scope whose
-// last statement supplies the block's type, and `return`/`??`
+// last statement supplies the block's type, and `return`/`?`
 // unwind to the block boundary (not the enclosing fn). The runtime
 // behavior (task spawning, cancellation cascade, safe-point checks)
 // is layered on by the VM and rt; layer 1 only needs the type-check
@@ -3789,7 +3789,7 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // by analysis/concurrent_scope.go and analysis/task_lifetime.go,
 // which run as separate passes after CheckTypes.
 func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
-	// `??` and `return` inside a concurrent block unwind to the block
+	// `?` and `return` inside a concurrent block unwind to the block
 	// boundary, not the enclosing fn, the same rule lambdas follow (Nomi
 	// has no non-local returns). Push the boundary
 	// before walking the body, restore on the way out.
@@ -3821,7 +3821,7 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 }
 
 // tryUnwind is one early-exit site's contribution to an INFERRING
-// `??`-boundary (a `concurrent` block or a lambda), which is the only kind of
+// `?`-boundary (a `concurrent` block or a lambda), which is the only kind of
 // boundary whose result type is not written down anywhere.
 //
 // Flavor is the operand's prelude enum name — a member of
@@ -3829,11 +3829,11 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
 // the block.
 //
-// Assertion marks the entries that are NOT `??` sites: an `assert` inside a
+// Assertion marks the entries that are NOT `?` sites: an `assert` inside a
 // `concurrent` block also propagates an `Err`, of `AssertionFailure`, and has
 // contributed to this accumulator since it existed. It is flagged because the
 // flavor/result check (checkInferredBoundaryFlavor) must speak only about
-// `??`: a diagnostic reading "`??` cannot propagate…" pointed at an `assert`
+// `?`: a diagnostic reading "`?` cannot propagate…" pointed at an `assert`
 // names a keyword the user did not write.
 //
 // An assertion inside a `concurrent` block exits the block as
@@ -3863,8 +3863,8 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 	c.returnUnwinds = prevReturns
 	bodyTy = c.resolveBoundaryReturns(bodyTy, returns, line, col)
 	// A callback body that produces no value, one that only `continue`s,
-	// still has the result its callee declares, so its `??` sites must fit
-	// that: a `??` in an `Iter.each` callback ending in `continue` has a
+	// still has the result its callee declares, so its `?` sites must fit
+	// that: a `?` in an `Iter.each` callback ending in `continue` has a
 	// Unit result to propagate into, which spec §11 rejects.
 	if bodyTy != nil && resolveTypeVar(bodyTy) == Type(TypeInfallible) &&
 		c.returnTy != nil && !ContainsTypeParam(c.returnTy) && !containsTypeVar(c.returnTy) {
@@ -3968,11 +3968,11 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 // `concurrent` block and a lambda declare no result type, so the rule is
 // checked against the result the body produced.
 //
-// bodyTy is the boundary's body/result type; unwinds are its `??` sites.
+// bodyTy is the boundary's body/result type; unwinds are its `?` sites.
 //
 //   - Clause 1 and 2 (the result must be a `Result`/`Option`, and the flavors
-//     must agree) are reported at the offending `??`. Without them a lambda
-//     whose result is `Int` could carry a propagating `??` and hand an
+//     must agree) are reported at the offending `?`. Without them a lambda
+//     whose result is `Int` could carry a propagating `?` and hand an
 //     `Err`/`None` to a caller expecting an `Int` — the same soundness hole
 //     checkTryBoundary closes for a `fn`, reached through the boundary that has
 //     no declaration to check against.
@@ -3980,9 +3980,9 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 //     accumulated error types are unified together, then bound into the
 //     result's error side when it is still an unresolved variable, or
 //     validated against it when it is already concrete. This direction is why
-//     `Ok(f()??)` in a `concurrent` block needs no annotation.
+//     `Ok(f()?)` in a `concurrent` block needs no annotation.
 //
-// A boundary with no `??` sites, and a nil bodyTy, pass through unchanged.
+// A boundary with no `?` sites, and a nil bodyTy, pass through unchanged.
 func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col int) Type {
 	if len(unwinds) == 0 || bodyTy == nil {
 		return bodyTy
@@ -4007,13 +4007,13 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 	if len(errTypes) == 0 {
 		return bodyTy
 	}
-	// Unify the accumulated `??` error types together; a conflict means the
+	// Unify the accumulated `?` error types together; a conflict means the
 	// boundary's error type would be ambiguous, which is ill-typed.
 	merged := errTypes[0]
 	for _, e := range errTypes[1:] {
 		if c.unify(merged, e, nil) != nil {
 			c.addError(line, col, c.typef(
-				"inconsistent error types in `??` expressions: %s vs %s", merged, e))
+				"inconsistent error types in `?` expressions: %s vs %s", merged, e))
 			return bodyTy
 		}
 	}
@@ -4029,13 +4029,13 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		rt.TypeArgs[1] = resolveTypeVar(rt.TypeArgs[1])
 	} else if c.unify(errSide, merged, nil) != nil {
 		c.addError(line, col, c.typef(
-			"inconsistent error types in `??` expressions: %s vs %s", errSide, merged))
+			"inconsistent error types in `?` expressions: %s vs %s", errSide, merged))
 	}
 	return bodyTy
 }
 
 // checkInferredBoundaryFlavor reports whether an inferring boundary's result
-// can hold what its `??` sites propagate, emitting a diagnostic at the
+// can hold what its `?` sites propagate, emitting a diagnostic at the
 // offending site when it cannot. Returns false when the caller must stop.
 //
 // Deliberately silent on two shapes rather than guessing:
@@ -4066,7 +4066,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 		return false
 	}
 	// An assertion exits its boundary as `Err(AssertionFailure)`, like a
-	// `??`, so a `concurrent` block holding one must produce a `Result`.
+	// `?`, so a `concurrent` block holding one must produce a `Result`.
 	// Its error side is unified with AssertionFailure below.
 	if !resultIsEnum || !isStdType(rt, stdResultType) {
 		for _, u := range unwinds {
@@ -4079,7 +4079,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 			}
 		}
 	}
-	// Only `??` sites are policed below.
+	// Only `?` sites are policed below.
 	tries := make([]tryUnwind, 0, len(unwinds))
 	for _, u := range unwinds {
 		if !u.Assertion {
@@ -4096,7 +4096,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 	if !resultIsEnum || !isTryOperandName(rt.Name) {
 		u := tries[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`??` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
+			"`?` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
 			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
 		return false
 	}
@@ -4105,7 +4105,7 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`??` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
+			"`?` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
 			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
@@ -4343,7 +4343,7 @@ func (c *checker) resultType(okTy, errTy Type) Type {
 }
 
 // stdResultShape is std's `Result` at okTy and errTy, named by its
-// identity (stdResultType) with no declaration loaded: the type a `??`
+// identity (stdResultType) with no declaration loaded: the type a `?`
 // operand is expected to have, and a Result the checker makes where
 // std/results is not in the build.
 func stdResultShape(okTy, errTy Type) *EnumType {
@@ -4351,7 +4351,7 @@ func stdResultShape(okTy, errTy Type) *EnumType {
 }
 
 // assertionFailureType is the ERROR side of an assertion's Result: what
-// `testing.check` returns as `Err`, and what a `??`-propagated `assert`
+// `testing.check` returns as `Err`, and what a `?`-propagated `assert`
 // carries.
 //
 // The CANONICAL declaration wins over every scope, and that is the fix rather
@@ -4509,7 +4509,7 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 		}
 		var groupContextTy Type = TypeUnit
 		if n.Setup != nil {
-			// A setup body runs inside each case it serves, so a `??` or an
+			// A setup body runs inside each case it serves, so a `?` or an
 			// assertion in it ends that case, as one in the case's body does.
 			// A `return value` in it ends the setup with that value, as a
 			// lambda's does, so its result joins the tail with every return.
@@ -6441,6 +6441,10 @@ const NonExhaustiveCaseCode = "non-exhaustive-case"
 // such member. Its arguments are the type's name and the member's.
 const NoTypeMemberCode = "no-type-member"
 
+// NoFieldCode tags the error for `value.field` where the value's struct
+// type has no such field. Its arguments are the type and the field's name.
+const NoFieldCode = "no-field"
+
 // checkImplReceiverDeclared reports an impl block whose receiver names no
 // type, at the name: `impl Greeter for Peon` with no `Peon` declared. Its
 // functions were otherwise registered for a type nothing can hold, and a
@@ -7619,7 +7623,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	// For pipes, collect the function type and explicit args separately.
-	// Bare keyword stages (`x |> dbg`, a `??` stage) consume the already-computed
+	// Bare keyword stages (`x |> dbg`, a `?` stage) consume the already-computed
 	// left value directly; keyword-with-operand forms on the RHS are rejected so
 	// each pipe stage has one obvious input.
 	var pipeCall *ast.Call
@@ -7644,7 +7648,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if try, ok := ungroupExpr(rhs).(*ast.TryOp); ok {
 			pipeTry = try
 			if try.Expr != nil {
-				c.addError(try.Line, try.Col, "a `??` inside a stage's parentheses applies before the pipe passes its value: write the `??` after the stage, as in `|> f()??`")
+				c.addError(try.Line, try.Col, "a `?` inside a stage's parentheses applies before the pipe passes its value: write the `?` after the stage, as in `|> f()?`")
 			} else {
 				c.registerTryOpHover(try, left)
 				right = c.unwrapTryResult(left, try, n.Left)
@@ -7719,7 +7723,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeDbg {
 			// Already handled: bare `dbg` as a pipe stage is transparent.
 		} else if pipeTry != nil {
-			// Already handled: bare `??` as a pipe stage unwraps the piped
+			// Already handled: bare `?` as a pipe stage unwraps the piped
 			// Result/Option.
 		} else if pipeAssertion != nil {
 			// Already diagnosed: assert/refute own a pipeline from the head.
@@ -11698,10 +11702,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	}
 
 	// A return-only self is solved by where the result GOES: the expected
-	// type at this position (an annotated binding, `??` under one, an
+	// type at this position (an annotated binding, `?` under one, an
 	// argument slot) when there is one. The enclosing function's return type
 	// below is the ambient fallback and says nothing about a call that is not
-	// in tail position: `notes: List<Note> = FromJson.from_json(json)??`
+	// in tail position: `notes: List<Note> = FromJson.from_json(json)?`
 	// inside a function returning `Result<Int, E>` solved self as Int. A
 	// partial application's result is a function of its open slots, not the
 	// callee's result: `&Gets.got(&1)` where a `(Gets<String>) -> String` is
@@ -11739,7 +11743,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// call's instantiation is recorded, as an argument-solved one's is.
 	// Only parameters still open are taken: what the arguments solved
 	// stands. The expected type may hold an inference variable, as
-	// `n: Int = Row.get(row, "id")??` expects `Result<Int, ?E>`: the trial
+	// `n: Int = Row.get(row, "id")?` expects `Result<Int, ?E>`: the trial
 	// unify may bind it, so its variables are restored afterward, and only
 	// a parameter solved to a type with no variable in it is taken.
 	if len(openSlots) == 0 && !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
@@ -11887,7 +11891,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// call is recorded at those variables, which the IR builder reads once
 	// they are solved, as it reads a partial application's below. A call
 	// whose parameters name none of the parameters its result names is the
-	// same case: `1 + Row.get(row, "id")??` solves `get`'s T only through
+	// same case: `1 + Row.get(row, "id")?` solves `get`'s T only through
 	// the operator.
 	if !attached && len(openSlots) == 0 && containsTypeVar(retTy) && !c.containsForeignTypeParam(retTy) {
 		instParams := make([]Type, len(ft.Params))
@@ -14702,9 +14706,9 @@ const setBindingHint = "a set pattern does not match a set that lacks one of its
 	"Handle that with `else`, or test one element with `Set.contains?`"
 
 // tryUnwrapHint is the help on a refutable binding `Ok(x) = r` or
-// `Some(x) = m`, whose author usually wants `??`: it unwraps the value and
+// `Some(x) = m`, whose author usually wants `?`: it unwraps the value and
 // returns early on `Err` or `None`. binding is the name the payload binds.
-// It is empty for any other variant or enum. A pipe gets the a `??` stage stage.
+// It is empty for any other variant or enum. A pipe gets the a `?` stage stage.
 func tryUnwrapHint(et *EnumType, variant, binding string, value ast.Node) string {
 	var missed, other string
 	switch {
@@ -14717,7 +14721,7 @@ func tryUnwrapHint(et *EnumType, variant, binding string, value ast.Node) string
 	}
 	fix := fmt.Sprintf("write `%s = ...?`", binding)
 	if b, ok := ungroupExpr(value).(*ast.Binary); ok && b.Op == "|>" {
-		fix = fmt.Sprintf("write `%s = ...` and end the pipe's last stage with `??`", binding)
+		fix = fmt.Sprintf("write `%s = ...` and end the pipe's last stage with `?`", binding)
 	}
 	return fmt.Sprintf("`%s(%s)` does not match %s. To unwrap the `%s` and return early on %s, %s",
 		variant, binding, missed, et.Name, other, fix)
@@ -15733,7 +15737,11 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		switch rt := resolveTypeVar(SubtypeBase(objTy)).(type) {
 		case *StructType:
 			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}
+				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}.coded(NoFieldCode, rt.Name, n.Field.Name)
+			if te, ok := fieldTryOnRead(e, n, rt.Fields); ok {
+				c.report(te)
+				break
+			}
 			if call := c.methodCalls[n]; call != nil {
 				if ce, ok := c.methodCallConfusion(e, call, n, objTy); ok {
 					c.report(ce)
@@ -15753,6 +15761,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 				"type parameter `%s` has no field '%s'", rt.Name_, n.Field.Name)}.WithHint(c.typeParamFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
 		case *AnonStructType, *TupleType, *PrimitiveType, *ListType, *MapType, *FuncType:
+			if anon, ok := rt.(*AnonStructType); ok {
+				e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
+					"%s has no field '%s'", rt, n.Field.Name)}.coded(NoFieldCode, rt.String(), n.Field.Name)
+				if te, ok := fieldTryOnRead(e, n, anon.Fields); ok {
+					c.report(te)
+					break
+				}
+			}
 			hint := membershipHint(stdCollectionName(rt), n.Field.Name)
 			if hint == "" && c.methodCalls[n] == nil {
 				hint = c.functionNotFieldHint(objTy, n)
@@ -16197,7 +16213,7 @@ func canonicalStructForFieldAccess(c *checker, ty *StructType) *StructType {
 
 func (c *checker) checkTryOp(n *ast.TryOp) Type {
 	if n.Expr == nil {
-		c.addError(n.Line, n.Col, "`??` follows the expression whose Err or None it propagates")
+		c.addError(n.Line, n.Col, "`?` follows the expression whose Err or None it propagates")
 		return nil
 	}
 	inputTy := c.checkNode(n.Expr)
@@ -16214,25 +16230,25 @@ func (c *checker) checkTryOpExpecting(n *ast.TryOp, expected Type) Type {
 	return c.unwrapTryResult(inputTy, n, n.Expr)
 }
 
-// registerTryOpHover stores a SymbolTryOp marker at the `??`'s
-// position. n.Line / n.Col come from the `??` token in the parser, so the
-// marker covers exactly the `??`. The renderer uses InputTy
+// registerTryOpHover stores a SymbolTryOp marker at the `?`'s
+// position. n.Line / n.Col come from the `?` token in the parser, so the
+// marker covers exactly the `?`. The renderer uses InputTy
 // to derive the success and Err / None branches and Boundary to label where
-// the `??` unwinds to. Skipped when the input type wasn't resolved (the
+// the `?` unwinds to. Skipped when the input type wasn't resolved (the
 // checker would already have reported the failure).
 //
-// Called from checkTryOp for `r??` and from the pipe branch in checkBinary for
-// a `??` stage (`x |> r()??`): both paths must register, otherwise hover misses
+// Called from checkTryOp for `(r)?` and from the pipe branch in checkBinary for
+// a `?` stage (`x |> r()?`): both paths must register, otherwise hover misses
 // on one of the two.
 func (c *checker) registerTryOpHover(n *ast.TryOp, inputTy Type) {
 	if n.Line <= 0 || inputTy == nil {
 		return
 	}
 	c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &Symbol{
-		Name: "??",
+		Name: "?",
 		Kind: SymbolTryOp,
 		Pos:  Pos{Line: n.Line, Col: n.Col},
-		Span: len("??"),
+		Span: len("?"),
 		TryOp: &TryOpInfo{
 			InputTy:  inputTy,
 			Boundary: c.tryBoundary,
@@ -16240,11 +16256,11 @@ func (c *checker) registerTryOpHover(n *ast.TryOp, inputTy Type) {
 	}
 }
 
-// TryOperandTypeNames is the closed set of enum names `??` accepts as an
+// TryOperandTypeNames is the closed set of enum names `?` accepts as an
 // operand.
 //
 // Named rather than left inline in unwrapTryResult's condition because
-// internal/irbuild carries the SAME fact on its own side — a `??` operand is a
+// internal/irbuild carries the SAME fact on its own side — a `?` operand is a
 // prelude enum whose spec sets `tryOperand` — and two encodings of one fact is
 // this project's signature bug class. internal/irbuild's
 // TestTryOperandSetsAgreeWithTheChecker holds the two sets equal in both
@@ -16254,11 +16270,11 @@ func (c *checker) registerTryOpHover(n *ast.TryOp, inputTy Type) {
 //
 // It is the builder side that cannot be derived: `Fragment<T>` is also a
 // two-variant prelude enum whose first variant carries one payload, so the
-// builder's shape test stopped being able to tell a `??` operand from a
+// builder's shape test stopped being able to tell a `?` operand from a
 // non-operand the moment std/literals.Fragment got a representation.
 var TryOperandTypeNames = []string{"Option", "Result"}
 
-// isTryOperandName reports whether an enum name may be a `??` operand.
+// isTryOperandName reports whether an enum name may be a `?` operand.
 func isTryOperandName(name string) bool {
 	for _, n := range TryOperandTypeNames {
 		if n == name {
@@ -16268,12 +16284,12 @@ func isTryOperandName(name string) bool {
 	return false
 }
 
-// unwrapTryResult applies one layer of `??` to ty: strips Result<T, E> or
+// unwrapTryResult applies one layer of `?` to ty: strips Result<T, E> or
 // Option<T> to T. Used by checkTryOp and by the pipe-stage form
-// (`x |> f(a)??`). Reports a diagnostic on `at` if ty is not
+// (`x |> f(a)?`). Reports a diagnostic on `at` if ty is not
 // Result/Option.
 //
-// operand is the expression `??` applies to, for the hint on a typed literal
+// operand is the expression `?` applies to, for the hint on a typed literal
 // without slots, whose type is already the handler's success type.
 func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if ty == nil {
@@ -16282,11 +16298,11 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	et, ok := ty.(*EnumType)
 	if !ok || !isTryOperandName(et.Name) {
 		line, col := nodeLineCol(at)
-		e := TypeError{Line: line, Col: col, Message: c.typef("`??` requires a Result or Option, got %s", ty)}
+		e := TypeError{Line: line, Col: col, Message: c.typef("`?` requires a Result or Option, got %s", ty)}
 		if lit, isLit := ungroupExpr(operand).(*ast.TaggedString); isLit && c.fa.CheckedLiterals[lit] {
-			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `??`", lit.Tag, ty)}
+			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `?`", lit.Tag, ty)}
 		} else if isLit && lit.Fixed() {
-			e.Hints = []string{fmt.Sprintf("a typed literal without slots is checked at compile time, so this one is already a %s: remove the `??`", ty)}
+			e.Hints = []string{fmt.Sprintf("a typed literal without slots is checked at compile time, so this one is already a %s: remove the `?`", ty)}
 		}
 		c.report(e)
 		return nil
@@ -16294,14 +16310,14 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if len(et.TypeArgs) == 0 {
 		return nil
 	}
-	if line, col := nodeLineCol(at); c.rejectExitlessExit("??", line, col) {
+	if line, col := nodeLineCol(at); c.rejectExitlessExit("?", line, col) {
 		return et.TypeArgs[0]
 	}
-	c.noteUnwrapped(at, "??", et.TypeArgs[0])
-	// A `??` contributes an early exit to the enclosing `??`-boundary. Record
+	c.noteUnwrapped(at, "?", et.TypeArgs[0])
+	// A `?` contributes an early exit to the enclosing `?`-boundary. Record
 	// it so an INFERRING boundary (concurrent block, lambda) can check its
 	// result against what the site propagates and resolve its error side. The
-	// FLAVOR is recorded for every operand — a `??` on an Option carries no
+	// FLAVOR is recorded for every operand — a `?` on an Option carries no
 	// error type but still constrains the boundary — and the error type only
 	// for a Result.
 	if c.tryUnwinds != nil {
@@ -16316,22 +16332,22 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	return et.TypeArgs[0]
 }
 
-// checkTryBoundary enforces spec §11's boundary rule at a `??` site whose
+// checkTryBoundary enforces spec §11's boundary rule at a `?` site whose
 // boundary is a `fn` with a DECLARED result type: the propagated value must
 // inhabit that declaration. Three ways it can fail, all reported here and all
 // naming both sides:
 //
 //  1. the boundary is not a `Result` or an `Option` at all (`fn f() -> Int`, or a
 //     `fn` with no declared return type, whose result is Unit);
-//  2. the flavors disagree — `??` on an `Option` inside a `Result`-returning
+//  2. the flavors disagree — `?` on an `Option` inside a `Result`-returning
 //     function, or the reverse;
 //  3. both are `Result`s and the ERROR TYPES differ.
 //
 // (1) and (2) are spec §11's stated rule ("the nearest function boundary's
 // return type must match"); (3) is the soundness rule. Without it,
-// `Json.decode(s)??` inside `fn f(s: String) -> Result<Int, String>` would be
+// `Json.decode(s)?` inside `fn f(s: String) -> Result<Int, String>` would be
 // accepted, and the Err path would carry a `Json.DecodeError` out of a
-// function promising `String`: `??` propagates the operand's variant value
+// function promising `String`: `?` propagates the operand's variant value
 // unchanged, so nothing would notice until a caller rendered it and died in
 // `Display.to_string`.
 //
@@ -16349,7 +16365,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //     `c.tryUnwinds` accumulator. resolveBoundaryErr owns those and applies
 //     the SAME three clauses from the other direction — against the result the
 //     body produced, because there is no declaration to check against.
-//   - a TEST BODY, which declares no result at all — a propagating `??` there
+//   - a TEST BODY, which declares no result at all — a propagating `?` there
 //     ends the case with `test returned early` and is not a type error.
 //     checkAttachedTests runs at declaration-list level, so an attached test's
 //     body sees the ambient (top-level) `returnTy`/`currentFnName` and is
@@ -16380,13 +16396,13 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	bt, ok := resolveTypeVar(boundary).(*EnumType)
 	if !ok || !isTryOperandName(bt.Name) {
 		c.addError(line, col, fmt.Sprintf(
-			"`??` cannot propagate %s %s out of a function returning %s: the enclosing function must return a Result or an Option",
+			"`?` cannot propagate %s %s out of a function returning %s: the enclosing function must return a Result or an Option",
 			ArticleFor(operand.Name), operand.Name, boundary))
 		return
 	}
 	if bt.Name != operand.Name {
 		c.addError(line, col, fmt.Sprintf(
-			"`??` on %s %s cannot propagate out of a function returning %s: the enclosing function must return %s %s",
+			"`?` on %s %s cannot propagate out of a function returning %s: the enclosing function must return %s %s",
 			ArticleFor(operand.Name), operand.Name, boundary, ArticleFor(operand.Name), operand.Name))
 		return
 	}
@@ -16407,14 +16423,14 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	for _, cand := range c.implCandidates(want, "From", fromInterfaceOrigin) {
 		converts = append(converts, cand.args...)
 	}
-	msg := c.typefBeside(converts, "`??` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `??`, for example with Result.map_err", want, got, boundary)
+	msg := c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
 	if _, _, down := embedsDowncast(want, got); !down && fromImplAdmissible(want, got) {
-		msg = c.typefBeside(converts, "`??` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `??` converts the error, or convert it before the `??` with Result.map_err", want, got, boundary, got, want)
+		msg = c.typefBeside(converts, "`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
 }
 
-// tryConversionHint writes the `Result.map_err` stage that converts a `??`
+// tryConversionHint writes the `Result.map_err` stage that converts a `?`
 // operand's error got to the boundary's error want, when one is plain: a
 // variant of want whose one payload takes got (`Result.map_err(AppError.Io)`),
 // or, for a String boundary, the error written by its Display impl
@@ -16428,17 +16444,17 @@ func (c *checker) tryConversionHint(want, got Type) string {
 			}
 		}
 		if len(found) == 1 {
-			return c.typef("wrap the error in `%s.%s`: `|> Result.map_err(%s.%s)??`", want, found[0], want, found[0])
+			return c.typef("wrap the error in `%s.%s`: `|> Result.map_err(%s.%s)?`", want, found[0], want, found[0])
 		}
 		return ""
 	}
 	if TypesEqual(want, TypeString) && c.hasImpl(got, "Display") {
-		return "write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")??`"
+		return "write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")?`"
 	}
 	return ""
 }
 
-// tryErrTypesAgree reports whether a `??` operand's error type `got` inhabits
+// tryErrTypesAgree reports whether a `?` operand's error type `got` inhabits
 // the boundary's declared error type `want`.
 //
 // The ladder is TypeAssignable, then unify, then argMatchesParam, and each
@@ -19733,7 +19749,7 @@ func containsUnit(t Type) bool {
 // nothing gives it a type.
 func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 	undetermined := false
-	// `??` and `return` inside a lambda unwind to the lambda boundary,
+	// `?` and `return` inside a lambda unwind to the lambda boundary,
 	// not the enclosing fn. Nomi has no non-local returns.
 	prevBoundary := c.tryBoundary
 	c.tryBoundary = "lambda"
@@ -19946,7 +19962,7 @@ func (c *checker) lambdaTakesNoParamsError(n *ast.Lambda, expected *FuncType) Ty
 // checkLambdaExpecting checks a lambda against an expected FuncType,
 // inferring parameter types for unannotated params from the expected type.
 func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
-	// Same boundary push as checkLambda — `??` inside the body unwinds
+	// Same boundary push as checkLambda — `?` inside the body unwinds
 	// to this lambda, not the enclosing fn.
 	prevBoundary := c.tryBoundary
 	c.tryBoundary = "lambda"

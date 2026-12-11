@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The error a fixed typed literal's handler or a `!!` over a Result shows
+// The error a fixed typed literal's handler or a `!` over a Result shows
 // when it fails is recorded as a hole of its type is (DisplayRender): an
 // impl's function for a program type and for a std type, the type
 // parameter's rendering in a generic body, which DisplayAt answers at an
@@ -47,14 +47,14 @@ fn coded(n: Int) -> Result<Int, (Int, Bad)>
 end
 
 fn force<E>(r: Result<Int, E>) -> Int where E: Display
-    r!!
+    r!
 end
 
 fn total() -> Int
     _ = Word"x"
     _ = Bits"10"
     m: Option<Int> = Some(1)
-    half(4)!! + coded(1)!! + force(half(2)) + m!!
+    half(4)! + coded(1)! + force(half(2)) + m!
 end
 `)
 	if len(errs) > 0 {
@@ -86,28 +86,28 @@ end
 	}
 	const forceLine, mainLine = 35, 42
 	if len(bangs[mainLine]) != 2 {
-		t.Fatalf("line %d: %d `!!` over a Result recorded, want 2 (a `!!` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
+		t.Fatalf("line %d: %d `!` over a Result recorded, want 2 (a `!` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
 	}
 	for _, n := range bangs[mainLine] {
 		r := fa.UnwrapFailures[n]
 		switch r.Form {
 		case analysis.DisplayImpl:
-			impl("half(4)!!", r, "Bad")
+			impl("half(4)!", r, "Bad")
 		case analysis.DisplayParts:
 			if len(r.Parts) != 2 || r.Parts[0].Form != analysis.DisplayScalar {
-				t.Fatalf("coded(1)!!: %+v, want an Int's and a Bad's parts", r.Parts)
+				t.Fatalf("coded(1)!: %+v, want an Int's and a Bad's parts", r.Parts)
 			}
-			impl("coded(1)!!'s Bad", r.Parts[1], "Bad")
+			impl("coded(1)!'s Bad", r.Parts[1], "Bad")
 		default:
 			t.Errorf("line %d: %+v, want an impl or parts", mainLine, r)
 		}
 	}
 	if len(bangs[forceLine]) != 1 {
-		t.Fatalf("line %d: %d `!!` recorded, want 1", forceLine, len(bangs[forceLine]))
+		t.Fatalf("line %d: %d `!` recorded, want 1", forceLine, len(bangs[forceLine]))
 	}
 	r := fa.UnwrapFailures[bangs[forceLine][0]]
 	if r.Form != analysis.DisplayTypeParam {
-		t.Fatalf("r!! in a generic body: %+v, want DisplayTypeParam", r)
+		t.Fatalf("r! in a generic body: %+v, want DisplayTypeParam", r)
 	}
 	var bad analysis.Type
 	for n, ty := range fa.ExprTypes {
@@ -117,7 +117,7 @@ end
 	}
 	at, resolved := fa.DisplayAt(r, func(p *analysis.TypeParam_) (analysis.Type, bool) { return bad, p.Name_ == "E" && bad != nil })
 	if !resolved {
-		t.Fatalf("r!! at E = Bad: not resolved")
+		t.Fatalf("r! at E = Bad: not resolved")
 	}
-	impl("r!! at E = Bad", at, "Bad")
+	impl("r! at E = Bad", at, "Bad")
 }

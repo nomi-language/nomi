@@ -36,16 +36,16 @@ impl Commit for Draft
 end
 
 fn save(name: String, fail: Bool) -> Result<Unit, String>
-    d = Draft.open(name)??
+    d = Draft.open(name)?
     defer Draft.discard(d)
 
     if fail then return Err("failed")
-    Draft.publish(d)??
+    Draft.publish(d)?
     Ok(Unit)
 end
 
 fn opened(name: String) -> Result<Draft, String>
-    d = Draft.open(name)??
+    d = Draft.open(name)?
     Ok(d)
 end
 
@@ -61,7 +61,7 @@ end
 
 test "a draft handed on is released by the caller"
     ran = io.capture("", fn ->
-        d = opened("c")??
+        d = opened("c")?
         defer Draft.discard(d)
         Draft.publish(d)
     end)

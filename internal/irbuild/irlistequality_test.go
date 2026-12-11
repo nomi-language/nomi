@@ -44,7 +44,7 @@ fn find(list: List<Int>, target: Int) -> Option<Int>
  end
 end
 fn process(list: List<Int>) -> Option<Int>
-    val = find(list, 3)??
+    val = find(list, 3)?
     Some(val * 10)
 end
 fn main()

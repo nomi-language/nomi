@@ -172,7 +172,7 @@ pub opaque struct WebSocket
     /// or 1001 or no code, and on every call after that. It waits until
     /// a message comes, and stops when the task is canceled.
     pub fn receive(ws: WebSocket) -> Result<Option<Message>, Error>
-        got = http_host.ws_receive(ws.handle) |> Result.map_err(error_of)??
+        got = http_host.ws_receive(ws.handle) |> Result.map_err(error_of)?
 
         case got
             None ->
@@ -184,7 +184,7 @@ pub opaque struct WebSocket
                 if Bytes.get(data, 0) |> Option.map(Byte.to_int) == Some(1) then
                     text =
                         Bytes.to_string(payload)
-                        |> Result.map_err(fn reason -> Error.Invalid{reason:})??
+                        |> Result.map_err(fn reason -> Error.Invalid{reason:})?
 
                     Ok(Some(Message.Text(text)))
                 else
@@ -222,7 +222,7 @@ pub opaque struct WebSocket
     //! ]
     //
     pub fn each(ws: WebSocket, handle: (Message) -> Unit) -> Result<Unit, Error>
-        case WebSocket.receive(ws)??
+        case WebSocket.receive(ws)?
             Some(message) ->
                 handle(message)
                 WebSocket.each(ws, handle)
@@ -438,7 +438,7 @@ end
 //!     end
 //!
 //! said = testing.with_server(echo, fn server ->
-//!     ws = websocket.connect(Url.parse("ws://${server.url.host}/echo")!!)!!
+//!     ws = websocket.connect(Url.parse("ws://${server.url.host}/echo")!)!
 //!     _ = WebSocket.send_text(ws, "over a socket")
 //!     reply = WebSocket.receive(ws)
 //!     _ = WebSocket.close(ws)
@@ -450,7 +450,7 @@ end
 //! page = fn _: Request -> Response{status: Status.not_found}
 //!
 //! refused = testing.with_server(page, fn server ->
-//!     websocket.connect(Url.parse("ws://${server.url.host}/")!!) |> Result.map(fn _ -> Unit)
+//!     websocket.connect(Url.parse("ws://${server.url.host}/")!) |> Result.map(fn _ -> Unit)
 //! end)
 //!
 //! assert Err(Error.Handshake{status:, reason: _}) = refused
@@ -475,8 +475,8 @@ end
 //! long = String.repeat("all work and no play ", 1000)
 //!
 //! said = testing.with_server(echo, fn server ->
-//!     url = Url.parse("ws://${server.url.host}/echo")!!
-//!     ws = websocket.connect(url, ConnectOptions{compress: True})!!
+//!     url = Url.parse("ws://${server.url.host}/echo")!
+//!     ws = websocket.connect(url, ConnectOptions{compress: True})!
 //!     _ = WebSocket.send_text(ws, long)
 //!     reply = WebSocket.receive(ws)
 //!     _ = WebSocket.close(ws)
@@ -507,9 +507,9 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
             }
 
             tls.dial(address, named, options.dial)
-            |> Result.map_err(fn error -> Error.Network{error:})??
+            |> Result.map_err(fn error -> Error.Network{error:})?
         else
-            net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error:})??
+            net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
         end
 
     Headers(pairs) = options.headers
@@ -527,7 +527,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
             net.nanos(options.ping_interval),
             net.nanos(options.idle_timeout),
         )
-        |> Result.map_err(error_of)??
+        |> Result.map_err(error_of)?
 
     protocol =
         case http_host.ws_protocol(handle)

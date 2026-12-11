@@ -34,26 +34,26 @@ import
 end
 
 fn main() -> Result<Unit, terminal.Error>
-    outer()??
+    outer()?
     io.print("restored")
     _ = io.read_line()
     Ok(Unit)
 end
 
 fn outer() -> Result<Unit, terminal.Error>
-    raw = terminal.raw_mode(keep_output_processing: True)??
+    raw = terminal.raw_mode(keep_output_processing: True)?
     defer RawMode.restore(raw)
-    inner()??
+    inner()?
     io.write("outer\r\n")
-    _ = terminal.read_key()??
+    _ = terminal.read_key()?
     Ok(Unit)
 end
 
 fn inner() -> Result<Unit, terminal.Error>
-    raw = terminal.raw_mode()??
+    raw = terminal.raw_mode()?
     defer RawMode.restore(raw)
     io.write("inner\r\n")
-    _ = terminal.read_key()??
+    _ = terminal.read_key()?
     Ok(Unit)
 end
 `)
@@ -84,11 +84,11 @@ import
 end
 
 fn enter() -> Result<Unit, terminal.Error>
-    raw = terminal.raw_mode()??
+    raw = terminal.raw_mode()?
     defer RawMode.restore(raw)
     io.write("raw\r\n")
-    _ = terminal.read_key()??
-    _ = String.to_int("not a number")!!
+    _ = terminal.read_key()?
+    _ = String.to_int("not a number")!
     Ok(Unit)
 end
 
@@ -130,7 +130,7 @@ fn main()
             never: Channel<Unit> = Channel.unbuffered()
 
             task = Task.spawn(fn ->
-                raw = terminal.raw_mode()!!
+                raw = terminal.raw_mode()!
                 defer RawMode.restore(raw)
                 io.write("raw\r\n")
                 _ = terminal.read_key()
@@ -165,10 +165,10 @@ import
 end
 
 fn main() -> Result<Unit, terminal.Error>
-    raw = terminal.raw_mode(keep_signals: KEEP)??
+    raw = terminal.raw_mode(keep_signals: KEEP)?
     defer RawMode.restore(raw)
     io.write("raw\r\n")
-    _ = terminal.read_key()??
+    _ = terminal.read_key()?
     io.write("not interrupted\r\n")
     Ok(Unit)
 end
@@ -208,7 +208,7 @@ import
 end
 
 fn main() -> Result<Unit, terminal.Error>
-    password = terminal.read_password(prompt: "password: ")??
+    password = terminal.read_password(prompt: "password: ")?
     io.print("read ${String.length(Secret.expose(password))} characters")
     _ = io.read_line()
     Ok(Unit)
@@ -256,11 +256,11 @@ import
 end
 
 fn main() -> Result<Unit, terminal.Error>
-    raw = terminal.raw_mode()??
+    raw = terminal.raw_mode()?
     defer RawMode.restore(raw)
-    io.write("none yet: ${Debug.inspect(terminal.read_key_within(Duration.milliseconds(10))??)}\r\n")
+    io.write("none yet: ${Debug.inspect(terminal.read_key_within(Duration.milliseconds(10))?)}\r\n")
     Iter.each(1..=5, fn n ->
-        key = terminal.read_key()!!
+        key = terminal.read_key()!
         io.write("key ${n}: ${Debug.inspect(key)}\r\n")
     end)
     Ok(Unit)

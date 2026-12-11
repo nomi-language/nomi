@@ -167,10 +167,10 @@ fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Erro
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(User{
-            id:         runtime.int("user_by_email", row, 0)??,
-            email:      runtime.text("user_by_email", row, 1)??,
-            name:       runtime.text_null("user_by_email", row, 2)??,
-            created_at: runtime.timestamptz("user_by_email", row, 3)??,
+            id:         runtime.int("user_by_email", row, 0)?,
+            email:      runtime.text("user_by_email", row, 1)?,
+            name:       runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 end
 ```
@@ -411,15 +411,15 @@ the schema, so no test sees another's rows:
 ```nomi
 group "the shop"
     setup begin
-        db = sqlite.memory()??
+        db = sqlite.memory()?
         defer sql.close_quietly(db)
-        sqlkit.migrate(db, schema.migrations)??
+        sqlkit.migrate(db, schema.migrations)?
         db
     end
 
     test "a user reads back as its row", db
-        id = queries.insert_user(db, "ada@example.com", Some("Ada"))??
-        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")??
+        id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
+        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")?
         assert read_id == id
     end
 end
@@ -445,9 +445,9 @@ end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = sqlite.open(path)??
+    db = sqlite.open(path)?
     defer sql.close_quietly(db)
-    sqlkit.migrate(db, schema.migrations)??
+    sqlkit.migrate(db, schema.migrations)?
     Ok(App{db:, context: Context.root()})
 end
 
@@ -486,7 +486,7 @@ The generated code runs on a `Conn` from the
 github.com/nomi-language/nomi/lib/sql/postgres` (with a `nomi` built from
 source, by its directory in a checkout), and the SQL it sends
 binds `$1`, `$2`, .... A test gets a fresh database from the driver's
-throwaway server, `postgres.connect(postgres.scratch()??)??`, and
+throwaway server, `postgres.connect(postgres.scratch()?)?`, and
 `sqlkit.migrate` builds the schema there as it does on SQLite.
 
 What differs from SQLite:

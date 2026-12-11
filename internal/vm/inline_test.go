@@ -98,7 +98,7 @@ fn outer(name: String) -> Result<Held, String>
 end
 
 fn main() -> Result<Unit, String>
-    held = outer("a")??
+    held = outer("a")?
     defer io.print("done")
     io.print("${Option.some?(held.dir)} ${Result.ok?(outer(""))}")
     Ok(Unit)
@@ -115,7 +115,7 @@ func TestInline_ATrapInACompiledInBodyIsTheCallsTrap(t *testing.T) {
 	got := inlineBothWays(t, `import std::io
 
 fn third(v: Vector<Int>) -> Int
-    Vector.get(v, 2)!!
+    Vector.get(v, 2)!
 end
 
 fn total(v: Vector<Int>) -> Int
@@ -132,13 +132,13 @@ end
 	}
 }
 
-// A `??` in a body compiled into a test leaves that body, not the test:
+// A `?` in a body compiled into a test leaves that body, not the test:
 // the call's answer is the None it propagates, as a call's is.
 func TestInline_AQuestionMarkLeavesTheCompiledInBody(t *testing.T) {
 	src := `import std::io
 
 fn second(v: Vector<Int>) -> Option<Int>
-    x = Vector.get(v, 1)??
+    x = Vector.get(v, 1)?
     Some(x * 10)
 end
 
@@ -537,7 +537,7 @@ func bytesPerActivation(t *testing.T, src string) float64 {
 const tailIntoExitHooksAfterAView = `import std::io
 
 fn second(v: Vector<Int>) -> Option<Int>
-    x = Vector.get(v, 1)??
+    x = Vector.get(v, 1)?
     Some(x * 10)
 end
 

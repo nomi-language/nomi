@@ -97,9 +97,9 @@ func TestFromPipe_Stages(t *testing.T) {
 			"fn f() -> Int\n    divide(100, 10)\nend\n",
 		},
 		{
-			"a ?? stage",
-			"fn f() -> Result<Int, String>\n    n = \"4\"\n    |> parse()‸??\n\n    Ok(n)\nend\n",
-			"fn f() -> Result<Int, String>\n    n = parse(\"4\")??\n\n    Ok(n)\nend\n",
+			"a ? stage",
+			"fn f() -> Result<Int, String>\n    n = \"4\"\n    |> parse()‸?\n\n    Ok(n)\nend\n",
+			"fn f() -> Result<Int, String>\n    n = parse(\"4\")?\n\n    Ok(n)\nend\n",
 		},
 		{
 			"case stage",

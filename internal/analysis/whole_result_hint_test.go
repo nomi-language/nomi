@@ -33,7 +33,7 @@ end
 
 `
 	const resultHelp = "`err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; " +
-		"to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `??`"
+		"to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `?`"
 	for _, tc := range []struct {
 		name, fn, message, help string
 	}{
@@ -95,7 +95,7 @@ end
 `,
 			"case branch type mismatch: expected Option<Tx>, got Option<Int>",
 			"`none` is the whole `Option<Int>`, so its `Some` type is still `Int`; " +
-				"to pass the absence on, write `None -> None`, or propagate it with `??`",
+				"to pass the absence on, write `None -> None`, or propagate it with `?`",
 		},
 		{
 			"error types differ",

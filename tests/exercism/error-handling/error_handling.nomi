@@ -24,7 +24,7 @@ end
 /// The number `text` writes. The caller promises it writes one, and a
 /// `text` that does not is a bug in the caller: the call traps.
 pub fn parse_trusted(text: String) -> Int
-    number(text)!!
+    number(text)!
 end
 
 /// The sum of the numbers on the lines of `reader`, or the first line that
@@ -49,8 +49,8 @@ end
 fn total(reader: Reader, read: (String) -> Result<Int, Error>) -> Result<Int, Error>
     next = Reader.read_line(reader) |> Result.map_err(Error.Io)
 
-    case next??
+    case (next)?
         None       -> Ok(0)
-        Some(line) -> Ok(read(line)?? + total(reader, read)??)
+        Some(line) -> Ok(read(line)? + total(reader, read)?)
     end
 end

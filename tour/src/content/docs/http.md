@@ -30,7 +30,7 @@ fn main()
 end
 
 fn greeting(name: String) -> Result<String, http.Error>
-    response = http.get(Url"https://api.example.com/greet/${name}")??
+    response = http.get(Url"https://api.example.com/greet/${name}")?
     if not Status.success?(response.status) then return Ok("no greeting: ${response.status}")
     Response.text(response)
 end
@@ -72,7 +72,7 @@ end
 
 fn main()
     user: Route<{id: Int}> = "GET /users/{id}"
-    router = Router.new([Route.to_with(user, show)])!!
+    router = Router.new([Route.to_with(user, show)])!
     found = Router.serve(router, testing.request(.Get, "/users/7"))
     dbg Response.text(found)
     dbg Router.serve(router, testing.request(.Get, "/users/ann")).status
@@ -189,7 +189,7 @@ ever returns `Ok(...)` names no error type, and the one it leaves open is
 [`http.Handler`](/reference/http/#type-handler), which `Router.new`,
 `http.serve` and middleware such as `http.limit_body` take. So a handler
 with several steps that can fail returns a `Result` and passes each
-failure up with `??`, and the app's error enum says what response each
+failure up with `?`, and the app's error enum says what response each
 failure gets. One route list holds both kinds of handler:
 
 ```nomi-run
@@ -229,7 +229,7 @@ fn main()
         Route.to("GET /health", health),
         Route.to_with("GET /users/{id}", show),
         Route.to_with("POST /users/{id}", rename),
-    ])!!
+    ])!
 
     get = fn target: String -> Router.serve(router, testing.request(.Get, target))
     dbg Response.text(get("/users/7"))
@@ -242,7 +242,7 @@ fn health(Request) -> Response
 end
 
 fn show(Request, user: {id: Int}) -> Result<Html, AppError>
-    name = find_user(user.id)??
+    name = find_user(user.id)?
     Ok(Html"<h1>${name}</h1>")
 end
 
@@ -255,11 +255,11 @@ fn find_user(id: Int) -> Result<String, AppError>
 end
 
 fn rename(request: Request, user: {id: Int}) -> Result<Html, AppError>
-    name = find_user(user.id)??
+    name = find_user(user.id)?
 
     renamed =
         Request.form_value(request, "name")
-        |> Option.to_result(AppError.BadInput{reason: "the form has no name"})??
+        |> Option.to_result(AppError.BadInput{reason: "the form has no name"})?
 
     Ok(Html"<h1>${name} is now ${renamed}</h1>")
 end
@@ -295,8 +295,8 @@ fn boot(Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, http.Error>
-    router = Router.new([Route.to_with("GET /users/{id}", show)])??
-    listener = http.listen(Server{address: ":8080"})??
+    router = Router.new([Route.to_with("GET /users/{id}", show)])?
+    listener = http.listen(Server{address: ":8080"})?
     http.serve(listener, Router.handler(router), App.web)
     Ok(Unit)
 end
@@ -328,7 +328,7 @@ A handler that reads a posted form with `Request.form` reads at most
 limit too. A body that is not JSON of that shape is
 `Error.MalformedBody`, and `http.Error` implements `ToResponse`, so a
 handler returning `Result<Response, http.Error>` turns it into a 400
-through `??`. `Server{max_body: Some(n)}` sets one limit for every
+through `?`. `Server{max_body: Some(n)}` sets one limit for every
 request, and `upload |> http.limit_body(n)` one for a route, such as an
 upload route that needs more.
 
@@ -356,7 +356,7 @@ end
 derive ToJson for Todo
 
 fn create_todo(request: Request) -> Result<Response, http.Error>
-    input: NewTodo = Request.json_as(request)??
+    input: NewTodo = Request.json_as(request)?
     todo = Todo{id: 1, title: input.title}
     Ok(Response.json(todo, status: Status.created))
 end
@@ -416,7 +416,7 @@ end
 fn main()
     admin = http.wrap_routes([Route.to("GET /admin/stats", stats)], require_admin)
     routes = [Route.to("GET /dashboard", require_user(dashboard))] + admin
-    router = Router.new(routes)!!
+    router = Router.new(routes)!
 
     app =
         Router.handler(router)
@@ -514,7 +514,7 @@ derive ToJson for Visit
 derive FromJson for Visit
 
 // A real app derives the key in boot, from a secret in its environment.
-once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, kept out of git")!!}
+once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, kept out of git")!}
 
 fn main()
     routes = [
@@ -523,9 +523,9 @@ fn main()
         Route.to("GET /dashboard", require_user(dashboard)),
     ]
 
-    app = Router.handler(Router.new(routes)!!) |> http.cross_origin_protection(CrossOrigin{})
+    app = Router.handler(Router.new(routes)!) |> http.cross_origin_protection(CrossOrigin{})
     signed_in = app(testing.form_request(.Post, "/sign-in", [("user", "Ada")]))
-    cookie = List.first(Response.cookies(signed_in))!!
+    cookie = List.first(Response.cookies(signed_in))!
     dbg Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie)))
     dbg app(testing.request(.Get, "/dashboard")).status
 
@@ -583,7 +583,7 @@ constant time; the stored string records how it was made, so
 `passwords.needs_rehash?` says when to store a new one at sign-in:
 
 ```nomi
-stored = passwords.hash(form.password)??
+stored = passwords.hash(form.password)?
 
 // at sign-in:
 if passwords.verify(form.password, user.password_hash) == Ok(True) then ...
@@ -617,22 +617,22 @@ end
 
 fn main()
     store = Memory.new(public_base: Url"/files/")
-    dbg "${save_avatar(store, 7, String.to_bytes("png"))!!}"
+    dbg "${save_avatar(store, 7, String.to_bytes("png"))!}"
 
     files = storage.handler(store)
-    router = Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])!!
+    router = Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])!
     response = Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
     dbg Headers.get(response.headers, "Content-Type")
 end
 
 fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Error>
     key = "avatars/${user}.png"
-    Store.put(store, key, image, "image/png")??
+    Store.put(store, key, image, "image/png")?
     Store.url(store, key)
 end
 ```
 <!-- expect
-dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!!}" = "/files/avatars/7.png"
+dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
 dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
@@ -699,7 +699,7 @@ fn boot(Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, http.Error>
-    listener = http.listen(Server{address: ":8080"})??
+    listener = http.listen(Server{address: ":8080"})?
     http.serve(listener, chat, App.web)
     Ok(Unit)
 end

@@ -1,7 +1,7 @@
 package analysis
 
-// A `??` converts the error it propagates through std's `From` (spec §11
-// *Propagating with `??`*, rule 3). A `??` on a `Result<T, E>` whose boundary
+// A `?` converts the error it propagates through std's `From` (spec §11
+// *Propagating with `?`*, rule 3). A `?` on a `Result<T, E>` whose boundary
 // declares `Result<_, F>` with an E that does not inhabit F applies F's
 // `impl From<E>` on the Err path: the boundary returns `Err(F.from(e))`.
 //
@@ -13,7 +13,7 @@ package analysis
 // declared result, a `concurrent` block) has no F to look up, and
 // checkTryBoundary never reaches here for it.
 //
-// The conversion is recorded on the `??`'s hover symbol: TryOpInfo.Convert
+// The conversion is recorded on the `?`'s hover symbol: TryOpInfo.Convert
 // names the two types, and the impl's `from` is the symbol's DispatchImpl,
 // as a call's method reference carries the impl it dispatches to. So the
 // IR builder calls it on the Err path, the language server's hover and inlay
@@ -25,7 +25,7 @@ package analysis
 // name no program may redeclare.
 const fromInterfaceOrigin = "std/convert"
 
-// TryConversion is the `From` impl a `??` applies to the error it propagates.
+// TryConversion is the `From` impl a `?` applies to the error it propagates.
 type TryConversion struct {
 	// From is the propagated error type, E.
 	From Type
@@ -42,7 +42,7 @@ func (tc *TryConversion) Label() string {
 	return "From<" + tc.From.String() + ">"
 }
 
-// applyTryFrom records the conversion a `??` at line:col applies, when the
+// applyTryFrom records the conversion a `?` at line:col applies, when the
 // boundary's error type want has a `From` impl that takes the propagated
 // error type got, and reports whether it found one. The impl is the one
 // `want.from(e)` calls (selectImpl): at got's own type, or, where got
@@ -56,7 +56,7 @@ func (c *checker) applyTryFrom(want, got Type, line, col int) bool {
 	if iface == nil || len(iface.Methods) != 1 {
 		return false
 	}
-	// A `??` writes no type arguments, so an impl generic in its own
+	// A `?` writes no type arguments, so an impl generic in its own
 	// (`impl<C> From<Box<C>> for F`) is not one it applies.
 	var cands []implCandidate
 	for _, cand := range c.implCandidates(want, "From", fromInterfaceOrigin) {

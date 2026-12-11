@@ -1062,7 +1062,7 @@
 // renders: an interpolation hole's (analysis.FileAnalysis.HoleDisplays),
 // the error a typed literal is refused with at compile time, a fixed
 // literal's handler's or a checked literal's check's
-// (analysis.TypedLiteral.Failure), and the error a failed `!!` shows
+// (analysis.TypedLiteral.Failure), and the error a failed `!` shows
 // (FileAnalysis.UnwrapFailures). `holeDisplay` (irdisplayhole.go) reads a
 // hole's record, `irErrorRenderFunc` a failure's (`literalRender`,
 // `bangRender`), and `renderDisplay` lowers one: a String is itself, a

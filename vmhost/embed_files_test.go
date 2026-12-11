@@ -143,24 +143,24 @@ end
 
 fn main() -> Result<Unit, io.Error>
     io.print(fs.read_text("seed.txt"))
-    w = fs.create("out.txt", mode: .ReplaceAtomically)??
+    w = fs.create("out.txt", mode: .ReplaceAtomically)?
     defer io.Writer.discard(w)
-    io.Writer.write_text(w, "written")??
-    io.Writer.close(w)??
-    fs.create_dir("d/e", parents: True)??
-    fs.write_text("d/e/f.txt", "deep")??
+    io.Writer.write_text(w, "written")?
+    io.Writer.close(w)?
+    fs.create_dir("d/e", parents: True)?
+    fs.write_text("d/e/f.txt", "deep")?
     io.print(fs.list("d") |> Result.map(fn es -> es |> Iter.map(fn e -> e.name) |> Iter.to_list()))
-    io.print((fs.metadata("d/e/f.txt")??).size)
-    f = fs.open_file("d/e/f.txt")??
+    io.print((fs.metadata("d/e/f.txt")?).size)
+    f = fs.open_file("d/e/f.txt")?
     defer File.close_quietly(f)
     io.print(File.read_at(f, 1, max: 2) == Ok(Some(String.to_bytes("ee"))))
-    File.close(f)??
-    fs.rename("d/e/f.txt", "moved.txt")??
-    fs.remove_all("d")??
+    File.close(f)?
+    fs.rename("d/e/f.txt", "moved.txt")?
+    fs.remove_all("d")?
     io.print(fs.read_text("missing.txt"))
     io.print(fs.read_text("/secret/key"))
     io.print(fs.within("/work", fn -> Ok(1)))
-    dir = fs.make_temp_dir()??
+    dir = fs.make_temp_dir()?
     defer fs.remove_all_quietly(dir)
     io.print(fs.write_text(path.join(dir, "t.txt"), "t") == Ok(Unit))
     Ok(Unit)
@@ -219,9 +219,9 @@ func TestEmbedFiles_DiskFilesWrapped(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("` + filepath.ToSlash(filepath.Join(dir, "in.txt")) + `")??
-    fs.write_text("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `", text + "!")??
-    m = fs.metadata("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `")??
+    text = fs.read_text("` + filepath.ToSlash(filepath.Join(dir, "in.txt")) + `")?
+    fs.write_text("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `", text + "!")?
+    m = fs.metadata("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `")?
     io.print(m.size)
     Ok(Unit)
 end
@@ -261,12 +261,12 @@ func TestEmbedFiles_SetModeCarriesTheHighBits(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    fs.write_text("run.sh", "")??
-    fs.set_mode("run.sh", 0o4755)??
-    io.print((fs.metadata("run.sh")??).mode == 0o4755)
-    fs.create_dir("shared")??
-    fs.set_mode("shared", 0o3777)??
-    io.print((fs.metadata("shared")??).mode == 0o3777)
+    fs.write_text("run.sh", "")?
+    fs.set_mode("run.sh", 0o4755)?
+    io.print((fs.metadata("run.sh")?).mode == 0o4755)
+    fs.create_dir("shared")?
+    fs.set_mode("shared", 0o3777)?
+    io.print((fs.metadata("shared")?).mode == 0o3777)
     Ok(Unit)
 end
 `

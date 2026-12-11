@@ -58,13 +58,13 @@ pub opaque struct Bits
     /// have, each `x` a bit it may have either way, and each lowercase
     /// letter but `x` a bit of the pattern's field, all of whose bits are
     /// one letter written together. `_` groups bits and is not one.
-    //! assert Bits.width(Bits.parse("10xx_xxxx")??) == 8
+    //! assert Bits.width(Bits.parse("10xx_xxxx")?) == 8
     //! assert Bits.parse("") == Err(Error.Empty)
     //! assert Bits.parse("10x2") == Err(Error.Character{index: 3, found: "2"})
     //! assert Bits.parse("aabb") == Err(Error.SecondField{index: 2, field: "a", found: "b"})
     //! assert Bits.parse("a0a") == Err(Error.SplitField{index: 2, field: "a"})
     //! assert Bits.parse("aa0a") == Err(Error.SplitField{index: 3, field: "a"})
-    //! assert Bits.width(Bits.parse("aa_aa")??) == 4
+    //! assert Bits.width(Bits.parse("aa_aa")?) == 4
     //
     pub fn parse(text: String) -> Result<Bits, Error>
         start = Scan{

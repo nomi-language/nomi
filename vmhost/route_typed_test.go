@@ -32,7 +32,7 @@ fn main()
         Route.to_with(post, show),
         Route.to_with(page, fn _, p -> Response{body: Body.Text("${p.name} ${p.n + 1}")}),
         Route.to_with(any, fn _, p -> Response{body: Body.Text(p.x)}),
-    ])!!
+    ])!
 
     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
     io.print(Response.text(get("/")))
@@ -123,7 +123,7 @@ fn main()
         Route.to(Route´GET /g´, fn request -> if request.url.path == "/g" then Ok(Response{body: Body.Text("lambda ok")}) else Err(Response.error(Status.not_found, "no"))),
         Route.to_with(post, show),
         Route.to_with(item, fn _, p -> if p.n > 0 then Ok(Response{body: Body.Text("item ${p.n}")}) else Err(Oops{message: "bad item"})),
-    ])!!
+    ])!
     line = fn target: String ->
         response = Router.serve(router, testing.request(Method.Get, target))
         io.print("${target} ${response.status} ${Response.text(response)}")
@@ -277,7 +277,7 @@ fn main()
         Route.to("GET /home", fn _ -> Ok(Response{body: Body.Text("home")})),
         Route.to("GET /gone", fn _ -> Err(Response.error(Status.not_found, "gone"))),
         Route.to("GET /named", named),
-    ])!!
+    ])!
     io.print(Response.text(Router.serve(router, testing.request(Method.Post, "/admin/posts/7/edit"))))
     io.print(Response.text(Router.serve(router, testing.request(Method.Get, "/home"))))
     io.print(Router.serve(router, testing.request(Method.Get, "/gone")).status)
@@ -320,7 +320,7 @@ fn main()
         "PUT /todos/{id}" |> Route.to_with(update),
         Route.to_with("GET /names/{id}", fn _, p -> Response{body: Body.Text(p.id + "!")}),
         Route.to_with("GET /n/{id}", fn _: Request, p: {id: Int} -> Response{body: Body.Text("${p.id * 2}")}),
-    ])!!
+    ])!
 
     serve = fn method: Method, target: String -> Router.serve(router, testing.request(method, target))
     io.print(Response.text(serve(Method.Patch, "/todos/41")))
@@ -409,7 +409,7 @@ fn main()
         Route.to_with("GET /b/{id}", wrap(wrap2(show2))),
         Route.to_with(Route´GET /c/{id}´, concrete(show)),
         "GET /d/{id}" |> Route.to_with(wrap(show)),
-    ])!!
+    ])!
     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
     io.print(Response.text(get("/a/7")))
     io.print(Response.text(get("/b/7")))
@@ -530,7 +530,7 @@ fn main()
         Route.to_with(mixed, fn _, p -> Response{body: Body.Text("${p.user} ${p.tab} ${p.n}")}),
         Route.to_with(´GET /g/{x}´ as Route<{x: Slug}>, fn _, p -> Response{body: Body.Text("${p.x}")}),
         Route.to_with(´GET /p/{x}´ as Route<{x: Page}>, fn _, p -> Response{body: Body.Text("${p.x}")}),
-    ])!!
+    ])!
     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
     io.print(Response.text(get("/m/00000000-0000-0000-0000-000000000000/likes/5")))
     io.print(get("/m/00000000-0000-0000-0000-000000000000/other/5").status)

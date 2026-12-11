@@ -355,47 +355,66 @@ func Shown(output, failure string) string {
 // FrameHeading and the lines after it.
 //
 // A program still running at a later tick, an animation, holds a second
-// frame at the end of the section, after a line that reads
-// LaterFrameHeading (rehype-shiki.mjs's LATER_FRAME_HEADING): the frame it
-// showed at that tick (stdcanvas.Watch). The page gives an animation's
-// picture a time control, and for a goal lesson's goal the reader's frame
-// at that tick must match it too.
+// frame in the section, after a line that reads LaterFrameHeading
+// (rehype-shiki.mjs's LATER_FRAME_HEADING): the frame it showed at that
+// tick (stdcanvas.Watch). The page gives an animation's picture a time
+// control, and for a goal lesson's goal the reader's frame at that tick
+// must match it too.
+//
+// A program that reads its input (vmhost's Program.ReadsInput) ends the
+// section with a line that reads InputHeading (rehype-shiki.mjs's
+// INPUT_HEADING), after its last frame. The page gives such a picture its
+// time control's button alone and no coordinate grid, from before any
+// run.
 const (
 	FrameHeading      = "first frame:"
 	LaterFrameHeading = "later frame:"
+	InputHeading      = "reads input"
 )
 
 // WithFrame is shown, what the output panel shows, followed by the frame
 // section holding first, a frame's text, and later, the later frame's
-// text, or "" for none.
-func WithFrame(shown, first, later string) string {
+// text, or "" for none, and ending in InputHeading's line when readsInput.
+func WithFrame(shown, first, later string, readsInput bool) string {
 	if shown != "" && !strings.HasSuffix(shown, "\n") {
 		shown += "\n"
 	}
 	section := shown + FrameHeading + "\n" + first
-	if later == "" {
-		return section
+	if later != "" {
+		section = lineEnded(section) + LaterFrameHeading + "\n" + later
 	}
-	if !strings.HasSuffix(section, "\n") {
-		section += "\n"
+	if readsInput {
+		section = lineEnded(section) + InputHeading + "\n"
 	}
-	return section + LaterFrameHeading + "\n" + later
+	return section
+}
+
+// lineEnded is text ending in a line break.
+func lineEnded(text string) string {
+	if strings.HasSuffix(text, "\n") {
+		return text
+	}
+	return text + "\n"
 }
 
 // SplitFrame answers an expect block's lines before its frame section, the
-// section's first frame and its later frame (nil for none), and whether it
-// has a section (WithFrame).
-func SplitFrame(expected []string) (shown, first, later []string, draws bool) {
+// section's first frame and its later frame (nil for none), whether it
+// has a section, and whether the section ends in InputHeading's line
+// (WithFrame). Neither frame holds that line.
+func SplitFrame(expected []string) (shown, first, later []string, draws, readsInput bool) {
 	for i := len(expected) - 1; i >= 0; i-- {
 		if expected[i] == FrameHeading {
 			first = expected[i+1:]
+			if n := len(first); n > 0 && first[n-1] == InputHeading {
+				first, readsInput = first[:n-1], true
+			}
 			if j := slices.Index(first, LaterFrameHeading); j >= 0 {
 				first, later = first[:j], first[j+1:]
 			}
-			return expected[:i], first, later, true
+			return expected[:i], first, later, true, readsInput
 		}
 	}
-	return expected, nil, nil, false
+	return expected, nil, nil, false, false
 }
 
 // CheckOutput compares captured program output against expected lines. It is a

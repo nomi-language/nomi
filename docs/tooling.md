@@ -782,7 +782,7 @@ dependency handed one needs no `std::fs` in its entry:
 ```nomi
 // main.nomi, whose [effects.self] allows std::fs
 fn main() -> Result<Unit, io.Error>
-    data = fs.open_dir("data")??
+    data = fs.open_dir("data")?
     defer Dir.close(data)
     reports.write_daily(data)
 end
@@ -1680,7 +1680,7 @@ that block.
   literals nest three deep, the outermost breaks. A list that holds a
   comment is written one item per line.
 - **Operators.** A long comparison or `and`/`or` chain breaks before each
-  operator, the right operand one indent in. A `??` or `!!` sits against
+  operator, the right operand one indent in. A `?` or `!` sits against
   its expression.
 - **Comments.** A trailing comment is never moved to make room, so it may
   run past 100 columns.

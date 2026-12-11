@@ -244,14 +244,14 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L1018
+C book/a-function-with-no-name.md:L1019
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L1062
+C book/a-function-with-no-name.md:L1063
 E 1
 N 1
 H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
@@ -280,7 +280,7 @@ T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L1149
+C book/a-function-with-no-name.md:L1150
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -290,12 +290,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L927
+C book/a-function-with-no-name.md:L928
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1142
+C book/a-list-of-rocks.md:L1143
 E 1
 N 1
 H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
@@ -322,7 +322,7 @@ T         = [Rock{x: 5.0, y: 7.0}]
 T ok no rocks stay no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1227
+C book/a-list-of-rocks.md:L1228
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -332,17 +332,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1800
+C book/a-list-of-rocks.md:L1802
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L798
+C book/a-list-of-rocks.md:L799
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L869
+C book/a-list-of-rocks.md:L870
 E 0
 N 0
 H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
@@ -436,7 +436,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-table.md:L2580
+C book/a-table.md:L2581
 E 0
 N 0
 H 6b388afa428f6f74fb1dadbe85e3bf13c7bf0c1b1695223929c4a92bb31104a9
@@ -446,7 +446,7 @@ T dbg line 9: score + 1 = 8
 T dbg line 13: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
 T dbg line 21: numbered = ["1. linus", "2. edsger", "3. grace"]
 T
-C book/a-table.md:L2636
+C book/a-table.md:L2637
 E 0
 N 0
 H 1be3fcab05cef634783a73b66b1e2ca50fb22fe3151785939b53c185d761cd05
@@ -461,7 +461,7 @@ T edsger.....9
 T grace......7
 T linus.....12
 T
-C book/a-table.md:L2700
+C book/a-table.md:L2701
 E 0
 N 0
 H dbc2215831ea623b87fa653b95d1d598d68896b5d0212545763edea584b01a3a
@@ -471,7 +471,7 @@ T dbg line 6: Iter.sort_by(words, .Descending, fn word -> String.length(word)) =
 T dbg line 7: Iter.to_list(Iter.take(words, 2)) = ["pear", "fig"]
 T dbg line 8: Iter.to_list(Iter.take(Iter.sort(words), 9)) = ["banana", "fig", "kiwi", "pear"]
 T
-C book/a-table.md:L2734
+C book/a-table.md:L2735
 E 1
 N 1
 H 4ece3f49a7b745b623e4f56ca274de2b3d1a0305cc06033cbd452b7274fd40b3
@@ -486,7 +486,7 @@ T         = ["cake", "soup"]
 T ok one item
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-table.md:L2807
+C book/a-table.md:L2808
 E 1
 N 1
 H 5f0358a250c9b4793d16efa9536f97f5466328192b97941e3643611f68470acc
@@ -504,7 +504,7 @@ T       longest_first(["cherry", "plum"])
 T         = ["plum", "cherry"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L2850
+C book/a-table.md:L2851
 E 1
 N 1
 H 5e3b3b775bbf27993078d8faa7e875480e55a0add914142e71259d97974aa0d6
@@ -522,7 +522,7 @@ T       numbered(["alan"])
 T         = ["0. alan"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L2901
+C book/a-table.md:L2902
 E 1
 N 1
 H 0d1f4358142925c27c2a7063c08973a813e01d86731f386946e813f8f4074b21
@@ -609,7 +609,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L1541
+C book/boiling-it-down.md:L1542
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -619,7 +619,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L1586
+C book/boiling-it-down.md:L1587
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -629,7 +629,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L1625
+C book/boiling-it-down.md:L1626
 E 1
 N 1
 H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
@@ -648,7 +648,7 @@ T         = 1
 T ok no rounds
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1676
+C book/boiling-it-down.md:L1677
 E 1
 N 1
 H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
@@ -671,7 +671,7 @@ T         = 2
 T ok no rocks
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1760
+C book/boiling-it-down.md:L1761
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -681,7 +681,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L194
+C book/change-the-game.md:L195
 E 0
 N 1
 H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
@@ -690,7 +690,7 @@ T ok a ship below the floor is put back on it
 T ok a ship in the middle stays where it is
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L257
+C book/change-the-game.md:L258
 E 0
 N 0
 H 8aad01167833833c356e45d86f5cee172a5cb342aff8a93812653d87576f4498
@@ -699,7 +699,7 @@ T dbg line 3: between(155, -155, 155) = 155.0
 T dbg line 4: between(160, -155, 155) = 155.0
 T dbg line 5: between(-400, -155, 155) = -155.0
 T
-C book/change-the-game.md:L288
+C book/change-the-game.md:L289
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -843,7 +843,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L1022
+C book/keeping-some.md:L1023
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -851,7 +851,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L1058
+C book/keeping-some.md:L1059
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -870,7 +870,7 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L1119
+C book/keeping-some.md:L1120
 E 1
 N 1
 H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
@@ -910,7 +910,7 @@ T       rocks_left(rocks, ship)
 T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L1243
+C book/keeping-some.md:L1244
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -920,7 +920,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L957
+C book/keeping-some.md:L958
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -930,7 +930,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/lists-from-numbers.md:L1922
+C book/lists-from-numbers.md:L1923
 E 0
 N 0
 H e32b598ef98473bcb6e28e1a13ee100e711be8ff10dd15cf487b8b3baa52a9d2
@@ -940,7 +940,7 @@ T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L1964
+C book/lists-from-numbers.md:L1965
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -950,7 +950,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L2000
+C book/lists-from-numbers.md:L2001
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -969,7 +969,7 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L2055
+C book/lists-from-numbers.md:L2056
 E 1
 N 1
 H 50a23d1cc3e08cd653088701b989f49d905fc56e59cfa4c65dcf1b4d6cb8273c
@@ -993,7 +993,7 @@ T       sum_to(1)
 T         = 0
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L2107
+C book/lists-from-numbers.md:L2108
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1119,7 +1119,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/one-of-several-kinds.md:L1976
+C book/one-of-several-kinds.md:L1977
 E 0
 N 0
 H dd39b7a80282ee77a3cff8781554316c35835ca45fdae79cc0b9c25f68ff5379
@@ -1129,7 +1129,7 @@ T dbg line 10: price(bigger(.Small)) = 3
 T dbg line 11: price(bigger(bigger(.Small))) = 4
 T dbg line 12: price(bigger(.Large)) = 4
 T
-C book/one-of-several-kinds.md:L2027
+C book/one-of-several-kinds.md:L2028
 E 1
 N 1
 H 9774bc529295b9a7ea4a3d5047ead301f103fbe2c4c01e7ef578e5b979e5b813
@@ -1145,7 +1145,7 @@ T       cents(.Dime)
 T         = 5
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-of-several-kinds.md:L2098
+C book/one-of-several-kinds.md:L2099
 E 1
 N 1
 H b984ac4c2ef760561ce01367cf07969382f258f4311e85ef11f7865bbcf59dd4
@@ -1163,7 +1163,7 @@ T       name(after(.Winter))
 T         = "winter"
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-of-several-kinds.md:L2192
+C book/one-of-several-kinds.md:L2193
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1235,7 +1235,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/text-is-data-too.md:L1971
+C book/text-is-data-too.md:L1972
 E 0
 N 0
 H 3aa5f4404391f43ea78e66e15c25e62716bbd684ee4e9877c0bf9aae3f5609a9
@@ -1244,7 +1244,7 @@ T ADA.......12
 T GRACE......7
 T LINUS....104
 T
-C book/text-is-data-too.md:L2020
+C book/text-is-data-too.md:L2021
 E 0
 N 0
 H 5a7d412cf7dc752f32279e83109773779b0c5e2b8c5502abc4e3ba7bf0d8727a
@@ -1253,7 +1253,7 @@ T dbg line 5: String.words(kinds) = ["silver", "gold", "emerald"]
 T dbg line 6: Iter.count(String.words(kinds)) = 3
 T dbg line 14: titles = "Silver, Gold, Emerald"
 T
-C book/text-is-data-too.md:L2058
+C book/text-is-data-too.md:L2059
 E 0
 N 0
 H ab7735523f53155952f947822ca3d7a708c610e633ae4f4779c2595d42a521c4
@@ -1264,7 +1264,7 @@ T dbg line 5: String.pad_start("7", 3, "0") = "007"
 T dbg line 6: String.length(String.trim("  star  ")) = 4
 T dbg line 7: String.pad_end("emerald", 4, ".") = "emerald"
 T
-C book/text-is-data-too.md:L2090
+C book/text-is-data-too.md:L2091
 E 1
 N 1
 H 2ff315cd5adcfad5fa11bc7bd5f4bb32e9896aea6da9d942a378ebe8d443c51b
@@ -1282,7 +1282,7 @@ T       shout("Go")
 T         = "Go!"
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/text-is-data-too.md:L2135
+C book/text-is-data-too.md:L2136
 E 1
 N 1
 H 6d3db37498bdd8256ad125fee88f3ca9e2cbb86525b5c22a932fe81891fcefad
@@ -1296,7 +1296,7 @@ T         = "Hello,   grace "
 T ok all capitals
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/text-is-data-too.md:L2192
+C book/text-is-data-too.md:L2193
 E 1
 N 1
 H 7459677a0eeccc45ecc95a6a7b778fad72de608bae270fab8f24308a302154bf
@@ -1432,21 +1432,21 @@ H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L343
+C cheat-sheet.md:L344
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L430
+C cheat-sheet.md:L431
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L472
+C cheat-sheet.md:L473
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -1460,7 +1460,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L536
+C cheat-sheet.md:L537
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -1469,7 +1469,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L601
+C cheat-sheet.md:L602
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1479,12 +1479,12 @@ T
 C collections.md:L137
 E 0
 N 0
-H 69fdc708b75c8fb84f67029c760f87bb81c50974a807e5197079d25db8c7dfb4
+H 420f5db3a113f97007b4e2b9bc5942d310fd2b202ac41962c17ce71457918053
 T dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 T dbg line 5: Vector.length(names) = 3
 T dbg line 6: Vector.get(names, 1) = Some("Grace")
 T dbg line 7: Vector.get(names, 5) = None
-T dbg line 8: Vector.get(names, 1)!! = "Grace"
+T dbg line 8: Vector.get(names, 1)! = "Grace"
 T dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
 C collections.md:L188
@@ -3282,8 +3282,8 @@ T
 C http.md:L609
 E 0
 N 0
-H f0541bb6f9fcc619667359d5e3a57790786af95b00dff57cfa069e7b9223ffcf
-T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!!}" = "/files/avatars/7.png"
+H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
+T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
 T dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
 C http.md:L67
@@ -4355,7 +4355,7 @@ T dbg line 3: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 10: numbers = [1]
 T dbg line 11: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L542
+C pattern-matching.md:L544
 E 0
 N 0
 H 48d62ce5395a9505eee3fe27703ca50bbfb7b73886e85f2e0a4376cb80e08264
@@ -4456,7 +4456,7 @@ T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
 T
-C play-demo.md:L137
+C play-demo.md:L138
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

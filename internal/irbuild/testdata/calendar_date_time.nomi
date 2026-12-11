@@ -59,7 +59,7 @@ fn run() -> Result<Unit, Error>
     // Interpolation, so the fragment list has a Dynamic member and not only
     // Static ones. A lowering that dropped the dynamic arm parses "2026--04".
     mm = "07"
-    july = Date"2026-${mm}-04"??
+    july = Date"2026-${mm}-04"?
     io.print("interpolated = " + Date.to_string(july))
 
     // --- RENDERING ROUND TRIPS ------------------------------------------------
@@ -172,8 +172,8 @@ fn run() -> Result<Unit, Error>
     // `Time.new` is a Nomi body with `second: Int = 0, nanosecond: Int = 0`, so
     // the short call goes through the stdlib's arity-reduced wrapper. The
     // rejection row exercises its validation rather than rt's parser.
-    io.print("built = " + Time.to_string(Time.new(8, 30)??))
-    io.print("built_full = " + Time.to_string(Time.new(8, 30, 15, 250000000)??))
+    io.print("built = " + Time.to_string(Time.new(8, 30)?))
+    io.print("built_full = " + Time.to_string(Time.new(8, 30, 15, 250000000)?))
     io.print("rejected = " + time_fault_text(Time.new(25, 0, 0)))
 
     // `Time.between` is a Nomi body over the module-private `day_nanos`, so this

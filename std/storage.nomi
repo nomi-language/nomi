@@ -7,7 +7,7 @@
 //# ```nomi
 //# fn save_avatar(user_id: Int, data: Bytes) -> Result<Url, storage.Error>
 //#     key = "avatars/${user_id}.png"
-//#     Store.put(App.store, key, data, "image/png")??
+//#     Store.put(App.store, key, data, "image/png")?
 //#     Store.url(App.store, key)
 //# end
 //# ```
@@ -21,7 +21,7 @@
 //# ```nomi
 //# store =
 //#     if production then
-//#         s3.store(config)??
+//#         s3.store(config)?
 //#     else
 //#         storage.local("tmp/files", public_base: Some(Url"/files/"))
 //#     end
@@ -56,9 +56,9 @@
 //# pages to the end:
 //#
 //# ```nomi
-//# page = Store.list(App.store, ListOptions{prefix: "avatars/", delimiter: "/"})??
+//# page = Store.list(App.store, ListOptions{prefix: "avatars/", delimiter: "/"})?
 //#
-//# everything = storage.list_all(App.store, prefix: "avatars/")??
+//# everything = storage.list_all(App.store, prefix: "avatars/")?
 //# ```
 //#
 //# Objects move whole, as `Bytes`; there is no streaming or multipart
@@ -222,7 +222,7 @@ derive Debug for Listing
 //!
 //! store: Store = Memory.new()
 //! assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
-//! assert Store.get(store, "notes/a.txt")!!.data == String.to_bytes("hi")
+//! assert Store.get(store, "notes/a.txt")!.data == String.to_bytes("hi")
 //! assert Store.exists(store, "notes/b.txt") == Ok(False)
 //
 pub interface Store
@@ -404,7 +404,7 @@ end
 //! store = Memory.new()
 //! _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
 //! _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
-//! all = list_all(store, prefix: "a/", delimiter: "/", page_size: 1)!!
+//! all = list_all(store, prefix: "a/", delimiter: "/", page_size: 1)!
 //! assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
 //! assert all.prefixes == ["a/2/"]
 //! assert all.next == None
@@ -419,7 +419,7 @@ pub fn list_all(
 end
 
 fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, Error>
-    listed = Store.list(store, options)??
+    listed = Store.list(store, options)?
 
     all = Listing{
         objects:  done.objects + listed.objects,
@@ -524,8 +524,8 @@ end
 //!
 //! ran = testing.run(testing.Sandbox{}, fn ->
 //!     store = local("files", public_base: Some(Url"/files/"))
-//!     Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain")??
-//!     Ok((Store.get(store, "a/b.txt")??.info.content_type, "${Store.url(store, "a/b.txt")??}"))
+//!     Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain")?
+//!     Ok((Store.get(store, "a/b.txt")?.info.content_type, "${Store.url(store, "a/b.txt")?}"))
 //! end)
 //!
 //! assert ran.value == Ok(("text/plain", "/files/a/b.txt"))
@@ -569,9 +569,9 @@ end
 //! fn on_disk(
 //!     check: (Dir) -> List<storage_testing.Broken>,
 //! ) -> Result<List<storage_testing.Broken>, io.Error>
-//!     path = fs.make_temp_dir()??
+//!     path = fs.make_temp_dir()?
 //!     defer fs.remove_all_quietly(path)
-//!     root = fs.open_dir(path)??
+//!     root = fs.open_dir(path)?
 //!     defer Dir.close(root)
 //!     Ok(check(root))
 //! end
@@ -666,27 +666,27 @@ end
 
 impl Store for Local
     fn put(local: Local, key: String, data: Bytes, content_type: String) -> Result<Unit, Error>
-        check_key(key)??
-        check_content_type(content_type)??
+        check_key(key)?
+        check_content_type(content_type)?
         object = Local.object_path(local, key)
         type_file = Local.type_path(local, key)
-        make_parent(local, key, object)??
-        make_parent(local, key, type_file)??
+        make_parent(local, key, object)?
+        make_parent(local, key, type_file)?
 
         Local.write(local, type_file, String.to_bytes(content_type))
-        |> Result.map_err(fn e -> from_io(key, e))??
+        |> Result.map_err(fn e -> from_io(key, e))?
 
         Local.write(local, object, data)
         |> Result.map_err(fn e -> from_io(key, e))
     end
 
     fn get(local: Local, key: String) -> Result<Object, Error>
-        check_key(key)??
+        check_key(key)?
         object = Local.object_path(local, key)
-        meta = Local.metadata(local, object) |> Result.map_err(fn e -> missing(key, e))??
+        meta = Local.metadata(local, object) |> Result.map_err(fn e -> missing(key, e))?
         if meta.kind != Kind.File then return Err(Error.NotFound{key:})
-        data = Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))??
-        content_type = Local.content_type(local, key, fn -> Ok(data))??
+        data = Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))?
+        content_type = Local.content_type(local, key, fn -> Ok(data))?
 
         Ok(
             Object{
@@ -697,14 +697,14 @@ impl Store for Local
     end
 
     fn info(local: Local, key: String) -> Result<Option<Info>, Error>
-        check_key(key)??
+        check_key(key)?
         object = Local.object_path(local, key)
 
         case Local.metadata(local, object)
             Ok(meta) when meta.kind == Kind.File ->
                 content_type = Local.content_type(local, key, fn ->
                     Local.read(local, object) |> Result.map_err(fn e -> missing(key, e))
-                end)??
+                end)?
 
                 Ok(Some(Info{size: meta.size, content_type:, modified: meta.modified}))
 
@@ -720,7 +720,7 @@ impl Store for Local
     end
 
     fn delete(local: Local, key: String) -> Result<Unit, Error>
-        check_key(key)??
+        check_key(key)?
         object = Local.object_path(local, key)
 
         is_file =
@@ -735,7 +735,7 @@ impl Store for Local
                     end
             end
 
-        if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))??
+        if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))?
 
         case Local.remove(local, Local.type_path(local, key))
             Ok(_) ->
@@ -750,7 +750,7 @@ impl Store for Local
     end
 
     fn url(local: Local, key: String) -> Result<Url, Error>
-        check_key(key)??
+        check_key(key)?
 
         case local.public_base
             Some(base) -> Ok(join_key(base, key))
@@ -759,7 +759,7 @@ impl Store for Local
     end
 
     fn list(local: Local, options: ListOptions) -> Result<Listing, Error>
-        check_prefix(options.prefix)??
+        check_prefix(options.prefix)?
 
         base =
             if String.ends_with?(local.root, "/") then
@@ -785,7 +785,7 @@ impl Store for Local
                         Err(from_io(options.prefix, e))
                 end
             end)
-            |> Result.collect()??
+            |> Result.collect()?
 
         Ok(page(Option.values(entries), options))
     end
@@ -804,7 +804,7 @@ fn local_entry(
     if Iter.any_match?(segments, fn s -> String.starts_with?(s, ".")) then return Ok(None)
     key = segments |> Iter.map(key_segment) |> String.join("/")
     if not String.starts_with?(key, prefix) then return Ok(None)
-    meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))??
+    meta = Local.metadata(local, file) |> Result.map_err(fn e -> from_io(key, e))?
     Ok(Some(Entry{key:, size: meta.size, modified: meta.modified}))
 end
 

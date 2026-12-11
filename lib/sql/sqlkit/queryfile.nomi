@@ -429,7 +429,7 @@ fn parameters(
         end)
         |> Result.collect()
 
-    params = parsed??
+    params = (parsed)?
 
     (_, twice) = Iter.reduce(params, ([], None), fn acc, p ->
         (seen, twice) = acc

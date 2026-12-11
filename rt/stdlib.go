@@ -513,6 +513,10 @@ func FloatTan(x float64) float64 { return math.Tan(x) }
 // positive x axis, in radians from -π to π.
 func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
 
+// FloatHypot is `Float.hypot`: the distance of the point (x, y) from 0, 0,
+// computed without overflowing where x*x or y*y would.
+func FloatHypot(x, y float64) float64 { return math.Hypot(x, y) }
+
 // FloatBits is `Float.to_bits`: the IEEE 754 bit pattern as an Int64, two's
 // complement, so a negative Float's is negative. It backs the Float
 // `Hashable` impl too.
