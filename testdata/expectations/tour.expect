@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 240
+declared-cases 241
 failing 40
 C app-fields.md:L105
 E 0
@@ -1317,96 +1317,108 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/text-is-data-too.md:L19
+C book/text-is-data-too.md:L18
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 81db6bdd8007c5d9801bcf8b838fa0e33ff552ad0d88f09c35634d560a98b4bc
+T ok every sixth enemy to arrive is a shark
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 11 passed, 0 failed
 T
-C book/text-is-data-too.md:L1972
+C book/text-is-data-too.md:L3494
 E 0
 N 0
-H 3aa5f4404391f43ea78e66e15c25e62716bbd684ee4e9877c0bf9aae3f5609a9
-T TOP SCORES
-T ADA.......12
-T GRACE......7
-T LINUS....104
+H 9c49155b32c4ecf37c77699cc633a15d42009334d5a9174498e1abeba931d559
+T TUSK
+T ADA.......12   1:05
+T GRACE......7  10:00
+T LINUS....104   0:09
 T
-C book/text-is-data-too.md:L2021
+C book/text-is-data-too.md:L3549
 E 0
 N 0
-H 5a7d412cf7dc752f32279e83109773779b0c5e2b8c5502abc4e3ba7bf0d8727a
-T dbg line 4: String.length(kinds) = 19
-T dbg line 5: String.words(kinds) = ["silver", "gold", "emerald"]
+H 18ee205e9bd0b72a5b21a09b26485eeb3b2927ad8f20bf5c3c406d67fb5c8416
+T dbg line 4: String.length(kinds) = 18
+T dbg line 5: String.words(kinds) = ["crab", "shark", "narwhal"]
 T dbg line 6: Iter.count(String.words(kinds)) = 3
-T dbg line 14: titles = "Silver, Gold, Emerald"
+T dbg line 14: names = "Crab, Shark, Narwhal"
 T
-C book/text-is-data-too.md:L2059
+C book/text-is-data-too.md:L3587
 E 0
 N 0
-H ab7735523f53155952f947822ca3d7a708c610e633ae4f4779c2595d42a521c4
-T dbg line 2: String.length("star") = 4
-T dbg line 3: String.uppercase("star") = "STAR"
-T dbg line 4: String.pad_end("star", 6, "*") = "star**"
+H d67260db64eadc32db7d48943b8b12273b8ee8e4fa1130ca0a3aa587a17f6981
+T dbg line 2: String.length("crab") = 4
+T dbg line 3: String.uppercase("crab") = "CRAB"
+T dbg line 4: String.pad_end("crab", 6, "*") = "crab**"
 T dbg line 5: String.pad_start("7", 3, "0") = "007"
-T dbg line 6: String.length(String.trim("  star  ")) = 4
-T dbg line 7: String.pad_end("emerald", 4, ".") = "emerald"
+T dbg line 6: String.length(String.trim("  crab  ")) = 4
+T dbg line 7: String.pad_end("narwhal", 4, ".") = "narwhal"
 T
-C book/text-is-data-too.md:L2091
+C book/text-is-data-too.md:L3619
 E 1
 N 1
-H 2ff315cd5adcfad5fa11bc7bd5f4bb32e9896aea6da9d942a378ebe8d443c51b
+H 0b9a16476924f1640e833f73134090af3e1eb57a2b4334a3996477fd5bbdd2e3
 T FAIL a word
 T   line 7: assertion failed
-T     assert shout("stop") == "STOP!"
+T     assert banner("bitten") == "BITTEN!"
 T     values:
-T       shout("stop")
-T         = "stop!"
-T FAIL a word with capitals already
+T       banner("bitten")
+T         = "bitten!"
+T FAIL words with capitals already
 T   line 11: assertion failed
-T     assert shout("Go") == "GO!"
+T     assert banner("Game over") == "GAME OVER!"
 T     values:
-T       shout("Go")
-T         = "Go!"
+T       banner("Game over")
+T         = "Game over!"
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/text-is-data-too.md:L2136
+C book/text-is-data-too.md:L3664
 E 1
 N 1
-H 6d3db37498bdd8256ad125fee88f3ca9e2cbb86525b5c22a932fe81891fcefad
+H 578aaafeef2b1c9ed24f1509ceeb1514036948f9da636016af3d388e4d0307d7
 T ok a tidy name
 T FAIL spaces around the name
 T   line 11: assertion failed
-T     assert tag("  grace ") == "Hello, Grace"
+T     assert title("  pearl ") == "Pearl the narwhal"
 T     values:
-T       tag("  grace ")
-T         = "Hello,   grace "
+T       title("  pearl ")
+T         = "  pearl  the narwhal"
 T ok all capitals
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/text-is-data-too.md:L2193
+C book/text-is-data-too.md:L3721
 E 1
 N 1
-H 7459677a0eeccc45ecc95a6a7b778fad72de608bae270fab8f24308a302154bf
-T FAIL a short item
+H e9d475596366e8cb6f622e2dc4fc55232600f252cdec6653d9b706dcf2e3427c
+T FAIL a crab
 T   line 7: assertion failed
-T     assert row("tea", 3) == "tea..........3"
+T     assert row("crab", 3) == "crab.........3"
 T     values:
-T       row("tea", 3)
-T         = "tea........3"
-T FAIL a long item
+T       row("crab", 3)
+T         = "crab.......3"
+T FAIL a shark
 T   line 11: assertion failed
-T     assert row("sandwich", 12) == "sandwich....12"
+T     assert row("shark", 12) == "shark.......12"
 T     values:
-T       row("sandwich", 12)
-T         = "sandwich..12"
+T       row("shark", 12)
+T         = "shark.....12"
 T FAIL every row is 14 wide
 T   line 15: assertion failed
-T     assert String.length(row("cake", 105)) == 14
+T     assert String.length(row("jellyfish", 105)) == 14
 T     values:
-T       row("cake", 105)
-T         = "cake.....105"
-T       String.length(row("cake", 105))
-T         = 12
+T       row("jellyfish", 105)
+T         = "jellyfish.105"
+T       String.length(row("jellyfish", 105))
+T         = 13
 T test result: FAILED. 0 passed, 3 failed
 T
 C book/time-is-a-number.md:L16
