@@ -123,7 +123,7 @@ func TestSignals_EachSIGHUPIsAValue(t *testing.T) {
 end
 
 fn main() -> Result<Unit, signals.Error>
-    hups = signals.receiver([Signal.Hangup])??
+    hups = signals.receiver([Signal.Hangup])?
     io.print("ready")
     io.print(show(Receiver.receive(hups)))
     io.print(show(Receiver.receive(hups)))
@@ -176,10 +176,10 @@ end
 
 fn main()
     concurrent
-        outer = signals.receiver([Signal.Hangup])!!
+        outer = signals.receiver([Signal.Hangup])!
 
         concurrent
-            inner = signals.receiver([Signal.Hangup])!!
+            inner = signals.receiver([Signal.Hangup])!
             io.print("two")
             io.print("outer ${show(Receiver.receive(outer))}")
             io.print("inner ${show(Receiver.receive(inner))}")
@@ -227,7 +227,7 @@ fn wait(hups: Receiver<Signal>, timeout: Duration) -> String
 end
 
 fn main() -> Result<Unit, signals.Error>
-    hups = signals.receiver([Signal.Hangup])??
+    hups = signals.receiver([Signal.Hangup])?
     io.print(wait(hups, Duration.milliseconds(10)))
     io.print("ready")
     io.print(wait(hups, Duration.seconds(60)))
@@ -264,7 +264,7 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 fn wait() -> Unit
-    hups = signals.receiver([Signal.Hangup])!!
+    hups = signals.receiver([Signal.Hangup])!
     io.print("ready")
     io.print("task ${show(Receiver.receive(hups))}")
 end
@@ -306,7 +306,7 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 fn main()
-    _hups = signals.receiver([Signal.Hangup])!!
+    _hups = signals.receiver([Signal.Hangup])!
     _ = Supervisor.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
     io.print("ready")
     timer.sleep(Duration.seconds(60))

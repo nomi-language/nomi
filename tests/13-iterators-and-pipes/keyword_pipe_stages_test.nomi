@@ -11,7 +11,7 @@ fn parse_id(s: String) -> Result<Int, String>
 end
 
 fn parsed_id(s: String) -> Result<Int, String>
-    id = s |> parse_id()??
+    id = s |> parse_id()?
 
     Ok(id)
 end
@@ -31,7 +31,7 @@ test "head assertions can validate pipeline results"
     assert result == Ok(True)
 end
 
-test "keyword-prefixed `??` unwraps the decorated stage result"
+test "keyword-prefixed `?` unwraps the decorated stage result"
     assert parsed_id("42") == Ok(42)
     assert parsed_id("wat") == Err("expected numeric id")
 end

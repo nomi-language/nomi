@@ -100,11 +100,11 @@ end
 
 /// The node `id`.
 fn get(st: Ist, id: Int) -> INode
-    Vector.get(st.nodes, id)!!
+    Vector.get(st.nodes, id)!
 end
 
 fn put(st: Ist, id: Int, n: INode) -> Ist
-    {..st, nodes: Vector.set(st.nodes, id, n)!!}
+    {..st, nodes: Vector.set(st.nodes, id, n)!}
 end
 
 fn set_kind(st: Ist, id: Int, kind: Inline) -> Ist
@@ -218,7 +218,7 @@ end
 fn scan(st: Ist, line: LineEnd, i: Int, text_start: Int, split: Int) -> Ist
     p = line.s + i
     if i >= line.length then return end_line(st, line, p, text_start, split)
-    c = Bytes.uint8_at(st.buf, p)!!
+    c = Bytes.uint8_at(st.buf, p)!
 
     // A letter, a digit or a byte of a multibyte character starts nothing
     // past the start of a line, and ends an escape: the scan passes the
@@ -409,7 +409,7 @@ end
 // Delimiters.
 fn delimiter(st: Ist, strike: Bool) -> (Ist, Bool)
     before = Cursor.before(st.c, st.lines)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!
     c = at(st, s)
     j = text.skip_byte(st.lines.buf, s, e, c)
     count = j - s
@@ -893,7 +893,7 @@ fn check_box(st: Ist) -> (Ist, Bool)
     mark = at(st, p + 1)
     is_mark = re_space?(mark) or mark == 120 or mark == 88
     if not is_mark or at(st, p + 2) != 93 then return (st, False)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!
     stop = re_spaces_end(st, p + 3, e)
     (st, _) = append(st, .CheckBox{checked: mark == 120 or mark == 88})
     (advance(st, stop - s), True)
@@ -913,7 +913,7 @@ fn code_span(st: Ist) -> (Ist, Bool)
     e = Lines.stop(st.lines, st.c.line)
     opener = text.skip_byte(st.buf, s, e, 96) - s
     after = s + opener
-    ticks = st.ticks |> Option.or_else(fn -> Some(tick_runs(st.buf, 0, {})))!!
+    ticks = st.ticks |> Option.or_else(fn -> Some(tick_runs(st.buf, 0, {})))!
     runs = Map.get(ticks, opener) |> Option.with_default([]) |> runs_from(after)
     st = {..st, ticks: Some(Map.put(ticks, opener, runs))}
 
@@ -991,7 +991,7 @@ end
 
 // Autolinks.
 fn autolink(st: Ist) -> (Ist, Bool)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!
     email = email_end(st, s + 1, e)
 
     (stop, is_email) =
@@ -1126,7 +1126,7 @@ end
 
 // Raw HTML.
 fn raw_html(st: Ist) -> (Ist, Bool)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!
     c1 = at(st, s + 1)
     c2 = at(st, s + 2)
 
@@ -1251,7 +1251,7 @@ fn attribute_value_end(st: Ist, n: Int) -> Int
     c = at(st, w)
 
     if c == 39 or c == 34 then
-        case Bytes.index_of_byte(st.lines.buf, Int.to_byte(c)!!, from: w + 1)
+        case Bytes.index_of_byte(st.lines.buf, Int.to_byte(c)!, from: w + 1)
             Some(q) -> q + 1
             None    -> n
         end
@@ -1270,7 +1270,7 @@ end
 // Bare URLs and email addresses.
 fn linkify(st: Ist) -> (Ist, Bool)
     if st.labels != [] then return (st, False)
-    (s, e) = Cursor.peek_line(st.c, st.lines)!!
+    (s, e) = Cursor.peek_line(st.c, st.lines)!
     c = at(st, s)
     consumes = if c == 32 or c == 42 or c == 95 or c == 126 or c == 40 then 1 else 0
     start = s + consumes
@@ -1362,7 +1362,7 @@ fn bare_email(st: Ist, start: Int, e: Int) -> Option<Int>
     if start < e and text.punct?(at(st, start)) then return None
     stop = email_end(st, start, e)
     if stop < 0 then return None
-    sign = Bytes.index_of_byte(st.lines.buf, 64, from: start)!!
+    sign = Bytes.index_of_byte(st.lines.buf, 64, from: start)!
     if not Iter.any_match?(sign..(stop - 1), fn i -> at(st, i) == 46) then return None
     stop = if at(st, stop - 1) == 46 then stop - 1 else stop
 

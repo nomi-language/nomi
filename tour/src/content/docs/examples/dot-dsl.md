@@ -70,7 +70,7 @@ pub fn parse(text: String) -> Result<Graph, Error>
 
     ["graph {", ..body, "}"] = lines else return Err(.InvalidGraph)
 
-    statements = body |> Iter.map(statement) |> Result.collect()??
+    statements = body |> Iter.map(statement) |> Result.collect()?
 
     empty: Graph = {nodes: {}, edges: {}, attrs: {}}
 
@@ -97,7 +97,7 @@ fn statement(line: String) -> Result<Statement, Error>
                     return Err(.InvalidAttribute)
                 end
 
-                (subject, attributes_in(inner)??)
+                (subject, attributes_in(inner)?)
 
             _ ->
                 return Err(.InvalidAttribute)
@@ -113,7 +113,7 @@ fn statement(line: String) -> Result<Statement, Error>
             Ok(.Node{name:, attributes:})
 
         words ->
-            Ok(.Edges{names: edge_names(words)??, attributes:})
+            Ok(.Edges{names: edge_names(words)?, attributes:})
     end
 end
 
@@ -128,7 +128,7 @@ fn attributes_in(list: String) -> Result<Map<String, Value>, Error>
             _ -> Err(Error.InvalidAttribute)
         end
     end)
-    |> Result.collect()??
+    |> Result.collect()?
     |> Iter.to_map()
     |> Ok()
 end

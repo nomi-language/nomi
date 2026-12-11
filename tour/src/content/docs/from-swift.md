@@ -21,8 +21,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `coffee.price()` | `Priced.price(coffee)`, or `T.price(item)` in a generic |
 | `xs.filter { $0 > 1 }` | `Iter.filter(xs, &(&1 > 1))` |
 | `(a, b)`, `pair.0` | `(a, b)`, `pair.first` |
-| `Int?`, `if let x = option`, `guard let` | `Option<Int>`; `case`, `if Some(x) = option then ..`, or a postfix `??` |
-| `throws`, `try`, `do / catch` | Return `Result<T, E>`; a postfix `??` passes an `Err` up |
+| `Int?`, `if let x = option`, `guard let` | `Option<Int>`; `case`, `if Some(x) = option then ..`, or a postfix `?` |
+| `throws`, `try`, `do / catch` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `Double(x)`, `x as! Coffee` | `Int.to_float(x)`. Nomi's `x as T` is Swift's upcasting `as` only: it states a type the value already fits (`[] as List<String>`) |
 | `a / b` traps when `b` is 0, and an `Int` traps on overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Swift's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
 | `for x in xs { .. }`, `while` | `Iter.each(xs, fn x -> ..)`, a fold, recursion, or `Iter.loop` |
@@ -129,7 +129,7 @@ end
 import coffee.{Coffee, first_large, parse_size, total}
 
 test "the same program"
-    order = [Coffee{size: .Small}, Coffee{size: parse_size("large")!!, shots: 2}]
+    order = [Coffee{size: .Small}, Coffee{size: parse_size("large")!, shots: 2}]
 
     assert total(order) == 8
     assert first_large(order) == Some(Coffee{size: .Large, shots: 2})
@@ -141,6 +141,6 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`parse_size("large")!!` is Swift's `try!`: it traps on an `Err`. A function
-that should pass the failure up writes `??` instead, and returns a `Result`
+`parse_size("large")!` is Swift's `try!`: it traps on an `Err`. A function
+that should pass the failure up writes `?` instead, and returns a `Result`
 itself.

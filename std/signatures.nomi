@@ -190,7 +190,7 @@ pub opaque struct PrivateKey
     //! assert PrivateKey.generate_rsa(bits: 1024) == Err("an RSA key has 2048 to 8192 bits, got 1024")
     //
     pub fn generate_rsa(bits: Int = 2048) -> Result<PrivateKey, String>
-        der = host.generate_rsa(bits)??
+        der = host.generate_rsa(bits)?
         Ok(PrivateKey{kind: .Rsa, der:})
     end
 
@@ -207,17 +207,17 @@ pub opaque struct PrivateKey
     //!     -----END PRIVATE KEY-----
     //!     """
     //!
-    //! key = PrivateKey.from_pem(pem)!!
+    //! key = PrivateKey.from_pem(pem)!
     //! assert PrivateKey.kind(key) == KeyKind.Ed25519
     //! assert PrivateKey.from_pem("hello") == Err("no private key PEM block")
     //
     pub fn from_pem(text: String) -> Result<PrivateKey, String>
-        private(host.private_from_pem(text)??)
+        private(host.private_from_pem(text)?)
     end
 
     /// The private key in DER `der`: PKCS #8, PKCS #1 (RSA) or SEC 1 (EC).
     pub fn from_der(der: Bytes) -> Result<PrivateKey, String>
-        private(host.private_from_der(der)??)
+        private(host.private_from_der(der)?)
     end
 
     /// The Ed25519 key whose private key, in RFC 8032's terms, is the 32
@@ -226,16 +226,16 @@ pub opaque struct PrivateKey
     //! import std::signatures.{PrivateKey, PublicKey}
     //!
     //! // RFC 8032, section 7.1, test 1.
-    //! seed = hex.decode("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")!!
-    //! key = PrivateKey.from_ed25519_seed(seed)!!
-    //! public = PublicKey.ed25519_bytes(PrivateKey.public_key(key))!!
+    //! seed = hex.decode("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")!
+    //! key = PrivateKey.from_ed25519_seed(seed)!
+    //! public = PublicKey.ed25519_bytes(PrivateKey.public_key(key))!
     //! assert hex.encode(public) == "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
     //!
     //! assert PrivateKey.from_ed25519_seed(Bytes.slice(seed, 0, 31))
     //!     == Err("an Ed25519 seed is 32 bytes, got 31")
     //
     pub fn from_ed25519_seed(seed: Bytes) -> Result<PrivateKey, String>
-        der = host.ed25519_from_seed(seed)??
+        der = host.ed25519_from_seed(seed)?
         Ok(PrivateKey{kind: .Ed25519, der:})
     end
 
@@ -246,7 +246,7 @@ pub opaque struct PrivateKey
     //! key = PrivateKey.generate_ecdsa_p256()
     //! pem = PrivateKey.to_pem(key)
     //! assert String.starts_with?(pem, "-----BEGIN PRIVATE KEY-----\n")
-    //! assert PrivateKey.public_key(PrivateKey.from_pem(pem)!!) == PrivateKey.public_key(key)
+    //! assert PrivateKey.public_key(PrivateKey.from_pem(pem)!) == PrivateKey.public_key(key)
     //
     pub fn to_pem(key: PrivateKey) -> NonEmptyString
         host.private_to_pem(key.der)
@@ -294,20 +294,20 @@ pub opaque struct PublicKey
     //!     -----END PUBLIC KEY-----
     //!     """
     //!
-    //! assert PublicKey.kind(PublicKey.from_pem(pem)!!) == KeyKind.Ed25519
+    //! assert PublicKey.kind(PublicKey.from_pem(pem)!) == KeyKind.Ed25519
     //
     pub fn from_pem(text: String) -> Result<PublicKey, String>
-        public(host.public_from_pem(text)??)
+        public(host.public_from_pem(text)?)
     end
 
     /// The public key in DER `der`: PKIX, or PKCS #1 (RSA).
     pub fn from_der(der: Bytes) -> Result<PublicKey, String>
-        public(host.public_from_der(der)??)
+        public(host.public_from_der(der)?)
     end
 
     /// The Ed25519 public key whose 32-byte encoding is `data`.
     pub fn from_ed25519_bytes(data: Bytes) -> Result<PublicKey, String>
-        der = host.ed25519_public_from_bytes(data)??
+        der = host.ed25519_public_from_bytes(data)?
         Ok(PublicKey{kind: .Ed25519, der:})
     end
 
@@ -370,9 +370,9 @@ end
 //! import std::signatures.{self, PrivateKey}
 //!
 //! // RFC 8032, section 7.1, test 2: the one-byte message 0x72.
-//! seed = hex.decode("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")!!
-//! key = PrivateKey.from_ed25519_seed(seed)!!
-//! signature = signatures.sign(key, hex.decode("72")!!)
+//! seed = hex.decode("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")!
+//! key = PrivateKey.from_ed25519_seed(seed)!
+//! signature = signatures.sign(key, hex.decode("72")!)
 //!
 //! assert hex.encode(
 //!     signature
@@ -388,7 +388,7 @@ end
 //!
 //! key = PrivateKey.generate_ecdsa_p256()
 //! message = String.to_bytes("hello")
-//! der = signatures.sign_with(key, Scheme.EcdsaSha256Der, message)!!
+//! der = signatures.sign_with(key, Scheme.EcdsaSha256Der, message)!
 //! assert signatures.valid_with?(PrivateKey.public_key(key), Scheme.EcdsaSha256Der, message, der)
 //!
 //! assert signatures.sign_with(key, Scheme.RsaPssSha256, message)
@@ -410,12 +410,12 @@ end
 //!
 //! // RFC 8032, section 7.1, test 1: the empty message.
 //! key = PublicKey.from_ed25519_bytes(
-//!     hex.decode("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")!!
-//! )!!
+//!     hex.decode("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")!
+//! )!
 //!
 //! signature = hex.decode(
 //!     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
-//! )!!
+//! )!
 //!
 //! assert signatures.valid?(key, Bytes.from_list([]), signature)
 //! refute signatures.valid?(key, String.to_bytes("x"), signature)
@@ -444,12 +444,12 @@ end
 /// message too long for the key and the hash, is an `Err`.
 //! import std::signatures.{self, Encryption, PrivateKey}
 //!
-//! private = PrivateKey.generate_rsa()!!
+//! private = PrivateKey.generate_rsa()!
 //! key = PrivateKey.public_key(private)
 //! secret = String.to_bytes("a key for std::cipher")
 //! label = String.to_bytes("order 7")
 //!
-//! sealed = signatures.encrypt(key, Encryption.RsaOaepSha256, secret, label)!!
+//! sealed = signatures.encrypt(key, Encryption.RsaOaepSha256, secret, label)!
 //! assert signatures.decrypt(private, Encryption.RsaOaepSha256, sealed, label) == Ok(secret)
 //!
 //! assert signatures.encrypt(
@@ -477,14 +477,14 @@ end
 /// the plaintext.
 //! import std::signatures.{self, Encryption, PrivateKey}
 //!
-//! private = PrivateKey.generate_rsa()!!
+//! private = PrivateKey.generate_rsa()!
 //!
 //! sealed = signatures.encrypt(
 //!     PrivateKey.public_key(private),
 //!     Encryption.RsaOaepSha384,
 //!     String.to_bytes("hi"),
 //!     String.to_bytes("a"),
-//! )!!
+//! )!
 //!
 //! assert signatures.decrypt(private, Encryption.RsaOaepSha384, sealed, String.to_bytes("b"))
 //!     == Err("the ciphertext did not decrypt under this key")

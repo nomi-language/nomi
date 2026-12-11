@@ -15,7 +15,7 @@ func TestReturnOnlySelf_SolvedFromTheExpectedType(t *testing.T) {
 	src := `import std::json.{FromJson, Json}
 
 fn count(parsed: Json) -> Result<Int, Json.ShapeError>
-  ids: List<Int> = FromJson.from_json(parsed)??
+  ids: List<Int> = FromJson.from_json(parsed)?
   Ok(Iter.count(ids))
 end`
 	expectClean(t, checkWithStdlib(src))
@@ -30,9 +30,9 @@ end`
 // where Option<Int> is expected".
 func TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded(t *testing.T) {
 	bodies := map[string]string{
-		"under ??":        "  _ = json\n  m: Option<Int> = FromJson.from_json(Json.Null)??\n  Ok(m)",
+		"under ?":         "  _ = json\n  m: Option<Int> = FromJson.from_json(Json.Null)?\n  Ok(m)",
 		"annotated":       "  _ = json\n  r: Result<Option<Int>, Json.ShapeError> = FromJson.from_json(Json.Null)\n  r",
-		"argument solved": "  m: Option<Int> = FromJson.from_json(json)??\n  Ok(m)",
+		"argument solved": "  m: Option<Int> = FromJson.from_json(json)?\n  Ok(m)",
 	}
 	for name, body := range bodies {
 		t.Run(name, func(t *testing.T) {

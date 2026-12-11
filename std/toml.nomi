@@ -416,15 +416,15 @@ end
 fn read_value(nodes: List<String>) -> (Toml.Value, List<String>)
     case nodes
         ["string", s, ..rest] -> (Toml.Value.String(s), rest)
-        ["int", n, ..rest] -> (Toml.Value.Int(String.to_int(n)!!), rest)
+        ["int", n, ..rest] -> (Toml.Value.Int(String.to_int(n)!), rest)
         ["float", x, ..rest] -> (Toml.Value.Float(read_float(x)), rest)
         ["bool", b, ..rest] -> (Toml.Value.Bool(b == "true"), rest)
-        ["date", d, ..rest] -> (Toml.Value.Date(Date.parse(d)!!), rest)
-        ["time", t, ..rest] -> (Toml.Value.Time(Time.parse(t)!!), rest)
-        ["naive", t, ..rest] -> (Toml.Value.NaiveDateTime(NaiveDateTime.parse(t)!!), rest)
-        ["offset", t, ..rest] -> (Toml.Value.OffsetDateTime(OffsetDateTime.parse(t)!!), rest)
-        ["array", n, ..rest] -> read_items(String.to_int(n)!!, rest, [])
-        ["table", n, ..rest] -> read_entries(String.to_int(n)!!, rest, {})
+        ["date", d, ..rest] -> (Toml.Value.Date(Date.parse(d)!), rest)
+        ["time", t, ..rest] -> (Toml.Value.Time(Time.parse(t)!), rest)
+        ["naive", t, ..rest] -> (Toml.Value.NaiveDateTime(NaiveDateTime.parse(t)!), rest)
+        ["offset", t, ..rest] -> (Toml.Value.OffsetDateTime(OffsetDateTime.parse(t)!), rest)
+        ["array", n, ..rest] -> read_items(String.to_int(n)!, rest, [])
+        ["table", n, ..rest] -> read_entries(String.to_int(n)!, rest, {})
         _ -> unreachable "host.decode lists each value as its kind and then its text or count"
     end
 end
@@ -471,7 +471,7 @@ fn read_float(text: String) -> Float
         "inf"  -> Float.positive_infinity()
         "-inf" -> Float.negative_infinity()
         "nan"  -> Float.nan()
-        _      -> String.to_float(text)!!
+        _      -> String.to_float(text)!
     end
 end
 

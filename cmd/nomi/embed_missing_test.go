@@ -18,7 +18,7 @@ end
 embed web ` + "`web/dist`" + `
 
 fn main()
-  io.print(Files.sub(web, "web/dist")!! |> Files.paths())
+  io.print(Files.sub(web, "web/dist")! |> Files.paths())
   io.print(Files.read_text(web, "web/dist/index.html"))
 end
 `

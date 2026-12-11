@@ -20,9 +20,9 @@ end
 //# and `absent?`, transform the value with `map`, merge it over what is
 //# already there with `with_default`, fall back to another layer of input
 //# with `otherwise`, and turn it into an `Option` with `to_option`, or a
-//# `Presence<Option<T>>` into one with `flatten`. `??` and `!!`
+//# `Presence<Option<T>>` into one with `flatten`. `?` and `!`
 //# do not take a `Presence`, since `Absent` is no failure; where it is one,
-//# write `Presence.to_option(p)??`.
+//# write `Presence.to_option(p)?`.
 
 /// Whether an input gave a value: `Present(value)`, or `Absent` when it
 /// said nothing about it.
@@ -114,7 +114,7 @@ pub enum Presence<T>
     end
 
     /// Converts Presence to Option: Present(v) becomes Some(v), and Absent
-    /// becomes None. Where absence is a failure, `Presence.to_option(p)??`
+    /// becomes None. Where absence is a failure, `Presence.to_option(p)?`
     /// propagates it.
     //! assert Presence.to_option(Presence.Present(3)) == Option.Some(3)
     //! absent: Presence<Int> = Presence.Absent

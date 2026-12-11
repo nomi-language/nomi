@@ -114,8 +114,8 @@ end
 	},
 	{
 		name:   "gapFromImplForListError",
-		fix:    "the builder: fromCall spells the converting `??`'s From call by the error type's owner name (kindOwnerName), which a List, Map or Unit error type lacks, and implWriting finds no impl for a List receiver (irScalarBuilder.fromCall | false | !isFn ¦¦ owner == \"\"); read the impl the checker recorded for the conversion instead of spelling it",
-		reason: "a converting `??` whose `From` impl does not lower",
+		fix:    "the builder: fromCall spells the converting `?`'s From call by the error type's owner name (kindOwnerName), which a List, Map or Unit error type lacks, and implWriting finds no impl for a List receiver (irScalarBuilder.fromCall | false | !isFn ¦¦ owner == \"\"); read the impl the checker recorded for the conversion instead of spelling it",
+		reason: "a converting `?` whose `From` impl does not lower",
 		src: `import std::io
 
 enum DbError
@@ -133,7 +133,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, List<String>>
-    n = count()??
+    n = count()?
     Ok(n)
 end
 

@@ -93,7 +93,7 @@ ok assert can match an error variant
 test result: ok. 1 passed, 0 failed
 -->
 
-When a `Result` or `Option` is only setup for the rest of the test, put `??`
+When a `Result` or `Option` is only setup for the rest of the test, put `?`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
 
@@ -101,7 +101,7 @@ assertion instead when the result is the thing you are testing.
 import std::calendar.Date
 
 test "formats parsed date"
-    d = Date.parse("2026-05-04")??
+    d = Date.parse("2026-05-04")?
 
     assert Date.to_string(d) == "2026-05-04"
 end
@@ -245,7 +245,7 @@ FAIL palindrome_test.nomi :: determines palindromes
 
 Each row counts as a case in the totals, and passing rows are not listed:
 `ok palindrome_test.nomi :: determines palindromes (3 cases)`. A row can't use
-`return`, `break` or `??`, so every row runs to its end. To get a value out of
+`return`, `break` or `?`, so every row runs to its end. To get a value out of
 a `Result` in a row, use `assert Ok(value) = ...`.
 
 ### Naming rows
@@ -492,7 +492,7 @@ groups side by side. Put the part they share in an ordinary function.
 - A `defer` in the setup runs when the test it served finishes.
 - A `with` line in the setup stays in force for the test's body, so setup
   is where a group installs fakes.
-- A `??` or a failed assertion in the setup fails the test, and the body
+- A `?` or a failed assertion in the setup fails the test, and the body
   doesn't run.
 
 Spec: [Groups](/spec/tests/#groups).

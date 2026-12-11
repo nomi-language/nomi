@@ -41,7 +41,7 @@ end
 //! fake = Fake.new()
 //!
 //! result = sql.transaction(fake, fn tx ->
-//!     _ = Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")??
+//!     _ = Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")?
 //!     Ok(Unit)
 //! end)
 //!
@@ -99,7 +99,7 @@ pub opaque struct Fake
     //! fake = Fake.new()
     //!
     //! _ = sql.transaction<Unit>(fake, fn tx ->
-    //!     _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")??
+    //!     _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
     //!     Err(sql.Error.Timeout)
     //! end)
     //!
@@ -156,13 +156,13 @@ impl Conn for Fake
     end
 
     fn each_row(conn: Fake, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
-        rows = run(conn, statement)??
+        rows = run(conn, statement)?
         _ = Iter.all_match?(rows, f)
         Ok(Unit)
     end
 
     fn exec(conn: Fake, statement: Statement) -> Result<Int, sql.Error>
-        rows = run(conn, statement)??
+        rows = run(conn, statement)?
         Ok(Iter.count(rows))
     end
 
@@ -466,12 +466,12 @@ pub fn conformance_answer(
     visible:   List<Statement>,
 ) -> Result<List<Row>, sql.Error>
     if shaped?(statement, insert_parent(0, 0, 0)) then
-        parent_violation(statement, visible)??
+        parent_violation(statement, visible)?
         return Ok([])
     end
 
     if shaped?(statement, insert_child(None, 0)) then
-        child_violation(statement, visible)??
+        child_violation(statement, visible)?
         return Ok([])
     end
 
@@ -630,10 +630,10 @@ fn check_with<C>(
     open:  () -> Result<C, sql.Error>,
     check: (Conn) -> Result<Unit, String>,
 ) -> Result<Unit, String> where C: Conn
-    conn: Conn = step(open(), "open a connection")??
+    conn: Conn = step(open(), "open a connection")?
     defer release(conn)
-    _ = step(Conn.exec(conn, create_table()), "create the table")??
-    check(conn)??
+    _ = step(Conn.exec(conn, create_table()), "create the table")?
+    check(conn)?
     close(conn)
 end
 
@@ -652,18 +652,18 @@ fn step<T>(result: Result<T, sql.Error>, what: String) -> Result<T, String>
 end
 
 fn add(conn: Conn, n: Int) -> Result<Unit, String>
-    _ = step(Conn.exec(conn, insert(n, None)), "insert ${n}")??
+    _ = step(Conn.exec(conn, insert(n, None)), "insert ${n}")?
     Ok(Unit)
 end
 
 // The n of every row in the table, as conn sees it.
 fn ns(conn: Conn) -> Result<List<Int>, String>
-    rows = step(Conn.query(conn, read_all()), "read the table")??
+    rows = step(Conn.query(conn, read_all()), "read the table")?
     rows |> Iter.map(fn row -> step(Row.get<Int>(row, "n"), "read n")) |> Result.collect()
 end
 
 fn expect_ns(conn: Conn, expected: List<Int>) -> Result<Unit, String>
-    found = ns(conn)??
+    found = ns(conn)?
 
     if found == expected then
         Ok(Unit)
@@ -690,12 +690,12 @@ end
 
 // Every operation of conn, which `whose` names, returns Closed.
 fn expect_all_closed(conn: Conn, whose: String) -> Result<Unit, String>
-    expect_closed(Conn.ping(conn), "${whose} ping")??
-    expect_closed(Conn.query(conn, read_all()), "${whose} query")??
-    expect_closed(Conn.each_row(conn, read_all(), fn _ -> True), "${whose} each_row")??
-    expect_closed(Conn.exec(conn, insert(1, None)), "${whose} exec")??
-    expect_closed(Conn.begin_transaction(conn), "${whose} begin")??
-    expect_closed(Conn.commit(conn), "${whose} commit")??
+    expect_closed(Conn.ping(conn), "${whose} ping")?
+    expect_closed(Conn.query(conn, read_all()), "${whose} query")?
+    expect_closed(Conn.each_row(conn, read_all(), fn _ -> True), "${whose} each_row")?
+    expect_closed(Conn.exec(conn, insert(1, None)), "${whose} exec")?
+    expect_closed(Conn.begin_transaction(conn), "${whose} begin")?
+    expect_closed(Conn.commit(conn), "${whose} commit")?
     expect_closed(Conn.rollback(conn), "${whose} rollback")
 end
 
@@ -720,14 +720,14 @@ end
 // deferred on the next line, and an explicit close on the success path.
 fn closing<T>(conn: Conn, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     defer sql.close_quietly(conn)
-    value = body(conn)??
-    Conn.close(conn)??
+    value = body(conn)?
+    Conn.close(conn)?
     Ok(value)
 end
 
 fn insert_then<T>(n: Int, outcome: Result<T, sql.Error>) -> (Conn) -> Result<T, sql.Error>
     fn tx ->
-        _ = Conn.exec(tx, insert(n, None))??
+        _ = Conn.exec(tx, insert(n, None))?
         outcome
     end
 end
@@ -779,12 +779,12 @@ end
 
 // The n of each row a statement reads.
 fn read_ns(conn: Conn, statement: Statement) -> Result<List<Int>, String>
-    rows = step(Conn.query(conn, statement), "`${statement}`")??
+    rows = step(Conn.query(conn, statement), "`${statement}`")?
     rows |> Iter.map(fn row -> step(Row.get<Int>(row, "n"), "read n")) |> Result.collect()
 end
 
 fn expect_read(conn: Conn, statement: Statement, expected: List<Int>) -> Result<Unit, String>
-    found = read_ns(conn, statement)??
+    found = read_ns(conn, statement)?
 
     if found == expected then
         Ok(Unit)
@@ -823,7 +823,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "a statement outside a transaction takes effect",
             fn conn ->
-                add(conn, 1)??
+                add(conn, 1)?
                 expect_ns(conn, [1])
             end,
         ),
@@ -831,8 +831,8 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
             "a parameter is a value, never SQL",
             fn conn ->
                 text = "it's'); DROP TABLE nomi_conformance; --"
-                _ = step(Conn.exec(conn, insert(1, Some(text))), "insert the text")??
-                rows = step(Conn.query(conn, read_all()), "read the table")??
+                _ = step(Conn.exec(conn, insert(1, Some(text))), "insert the text")?
+                rows = step(Conn.query(conn, read_all()), "read the table")?
 
                 found =
                     rows |> Iter.map(fn row -> Row.get<Option<String>>(row, "t")) |> Iter.to_list()
@@ -847,8 +847,8 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "NULL reads back as None",
             fn conn ->
-                add(conn, 1)??
-                rows = step(Conn.query(conn, read_all()), "read the table")??
+                add(conn, 1)?
+                rows = step(Conn.query(conn, read_all()), "read the table")?
 
                 found =
                     rows |> Iter.map(fn row -> Row.get<Option<String>>(row, "t")) |> Iter.to_list()
@@ -863,8 +863,8 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "a row reads by name and by position",
             fn conn ->
-                _ = step(Conn.exec(conn, insert(7, Some("seven"))), "insert")??
-                rows = step(Conn.query(conn, read_all()), "read the table")??
+                _ = step(Conn.exec(conn, insert(7, Some("seven"))), "insert")?
+                rows = step(Conn.query(conn, read_all()), "read the table")?
 
                 Some(row) = Iter.first(rows) else
                     None -> return Err("the table read back no rows")
@@ -887,9 +887,9 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "each_row stops when f returns False",
             fn conn ->
-                add(conn, 1)??
-                add(conn, 2)??
-                add(conn, 3)??
+                add(conn, 1)?
+                add(conn, 2)?
+                add(conn, 3)?
                 calls: Channel<Unit> = Channel.buffered(3)
 
                 stop =
@@ -898,7 +898,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                         False
                     end
 
-                step(Conn.each_row(conn, read_all(), stop), "each_row")??
+                step(Conn.each_row(conn, read_all(), stop), "each_row")?
                 Sender.close(calls.sender)
 
                 count = Iter.loop(0, fn count ->
@@ -918,103 +918,103 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "a transaction sees its own writes",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                expect_ns(tx, [1])??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                expect_ns(tx, [1])?
                 rollback(tx)
             end,
         ),
         (
             "commit keeps a transaction's writes",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                commit(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                commit(tx)?
                 expect_ns(conn, [1])
             end,
         ),
         (
             "rollback discards a transaction's writes",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                rollback(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                rollback(tx)?
                 expect_ns(conn, [])
             end,
         ),
         (
             "rolling back a savepoint keeps the transaction's writes",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                savepoint = begin_transaction(tx)??
-                add(savepoint, 2)??
-                rollback(savepoint)??
-                commit(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                savepoint = begin_transaction(tx)?
+                add(savepoint, 2)?
+                rollback(savepoint)?
+                commit(tx)?
                 expect_ns(conn, [1])
             end,
         ),
         (
             "a committed savepoint is rolled back with its transaction",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                savepoint = begin_transaction(tx)??
-                add(savepoint, 2)??
-                commit(savepoint)??
-                rollback(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                savepoint = begin_transaction(tx)?
+                add(savepoint, 2)?
+                commit(savepoint)?
+                rollback(tx)?
                 expect_ns(conn, [])
             end,
         ),
         (
             "savepoints nest",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                outer = begin_transaction(tx)??
-                add(outer, 2)??
-                inner = begin_transaction(outer)??
-                add(inner, 3)??
-                rollback(inner)??
-                commit(outer)??
-                commit(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                outer = begin_transaction(tx)?
+                add(outer, 2)?
+                inner = begin_transaction(outer)?
+                add(inner, 3)?
+                rollback(inner)?
+                commit(outer)?
+                commit(tx)?
                 expect_ns(conn, [1, 2])
             end,
         ),
         (
             "rollback after commit is a no-op",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                commit(tx)??
-                rollback(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                commit(tx)?
+                rollback(tx)?
                 expect_ns(conn, [1])
             end,
         ),
         (
             "rollback after rollback is a no-op",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                rollback(tx)??
-                rollback(tx)??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                rollback(tx)?
+                rollback(tx)?
                 expect_ns(conn, [])
             end,
         ),
         (
             "commit after commit is Finished",
             fn conn ->
-                tx = begin_transaction(conn)??
-                commit(tx)??
+                tx = begin_transaction(conn)?
+                commit(tx)?
                 expect_finished(Conn.commit(tx), "a second commit")
             end,
         ),
         (
             "a statement after commit is Finished",
             fn conn ->
-                tx = begin_transaction(conn)??
-                commit(tx)??
-                expect_finished(Conn.exec(tx, insert(1, None)), "an insert")??
+                tx = begin_transaction(conn)?
+                commit(tx)?
+                expect_finished(Conn.exec(tx, insert(1, None)), "an insert")?
                 expect_ns(conn, [])
             end,
         ),
@@ -1048,9 +1048,9 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                     concurrent
                         task = Task.spawn(fn ->
                             sql.transaction(conn, fn tx ->
-                                _ = Conn.exec(tx, insert(1, None))??
-                                // `!!` on None traps.
-                                divisor = NonZeroInt.try_from(Iter.count([]))!!
+                                _ = Conn.exec(tx, insert(1, None))?
+                                // `!` on None traps.
+                                divisor = NonZeroInt.try_from(Iter.count([]))!
                                 Ok(1 / divisor)
                             end)
                         end)
@@ -1068,7 +1068,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
             "an inner sql.transaction that fails rolls back only its own work",
             fn conn ->
                 answer = sql.transaction(conn, fn tx ->
-                    _ = Conn.exec(tx, insert(1, None))??
+                    _ = Conn.exec(tx, insert(1, None))?
                     failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
                     inner = sql.transaction(tx, insert_then(2, failed))
                     Ok(inner)
@@ -1084,35 +1084,35 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "close after close is a no-op",
             fn conn ->
-                close(conn)??
+                close(conn)?
                 step(Conn.close(conn), "a second close")
             end,
         ),
         (
             "every operation after close is Closed",
             fn conn ->
-                close(conn)??
+                close(conn)?
                 expect_all_closed(conn, "the connection's")
             end,
         ),
         (
             "closing a transaction closes its connection",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                close(tx)??
-                expect_all_closed(tx, "the transaction's")??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                close(tx)?
+                expect_all_closed(tx, "the transaction's")?
                 expect_all_closed(conn, "the connection's")
             end,
         ),
         (
             "closing a connection ends its transaction",
             fn conn ->
-                tx = begin_transaction(conn)??
-                add(tx, 1)??
-                savepoint = begin_transaction(tx)??
-                close(conn)??
-                expect_all_closed(tx, "the transaction's")??
+                tx = begin_transaction(conn)?
+                add(tx, 1)?
+                savepoint = begin_transaction(tx)?
+                close(conn)?
+                expect_all_closed(tx, "the transaction's")?
                 expect_all_closed(savepoint, "the savepoint's")
             end,
         ),
@@ -1150,8 +1150,8 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                     concurrent
                         task = Task.spawn(fn ->
                             closing(conn, fn c ->
-                                _ = Conn.exec(c, insert(1, None))??
-                                divisor = NonZeroInt.try_from(Iter.count([]))!!
+                                _ = Conn.exec(c, insert(1, None))?
+                                divisor = NonZeroInt.try_from(Iter.count([]))!
                                 Ok(1 / divisor)
                             end)
                         end)
@@ -1168,52 +1168,52 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "an Instant compares in time order with the database's own timestamps",
             fn conn ->
-                _ = step(Conn.exec(conn, times_table()), "create the table")??
+                _ = step(Conn.exec(conn, times_table()), "create the table")?
                 now = Instant.now()
                 hour_ago = now - Duration.hours(1)
                 hour_later = now + Duration.hours(1)
-                _ = step(Conn.exec(conn, insert_at(1, hour_ago)), "insert an hour ago")??
-                _ = step(Conn.exec(conn, insert_now(2)), "insert at CURRENT_TIMESTAMP")??
-                _ = step(Conn.exec(conn, insert_at(3, hour_later)), "insert an hour later")??
-                expect_read(conn, times_after(hour_ago), [2, 3])??
-                expect_read(conn, times_before(hour_later), [1, 2])??
+                _ = step(Conn.exec(conn, insert_at(1, hour_ago)), "insert an hour ago")?
+                _ = step(Conn.exec(conn, insert_now(2)), "insert at CURRENT_TIMESTAMP")?
+                _ = step(Conn.exec(conn, insert_at(3, hour_later)), "insert an hour later")?
+                expect_read(conn, times_after(hour_ago), [2, 3])?
+                expect_read(conn, times_before(hour_later), [1, 2])?
                 expect_read(conn, times_in_order(), [1, 2, 3])
             end,
         ),
         (
             "a constraint error names the constraint as Postgres does",
             fn conn ->
-                _ = step(Conn.exec(conn, parents_table()), "create the parents")??
-                _ = step(Conn.exec(conn, children_table()), "create the children")??
-                _ = step(Conn.exec(conn, insert_parent(1, 10, 0)), "insert a parent")??
+                _ = step(Conn.exec(conn, parents_table()), "create the parents")?
+                _ = step(Conn.exec(conn, children_table()), "create the children")?
+                _ = step(Conn.exec(conn, insert_parent(1, 10, 0)), "insert a parent")?
 
                 expect_constraint(
                     conn,
                     insert_parent(2, 10, 0),
                     ConstraintKind.Unique,
                     "nomi_conformance_parents_k_key",
-                )??
+                )?
 
                 expect_constraint(
                     conn,
                     insert_parent(1, 20, 0),
                     ConstraintKind.Unique,
                     "nomi_conformance_parents_pkey",
-                )??
+                )?
 
                 expect_constraint(
                     conn,
                     insert_parent(3, 30, 10),
                     ConstraintKind.Check,
                     "nomi_conformance_c_small",
-                )??
+                )?
 
                 expect_constraint(
                     conn,
                     insert_child(None, 1),
                     ConstraintKind.NotNull,
                     "nomi_conformance_children_n_not_null",
-                )??
+                )?
 
                 expect_constraint(
                     conn,

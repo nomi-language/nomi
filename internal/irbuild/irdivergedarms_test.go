@@ -369,7 +369,7 @@ end
 
 // An `if` or `case` every arm of which leaves, used as an operand: an
 // argument, an operand of `+`, a struct field, a list item, a pipe's source,
-// a `??`'s operand, an `if` condition, a `case` subject, an arm's value
+// a `?`'s operand, an `if` condition, a `case` subject, an arm's value
 // and an Iter.loop or callback tail. The
 // construct that would read it never runs; the operands evaluated before it
 // do, in order, and nothing after it does.
@@ -464,16 +464,16 @@ fn tried(x: Int) -> Result<Int, String>
     _n = parse(case x
         0 -> return Ok(100)
         _ -> return Err("no")
-    end)??
+    end)?
 end
 
 fn tried_arm(s: String) -> Result<Int, String>
     _n = parse(case s
         "" -> return Err("empty")
         _ ->
-            m = parse(s)??
+            m = parse(s)?
             return Ok(m * 2)
-    end)??
+    end)?
 end
 
 fn in_arm(x: Int, y: Int) -> Int

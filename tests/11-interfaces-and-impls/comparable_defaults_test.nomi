@@ -26,7 +26,7 @@ test "a derived Comparable has min, max and clamp"
     new = Version{major: 2, minor: 0}
     assert Version.min(new, old) == old
     assert Version.max(old, new) == new
-    releases = ClosedRange.try_from(old..=new)!!
+    releases = ClosedRange.try_from(old..=new)!
     assert Version.clamp(Version{major: 3, minor: 1}, releases) == new
     assert Comparable.min(old, new) == old
     assert ClosedRange.try_from(new..=old) == None
@@ -37,7 +37,7 @@ test "a tie returns the first argument"
     second = Entry{key: 1, label: "second"}
     assert Entry.min(first, second).label == "first"
     assert Entry.max(first, second).label == "first"
-    assert Entry.clamp(first, ClosedRange.try_from(second..=second)!!).label == "first"
+    assert Entry.clamp(first, ClosedRange.try_from(second..=second)!).label == "first"
     assert Float.to_string(Float.min(0.0, -0.0)) == "-0.0"
 end
 
@@ -49,7 +49,7 @@ test "clamp through a generic bound"
 
     low = Version{major: 1, minor: 0}
     high = Version{major: 2, minor: 0}
-    assert bounded(Version{major: 0, minor: 9}, ClosedRange.try_from(low..=high)!!) == low
+    assert bounded(Version{major: 0, minor: 9}, ClosedRange.try_from(low..=high)!) == low
 end
 
 test "a NaN value stays NaN, and a range with a NaN end is no ClosedRange"

@@ -99,7 +99,7 @@ group "outside"
     clock Clock.Virtual
 
     test "waits for a connection"
-        listener = net.listen("127.0.0.1:0")!!
+        listener = net.listen("127.0.0.1:0")!
         assert Listener.accept(listener) |> Result.ok?()
     end
 

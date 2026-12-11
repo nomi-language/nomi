@@ -1736,7 +1736,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // (ast.EvaluatedOperands, which the checker reads too: analysis, leaves),
 // as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
 // { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
-// source, a `??`'s operand, a string's hole or `dbg`'s operand. n may be a
+// source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
 // statement, whose operands are its value's: a binding, a destructure, an
 // assertion, a `defer` or a `with`. Nothing that reads the region's value
 // can run, so the builder lowers prefix, the operands evaluated before the

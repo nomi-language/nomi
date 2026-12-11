@@ -21,11 +21,11 @@ func notShape(n ast.Node) string {
 		return "[" + notShape(v.Expr) + "]"
 	case *ast.TryOp:
 		if v.Expr == nil {
-			return "??"
+			return "?"
 		}
-		return notShape(v.Expr) + "??"
+		return notShape(v.Expr) + "?"
 	case *ast.Unwrap:
-		return notShape(v.Expr) + "!!"
+		return notShape(v.Expr) + "!"
 	case *ast.Call:
 		args := make([]string, len(v.Args))
 		for i, a := range v.Args {
@@ -60,9 +60,9 @@ func TestNot_Precedence(t *testing.T) {
 		{"not a + 1 == b * 2", "(not ((a + 1) == (b * 2)))"},
 		{"not x |> f()", "(not (x |> f()))"},
 		{"not x |> f() and y", "((not (x |> f())) and y)"},
-		{"not x??", "(not x??)"},
-		{"not x!!", "(not x!!)"},
-		{"not f(x)??", "(not f(x)??)"},
+		{"not (x)?", "(not [x]?)"},
+		{"not x!", "(not x!)"},
+		{"not f(x)?", "(not f(x)?)"},
 		{"not not x", "(not (not x))"},
 		{"not (a and b)", "(not [(a and b)])"},
 		{"(not a) == b", "([(not a)] == b)"},
@@ -83,7 +83,7 @@ func TestNot_PipeStage(t *testing.T) {
 		{"x |> not f()", "(x |> (not f()))"},
 		{"x |> not Set.contains?(seen)", "(x |> (not Set.contains?(seen)))"},
 		{"x |> not f() |> g()", "((x |> (not f())) |> g())"},
-		{"x |> not f()!!", "(x |> (not f()!!))"},
+		{"x |> not f()!", "(x |> (not f()!))"},
 		{"x |> not not f()", "(x |> (not (not f())))"},
 		{"x |> f() |> not g() and y", "(((x |> f()) |> (not g())) and y)"},
 	} {
@@ -95,7 +95,7 @@ func TestNot_PipeStage(t *testing.T) {
 
 // The C-family `!x` is an error that names `not`, as `&&` names `and`; a
 // `not` where only a tighter operand may stand asks for parentheses; and a
-// `not` stage cannot end in `??`.
+// `not` stage cannot end in `?`.
 func TestNot_Errors(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"x = !y\n", "Nomi spells logical not `not`: write `not x`, not `!x`"},
@@ -105,7 +105,7 @@ func TestNot_Errors(t *testing.T) {
 		{"x = a + not b\n", "`not` binds looser than comparisons and arithmetic"},
 		{"x = -not b\n", "`not` binds looser than comparisons and arithmetic"},
 		{"x = &not f(&1)\n", "`not` binds looser than comparisons and arithmetic"},
-		{"x = y |> not f()??\n", "a `not` stage cannot end in `??`"},
+		{"x = y |> not f()?\n", "a `not` stage cannot end in `?`"},
 	} {
 		_, err := Parse(lexer.Lex(tc.src))
 		if err == nil {

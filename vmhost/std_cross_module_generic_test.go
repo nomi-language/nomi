@@ -28,7 +28,7 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 		"    io.inspect([re])\n"+
 		"    io.inspect(Rule{name: \"n\", re:})\n"+
 		"    io.inspect(Some(re))\n"+
-		"    tick = Regex.compile(\"a`b\")!!\n"+
+		"    tick = Regex.compile(\"a`b\")!\n"+
 		"    io.inspect(tick)\n"+
 		"    io.inspect(String.strip_prefix(\"hello world\", \"hello \"))\n"+
 		"    io.inspect(String.strip_suffix(\"hello.txt\", \".txt\"))\n"+

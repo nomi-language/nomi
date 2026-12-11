@@ -9,9 +9,9 @@
 //#     bucket: "photos",
 //#     credentials: s3.Credentials{access_key: key, secret_key: Secret.new(secret)},
 //#     acl: Some("public-read"),
-//# })??
+//# })?
 //#
-//# Store.put(store, "posts/a.jpg", data, "image/jpeg")??
+//# Store.put(store, "posts/a.jpg", data, "image/jpeg")?
 //# ```
 //#
 //# The endpoint is required: this is an S3-protocol client, not an AWS
@@ -132,7 +132,7 @@ end
 //! assert Result.ok?(store(config))
 //! assert store({..config, bucket: "No"}) is Err(.Backend{code: "InvalidConfig", ..})
 pub fn store(config: Config) -> Result<Store, storage.Error>
-    check_config(config)??
+    check_config(config)?
     client = Client.new(ClientOptions{timeout: Some(config.timeout)})
     Ok(Bucket{config:, client:})
 end
@@ -141,9 +141,9 @@ end
 /// `expires`, from 1 second to 7 days, with no credentials. It is on the
 /// endpoint, never `public_base`.
 pub fn presign_get(config: Config, key: String, expires: Duration) -> Result<Url, storage.Error>
-    check_config(config)??
-    storage.check_key(key)??
-    check_expires(expires)??
+    check_config(config)?
+    storage.check_key(key)?
+    check_expires(expires)?
 
     Ok(
         presign(
@@ -168,10 +168,10 @@ pub fn presign_put(
     content_type: String,
     expires:      Duration,
 ) -> Result<Url, storage.Error>
-    check_config(config)??
-    storage.check_key(key)??
-    storage.check_content_type(content_type)??
-    check_expires(expires)??
+    check_config(config)?
+    storage.check_key(key)?
+    storage.check_content_type(content_type)?
+    check_expires(expires)?
 
     Ok(
         presign(
@@ -263,8 +263,8 @@ impl Store for Bucket
         data:         Bytes,
         content_type: String,
     ) -> Result<Unit, storage.Error>
-        storage.check_key(key)??
-        storage.check_content_type(content_type)??
+        storage.check_key(key)?
+        storage.check_content_type(content_type)?
         config = bucket.config
 
         headers =
@@ -276,23 +276,23 @@ impl Store for Bucket
             |> Option.values()
             |> Iter.to_list()
 
-        _ = send(bucket, Method.Put, key, Headers(headers), Body.Bytes(data))??
+        _ = send(bucket, Method.Put, key, Headers(headers), Body.Bytes(data))?
         Ok(Unit)
     end
 
     fn get(bucket: Bucket, key: String) -> Result<Object, storage.Error>
-        storage.check_key(key)??
-        response = send(bucket, Method.Get, key)??
+        storage.check_key(key)?
+        response = send(bucket, Method.Get, key)?
 
         data =
             Response.bytes(response)
-            |> Result.map_err(fn e -> from_http(e))??
+            |> Result.map_err(fn e -> from_http(e))?
 
         Ok(Object{data:, info: info_of(response, Bytes.length(data))})
     end
 
     fn info(bucket: Bucket, key: String) -> Result<Option<Info>, storage.Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
 
         case send(bucket, Method.Head, key)
             Ok(response) ->
@@ -318,7 +318,7 @@ impl Store for Bucket
     end
 
     fn delete(bucket: Bucket, key: String) -> Result<Unit, storage.Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
 
         case send(bucket, Method.Delete, key)
             Ok(_)              -> Ok(Unit)
@@ -328,7 +328,7 @@ impl Store for Bucket
     end
 
     fn url(bucket: Bucket, key: String) -> Result<Url, storage.Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
 
         case bucket.config.public_base
             Some(base) -> Ok(storage.join_key(base, key))
@@ -337,7 +337,7 @@ impl Store for Bucket
     end
 
     fn list(bucket: Bucket, options: ListOptions) -> Result<storage.Listing, storage.Error>
-        storage.check_prefix(options.prefix)??
+        storage.check_prefix(options.prefix)?
         config = bucket.config
         limit = Int.clamp(options.limit, 1..=1000)
 
@@ -361,8 +361,8 @@ impl Store for Bucket
             |> Iter.to_list()
 
         url = {..bucket_url(config), query: Some(canonical_query(Query(pairs)))}
-        response = attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)??
-        body = Response.text(response) |> Result.map_err(fn e -> from_http(e))??
+        response = attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)?
+        body = Response.text(response) |> Result.map_err(fn e -> from_http(e))?
         listing_of(body)
     end
 end
@@ -370,29 +370,29 @@ end
 // The listing a `ListObjectsV2` response's XML describes.
 fn listing_of(body: String) -> Result<Listing, storage.Error>
     bad = fn message: String -> storage.Error.Backend{code: "InvalidResponse", message:}
-    doc = xml.decode(body) |> Result.map_err(fn e -> bad("the listing is not XML: ${e}"))??
+    doc = xml.decode(body) |> Result.map_err(fn e -> bad("the listing is not XML: ${e}"))?
 
     objects =
         Element.children_named(doc, "Contents")
         |> Iter.map(fn contents ->
             key =
                 Element.child_text(contents, "Key")
-                |> Option.to_result(bad("a listed object has no Key"))??
+                |> Option.to_result(bad("a listed object has no Key"))?
 
             size =
                 Element.child_text(contents, "Size")
                 |> Option.flat_map(String.to_int)
-                |> Option.to_result(bad("the listed object ${key} has no Size"))??
+                |> Option.to_result(bad("the listed object ${key} has no Size"))?
 
             modified =
                 Element.child_text(contents, "LastModified")
                 |> Option.flat_map(fn text -> OffsetDateTime.parse(text) |> Result.to_option())
                 |> Option.map(&Anchored.to_instant(&1))
-                |> Option.to_result(bad("the listed object ${key} has no LastModified time"))??
+                |> Option.to_result(bad("the listed object ${key} has no LastModified time"))?
 
             Ok(Entry{key:, size:, modified:})
         end)
-        |> Result.collect()??
+        |> Result.collect()?
 
     prefixes =
         Element.children_named(doc, "CommonPrefixes")
@@ -404,7 +404,7 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
         if Element.child_text(doc, "IsTruncated") == Some("true") then
             Some(
                 Element.child_text(doc, "NextContinuationToken")
-                |> Option.to_result(bad("a truncated listing has no NextContinuationToken"))??
+                |> Option.to_result(bad("a truncated listing has no NextContinuationToken"))?
             )
         else
             None
@@ -538,8 +538,8 @@ end
 // S3's error document: `<Error><Code>..</Code><Message>..</Message>
 // ...</Error>`, of which this reads `Code`, `Message` and `Region`.
 fn parse_error(body: String) -> Option<ErrorDocument>
-    doc = xml.decode(body) |> Result.to_option()??
-    code = Element.child_text(doc, "Code")??
+    doc = xml.decode(body) |> Result.to_option()?
+    code = Element.child_text(doc, "Code")?
     message = Element.child_text(doc, "Message") |> Option.with_default("")
     Some(ErrorDocument{code:, message:, region: Element.child_text(doc, "Region")})
 end
@@ -587,7 +587,7 @@ fn check_config(config: Config) -> Result<Unit, storage.Error>
         return invalid("the endpoint ${endpoint} has a path, a query or a fragment")
     end
 
-    check_bucket(config.bucket)??
+    check_bucket(config.bucket)?
     if config.region == "" then return invalid("the region is empty")
 
     if config.credentials.access_key == ""
@@ -662,7 +662,7 @@ end
 
 // SigV4's `x-amz-date`: the instant in UTC as `yyyyMMdd'T'HHmmss'Z'`.
 fn timestamp(at: Instant) -> String
-    DateTime.from_instant_in(at, "UTC")!!
+    DateTime.from_instant_in(at, "UTC")!
     |> DateTime.to_string_with(DateTimePattern"yyyyMMdd'T'HHmmss'Z'")
 end
 

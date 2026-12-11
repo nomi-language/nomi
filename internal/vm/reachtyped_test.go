@@ -213,7 +213,7 @@ end
 	}
 }
 
-// A test case a `??` ends, or whose group's boot returns `Err`, reports the
+// A test case a `?` ends, or whose group's boot returns `Err`, reports the
 // `Err` under `returned:`, rendered as a `values:` row is (rowText), so the
 // walk from the case reaches the hand-written Debug bodies of the types the
 // `Err`'s payload holds and no others (returnedHeld). Each case runs on its
@@ -282,18 +282,18 @@ fn main()
 end
 
 test "a ? on an Err"
-    _ = fail(Shown{n: 1})??
+    _ = fail(Shown{n: 1})?
     assert True
 end
 
 test "a ? on an Err holding an Option"
-    _ = fail(Some(Shown{n: 2}))??
+    _ = fail(Some(Shown{n: 2}))?
     assert True
 end
 
 test "a ? on a None"
     held: Option<Quiet> = None
-    _ = held??
+    _ = (held)?
     assert True
 end
 

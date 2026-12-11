@@ -65,8 +65,8 @@ end
 
 func TestIRRangeIter_TourCodepointRange(t *testing.T) {
 	verifyLambdaProgram(t, `fn run() -> Option<List<String>>
-  a = Int.to_codepoint(97)??
-  d = Int.to_codepoint(100)??
+  a = Int.to_codepoint(97)?
+  d = Int.to_codepoint(100)?
 
   letters =
     a..=d

@@ -75,7 +75,7 @@ package ir
 //     is a move of an owned class, the need. The crossing may write the
 //     receiver's storage (internal/vm package doc, "Updates written in
 //     place"). Its result is owned, and owned deep: an Option it answers
-//     holds only the collection it wrote, so `Vector.set(v, i, x)!!` hands
+//     holds only the collection it wrote, so `Vector.set(v, i, x)!` hands
 //     the next set an owned vector. A crossing Callees.Builds names
 //     answers the receiver it wrote when it writes in place and a
 //     collection it built when it copies, so its result is owned whatever

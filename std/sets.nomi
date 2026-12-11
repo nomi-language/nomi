@@ -234,14 +234,14 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.first(Set[4, 5]) == 4
     //
     pub fn first<T>(s: NonEmptySet<T>) -> T
-        Iter.first(s)!!
+        Iter.first(s)!
     end
 
     /// The element added last.
     //! assert NonEmptySet.last(Set[4, 5]) == 5
     //
     pub fn last<T>(s: NonEmptySet<T>) -> T
-        Iter.last(s)!!
+        Iter.last(s)!
     end
 
     /// The `n` elements added first, in that order, or all of them when
@@ -270,14 +270,14 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.max([3, 9, 4]) == 9
     //
     pub fn max<T>(s: NonEmptySet<T>) -> T where T: Comparable
-        Iter.max(s)!!
+        Iter.max(s)!
     end
 
     /// The smallest element.
     //! assert NonEmptySet.min([3, 9, 4]) == 3
     //
     pub fn min<T>(s: NonEmptySet<T>) -> T where T: Comparable
-        Iter.min(s)!!
+        Iter.min(s)!
     end
 
     /// The element whose key is largest; the first added of several equal
@@ -285,7 +285,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.max_by(["bb", "a", "ccc"], String.length) == "ccc"
     //
     pub fn max_by<T, K>(s: NonEmptySet<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.max_by(s, key)!!
+        Iter.max_by(s, key)!
     end
 
     /// The element whose key is smallest; the first added of several equal
@@ -293,7 +293,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.min_by(["bb", "a", "ccc"], String.length) == "a"
     //
     pub fn min_by<T, K>(s: NonEmptySet<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.min_by(s, key)!!
+        Iter.min_by(s, key)!
     end
 
     /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
@@ -301,7 +301,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.mean([1, 2]) == 1.5
     //
     pub fn mean<T, R>(s: NonEmptySet<T>) -> R where T: Averageable<R>
-        Iter.mean(s)!!
+        Iter.mean(s)!
     end
 
     /// The arithmetic mean of `key` of each element, rounded as
@@ -309,7 +309,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.mean_by(["ab", "c"], String.length) == 1.5
     //
     pub fn mean_by<T, N, R>(s: NonEmptySet<T>, key: (T) -> N) -> R where N: Averageable<R>
-        Iter.mean_by(s, key)!!
+        Iter.mean_by(s, key)!
     end
 
     /// Combines the elements in the order they were added with `f`,
@@ -334,14 +334,14 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.to_list(["a", "b"]) == ["a", "b"]
     //
     pub fn to_list<T>(s: NonEmptySet<T>) -> NonEmptyList<T>
-        NonEmptyList.try_from(Iter.to_list(s))!!
+        NonEmptyList.try_from(Iter.to_list(s))!
     end
 
     /// The elements as a NonEmptyVector, in the set's order.
     //! assert NonEmptySet.to_vector(["a", "b"]) == Vector["a", "b"]
     //
     pub fn to_vector<T>(s: NonEmptySet<T>) -> NonEmptyVector<T>
-        NonEmptyVector.try_from(Iter.to_vector(s))!!
+        NonEmptyVector.try_from(Iter.to_vector(s))!
     end
 
     /// The elements grouped by `key_fn`, as `Iter.group_by` groups them; a
@@ -350,7 +350,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptyMap.first_entry(groups) == (1, [1, 3])
     //
     pub fn group_by<T, K>(s: NonEmptySet<T>, key_fn: (T) -> K) -> NonEmptyMap<K, NonEmptyList<T>>
-        NonEmptyMap.try_from(Iter.group_by(s, key_fn))!!
+        NonEmptyMap.try_from(Iter.group_by(s, key_fn))!
     end
 
     /// The elements of `a` and of `b`, which may be empty. The spread

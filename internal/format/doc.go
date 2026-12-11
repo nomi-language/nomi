@@ -223,7 +223,12 @@
 // reads internal/token's precedence table, the one the parser parses
 // with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
 // holds it to the parser for every operator, side and operand. The
-// formatter has no precedence table of its own.
+// formatter has no precedence table of its own. The operand of a postfix
+// `?` or `!` goes through emitMarked, which keeps one pair of parentheses
+// where dropping them would change a token: around `_`, and under a `?`
+// around a name or field read whose name would take the `?`
+// (lexer.TakesQuestionMark), so `(found)?` stays a try and never becomes
+// the name `found?`.
 //
 // # Comparison and boolean operators
 //

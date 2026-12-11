@@ -6,7 +6,7 @@
 //# test "an upload stores the avatar"
 //#     store = Memory.new()
 //#     with App.store = store
-//#     url = save_avatar(7, png)??
+//#     url = save_avatar(7, png)?
 //#     assert Memory.keys(store) == ["avatars/7.png"]
 //#     assert "${url}" == "https://storage.test/avatars/7.png"
 //# end
@@ -42,7 +42,7 @@ end
 //! store = Memory.new()
 //! assert Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
 //! assert Memory.keys(store) == ["a.txt"]
-//! assert "${Store.url(store, "a.txt")!!}" == "https://storage.test/a.txt"
+//! assert "${Store.url(store, "a.txt")!}" == "https://storage.test/a.txt"
 //
 pub opaque struct Memory
     state:       Channel<State>
@@ -72,8 +72,8 @@ end
 
 impl Store for Memory
     fn put(memory: Memory, key: String, data: Bytes, content_type: String) -> Result<Unit, Error>
-        storage.check_key(key)??
-        storage.check_content_type(content_type)??
+        storage.check_key(key)?
+        storage.check_content_type(content_type)?
         info = Info{size: Bytes.length(data), content_type:, modified: Instant.now()}
         state = take(memory)
         put(memory, State{objects: Map.put(state.objects, key, Object{data:, info:})})
@@ -81,12 +81,12 @@ impl Store for Memory
     end
 
     fn get(memory: Memory, key: String) -> Result<Object, Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
         Map.get(peek(memory).objects, key) |> Option.to_result(Error.NotFound{key:})
     end
 
     fn info(memory: Memory, key: String) -> Result<Option<Info>, Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
 
         Ok(
             Map.get(peek(memory).objects, key)
@@ -95,19 +95,19 @@ impl Store for Memory
     end
 
     fn delete(memory: Memory, key: String) -> Result<Unit, Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
         state = take(memory)
         put(memory, State{objects: Map.remove(state.objects, key)})
         Ok(Unit)
     end
 
     fn url(memory: Memory, key: String) -> Result<Url, Error>
-        storage.check_key(key)??
+        storage.check_key(key)?
         Ok(storage.join_key(memory.public_base, key))
     end
 
     fn list(memory: Memory, options: ListOptions) -> Result<Listing, Error>
-        storage.check_prefix(options.prefix)??
+        storage.check_prefix(options.prefix)?
 
         entries =
             peek(memory).objects
@@ -301,26 +301,26 @@ end
 
 // Put `data` and read it back whole and through `info`.
 fn round_trips(store: Store, key: String, data: Bytes, content_type: String) -> Result<Unit, String>
-    put_object(store, key, data, content_type)??
-    object = get_object(store, key)??
+    put_object(store, key, data, content_type)?
+    object = get_object(store, key)?
 
     expect(
         object.data == data,
         "get answered ${Bytes.length(object.data)} bytes that differ from the ${Bytes.length(
             data
         )} put",
-    )??
+    )?
 
     expect(
         object.info.content_type == content_type,
         "get answered the type ${object.info.content_type}, not ${content_type}",
-    )??
+    )?
 
-    expect(object.info.size == Bytes.length(data), "get answered the size ${object.info.size}")??
+    expect(object.info.size == Bytes.length(data), "get answered the size ${object.info.size}")?
 
     case Store.info(store, key)
         Ok(Some(info)) ->
-            expect(info.size == Bytes.length(data), "info answered the size ${info.size}")??
+            expect(info.size == Bytes.length(data), "info answered the size ${info.size}")?
             expect(info.content_type == content_type, "info answered the type ${info.content_type}")
 
         Ok(None) ->
@@ -338,7 +338,7 @@ fn all_bytes() -> Bytes
         Iter.flat_map(digits, fn high -> Iter.map(digits, fn low -> "${high}${low}"))
         |> String.join("")
 
-    hex.decode(text)!!
+    hex.decode(text)!
 end
 
 fn refuses(key: String, function: String, answer: Result<Unit, Error>) -> Result<Unit, String>
@@ -361,12 +361,12 @@ end
 // pages.
 fn paged(store: Store, options: ListOptions, left: Int) -> Result<List<List<String>>, String>
     if left == 0 then return Err("list returned more pages than it has keys")
-    listed = list_page(store, options)??
+    listed = list_page(store, options)?
     here = list_keys(listed) + listed.prefixes
 
     case listed.next
         Some(token) ->
-            rest = paged(store, {..options, continuation: Some(token)}, left - 1)??
+            rest = paged(store, {..options, continuation: Some(token)}, left - 1)?
             Ok([here, ..rest])
 
         None ->
@@ -385,7 +385,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
         (
             "a second put replaces the first",
             fn store ->
-                put_object(store, "conformance/a.txt", bytes("first"), "text/plain")??
+                put_object(store, "conformance/a.txt", bytes("first"), "text/plain")?
                 round_trips(store, "conformance/a.txt", bytes("second, longer"), "application/json")
             end,
         ),
@@ -396,7 +396,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
 
                 case Store.get(store, key)
                     Err(.NotFound{key: named}) ->
-                        expect(named == key, "get's NotFound named ${named}")??
+                        expect(named == key, "get's NotFound named ${named}")?
 
                     Err(e) ->
                         return Err("get answered ${e}, not NotFound")
@@ -408,12 +408,12 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                 expect(
                     Store.info(store, key) == Ok(None),
                     "info of a missing key did not answer Ok(None)",
-                )??
+                )?
 
                 expect(
                     Store.exists(store, key) == Ok(False),
                     "exists of a missing key did not answer Ok(False)",
-                )??
+                )?
 
                 expect(
                     Store.delete(store, key) == Ok(Unit),
@@ -425,19 +425,19 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
             "a deleted object is gone",
             fn store ->
                 key = "conformance/gone.txt"
-                put_object(store, key, bytes("x"), "text/plain")??
+                put_object(store, key, bytes("x"), "text/plain")?
 
                 expect(
                     Store.exists(store, key) == Ok(True),
                     "exists of a key just put did not answer Ok(True)",
-                )??
+                )?
 
-                Store.delete(store, key) |> Result.map_err(fn e -> "delete: ${e}")??
+                Store.delete(store, key) |> Result.map_err(fn e -> "delete: ${e}")?
 
                 expect(
                     Store.get(store, key) is Err(.NotFound{..}),
                     "get after delete did not answer NotFound",
-                )??
+                )?
 
                 expect(
                     Store.info(store, key) == Ok(None),
@@ -449,12 +449,12 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
             "every function refuses an invalid key and stores nothing",
             fn store ->
                 probe = bytes("probe")
-                put_object(store, "b", probe, "text/plain")??
+                put_object(store, "b", probe, "text/plain")?
 
                 _ =
                     invalid_keys()
                     |> Iter.map(fn key ->
-                        refuses(key, "put", Store.put(store, key, bytes("x"), "text/plain"))??
+                        refuses(key, "put", Store.put(store, key, bytes("x"), "text/plain"))?
 
                         refuses(
                             key,
@@ -462,7 +462,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
 
                             Store.get(store, key)
                             |> Result.map(fn _ -> Unit),
-                        )??
+                        )?
 
                         refuses(
                             key,
@@ -470,7 +470,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
 
                             Store.info(store, key)
                             |> Result.map(fn _ -> Unit),
-                        )??
+                        )?
 
                         refuses(
                             key,
@@ -478,9 +478,9 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
 
                             Store.exists(store, key)
                             |> Result.map(fn _ -> Unit),
-                        )??
+                        )?
 
-                        refuses(key, "delete", Store.delete(store, key))??
+                        refuses(key, "delete", Store.delete(store, key))?
 
                         refuses(
                             key,
@@ -490,14 +490,14 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                             |> Result.map(fn _ -> Unit),
                         )
                     end)
-                    |> Result.collect()??
+                    |> Result.collect()?
 
-                kept = get_object(store, "b")??
+                kept = get_object(store, "b")?
 
                 expect(
                     kept.data == probe,
                     "a refused put or delete of an invalid key changed the object b",
-                )??
+                )?
 
                 ["a", "a/b", "hidden"]
                 |> Iter.map(fn key ->
@@ -525,7 +525,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                             Ok(_) -> Err("put with the type \"${content_type}\" answered Ok")
                         end
                     end)
-                    |> Result.collect()??
+                    |> Result.collect()?
 
                 expect(Store.info(store, key) == Ok(None), "a refused put stored an object")
             end,
@@ -557,14 +557,14 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                     odd_keys()
                     |> Iter.map(fn name ->
                         key = "conformance/${name}"
-                        round_trips(store, key, bytes(name), "text/plain")??
+                        round_trips(store, key, bytes(name), "text/plain")?
 
                         case Store.url(store, key)
                             Ok(u) ->
                                 expect(
                                     String.ends_with?(u.path, "/${key}"),
                                     "url of ${key} answered the path ${u.path}",
-                                )??
+                                )?
 
                             Err(.NoPublicUrl) ->
                                 Unit
@@ -573,14 +573,14 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                                 return Err("url ${key}: ${e}")
                         end
 
-                        Store.delete(store, key) |> Result.map_err(fn e -> "delete ${key}: ${e}")??
+                        Store.delete(store, key) |> Result.map_err(fn e -> "delete ${key}: ${e}")?
 
                         expect(
                             Store.info(store, key) == Ok(None),
                             "a deleted ${key} is still there",
                         )
                     end)
-                    |> Result.collect()??
+                    |> Result.collect()?
 
                 Ok(Unit)
             end,
@@ -596,50 +596,50 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                     |> Iter.map(fn name ->
                         put_object(store, "${base}${name}", bytes(name), "text/plain")
                     end)
-                    |> Result.collect()??
+                    |> Result.collect()?
 
-                put_object(store, "conformance/listed.txt", bytes("outside"), "text/plain")??
-                all = list_page(store, ListOptions{prefix: base})??
+                put_object(store, "conformance/listed.txt", bytes("outside"), "text/plain")?
+                all = list_page(store, ListOptions{prefix: base})?
 
                 sorted =
                     ["a.txt", "b/c.txt", "b/d.txt", "e f.txt"]
                     |> Iter.map(fn n -> "${base}${n}")
                     |> Iter.to_list()
 
-                expect(list_keys(all) == sorted, "list returned ${list_keys(all)}, not ${sorted}")??
+                expect(list_keys(all) == sorted, "list returned ${list_keys(all)}, not ${sorted}")?
 
                 sizes = all.objects |> Iter.map(fn e -> e.size) |> Iter.to_list()
-                expect(sizes == [5, 7, 7, 7], "list returned the sizes ${sizes}")??
+                expect(sizes == [5, 7, 7, 7], "list returned the sizes ${sizes}")?
 
                 expect(
                     all.prefixes == [] and all.next == None,
                     "list without a delimiter returned prefixes or a next page",
-                )??
+                )?
 
-                folded = list_page(store, ListOptions{prefix: base, delimiter: "/"})??
+                folded = list_page(store, ListOptions{prefix: base, delimiter: "/"})?
 
                 expect(
                     list_keys(folded) == ["${base}a.txt", "${base}e f.txt"]
                         and folded.prefixes == ["${base}b/"],
 
                     "list with the delimiter / returned ${list_keys(folded)} and the prefixes ${folded.prefixes}",
-                )??
+                )?
 
-                pages = paged(store, ListOptions{prefix: base, delimiter: "/", limit: 1}, 5)??
+                pages = paged(store, ListOptions{prefix: base, delimiter: "/", limit: 1}, 5)?
 
                 expect(
                     pages == [["${base}a.txt"], ["${base}b/"], ["${base}e f.txt"]],
                     "list a page at a time returned ${pages}",
-                )??
+                )?
 
                 everything =
                     storage.list_all(store, prefix: base, page_size: 3)
-                    |> Result.map_err(fn e -> "list_all: ${e}")??
+                    |> Result.map_err(fn e -> "list_all: ${e}")?
 
                 expect(
                     list_keys(everything) == sorted,
                     "list_all returned ${list_keys(everything)}",
-                )??
+                )?
 
                 case Store.list(store, ListOptions{prefix: "a\\b"})
                     Err(.InvalidKey{..}) -> Ok(Unit)

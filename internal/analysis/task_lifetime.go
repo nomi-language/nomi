@@ -219,7 +219,7 @@ func (tl *taskLifetime) collectTaskBindings(block *ast.Block) []taskBinding {
 // `subtests` body) settles nothing outside it. A branch that always
 // leaves its block (FileAnalysis.leaves: a `return`, `break` or
 // `continue`, an `unreachable`, a call that never returns) asks nothing,
-// and neither does the path a `??` takes out: every exit from a
+// and neither does the path a `?` takes out: every exit from a
 // `concurrent` block but its end cancels the tasks still running in it
 // (spec §16 *Errors and cancellation*). A lambda settles its parameter when
 // its body settles it on every path, by the same rules; a capture, when

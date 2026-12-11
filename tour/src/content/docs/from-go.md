@@ -9,7 +9,7 @@ formatter for all code, tasks and channels, and a single executable from
 `nomi build`. A Nomi program calls no Go packages of its own: the standard
 library covers what Go's does, and a library that needs native code carries
 it as WebAssembly and runs it through [std::wasm](/reference/wasm/). What
-differs most: values never change, errors pass up with a postfix `??`, and a
+differs most: values never change, errors pass up with a postfix `?`, and a
 type implements an interface by saying so.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
@@ -23,7 +23,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | An interface is satisfied implicitly | `impl Interface for Type` |
 | `nil` | `None`, from `Option<T>` |
 | `func f() (int, string)`, `n, s := f()` | `fn f() -> (Int, String)`, a tuple, and `(n, s) = f()`. Its items are also read as `t.first`, `t.second`, ... |
-| `if err != nil { return err }` | A postfix `??` on a `Result` or `Option` |
+| `if err != nil { return err }` | A postfix `?` on a `Result` or `Option` |
 | `switch x { case 1: .. }` | `case x`, then an arm per line such as `1 -> ..`, then `end`; it must cover every value |
 | `defer f.Close()` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, where Go's waits for the function to return, and the checker requires it for a resource. `defer on error` runs only when the function fails. |
 | `for i, x := range xs { .. }`, `for cond { .. }` | `Iter` functions: `Iter.each`, `Iter.map`, `Iter.reduce`, `Iter.with_index`. A loop over no collection is recursion or `Iter.loop`. |
@@ -125,7 +125,7 @@ fn parse_port(text: String) -> Result<Int, String>
     n =
         text
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")??
+        |> Option.to_result("not a number: ${text}")?
 
     if n < 1 or n > 65535 then
         Err("out of range: ${n}")

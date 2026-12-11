@@ -42,7 +42,7 @@ derive Equatable for SslMode
 //! import std::assertions.AssertionFailure
 //! import std::testing
 //!
-//! c = parse("postgres://ann:pencil@db/shop")!!
+//! c = parse("postgres://ann:pencil@db/shop")!
 //!
 //! assert String.contains?(Debug.inspect(c), "password: Some(Secret(<hidden>))")
 //! refute String.contains?(Debug.inspect(c), "pencil")
@@ -78,7 +78,7 @@ pub struct Config
 
     /// Whether the host is a directory, as libpq reads one that starts
     /// with `/`: the server is reached over the Unix socket in it.
-    //! assert Config.socket?(parse("postgres:///app?host=/var/run/postgresql")!!)
+    //! assert Config.socket?(parse("postgres:///app?host=/var/run/postgresql")!)
     //! refute Config.socket?(Config{host: "db"})
     //
     pub fn socket?(config: Config) -> Bool
@@ -139,13 +139,13 @@ derive Equatable for Config
 
 /// The settings `text` names, a URL or `key=value` words, or why it names
 /// none.
-//! c = parse("postgres://ann:s%40cret@db.example.com:6432/shop?sslmode=require&application_name=web")!!
+//! c = parse("postgres://ann:s%40cret@db.example.com:6432/shop?sslmode=require&application_name=web")!
 //! assert c.host == "db.example.com" and c.port == 6432
 //! assert c.user == "ann" and c.password == Some(Secret.new("s@cret")) and c.database == "shop"
 //! assert c.ssl_mode == SslMode.Require
 //! assert c.settings == [("application_name", "web")]
 //!
-//! w = parse("host=localhost port=5433 user=app dbname=app sslmode=disable connect_timeout=2")!!
+//! w = parse("host=localhost port=5433 user=app dbname=app sslmode=disable connect_timeout=2")!
 //! assert w.port == 5433 and w.database == "app" and w.ssl_mode == SslMode.Disable
 //! assert w.connect_timeout == Some(Duration.seconds(2))
 //!
@@ -162,8 +162,8 @@ pub fn parse(text: String) -> Result<Config, String>
 end
 
 fn from_url(text: String) -> Result<Config, String>
-    url = Url.parse(text) |> Result.map_err(fn e -> "the connection URL ${e.reason}")??
-    query = Query.parse(Option.with_default(url.query, "")) |> Result.map_err(fn e -> e.reason)??
+    url = Url.parse(text) |> Result.map_err(fn e -> "the connection URL ${e.reason}")?
+    query = Query.parse(Option.with_default(url.query, "")) |> Result.map_err(fn e -> e.reason)?
     Query(pairs) = query
 
     base = Config{
@@ -178,7 +178,7 @@ fn from_url(text: String) -> Result<Config, String>
 
     with_port =
         case Url.port(url)
-            Some(port) -> set(base, "port", port)??
+            Some(port) -> set(base, "port", port)?
             None       -> base
         end
 
@@ -198,14 +198,14 @@ fn from_url(text: String) -> Result<Config, String>
                 with_port
         end
 
-    Iter.reduce(pairs, Ok(with_user), fn config, (key, value) -> set(config??, key, value))
+    Iter.reduce(pairs, Ok(with_user), fn config, (key, value) -> set((config)?, key, value))
 end
 
 fn from_words(text: String) -> Result<Config, String>
     String.words(text)
     |> Iter.reduce(Ok(Config{}), fn config, word ->
         case String.split(word, "=")
-            [key, ..rest] when rest != [] -> set(config??, key, String.join(rest, "="))
+            [key, ..rest] when rest != [] -> set((config)?, key, String.join(rest, "="))
             _ -> Err("`${word}` in the connection string is not key=value")
         end
     end)
@@ -218,7 +218,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
             Ok({..config, host: value})
 
         "port" ->
-            port = String.to_int(value) |> Option.to_result("port `${value}` is not a number")??
+            port = String.to_int(value) |> Option.to_result("port `${value}` is not a number")?
             Ok({..config, port:})
 
         "user" ->
@@ -231,7 +231,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
             Ok({..config, database: value})
 
         "sslmode" ->
-            Ok({..config, ssl_mode: ssl_mode(value)??})
+            Ok({..config, ssl_mode: ssl_mode(value)?})
 
         "sslrootcert" ->
             Ok({..config, ssl_root_cert: Some(value)})
@@ -245,7 +245,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
         "connect_timeout" ->
             seconds =
                 String.to_int(value)
-                |> Option.to_result("connect_timeout `${value}` is not a number")??
+                |> Option.to_result("connect_timeout `${value}` is not a number")?
 
             timeout = if seconds > 0 then Some(Duration.seconds(seconds)) else None
             Ok({..config, connect_timeout: timeout})
@@ -258,15 +258,15 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
                     ..config,
 
                     max_conns: n
-                    |> Option.to_result("pool_max_conns `${value}` is not a positive number")??,
+                    |> Option.to_result("pool_max_conns `${value}` is not a positive number")?,
                 }
             )
 
         "pool_max_conn_lifetime" ->
-            Ok({..config, max_lifetime: duration(key, value)??})
+            Ok({..config, max_lifetime: duration(key, value)?})
 
         "pool_max_conn_idle_time" ->
-            Ok({..config, max_idle: duration(key, value)??})
+            Ok({..config, max_idle: duration(key, value)?})
 
         _ ->
             Ok({..config, settings: .. + [(key, value)]})

@@ -25,15 +25,15 @@ end
 
 // The response's last line: the body show wrote.
 fn ask(address: String, method: String, target: String) -> String
-    conn = net.dial(address)!!
+    conn = net.dial(address)!
     _ = Writer.write_text(Connection.writer(conn), "${method} ${target} HTTP/1.1\r\nHost: served.example\r\nConnection: close\r\n\r\n")
-    text = Reader.read_all_text(Connection.reader(conn))!!
+    text = Reader.read_all_text(Connection.reader(conn))!
     Connection.close(conn)
     String.split(text, "\n") |> Iter.last() |> Option.with_default("")
 end
 
 fn main()
-    listener = http.listen(Server{address: "127.0.0.1:0"})!!
+    listener = http.listen(Server{address: "127.0.0.1:0"})!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, show, App.web))
     address = Listener.address(listener)
     io.print("hash " + ask(address, "GET", "/x?q=#%zz"))

@@ -80,7 +80,7 @@ func TestPipeStage_CallsLambdasAndKeywordsAreAccepted(t *testing.T) {
 		"x = 3 |> dbg",
 		"x = True |> if then 1 else 0",
 		"x = 3 |> case\n    3 -> True\n    _ -> False\n  end",
-		"x = Some(3) |> Option.map(fn v -> v)??",
+		"x = Some(3) |> Option.map(fn v -> v)?",
 		"x = [1, 2] |> Iter.map(double) |> Iter.to_list()",
 	} {
 		src := pipeStageDecls + "fn demo() -> Option<Unit>\n  " + stmt + "\n  _ = x\n  Some(Unit)\nend\n"

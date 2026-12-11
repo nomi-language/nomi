@@ -379,7 +379,7 @@ type paramGroup struct {
 }
 
 // takenApart is, by index, each parameter of g whose every use is a
-// variant test, a payload read or `??` (fuseOptions' takes, over the reads
+// variant test, a payload read or `?` (fuseOptions' takes, over the reads
 // of the parameter as valueGroups groups them), memoized per machine. A
 // caller compiling g in fuses the operand it passes there.
 func (m *Machine) takenApart(g *ir.Func) map[int]paramGroup {
@@ -573,7 +573,7 @@ func (fr *frame) leaveView(deliver bool) (*code, int) {
 
 // leaveViews carries on an activation whose loop returned while a view ran
 // (inline.go): a return that left its answer as the stack's last return,
-// a `??` that left the value it propagates there, or an error. As a
+// a `?` that left the value it propagates there, or an error. As a
 // callee's exit is its caller's, the view's caller then delivers the
 // answer and runs on, or meets the error at the call's site
 // (Machine.fault), which places it, takes the call's fault edge, or leaves

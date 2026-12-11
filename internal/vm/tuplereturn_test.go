@@ -54,7 +54,7 @@ end
 		{"String and Int", `import std::io
 
 fn named(i: Int, names: Vector<String>) -> (String, Int)
-    (Vector.get(names, Int.remainder(i, 2))!!, i * 1000)
+    (Vector.get(names, Int.remainder(i, 2))!, i * 1000)
 end
 
 fn down(n: Int, names: Vector<String>) -> Int

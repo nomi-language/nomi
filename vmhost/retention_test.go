@@ -9,8 +9,8 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// A `??` in a `group`'s setup ends each case the setup serves, as a
-// `??` in the case's body does: an Err or None fails the case with the
+// A `?` in a `group`'s setup ends each case the setup serves, as a
+// `?` in the case's body does: an Err or None fails the case with the
 // early-return report, and nothing of the case's body runs.
 func TestTest_TryInSetupEndsTheCase(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, `import std::io
@@ -31,7 +31,7 @@ end
 
 group "an Err in setup"
   setup begin
-    n = parse("")??
+    n = parse("")?
     {n:}
   end
 
@@ -43,7 +43,7 @@ end
 
 group "a None in setup"
   setup begin
-    n = find("")??
+    n = find("")?
     {n:}
   end
 
@@ -55,7 +55,7 @@ end
 
 group "an Ok in setup"
   setup begin
-    n = parse("abc")??
+    n = parse("abc")?
     {n:}
   end
 
@@ -135,7 +135,7 @@ end
 	}
 }
 
-// A `??` in a nested fn leaves the nested fn, the boundary the checker
+// A `?` in a nested fn leaves the nested fn, the boundary the checker
 // records for it, in `main` as in any other body.
 func TestRun_TryInANestedFnLeavesTheNestedFn(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, `import std::io
@@ -149,7 +149,7 @@ end
 
 fn main()
   fn doubled(s: String) -> Result<Int, String>
-    n = parse(s)??
+    n = parse(s)?
     Ok(n * 2)
   end
 

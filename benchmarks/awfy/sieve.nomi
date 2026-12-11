@@ -22,13 +22,13 @@ fn clear(flags: Vector<Bool>, k: Int, i: Int, size: Int) -> Vector<Bool>
     if k > size then
         flags
     else
-        clear(Vector.set(flags, k - 1, False)!!, k + i, i, size)
+        clear(Vector.set(flags, k - 1, False)!, k + i, i, size)
     end
 end
 
 fn sieve(flags: Vector<Bool>, size: Int) -> Int
     (_, primes) = Iter.reduce(2..=size, (flags, 0), fn (flags, primes), i ->
-        if Vector.get(flags, i - 1)!! then
+        if Vector.get(flags, i - 1)! then
             (clear(flags, i + i, i, size), primes + 1)
         else
             (flags, primes)

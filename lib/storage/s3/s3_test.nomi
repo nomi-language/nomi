@@ -178,7 +178,7 @@ fn ok_answer(_request: Request) -> Result<Response, http.Error>
 end
 
 fn store_of(c: Config) -> Store
-    s3.store(c)!!
+    s3.store(c)!
 end
 
 test "a put sends a signed PUT to the path-style URL with its headers"
@@ -229,7 +229,7 @@ test "virtual-host addressing puts the bucket in the host"
     assert [request] = ran.requests
     assert "${request.url}" == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
 
-    assert "${Store.url(store_of(c), "a/b.txt")!!}"
+    assert "${Store.url(store_of(c), "a/b.txt")!}"
         == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
 end
 
@@ -282,8 +282,8 @@ end
 
 test "a public base is where url points"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
-    assert "${Store.url(store_of(c), "a/b.jpg")!!}" == "https://cdn.example.com/a/b.jpg"
-    assert "${Store.url(store_of(config()), "a/b.jpg")!!}" == "http://localhost:9000/photos/a/b.jpg"
+    assert "${Store.url(store_of(c), "a/b.jpg")!}" == "https://cdn.example.com/a/b.jpg"
+    assert "${Store.url(store_of(config()), "a/b.jpg")!}" == "http://localhost:9000/photos/a/b.jpg"
 end
 
 test "an invalid key is refused before anything is sent"
@@ -395,7 +395,7 @@ fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error>
     _ = Sender.send(calls.sender, 0)
 
     fn _request ->
-        n = Receiver.receive(calls.receiver)!!
+        n = Receiver.receive(calls.receiver)!
         _ = Sender.send(calls.sender, n + 1)
         status = if n < failures then first else 200
 
@@ -621,7 +621,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
         |> Option.with_default(1000),
     }
 
-    listing = Store.list(memory, options)!!
+    listing = Store.list(memory, options)!
     inner = fn key: String -> String.drop(key, String.length(within))
     field = fn name: String, value: String -> Node.Element(Element.new(name, [Node.Text(value)]))
 
@@ -635,7 +635,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
                         field("Key", inner(e.key)),
                         field(
                             "LastModified",
-                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))!!}",
+                            "${OffsetDateTime.from_instant(e.modified, Duration.seconds(0))!}",
                         ),
                         field("Size", "${e.size}"),
                     ],
@@ -667,7 +667,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
 
     Response{
         headers: Headers[("Content-Type", "application/xml")],
-        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!!),
+        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
     }
 end
 
@@ -738,7 +738,7 @@ test "the store passes the conformance suite against a fake server"
 
     open =
         fn ->
-            n = Receiver.receive(buckets.receiver)!!
+            n = Receiver.receive(buckets.receiver)!
             _ = Sender.send(buckets.sender, n + 1)
             s3.store({..config(), bucket: "bucket${n}"})
         end
@@ -769,7 +769,7 @@ end
 
 test "a public URL escapes each segment of the key"
     c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
-    u = Store.url(store_of(c), "a(1) b/50%.jpg")!!
+    u = Store.url(store_of(c), "a(1) b/50%.jpg")!
     assert u.path == "/a(1) b/50%.jpg"
     assert "${u}" == "https://cdn.example.com/a%281%29%20b/50%25.jpg"
 end

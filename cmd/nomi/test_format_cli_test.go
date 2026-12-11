@@ -34,7 +34,7 @@ end
 
 test "traps"
   n = 0
-  assert 10 / NonZeroInt.try_from(n)!! == 1
+  assert 10 / NonZeroInt.try_from(n)! == 1
 end
 
 group "group"

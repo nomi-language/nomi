@@ -21,7 +21,7 @@
 // # What the third and fourth cases pin, and why they are shaped that way
 //
 // The compacted RENDERING is reachable from exactly two places:
-// `AssertionFailure.format`, and a `??` on a check inside a test body.
+// `AssertionFailure.format`, and a `?` on a check inside a test body.
 // This file uses neither.
 //
 // So what is
@@ -43,13 +43,13 @@ fn piped_check() -> Result<Bool, AssertionFailure>
     found = testing.check(
         "Ada Lovelace"
         |> String.contains?("Grace")
-    )??
+    )?
 
     Ok(found)
 end
 
 fn unpiped_check() -> Result<Bool, AssertionFailure>
-    found = testing.check(String.contains?("Ada Lovelace", "Grace"))??
+    found = testing.check(String.contains?("Ada Lovelace", "Grace"))?
 
     Ok(found)
 end

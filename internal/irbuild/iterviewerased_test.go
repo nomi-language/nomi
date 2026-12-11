@@ -218,7 +218,7 @@ end
 
 // A source below the top of a type enters an `Iter` there as one at the top
 // does, its walk read from its kind: a generic struct's field, a tuple's
-// part, an Option's payload, a Map's value and the error of a `??`, for a
+// part, an Option's payload, a Map's value and the error of a `?`, for a
 // Vector, a Set, a List, a String, a Range, an Option and a type's own `impl
 // Iter`.
 func TestIRViewBelowTheTopOfAType_Runs(t *testing.T) {
@@ -267,27 +267,27 @@ end
 
 fn r(c: Bool) -> Result<Int, Iter<Display>>
     e: Result<Int, Vector<Int>> = if c then Err(Vector[1, 2]) else Ok(5)
-    n = e??
+    n = (e)?
     s: Result<Int, Set<Int>> = Err(Set[9])
-    m = s??
+    m = (s)?
     Ok(n + m)
 end
 
 fn rs() -> Result<Int, Iter<Display>>
     e: Result<Int, String> = Err("ab")
-    n = e??
+    n = (e)?
     Ok(n)
 end
 
 fn rr() -> Result<Int, Iter<Display>>
     e: Result<Int, Range<Int>> = Err(1..3)
-    n = e??
+    n = (e)?
     Ok(n)
 end
 
 fn rc() -> Result<Int, Iter<Display>>
     e: Result<Int, Countdown> = Err(Countdown{from: 2})
-    n = e??
+    n = (e)?
     Ok(n)
 end
 

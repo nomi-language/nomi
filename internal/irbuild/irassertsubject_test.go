@@ -119,7 +119,7 @@ fn ensure_small(n: Int) -> Result<Int, AssertionFailure>
 end
 
 fn checked(xs: List<Int>) -> Result<Bool, AssertionFailure>
-  held = testing.check(xs |> Iter.any_match?(fn x -> x > 2))??
+  held = testing.check(xs |> Iter.any_match?(fn x -> x > 2))?
   Ok(held)
 end
 

@@ -241,7 +241,7 @@ end
 		"an embedded type, contravariant distinct, narrowing": `hs: Handlers<Shape> = Handlers([radius]); circle_handlers(hs)`,
 		"an embedded type, contravariant struct, narrowing":   `s = Sink{take: radius}; circle_sink(s)`,
 		"an embedded type, covariant distinct":                `xs: Ids<Circle> = Ids([Circle{r: 1}]); ids(xs)`,
-		"a subtype of a covariant argument":                   `xs = NonEmptyList.try_from([Circle{r: 1}])!!; shapes(xs)`,
+		"a subtype of a covariant argument":                   `xs = NonEmptyList.try_from([Circle{r: 1}])!; shapes(xs)`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := decls + "\nfn main()\n  " + body + "\nend\n"

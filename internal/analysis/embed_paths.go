@@ -278,7 +278,7 @@ func closestPath(p string, candidates []string) string {
 
 // embedTreeOf is the tree e names: an `embed` declaration, read by its
 // name (`site`, `web.site`), or `Files.sub` of a tree with a literal
-// directory, unwrapped with `!!` or `??`; nil for anything else.
+// directory, unwrapped with `!` or `?`; nil for anything else.
 func (c *checker) embedTreeOf(e ast.Node) *embedTree {
 	switch e := ungroupExpr(e).(type) {
 	case *ast.Ident:
@@ -296,7 +296,7 @@ func (c *checker) embedTreeOf(e ast.Node) *embedTree {
 		}
 		return c.embedSubTree(e.Expr)
 	case *ast.Binary:
-		// `site |> Files.sub("static")!!`: the stage is the Unwrap.
+		// `site |> Files.sub("static")!`: the stage is the Unwrap.
 		if e.Op != "|>" {
 			return nil
 		}

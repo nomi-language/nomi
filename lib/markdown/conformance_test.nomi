@@ -32,8 +32,8 @@ fn rendered(text: String) -> String
 end
 
 fn cases(file: String) -> List<Case>
-    text = Files.read_text(fixtures, "testdata/${file}")!!
-    Json.decode_as<List<Case>>(text)!!
+    text = Files.read_text(fixtures, "testdata/${file}")!
+    Json.decode_as<List<Case>>(text)!
 end
 
 fn checked(file: String) -> List<Case>

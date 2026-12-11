@@ -29,15 +29,15 @@ fn handle(request: Request) -> Response
             Response{body: Body.Text("hello ${Request.user_agent(request) |> Option.with_default("?")}")}
 
         "/echo" ->
-            text = Bytes.to_string(Body.read_all(request.body)!!)!!
+            text = Bytes.to_string(Body.read_all(request.body)!)!
             Response{status: Status.created, body: Body.Text("${request.method} ${text}")}
 
         "/stream" ->
             Response{
                 headers: Headers.set(Headers[], "Content-Type", "text/event-stream"),
                 body: Body.Produce(fn w ->
-                    Writer.print(w, "data: one")??
-                    Writer.flush(w)??
+                    Writer.print(w, "data: one")?
+                    Writer.flush(w)?
                     Writer.print(w, "data: two")
                 end),
             }
@@ -60,25 +60,25 @@ fn handle(request: Request) -> Response
 end
 
 fn get(base: String, path: String) -> String
-    response = http.get(Url.parse("${base}${path}")!!)!!
-    "${Status.code(response.status)} ${Response.text(response)!!}"
+    response = http.get(Url.parse("${base}${path}")!)!
+    "${Status.code(response.status)} ${Response.text(response)!}"
 end
 
 fn main()
-    listener = http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})!!
+    listener = http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
     io.print(get(base, "/hello"))
-    posted = http.post(Url.parse("${base}/echo")!!, Body.Text("hi"))!!
-    io.print("${Status.code(posted.status)} ${Response.text(posted)!!}")
+    posted = http.post(Url.parse("${base}/echo")!, Body.Text("hi"))!
+    io.print("${Status.code(posted.status)} ${Response.text(posted)!}")
     io.print(get(base, "/stream"))
     io.print(get(base, "/deadline"))
     io.print(get(base, "/trap"))
     io.print(get(base, "/nope"))
     client = Client.new(ClientOptions{cookies: Some(CookieJar.new())})
-    _ = Client.get(client, Url.parse("${base}/login")!!)!!
-    who = Client.get(client, Url.parse("${base}/whoami")!!)!!
-    io.print("cookie ${Response.text(who)!!}")
+    _ = Client.get(client, Url.parse("${base}/login")!)!
+    who = Client.get(client, Url.parse("${base}/whoami")!)!
+    io.print("cookie ${Response.text(who)!}")
     io.print(get(base, "/whoami"))
     Listener.shutdown(listener)
 end
@@ -174,7 +174,7 @@ fn posted(body: Reader) -> Request
 end
 
 fn form(size: Int) -> Request
-    posted(Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!!)}"))
+    posted(Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!)}"))
 end
 
 fn main()
@@ -184,7 +184,7 @@ fn main()
 
     huge = Reader.from_text("a=${String.repeat("x", 19_999_998)}")
     io.print("huge ${Request.post_form(posted(huge))}")
-    io.print("left ${Bytes.length(Reader.read_all(huge)!!)}")
+    io.print("left ${Bytes.length(Reader.read_all(huge)!)}")
 
     upload = {
         ..testing.request(Method.Post, "/upload"),
@@ -230,9 +230,9 @@ end
 fn main()
     testing.with_server(echo, server: Server{max_body: Some(5)}, fn server ->
         post = fn path: String, a: String ->
-            url = Url.resolve_text(server.url, path)!!
-            r = Client.post_form(server.client, url, Query[("a", a)])!!
-            io.print("${path} ${a}: ${Status.code(r.status)} ${Response.text(r)!!}")
+            url = Url.resolve_text(server.url, path)!
+            r = Client.post_form(server.client, url, Query[("a", a)])!
+            io.print("${path} ${a}: ${Status.code(r.status)} ${Response.text(r)!}")
         end
 
         post("/", "123")

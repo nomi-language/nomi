@@ -69,7 +69,7 @@ end
 
 fn work(n: Int)
     io.print("job ${n}")
-    io.print(10 / NonZeroInt.try_from(3 - n)!!)
+    io.print(10 / NonZeroInt.try_from(3 - n)!)
 end
 
 fn main()
@@ -101,7 +101,7 @@ fn main()
             io.print("two")
             return 5
         end
-        io.print(10 / NonZeroInt.try_from(n - 5)!!)
+        io.print(10 / NonZeroInt.try_from(n - 5)!)
         continue
     end)
 end
@@ -137,7 +137,7 @@ func endlessPositions(body string) string {
 fn count(limit: Int) -> Int
     Iter.loop(0, fn n ->
         io.print("count ${n}")
-        io.print(10 / NonZeroInt.try_from(limit - n)!!)
+        io.print(10 / NonZeroInt.try_from(limit - n)!)
         n + 1
     end)
 end
@@ -145,7 +145,7 @@ end
 fn bound()
     _x = Iter.loop(1, fn n ->
         io.print("bound ${n}")
-        io.print(10 / NonZeroInt.try_from(2 - n)!!)
+        io.print(10 / NonZeroInt.try_from(2 - n)!)
         n + 1
     end)
 end
@@ -157,7 +157,7 @@ end
 
 fn operand() -> Int
     noisy("first") + Iter.loop(0, fn n ->
-        io.print(10 / NonZeroInt.try_from(n)!!)
+        io.print(10 / NonZeroInt.try_from(n)!)
         n
     end)
 end
@@ -165,7 +165,7 @@ end
 fn arm(x: Int) -> Int
     case x
         0 -> Iter.loop(0, fn n ->
-            io.print(10 / NonZeroInt.try_from(n)!!)
+            io.print(10 / NonZeroInt.try_from(n)!)
             n
         end)
         _ -> x * 10
@@ -177,7 +177,7 @@ fn branch(flag: Bool) -> Int
         return 7
     else
         Iter.loop(0, fn n ->
-            io.print(10 / NonZeroInt.try_from(n)!!)
+            io.print(10 / NonZeroInt.try_from(n)!)
             n
         end)
     end
@@ -189,7 +189,7 @@ fn nested()
         if i < 1 then return i + 1
         Iter.loop(i, fn j ->
             io.print("inner ${j}")
-            io.print(10 / NonZeroInt.try_from(3 - j)!!)
+            io.print(10 / NonZeroInt.try_from(3 - j)!)
             j + 1
         end)
     end)
@@ -199,7 +199,7 @@ fn conc() -> Int
     concurrent
         io.print("conc")
         Iter.loop(2, fn n ->
-            io.print(10 / NonZeroInt.try_from(n)!!)
+            io.print(10 / NonZeroInt.try_from(n)!)
             n - 1
         end)
     end
@@ -219,20 +219,20 @@ func TestIRLoopEndless_InALambda(t *testing.T) {
 fn main()
     spin = fn limit: Int -> Iter.loop(0, fn n ->
         io.print("spin ${n}")
-        if n == limit then io.print(1 / NonZeroInt.try_from(n - limit)!!)
+        if n == limit then io.print(1 / NonZeroInt.try_from(n - limit)!)
         n + 1
     end)
     drop = fn label: String ->
         io.print(label)
         _ = Iter.loop(0, fn n ->
-            io.print(10 / NonZeroInt.try_from(1 - n)!!)
+            io.print(10 / NonZeroInt.try_from(1 - n)!)
             n + 1
         end)
     end
     early = fn x: Int ->
         if x > 0 then return x * 2
         Iter.loop(0, fn n ->
-            io.print(1 / NonZeroInt.try_from(n)!!)
+            io.print(1 / NonZeroInt.try_from(n)!)
             n
         end)
     end
@@ -256,7 +256,7 @@ test "a worker loop"
     Iter.loop(0, fn n ->
         io.print("worker ${n}")
         if n < 2 then return n + 1
-        io.print(10 / NonZeroInt.try_from(2 - n)!!)
+        io.print(10 / NonZeroInt.try_from(2 - n)!)
         n
     end)
 end
@@ -265,7 +265,7 @@ test "a bound loop"
     assert 2 == 2
     _x = Iter.loop(fn ->
         io.print("bound")
-        io.print(1 / NonZeroInt.try_from(1 - 1)!!)
+        io.print(1 / NonZeroInt.try_from(1 - 1)!)
     end)
 end
 
@@ -274,7 +274,7 @@ test "a loop in an arm"
     case 1
         1 -> Iter.loop(fn ->
             io.print("arm")
-            io.print(1 / NonZeroInt.try_from(1 - 1)!!)
+            io.print(1 / NonZeroInt.try_from(1 - 1)!)
         end)
         _ -> io.print("other")
     end

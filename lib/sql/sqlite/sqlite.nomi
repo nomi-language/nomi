@@ -101,7 +101,7 @@ pub fn open(path: String) -> Result<Conn, sql.Error>
             file_path.parent(path)
             |> Option.with_default(".")
         )
-        |> Result.map_err(unopened)??
+        |> Result.map_err(unopened)?
 
     defer on error Dir.close(dir)
     temp = fs.open_dir(fs.temp_dir()) |> Result.to_option()
@@ -118,10 +118,10 @@ end
 /// open. A name that cannot be opened is `Err(.Connection)`.
 ///
 /// ```nomi
-/// data = fs.open_dir("data")??
+/// data = fs.open_dir("data")?
 /// defer Dir.close(data)
 ///
-/// db = sqlite.open_in(data, "todos.db")??
+/// db = sqlite.open_in(data, "todos.db")?
 /// defer sql.close_quietly(db)
 /// ```
 pub fn open_in(dir: Dir, name: String, temp: Option<Dir> = None) -> Result<Conn, sql.Error>
@@ -151,9 +151,9 @@ end
 
 /// A connection to the database `name`, whose files are in `place`.
 fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
-    e = engine.start(place) |> Result.map_err(fn message -> sql.Error.Engine{message:})??
+    e = engine.start(place) |> Result.map_err(fn message -> sql.Error.Engine{message:})?
     defer on error engine.stop(e)
-    handle = engine.open(e, name) |> Result.map_err(unconnected)??
+    handle = engine.open(e, name) |> Result.map_err(unconnected)?
 
     // A file another connection holds locked is waited for, up to 5 seconds.
     pragmas =
@@ -163,7 +163,7 @@ fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
             "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000"
         end
 
-    _ = engine.exec(e, handle, pragmas, []) |> Result.map_err(unconnected)??
+    _ = engine.exec(e, handle, pragmas, []) |> Result.map_err(unconnected)?
 
     turn = Channel.buffered<Unit>(1)
     _ = Sender.send(turn.sender, Unit)
@@ -174,21 +174,21 @@ end
 
 impl Conn for SqliteConn
     fn query(conn: SqliteConn, statement: Statement) -> Result<List<Row>, sql.Error>
-        params = values.params(statement)??
-        answer = run(conn, sql_text(statement.parts), params)??
+        params = values.params(statement)?
+        answer = run(conn, sql_text(statement.parts), params)?
         query = "${statement}"
         answer.rows |> Iter.map(&values.row(query, answer.columns, &1)) |> Result.collect()
     end
 
     fn each_row(conn: SqliteConn, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
-        params = values.params(statement)??
+        params = values.params(statement)?
         text = sql_text(statement.parts)
         query = "${statement}"
 
         entered(conn, fn _ ->
             prepared =
                 engine.prepare(conn.shared.engine, conn.shared.handle, text, params)
-                |> Result.map_err(&failure(conn.shared, &1, text, params))??
+                |> Result.map_err(&failure(conn.shared, &1, text, params))?
 
             if prepared.handle == 0 then return Ok(Unit)
             defer engine.finalize(conn.shared.engine, prepared.handle)
@@ -197,17 +197,17 @@ impl Conn for SqliteConn
     end
 
     fn exec(conn: SqliteConn, statement: Statement) -> Result<Int, sql.Error>
-        params = values.params(statement)??
-        answer = run(conn, sql_text(statement.parts), params)??
+        params = values.params(statement)?
+        answer = run(conn, sql_text(statement.parts), params)?
         Ok(answer.changed)
     end
 
     fn begin_transaction(conn: SqliteConn) -> Result<Conn, sql.Error>
         level =
             if conn.depth == 0 then
-                begin_with_turn(conn)??
+                begin_with_turn(conn)?
             else
-                opened(conn)??
+                opened(conn)?
             end
 
         Ok(level)
@@ -408,7 +408,7 @@ end
 fn entered<T>(conn: SqliteConn, work: (State) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     checked =
         fn state: State ->
-            runnable(conn, state)??
+            runnable(conn, state)?
             work(state)
         end
 
@@ -532,7 +532,7 @@ end
 /// the connection waits for its turn, so no transaction is open when it
 /// runs.)
 fn runnable(conn: SqliteConn, state: State) -> Result<Unit, sql.Error>
-    usable(conn, state)??
+    usable(conn, state)?
 
     if List.length(state.stack) > conn.depth then
         return Err(
@@ -557,9 +557,9 @@ fn batches(
 
     stepped =
         engine.step(shared.engine, prepared.handle, batch, width)
-        |> Result.map_err(&failure(shared, &1, "", []))??
+        |> Result.map_err(&failure(shared, &1, "", []))?
 
-    more = each(stepped.rows, query, prepared.columns, f)??
+    more = each(stepped.rows, query, prepared.columns, f)?
 
     if more and not stepped.ended then
         batches(shared, prepared, query, f)
@@ -580,7 +580,7 @@ fn each(
             Ok(True)
 
         [cells, ..rest] ->
-            row = values.row(query, columns, cells)??
+            row = values.row(query, columns, cells)?
 
             if f(row) then
                 each(rest, query, columns, f)

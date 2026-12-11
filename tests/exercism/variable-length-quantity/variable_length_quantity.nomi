@@ -12,13 +12,13 @@ end
 /// on all but the last.
 fn encode_one(n: Int) -> List<Byte>
     // A quantity is never negative.
-    digits = Int.to_digits(NonNegativeInt.try_from(n)!!, 128)
+    digits = Int.to_digits(NonNegativeInt.try_from(n)!, 128)
     last = Iter.count(digits) - 1
 
     digits
     |> Iter.with_index()
     |> Iter.map(fn (i, digit) ->
-        byte = Int.to_byte(digit)!!
+        byte = Int.to_byte(digit)!
         if i == last then byte else byte ||| 0x80
     end)
     |> Iter.to_list()

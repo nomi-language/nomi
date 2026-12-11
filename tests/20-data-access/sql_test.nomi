@@ -171,7 +171,7 @@ end
 
 test "a row reads by column name"
     row = user_row()
-    id: Int = Row.get(row, "id")??
+    id: Int = Row.get(row, "id")?
     assert id == 7
     assert Row.get<String>(row, "name") == Ok("Ada")
     assert Row.get<Option<String>>(row, "nickname") == Ok(None)
@@ -183,7 +183,7 @@ end
 
 test "a row reads by position, from 0"
     row = user_row()
-    name: String = Row.get_position(row, 1)??
+    name: String = Row.get_position(row, 1)?
     assert name == "Ada"
     assert Row.get_position<Int>(row, 0) == Ok(7)
     assert Row.get_position<Option<String>>(row, 2) == Ok(None)

@@ -61,8 +61,8 @@ const (
 	// or `group` keyword.
 	SymbolTestDecl
 	// SymbolTryOp is a synthetic, hover-only Symbol attached to a postfix
-	// `??` or `!!` (TryOpInfo.Bang). Carries the operand's input type
-	// (Result<T,E> or Option<T>) and, for `??`, the boundary it unwinds to
+	// `?` or `!` (TryOpInfo.Bang). Carries the operand's input type
+	// (Result<T,E> or Option<T>) and, for `?`, the boundary it unwinds to
 	// (enclosing fn name, or "lambda"), so hover can render the success
 	// type, the Err / None branch, and what happens on it in one place.
 	// See ast.TryOp, ast.Unwrap and analysis.TryOpInfo.
@@ -104,19 +104,19 @@ type ImportedPackage struct {
 // content. Populated by checker.checkTryOp before unwrapping the operand's
 // type; consumed by lsp/hover.go's renderHover.
 type TryOpInfo struct {
-	// InputTy is the operand's static type before the `??` strips a layer:
+	// InputTy is the operand's static type before the `?` strips a layer:
 	// Result<T,E> or Option<T>. The hover renderer splits this into the
 	// success type and the Err / None branch.
 	InputTy Type
-	// Boundary names the enclosing fn or lambda the `??` unwinds to on
+	// Boundary names the enclosing fn or lambda the `?` unwinds to on
 	// failure: "fn name" for an enclosing FuncDef, "lambda" inside a
 	// lambda body. `return` follows the same scoping rule: Nomi has no
 	// non-local returns.
 	Boundary string
-	// Bang is set for a postfix `!!`, which traps on the Err or None
+	// Bang is set for a postfix `!`, which traps on the Err or None
 	// instead of unwinding.
 	Bang bool
-	// Convert is the `From` impl a `??` applies to the error it propagates,
+	// Convert is the `From` impl a `?` applies to the error it propagates,
 	// nil when the error types agree (try_from.go).
 	Convert *TryConversion
 }

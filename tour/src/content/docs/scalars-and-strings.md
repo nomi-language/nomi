@@ -651,7 +651,7 @@ dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order
 as `Regex"\\d+"`, is checked the same way, but inside double quotes a
 backslash starts an escape, so the pattern's `\d` is written `\\d`. A
 pattern with a `${...}` slot is compiled when the program runs, so it is a
-`Result` that you unwrap with `??` or `case`.
+`Result` that you unwrap with `?` or `case`.
 
 ## See it in action
 

@@ -34,7 +34,7 @@ func TestIRIterTerminal_CallbackFault(t *testing.T) {
 fn main()
  xs = Iter.map([0, 1], fn n ->
   io.print(n)
-  10 / NonZeroInt.try_from(n)!!
+  10 / NonZeroInt.try_from(n)!
  end)
  io.print("created")
  io.print(Iter.`+op+`(xs))

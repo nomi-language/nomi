@@ -152,7 +152,7 @@ end
 /// returns what it returned with the files afterward. Nothing touches the
 /// disk. If `body` traps, the trap propagates.
 //! ran = run(Sandbox{files: {"in.txt" => "b\na\n"}}, fn ->
-//!     names = Result.collect(fs.lines("in.txt"))??
+//!     names = Result.collect(fs.lines("in.txt"))?
 //!     fs.write_text("out.txt", String.join(Iter.sort(names), ","))
 //! end)
 //!
@@ -181,7 +181,7 @@ end
 //! d = dir(Sandbox{files: {"in.txt" => "b\na\n"}})
 //! defer Dir.close(d)
 //!
-//! names = Result.collect(Dir.lines(d, "in.txt"))!!
+//! names = Result.collect(Dir.lines(d, "in.txt"))!
 //! assert Dir.write_text(d, "out.txt", String.join(Iter.sort(names), ",")) == Ok(Unit)
 //! assert Dir.read_text(d, "out.txt") == Ok("a,b")
 //!
@@ -277,7 +277,7 @@ end
 //! assert run(Sandbox{}, fn -> conformance("/work")).value == []
 //!
 //! fn on_disk() -> Result<List<ConformanceFailure>, Error>
-//!     dir = fs.make_temp_dir()??
+//!     dir = fs.make_temp_dir()?
 //!     defer fs.remove_all_quietly(dir)
 //!     Ok(conformance(dir))
 //! end
@@ -449,9 +449,9 @@ end
 
 // An atomic write of p that fails after writing part of its contents.
 fn abandoned_write(p: String) -> Result<Unit, Error>
-    w = fs.create(p, mode: WriteMode.ReplaceAtomically)??
+    w = fs.create(p, mode: WriteMode.ReplaceAtomically)?
     defer Writer.discard(w)
-    Writer.write_text(w, "half")??
+    Writer.write_text(w, "half")?
     Err(Error.TimedOut)
 end
 
@@ -1369,8 +1369,8 @@ fn rule_within(dir: String) -> Option<String>
     inside =
         fn ->
             fs.within(site, fn ->
-                fs.write_text("new.txt", "n")??
-                fs.create_dir("sub")??
+                fs.write_text("new.txt", "n")?
+                fs.create_dir("sub")?
 
                 Ok([
                     fs.read_text("index.txt"),
@@ -1491,7 +1491,7 @@ end
 /// What `read` answers in the directory `name` under `d`, opened as a Dir
 /// of its own.
 fn in_subdir(d: Dir, name: String, read: (Dir) -> Result<String, Error>) -> Result<String, Error>
-    sub = Dir.subdir(d, name)??
+    sub = Dir.subdir(d, name)?
     defer Dir.close(sub)
     read(sub)
 end
@@ -1530,7 +1530,7 @@ fn rule_dir_reach(dir: String) -> Option<String>
             check(
                 "a subdir",
                 in_subdir(d, "sub", fn sub ->
-                    Dir.write_text(sub, "z.txt", "z")??
+                    Dir.write_text(sub, "z.txt", "z")?
                     Dir.read_text(sub, "z.txt")
                 end),
                 Ok("z"),

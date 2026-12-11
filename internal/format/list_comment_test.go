@@ -487,8 +487,8 @@ func TestListComment_AtTheBrackets(t *testing.T) {
 		{
 			// The parentheses stay for the comment, which they hold.
 			"inside grouping parentheses",
-			"fn f() -> Int\n    y = ( // why\n        g())??\n    y\nend\n",
-			"fn f() -> Int\n    y = (\n        // why\n        g()\n    )??\n\n    y\nend\n",
+			"fn f() -> Int\n    y = ( // why\n        g())?\n    y\nend\n",
+			"fn f() -> Int\n    y = (\n        // why\n        g()\n    )?\n\n    y\nend\n",
 		},
 		{
 			"a struct pattern in a case arm",

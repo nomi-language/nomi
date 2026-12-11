@@ -4,7 +4,7 @@ test "an unwrapped Vector.get traps on an index past the end"
     result =
         """
         fn main()
-          _ = Vector.get(Vector[1, 2, 3, 4, 5], 7)!!
+          _ = Vector.get(Vector[1, 2, 3, 4, 5], 7)!
         end
         """
         |> compiler.run()
@@ -17,7 +17,7 @@ test "an unwrapped Vector.get traps on a negative index"
     result =
         """
         fn main()
-          _ = Vector.get(Vector[1, 2], -1)!!
+          _ = Vector.get(Vector[1, 2], -1)!
         end
         """
         |> compiler.run()
@@ -30,7 +30,7 @@ test "an unwrapped Vector.set traps on an index outside the vector"
     result =
         """
         fn main()
-          _ = Vector.set(Vector["a"], 1, "b")!!
+          _ = Vector.set(Vector["a"], 1, "b")!
         end
         """
         |> compiler.run()
@@ -43,7 +43,7 @@ test "an unwrapped Bytes.get traps on an index outside the buffer"
     result =
         """
         fn main()
-          _ = Bytes.get(String.to_bytes("hi"), 2)!!
+          _ = Bytes.get(String.to_bytes("hi"), 2)!
         end
         """
         |> compiler.run()
@@ -61,7 +61,7 @@ test "an unwrapped set in a lambda a std call runs traps at the lambda"
         """
         fn main()
           rows = [Vector[1, 2], Vector[3]]
-          _ = rows |> Iter.map(&Vector.set(&1, 1, 0)!!) |> Iter.to_list()
+          _ = rows |> Iter.map(&Vector.set(&1, 1, 0)!) |> Iter.to_list()
         end
         """
         |> compiler.run()
@@ -83,7 +83,7 @@ test "an unwrapped List.remove_at traps on an index outside the list"
     result =
         """
         fn main()
-          _ = List.remove_at([1, 2, 3], 3)!!
+          _ = List.remove_at([1, 2, 3], 3)!
         end
         """
         |> compiler.run()
@@ -96,7 +96,7 @@ test "an unwrapped Map.get traps on a missing key and names the call"
     result =
         """
         fn main()
-          _ = Map.get({"a" => 1}, "z")!!
+          _ = Map.get({"a" => 1}, "z")!
         end
         """
         |> compiler.run()

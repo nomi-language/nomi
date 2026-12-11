@@ -10,7 +10,7 @@ import (
 )
 
 // `defer on error call(...)` (spec §9 *`defer`*) runs its call only when
-// the block is left through an error exit: a `??` or `return` answering
+// the block is left through an error exit: a `?` or `return` answering
 // `Err` or `None`, or a fault. A normal exit, and a return of `Ok`, drop
 // it. It shares the LIFO list with plain `defer`.
 func TestIRDefer_OnErrorRunsOnlyOnAnErrorExit(t *testing.T) {
@@ -28,7 +28,7 @@ fn by_try(ok: Bool) -> Result<Int, String>
   defer note("plain first")
   defer on error note("on error")
   defer note("plain last")
-  v = check(ok)??
+  v = check(ok)?
   Ok(v + 1)
 end
 
@@ -45,14 +45,14 @@ fn in_a_block(ok: Bool) -> Result<Int, String>
     defer on error note("block")
     io.print("in the block")
   end
-  v = check(ok)??
+  v = check(ok)?
   Ok(v)
 end
 
 fn option(some: Bool) -> Option<Int>
   defer on error note("none")
   m = if some then Some(1) else None
-  v = m??
+  v = (m)?
   Some(v)
 end
 
@@ -84,7 +84,7 @@ end
 fn divide(a: Int, b: Int) -> Result<Int, String>
   defer note("plain")
   defer on error note("on error")
-  Ok(a / NonZeroInt.try_from(b)!!)
+  Ok(a / NonZeroInt.try_from(b)!)
 end
 
 fn main()
@@ -146,9 +146,9 @@ fn migrate(conn: Conn, ok: Bool) -> Result<Unit, String>
 end
 
 fn open(name: String, ok: Bool) -> Result<Store, String>
-  conn = connect(name)??
+  conn = connect(name)?
   defer on error close(conn)
-  _ = migrate(conn, ok)??
+  _ = migrate(conn, ok)?
   Ok(Store{conn:})
 end
 

@@ -65,7 +65,7 @@
 //# is parsed when the program compiles: it is a `Date`, and a malformed one
 //# is a compile error. A literal with a slot (`Date"2026-${month}-04"`) is
 //# parsed at run time, and its parse failure returns `Err(calendar.Error)`;
-//# unwrap it with `??` at the call site. `Date.parse` reads text the program
+//# unwrap it with `?` at the call site. `Date.parse` reads text the program
 //# gets while it runs. The spec's
 //# [typed literals](/spec/typed-literals-and-keyword-declarations/) give the
 //# mechanism.
@@ -535,7 +535,7 @@ end
 /// digits.
 //! assert Display.to_string(Date"2026-05-04") == "2026-05-04"
 //! assert Date.month(Date"2026-05-04") == 5
-//! assert Display.to_string(Date.new(-1, 12, 31)!!) == "-000001-12-31"
+//! assert Display.to_string(Date.new(-1, 12, 31)!) == "-000001-12-31"
 //! assert Date"2026-05-04" + Years(300_000_000_000) == Date"+300000002026-05-04"
 //
 pub opaque struct Date
@@ -546,9 +546,9 @@ pub opaque struct Date
     /// Construct a `Date`, checking that the month is 1 to 12 and has the
     /// day: no February 30, and February 29 only in a leap year. A date
     /// that does not exist is `Err(.InvalidValue(...))`. Any year is valid.
-    //! assert Date.new(2026, 5, 4)?? == Date"2026-05-04"
+    //! assert Date.new(2026, 5, 4)? == Date"2026-05-04"
     //! assert Err(Error.InvalidValue(_msg)) = Date.new(2026, 2, 30)
-    //! assert Date.new(Int.pow(10, 30), 2, 29)?? == Date"+1000000000000000000000000000000-02-29"
+    //! assert Date.new(Int.pow(10, 30), 2, 29)? == Date"+1000000000000000000000000000000-02-29"
     //
     pub fn new(year: Int, month: Int, day: Int) -> Result<Date, Error>
         attempt = date_new_raw(year, month, day)
@@ -564,10 +564,10 @@ pub opaque struct Date
     /// reads its text the same way. A year outside 0000 to 9999 takes a
     /// sign, as `Display` writes it; a year of more than four digits may
     /// go without one.
-    //! assert Date.parse("2026-05-04")?? == Date"2026-05-04"
+    //! assert Date.parse("2026-05-04")? == Date"2026-05-04"
     //! assert Err(Error.InvalidFormat(_msg)) = Date.parse("05/04/2026")
-    //! assert Date.parse("-000044-03-15")?? == Date.new(-44, 3, 15)??
-    //! assert Date.parse("10000-01-01")?? == Date"+010000-01-01"
+    //! assert Date.parse("-000044-03-15")? == Date.new(-44, 3, 15)?
+    //! assert Date.parse("10000-01-01")? == Date"+010000-01-01"
     //
     pub fn parse(s: String) -> Result<Date, Error>
         attempt = date_parse_raw(s)
@@ -871,8 +871,8 @@ pub opaque struct Time
     /// Construct a `Time`, checking each part's range: the hour 0 to 23,
     /// the minute and second 0 to 59, the nanosecond 0 to 999_999_999. One
     /// out of range is `Err(.InvalidValue(...))`.
-    //! assert Time.new(8, 30)?? == Time"08:30:00"
-    //! assert Time.new(8, 30, 15, 250_000_000)?? == Time"08:30:15.25"
+    //! assert Time.new(8, 30)? == Time"08:30:00"
+    //! assert Time.new(8, 30, 15, 250_000_000)? == Time"08:30:15.25"
     //! assert Err(Error.InvalidValue(_msg)) = Time.new(24, 0)
     //
     pub fn new(hour: Int, minute: Int, second: Int = 0, nanosecond: Int = 0) -> Result<Time, Error>
@@ -898,7 +898,7 @@ pub opaque struct Time
 
     /// Parse a time of day (`HH:MM:SS` or `HH:MM:SS.fff…`, with up to nine
     /// digits of the second). The seconds are required.
-    //! assert Time.parse("08:30:00")?? == Time"08:30:00"
+    //! assert Time.parse("08:30:00")? == Time"08:30:00"
     //! assert Err(Error.InvalidFormat(_msg)) = Time.parse("08:30")
     //! assert Err(Error.InvalidFormat(_msg)) = Time.parse("nope")
     //
@@ -1200,7 +1200,7 @@ pub opaque struct NaiveDateTime
     /// Construct from a year, month, day, hour and minute, and a second
     /// and nanosecond when given, checking each part's range and that the
     /// month has the day, as `Date.new` and `Time.new` do.
-    //! assert NaiveDateTime.new(2026, 5, 4, 14, 30)?? == NaiveDateTime"2026-05-04T14:30:00"
+    //! assert NaiveDateTime.new(2026, 5, 4, 14, 30)? == NaiveDateTime"2026-05-04T14:30:00"
     //! assert Err(Error.InvalidValue(_msg)) = NaiveDateTime.new(2026, 2, 30, 12, 0)
     //
     pub fn new(
@@ -1243,10 +1243,10 @@ pub opaque struct NaiveDateTime
 
     /// Parse an ISO 8601 date and time with no offset
     /// (`YYYY-MM-DDTHH:MM:SS[.fff…]`). One space may stand for the `T`.
-    //! assert NaiveDateTime.parse("2026-05-04T14:30:00")??
+    //! assert NaiveDateTime.parse("2026-05-04T14:30:00")?
     //!     == NaiveDateTime.of(Date"2026-05-04", Time"14:30:00")
     //!
-    //! assert NaiveDateTime.parse("2026-05-04 14:30:00")?? == NaiveDateTime"2026-05-04T14:30:00"
+    //! assert NaiveDateTime.parse("2026-05-04 14:30:00")? == NaiveDateTime"2026-05-04T14:30:00"
     //
     pub fn parse(s: String) -> Result<NaiveDateTime, Error>
         attempt = naive_parse_raw(s)
@@ -1579,14 +1579,14 @@ pub opaque struct OffsetDateTime
     /// The moment a clock at a fixed UTC `offset` showed the wall reading
     /// `dt`. Returns `Err(.InvalidValue(...))` for an offset outside ±18
     /// hours or one that is not a whole number of seconds.
-    //! assert OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(-5))??
+    //! assert OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(-5))?
     //!     == OffsetDateTime"2026-05-04T09:00:00-05:00"
     //!
     //! assert OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(19))
     //!     == Err(Error.InvalidValue("offset out of range (±18h): 68400s"))
     //
     pub fn with_offset(dt: NaiveDateTime, offset: Duration) -> Result<OffsetDateTime, Error>
-        offset_in_range(offset)??
+        offset_in_range(offset)?
         attempt = offset_with_offset_raw(dt, Duration.as_nanos(offset))
 
         if attempt.kind == 0 then
@@ -1613,14 +1613,14 @@ pub opaque struct OffsetDateTime
     //!     == Err(Error.InvalidValue("offset out of range (±18h): 68400s"))
     //
     pub fn from_instant(i: Instant, offset: Duration) -> Result<OffsetDateTime, Error>
-        offset_in_range(offset)??
+        offset_in_range(offset)?
         Ok(offset_from_instant_nanos(Instant.as_nanos(i), Duration.as_nanos(offset)))
     end
 
     /// Parse an ISO 8601 timestamp with an offset:
     /// `YYYY-MM-DDTHH:MM:SS[.fff…]` and then `±HH:MM` or `Z`. The offset is
     /// required.
-    //! assert OffsetDateTime.parse("2026-05-04T14:30:00-05:00")??
+    //! assert OffsetDateTime.parse("2026-05-04T14:30:00-05:00")?
     //!     == OffsetDateTime"2026-05-04T14:30:00-05:00"
     //!
     //! assert Err(Error.InvalidFormat(_msg)) = OffsetDateTime.parse("2026-05-04T14:30:00")
@@ -1925,14 +1925,14 @@ end
 //! gap = NaiveDateTime"2026-03-08T02:30:00"
 //! fold = NaiveDateTime"2026-11-01T01:30:00"
 //! zone = "America/New_York"
-//! assert DateTime.in_zone(gap, zone)?? == DateTime"2026-03-08T03:30:00-04:00[America/New_York]"
+//! assert DateTime.in_zone(gap, zone)? == DateTime"2026-03-08T03:30:00-04:00[America/New_York]"
 //!
-//! assert DateTime.in_zone(gap, zone, Disambiguation.Earlier)??
+//! assert DateTime.in_zone(gap, zone, Disambiguation.Earlier)?
 //!     == DateTime"2026-03-08T01:30:00-05:00[America/New_York]"
 //!
-//! assert DateTime.in_zone(fold, zone)?? == DateTime"2026-11-01T01:30:00-04:00[America/New_York]"
+//! assert DateTime.in_zone(fold, zone)? == DateTime"2026-11-01T01:30:00-04:00[America/New_York]"
 //!
-//! assert DateTime.in_zone(fold, zone, Disambiguation.Later)??
+//! assert DateTime.in_zone(fold, zone, Disambiguation.Later)?
 //!     == DateTime"2026-11-01T01:30:00-05:00[America/New_York]"
 //!
 //! assert Err(Error.Nonexistent(_why)) = DateTime.in_zone(gap, zone, Disambiguation.Reject)
@@ -2043,7 +2043,7 @@ pub opaque struct DateTime
     /// An unknown zone, `"Local"` and `""` among them (`local_zone` names the
     /// machine's), is `Err(UnknownZone ...)`. A reading in a gap or a fold is
     /// resolved by `mode`, and is an `Err` only with `Disambiguation.Reject`.
-    //! assert DateTime.in_zone(NaiveDateTime"2026-06-15T12:00:00", "America/New_York")??
+    //! assert DateTime.in_zone(NaiveDateTime"2026-06-15T12:00:00", "America/New_York")?
     //!     == DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
     //!
     //! assert Err(Error.UnknownZone(_zone)) = DateTime.in_zone(
@@ -2088,10 +2088,10 @@ pub opaque struct DateTime
     /// summer); before the first, it is the zone's first offset, its
     /// local mean time. Past about 292 billion years either way, where no
     /// rule reaches, the offset is the one at the nearer end.
-    //! assert DateTime.from_instant_in(Instant.from_seconds(0), "UTC")??
+    //! assert DateTime.from_instant_in(Instant.from_seconds(0), "UTC")?
     //!     == DateTime"1970-01-01T00:00:00Z[UTC]"
     //!
-    //! assert DateTime.from_instant_in(Instant.from_seconds(100_000_000_000), "America/New_York")??
+    //! assert DateTime.from_instant_in(Instant.from_seconds(100_000_000_000), "America/New_York")?
     //!     == DateTime"5138-11-16T04:46:40-05:00[America/New_York]"
     //
     pub fn from_instant_in(i: Instant, zone: String) -> Result<DateTime, Error>
@@ -2138,7 +2138,7 @@ pub opaque struct DateTime
     //! assert DateTime.now_local() |> Result.map(DateTime.zone) == DateTime.local_zone()
     //
     pub fn now_local() -> Result<DateTime, Error>
-        zone = DateTime.local_zone()??
+        zone = DateTime.local_zone()?
         DateTime.now_in(zone)
     end
 
@@ -2161,7 +2161,7 @@ pub opaque struct DateTime
 
     /// The same instant read in another IANA zone. Fails only on an
     /// unknown zone, `UnknownZone`.
-    //! assert DateTime.with_zone(DateTime"2026-06-15T12:00:00-04:00[America/New_York]", "Europe/Paris")??
+    //! assert DateTime.with_zone(DateTime"2026-06-15T12:00:00-04:00[America/New_York]", "Europe/Paris")?
     //!     == DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"
     //
     pub fn with_zone(d: DateTime, zone: String) -> Result<DateTime, Error>
@@ -2188,10 +2188,10 @@ pub opaque struct DateTime
     /// reads with `OffsetDateTime.parse`. The offset names the instant and
     /// the zone reads it, so where the offset is not the zone's at that
     /// moment the wall reading changes.
-    //! assert DateTime.parse("2026-06-15T12:00:00-04:00[America/New_York]")??
-    //!     == DateTime.in_zone(NaiveDateTime"2026-06-15T12:00:00", "America/New_York")??
+    //! assert DateTime.parse("2026-06-15T12:00:00-04:00[America/New_York]")?
+    //!     == DateTime.in_zone(NaiveDateTime"2026-06-15T12:00:00", "America/New_York")?
     //!
-    //! winter_offset = DateTime.parse("2026-06-15T12:00:00-05:00[America/New_York]")??
+    //! winter_offset = DateTime.parse("2026-06-15T12:00:00-05:00[America/New_York]")?
     //! assert Display.to_string(winter_offset) == "2026-06-15T13:00:00-04:00[America/New_York]"
     //!
     //! assert Err(Error.InvalidFormat(_msg)) = DateTime.parse("2026-06-15T12:00:00-04:00")

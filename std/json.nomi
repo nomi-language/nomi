@@ -161,7 +161,7 @@ end
 /// `JsonObject.fields` reads its keys and values back.
 //! import std::json.JsonObject
 //!
-//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!!
+//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!
 //! assert JsonObject.fields(object) == {"id" => Json.Int(7)}
 //! assert JsonObject.try_from(Json.Int(7)) == None
 //

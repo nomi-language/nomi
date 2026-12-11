@@ -77,7 +77,7 @@
 //# literal that interpolates, has groups no one knows before it runs, and is
 //# a `Regex<List<Option<String>>>`: one entry per group, `Some` of the text
 //# for a group that took part, even an empty one, and `None` for one that
-//# did not, so `String.captures("b", Regex.compile("(a)|(b)")??)` is
+//# did not, so `String.captures("b", Regex.compile("(a)|(b)")?)` is
 //# `Some([None, Some("b")])`.
 //#
 //# `C` is phantom: every `Regex` holds a compiled pattern and nothing of
@@ -128,7 +128,7 @@ end
 //! assert String.captures("ann@", pair) == Option.Some(("ann", Option.None))
 //! assert String.captures("none", pair) == Option.None
 //!
-//! {year:, month:} = String.captures("2024-05", Regex`(?P<year>\d{4})-(?P<month>\d\d)`)!!
+//! {year:, month:} = String.captures("2024-05", Regex`(?P<year>\d{4})-(?P<month>\d\d)`)!
 //! assert year + month == "202405"
 //!
 //! assert String.captures_all("a=1 b=2", Regex`(\w)=(\d)`) == [("a", "1"), ("b", "2")]
@@ -141,10 +141,10 @@ pub host type Regex<C>
     /// Compiles a pattern into a `Regex`, or returns `Err` with the reason
     /// the pattern is invalid. Its groups are known only once it runs, so
     /// `String.captures` gives them as a list, one `Option` per group.
-    //! assert Regex.pattern(Regex.compile("a+")??) == "a+"
+    //! assert Regex.pattern(Regex.compile("a+")?) == "a+"
     //! assert Err(_msg) = Regex.compile("(")
     //!
-    //! assert String.captures("b", Regex.compile("(a)|(b)")??)
+    //! assert String.captures("b", Regex.compile("(a)|(b)")?)
     //!     == Option.Some([Option.None, Option.Some("b")])
     //
     pub host fn compile(pattern: String) -> Result<Regex<List<Option<String>>>, String>
@@ -207,7 +207,7 @@ impl Debug for Regex<C>
     /// and in backticks when it does, unless it holds a backtick.
     //! assert Debug.inspect(Regex"a+") == "Regex\"a+\""
     //! assert Debug.inspect(Regex`\d+`) == "Regex`\\d+`"
-    //! assert Debug.inspect(Regex.compile("a`b")??) == "Regex\"a`b\""
+    //! assert Debug.inspect(Regex.compile("a`b")?) == "Regex\"a`b\""
     fn inspect(re: Regex<C>) -> String
         String.to_typed_literal(Regex.pattern(re), "Regex")
     end

@@ -22,15 +22,15 @@ func TestHostSlots_ACrossingAllocatesNothing(t *testing.T) {
 		why        string
 	}{
 		{"Int to Int", "Int.swap_bytes_32(n + 1000)", 0, ""},
-		{"Int to Float", "Float.to_int(Float.from_bits(4607182418800017408 + n))!!", 0, ""},
+		{"Int to Float", "Float.to_int(Float.from_bits(4607182418800017408 + n))!", 0, ""},
 		{"Float to Int", "Int.remainder(Float.to_bits(1.5 + Int.to_float(n)), 1000)", 0, ""},
 		{"Bytes to Int", "Bytes.length(data) + n", 0, ""},
 		{"String to Int", "String.length(text) + n", 0, ""},
-		{"Bytes and Int to a fused Option<Int>, !", "Bytes.uint32_be_at(data, 1000 + Int.remainder(n, 4))!!", 0, ""},
+		{"Bytes and Int to a fused Option<Int>, !", "Bytes.uint32_be_at(data, 1000 + Int.remainder(n, 4))!", 0, ""},
 		{"Bytes and Int to a fused Option<Int>, case", "case Bytes.uint64_le_at(data, 990 + Int.remainder(n, 8))\n            Some(x) -> Int.remainder(x, 7)\n            None -> 0\n        end", 0, ""},
-		{"Bytes and Int to a fused Option<Byte>", "Byte.to_int(Bytes.get(data, 1000 + Int.remainder(n, 4))!!)", 0, ""},
-		{"a search to a fused Option<Int>", "Bytes.index_of(data, needle, Int.remainder(n, 900))!!", 0, ""},
-		{"a fused Option of a tuple, its parts into a split destination", "Bytes.uvarint_at(data, 1000 + Int.remainder(n, 4))!!.first", 0, ""},
+		{"Bytes and Int to a fused Option<Byte>", "Byte.to_int(Bytes.get(data, 1000 + Int.remainder(n, 4))!)", 0, ""},
+		{"a search to a fused Option<Int>", "Bytes.index_of(data, needle, Int.remainder(n, 900))!", 0, ""},
+		{"a fused Option of a tuple, its parts into a split destination", "Bytes.uvarint_at(data, 1000 + Int.remainder(n, 4))!.first", 0, ""},
 		{"a fused Option of a tuple, case", "case Bytes.varint_at(data, 990 + Int.remainder(n, 8))\n            Some((v, next)) -> v + next\n            None -> 0\n        end", 0, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,8 +102,8 @@ fn main()
     ones = Bytes.from_list([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])
     io.print("${Int.wrapping_add(big, 1)} ${Int.wrapping_add(-9223372036854775808, -1)} ${Int.rotate_left_32(big + 5, 1)}")
     io.print("${word(Bytes.uint64_be_at(ones, 0))} ${word(Bytes.int64_be_at(ones, 0))} ${word(Bytes.uint64_be_at(ones, 1))} ${word(Bytes.uint8_at(ones, big))}")
-    (v, next) = Bytes.uvarint_at(Bytes.from_list([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]), 0)!!
-    (s, after) = Bytes.varint_at(Bytes.from_list([0x03]), 0)!!
+    (v, next) = Bytes.uvarint_at(Bytes.from_list([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]), 0)!
+    (s, after) = Bytes.varint_at(Bytes.from_list([0x03]), 0)!
     io.print("${v} ${next} ${s} ${after}")
     io.print("${Float.from_bits(Float.to_bits(-0.5))} ${Float.to_bits(1.0)} ${String.length("héllo")} ${Bytes.length(Bytes.from_list([1, 2]))}")
     bad = Bytes.from_list([0xFF])

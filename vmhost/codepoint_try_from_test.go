@@ -56,7 +56,7 @@ func TestRun_IntToCodepointChecksTheScalarValue(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
 fn main()
-    a = Int.to_codepoint(65)!!
+    a = Int.to_codepoint(65)!
     io.print(a == 'A')
     io.print(Codepoint.to_int(a))
     io.print(Int.to_codepoint(0xD800) == None)

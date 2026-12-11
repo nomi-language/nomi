@@ -53,11 +53,11 @@ end
 pub host type Map<K, V>
     /// Gets a value by key. Returns Some(value) if the key is present, None
     /// otherwise. When the program guarantees the key is there, as it does
-    /// for a key it took from the map itself, `Map.get(m, key)!!` returns the
+    /// for a key it took from the map itself, `Map.get(m, key)!` returns the
     /// value and traps on a missing key.
     //! assert Map.get({"a" => 1, "b" => 2}, "a") == Some(1)
     //! assert Map.get({"a" => 1, "b" => 2}, "z") == None
-    //! assert Map.get({"a" => 1, "b" => 2}, "b")!! == 2
+    //! assert Map.get({"a" => 1, "b" => 2}, "b")! == 2
     //
     pub host fn get<K, V>(m: Map<K, V>, key: K) -> Option<V>
 
@@ -300,28 +300,28 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
     //! assert NonEmptyMap.first_entry({"a" => 1, "b" => 2}) == ("a", 1)
     //
     pub fn first_entry<K, V>(m: NonEmptyMap<K, V>) -> (K, V)
-        Iter.first(m)!!
+        Iter.first(m)!
     end
 
     /// The entry inserted last.
     //! assert NonEmptyMap.last_entry({"a" => 1, "b" => 2}) == ("b", 2)
     //
     pub fn last_entry<K, V>(m: NonEmptyMap<K, V>) -> (K, V)
-        Iter.last(m)!!
+        Iter.last(m)!
     end
 
     /// The entry `key` ranks largest; the first of several equal ones.
     //! assert NonEmptyMap.max_by({"a" => 3, "b" => 9}, fn (_, v) -> v) == ("b", 9)
     //
     pub fn max_by<K, V, C>(m: NonEmptyMap<K, V>, key: ((K, V)) -> C) -> (K, V) where C: Comparable
-        Iter.max_by(m, key)!!
+        Iter.max_by(m, key)!
     end
 
     /// The entry `key` ranks smallest; the first of several equal ones.
     //! assert NonEmptyMap.min_by({"a" => 3, "b" => 9}, fn (_, v) -> v) == ("a", 3)
     //
     pub fn min_by<K, V, C>(m: NonEmptyMap<K, V>, key: ((K, V)) -> C) -> (K, V) where C: Comparable
-        Iter.min_by(m, key)!!
+        Iter.min_by(m, key)!
     end
 
     /// The arithmetic mean of `key` of each entry, rounded as `Iter.mean_by`
@@ -332,21 +332,21 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
         m:   NonEmptyMap<K, V>,
         key: ((K, V)) -> N,
     ) -> R where N: Averageable<R>
-        Iter.mean_by(m, key)!!
+        Iter.mean_by(m, key)!
     end
 
     /// The keys, in insertion order.
     //! assert NonEmptyMap.keys({"a" => 1, "b" => 2}) == ["a", "b"]
     //
     pub fn keys<K, V>(m: NonEmptyMap<K, V>) -> NonEmptyList<K>
-        NonEmptyList.try_from(Map.keys(m))!!
+        NonEmptyList.try_from(Map.keys(m))!
     end
 
     /// The values, in insertion order.
     //! assert NonEmptyMap.values({"a" => 1, "b" => 2}) == [1, 2]
     //
     pub fn values<K, V>(m: NonEmptyMap<K, V>) -> NonEmptyList<V>
-        NonEmptyList.try_from(Map.values(m))!!
+        NonEmptyList.try_from(Map.values(m))!
     end
 
     /// Applies `f` to each value, keeping the keys.

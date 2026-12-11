@@ -23,9 +23,9 @@ test "defer runs on normal exit failed acquire and early return"
 
         fn normal_exit() -> Result<Unit, String>
           begin
-            first = open("first")??
+            first = open("first")?
             defer close(first)
-            second = open("second")??
+            second = open("second")?
             defer close(second)
             io.print("body")
           end
@@ -33,9 +33,9 @@ test "defer runs on normal exit failed acquire and early return"
         end
 
         fn failed_acquire() -> Result<Unit, String>
-          first = open("first")??
+          first = open("first")?
           defer close(first)
-          _bad = open("bad")??
+          _bad = open("bad")?
           Ok(Unit)
         end
 

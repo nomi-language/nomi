@@ -61,7 +61,7 @@ end
 
 fn main()
   _ = Vector.get("", 0)
-  _ = Vector.get(1, 0)!!
+  _ = Vector.get(1, 0)!
   _ = Task.await(1)
   _ = Vector.length([1])
   _ = List.first(Vector[1])

@@ -42,7 +42,7 @@ pub fn clean(phrase: String) -> Result<String, Error>
         |> Iter.map(Codepoint.to_digit)
         |> Option.values()
         |> Iter.to_list()
-        |> national()??
+        |> national()?
 
     case digits
         [0, ..]          -> Err(.AreaCodeStartsWithZero)

@@ -6,9 +6,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A postfix `!!`, `expr!!`: the expression, whose value is a Result or an
+// A postfix `!`, `expr!`: the expression, whose value is a Result or an
 // Option, then a test of its tag. The success edge projects the Ok's or the
-// Some's payload, which is the `!!`'s value; the success path costs the test
+// Some's payload, which is the `!`'s value; the success path costs the test
 // and nothing more. The failure edge traps (rt's unwrap.go has the texts),
 // naming the expression as the program wrote it:
 //
@@ -24,10 +24,10 @@ const (
 )
 
 // irBangRenderKey is the identity of the function that renders a failed
-// `!!`'s error of one kind.
+// `!`'s error of one kind.
 type irBangRenderKey struct{ k kind }
 
-// unwrap lowers `expr!!`.
+// unwrap lowers `expr!`.
 func (bl *irScalarBuilder) unwrap(t *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	src, k, pure, ok := bl.lower(t.Expr)
 	if !ok {
@@ -36,7 +36,7 @@ func (bl *irScalarBuilder) unwrap(t *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	return bl.unwrapValue(t, analysis.UnwrapSource(t.Expr), src, k, pure)
 }
 
-// unwrapStage lowers a pipe whose stage is unwrapped, `x |> f()!!`: the pipe
+// unwrapStage lowers a pipe whose stage is unwrapped, `x |> f()!`: the pipe
 // `x |> f()`, then its result unwrapped.
 func (bl *irScalarBuilder) unwrapStage(t *ast.Binary, stage *ast.Unwrap) (ir.Temp, kind, bool, bool) {
 	plain := *t
@@ -57,7 +57,7 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 	}
 	d := k.def
 	if d == nil || !irRetainedEnumKind(d) || d.preludeOf == nil || !d.preludeOf.spec.tryOperand || len(d.variants) != 2 || len(d.variants[0].payloads) != 1 {
-		return no("a `!!` over a value that is not a retained Result or Option: " + k.nomi())
+		return no("a `!` over a value that is not a retained Result or Option: " + k.nomi())
 	}
 	pos := bl.g.irPos(t.Line, t.Col)
 	if !pure {
@@ -70,8 +70,8 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 	match := bl.variantTest(t, src, d, v)
 	bl.b.Append(match)
 	bl.side(match.Dst(), irScalarSide{k: kindBool})
-	succeeded := bl.f.NewBlock(pos, "`!!` succeeded")
-	failed := bl.f.NewBlock(pos, "`!!` failed")
+	succeeded := bl.f.NewBlock(pos, "`!` succeeded")
+	failed := bl.f.NewBlock(pos, "`!` failed")
 	bl.b.SetTerm(ir.NewBranch(pos, match.Dst(), succeeded.ID(), failed.ID()))
 
 	bl.b = failed
@@ -89,7 +89,7 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 		if errK != kindString {
 			render := bl.g.bangRender(t, errK)
 			if render == nil {
-				return no("a `!!` whose error has no rendering: " + errK.nomi())
+				return no("a `!` whose error has no rendering: " + errK.nomi())
 			}
 			r := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, render, e.Dst())
 			bl.b.Append(r)
@@ -102,7 +102,7 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 		trap = ir.NewHostCall(pos, bl.f.NewTemp(), ir.OrdinaryCall,
 			bl.g.irCalleeSym(irBangNoneHost, irBangNoneHost), text.Dst())
 	default:
-		return no("a `!!` whose failure carries several values")
+		return no("a `!` whose failure carries several values")
 	}
 	bl.b.Append(trap)
 	bl.side(trap.Dst(), irScalarSide{k: kindUnit})
@@ -118,8 +118,8 @@ func (bl *irScalarBuilder) unwrapValue(t *ast.Unwrap, source string, src ir.Temp
 	return pr.Dst(), part.k, true, true
 }
 
-// bangRender is the function that renders a failed `!!`'s error of kind
-// errK, built once per kind in this unit from the record of the first `!!`
+// bangRender is the function that renders a failed `!`'s error of kind
+// errK, built once per kind in this unit from the record of the first `!`
 // at that kind (analysis.FileAnalysis.UnwrapFailures), or nil when errK
 // has no rendering.
 func (g *gen) bangRender(at *ast.Unwrap, errK kind) *ir.Symbol {
@@ -129,11 +129,11 @@ func (g *gen) bangRender(at *ast.Unwrap, errK kind) *ir.Symbol {
 	var sym *ir.Symbol
 	if irCallOperandKind(errK) {
 		g.dc.aside(func() {
-			name := "`!!` failure " + errK.nomi()
+			name := "`!` failure " + errK.nomi()
 			s := g.irCalleeSym(irBangRenderKey{errK}, name)
 			shown := g.srcFA().UnwrapFailures[at]
 			if shown == nil {
-				panic("irbuild: a `!!` over a Result with no record of how its error renders; the checker records one for each (analysis package doc, \"Elaboration\")")
+				panic("irbuild: a `!` over a Result with no record of how its error renders; the checker records one for each (analysis package doc, \"Elaboration\")")
 			}
 			f, ok := g.irErrorRenderFunc(at, name, s, errK, shown.Type, shown, at, false)
 			if !ok {
@@ -144,7 +144,7 @@ func (g *gen) bangRender(at *ast.Unwrap, errK kind) *ir.Symbol {
 			}
 			g.irModule().AddFunc(f)
 			if err := g.irLintAdded(); err != nil {
-				panic("irbuild: `!!` failure: " + err.Error())
+				panic("irbuild: `!` failure: " + err.Error())
 			}
 			sym = s
 		})

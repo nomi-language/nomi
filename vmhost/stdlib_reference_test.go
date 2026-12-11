@@ -66,10 +66,10 @@ func TestStdlibSource_RecheckedDurationIsTheSharedDuration(t *testing.T) {
 		t.Fatal("std/duration.nomi no longer opens with an import block")
 	}
 	text += "\ntest \"shared calendar, fresh duration\"\n" +
-		"  earlier = Time.new(10, 0)??\n" +
-		"  later = Time.new(10, 1)??\n" +
+		"  earlier = Time.new(10, 0)?\n" +
+		"  later = Time.new(10, 1)?\n" +
 		"  assert Duration.as_seconds(Time.between(earlier, later)) == 60\n" +
-		"  day = Date.new(2024, 1, 2)??\n" +
+		"  day = Date.new(2024, 1, 2)?\n" +
 		"  assert Result.ok?(OffsetDateTime.with_offset(NaiveDateTime.at_midnight(day), Duration.hours(1)))\n" +
 		"end\n"
 	p, err := vmhost.LoadStdlibSource("duration", text)

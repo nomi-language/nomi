@@ -115,13 +115,13 @@ func TestIRTestBody_ExternHostsCrossByBindingName(t *testing.T) {
 	const src = `import std::calendar.Date
 
 test "formats parsed date"
-  d = Date.parse("2026-05-04")??
+  d = Date.parse("2026-05-04")?
 
   assert Date.to_string(d) == "2026-05-04"
 end
 
 test "a wrong date"
-  d = Date.parse("2026-05-04")??
+  d = Date.parse("2026-05-04")?
 
   assert Date.to_string(d) == "2026-05-05"
 end

@@ -236,7 +236,7 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
   after `g = greet`, `g("World")` fills the rest, as it does for a lambda
   bound to a name. A function passed to another one, or kept in a list or
   a field, is called with every argument.
-- `??` and `return` can't stand directly in a default. It has no function
+- `?` and `return` can't stand directly in a default. It has no function
   to return from.
 
 Spec: [Default Arguments](/spec/functions-and-closures/#default-arguments).
@@ -447,8 +447,8 @@ there needs real handling. A guarantee a type can carry needs neither:
 first piece with no `Option`.
 
 When the guarantee is that one call succeeds, a
-[postfix `!!`](/pattern-matching/#calls-that-cannot-fail) says it after the
-call: `Date.new(2024, 1, 1)!!`. Keep `unreachable` for a reason the reader
+[postfix `!`](/pattern-matching/#calls-that-cannot-fail) says it after the
+call: `Date.new(2024, 1, 1)!`. Keep `unreachable` for a reason the reader
 cannot see from the call, like the one above.
 
 <div class="tour-details">

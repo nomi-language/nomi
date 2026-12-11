@@ -32,11 +32,11 @@ once server: Result<(Int, String), String> = start()
 
 /// The URL of a fresh empty database on the process's scratch server.
 pub fn database() -> Result<String, sql.Error>
-    (port, _) = server |> Result.map_err(fn message -> sql.Error.Connection{message:})??
+    (port, _) = server |> Result.map_err(fn message -> sql.Error.Connection{message:})?
     name = "scratch_${hex.encode(random.secure_bytes(6))}"
-    admin = wire.open(admin_config(port, "postgres"))??
+    admin = wire.open(admin_config(port, "postgres"))?
     defer wire.close(admin)
-    _ = session.simple(admin, "CREATE DATABASE ${name}")??
+    _ = session.simple(admin, "CREATE DATABASE ${name}")?
     Ok("postgres://postgres@127.0.0.1:${port}/${name}?sslmode=disable")
 end
 
@@ -82,12 +82,12 @@ once script = `
 // Starts the server and the watcher, and waits for the server to accept
 // connections, for 30 seconds at most.
 fn start() -> Result<(Int, String), String>
-    port = free_port()??
+    port = free_port()?
     shell = Command{program: "sh", args: ["-c", script, "sh", "${port}"]}
 
     ran =
         process.output(shell)
-        |> Result.map_err(fn e -> "postgres.scratch needs a POSIX shell to run its server: ${e}")??
+        |> Result.map_err(fn e -> "postgres.scratch needs a POSIX shell to run its server: ${e}")?
 
     if not Status.success?(ran.status) then
         return Err(
@@ -102,10 +102,10 @@ end
 
 // A port nothing listens on now.
 fn free_port() -> Result<Int, String>
-    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")??
+    listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")?
     address = net.Listener.address(listener)
     net.Listener.close(listener)
-    (_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")??
+    (_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")?
     String.to_int(port) |> Option.to_result("the port of ${address} is not a number")
 end
 

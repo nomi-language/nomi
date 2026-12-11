@@ -137,7 +137,7 @@ end
 fn main()
   xs = [begin
     fn attempt() -> Result<Int, String>
-      v = Ok(11)??
+      v = Ok(11)?
       Ok(v)
     end
     case attempt()

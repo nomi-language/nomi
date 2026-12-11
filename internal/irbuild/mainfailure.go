@@ -149,7 +149,7 @@ func (g *gen) irBuildFailureRender(decl *ast.FuncDef, key any, name string, errK
 // irErrorRenderFunc builds the function name, sym, over one parameter of
 // kind errK, rendering it through Display, or through Debug when debug is
 // set: `main failure`, a typed literal's failure (irliteralcell.go) and a
-// failed `!!`'s (unwrap.go). errType is the error's checker type, nil where
+// failed `!`'s (unwrap.go). errType is the error's checker type, nil where
 // the caller has none. shown is the checker's record of how the
 // error renders by Display (analysis.TypedLiteral.Failure,
 // analysis.FileAnalysis.UnwrapFailures), nil for main's error, which no

@@ -29,7 +29,7 @@ enum Holder
 end
 
 fn main()
-    key = SessionKey.derive("a test secret of 32 bytes or more")!!
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
     io.print(Debug.inspect(key))
     dbg key
     io.print(Debug.inspect(Wrap{key: key}))
@@ -80,7 +80,7 @@ fn show(d: Debug) -> String
 end
 
 fn main()
-    key = SessionKey.derive("a test secret of 32 bytes or more")!!
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
     d: Debug = key
     io.print(Debug.inspect(d))
     ys: List<Debug> = [key]
@@ -184,7 +184,7 @@ test "held"
     r: Result<Display, String> = Ok(NaiveDateTime"2026-01-05T12:30:00")
     h: Held<Display> = Held.One(OffsetDateTime"2026-01-05T12:30:00Z")
     d: Display = DateTime"2026-01-05T12:30:00-05:00[America/New_York]"
-    bs: List<Debug> = [Json.decode("[1]")!!, ring(1)]
+    bs: List<Debug> = [Json.decode("[1]")!, ring(1)]
     b: Debug = Date"2026-01-07"
     assert count((ds, o, r, h, d, bs, b)) == 0
 end
@@ -220,7 +220,7 @@ func TestSecretDebug_ASessionKeyHasNoDisplay(t *testing.T) {
 end
 
 fn main()
-    key = SessionKey.derive("a test secret of 32 bytes or more")!!
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
     io.print("${key}")
 end
 `)
@@ -249,19 +249,19 @@ func TestSecretDebug_AFailedAssertionsRowsUseStdsWrittenDebug(t *testing.T) {
 end
 
 test "a key"
-    key = SessionKey.derive("a test secret of 32 bytes or more")!!
-    other = SessionKey.derive("another secret of 32 bytes or more")!!
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
+    other = SessionKey.derive("another secret of 32 bytes or more")!
     assert key == other
 end
 
 test "a key held deeper"
-    key = SessionKey.derive("a test secret of 32 bytes or more")!!
+    key = SessionKey.derive("a test secret of 32 bytes or more")!
     store = CookieStore{key: key}
     assert [Some(key)] == [] or [store] == []
 end
 
 test "std's other written Debug"
-    private = PrivateKey.from_ed25519_seed(String.to_bytes("0123456789abcdef0123456789abcdef"))!!
+    private = PrivateKey.from_ed25519_seed(String.to_bytes("0123456789abcdef0123456789abcdef"))!
     span = Duration.seconds(5)
     assert [private] == [] or span == Duration.seconds(6)
 end
@@ -318,7 +318,7 @@ test result: FAILED. 0 passed, 3 failed
 	}
 }
 
-// A test a `??` ends early reports the `Err` or `None` it returned under
+// A test a `?` ends early reports the `Err` or `None` it returned under
 // `returned:`, rendered as a `values:` row is: a std type and a program's
 // own through their written Debug, alone and nested in a tuple, a List, an
 // Option and a struct with no written Debug. So is the `Err` a group's boot
@@ -357,7 +357,7 @@ fn boot() -> Result<Config, Holder>
 end
 
 fn key() -> SessionKey
-    SessionKey.derive("a test secret of 32 bytes or more")!!
+    SessionKey.derive("a test secret of 32 bytes or more")!
 end
 
 fn fail<E>(e: E) -> Result<Int, E>
@@ -367,34 +367,34 @@ end
 fn main() end
 
 test "a key"
-    _ = fail(key())??
+    _ = fail(key())?
     assert True
 end
 
 test "a private key"
-    private = PrivateKey.from_ed25519_seed(String.to_bytes("0123456789abcdef0123456789abcdef"))!!
-    _ = fail(private)??
+    private = PrivateKey.from_ed25519_seed(String.to_bytes("0123456789abcdef0123456789abcdef"))!
+    _ = fail(private)?
     assert True
 end
 
 test "a duration"
-    _ = fail(Duration.seconds(5))??
+    _ = fail(Duration.seconds(5))?
     assert True
 end
 
 test "a program's own written Debug"
-    _ = fail(Secret{code: 42})??
+    _ = fail(Secret{code: 42})?
     assert True
 end
 
 test "nested"
-    _ = fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))??
+    _ = fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))?
     assert True
 end
 
 test "a None"
     held: Option<SessionKey> = None
-    _ = held??
+    _ = (held)?
     assert True
 end
 
@@ -415,32 +415,32 @@ end
 	rep.Summary()
 	want := `FAIL returned_test.nomi :: a key
   line 41: test returned early
-    fail(key())??
+    fail(key())?
     returned:
       Err(SessionKey(<hidden>))
 FAIL returned_test.nomi :: a private key
   line 47: test returned early
-    fail(private)??
+    fail(private)?
     returned:
       Err(PrivateKey(Ed25519))
 FAIL returned_test.nomi :: a duration
   line 52: test returned early
-    fail(Duration.seconds(5))??
+    fail(Duration.seconds(5))?
     returned:
       Err(5s)
 FAIL returned_test.nomi :: a program's own written Debug
   line 57: test returned early
-    fail(Secret{code: 42})??
+    fail(Secret{code: 42})?
     returned:
       Err(Secret(<hidden>))
 FAIL returned_test.nomi :: nested
   line 62: test returned early
-    fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))??
+    fail((key(), [Secret{code: 1}], Some(key()), Holder{key: key(), secret: Secret{code: 2}}))?
     returned:
       Err((SessionKey(<hidden>), [Secret(<hidden>)], Some(SessionKey(<hidden>)), Holder{key: SessionKey(<hidden>), secret: Secret(<hidden>)}))
 FAIL returned_test.nomi :: a None
   line 68: test returned early
-    held??
+    (held)?
     returned:
       None
 FAIL returned_test.nomi :: a boot that fails / never runs
@@ -566,7 +566,7 @@ end
 	}
 }
 
-// A failed assertion's `values:` rows and a test a `??` ended early show a
+// A failed assertion's `values:` rows and a test a `?` ended early show a
 // Secret, alone and in std::mail's Credentials, as `Secret(<hidden>)`.
 func TestSecretDebug_AFailedTestShowsNoSecretsText(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
@@ -590,7 +590,7 @@ test "values"
 end
 
 test "returned"
-    _ = fail((Secret.new("hunter2"), credentials()))??
+    _ = fail((Secret.new("hunter2"), credentials()))?
     assert True
 end
 `)
@@ -640,8 +640,8 @@ end
 
 fn main()
     data = String.to_bytes(String.repeat("k", 32))
-    key = Key.from_bytes(Algorithm.XChaCha20Poly1305, data)!!
-    private = PrivateKey.from_bytes(Curve.X25519, data)!!
+    key = Key.from_bytes(Algorithm.XChaCha20Poly1305, data)!
+    private = PrivateKey.from_bytes(Curve.X25519, data)!
     io.print(Debug.inspect(key))
     dbg private
     io.print(Debug.inspect((Some(key), [private], {1 => key})))
@@ -662,7 +662,7 @@ PublicKey(X25519, `
 	}
 }
 
-// A failed assertion's `values:` rows and a test a `??` ended early show a
+// A failed assertion's `values:` rows and a test a `?` ended early show a
 // Key and a PrivateKey through their written Debug, alone and nested.
 func TestSecretDebug_AFailedTestShowsNoCipherKeysBytes(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
@@ -673,11 +673,11 @@ func TestSecretDebug_AFailedTestShowsNoCipherKeysBytes(t *testing.T) {
 end
 
 fn key() -> Key
-    Key.from_bytes(Algorithm.Aes256Gcm, String.to_bytes(String.repeat("k", 32)))!!
+    Key.from_bytes(Algorithm.Aes256Gcm, String.to_bytes(String.repeat("k", 32)))!
 end
 
 fn private() -> PrivateKey
-    PrivateKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("k", 32)))!!
+    PrivateKey.from_bytes(Curve.X25519, String.to_bytes(String.repeat("k", 32)))!
 end
 
 fn fail<E>(e: E) -> Result<Int, E>
@@ -689,7 +689,7 @@ test "values"
 end
 
 test "returned"
-    _ = fail((key(), [private()]))??
+    _ = fail((key(), [private()]))?
     assert True
 end
 `)

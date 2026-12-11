@@ -50,7 +50,7 @@ fn main()
     started = Channel.unbuffered<Unit>()
     _ = Supervisor.spawn(App.work, fn -> work(started.sender))
     _ = Receiver.receive(started.receiver)
-    arrivals = signals.receiver([Signal.Hangup])!!
+    arrivals = signals.receiver([Signal.Hangup])!
     io.print("waiting")
     io.print("main got ${Receiver.receive(arrivals)}")
 end

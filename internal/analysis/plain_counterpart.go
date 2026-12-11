@@ -91,8 +91,8 @@ func (c *checker) notePlainCounterpart(call *ast.Call, value ast.Node, valueTy, 
 }
 
 // plainCounterpartHints are the hints for fa's PlainCounterparts, from
-// nodes. A call whose Option a `!!` unwraps carries a fix that calls the
-// counterpart and drops the `!!`; any other reads the Option, which the
+// nodes. A call whose Option a `!` unwraps carries a fix that calls the
+// counterpart and drops the `!`; any other reads the Option, which the
 // counterpart's result is not, so it carries none.
 func plainCounterpartHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	unwrapped := map[*ast.Call]*ast.Unwrap{}
@@ -134,10 +134,10 @@ func plainCounterpartHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		}
 		if u := unwrapped[call]; u != nil && pc.Owner.StartLine > 0 && u.Line > 0 {
 			e.Fix = &parser.Fix{
-				Title: fmt.Sprintf("Call `%s.%s` and drop the `!!`", pc.Subtype, pc.Func),
+				Title: fmt.Sprintf("Call `%s.%s` and drop the `!`", pc.Subtype, pc.Func),
 				Edits: []parser.Edit{
 					{Start: parser.Pos{Line: pc.Owner.StartLine, Col: pc.Owner.StartCol}, End: parser.Pos{Line: pc.Owner.EndLine, Col: pc.Owner.EndCol}, Text: pc.Subtype},
-					{Start: parser.Pos{Line: u.Line, Col: u.Col}, End: parser.Pos{Line: u.Line, Col: u.Col + len("!!")}, Text: ""},
+					{Start: parser.Pos{Line: u.Line, Col: u.Col}, End: parser.Pos{Line: u.Line, Col: u.Col + len("!")}, Text: ""},
 				},
 			}
 		}

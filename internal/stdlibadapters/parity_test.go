@@ -387,7 +387,7 @@ func cipherCases() map[string][]argSet {
 			a(i(2), h(key32), h(nonce24), b("hi"), b("label")),
 			a(i(3), h(key32), h(nonce24[:32]), b("hi"), b("label")),
 			a(i(3), h(key32+key32[:32]), h(nonce24[:32]), b(""), b("")),
-			a(i(3), h(key32+key32), h(nonce24[:32]), b("sixteen bytes!!!"), b("label"))),
+			a(i(3), h(key32+key32), h(nonce24[:32]), b("sixteen bytes!!"), b("label"))),
 		"cipher/host.open": sets(a(i(1), h(key32), h(nonce12), h(chachaCT), h(aad)),
 			a(i(1), h(key32), h(nonce12), h(chachaCT), b("")),
 			a(i(1), h(key32), h(nonce12), h(chachaCT[:len(chachaCT)-2]+"00"), h(aad)),

@@ -63,8 +63,8 @@ func TestRegexLiteral_CapturesAnswerTheCaptureType(t *testing.T) {
 		"  a: Option<(String, Option<String>)> = String.captures(\"x\", Regex`(\\w)(\\d)?`)\n" +
 		"  b: List<{key: String, value: String}> = String.captures_all(\"a=1\", Regex`(?P<key>\\w)=(?P<value>\\d)`)\n" +
 		"  c: Option<String> = first(Regex`(\\d)`, \"1\")\n" +
-		"  d: Option<List<Option<String>>> = String.captures(\"x\", Regex.compile(\"(x)\")!!)\n" +
-		"  e: Bool = String.contains?(\"x\", Regex\"(x)\") and String.contains?(\"x\", Regex.compile(\"x\")!!)\n" +
+		"  d: Option<List<Option<String>>> = String.captures(\"x\", Regex.compile(\"(x)\")!)\n" +
+		"  e: Bool = String.contains?(\"x\", Regex\"(x)\") and String.contains?(\"x\", Regex.compile(\"x\")!)\n" +
 		"  g: String = Regex.pattern(Regex\"(?P<n>x)\")\n" +
 		"  _ = (a, b, c, d, e, g)\n" +
 		"end\n"
@@ -74,7 +74,7 @@ func TestRegexLiteral_CapturesAnswerTheCaptureType(t *testing.T) {
 	for _, mistyped := range []string{
 		"  a: Option<(String, String)> = String.captures(\"x\", Regex`(\\w)(\\d)?`)\n",
 		"  a: Option<List<Option<String>>> = String.captures(\"x\", Regex`(\\w)`)\n",
-		"  a: Option<String> = String.captures(\"x\", Regex.compile(\"(x)\")!!)\n",
+		"  a: Option<String> = String.captures(\"x\", Regex.compile(\"(x)\")!)\n",
 	} {
 		src := "import std::regex.Regex\n\nfn f() -> Unit\n" + mistyped + "  _ = a\nend\n"
 		if errs := checkTypedLiteralSource(src); len(errs) == 0 {

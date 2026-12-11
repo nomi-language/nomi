@@ -21,23 +21,23 @@ end
 
 subtype Opens String
     when fn s ->
-        key = Key.from_bytes(Algorithm.ChaCha20Poly1305, String.to_bytes("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"))!!
+        key = Key.from_bytes(Algorithm.ChaCha20Poly1305, String.to_bytes("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"))!
         nonce = String.to_bytes("nnnnnnnnnnnn")
-        sealed = cipher.seal_with_nonce(key, nonce, String.to_bytes(s))!!
+        sealed = cipher.seal_with_nonce(key, nonce, String.to_bytes(s))!
         cipher.open_with_nonce(key, nonce, sealed) == Ok(String.to_bytes(s))
     end
 end
 
 subtype Derived String
     when fn s ->
-        Bytes.length(hash.hkdf_sha256(String.to_bytes(s), String.to_bytes(""), String.to_bytes("label"), 32)!!) == 32
+        Bytes.length(hash.hkdf_sha256(String.to_bytes(s), String.to_bytes(""), String.to_bytes("label"), 32)!) == 32
     end
 end
 
 subtype Agreed String
     when fn s ->
-        ours = PrivateKey.from_bytes(Curve.X25519, String.to_bytes(s))!!
-        theirs = PrivateKey.from_bytes(Curve.X25519, String.to_bytes("tttttttttttttttttttttttttttttttt"))!!
+        ours = PrivateKey.from_bytes(Curve.X25519, String.to_bytes(s))!
+        theirs = PrivateKey.from_bytes(Curve.X25519, String.to_bytes("tttttttttttttttttttttttttttttttt"))!
         key_exchange.shared_secret(ours, PrivateKey.public_key(theirs))
             == key_exchange.shared_secret(theirs, PrivateKey.public_key(ours))
     end

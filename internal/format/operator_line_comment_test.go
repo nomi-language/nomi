@@ -32,7 +32,7 @@ func TestFormat_ACommentBeforeAnOperatorOnTheNextLineStays(t *testing.T) {
 		{"a pipeline before a comparison", "ok = xs |> List.length() // c\n        == 1", ""},
 		{"a pipeline before is", "ok = xs |> List.first() // c\n        is Some(_)", ""},
 		{"a pipeline before in", "ok = xs |> Iter.to_list() // c\n        in ys", ""},
-		{"a pipeline's ? before a comparison", "ok = (xs |> List.first()?? // c\n        == 1)", ""},
+		{"a pipeline's ? before a comparison", "ok = (xs |> List.first()? // c\n        == 1)", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			want := tc.want

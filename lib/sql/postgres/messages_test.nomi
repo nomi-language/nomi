@@ -12,7 +12,7 @@ once startup_reply = Bytes.from_list([
 
 fn all_frames(data: Bytes, at: Int) -> List<Message>
     case messages.frame_at(data, at)
-        Some((kind, body, next)) -> [messages.decode(kind, body)!!, ..all_frames(data, next)]
+        Some((kind, body, next)) -> [messages.decode(kind, body)!, ..all_frames(data, next)]
         None                     -> []
     end
 end

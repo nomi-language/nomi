@@ -23,7 +23,7 @@ import (
 // declared result struct and `Context.with_timeout` make, pass or derive one;
 // every other Context operation keeps its boundary. A field of a local interface's
 // type takes a concrete value that
-// is erased to the interface's existential. A `??` in the body propagates to
+// is erased to the interface's existential. A `?` in the body propagates to
 // the boot's own Result, as in any function; a `defer` there is the app's
 // cleanup, which the VM hands to rt when boot answers (vm.deferToBootCleanup).
 //
