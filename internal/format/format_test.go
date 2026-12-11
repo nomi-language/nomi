@@ -330,7 +330,7 @@ func TestFormat_UnaryNot(t *testing.T) {
 		{"(not a) == b\n", "(not a) == b\n"},
 		{"not x |> f()\n", "not x |> f()\n"},
 		{"x |> not f()\n", "x |> not f()\n"},
-		{"x |> not  not f()! |> g()\n", "x |> not not must f() |> g()\n"},
+		{"x |> not  not must f() |> g()\n", "x |> not not must f() |> g()\n"},
 		{"y = &(not f(&1))\n", "y = &(not f(&1))\n"},
 	} {
 		got, err := Format(tc.src)
@@ -575,7 +575,7 @@ func TestFormat_Pipe_BindingRHS_MultilinePipe_BreaksAfterEquals(t *testing.T) {
 }
 
 func TestFormat_Pipe_BindingRHS_TryHeadKeepsPipeAligned(t *testing.T) {
-	src := `value = (source)?
+	src := `value = try source
 |> parse()
 |> normalize()
 `
@@ -1778,7 +1778,7 @@ pub host fn loop(f: (S) -> S) -> S
 }
 
 func TestFormat_AttachedAssertionBreaksWhenPromptedExpressionWraps(t *testing.T) {
-	src := `//! assert Codepoint.step_by(code_points.from_int(65)?, 2) == Some(Codepoint(67))
+	src := `//! assert Codepoint.step_by(try code_points.from_int(65), 2) == Some(Codepoint(67))
 fn step_by() -> Unit
     Unit
 end
@@ -3096,8 +3096,8 @@ func TestFormat_KeywordPipeStagesKeepTheirSyntaxTree(t *testing.T) {
 		{`"" |> assert` + "\n", `"" |> assert` + "\n"},
 		{"x |> refute\n", "x |> refute\n"},
 		{"x |> assert f()\n", "x |> f() |> assert\n"},
-		{"x |> assert f()?\n", "x |> try f() |> assert\n"},
-		{"x |> dbg f()?\n", "x |> try f() |> dbg\n"},
+		{"x |> assert try f()\n", "x |> try f() |> assert\n"},
+		{"x |> dbg try f()\n", "x |> try f() |> dbg\n"},
 		{
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
@@ -4026,7 +4026,7 @@ func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 
 func TestFormat_Try(t *testing.T) {
 	// `(x)?` is `try x`, in a function body too.
-	src := "fn f() -> Result<Int, Error>\n    y = (x)? \n y\nend\n"
+	src := "fn f() -> Result<Int, Error>\n    y = try x \n y\nend\n"
 	got, _ := Format(src)
 	if !strings.Contains(got, "y = try x\n") {
 		t.Errorf("expected try x in output, got %q", got)

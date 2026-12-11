@@ -159,7 +159,7 @@ fn first_odd(i: Int, n: Int, xs: Vector<Int>) -> Result<Int, String>
     if i == n then
         Err("none")
     else
-        x = Vector.get(xs, i) |> Option.to_result("short")?
+        x = Vector.get(xs, i) |> try Option.to_result("short")
         if Int.remainder(x, 2) == 1 then Ok(x) else first_odd(i + 1, n, xs)
     end
 end
@@ -169,7 +169,7 @@ fn long(i: Int, n: Int, acc: Int) -> Int
 end
 
 fn pick(i: Int, acc: Int, v: Vector<Int>) -> Int
-    if i == 5 then acc else pick(i + 1, acc + Vector.get(v, i)!, v)
+    if i == 5 then acc else pick(i + 1, acc + must Vector.get(v, i), v)
 end
 
 fn main()
@@ -179,7 +179,7 @@ fn main()
 end
 `
 	got := loopBothWays(t, src, []string{"first_odd", "long", "pick"})
-	trap := fmt.Sprintf("line %d", strings.Count(src[:strings.Index(src, "Vector.get(v, i)!")], "\n")+1)
+	trap := fmt.Sprintf("line %d", strings.Count(src[:strings.Index(src, "must Vector.get(v, i)")], "\n")+1)
 	if !strings.HasPrefix(got, "Ok(5) Err(short) Err(none)\n300000\nfailure: ") || !strings.Contains(got, trap) {
 		t.Fatalf("transcript %q, want Ok(5) Err(short) Err(none), 300000 and a trap at %s", got, trap)
 	}
@@ -197,7 +197,7 @@ struct Acc
 end
 
 fn fill(i: Int, n: Int, a: Acc) -> Acc
-    if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: Vector.set(a.v, Int.remainder(i, 8), i)!})
+    if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: must Vector.set(a.v, Int.remainder(i, 8), i)})
 end
 
 fn main()

@@ -230,8 +230,8 @@ fn report(to: Writer, count: Int) -> Result<Unit, Error>
 end
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    try report(io.stdout, 3)
+    try report(io.stderr, 0)
     Ok(Unit)
 end
 `

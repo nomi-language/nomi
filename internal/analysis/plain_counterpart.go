@@ -91,15 +91,22 @@ func (c *checker) notePlainCounterpart(call *ast.Call, value ast.Node, valueTy, 
 }
 
 // plainCounterpartHints are the hints for fa's PlainCounterparts, from
-// nodes. A call whose Option a `!` unwraps carries a fix that calls the
-// counterpart and drops the `!`; any other reads the Option, which the
-// counterpart's result is not, so it carries none.
+// nodes. A call whose Option a `must` unwraps carries a fix that calls the
+// counterpart and drops the `must`, and the parentheses around the `must`
+// with it, since a call needs none (`(must Vector.pop(v)).first`); any
+// other reads the Option, which the counterpart's result is not, so it
+// carries none.
 func plainCounterpartHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	unwrapped := map[*ast.Call]*ast.Unwrap{}
+	grouped := map[*ast.Unwrap]*ast.GroupedExpr{}
 	var calls []*ast.Call
 	for _, node := range nodes {
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch v := n.(type) {
+			case *ast.GroupedExpr:
+				if u, ok := v.Expr.(*ast.Unwrap); ok {
+					grouped[u] = v
+				}
 			case *ast.Unwrap:
 				if call, ok := unparen(v.Expr).(*ast.Call); ok {
 					unwrapped[call] = v
@@ -133,12 +140,22 @@ func plainCounterpartHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 				subject, withArticle(pc.Subtype), pc.Subtype, pc.Func, value, withArticle(pc.Payload)),
 		}
 		if u := unwrapped[call]; u != nil && pc.Owner.StartLine > 0 && u.Line > 0 {
-			e.Fix = &parser.Fix{
-				Title: fmt.Sprintf("Call `%s.%s` and drop the `!`", pc.Subtype, pc.Func),
-				Edits: []parser.Edit{
+			if operand, ok := spanOf(u.Expr); ok {
+				// The `must` and the space after it, up to its operand.
+				edits := []parser.Edit{
+					{Start: parser.Pos{Line: u.Line, Col: u.Col}, End: parser.Pos{Line: operand.StartLine, Col: operand.StartCol}, Text: ""},
 					{Start: parser.Pos{Line: pc.Owner.StartLine, Col: pc.Owner.StartCol}, End: parser.Pos{Line: pc.Owner.EndLine, Col: pc.Owner.EndCol}, Text: pc.Subtype},
-					{Start: parser.Pos{Line: u.Line, Col: u.Col}, End: parser.Pos{Line: u.Line, Col: u.Col + len("!")}, Text: ""},
-				},
+				}
+				if g := grouped[u]; g != nil {
+					if group, ok := spanOf(g); ok {
+						edits[0].Start = parser.Pos{Line: group.StartLine, Col: group.StartCol}
+						edits = append(edits, parser.Edit{Start: parser.Pos{Line: operand.EndLine, Col: operand.EndCol}, End: parser.Pos{Line: group.EndLine, Col: group.EndCol}, Text: ""})
+					}
+				}
+				e.Fix = &parser.Fix{
+					Title: fmt.Sprintf("Call `%s.%s` and drop the `must`", pc.Subtype, pc.Func),
+					Edits: edits,
+				}
 			}
 		}
 		out = append(out, e)

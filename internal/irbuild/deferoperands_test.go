@@ -41,7 +41,7 @@ end
 
 fn run(n: Int) -> Result<Int, String>
     defer note("first")
-    defer note(Int.to_string(get(n)?))
+    defer note(Int.to_string(try get(n)))
     Ok(n * 10)
 end
 

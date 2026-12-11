@@ -56,10 +56,10 @@ end
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = fs.read_text("notes.txt")?
+    _ = try fs.read_text("notes.txt")
     Ok(Unit)
 end
-`, "main.nomi:7:9: this program has the effect std::fs, and the host allows no effects"},
+`, "main.nomi:7:13: this program has the effect std::fs, and the host allows no effects"},
 		{"clock", `import std::instant.Instant
 
 fn main()
@@ -202,7 +202,7 @@ func TestWithEffects_AndTheManifestEachNarrow(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    io.print(fs.read_text("notes.txt")?)
+    io.print(try fs.read_text("notes.txt"))
     Ok(Unit)
 end
 `
@@ -222,11 +222,11 @@ end
 		t.Fatalf("both lists allow the program: %v", err)
 	}
 	err := load(`"std::io", "std::fs"`, vmhost.WithEffects("std::io"))
-	if err == nil || firstLine(err) != "main.nomi:7:14: this program has the effect std::fs, and the host allows only std::io" {
+	if err == nil || firstLine(err) != "main.nomi:7:18: this program has the effect std::fs, and the host allows only std::io" {
 		t.Errorf("the host narrows what nomi.toml allows: %v", err)
 	}
 	err = load(`"std::io"`, vmhost.WithEffects("std::io", "std::fs"))
-	if err == nil || firstLine(err) != "main.nomi:7:14: this package's own code has the effect std::fs, and [effects.self] allows it only std::io" {
+	if err == nil || firstLine(err) != "main.nomi:7:18: this package's own code has the effect std::fs, and [effects.self] allows it only std::io" {
 		t.Errorf("nomi.toml narrows what the host allows: %v", err)
 	}
 }

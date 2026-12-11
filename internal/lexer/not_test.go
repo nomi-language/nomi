@@ -32,7 +32,7 @@ func TestNotKeyword(t *testing.T) {
 		{Type: token.EOF},
 	})
 	assertTokens(t, "!x", []token.Token{
-		{Type: token.BANG, Lexeme: "!"},
+		{Type: token.ILLEGAL, Lexeme: "!"},
 		{Type: token.IDENT, Lexeme: "x"},
 		{Type: token.EOF},
 	})

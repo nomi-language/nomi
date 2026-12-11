@@ -115,7 +115,7 @@ func (p *Parser) confusedOperand() error {
 					Fix:     Replace("Write `case`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "case")}
 			}
 		case "vec":
-			if n1.Type == token.BANG && n2.Type == token.LBRACKET && n1.Line == t.Line && n1.Col == t.Col+3 && n2.Col == n1.Col+1 {
+			if isMark(n1) && n1.Lexeme == "!" && n2.Type == token.LBRACKET && n1.Line == t.Line && n1.Col == t.Col+3 && n2.Col == n1.Col+1 {
 				return ParseError{Line: t.Line, Col: t.Col,
 					Message: "Nomi has no macros: a list is `[1, 2]`, and a vector `[1, 2]` where one is expected, else `Vector[1, 2]`",
 					Fix:     Replace("Write a list literal", t.Line, t.Col, n2.Line, n2.Col, "")}

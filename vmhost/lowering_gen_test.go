@@ -747,7 +747,7 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 		},
 		func() string {
 			f, v := g.fresh("attempt"), g.fresh("t")
-			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = ok(" + g.expr(t, d, sc) + ")?\nOk(" + v + ")\nend\n" +
+			return "begin\nfn " + f + "() -> Result<" + t.String() + ", String>\n" + v + " = try ok(" + g.expr(t, d, sc) + ")\nOk(" + v + ")\nend\n" +
 				"case " + f + "()\nOk(r) -> r\nErr(_) -> " + g.expr(t, d, sc) + "\nend\nend"
 		},
 	)
@@ -1949,7 +1949,7 @@ func (g *gen) leaveBlock() string {
 	case 3:
 		// A `?` that fails as the right operand.
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif Int.remainder(x, 2) == 0 then Ok(x) else Err(\"odd ${x}\")\nend\n", name("lh"))
-		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)? > 0)\nend\n", name("lt"), n, op, name("lh"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s try %s(x) > 0)\nend\n", name("lt"), n, op, name("lh"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lt"), r.Intn(7)-1)
 	default:
 		// A nested fn's destructuring parameter.
@@ -2058,7 +2058,7 @@ func (g *gen) deferBlock() string {
 		fmt.Fprintf(&out, "%s = [%d, %d, %d, %d]\n|> Iter.filter(fn x ->\ndefer io.print(\"seen\")\nif x == %d then\ncontinue\nend\nif x > %d then\nbreak\nend\nTrue\nend)\n|> Iter.to_list()\n", name("df"), n, n+1, n+2, n+3, n+1, n+2)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("df"))
 	case 3:
-		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = (checked)?\nOk(v + 1)\nend\n", name("dr"), n)
+		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d then Ok(x) else Err(\"low\")\nv = try checked\nOk(v + 1)\nend\n", name("dr"), n)
 		fmt.Fprintf(&out, "%s: Result<Int, String> = %s(%d)\n", name("dv"), name("dr"), n+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("dv"))
 	case 4:

@@ -12,7 +12,7 @@ import (
 // the fixed program checks clean and has no hint.
 func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	s := NewServer()
-	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    List.first(names)!\nend\n"
+	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    must List.first(names)\nend\n"
 	want := "pub fn lead(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n"
 	s.docs.Open(parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
@@ -36,8 +36,8 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	if wantMsg := "`names` is a NonEmptyList: `NonEmptyList.first(names)` is a String, not an Option"; d.Message != wantMsg {
 		t.Errorf("message:\n got %q\nwant %q", d.Message, wantMsg)
 	}
-	if d.Range.Start.Line != 1 || d.Range.Start.Character != 4 || d.Range.End.Character != 14 {
-		t.Errorf("range %+v, want line 1, characters 4 to 14", d.Range)
+	if d.Range.Start.Line != 1 || d.Range.Start.Character != 9 || d.Range.End.Character != 19 {
+		t.Errorf("range %+v, want line 1, characters 9 to 19", d.Range)
 	}
 	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
@@ -52,12 +52,12 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	actions, _ := res.([]protocol.CodeAction)
 	var fix *protocol.CodeAction
 	for i, a := range actions {
-		if a.Title == "Call `NonEmptyList.first` and drop the `!`" {
+		if a.Title == "Call `NonEmptyList.first` and drop the `must`" {
 			fix = &actions[i]
 		}
 	}
 	if fix == nil {
-		t.Fatalf("no fix titled \"Call `NonEmptyList.first` and drop the `!`\" among %+v", actions)
+		t.Fatalf("no fix titled \"Call `NonEmptyList.first` and drop the `must`\" among %+v", actions)
 	}
 	got := applyAllEdits(src, *fix)
 	if got != want {

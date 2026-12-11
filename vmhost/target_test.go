@@ -19,8 +19,8 @@ fn save(text: String) -> Result<Unit, io.Error>
 end
 
 fn main() -> Result<Unit, io.Error>
-    text = fs.read_text("notes.txt")?
-    save(text + "!")?
+    text = try fs.read_text("notes.txt")
+    try save(text + "!")
     io.print("saved")
     Ok(Unit)
 end
@@ -59,7 +59,7 @@ func TestCheckTarget_NamesTheProgramsOwnCallSites(t *testing.T) {
 	got := report.String()
 	want := "nomi build --target nomitest/nofiles: this program reads or writes files, which a nomitest/nofiles module cannot do:\n" +
 		"  notes.nomi:7:18: `fs.write_text` calls `fs/host.here` (reached from fn main through save)\n" +
-		"  notes.nomi:11:24: `fs.read_text` calls `fs/host.here` (reached from fn main)\n" +
+		"  notes.nomi:11:28: `fs.read_text` calls `fs/host.here` (reached from fn main)\n" +
 		"hint: build for your platform without --target, or pass --allow-unsupported files\n" +
 		"      to build anyway; the calls then answer Err(.Unsupported{...})\n"
 	if got != want {
@@ -128,7 +128,7 @@ func TestCheckTarget_WebAssemblyRefusesProcesses(t *testing.T) {
 end
 
 fn main() -> Result<Unit, io.Error>
-    _ = process.run(Command{program: "make"})?
+    _ = try process.run(Command{program: "make"})
     Ok(Unit)
 end
 `
@@ -155,7 +155,7 @@ end
 		var report strings.Builder
 		refused.Write(&report)
 		want := command + ": this program starts programs, which a " + target[0] + "/" + target[1] + " module cannot do:\n" +
-			"  build.nomi:7:20: `process.run` calls `process/host.start` (reached from fn main)\n" +
+			"  build.nomi:7:24: `process.run` calls `process/host.start` (reached from fn main)\n" +
 			"hint: build for your platform without --target, or pass --allow-unsupported processes\n" +
 			"      to build anyway; the calls then answer Err(.Unsupported{...})\n"
 		if report.String() != want {
@@ -183,7 +183,7 @@ func TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient(t *testing.T) {
 	server := load(`import std::http
 
 fn main() -> Result<Unit, http.Error>
-    listener = http.listen()?
+    listener = try http.listen()
     dbg http.Listener.address(listener)
     Ok(Unit)
 end
@@ -194,7 +194,7 @@ end
 end
 
 fn main() -> Result<Unit, http.Error>
-    _ = http.get(Url.parse("https://example.com")!)?
+    _ = try http.get(must Url.parse("https://example.com"))
     Ok(Unit)
 end
 `)

@@ -20,12 +20,12 @@ end
 
 fn main() -> Result<Unit, terminal.Error>
     if io.terminal?(.Stdout) then io.print(Debug.inspect(terminal.size()))
-    _ = terminal.read_password(prompt: "password: ")?
-    raw = terminal.raw_mode()?
+    _ = try terminal.read_password(prompt: "password: ")
+    raw = try terminal.raw_mode()
 
     defer RawMode.restore(raw)
 
-    _ = terminal.read_key()?
+    _ = try terminal.read_key()
     Ok(Unit)
 end
 `

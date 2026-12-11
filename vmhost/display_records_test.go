@@ -65,7 +65,7 @@ func TestDisplayRecord_ATypedLiteralsFailureRendersByItsRecord(t *testing.T) {
 	}
 }
 
-// displayBangProgram fails a `!` over an error of each kind, directly and
+// displayBangProgram fails a `must` over an error of each kind, directly and
 // through a generic function's `!` at each instance.
 const displayBangProgram = "import std::io\n\n" + displayRecordDecls + `fn bad() -> Result<Int, Bad>
     Err(Bad{why: "no"})
@@ -84,7 +84,7 @@ fn tup() -> Result<Int, (Int, Bad)>
 end
 
 fn force<E>(r: Result<Int, E>) -> Int where E: Display
-    r!
+    must r
 end
 
 fn main()
@@ -99,12 +99,12 @@ func TestDisplayRecord_AFailedBangRendersByItsRecord(t *testing.T) {
 	lineOf := func(text string) string {
 		return strconv.Itoa(strings.Count(displayBangProgram[:strings.Index(displayBangProgram, text)], "\n") + 1)
 	}
-	body, force := lineOf("%BODY%"), lineOf("    r!")
+	body, force := lineOf("%BODY%"), lineOf("    must r")
 	for _, tc := range []struct{ call, want string }{
-		{"bad()!", "line " + body + ": `bad()` failed: bad: no"},
-		{"odd()!", "line " + body + ": `odd()` failed: Odd{n: 3}"},
-		{"cp()!", "line " + body + ": `cp()` failed: q"},
-		{"tup()!", "line " + body + ": `tup()` failed: (1, bad: t)"},
+		{"must bad()", "line " + body + ": `bad()` failed: bad: no"},
+		{"must odd()", "line " + body + ": `odd()` failed: Odd{n: 3}"},
+		{"must cp()", "line " + body + ": `cp()` failed: q"},
+		{"must tup()", "line " + body + ": `tup()` failed: (1, bad: t)"},
 		{"force(bad())", "line " + force + ": `r` failed: bad: no"},
 		{"force(odd())", "line " + force + ": `r` failed: Odd{n: 3}"},
 		{"force(tup())", "line " + force + ": `r` failed: (1, bad: t)"},

@@ -15,5 +15,5 @@ func TestUnwrap_IsWrittenMust(t *testing.T) {
     h = must (a |> b())
 end
 `)
-	migrates(t, "fn main()\n    a = Map.get( m,\"k\" )!\nend\n", "fn main()\n    a = must Map.get(m, \"k\")\nend\n")
+	migrates(t, "fn main()\n    a = must Map.get( m,\"k\" )\nend\n", "fn main()\n    a = must Map.get(m, \"k\")\nend\n")
 }

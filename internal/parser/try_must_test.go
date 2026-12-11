@@ -10,7 +10,7 @@ import (
 
 // tryShape renders n with every operation parenthesized and parentheses
 // dropped, but those around a pipe stage, which change what the stage
-// calls (`x |> (f())`), written `[...]`. A `?` stage is `?`.
+// calls (`x |> (f())`), written `[...]`. A `try` stage is `?`.
 func tryShape(n ast.Node) string {
 	switch v := n.(type) {
 	case *ast.GroupedExpr:
@@ -99,30 +99,28 @@ func TestTryMust_BindLikePrefixMinus(t *testing.T) {
 	}
 }
 
-// Each keyword form parses to the node its postfix spelling does: `try`
-// to the TryOp of `?` and `must` to the Unwrap of `!`, in a pipe stage too,
-// where `|> try f()` is the stage `f()` and then a `?` stage.
-func TestTryMust_ParseAsThePostfixForms(t *testing.T) {
-	for _, c := range []struct{ keyword, postfix string }{
-		{"try parse(text)", "parse(text)?"},
-		{"must Iter.first(xs)", "Iter.first(xs)!"},
-		{"try acc", "(acc)?"},
-		{"(try load()).name", "load()?.name"},
-		{"try a() + b()", "a()? + b()"},
-		{"try (a |> f())", "(a |> f())?"},
-		{"text |> try parse() |> connect(timeout)", "text |> parse()? |> connect(timeout)"},
-		{"text |> must parse() |> connect(timeout)", "text |> parse()! |> connect(timeout)"},
-		{"text |> try Json.decode<User>()", "text |> Json.decode<User>()?"},
-		{"x |> try (make())", "x |> (make())?"},
-		{"x |> must (make())", "x |> (make())!"},
-		{"xs |> not must Iter.empty?()", "xs |> not Iter.empty?()!"},
-		{"x |> dbg try f()", "x |> dbg f()?"},
-		{"&try parse(&1)", "&parse(&1)?"},
-		{"&must parse(&1)", "&parse(&1)!"},
+// In a pipe the keyword goes in front of the stage and acts on the stage's
+// result: `|> try f()` is the stage `f()` and then a `try` stage, a TryOp
+// with no operand, and `|> must f()` is the Unwrap over the stage. A `then`,
+// `case` or `if` stage takes the keyword the same way.
+func TestTryMust_InAPipeActOnTheStage(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"text |> try parse() |> connect(timeout)", "(((text |> parse()) |> ?) |> connect(timeout))"},
+		{"text |> must parse() |> connect(timeout)", "((text |> (must parse())) |> connect(timeout))"},
+		{"text |> try Json.decode<User>()", "((text |> Json.decode()) |> ?)"},
+		{"x |> try (make())", "((x |> [make()]) |> ?)"},
+		{"x |> must (make())", "(x |> (must [make()]))"},
+		{"xs |> not must Iter.empty?()", "(xs |> (not (must Iter.empty?())))"},
+		{"x |> dbg try f()", "(((x |> f()) |> ?) |> dbg)"},
+		{"x |> try then fn v -> parse(v)", "((x |> *ast.Then) |> ?)"},
+		{"x |> must then fn v -> parse(v) |> g()", "((x |> (must *ast.Then)) |> g())"},
+		{"x |> try case\n    _ -> parse(x)\nend", "((x |> *ast.Case) |> ?)"},
+		{"x |> must case f()\n    _ -> a\nend", "((x |> f()) |> (must *ast.Case))"},
+		{"x |> must if then a else b", "(x |> (must *ast.If))"},
+		{"x |> try if f() then a else b", "(((x |> f()) |> *ast.If) |> ?)"},
 	} {
-		got, want := tryShape(parseExpr(t, c.keyword)), tryShape(parseExpr(t, c.postfix))
-		if got != want {
-			t.Errorf("%s parses as %s, and %s as %s", c.keyword, got, c.postfix, want)
+		if got := tryShape(parseExpr(t, c.src)); got != c.want {
+			t.Errorf("%s parses as %s, want %s", c.src, got, c.want)
 		}
 	}
 }
@@ -155,11 +153,8 @@ func TestTryMust_ABareStageIsAnError(t *testing.T) {
 		{"x |> try |> parse()", "try"},
 		{"x |> must |> parse()", "must"},
 		{"x |> try\n    |> parse()", "try"},
-		{"x |> try then fn v -> parse(v)", "try"},
-		{"x |> must if then 1 else 2", "must"},
 		{"x |> try 1", "try"},
 		{"x |> try parse() + 1", "try"},
-		{"x |> try parse()?", "try"},
 	} {
 		err := parseError(t, c.src)
 		want := fmt.Sprintf("`%s` goes in front of the stage that can fail, a call: `|> %s parse()`", c.word, c.word)

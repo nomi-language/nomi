@@ -196,7 +196,7 @@ func TestTailCall_AFaultInADeepLoopReportsItsLine(t *testing.T) {
 
 fn spin(n: Int) -> Int
   if n == 0 then
-    10 / NonZeroInt.try_from(n)!
+    10 / must NonZeroInt.try_from(n)
   else
     spin(n - 1)
   end

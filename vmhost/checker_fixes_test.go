@@ -122,7 +122,7 @@ end
 
 fn main()
     c = concurrent
-        v = Ok(3)?
+        v = try Ok(3)
         Ok(v)
     end
     io.print("${c}")

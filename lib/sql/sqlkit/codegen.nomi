@@ -1678,9 +1678,9 @@ fn field_line(field: Field, name: String, anonymous: Bool) -> String
 
     listed_source(
         "            ",
-        "${field.name}: runtime.${field.reader}${suffix}${type_args}(",
+        "${field.name}: try runtime.${field.reader}${suffix}${type_args}(",
         args,
-        ")?,",
+        "),",
     )
 end
 

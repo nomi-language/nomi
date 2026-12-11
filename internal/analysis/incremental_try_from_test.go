@@ -7,9 +7,9 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// tryFromProject is a project whose `?` in one file converts its error
+// tryFromProject is a project whose `try` in one file converts its error
 // through a `From` impl another file declares (spec §11 *Propagating with
-// `?`*): work's `load` propagates a `Result<_, DiskError>` out of a function
+// `try`*): work's `load` propagates a `Result<_, DiskError>` out of a function
 // returning `Result<_, AppError>`. The impl starts absent, so the `?` is an
 // error. errs declares both error types and work imports it; convert
 // imports errs and is not imported by work; greet imports neither, so an
@@ -55,7 +55,7 @@ fn read(path: String) -> Result<Int, DiskError>
 end
 
 fn load(path: String) -> Result<Int, AppError>
-    n = read(path)?
+    n = try read(path)
     Ok(n + 1)
 end
 
@@ -78,7 +78,7 @@ end
 `
 
 // A second `?` in load's body, converting too.
-var tryFromSecondTry = replace("body only, a second converting `?`", "work", "    Ok(n + 1)", "    m = read(\"\")?\n    Ok(n + m)")
+var tryFromSecondTry = replace("body only, a second converting `?`", "work", "    Ok(n + 1)", "    m = try read(\"\")\n    Ok(n + m)")
 
 // tryFromEdits add and remove the impl a `?` in work converts through, in
 // the file that declares the error types and in one work does not import,
@@ -108,7 +108,7 @@ func TestIncrementalMatchesFullForATryFromImpl(t *testing.T) {
 	p := tryFromProject()
 	// The fixture holds what the steps compare: without the impl the `?` is
 	// an error, and with it, in either file, the program checks.
-	if errs := fullCheck(p, p.texts).Errors["work"]; len(errs) != 1 || !strings.Contains(errs[0].Message, "`?` error type mismatch") {
+	if errs := fullCheck(p, p.texts).Errors["work"]; len(errs) != 1 || !strings.Contains(errs[0].Message, "`try` error type mismatch") {
 		t.Fatalf("without the impl, want work's `?` to be the one error, got %v", errs)
 	}
 	for _, key := range []string{"errs", "convert"} {

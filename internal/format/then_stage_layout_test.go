@@ -32,8 +32,8 @@ func TestFormat_ThenStageStacksThePipeline(t *testing.T) {
 			"fn main()\n    assert 2\n        |> then fn n -> n > 1\nend\n",
 		},
 		"a `then?` stage is written against its keyword": {
-			"fn main() -> Option<Int>\n    x = 2 |> then? fn n -> Some(n)\n    Some(x)\nend\n",
-			"fn main() -> Option<Int>\n    x =\n        2\n        |> then? fn n -> Some(n)\n\n    Some(x)\nend\n",
+			"fn main() -> Option<Int>\n    x = 2 |> try then fn n -> Some(n)\n    Some(x)\nend\n",
+			"fn main() -> Option<Int>\n    x =\n        2\n        |> try then fn n -> Some(n)\n\n    Some(x)\nend\n",
 		},
 	}
 	for name, tc := range cases {

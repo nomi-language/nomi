@@ -23,16 +23,16 @@ func TestTryBoundary_ErrorTypeMustMatch(t *testing.T) {
   Err(7)
 end
 fn f() -> Result<Int, String>
-  v = r()?
+  v = try r()
   Ok(v)
 end`
 	errs := analyzeConcurrentRaw(src)
-	expectConcurrentError(t, errs, "`?` error type mismatch: expected String, got Int")
+	expectConcurrentError(t, errs, "`try` error type mismatch: expected String, got Int")
 	// The diagnostic must land on the `?`, not on the function or the
 	// binding — that is the whole point of reporting at the site.
 	found := false
 	for _, e := range errs {
-		if strings.Contains(e.Message, "`?` error type mismatch") {
+		if strings.Contains(e.Message, "`try` error type mismatch") {
 			found = true
 			if e.Line != 5 {
 				t.Fatalf("expected the diagnostic on the `try` line (5), got line %d", e.Line)
@@ -40,7 +40,7 @@ end`
 		}
 	}
 	if !found {
-		t.Fatal("no `?` error type mismatch diagnostic")
+		t.Fatal("no `try` error type mismatch diagnostic")
 	}
 }
 
@@ -49,10 +49,10 @@ func TestTryBoundary_MatchingErrorTypeIsClean(t *testing.T) {
   Err("boom")
 end
 fn f() -> Result<Int, String>
-  v = r()?
+  v = try r()
   Ok(v)
 end`
-	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`?` error type mismatch")
+	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`try` error type mismatch")
 }
 
 // The language's answer to a mismatch is conversion AT THE SITE with
@@ -62,10 +62,10 @@ func TestTryBoundary_MapErrAtTheSiteIsClean(t *testing.T) {
   Err(7)
 end
 fn f() -> Result<Int, String>
-  v = Result.map_err(r(), fn code: Int -> Int.to_string(code))?
+  v = try Result.map_err(r(), fn code: Int -> Int.to_string(code))
   Ok(v)
 end`
-	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`?` error type mismatch")
+	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`try` error type mismatch")
 }
 
 func TestTryBoundary_OptionCannotPropagateIntoAResult(t *testing.T) {
@@ -73,11 +73,11 @@ func TestTryBoundary_OptionCannotPropagateIntoAResult(t *testing.T) {
   None
 end
 fn f() -> Result<Int, String>
-  v = find()?
+  v = try find()
   Ok(v)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` on an Option cannot propagate out of a function returning Result<Int, String>")
+		"`try` on an Option cannot propagate out of a function returning Result<Int, String>")
 }
 
 func TestTryBoundary_ResultCannotPropagateIntoAOption(t *testing.T) {
@@ -85,11 +85,11 @@ func TestTryBoundary_ResultCannotPropagateIntoAOption(t *testing.T) {
   Err("boom")
 end
 fn f() -> Option<Int>
-  v = r()?
+  v = try r()
   Some(v)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` on a Result cannot propagate out of a function returning Option<Int>")
+		"`try` on a Result cannot propagate out of a function returning Option<Int>")
 }
 
 func TestTryBoundary_OptionIntoOptionIsClean(t *testing.T) {
@@ -97,12 +97,12 @@ func TestTryBoundary_OptionIntoOptionIsClean(t *testing.T) {
   None
 end
 fn f() -> Option<Int>
-  v = find()?
+  v = try find()
   Some(v)
 end`
 	errs := analyzeConcurrentRaw(src)
 	expectNoConcurrentError(t, errs, "cannot propagate")
-	expectNoConcurrentError(t, errs, "`?` error type mismatch")
+	expectNoConcurrentError(t, errs, "`try` error type mismatch")
 }
 
 func TestTryBoundary_NonResultBoundaryIsRejected(t *testing.T) {
@@ -110,11 +110,11 @@ func TestTryBoundary_NonResultBoundaryIsRejected(t *testing.T) {
   Err("boom")
 end
 fn f() -> Int
-  v = r()?
+  v = try r()
   v
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate a Result out of a function returning Int")
+		"`try` cannot propagate a Result out of a function returning Int")
 }
 
 // A function with no declared return type has a Unit result, so there is
@@ -124,10 +124,10 @@ func TestTryBoundary_UndeclaredReturnTypeIsRejected(t *testing.T) {
   Err("boom")
 end
 fn f()
-  _ = r()?
+  _ = try r()
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate a Result out of a function returning Unit")
+		"`try` cannot propagate a Result out of a function returning Unit")
 }
 
 // A declared return type that does not resolve is an error at the type. The
@@ -138,7 +138,7 @@ func TestTryBoundary_UnresolvedReturnTypeIsNotUnit(t *testing.T) {
   Err("boom")
 end
 fn f() -> Result<Int, Missing>
-  v = r()?
+  v = try r()
   Ok(v)
 end`
 	errs := analyzeConcurrentRaw(src)
@@ -154,11 +154,11 @@ func TestTryBoundary_TestBodyIsExempt(t *testing.T) {
   Err(7)
 end
 test "propagates"
-  v = r()?
+  v = try r()
   assert v == 1
 end`
 	errs := analyzeConcurrentRaw(src)
-	expectNoConcurrentError(t, errs, "`?` error type mismatch")
+	expectNoConcurrentError(t, errs, "`try` error type mismatch")
 	expectNoConcurrentError(t, errs, "cannot propagate")
 }
 
@@ -179,10 +179,10 @@ fn r() -> Result<Int, Boom>
   Err(Boom{why: "boom"})
 end
 fn f() -> Result<Int, Display>
-  v = r()?
+  v = try r()
   Ok(v)
 end`
-	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`?` error type mismatch")
+	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`try` error type mismatch")
 }
 
 // A generic boundary is not silently satisfied by a concrete error type: the
@@ -192,19 +192,19 @@ func TestTryBoundary_GenericBoundaryIsNotSatisfiedByAConcreteError(t *testing.T)
   Err("boom")
 end
 fn f<E>() -> Result<Int, E>
-  v = r()?
+  v = try r()
   Ok(v)
 end`
-	expectConcurrentError(t, analyzeConcurrentRaw(src), "`?` error type mismatch: expected E, got String")
+	expectConcurrentError(t, analyzeConcurrentRaw(src), "`try` error type mismatch: expected E, got String")
 }
 
 // A generic boundary propagating its OWN error type is clean.
 func TestTryBoundary_GenericBoundaryMatchingItsOwnErrorTypeIsClean(t *testing.T) {
 	src := `fn f<E>(r: Result<Int, E>) -> Result<Int, E>
-  v = (r)?
+  v = try r
   Ok(v)
 end`
-	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`?` error type mismatch")
+	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "`try` error type mismatch")
 }
 
 // The pipe spelling is the same shape — the parser desugars `x |> f()?`
@@ -213,11 +213,11 @@ end`
 func TestTryBoundary_PipeStageIsChecked(t *testing.T) {
 	src := `fn f() -> Result<Int, String>
   n =
-    Some(1)?
+    try Some(1)
   Ok(n)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` on an Option cannot propagate out of a function returning Result<Int, String>")
+		"`try` on an Option cannot propagate out of a function returning Result<Int, String>")
 }
 
 // An INFERRING boundary keeps its own regime: resolveBoundaryErr binds or
@@ -231,7 +231,7 @@ end
 fn demo() -> String
   outcome = concurrent
     x = Task.spawn(fn -> short_fail())
-    Ok(Task.await(x)?)
+    Ok(try Task.await(x))
   end
   case outcome
     Ok(n) -> "ok"
@@ -239,7 +239,7 @@ fn demo() -> String
   end
 end`
 	errs := analyzeConcurrent(src)
-	expectNoConcurrentError(t, errs, "`?` error type mismatch")
+	expectNoConcurrentError(t, errs, "`try` error type mismatch")
 	expectNoConcurrentError(t, errs, "cannot propagate")
 }
 
@@ -255,12 +255,12 @@ func TestTryBoundary_LambdaResultCannotHoldAPropagatedResult(t *testing.T) {
 end
 fn main()
   _ = fn x: Int ->
-    v = parse(x)?
+    v = try parse(x)
     v
   end
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate a Result out of a lambda whose result is Int")
+		"`try` cannot propagate a Result out of a lambda whose result is Int")
 }
 
 // The `Option` flavor is the reason the accumulator carries a FLAVOR and not
@@ -272,12 +272,12 @@ func TestTryBoundary_LambdaResultCannotHoldAPropagatedOption(t *testing.T) {
 end
 fn main()
   _ = fn x: Int ->
-    v = find(x)?
+    v = try find(x)
     v
   end
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate an Option out of a lambda whose result is Int")
+		"`try` cannot propagate an Option out of a lambda whose result is Int")
 }
 
 func TestTryBoundary_LambdaWithAResultTailIsClean(t *testing.T) {
@@ -286,7 +286,7 @@ func TestTryBoundary_LambdaWithAResultTailIsClean(t *testing.T) {
 end
 fn main()
   _ = fn x: Int ->
-    v = parse(x)?
+    v = try parse(x)
     Ok(v)
   end
 end`
@@ -304,13 +304,13 @@ fn find(n: Int) -> Option<Int>
 end
 fn main()
   _ = fn x: Int ->
-    a = parse(x)?
-    b = find(x)?
+    a = try parse(x)
+    b = try find(x)
     Ok(a + b)
   end
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` on an Option cannot propagate out of a lambda whose result is Result")
+		"`try` on an Option cannot propagate out of a lambda whose result is Result")
 }
 
 // A `concurrent` block whose tail is not a Result/Option is the same violation
@@ -322,12 +322,12 @@ end
 fn demo() -> Int
   outcome = concurrent
     x = Task.spawn(fn -> short_fail())
-    Task.await(x)?
+    try Task.await(x)
   end
   outcome
 end`
 	expectConcurrentError(t, analyzeConcurrent(src),
-		"`?` cannot propagate a Result out of a concurrent block whose result is Int")
+		"`try` cannot propagate a Result out of a concurrent block whose result is Int")
 }
 
 // A callback whose body only `break`s still has a result: `break value` is
@@ -340,12 +340,12 @@ func TestTryBoundary_BreakOnlyLambdaBodyHasTheBreakValuesResult(t *testing.T) {
 end
 fn demo() -> Int
   Iter.loop(0, fn acc ->
-    v = parse(acc)?
+    v = try parse(acc)
     break v
   end)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate a Result out of a lambda whose result is Int")
+		"`try` cannot propagate a Result out of a lambda whose result is Int")
 }
 
 // The same loop over a Result state holds the `?`: the break value is the
@@ -356,7 +356,7 @@ func TestTryBoundary_BreakOnlyLambdaBodyWithAResultHoldsTheTry(t *testing.T) {
 end
 fn demo() -> Result<Int, String>
   Iter.loop(Ok(0), fn acc: Result<Int, String> ->
-    v = parse(Result.with_default(acc, 0))?
+    v = try parse(Result.with_default(acc, 0))
     break Ok(v)
   end)
 end`
@@ -374,12 +374,12 @@ func TestTryBoundary_ContinueOnlyLambdaBodyHasTheCallbacksResult(t *testing.T) {
 end
 fn demo() -> Unit
   Iter.each([1, 2], fn x ->
-    _ = parse(x)?
+    _ = try parse(x)
     continue
   end)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src),
-		"`?` cannot propagate a Result out of a lambda whose result is Unit")
+		"`try` cannot propagate a Result out of a lambda whose result is Unit")
 }
 
 // The same body in a callback whose declared result is a Result holds the
@@ -390,7 +390,7 @@ func TestTryBoundary_ContinueOnlyLambdaBodyWithAResultHoldsTheTry(t *testing.T) 
 end
 fn demo() -> Result<Int, String>
   Iter.loop(Ok(0), fn acc: Result<Int, String> ->
-    _ = parse(Result.with_default(acc, 0))?
+    _ = try parse(Result.with_default(acc, 0))
     continue
   end)
 end`
@@ -412,7 +412,7 @@ end`
 	errs := analyzeConcurrentRaw(src)
 	expectConcurrentError(t, errs, "an assertion inside a concurrent block exits the block with Err(AssertionFailure), but the block's value is Int")
 	expectNoConcurrentError(t, errs, "cannot propagate")
-	expectNoConcurrentError(t, errs, "`?` error type mismatch")
+	expectNoConcurrentError(t, errs, "`try` error type mismatch")
 }
 
 // A block producing Result<_, AssertionFailure> holds its assertions; one

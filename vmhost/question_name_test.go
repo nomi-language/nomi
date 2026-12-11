@@ -2,13 +2,13 @@ package vmhost_test
 
 import "testing"
 
-// A `?` right after a name propagates that name's value: `(handler)?(x)`
-// propagates an Option of a function and calls its payload.
+// `(try handler)(x)` propagates an Option of a function and calls its
+// payload.
 func TestQuestion_AfterANameThenCallRuns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
 fn apply(handler: Option<(Int) -> Int>, x: Int) -> Option<Int>
-    Some((handler)?(x))
+    Some((try handler)(x))
 end
 
 fn main()
