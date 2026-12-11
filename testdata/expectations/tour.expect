@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 603
-declared-cases 258
-failing 52
+records 612
+declared-cases 263
+failing 55
 C app-fields.md:L105
 E 0
 N 1
@@ -218,6 +218,158 @@ E 0
 N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
+T
+C book/a-file-of-settings.md:L17
+E 0
+N 1
+H 7504fb944c3aefd0649c89e1e1960fc8c17dce839c4f3439ec578f7112041968
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 22 passed, 0 failed
+T
+C book/a-file-of-settings.md:L1976
+E 0
+N 0
+H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
+T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
+T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
+T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
+T
+C book/a-file-of-settings.md:L2024
+E 0
+N 0
+H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
+T dbg line 2: String.words("speed 1.5") = ["speed", "1.5"]
+T dbg line 3: described("speed 1.5") = "speed is set to 1.5"
+T dbg line 4: described("   ") = "an empty line"
+T dbg line 5: described("speed") = "not a name and a number"
+T dbg line 6: described("speed is 1.5") = "not a name and a number"
+T
+C book/a-file-of-settings.md:L2265
+E 0
+N 1
+H 81f29a7cd318236e44d080cb2a4007a3d3e70b1aa590d95c6e0a0b727665b8b4
+T ok the board keeps the three runs that got farthest
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T test result: ok. 26 passed, 0 failed
+T
+C book/a-file-of-settings.md:L4272
+E 0
+N 0
+H db7665ae909e06ffb3133d9be9fcffbdc7d129da255ef548affafc93fca08b35
+T scores.txt: `seven` is not a number.
+T
+C book/a-file-of-settings.md:L4331
+E 0
+N 0
+H 81e6bf0593278681b7a547ed739c82ce3b91efc47a4f9315c00ceeb220ff3344
+T dbg line 2: String.words("  range   110 ") = ["range", "110"]
+T dbg line 3: String.to_float("110") = Some(110.0)
+T dbg line 4: String.to_float("fast") = None
+T dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
+T dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
+T
+C book/a-file-of-settings.md:L4369
+E 1
+N 1
+H 3afa40b6c0a8463369c5f11e09eab49536cf84c224f8ccd64f36edd4e6b45197
+T FAIL the number after the name
+T   line 16: assertion failed
+T     assert number("lives 3") == Ok(3)
+T     values:
+T       number("lives 3")
+T         = Err(NotTwoWords)
+T FAIL a word where the number goes is named
+T   line 20: assertion failed
+T     assert number("lives three") == Err(.NotANumber("three"))
+T     values:
+T       number("lives three")
+T         = Err(NotTwoWords)
+T       Err(.NotANumber("three"))
+T         = Err(NotANumber("three"))
+T FAIL a line needs two words
+T   line 24: assertion failed
+T     assert number("3") == Err(.NotTwoWords)
+T     values:
+T       number("3")
+T         = Ok(3)
+T       Err(.NotTwoWords)
+T         = Err(NotTwoWords)
+T test result: FAILED. 0 passed, 3 failed
+T
+C book/a-file-of-settings.md:L4441
+E 1
+N 1
+H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
+T ok numbers are added
+T ok no lines add up to 0
+T FAIL the first line that is not a number is named
+T   line 24: assertion failed
+T     assert total(["1", "x", "3", "y"]) == Err("x")
+T     values:
+T       total(["1", "x", "3", "y"])
+T         = Ok(4)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L4512
+E 1
+N 1
+H a06e39cc380328dfd07154b15f0dbd49ba15698dee1737675ee769de6eee46b7
+T ok a line changes its setting
+T FAIL a setting the alarm does not have is named
+T   line 34: assertion failed
+T     assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
+T     values:
+T       changed(Alarm{hour: 7, minute: 0}, "second 5")
+T         = Err(NotANameAndANumber("second 5"))
+T       Err(.NoSuchSetting("second"))
+T         = Err(NoSuchSetting("second"))
+T ok a line that is not a name and a number is named
+T test result: FAILED. 2 passed, 1 failed
 T
 C book/a-first-picture.md:L110
 E 0
