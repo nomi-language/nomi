@@ -1856,13 +1856,13 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
-    narwhal = Narwhal.new()
-    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
-    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
-    game = {..fresh([]), drops: [near, far]}
+    game = fresh([])
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
 
-    assert Game.in_reach(game, narwhal) == [near]
-    assert Game.gathered(game, narwhal).drops == [far]
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
 end
 
 test "every crab takes its step each tick"
@@ -2116,14 +2116,6 @@ test "every arriving enemy starts outside the arena"
     assert Iter.all_match?(places, fn place ->
         Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
-    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
-    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
-
-    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
-    assert Enemy.dropped(shark).worth == 5
 end
 
 // FILE: hud.nomi
@@ -2808,6 +2800,19 @@ sand dollar up. In `narwhal.nomi`, add `pickup: Float` to `Narwhal` after
     end
 ```
 
+Add a test for it at the bottom of `enemies.nomi`. It pins down where the
+sand dollar lies and what each kind's is worth:
+
+```nomi
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+```
+
 In `main.nomi`, add `drops.Drop` to the import. `Game` loses
 `sand_dollar` and gains `drops`, and `fresh` starts with none:
 
@@ -2859,6 +2864,21 @@ drops left. Change `gathered`, and the comment above it, to these:
     fn gathered(game: Game, narwhal: Narwhal) -> Game
         {..game, drops: [..Iter.filter(game.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
+```
+
+The test of gathering in `main.nomi` now sets out a list of two drops, one
+in reach and one just out of it. Change it to this:
+
+```nomi
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    game = {..fresh([]), drops: [near, far]}
+
+    assert Game.in_reach(game, narwhal) == [near]
+    assert Game.gathered(game, narwhal).drops == [far]
+end
 ```
 
 The count grows by what the drops in reach are worth. Add `total` after
