@@ -4,9 +4,8 @@ description: "Learn Programming with Nomi, chapter 34: make the sand dollars mon
 next: false
 ---
 
-This chapter starts Part 5, "A game of your own". Tusk is complete enough
-to play: waves of crabs and sharks, a shop between them, and settings in a
-file. In this part you make it your own.
+Tusk is complete enough to play: waves of crabs and sharks, a shop
+between them, and settings in a file. The last three chapters finish it.
 
 Here the sand dollars become money, with cents. A crab's sand dollar is
 worth 1.00 and a shark's 5.00, the first card in the shop is a quarter

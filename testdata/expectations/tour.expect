@@ -1199,7 +1199,7 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T test result: ok. 34 passed, 0 failed
 T
-C book/finding-the-bug.md:L4309
+C book/finding-the-bug.md:L4270
 E 0
 N 1
 H 1af045de1e336c805189dff9de07fb2581ace61ce7722cdebb10bde695f19394
@@ -1670,7 +1670,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/maybe-nothing.md:L20
+C book/maybe-nothing.md:L21
 E 0
 N 1
 H f5b689ee39ba1c194da9f77248deeaf3f8d4e5cba59adf08698bf17f1ea99aee
@@ -1689,7 +1689,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 13 passed, 0 failed
 T
-C book/maybe-nothing.md:L3258
+C book/maybe-nothing.md:L3259
 E 0
 N 0
 H fbf82941a2f4a6f8ea93abfa558f88a825b2093ce9c3a74654f3bf174b37f434
@@ -1702,7 +1702,7 @@ T dbg line 14: String.to_int("forty") = None
 T Next year you will be 42
 T "forty" is not a number
 T
-C book/maybe-nothing.md:L3320
+C book/maybe-nothing.md:L3321
 E 0
 N 0
 H d3798a4a691eb5437cade381f4571ab79bdefd2d3392da7b6f251e8a629d765e
@@ -1712,7 +1712,7 @@ T dbg line 6: String.to_int("twelve") = None
 T dbg line 7: doubled(String.to_int("21")) = 42
 T dbg line 8: doubled(String.to_int("twelve")) = 0
 T
-C book/maybe-nothing.md:L3360
+C book/maybe-nothing.md:L3361
 E 1
 N 1
 H bda053f5aad92fb117b224c19d79d98da11ac08fb4e8444a46f63beaffecef1e
@@ -1725,7 +1725,7 @@ T       hearts("lots")
 T         = 0
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/maybe-nothing.md:L3418
+C book/maybe-nothing.md:L3419
 E 1
 N 1
 H a08e8081e805b9f34fcce5cfb55d776d3ccf0619af553178c9576e6412824d9b
@@ -1744,7 +1744,7 @@ T         = Some(Place{x: 30.0, y: 10.0})
 T ok none to find
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/maybe-nothing.md:L3490
+C book/maybe-nothing.md:L3491
 E 1
 N 1
 H 2c7db1e0a2b2889862c419c57033de579e23b8d8c1d29119acda6a573f94f530
@@ -1773,7 +1773,7 @@ T         = Some(Place{x: 300.0, y: 0.0})
 T ok no crab at all
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/money.md:L20
+C book/money.md:L19
 E 0
 N 1
 H 1af045de1e336c805189dff9de07fb2581ace61ce7722cdebb10bde695f19394
@@ -1816,7 +1816,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T test result: ok. 37 passed, 0 failed
 T
-C book/money.md:L2134
+C book/money.md:L2133
 E 0
 N 0
 H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
@@ -1825,7 +1825,7 @@ T dbg line 4: dime + 0.70 >= 0.80 = False
 T dbg line 7: exact + 0.20 = 0.30d
 T dbg line 8: exact + 0.70 >= 0.80 = True
 T
-C book/money.md:L6010
+C book/money.md:L6009
 E 0
 N 0
 H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
@@ -1837,7 +1837,7 @@ T 15% off........-4.57
 T Tax 8.25%.......2.14
 T Total..........28.04
 T
-C book/money.md:L6067
+C book/money.md:L6066
 E 0
 N 0
 H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
@@ -1847,7 +1847,7 @@ T dbg line 5: price * 15% = 0.3750d
 T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
 T dbg line 7: price == 2.5 = True
 T
-C book/money.md:L6098
+C book/money.md:L6097
 E 1
 N 1
 H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
@@ -1861,7 +1861,7 @@ T         = 0.30000000000000004
 T ok no apples
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/money.md:L6152
+C book/money.md:L6151
 E 1
 N 1
 H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
@@ -1880,7 +1880,7 @@ T       "${sale(10.00, 25%)}"
 T         = "7.5000"
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/money.md:L6206
+C book/money.md:L6205
 E 1
 N 1
 H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029

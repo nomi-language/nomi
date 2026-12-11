@@ -4253,54 +4253,15 @@ test "reading stops at the first bad line"
 end
 ```
 
-## Changes to try
+## What you learned
 
-The game is yours now. Each of these is a change you can make with what
-Part 4 taught, and when one goes wrong, the method finds out why.
-
-- **Break it on purpose.** The game at the end of this page keeps this
-  chapter's three tests. Put one of the three bugs back and watch its
-  test fail.
-- **A fourth thing to buy.** Add it to `Item` and to the shelf in
-  `Shop.open`, and Nomi names each `case` that needs an arm for it.
-- **A third kind of enemy.** Add a jellyfish, slow and pink, to `Kind`,
-  and choose in `Wave.newcomer` when one arrives.
-- **A wave of sharks.** In `Wave.sharks_at`, give every fifth wave
-  `Some(1)`, so that every newcomer in it is a shark.
-
-## What you learned in Part 4
-
-- An `Option` is a value that may be missing: `Some` with the value, or
-  `None` ([chapter 26](/book/maybe-nothing/)).
-- A struct can have an `Option` field, and `Option.map` changes the
-  value inside an `Option` without taking it out
-  ([chapter 27](/book/one-shot-or-none/)).
-- An enum's kinds can carry values, as `Playing` carries a fight
-  ([chapter 28](/book/wave-after-wave/)).
-- A `Result` is `Ok` with a value or `Err` with the reason there is
-  none, and `?` passes a failure up
-  ([chapter 29](/book/it-worked-or-why-not/)).
-- Reading a file can fail, so it gives a `Result`, and each way the file
-  can be wrong gets a name ([chapter 30](/book/a-file-of-settings/)).
-- Tests can come before the code, and the useful ones are chosen: none,
-  one, more than one, and the edges between them
-  ([chapter 31](/book/choosing-tests/)).
-- A **subtype**, such as `PositiveInt`, is a type with a rule, and a
-  value is checked against the rule before it gets the type
-  ([chapter 32](/book/types-that-rule-things-out/)).
-- A bug is found with a method: see it, narrow it down, write a test
-  that fails, fix it, and keep the test (this chapter).
-
-With them the narwhal fights back. It fires bubbles at the nearest
-enemy, waves come one after another with a shop between them, and its
-numbers come from a file you can edit. When something is missing or
-wrong, the game says so and goes on.
-
-The Language Tour covers these ideas in full, for readers who have
-programmed before: [Pattern Matching, Option & Result](/pattern-matching/),
-[Validated Types & Subtypes](/validated-types-and-subtypes/) and
-[Testing](/testing/). It moves faster than this book, and you do not
-need it to go on.
+- A game can pass all of its tests and still be wrong. A bug is a test
+  nobody wrote yet.
+- A bug is found with a method: see it and say exactly what is wrong,
+  narrow down where it can be, write a test that fails, fix it, and keep
+  the test.
+- To see a test earn its place, put one of the three bugs back in the
+  game below and watch its test fail.
 
 ## The game, mended
 
@@ -6413,6 +6374,5 @@ Restore
 reads input
 -->
 
-Next: Part 5, A game of your own. It starts with [Money](/book/money/),
-where sand dollars become money with cents, and prices take a percent
-off.
+Next: [Money](/book/money/), where sand dollars become money with cents,
+and prices take a percent off.

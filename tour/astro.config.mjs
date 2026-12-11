@@ -285,7 +285,7 @@ export default defineConfig({
 							],
 						},
 						{
-							label: 'Part 4: When things are missing or wrong',
+							label: 'Part 4: Finishing the game',
 							items: [
 								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
 								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
@@ -295,11 +295,6 @@ export default defineConfig({
 								{ label: '31. Choosing tests', link: '/book/choosing-tests/' },
 								{ label: '32. Types that rule things out', link: '/book/types-that-rule-things-out/' },
 								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
-							],
-						},
-						{
-							label: 'Part 5: A game of your own',
-							items: [
 								{ label: '34. Money', link: '/book/money/' },
 								{ label: '35. What you own', link: '/book/what-you-own/' },
 								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },

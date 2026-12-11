@@ -85,9 +85,9 @@ All eight of these chapters are written.
 25. [A table](/book/a-table/): the best three runs, from a sorted list
     of records
 
-### Part 4: When things are missing or wrong
+### Part 4: Finishing the game
 
-All eight of these chapters are written.
+All eleven of these chapters are written.
 
 26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
     may not be there
@@ -105,17 +105,9 @@ All eight of these chapters are written.
     number that can never be zero
 33. [Finding the bug](/book/finding-the-bug/): three broken copies of the
     game, mended
-
-### Part 5: A game of your own
-
-Three of these chapters are written.
-
 34. [Money](/book/money/): sand dollars with cents, and a percent off
 35. [What you own](/book/what-you-own/): five items, each a row of data
 36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
     and a body that curls into a turn
-
-Still to come: the game on your own computer, and what other languages
-do.
 
 Start with [A first picture](/book/a-first-picture/).

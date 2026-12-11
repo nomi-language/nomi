@@ -4,8 +4,9 @@ description: "Learn Programming with Nomi, chapter 26: meet Option, a value that
 next: false
 ---
 
-Part 4 begins here. The narwhal starts to fight back, and the programs
-start to deal with things that are missing or go wrong.
+Part 4, the last part, begins here. The narwhal starts to fight back, the
+programs start to deal with things that are missing or go wrong, and by
+the end of the part the game is finished.
 
 In this chapter the narwhal picks a target: the nearest enemy inside its
 range, a faint disc around it. Then it turns its tusk toward the target.
