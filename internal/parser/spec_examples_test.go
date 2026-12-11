@@ -61,7 +61,7 @@ const specPath = "../../docs/spec.md"
 var specDivergences = map[string]string{}
 
 var (
-	sigLineRe  = regexp.MustCompile(`^\s*(pub\s+)?fn\s+[A-Za-z_][A-Za-z0-9_]*\?\s*(<[^>]*>)?\s*\(`)
+	sigLineRe  = regexp.MustCompile(`^\s*(pub\s+)?fn\s+[A-Za-z_][A-Za-z0-9_]*\??\s*(<[^>]*>)?\s*\(`)
 	blankOrCmt = regexp.MustCompile(`^\s*(//.*)?$`)
 )
 
