@@ -92,7 +92,7 @@ end
 
 test "a NonZeroInt the program checks while it runs cannot divide by zero"
     assert "found nothing" in trap_text(
-        "fn main()\n  zero = NonZeroInt.try_from(0)!\n  _ = Int.remainder(7, zero)\nend\n"
+        "fn main()\n  zero = must NonZeroInt.try_from(0)\n  _ = Int.remainder(7, zero)\nend\n"
     )
 end
 

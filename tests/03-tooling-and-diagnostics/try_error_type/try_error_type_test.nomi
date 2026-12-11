@@ -25,7 +25,7 @@ test "`?` may not launder the error type"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = try parse(s)
 
             Ok(n)
           end
@@ -53,7 +53,7 @@ test "a matching `?` error type is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = try parse(s)
 
             Ok(n)
           end
@@ -75,7 +75,7 @@ test "converting the error at the `?` site is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = Result.map_err(parse(s), fn code -> Int.to_string(code))?
+            n = try Result.map_err(parse(s), fn code -> Int.to_string(code))
 
             Ok(n)
           end
@@ -97,7 +97,7 @@ test "`?` on an Option may not propagate out of a Result boundary"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = find(s)?
+            n = try find(s)
 
             Ok(n)
           end
@@ -122,7 +122,7 @@ test "`?` needs a Result or Option boundary to propagate into"
           end
 
           fn describe(s: String) -> Int
-            n = parse(s)?
+            n = try parse(s)
 
             n
           end
@@ -155,7 +155,7 @@ test "a `?` with no From impl names the impl and Result.map_err"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = try low()
 
             Ok(n)
           end
@@ -206,7 +206,7 @@ test "a `?` applies one From impl, never a chain"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = try low()
 
             Ok(n)
           end
