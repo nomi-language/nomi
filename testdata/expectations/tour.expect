@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 239
+declared-cases 240
 failing 40
 C app-fields.md:L105
 E 0
@@ -1177,12 +1177,23 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/one-of-several-kinds.md:L18
+C book/one-of-several-kinds.md:L16
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 4665be6a6f8161b5691eca9f893e55b5a99027fc57b9de57bf35eba91bc4317d
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 10 passed, 0 failed
 T
-C book/one-of-several-kinds.md:L1977
+C book/one-of-several-kinds.md:L4004
 E 0
 N 0
 H dd39b7a80282ee77a3cff8781554316c35835ca45fdae79cc0b9c25f68ff5379
@@ -1192,7 +1203,7 @@ T dbg line 10: price(bigger(.Small)) = 3
 T dbg line 11: price(bigger(bigger(.Small))) = 4
 T dbg line 12: price(bigger(.Large)) = 4
 T
-C book/one-of-several-kinds.md:L2028
+C book/one-of-several-kinds.md:L4055
 E 1
 N 1
 H 9774bc529295b9a7ea4a3d5047ead301f103fbe2c4c01e7ef578e5b979e5b813
@@ -1208,25 +1219,38 @@ T       cents(.Dime)
 T         = 5
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-of-several-kinds.md:L2099
+C book/one-of-several-kinds.md:L4127
 E 1
 N 1
-H b984ac4c2ef760561ce01367cf07969382f258f4311e85ef11f7865bbcf59dd4
-T ok after spring
-T ok after fall
-T FAIL after winter
-T   line 36: assertion failed
-T     assert name(after(.Winter)) == "spring"
+H f9934616c5feb0b0fc9bd86028025e2e2a060d7d0f0db414a22ff6916cdeae12
+T ok a crab is small and quick
+T FAIL a shark is slower than a crab
+T   line 28: assertion failed
+T     assert Kind.traits(.Shark).speed < Kind.traits(.Crab).speed
 T     values:
-T       .Winter
-T         = Winter
-T       after(.Winter)
-T         = Winter
-T       name(after(.Winter))
-T         = "winter"
-T test result: FAILED. 2 passed, 1 failed
+T       .Shark
+T         = Shark
+T       .Crab
+T         = Crab
+T       Kind.traits(.Shark).speed
+T         = 1.2
+T       Kind.traits(.Crab).speed
+T         = 1.2
+T FAIL a shark is more than twice as big as a crab
+T   line 32: assertion failed
+T     assert Kind.traits(.Shark).size > 2 * Kind.traits(.Crab).size
+T     values:
+T       .Shark
+T         = Shark
+T       .Crab
+T         = Crab
+T       Kind.traits(.Shark).size
+T         = 9.0
+T       2 * Kind.traits(.Crab).size
+T         = 18.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/one-of-several-kinds.md:L2193
+C book/one-of-several-kinds.md:L4213
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
