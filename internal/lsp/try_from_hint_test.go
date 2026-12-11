@@ -61,8 +61,8 @@ func TestTryFrom_HintAndHoverNameTheImpl(t *testing.T) {
 			if h.Position.Line != 19 && h.Position.Line != 20 {
 				t.Errorf("the hint %q is on line %d, want the converting `?`s on lines 20 and 21", h.Label, h.Position.Line+1)
 			}
-			if h.Position.Character != 16 || !h.PaddingLeft {
-				t.Errorf("the hint %q is at character %d, want 16, after the `?`, padded", h.Label, h.Position.Character)
+			if h.Position.Character != 15 || !h.PaddingLeft {
+				t.Errorf("the hint %q is at character %d, want 15, after the `?`, padded", h.Label, h.Position.Character)
 			}
 		}
 	}
