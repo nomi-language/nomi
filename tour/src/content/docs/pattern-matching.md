@@ -616,7 +616,7 @@ fn main()
     ages = {"Ada" => 36, "Grace" => 45}
     dbg must Map.get(ages, "Ada")
     dbg must half(10)
-    dbg "8" |> must String.to_int()
+    "8" |> must String.to_int() |> dbg
     dbg must Map.get(ages, "Alan")
 end
 

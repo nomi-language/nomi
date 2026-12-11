@@ -222,7 +222,9 @@ Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 
 ## Other stages
 
-A bare `dbg` stage prints the value and passes it on. A stage that starts
+A `dbg` stage prints the value and passes it on. In a pipe, `dbg` is always a
+stage of its own: `dbg xs |> f()` is an error, and `(dbg xs) |> f()` prints
+the head. A stage that starts
 with `not` negates the stage's result: `name |> not String.empty?()` is
 `not String.empty?(name)`.
 

@@ -87,11 +87,11 @@ end
 
 fn main()
     xs = [1, 2, 3]
-    dbg xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list()
-    dbg xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list()
-    dbg xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list()
-    dbg xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list()
-    dbg xs |> Iter.map(&"id ${&1}") |> Iter.to_list()
+    xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&"id ${&1}") |> Iter.to_list() |> dbg
 end
 ```
 <!-- expect

@@ -416,7 +416,8 @@ port =
 Reach for `dbg` (spec §8 *`dbg`*; tour: [Pipes](/pipes/#other-stages)) for
 temporary tracing. It returns its value, so it goes inside an expression
 (`total = dbg subtotal + tax`) or as a pipe stage (`|> dbg`) without
-restructuring the code. Keep `io.inspect(value)` for intentional program
+restructuring the code. In a pipeline it is always a stage: put `|> dbg`
+after the stage whose value you want to see. Keep `io.inspect(value)` for intentional program
 output where a Debug rendering is part of the program's behavior.
 
 **`dbg`, `tap` or `then`.** The three stages serve different needs (spec §8
