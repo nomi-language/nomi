@@ -559,6 +559,10 @@ functions that draw its parts. `main.nomi` holds what this program does
 with it: `main`, `scene` and `floor`. A file of code is called a
 **module**.
 
+The three tests moved too, to the end of `narwhal.nomi`. A test lives in
+the file with the code it tests, and `swing`, `blinking?` and `curl` are
+in `narwhal.nomi` now. **Play** still runs them.
+
 The first line of `narwhal.nomi` is a comment, a note for people that
 the computer skips. A comment that starts with `//#` at the top of a file
 says what the file holds.
