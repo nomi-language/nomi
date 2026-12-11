@@ -396,7 +396,7 @@ end
 
 // A step as host.present takes it: its code, then its numbers. An Int (a
 // color's part, a count of points) crosses as itself and a Float (a
-// length, a place, an angle, a factor) as its IEEE 754 bits
+// length, a place, an angle, a stretch) as its IEEE 754 bits
 // (Float.to_bits), so both arrive exact. The codes are internal/stdcanvas's,
 // which reads them back.
 fn step_codes(step: Step) -> List<Int>
@@ -413,8 +413,8 @@ fn step_codes(step: Step) -> List<Int>
         .Turn{degrees:} ->
             [4, Float.to_bits(degrees)]
 
-        .Scale{factor:} ->
-            [5, Float.to_bits(factor)]
+        .Scale{wide:, tall:} ->
+            [5, Float.to_bits(wide), Float.to_bits(tall)]
 
         .Opacity{amount:} ->
             [6, Float.to_bits(amount)]
@@ -512,7 +512,7 @@ test "each step crosses as its code and its numbers"
     assert step_codes(.Restore) == [2]
     assert step_codes(.Move{x: -3, y: 0.5}) == [3, bits(-3), 0x3FE0_0000_0000_0000]
     assert step_codes(.Turn{degrees: 22.5}) == [4, bits(22.5)]
-    assert step_codes(.Scale{factor: 0.5}) == [5, 0x3FE0_0000_0000_0000]
+    assert step_codes(.Scale{wide: 0.5, tall: -2}) == [5, 0x3FE0_0000_0000_0000, bits(-2)]
     assert step_codes(.Opacity{amount: 0.25}) == [6, 0x3FD0_0000_0000_0000]
 
     assert step_codes(.Circle{radius: 9, fill:, outline: None}) == [

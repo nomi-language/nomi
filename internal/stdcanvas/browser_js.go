@@ -580,7 +580,7 @@ func (b *Browser) step(s Step, depth int) int {
 	case OpTurn:
 		c.Call("rotate", s.Degrees*math.Pi/180)
 	case OpScale:
-		c.Call("scale", s.Factor, s.Factor)
+		c.Call("scale", s.Wide, s.Tall)
 	case OpOpacity:
 		c.Set("globalAlpha", min(max(s.Amount, 0), 1))
 	case OpCircle:

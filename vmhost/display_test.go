@@ -72,7 +72,7 @@ Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: 
 Save
 Move{x: 0.0, y: 80.0}
 Save
-Scale{factor: 3.0}
+Scale{wide: 3.0, tall: 3.0}
 Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
@@ -84,9 +84,9 @@ Restore
 
 // Each kind of step std::picture declares reaches the display as the step
 // the picture paints, which holds std/canvas.nomi's codes to
-// internal/stdcanvas's reading of them. A scale of a third, and a length,
-// a place or an angle that is part of a unit, arrives as the same Float,
-// with nothing rounded on the way.
+// internal/stdcanvas's reading of them. A stretch by a third across and
+// a mirror up and down, and a length, a place or an angle that is part of
+// a unit, arrive as the same Floats, with nothing rounded on the way.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
 	src := `import
     std::angle.Angle
@@ -111,7 +111,7 @@ fn main()
         picture.curve([(0, 0), (-10.5, 5), (3, -4)]) |> picture.fill(.Transparent),
     ])
     |> picture.fade(75%)
-    |> picture.scale(1.0 / 3.0)
+    |> picture.stretch(1.0 / 3.0, -2.5)
     |> picture.turn(Angle"22.5deg")
     |> picture.move(-3, 0.5)
     |> canvas.show(Stage{width: 640, height: 360})
@@ -131,7 +131,7 @@ Move{x: -3.0, y: 0.5}
 Save
 Turn{degrees: 22.5}
 Save
-Scale{factor: 0.3333333333333333}
+Scale{wide: 0.3333333333333333, tall: -2.5}
 Save
 Opacity{amount: 0.25}
 Circle{radius: 9.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}

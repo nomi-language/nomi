@@ -37,8 +37,8 @@
 // each x and y, and a fill or an outline as 1 and its numbers, or 0 and
 // zeros for none), and the words of its text steps in order. The numbers are one list of
 // Ints. An Int (a color's part, a polygon's count of points) crosses as
-// itself, and a Float (every length, place and angle, Scale's factor,
-// Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
+// itself, and a Float (every length, place and angle, Scale's wide and
+// tall, Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
 // `Float.to_bits` and reader.float reads back with math.Float64frombits, so
 // it arrives exact. This package reads them back into a Frame. The
 // codes are std/canvas.nomi's `step_codes`, held to this package's reading
@@ -71,9 +71,10 @@
 // context's own calls: Save and Restore are save and restore (an
 // unmatched Restore does nothing, and a Save left open ends with the
 // frame), Move, Turn and Scale are translate, rotate and scale, and
-// Opacity sets globalAlpha. A text step is drawn upright, the y flip
-// undone around it, centered on its point, 24 units tall, in a font stack
-// with emoji faces. An oval is an ellipse. A polygon is a closed path
+// Opacity sets globalAlpha. A text step undoes the stage's y flip around
+// it, so it reads upright unless a Scale before it mirrors it. It is
+// centered on its point, 24 units tall, in a font stack with emoji faces.
+// An oval is an ellipse. A polygon is a closed path
 // through its points, and a curve a closed path of cubic Béziers through
 // its points (curveSegment, the one place the curve's control points are
 // worked out); one of fewer than three points draws nothing. A shape with
@@ -201,11 +202,11 @@
 // where its center lands, and for a polygon or a curve where its first
 // point lands. Its size is its own measures (a polygon's and a curve's are
 // the width and height of the box around its points) grown by those Scale
-// steps, and its color is its fill or that it has none (a line's color),
+// steps, by the square root of how much they grow its area, and its color is its fill or that it has none (a line's color),
 // its outline's color and its opacity, the last Opacity step before it in
-// its Save. A difference none of these names (a turn, other words, other
-// points in the same box, the same size drawn by other steps) answers no
-// sentence.
+// its Save. A difference none of these names (a turn, a mirror, a stretch
+// that keeps the area, other words, other points in the same box, the same
+// size drawn by other steps) answers no sentence.
 //
 // The tour's goal lessons check a reader's picture against a goal whose
 // picture may move. A goal's record is two frames, which a Watch over the

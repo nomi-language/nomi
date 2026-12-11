@@ -251,8 +251,10 @@ func reordered(want, got []shape) bool {
 // A shape is a step that draws (a Circle, Oval, Rectangle, Line, Text,
 // Polygon or Curve), with what the Move, Turn, Scale and Opacity steps
 // before it in its Save do to it: where its center (a polygon's or a
-// curve's first point) lands on the stage, how much it is grown, how it is
-// turned and how opaque it is.
+// curve's first point) lands on the stage, how much it is grown (the
+// square root of how much its area grows, so a stretch by 4 across and 1
+// up grows it by 2), how it is turned, mirrored and stretched beyond that
+// growth, and how opaque it is.
 type shape struct {
 	step    Step
 	x, y    float64
@@ -279,8 +281,7 @@ func (t transform) apply(s Step) (transform, bool) {
 		sin, cos := math.Sincos(s.Degrees * math.Pi / 180)
 		t.a, t.b, t.c, t.d = t.a*cos+t.c*sin, t.b*cos+t.d*sin, t.c*cos-t.a*sin, t.d*cos-t.b*sin
 	case OpScale:
-		k := s.Factor
-		t.a, t.b, t.c, t.d = t.a*k, t.b*k, t.c*k, t.d*k
+		t.a, t.b, t.c, t.d = t.a*s.Wide, t.b*s.Wide, t.c*s.Tall, t.d*s.Tall
 	case OpOpacity:
 		t.opacity = s.Amount
 	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon, OpOval, OpCurve:
