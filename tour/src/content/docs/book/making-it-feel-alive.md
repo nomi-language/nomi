@@ -1979,6 +1979,8 @@ range 110
 <!-- expect
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a shark takes three hits to beat
+ok a crab touches the narwhal closer than 19, and not at 19
+ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 ok with no shots and no enemies nothing lands
 ok a shot hits the enemy it touches and no other
 ok two shots on one enemy are two hits
@@ -1986,7 +1988,11 @@ ok a shot that lands is gone and one that misses flies on
 ok a new shot joins those in flight, and a shot at the end of its life is gone
 ok nothing fires while reloading, and one fires when the reload ends
 ok nothing fires with no enemy in range
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
 ok the board keeps the three runs that got farthest
+ok the hearts are as many as the health
 ok each effect changes one thing about the narwhal
 ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
@@ -2016,7 +2022,9 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
-test result: ok. 39 passed, 0 failed
+ok every arriving enemy starts outside the arena
+ok every wave's gap is at least 1, over the first 50 waves
+test result: ok. 47 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -2504,6 +2512,30 @@ end of the line that draws the shots, and add this line below it:
 
 ```nomi
             ..Iter.map(fight.cues, Cue.draw)
+```
+
+The cues are code too, so they get tests of their own. Add these two at
+the end of `fight.nomi`. The first holds the order in `ticked`: a cue at
+19 is gone, and a young one stays, a tick older. The second holds where a
+pop starts: a crab that one shot beats leaves a ring of its size, 9, at
+its place.
+
+```nomi
+test "a cue ages each tick, and one at the end of its life is gone"
+    young = Cue.new(Place{x: 0, y: 0}, .Ouch)
+    old = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+
+    assert Fight.ticked(fight).cues == [Cue.aged(young)]
+end
+
+test "a beaten enemy leaves a pop where it was"
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    shot = Shot{place: Place{x: 50, y: 0}, dx: 0, dy: 0, life: 12}
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab], shots: [shot]}
+
+    assert Fight.struck(fight).cues == [Cue.new(Place{x: 50, y: 0}, .Pop(9))]
+end
 ```
 
 <!-- edit here -->
@@ -4578,8 +4610,8 @@ when an enemy bites.
 
 ### The tests still pass
 
-In the output, all 39 tests pass, and you changed none of them. That
-matters here. A cue only adds something to draw: no enemy, heart or sand
+In the output, all 49 tests pass. Two are new, and you changed none of
+the other 47. That matters here. A cue only adds something to draw: no enemy, heart or sand
 dollar depends on one. A change made for looks should move no rule, and
 the tests are the proof that it did not. Had it moved one, such as which
 enemy a shot hits, a test would fail and say which.
@@ -4707,6 +4739,22 @@ In `Pose.draw`, add `curled` above the list, and give each part the lean:
 
 A narwhal facing left is drawn mirrored, so it gets its lean the other
 way around to curl toward the turn.
+
+The lean gets a test too. Add it at the end of `pose.nomi`. A first turn
+of 5 degrees bends the narwhal part of the way to 22. A tick with no turn
+straightens it a little, and 100 more leave it straight to within 0.01.
+
+```nomi
+test "the lean eases toward a turn and back to 0"
+    turning = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    easing = Pose.turned(turning, None)
+    settled = Iter.reduce(1..=100, easing, fn pose, _ -> Pose.turned(pose, None))
+
+    assert turning.lean > 0 and turning.lean < 22
+    assert easing.lean > 0 and easing.lean < turning.lean
+    assert Float.equal_within?(settled.lean, 0, 0.01)
+end
+```
 
 <!-- edit here -->
 
@@ -7223,7 +7271,8 @@ Restore
 ## What you learned
 
 - A game feels alive when every event shows. Showing an event changes no
-  rule, and the tests you already had are the proof.
+  rule, and the tests you already had are the proof. The cues and the
+  lean are code too, so they get tests of their own.
 - A cue is a short-lived value in the state. It starts at age 0 where
   its event happens, is drawn by its age, and goes when it is over. A
   list of cues is aged with a map, then cleared with a filter.
