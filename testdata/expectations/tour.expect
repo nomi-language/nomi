@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 597
-declared-cases 254
-failing 49
+records 603
+declared-cases 258
+failing 52
 C app-fields.md:L105
 E 0
 N 1
@@ -1747,6 +1747,92 @@ C book/time-is-a-number.md:L977
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/wave-after-wave.md:L19
+E 0
+N 1
+H 946784dfbe8b8b3fad30f94d05b0c450dc99e54c1447b13976e5a529740dcc36
+T ok every sixth enemy to arrive is a shark
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T test result: ok. 15 passed, 0 failed
+T
+C book/wave-after-wave.md:L4280
+E 0
+N 0
+H 01d886bc546a09529d0d731d40fa157236fc8655fdf6294c20cf56923cbf7172
+T Waiting to be sent
+T On its way, 3 days to go
+T Arrives tomorrow
+T At your door
+T dbg line 15: next(.Waiting) = OnItsWay(3)
+T dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
+T dbg line 17: next(.OnItsWay(1)) = Delivered
+T dbg line 18: next(.Delivered) = Delivered
+T
+C book/wave-after-wave.md:L4342
+E 0
+N 0
+H 2f67c6d5556665e5fbf59e1a2c0b4aa7d8ce4cd20853d403d8a40ca0daf0fe5b
+T dbg line 8: score(.Ring(1)) = 50
+T dbg line 9: score(.Ring(4)) = 20
+T dbg line 10: score(.Ring(9)) = 1
+T dbg line 11: score(.Miss) = 0
+T
+C book/wave-after-wave.md:L4384
+E 1
+N 1
+H ff94c932a32d5bc1d33463323722b8c7cca43d539cbc00035b4f9e4a4869440d
+T ok a sleeping pet
+T FAIL a hungry pet says how many treats it wants
+T   line 21: assertion failed
+T     assert says(.Hungry(3)) == "I want 3 treats"
+T     values:
+T       .Hungry(3)
+T         = Hungry(3)
+T       says(.Hungry(3))
+T         = "I want treats"
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/wave-after-wave.md:L4449
+E 1
+N 1
+H 56a41c89a21cdf025641960665902f0d0f7fd2dd8fe527a9ff1260d67aaae3bb
+T ok a second goes by
+T FAIL at 0 it rings
+T   line 22: assertion failed
+T     assert ticked(.Counting(0)) is .Ringing
+T     values:
+T       .Counting(0)
+T         = Counting(0)
+T ok a ringing timer keeps ringing
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/wave-after-wave.md:L4523
+E 1
+N 1
+H 5fefaf006be1b4f9a28360b3a95c7febdd0bf1881e2f31bdc8fc4ed05082d607
+T ok today
+T FAIL tomorrow
+T   line 15: assertion failed
+T     assert due(1) == "tomorrow"
+T     values:
+T       due(1)
+T         = "in 1 days"
+T ok later
+T test result: FAILED. 2 passed, 1 failed
 T
 C book/words.md:L100
 E 0
