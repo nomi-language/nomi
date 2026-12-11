@@ -115,27 +115,174 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -120.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
+Scale{factor: 2.5}
 Save
-Move{x: 0.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 120.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -271,51 +418,174 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -120.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -120.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
+Scale{factor: 2.5}
 Save
-Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 120.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -120.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 0.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 120.0, y: -40.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 120.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -409,98 +679,686 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -150.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: -50.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 50.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 150.0, y: 70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: -150.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: -50.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 50.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 150.0, y: 0.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: -150.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: -50.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 50.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 150.0, y: -70.0}
-Rectangle{width: 10.0, height: 30.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 28.0}
-Circle{radius: 18.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -600,51 +1458,345 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -100.0, y: 30.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
+Scale{factor: 2.5}
 Save
-Move{x: 80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 100.0, y: 30.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: -100.0, y: -60.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 0.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
+Restore
 Save
-Move{x: 80.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 100.0, y: -60.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -737,51 +1889,345 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -100.0, y: 30.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 0.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-Restore
+Scale{factor: 2.5}
 Save
-Move{x: 80.0, y: 30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -40.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 100.0, y: 30.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: -60.0, y: -60.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 Save
 Move{x: 40.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
+Restore
 Save
-Move{x: 120.0, y: -60.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 140.0, y: -60.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -925,29 +2371,193 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 25.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: 40.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 4.0}
+Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Line{x: 22.0, y: 0.0, color: Paint{red: 0, green: 0, blue: 0}, thickness: 2.0}
+Save
+Move{x: 4.0, y: 3.0}
+Circle{radius: 2.5, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Save
+Move{x: 0.5, y: 0.0}
+Circle{radius: 1.2, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
 Restore
 Restore
 Save
-Move{x: 0.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -120.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
+Restore
 Save
-Move{x: 120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 120.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -1086,31 +2696,195 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 140.0, y: 100.0}
-Circle{radius: 25.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Save
+Scale{factor: 4.0}
+Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Save
+Move{x: 9.0, y: 0.0}
+Line{x: 22.0, y: 0.0, color: Paint{red: 245, green: 235, blue: 200}, thickness: 2.0}
 Restore
 Save
-Move{x: -120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 4.0, y: 3.0}
+Circle{radius: 2.5, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.5, y: 0.0}
+Circle{radius: 1.2, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
 Restore
 Restore
 Save
-Move{x: 0.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: -120.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
+Restore
 Save
-Move{x: 120.0, y: -115.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -110.0}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 120.0, y: -110.0}
+Save
+Scale{factor: 2.5}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 Restore
 Restore
 -->
@@ -1310,44 +3084,160 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Save
-Move{x: 140.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Paint{red: 70, green: 78, blue: 72}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: -60.0, y: -132.0}
+Save
+Scale{factor: 2.0}
+Circle{radius: 7.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Polygon{points: [(0.0, 4.2), (1.0, 1.4), (4.0, 1.3), (1.6, -0.5), (2.5, -3.4), (0.0, -1.7), (-2.5, -3.4), (-1.6, -0.5), (-4.0, 1.3), (-1.0, 1.4)], fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Restore
+Restore
+Save
+Move{x: 50.0, y: -135.0}
+Save
+Scale{factor: 2.0}
+Circle{radius: 7.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Polygon{points: [(0.0, 4.2), (1.0, 1.4), (4.0, 1.3), (1.6, -0.5), (2.5, -3.4), (0.0, -1.7), (-2.5, -3.4), (-1.6, -0.5), (-4.0, 1.3), (-1.0, 1.4)], fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
+Restore
+Restore
+Save
+Move{x: -130.0, y: -110.0}
+Save
+Scale{factor: 3.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 130.0, y: -110.0}
+Save
+Scale{factor: 3.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Polygon{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Circle{radius: 1.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
 Restore
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Turn{degrees: 45.0}
-Rectangle{width: 85.0, height: 85.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-Restore
+Scale{factor: 4.0}
+Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
+Circle{radius: 10.0, fill: Paint{red: 150, green: 195, blue: 225}, outline: None}
 Save
-Move{x: 0.0, y: -5.0}
-Rectangle{width: 120.0, height: 90.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -25.0}
-Rectangle{width: 30.0, height: 50.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 9.0, y: 0.0}
+Line{x: 22.0, y: 0.0, color: Paint{red: 245, green: 235, blue: 200}, thickness: 2.0}
 Restore
 Save
-Move{x: -140.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 4.0, y: 3.0}
+Circle{radius: 2.5, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.5, y: 0.0}
+Circle{radius: 1.2, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
-Save
-Move{x: 140.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 -->
