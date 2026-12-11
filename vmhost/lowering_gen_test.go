@@ -259,7 +259,7 @@ func paren(e string) string {
 	return "(" + e + ")"
 }
 
-var identRe = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\?`)
+var identRe = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\??`)
 
 func uses(body, name string) bool {
 	for _, w := range identRe.FindAllString(body, -1) {

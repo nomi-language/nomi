@@ -6124,9 +6124,9 @@ two functions.
 
 ```nomi
 fn main()
-    dbg per_hour(120, 4)                            // 30
-    dbg average(10, 4)                              // 2
-    dbg Int.remainder(7, 3)                         // 1
+    dbg per_hour(120, 4)                           // 30
+    dbg average(10, 4)                             // 2
+    dbg Int.remainder(7, 3)                        // 1
     dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
 end
 

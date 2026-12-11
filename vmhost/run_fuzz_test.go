@@ -184,7 +184,7 @@ func effectClass(effects []string) (outside string, nondeterministic bool) {
 // toward "may loop").
 var loopMarkers = regexp.MustCompile(`Iter\.(loop|repeat|from|iterate|cycle|unfold)\b|\.\.|concurrent|Task\.|spawn`)
 
-var fnDecl = regexp.MustCompile(`\bfn\s+([a-z_][A-Za-z0-9_]*\?)[(<]`)
+var fnDecl = regexp.MustCompile(`\bfn\s+([a-z_][A-Za-z0-9_]*\??)[(<]`)
 
 // mayLoop reports whether src may repeat work without a bound its text
 // shows: it holds a loop marker, or a function reaches itself through the

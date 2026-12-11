@@ -2279,7 +2279,7 @@ func hoverAtMark(t *testing.T, marked string) string {
 func TestHover_TryOp_Result(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn calc(r: Result<Int, String>) -> Int\n"+
-		"  v = r▮?\n"+
+		"  v = (r)▮?\n"+
 		"  v + 1\n"+
 		"end")
 	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn calc`."
@@ -2293,7 +2293,7 @@ func TestHover_TryOp_Result(t *testing.T) {
 func TestHover_TryOp_Option(t *testing.T) {
 	got := hoverAtMark(t, "enum Option<T>\n    Some T\n    None\nend\n"+
 		"fn lookup(m: Option<Int>) -> Int\n"+
-		"  v = m▮?\n"+
+		"  v = (m)▮?\n"+
 		"  v + 1\n"+
 		"end")
 	expected := "```nomi\n?: Option<Int> -> Int\n```\n\nOn `None`, unwinds to `fn lookup`."
@@ -2322,7 +2322,7 @@ func TestHover_TryOp_InLambda(t *testing.T) {
 	got := hoverAtMark(t, "enum Result<T, E>\n    Ok T\n    Err E\nend\n"+
 		"fn outer() -> (Result<Int, String>) -> Result<Int, String>\n"+
 		"  fn r ->\n"+
-		"    v = r▮?\n"+
+		"    v = (r)▮?\n"+
 		"    Result.Ok(v + 1)\n"+
 		"  end\n"+
 		"end")

@@ -1213,13 +1213,13 @@ var mxStdImports = []struct{ name, module, item string }{
 }
 
 var (
-	mxIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\?`)
+	mxIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\??`)
 	// mxSubtypeDecl is a subtype a feature declares, its name and parent;
 	// mxStdSubtypes are the prelude's subtypes, which JSON reads as their
 	// bases.
 	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (.+?)\n\s+when `)
 	mxStdSubtypes   = regexp.MustCompile(`\b(NonNegativeInt|NonZeroInt|PositiveInt|NonNegativeFloat|NonZeroFloat|PositiveFloat|NonEmptyString|NonEmptyList|NonEmptyVector|NonEmptySet|NonEmptyMap)\b`)
-	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*\?)`)
+	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*\??)`)
 	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]*\n\s+when `)
 	mxPubDecl       = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
 	mxStrLit        = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
@@ -1454,7 +1454,7 @@ func mxStdImportItems(line string) []mxStdImportItem {
 }
 
 var (
-	mxHostDecl      = regexp.MustCompile(`(?m)^(?:pub )?(?:opaque )?(?:struct|enum|type|interface|fn|once) ([A-Za-z_][A-Za-z0-9_]*\?)`)
+	mxHostDecl      = regexp.MustCompile(`(?m)^(?:pub )?(?:opaque )?(?:struct|enum|type|interface|fn|once) ([A-Za-z_][A-Za-z0-9_]*\??)`)
 	mxInterpolation = regexp.MustCompile(`\$\{([^}]*)\}`)
 	mxInOperator    = regexp.MustCompile(`[\w)\]] in [\w(\[%#"]`)
 )

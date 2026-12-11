@@ -173,7 +173,7 @@ end`,
         assert n > 0
     end
 end`,
-			line: 3, col: 14,
+			line: 3, col: 16,
 			msg:  "`?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to",
 			hint: "assert the shape instead: `assert Ok(value) = expr` binds value or fails the row",
 		},

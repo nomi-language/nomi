@@ -199,8 +199,8 @@ fn doubled(s: String) -> Result<Int, String>
 end
 `
 	wantPipeHints(t, src,
-		"10:17 Int",
-		"12:17 Int",
+		"10:16 Int",
+		"12:16 Int",
 	)
 }
 
