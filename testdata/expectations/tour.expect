@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 647
-declared-cases 292
+declared-cases 293
 failing 68
 C app-fields.md:L105
 E 0
@@ -254,7 +254,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 29 passed, 0 failed
 T
-C book/a-file-of-settings.md:L2035
+C book/a-file-of-settings.md:L2047
 E 0
 N 0
 H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
@@ -262,7 +262,7 @@ T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
 T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
 T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
 T
-C book/a-file-of-settings.md:L2083
+C book/a-file-of-settings.md:L2095
 E 0
 N 0
 H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
@@ -272,23 +272,52 @@ T dbg line 4: described("   ") = "an empty line"
 T dbg line 5: described("speed") = "not a name and a number"
 T dbg line 6: described("speed is 1.5") = "not a name and a number"
 T
-C book/a-file-of-settings.md:L2324
-E 1
-N 0
-H b1d8f3543da258de84ef5c6b07bd69287cdb94c4e3626b55924a077c709d65db
-T --- stderr ---
-T enemies.nomi:192:15: expected 1 argument, got 0
-T fight.nomi:178:15: expected 1 argument, got 0
-T fight.nomi:188:15: expected 1 argument, got 0
-T fight.nomi:198:15: expected 1 argument, got 0
+C book/a-file-of-settings.md:L2336
+E 0
+N 1
+H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 33 passed, 0 failed
 T
-C book/a-file-of-settings.md:L4390
+C book/a-file-of-settings.md:L4411
 E 0
 N 0
 H db7665ae909e06ffb3133d9be9fcffbdc7d129da255ef548affafc93fca08b35
 T scores.txt: `seven` is not a number.
 T
-C book/a-file-of-settings.md:L4449
+C book/a-file-of-settings.md:L4470
 E 0
 N 0
 H 81e6bf0593278681b7a547ed739c82ce3b91efc47a4f9315c00ceeb220ff3344
@@ -298,7 +327,7 @@ T dbg line 4: String.to_float("fast") = None
 T dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
 T dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
 T
-C book/a-file-of-settings.md:L4487
+C book/a-file-of-settings.md:L4508
 E 1
 N 1
 H 3afa40b6c0a8463369c5f11e09eab49536cf84c224f8ccd64f36edd4e6b45197
@@ -326,7 +355,7 @@ T       Err(.NotTwoWords)
 T         = Err(NotTwoWords)
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/a-file-of-settings.md:L4559
+C book/a-file-of-settings.md:L4580
 E 1
 N 1
 H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
@@ -340,7 +369,7 @@ T       total(["1", "x", "3", "y"])
 T         = Ok(4)
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-file-of-settings.md:L4630
+C book/a-file-of-settings.md:L4651
 E 1
 N 1
 H a06e39cc380328dfd07154b15f0dbd49ba15698dee1737675ee769de6eee46b7
@@ -2505,7 +2534,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 41 passed, 0 failed
 T
-C book/types-that-rule-things-out.md:L2397
+C book/types-that-rule-things-out.md:L2412
 E 0
 N 0
 H c42f181caef20d79ac8bd07d1f6e016885e66d865434d4b477023e7054d6df9d
@@ -2514,7 +2543,7 @@ T dbg line 9: lucky + 1 = 7
 T dbg line 10: Roll.try_from(4) = Some(4)
 T dbg line 11: Roll.try_from(7) = None
 T
-C book/types-that-rule-things-out.md:L4258
+C book/types-that-rule-things-out.md:L4273
 E 0
 N 0
 H 5bd0f01733372868cd2ad4a4a06ad1bf7413b9be666d1f6bbf21db2433737aeb
@@ -2526,7 +2555,7 @@ T 13 is not a month
 T 0 is not a month
 T June is not a month
 T
-C book/types-that-rule-things-out.md:L4316
+C book/types-that-rule-things-out.md:L4331
 E 0
 N 0
 H 151c730cbb7dc63bfa7caccf1bde1fd2a137997f427501bd8b0b881f1ee2f4f9
@@ -2536,7 +2565,7 @@ T dbg line 4: NonNegativeInt.try_from(0) = Some(0)
 T dbg line 5: NonZeroInt.try_from(-2) = Some(-2)
 T dbg line 6: PositiveInt.try_from(-4) |> Option.with_default(1) = 1
 T
-C book/types-that-rule-things-out.md:L4346
+C book/types-that-rule-things-out.md:L4361
 E 1
 N 1
 H 0f81dfedd44f1ff96d9fbb83b8506d497afc705965c2e6394254eabb3bad379c
@@ -2547,7 +2576,7 @@ T     assert players("0") is None
 T ok minus one and words are no number of players
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/types-that-rule-things-out.md:L4404
+C book/types-that-rule-things-out.md:L4419
 E 1
 N 1
 H 0ce71546316efa874f1f3e0707ad1cf5989d89986d59a57a819a968e11edce16
