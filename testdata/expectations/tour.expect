@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 236
+declared-cases 239
 failing 40
 C app-fields.md:L105
 E 0
@@ -244,53 +244,62 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L1019
+C book/a-function-with-no-name.md:L14
+E 0
+N 1
+H 1b8b19fa33cdf2f1cf350ad3e2fc5de85c7a12714b30dec0f3d893134dad6175
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 8 passed, 0 failed
+T
+C book/a-function-with-no-name.md:L2706
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L3366
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L1063
+C book/a-function-with-no-name.md:L3407
 E 1
 N 1
-H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
-T FAIL two rocks both move 10 to the right
-T   line 13: assertion failed
-T     assert all_shifted(rocks, 10) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+H 09e07dabb4a94c0127b1858f7dbf0d565073706f47726672b502bb3eef2f0538
+T FAIL two crabs both move 10 to the right
+T   line 11: assertion failed
+T     assert all_shifted(crabs, 10) == [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       all_shifted(rocks, 10)
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 10.0, y: 20.0}]
-T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
+T       crabs
+T         = [Place{x: 0.0, y: 0.0}, Place{x: 50.0, y: 20.0}]
+T       all_shifted(crabs, 10)
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 10.0, y: 20.0}]
+T       [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 60.0, y: 20.0}]
 T FAIL a negative number moves them to the left
-T   line 19: assertion failed
-T     assert all_shifted(rocks, -25) == [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
+T   line 17: assertion failed
+T     assert all_shifted(crabs, -25) == [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
 T     values:
-T       rocks
-T         = [Rock{x: 30.0, y: 5.0}, Rock{x: -40.0, y: 0.0}]
+T       crabs
+T         = [Place{x: 30.0, y: 5.0}, Place{x: -40.0, y: 0.0}]
 T       -25
 T         = -25.0
-T       all_shifted(rocks, -25)
-T         = [Rock{x: -25.0, y: 5.0}, Rock{x: -25.0, y: 0.0}]
-T       [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
-T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
-T ok no rocks stay no rocks
+T       all_shifted(crabs, -25)
+T         = [Place{x: -25.0, y: 5.0}, Place{x: -25.0, y: 0.0}]
+T       [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
+T         = [Place{x: 5.0, y: 5.0}, Place{x: -65.0, y: 0.0}]
+T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L1150
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L16
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-function-with-no-name.md:L928
+C book/a-function-with-no-name.md:L3491
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -601,7 +610,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L1542
+C book/boiling-it-down.md:L15
+E 0
+N 1
+H d7d28664dd44660d0be6db8feb29d65605ea2352c832890c6b50aa68f2a379d8
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 9 passed, 0 failed
+T
+C book/boiling-it-down.md:L2669
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -611,7 +635,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L1587
+C book/boiling-it-down.md:L2711
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -621,54 +645,49 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L1626
+C book/boiling-it-down.md:L2750
 E 1
 N 1
-H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
-T FAIL three rounds
+H 4aa75b01ac1c1c384aded285ca17d1ee95cf28a07c3a27aacb4855ba9492eac9
+T FAIL three games
 T   line 7: assertion failed
-T     assert all_points([3, 0, 5]) == 8
+T     assert all_dollars([3, 0, 5]) == 8
 T     values:
-T       all_points([3, 0, 5])
+T       all_dollars([3, 0, 5])
 T         = 3
-T FAIL one round
+T FAIL one game
 T   line 11: assertion failed
-T     assert all_points([4]) == 4
+T     assert all_dollars([4]) == 4
 T     values:
-T       all_points([4])
+T       all_dollars([4])
 T         = 1
-T ok no rounds
+T ok no games
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1677
+C book/boiling-it-down.md:L2802
 E 1
 N 1
-H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
-T FAIL two of the three rocks are low
-T   line 11: assertion failed
-T     assert count_low(rocks) == 2
+H e845533b3145a86d045d39ae0d0c5274ad02a69d00b352178b01723514ac0a9c
+T FAIL two of the three crabs are on the left
+T   line 23: assertion failed
+T     assert count_left(crabs) == 2
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: -100.0}, Rock{x: 50.0, y: 40.0}, Rock{x: -80.0, y: -60.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 20.0}}, Enemy{place: Place{x: 50.0, y: 40.0}}, Enemy{place: Place{x: -80.0, y: -60.0}}]
+T       count_left(crabs)
 T         = 3
-T FAIL high rocks do not count
-T   line 17: assertion failed
-T     assert count_low(rocks) == 0
+T FAIL crabs on the right do not count
+T   line 32: assertion failed
+T     assert count_left(crabs) == 0
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 10.0}, Rock{x: 20.0, y: 90.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 120.0, y: 90.0}}]
+T       count_left(crabs)
 T         = 2
-T ok no rocks
+T ok no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1761
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L18
+C book/boiling-it-down.md:L2902
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -959,22 +978,33 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/lists-from-numbers.md:L18
+C book/lists-from-numbers.md:L17
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 4665be6a6f8161b5691eca9f893e55b5a99027fc57b9de57bf35eba91bc4317d
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 10 passed, 0 failed
 T
-C book/lists-from-numbers.md:L1923
+C book/lists-from-numbers.md:L3913
 E 0
 N 0
-H e32b598ef98473bcb6e28e1a13ee100e711be8ff10dd15cf487b8b3baa52a9d2
+H 9f184bcd9803806a4f5713143abcab4103e2953e24c2e1889d5f1a033690030d
 T dbg line 4: Iter.count(1..=15) = 15
-T dbg line 5: Iter.count("rocks") = 5
+T dbg line 5: Iter.count("crabs") = 5
 T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L1965
+C book/lists-from-numbers.md:L3954
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -984,7 +1014,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L2001
+C book/lists-from-numbers.md:L3992
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -1003,31 +1033,35 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L2056
+C book/lists-from-numbers.md:L4048
 E 1
 N 1
-H 50a23d1cc3e08cd653088701b989f49d905fc56e59cfa4c65dcf1b4d6cb8273c
-T FAIL up to ten
-T   line 7: assertion failed
-T     assert sum_to(10) == 55
+H e6a65feb24234794dc0b5a5c0bf2b03b3be48e02922b717fd58e5a2945e06d9a
+T FAIL three hearts
+T   line 9: assertion failed
+T     assert heart_spots(3) == [14, 28, 42]
 T     values:
-T       sum_to(10)
-T         = 54
-T FAIL up to four
-T   line 11: assertion failed
-T     assert sum_to(4) == 10
+T       heart_spots(3)
+T         = [0.0, 14.0, 28.0, 42.0]
+T       [14, 28, 42]
+T         = [14.0, 28.0, 42.0]
+T FAIL one heart
+T   line 13: assertion failed
+T     assert heart_spots(1) == [14]
 T     values:
-T       sum_to(4)
-T         = 9
-T FAIL up to one
-T   line 15: assertion failed
-T     assert sum_to(1) == 1
+T       heart_spots(1)
+T         = [0.0, 14.0]
+T       [14]
+T         = [14.0]
+T FAIL no hearts left
+T   line 17: assertion failed
+T     assert heart_spots(0) == []
 T     values:
-T       sum_to(1)
-T         = 0
+T       heart_spots(0)
+T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L2108
+C book/lists-from-numbers.md:L4105
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
