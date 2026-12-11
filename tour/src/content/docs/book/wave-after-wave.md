@@ -1498,7 +1498,9 @@ struct Fight
 
 `ticked`, `joined`, `advanced`, `fired`, `struck` and the rest move with
 them, with `Fight` in place of `Game`. `age` now counts the ticks of one
-fight, from 0.
+fight, from 0. The tests of crabs stepping, biting and gathering move with
+them to the end of `fight.nomi`. Each one starts from
+`Fight.new(Wave.at(1))` where it started from `fresh([])`.
 
 `Fight.step` runs a tick's stages in the same order as before. The
 narwhal and the sand dollar count belong to `Game`, so `step` hands back
@@ -1539,10 +1541,10 @@ struct Wave
 
 `Wave.at(1)` is the first wave: an enemy every 60 ticks, at the speed they
 always had. Nothing reads `length` yet. `Enemy.arriving` moves here as
-`Wave.newcomer`, and `Wave.arrival` hands back `Some` enemy on the ticks
-the gap says and `None` on the others. It checks `gap != 0` first: Nomi
-will not divide by an `Int` that might be 0, and after the check it knows
-`gap` is not. `Enemy.stepped` multiplies each enemy's speed by `boost`.
+`Wave.newcomer`, with its test, and `Wave.arrival` hands back `Some`
+enemy on the ticks the gap says and `None` on the others. It checks
+`gap != 0` first: Nomi will not divide by an `Int` that might be 0, and
+after the check it knows `gap` is not. `Enemy.stepped` multiplies each enemy's speed by `boost`.
 
 The top row shows "Wave 1" where the time was, and each run on the card is
 the wave it reached and its sand dollars. `hud.nomi` also has `clock`, a
@@ -1653,35 +1655,6 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
-end
-
-test "a sand dollar in reach is gathered and one out of reach is not"
-    narwhal = Narwhal.new()
-    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
-    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
-    game = {..fresh([]), drops: [near, far]}
-
-    assert Game.in_reach(game, narwhal) == [near]
-    assert Game.gathered(game, narwhal).drops == [far]
-end
-
-test "every crab takes its step each tick"
-    narwhal = Narwhal.new()
-    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
-    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
-    game = {..fresh([]), enemies: [one, two]}
-    moved = Game.advanced(game, narwhal)
-
-    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
-end
-
-test "a crab that touches the narwhal bites and is gone"
-    narwhal = Narwhal.new()
-    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
-    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
-    game = {..fresh([]), enemies: [near, far]}
-
-    assert Game.bitten(game, narwhal).enemies == [far]
 end
 
 // FILE: drops.nomi
@@ -2825,7 +2798,7 @@ test "every sixth newcomer is a shark"
 end
 
 test "every arriving enemy starts outside the arena"
-    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(n).place)]
 
     assert Iter.all_match?(places, fn place ->
         Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
