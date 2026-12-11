@@ -42,7 +42,7 @@ import
 end
 
 fn main()
-    router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!!
+    router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!
     app = Router.handler(router) |> http.cross_origin_protection(CrossOrigin{})
     post = fn email: String -> app(testing.form_request(.Post, "/signup", [("email", email)]))
 
@@ -263,14 +263,14 @@ end
 
 fn main() -> Result<Unit, http.Error>
     frontend = http.file_server_embedded(
-        Files.sub(web, "web/dist")!!,
+        Files.sub(web, "web/dist")!,
         single_page: True,
         immutable:   ["assets/**"],
     )
 
     routes = [Route.to("GET /api/todos", api.list_todos), Route.to("/", frontend)]
-    listener = http.listen(Server{address: ":8080"})??
-    http.serve(listener, Router.handler(Router.new(routes)??), App.server)
+    listener = http.listen(Server{address: ":8080"})?
+    http.serve(listener, Router.handler(Router.new(routes)?), App.server)
     Ok(Unit)
 end
 

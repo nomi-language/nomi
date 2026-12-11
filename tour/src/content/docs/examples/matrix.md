@@ -25,7 +25,7 @@ pub opaque struct Matrix
             text
             |> String.lines()
             |> Iter.map(parse_row)
-            |> Result.collect()??
+            |> Result.collect()?
             |> Iter.to_vector()
 
         Ok({rows:})
@@ -34,7 +34,7 @@ pub opaque struct Matrix
     /// The numbers of row `index`, counted from 1, or `None` past the last.
     pub fn row(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
-        |> Vector.get(index - 1)??
+        |> Vector.get(index - 1)?
         |> Iter.to_list()
         |> Some()
     end
@@ -57,7 +57,7 @@ fn parse_row(line: String) -> Result<Vector<Int>, Error>
     line
     |> String.words()
     |> Iter.map(fn word -> String.to_int(word) |> Option.to_result(Error.NotANumber(word)))
-    |> Result.collect()??
+    |> Result.collect()?
     |> Iter.to_vector()
     |> Ok()
 end
@@ -115,7 +115,7 @@ test "a word that is not a number is an error"
 end
 
 test "an index past the last row or column is None"
-    matrix = Matrix.parse("1 2\n3 4")??
+    matrix = Matrix.parse("1 2\n3 4")?
 
     assert Matrix.row(matrix, 3) == None
     assert Matrix.column(matrix, 0) == None
@@ -132,6 +132,6 @@ test result: ok. 10 passed, 0 failed
 ## How it's written
 
 - `Matrix.parse` reads the text once into an opaque struct of a `Vector<Vector<Int>>`, so `row` and `column` index it and never parse again. Each line is split with `String.words`, which ignores the different widths of the numbers.
-- A word that is not a number is `Err(Error.NotANumber(word))`, through `Option.to_result` per word and `Result.collect()??` per row and over the rows. `row` is `Vector.get(index - 1)??` as one stage of a pipe. The canonical data has no such case; the test file adds one, marked not canonical.
+- A word that is not a number is `Err(Error.NotANumber(word))`, through `Option.to_result` per word and `Result.collect()?` per row and over the rows. `row` is `Vector.get(index - 1)?` as one stage of a pipe. The canonical data has no such case; the test file adds one, marked not canonical.
 - `row` and `column` count from 1, as the canonical data does, and answer `Option<List<Int>>`: an index past the last row or column is `None`, which the test file also checks outside the canonical cases. `column` is `Vector.get` on every row, gathered with `Option.collect`, so it is `None` if any row is too short.
-- The row and column groups are one `subtests` table each, named by the description column. A row's body takes the matrix apart with `assert Ok(matrix) = Matrix.parse(text)`, since a `??` cannot leave a `subtests` row.
+- The row and column groups are one `subtests` table each, named by the description column. A row's body takes the matrix apart with `assert Ok(matrix) = Matrix.parse(text)`, since a `?` cannot leave a `subtests` row.

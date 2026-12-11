@@ -310,7 +310,7 @@ In a callback, `return value` makes `value` the result for this element, and
 the iteration moves on to the next one. Here `map` puts 300 where 30 would
 have gone. A bare `return` gives `Unit`.
 
-`??` follows the same rule. Inside a lambda, a `??` that fails returns from
+`?` follows the same rule. Inside a lambda, a `?` that fails returns from
 the lambda.
 
 A lambda can't return from the function it is written in. To stop a whole
@@ -377,7 +377,7 @@ choice. Recursion is for steps that `Iter` doesn't describe well.
   or any arm of a `case` in tail position, the last stage of a pipe, the
   operand of `return`, and the right side of `and` and `or`.
 - A call inside a lambda is in the lambda's tail position, not the outer
-  function's. A default and the operand of `??` are never in tail position.
+  function's. A default and the operand of `?` are never in tail position.
 - A pending `defer` cancels a tail call, so recursion that defers each
   round keeps a frame per round.
 - Each task has its own 100,000-call limit.

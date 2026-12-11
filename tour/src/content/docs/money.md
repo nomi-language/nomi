@@ -81,13 +81,13 @@ fn main() -> Result<Unit, CurrencyMismatch>
     book = Money"12.50 USD"
     pen = Money"2.35 USD"
 
-    io.print(Money.add(book, pen)??)
-    io.print(Money.subtract(book, pen)??)
+    io.print(Money.add(book, pen)?)
+    io.print(Money.subtract(book, pen)?)
     io.print(book * 3)
-    io.print(Money.sum([book, pen, pen], Currency"USD")??)
+    io.print(Money.sum([book, pen, pen], Currency"USD")?)
 
     empty: List<Money> = []
-    io.print(Money.sum(empty, Currency"USD")??)
+    io.print(Money.sum(empty, Currency"USD")?)
     Ok(Unit)
 end
 ```
@@ -102,7 +102,7 @@ end
 ## Mixing currencies
 
 Adding dollars to euros gives a number with no meaning, so it is an
-`Err(CurrencyMismatch)`, which names both currencies. Here `??` passes it on,
+`Err(CurrencyMismatch)`, which names both currencies. Here `?` passes it on,
 so `main` returns the `Err`: the program prints it and exits with status 1.
 
 ```nomi-run error
@@ -114,7 +114,7 @@ end
 fn main() -> Result<Unit, CurrencyMismatch>
     price = Money"12.50 USD"
     fee = Money"2.00 EUR"
-    total = Money.add(price, fee)??
+    total = Money.add(price, fee)?
     io.print(total)
     Ok(Unit)
 end
@@ -125,7 +125,7 @@ error: the amounts are in two currencies, USD and EUR
 
 Convert one amount first, with a rate your program gets from somewhere it
 trusts. Where the currencies are known to match, as for two literals, write
-`!!` after the call instead of `??`. `Money.min` and `Money.max` return a
+`!` after the call instead of `?`. `Money.min` and `Money.max` return a
 `Result` the same way.
 
 ## Rounding
@@ -221,7 +221,7 @@ import
 end
 
 fn main()
-    points = Money.add(Money"1200 PTS:0", Money"300 PTS:0")!!
+    points = Money.add(Money"1200 PTS:0", Money"300 PTS:0")!
     io.print(points)
     io.print(Money.format(points, Locale"en-US"))
     dbg Currency.parse("PTS:0") == Ok(points.currency)
