@@ -8332,8 +8332,9 @@ end
   Result or Option, got Int `` unless the payload is itself a `Result` or
   `Option`.
 - **`??` and `!!` are no operators.** `parse(s)??` and `parse(s)!!` are the
-  error `` the try operators are `?` and `!` now: write `parse(s)?` to
-  propagate a failure and `parse(s)!` to unwrap ``.
+  error `` `??` and `!!` are not operators: the try operators are `?` and
+  `!`, so write `parse(s)?` to propagate a failure and `parse(s)!` to
+  unwrap ``.
 - **In a pipe it follows a stage** (§8 *Pipes*). `|> then? fn v -> ...`
   propagates the lambda's result, and `tap?` is an error (§8 *The `tap`
   stage*).

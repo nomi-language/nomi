@@ -257,4 +257,4 @@ const CaptureBodyProblem = "a capture is `&` and a call, a parenthesized express
 
 // DoubledTryProblem is the error for `??` or `!!`, which the lexer reads as
 // one ILLEGAL token: the try operators are a single `?` and `!`.
-const DoubledTryProblem = "the try operators are `?` and `!` now: write `parse(s)?` to propagate a failure and `parse(s)!` to unwrap"
+const DoubledTryProblem = "`??` and `!!` are not operators: the try operators are `?` and `!`, so write `parse(s)?` to propagate a failure and `parse(s)!` to unwrap"
