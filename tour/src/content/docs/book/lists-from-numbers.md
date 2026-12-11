@@ -1383,6 +1383,22 @@ list of crabs to this:
     ]
 ```
 
+A test at the end of `enemies.nomi` pins down why the 15 is there: every
+crab starts out of sight. `0..=19` is the numbers 0 to 19, five for each
+edge, and the next section says more about it. `Float.abs` drops a
+number's minus sign, so the test asks whether a crab is past a side or
+past the top or bottom.
+
+```nomi
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Enemy.arriving(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
 <!-- edit here -->
 
 ```nomi-step
@@ -1579,13 +1595,6 @@ test "a crab that touches the narwhal bites and is gone"
     game = {..fresh(), enemies: [near, far]}
 
     assert Game.bitten(game, narwhal).enemies == [far]
-end
-
-test "the hearts are as many as the health"
-    shapes = picture.steps(hearts(3))
-
-    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
-    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: enemies.nomi
@@ -2232,13 +2241,6 @@ test "a crab that touches the narwhal bites and is gone"
     game = {..fresh(), enemies: [near, far]}
 
     assert Game.bitten(game, narwhal).enemies == [far]
-end
-
-test "the hearts are as many as the health"
-    shapes = picture.steps(hearts(3))
-
-    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
-    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: enemies.nomi
@@ -2964,13 +2966,6 @@ test "a crab that touches the narwhal bites and is gone"
     assert Game.bitten(game, narwhal).enemies == [far]
 end
 
-test "the hearts are as many as the health"
-    shapes = picture.steps(hearts(3))
-
-    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
-    assert picture.steps(hearts(0)) == []
-end
-
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -3454,6 +3449,23 @@ fn draw_top(game: Game) -> Picture
         |> picture.move(screen.wide / 2 - 70, row)
 
     picture.group([hearts(game.narwhal.health), dollars])
+end
+```
+
+A test at the end of `main.nomi` pins down that `hearts` draws one heart
+for each point of health, and none for 0. `picture.steps` turns a
+picture into the list of steps a screen follows to draw it: each move
+and each shape, in order. A shape's step says what it is, such as
+`.Circle` or `.Polygon`. Each heart has one triangle, so the test counts
+the polygons. `step is .Polygon{..}` asks whether a step is one, whatever
+its points and color.
+
+```nomi
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 ```
 

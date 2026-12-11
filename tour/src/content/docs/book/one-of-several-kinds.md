@@ -955,6 +955,10 @@ struct Enemy
     kind:  Kind
 ```
 
+The tests that build an enemy by hand need the field too. Add
+`, kind: .Crab` after the place in each, in both files. Nomi names every
+one: the error "missing field 'kind' of Enemy" comes with its line.
+
 `arriving` makes each new enemy, so it chooses the kind. Add this line
 to it, above `edge =`, and change its last line to
 `Enemy{place: edge, kind:}`:
@@ -1264,8 +1268,8 @@ end
 
 test "every crab takes its step each tick"
     narwhal = Narwhal.new()
-    one = Enemy{place: Place{x: 50, y: 0}}
-    two = Enemy{place: Place{x: 100, y: 50}}
+    one = Enemy{place: Place{x: 50, y: 0}, kind: .Crab}
+    two = Enemy{place: Place{x: 100, y: 50}, kind: .Crab}
     game = {..fresh(), enemies: [one, two]}
     moved = Game.advanced(game, narwhal)
 
@@ -1274,8 +1278,8 @@ end
 
 test "a crab that touches the narwhal bites and is gone"
     narwhal = Narwhal.new()
-    near = Enemy{place: Place{x: 10, y: 0}}
-    far = Enemy{place: Place{x: 100, y: 0}}
+    near = Enemy{place: Place{x: 10, y: 0}, kind: .Crab}
+    far = Enemy{place: Place{x: 100, y: 0}, kind: .Crab}
     game = {..fresh(), enemies: [near, far]}
 
     assert Game.bitten(game, narwhal).enemies == [far]
@@ -2085,8 +2089,8 @@ end
 
 test "every crab takes its step each tick"
     narwhal = Narwhal.new()
-    one = Enemy{place: Place{x: 50, y: 0}}
-    two = Enemy{place: Place{x: 100, y: 50}}
+    one = Enemy{place: Place{x: 50, y: 0}, kind: .Crab}
+    two = Enemy{place: Place{x: 100, y: 50}, kind: .Crab}
     game = {..fresh(), enemies: [one, two]}
     moved = Game.advanced(game, narwhal)
 
@@ -2095,8 +2099,8 @@ end
 
 test "a crab that touches the narwhal bites and is gone"
     narwhal = Narwhal.new()
-    near = Enemy{place: Place{x: 10, y: 0}}
-    far = Enemy{place: Place{x: 100, y: 0}}
+    near = Enemy{place: Place{x: 10, y: 0}, kind: .Crab}
+    far = Enemy{place: Place{x: 100, y: 0}, kind: .Crab}
     game = {..fresh(), enemies: [near, far]}
 
     assert Game.bitten(game, narwhal).enemies == [far]
