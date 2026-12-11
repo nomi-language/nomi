@@ -1974,12 +1974,12 @@ T       later(20.00, 2)
 T         = 0.20d
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/more-than-one-file.md:L1008
+C book/more-than-one-file.md:L1024
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L1602
+C book/more-than-one-file.md:L1618
 E 1
 N 1
 H 68ab181466243c544ed762a33fbdc9c9a341e18ec3101081d0a6a87ddd89bcf2
@@ -2010,7 +2010,7 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 3 passed, 0 failed
 T
-C book/more-than-one-file.md:L296
+C book/more-than-one-file.md:L300
 E 0
 N 1
 H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
@@ -2019,7 +2019,7 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 3 passed, 0 failed
 T
-C book/more-than-one-file.md:L649
+C book/more-than-one-file.md:L661
 E 0
 N 1
 H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
@@ -2028,7 +2028,7 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 3 passed, 0 failed
 T
-C book/more-than-one-file.md:L934
+C book/more-than-one-file.md:L950
 E 0
 N 0
 H ff050541fdaa4755d6cda7a58cf84120bab54f17a0d0224e615ff166efb76cd0
@@ -2252,7 +2252,7 @@ T       Some(old)
 T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: -50.0, y: 0.0}})
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L1124
+C book/remembering.md:L1094
 E 0
 N 0
 H 4c3b57e1127e0f841f9b5cb5162d82e365e619db679fa57cb1d52807279e5029
@@ -2269,12 +2269,12 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 3 passed, 0 failed
 T
-C book/remembering.md:L1755
+C book/remembering.md:L1732
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L2384
+C book/remembering.md:L2361
 E 1
 N 1
 H ea521833ea25fbebd3a11d0704126a08a8e54d32cee40712d998b26841a2c59f
@@ -2288,7 +2288,7 @@ T         = -1.5
 T ok in the middle it keeps going
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L2588
+C book/remembering.md:L2565
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
