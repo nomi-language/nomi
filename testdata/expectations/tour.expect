@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 578
-declared-cases 232
+records 579
+declared-cases 234
 failing 40
 C app-fields.md:L105
 E 0
@@ -658,33 +658,53 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L195
+C book/change-the-game.md:L1045
 E 0
 N 1
-H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
-T ok a ship past the right wall is put back on it
-T ok a ship below the floor is put back on it
-T ok a ship in the middle stays where it is
-T test result: ok. 3 passed, 0 failed
+H 1b8b19fa33cdf2f1cf350ad3e2fc5de85c7a12714b30dec0f3d893134dad6175
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 8 passed, 0 failed
 T
-C book/change-the-game.md:L258
-E 0
-N 0
-H 8aad01167833833c356e45d86f5cee172a5cb342aff8a93812653d87576f4498
-T dbg line 2: between(0, -155, 155) = 0.0
-T dbg line 3: between(155, -155, 155) = 155.0
-T dbg line 4: between(160, -155, 155) = 155.0
-T dbg line 5: between(-400, -155, 155) = -155.0
-T
-C book/change-the-game.md:L289
+C book/change-the-game.md:L33
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L34
+C book/change-the-game.md:L450
+E 0
+N 1
+H a4e1372f1f29f3e975f8657e6e9ec501a69fbeea73ea149c0593b949b0116379
+T ok between keeps a number inside its limits
+T ok a narwhal past a wall is put back on it
+T test result: ok. 2 passed, 0 failed
+T
+C book/change-the-game.md:L495
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H 22eb62c76fc5adb9abb6573c44a335d9889c696dcf63a527622ecf7b344a7ed3
+T dbg line 2: between(0, -188, 188) = 0.0
+T dbg line 3: between(188, -188, 188) = 188.0
+T dbg line 4: between(190, -188, 188) = 188.0
+T dbg line 5: between(-500, -188, 188) = -188.0
+T
+C book/change-the-game.md:L536
+E 0
+N 1
+H 1cbca611de56f07247e655b9722b6a2d839abee483b5301db7f839a69f8b4291
+T ok between keeps a number inside its limits
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 6 passed, 0 failed
 T
 C book/checking-your-work.md:L101
 E 0
