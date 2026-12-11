@@ -2393,17 +2393,33 @@ Save
 Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 4.0}
-Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Line{x: 22.0, y: 0.0, color: Paint{red: 0, green: 0, blue: 0}, thickness: 2.0}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 2.5, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Save
-Move{x: 0.5, y: 0.0}
-Circle{radius: 1.2, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
@@ -2730,20 +2746,36 @@ Save
 Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 4.0}
-Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 9.0, y: 0.0}
-Line{x: 22.0, y: 0.0, color: Paint{red: 245, green: 235, blue: 200}, thickness: 2.0}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 2.5, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Save
-Move{x: 0.5, y: 0.0}
-Circle{radius: 1.2, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
@@ -3267,20 +3299,36 @@ Save
 Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 4.0}
-Polygon{points: [(-18.0, 0.0), (-26.0, 7.0), (-23.0, 0.0), (-26.0, -7.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Polygon{points: [(0.0, 10.0), (-20.0, 2.0), (-20.0, -2.0), (0.0, -10.0)], fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
-Circle{radius: 10.0, fill: Some(Paint{red: 150, green: 195, blue: 225}), outline: None}
+Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
-Move{x: 9.0, y: 0.0}
-Line{x: 22.0, y: 0.0, color: Paint{red: 245, green: 235, blue: 200}, thickness: 2.0}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Save
-Move{x: 4.0, y: 3.0}
-Circle{radius: 2.5, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Save
-Move{x: 0.5, y: 0.0}
-Circle{radius: 1.2, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
