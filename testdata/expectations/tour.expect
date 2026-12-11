@@ -1432,21 +1432,21 @@ H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L343
+C cheat-sheet.md:L344
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L430
+C cheat-sheet.md:L431
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L472
+C cheat-sheet.md:L473
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -1460,7 +1460,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L536
+C cheat-sheet.md:L537
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -1469,7 +1469,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L601
+C cheat-sheet.md:L602
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1479,12 +1479,12 @@ T
 C collections.md:L137
 E 0
 N 0
-H 69fdc708b75c8fb84f67029c760f87bb81c50974a807e5197079d25db8c7dfb4
+H 420f5db3a113f97007b4e2b9bc5942d310fd2b202ac41962c17ce71457918053
 T dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 T dbg line 5: Vector.length(names) = 3
 T dbg line 6: Vector.get(names, 1) = Some("Grace")
 T dbg line 7: Vector.get(names, 5) = None
-T dbg line 8: Vector.get(names, 1)!! = "Grace"
+T dbg line 8: Vector.get(names, 1)! = "Grace"
 T dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
 C collections.md:L188
@@ -3282,8 +3282,8 @@ T
 C http.md:L609
 E 0
 N 0
-H f0541bb6f9fcc619667359d5e3a57790786af95b00dff57cfa069e7b9223ffcf
-T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!!}" = "/files/avatars/7.png"
+H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
+T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
 T dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
 C http.md:L67
@@ -4355,7 +4355,7 @@ T dbg line 3: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 10: numbers = [1]
 T dbg line 11: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L542
+C pattern-matching.md:L544
 E 0
 N 0
 H 48d62ce5395a9505eee3fe27703ca50bbfb7b73886e85f2e0a4376cb80e08264

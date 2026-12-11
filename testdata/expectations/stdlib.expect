@@ -769,7 +769,7 @@ T
 C hash
 E 0
 N 33
-H f1c110c076fba76ca9a4ef5dac5cea6880829bb3386b0e26f00650d8e19ce550
+H 4c3dcd76e832dfe3b40534dea569db073109b090105cc6d0affa0d3cd1942969
 T ok <root>/std/hash.nomi :: Algorithm //! test lines 73-77
 T ok <root>/std/hash.nomi :: digest //! test lines 158-193
 T ok <root>/std/hash.nomi :: digest_hex //! test lines 200-203
@@ -799,10 +799,10 @@ T ok <root>/std/hash.nomi :: equal_in_constant_time? //! test lines 516-522
 T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 532-546
 T ok <root>/std/hash.nomi :: hkdf //! test lines 562-574
 T ok <root>/std/hash.nomi :: hkdf //! test lines 576-585
-T ok <root>/std/hash.nomi :: hkdf_extract //! test lines 601-612
-T ok <root>/std/hash.nomi :: hkdf_expand //! test lines 621-632
-T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 645-651
-T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 664-677
+T ok <root>/std/hash.nomi :: hkdf_extract //! test lines 601-611
+T ok <root>/std/hash.nomi :: hkdf_expand //! test lines 620-631
+T ok <root>/std/hash.nomi :: hkdf_sha256 //! test lines 644-650
+T ok <root>/std/hash.nomi :: hkdf_sha512 //! test lines 663-676
 T test result: ok. 33 passed, 0 failed
 T
 C hex
