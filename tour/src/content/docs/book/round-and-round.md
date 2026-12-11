@@ -109,7 +109,13 @@ Save
 Move{x: -200.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -153,7 +159,13 @@ Save
 Move{x: -170.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 90.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -788,7 +800,13 @@ Save
 Move{x: -280.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -832,7 +850,13 @@ Save
 Move{x: -250.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -984,7 +1008,13 @@ Save
 Move{x: 0.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -1028,7 +1058,13 @@ Save
 Move{x: 30.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -1106,15 +1142,21 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -50.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 100.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Save
+Turn{degrees: 40.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 -->
 
@@ -1163,15 +1205,21 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -50.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 -->
 
