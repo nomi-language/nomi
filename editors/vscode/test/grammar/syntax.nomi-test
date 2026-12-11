@@ -35,14 +35,14 @@ pub noun item `{{item}}`
 // <--- keyword.declaration.nomi
 // <~~~~---- keyword.declaration.nomi
 // <~~~~~~~~~---- entity.name.function.nomi
-total = half(4)!! + Map.get(m, k)!! != !x
-// <~~~~~~~~~~~~~~~-- keyword.control.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.control.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.operator.comparison.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.operator.nomi
-total = half(4)?? + user.address??.city
-// <~~~~~~~~~~~~~~~-- keyword.control.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.control.nomi
+total = half(4)! + Map.get(m, k)! != !x
+// <~~~~~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.operator.comparison.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.operator.nomi
+total = half(4)? + (user.address)?.city
+// <~~~~~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.control.nomi
 fn empty?(xs: List<Int>) -> Bool
 // <~~~------ entity.name.function.nomi
 end
@@ -53,11 +53,18 @@ near? = user.admin? and near_x?
 // <----- variable.other.nomi
 // <~~~~~~~~~~~~~------ variable.other.property.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~------- variable.other.nomi
-n = found?? + ok?(x)??
-// <~~~~----- variable.other.nomi
-// <~~~~~~~~~-- keyword.control.nomi
-// <~~~~~~~~~~~~~~--- entity.name.function.nomi
-// <~~~~~~~~~~~~~~~~~~~~-- keyword.control.nomi
+n = (found)? + found? + ok?(x)?
+// <~~~~~----- variable.other.nomi
+// <~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~------ variable.other.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~--- entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.control.nomi
+b = found! != ready? and xs |> then? f
+// <~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~-- keyword.operator.comparison.nomi
+// <~~~~~~~~~~~~~~------ variable.other.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~---- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.control.nomi
 x = 1 // trailing comment
 // <~~~~~~-- comment.line.double-slash.nomi punctuation.definition.comment.nomi
 // <~~~~~~~~~-------- comment.line.double-slash.nomi

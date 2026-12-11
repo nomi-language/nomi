@@ -350,8 +350,8 @@ fn f(n: Int) -> Int
     d = n |> dbg
 
     same = dbg n
-    v = r??
-    parse(n)??
+    v = (r)?
+    parse(n)?
     return
 end
 
@@ -378,7 +378,8 @@ end
       (binding
         (identifier)
         (try_expression
-          (identifier)
+          (paren_expression
+            (identifier))
           (question)))
       (try_expression
         (call_expression

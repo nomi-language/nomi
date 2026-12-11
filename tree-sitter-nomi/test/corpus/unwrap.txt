@@ -1,8 +1,8 @@
 ==========
-A postfix `!!` on a call
+A postfix `!` on a call
 ==========
 
-once half = halve(4)!!
+once half = halve(4)!
 
 ---
 
@@ -16,10 +16,10 @@ once half = halve(4)!!
       (bang))))
 
 ==========
-A postfix `!!` on a field, then a field of the payload
+A postfix `!` on a field, then a field of the payload
 ==========
 
-once city = user.address!!.city
+once city = user.address!.city
 
 ---
 
@@ -35,10 +35,10 @@ once city = user.address!!.city
       (identifier))))
 
 ==========
-A postfix `!!` as a pipe stage
+A postfix `!` as a pipe stage
 ==========
 
-once n = "4" |> String.to_int()!!
+once n = "4" |> String.to_int()!
 
 ---
 
@@ -59,7 +59,7 @@ once n = "4" |> String.to_int()!!
 Not equal and negation keep their meaning
 ==========
 
-once d = a != b!! and not c!!
+once d = a != b! and not c!
 
 ---
 
