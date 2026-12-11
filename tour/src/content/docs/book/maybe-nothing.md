@@ -3579,5 +3579,5 @@ end
 - The pattern `Some(enemy)` names the value inside, for that arm.
 - An arm can hand back an `Option` too, to pass the maybe on.
 
-Next: the narwhal fires a bubble at its target, and there is one bubble
-in flight, or none.
+Next: [One shot, or none](/book/one-shot-or-none/), where the narwhal
+fires a bubble at its target, and there is one bubble in flight, or none.

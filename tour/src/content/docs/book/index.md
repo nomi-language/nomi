@@ -85,9 +85,24 @@ All eight of these chapters are written.
 25. [A table](/book/a-table/): the best three runs, from a sorted list
     of records
 
+### Part 4: When things are missing or wrong
+
+Five of these eight chapters are written.
+
+26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
+    may not be there
+27. [One shot, or none](/book/one-shot-or-none/): the narwhal fires a
+    bubble
+28. [Wave after wave](/book/wave-after-wave/): waves of enemies, with a
+    rest between
+29. [It worked, or why not](/book/it-worked-or-why-not/): a shop where
+    buying works or says why not
+30. [A file of settings](/book/a-file-of-settings/): the game's numbers,
+    read from a file you edit
+
 ### Parts still to come
 
-- Part 4: When things are missing or wrong
+- The rest of Part 4
 - Part 5: A real program
 
 Start with [A first picture](/book/a-first-picture/).

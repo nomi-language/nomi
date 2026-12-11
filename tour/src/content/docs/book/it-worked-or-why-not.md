@@ -5563,5 +5563,6 @@ end
 - With one function that reads every key, `Controls.read`, changing a
   key is one edit.
 
-Next: the game's numbers, such as the narwhal's hearts and speed, come
-from a file you can edit, and reading a file can fail.
+Next: [A file of settings](/book/a-file-of-settings/), where the game's
+numbers, such as the narwhal's hearts and speed, come from a file you can
+edit, and reading a file can fail.

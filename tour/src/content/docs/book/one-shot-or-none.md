@@ -4198,5 +4198,5 @@ end
 - `.place` is a function that hands back a value's `place`.
 - `picture.empty` is a picture of nothing.
 
-Next: waves of enemies with a rest between them, from an enum whose kinds
-carry values.
+Next: [Wave after wave](/book/wave-after-wave/), where enemies come in
+waves with a rest between them, from an enum whose kinds carry values.

@@ -284,6 +284,16 @@ export default defineConfig({
 								{ label: '25. A table', link: '/book/a-table/' },
 							],
 						},
+						{
+							label: 'Part 4: When things are missing or wrong',
+							items: [
+								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
+								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
+								{ label: '28. Wave after wave', link: '/book/wave-after-wave/' },
+								{ label: '29. It worked, or why not', link: '/book/it-worked-or-why-not/' },
+								{ label: '30. A file of settings', link: '/book/a-file-of-settings/' },
+							],
+						},
 					],
 				}] : []),
 				// For someone who has never programmed: one idea per lesson,

@@ -4592,5 +4592,6 @@ end
 - A value that exists only some of the time, such as the fight, belongs in
   the kind it goes with.
 
-Next: a shop opens between the waves, and buying something there either
-works or says why not.
+Next: [It worked, or why not](/book/it-worked-or-why-not/), where a shop
+opens between the waves, and buying something there either works or says
+why not.

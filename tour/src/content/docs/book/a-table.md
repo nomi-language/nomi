@@ -4326,6 +4326,6 @@ programmed before: [Collections](/collections/) and
 [Structs, Enums, Distinct Types](/structs-enums-distinct/). It moves
 faster than this book, and you do not need it to go on.
 
-Next: Part 4, When things are missing or wrong, where the narwhal aims
-its tusk at the nearest enemy, which may be nothing at all. It is not
-written yet.
+Next: Part 4, When things are missing or wrong. It starts with
+[Maybe nothing](/book/maybe-nothing/), where the narwhal aims its tusk at
+the nearest enemy, which may be nothing at all.
