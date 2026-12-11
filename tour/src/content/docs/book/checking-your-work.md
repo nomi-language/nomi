@@ -51,9 +51,9 @@ test "a lap later it starts again"
 end
 ```
 <!-- expect
-ok noon is day
-ok midnight is not day
-ok the day starts at six
+ok the narwhal starts at the left, heading right
+ok it turns back at the right edge
+ok a lap later it starts again
 test result: ok. 3 passed, 0 failed
 -->
 
@@ -141,10 +141,12 @@ test "the crab peeks out once the narwhal swims away past the middle"
 end
 ```
 <!-- expect
-ok noon is day
-ok midnight is not day
-ok the day starts at six
-test result: ok. 3 passed, 0 failed
+ok the narwhal starts at the left, heading right
+ok it turns back at the right edge
+ok a lap later it starts again
+ok the crab hides while the narwhal comes close
+ok the crab peeks out once the narwhal swims away past the middle
+test result: ok. 5 passed, 0 failed
 -->
 
 The mistake was one sign, at the turn. The picture would have looked
@@ -186,9 +188,9 @@ fn safe?(tick: Int) -> Bool
 end
 ```
 <!-- expect
-dbg line 2: day?(60) = True
-dbg line 3: day?(180) = False
-dbg line 4: hour(239) == 23 = True
+dbg line 2: heading_right?(199) = True
+dbg line 3: safe?(250) = False
+dbg line 4: across(300) == 0 = True
 -->
 
 The answers are `True`, `False` and `True`. So
