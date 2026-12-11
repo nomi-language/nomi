@@ -118,6 +118,26 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -1434,6 +1454,35 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy{place: Place{x: 10, y: 0}}
+    far = Enemy{place: Place{x: 100, y: 0}}
+    game = {..fresh(), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -1510,6 +1559,13 @@ fn crab(color: picture.Color) -> Picture
         |> picture.group()
 
     picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy{place: Place{x: 18.9, y: 0}}, narwhal)
+    assert not Enemy.touching?(Enemy{place: Place{x: 19, y: 0}}, narwhal)
 end
 
 // FILE: narwhal.nomi

@@ -282,6 +282,7 @@ import
     drops.Drop
     narwhal.Narwhal
     place.Place
+    settings.Settings
 end
 
 struct Traits
@@ -462,6 +463,21 @@ fn shark(color: picture.Color) -> Picture
         |> picture.move(24, -3)
 
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
 end
 
 // FILE: fight.nomi
@@ -711,6 +727,35 @@ test "nothing fires with no enemy in range"
     assert Fight.fired(beyond, narwhal).cooldown == 0
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new(Settings.built_in())
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
 // FILE: hud.nomi
 //# The row along the top of the arena: hearts, the wave and its clock, and
 //# the sand dollars. The game over card is here too.
@@ -825,6 +870,13 @@ test "the board keeps the three runs that got farthest"
 
     assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
     assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: narwhal.nomi
@@ -1743,6 +1795,14 @@ test "every sixth newcomer of wave 2 is a shark"
     assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
 // FILE: tusk.txt
 hearts 5
 speed 1.5
@@ -2657,6 +2717,7 @@ import
     drops.Drop
     narwhal.Narwhal
     place.Place
+    settings.Settings
 end
 
 struct Traits
@@ -2837,6 +2898,21 @@ fn shark(color: picture.Color) -> Picture
         |> picture.move(24, -3)
 
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
 end
 
 // FILE: fight.nomi
@@ -3086,6 +3162,35 @@ test "nothing fires with no enemy in range"
     assert Fight.fired(beyond, narwhal).cooldown == 0
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new(Settings.built_in())
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
 // FILE: hud.nomi
 //# The row along the top of the arena: hearts, the wave and its clock, and
 //# the sand dollars. The game over card is here too.
@@ -3200,6 +3305,13 @@ test "the board keeps the three runs that got farthest"
 
     assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
     assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: narwhal.nomi
@@ -4118,6 +4230,18 @@ test "every sixth newcomer of wave 2 is a shark"
 
     assert Wave.newcomer(wave, 6).kind is .Shark
     assert Wave.newcomer(wave, 7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
+test "every wave's gap is at least 1, over the first 50 waves"
+    assert Iter.all_match?(1..=50, fn number -> Wave.gap_at(number) >= 1)
 end
 
 // FILE: tusk.txt

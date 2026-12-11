@@ -115,12 +115,22 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(130, 136)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
 // FILE: narwhal.nomi
 //# The narwhal the player steers: where it is, how it swims, and its picture.
 
 import
     std::angle.Angle
-    std::canvas.{Input, Key}
+    std::canvas.{self, Input, Key}
     std::picture.{self, Picture}
 end
 
@@ -314,6 +324,50 @@ fn eye(tick: Int) -> Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
+end
+
+test "a held arrow or letter key moves the narwhal its speed that way"
+    right = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+    up = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.W]})
+
+    assert right.place == Place{x: 2.5, y: 0}
+    assert up.place == Place{x: 0, y: 2.5}
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == 188
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
 end
 ```
 <!-- expect
@@ -615,6 +669,16 @@ fn draw_top(game: Game) -> Picture
     |> picture.scale(45%)
     |> picture.fill(.White)
     |> picture.move(screen.wide / 2 - 70, row)
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
 end
 
 // FILE: narwhal.nomi
@@ -1124,6 +1188,16 @@ fn draw_top(game: Game) -> Picture
     |> picture.scale(45%)
     |> picture.fill(.White)
     |> picture.move(screen.wide / 2 - 70, row)
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
 end
 
 // FILE: narwhal.nomi

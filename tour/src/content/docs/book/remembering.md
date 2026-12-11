@@ -147,6 +147,25 @@ fn eye(tick: Int) -> Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 <!-- expect
 first frame:
@@ -505,6 +524,35 @@ fn eye(tick: Int) -> Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 
 Press **Play**: the narwhal stays in the middle and nothing moves, so
@@ -764,6 +812,35 @@ fn eye(tick: Int) -> Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 
 Press **Run**: the narwhal drifts up and to the right, its tail beating,
@@ -1007,6 +1084,35 @@ fn eye(tick: Int) -> Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
+end
+
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
 end
 ```
 
@@ -1319,6 +1425,35 @@ fn eye(tick: Int) -> Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 
 Press **Play**: the narwhal drifts to the right wall, turns, and drifts
@@ -1570,6 +1705,35 @@ fn eye(tick: Int) -> Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
+end
+
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
 end
 ```
 

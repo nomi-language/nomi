@@ -114,6 +114,25 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game)
+
+    assert moved.enemies == [Enemy.stepped(one), Enemy.stepped(two)]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -187,6 +206,14 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
+end
+
+test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
+    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
+    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
+
+    assert walking.place == Place{x: -1.2, y: 30}
+    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -1290,6 +1317,26 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -1363,6 +1410,14 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
+end
+
+test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
+    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
+    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
+
+    assert walking.place == Place{x: -1.2, y: 30}
+    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -1818,6 +1873,26 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -1887,6 +1962,14 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
+end
+
+test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
+    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
+    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
+
+    assert walking.place == Place{x: -1.2, y: 30}
+    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -2330,6 +2413,26 @@ fn draw_top(game: Game) -> Picture
     |> picture.move(screen.wide / 2 - 70, row)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
 // FILE: enemies.nomi
 //# The crabs in the arena.
 
@@ -2399,6 +2502,14 @@ fn claw(x: Float, color: picture.Color) -> Picture
     picture.oval(6, 8)
     |> picture.fill(color)
     |> picture.move(x, 10)
+end
+
+test "a crab walks left 1.2 a tick, and past the left edge it comes back at the right"
+    walking = Enemy.stepped(Enemy{place: Place{x: 0, y: 30}})
+    wrapped = Enemy.stepped(Enemy{place: Place{x: -215, y: 30}})
+
+    assert walking.place == Place{x: -1.2, y: 30}
+    assert wrapped.place == Place{x: 215, y: 30}
 end
 
 // FILE: narwhal.nomi
@@ -2979,6 +3090,26 @@ fn draw_top(game: Game) -> Picture
     |> picture.scale(45%)
     |> picture.fill(.White)
     |> picture.move(screen.wide / 2 - 70, row)
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}}
+    two = Enemy{place: Place{x: 100, y: 50}}
+    game = {..fresh(), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
 end
 
 // FILE: enemies.nomi

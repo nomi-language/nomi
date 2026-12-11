@@ -187,6 +187,35 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh([])
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy{place: Place{x: 50, y: 0}, kind: .Crab}
+    two = Enemy{place: Place{x: 100, y: 50}, kind: .Crab}
+    game = {..fresh([]), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy{place: Place{x: 10, y: 0}, kind: .Crab}
+    far = Enemy{place: Place{x: 100, y: 0}, kind: .Crab}
+    game = {..fresh([]), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -381,6 +410,21 @@ test "every sixth enemy to arrive is a shark"
     assert Enemy.arriving(7).kind is .Crab
 end
 
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy{place: Place{x: 18.9, y: 0}, kind: .Crab}, narwhal)
+    assert not Enemy.touching?(Enemy{place: Place{x: 19, y: 0}, kind: .Crab}, narwhal)
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Enemy.arriving(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
 // FILE: hud.nomi
 //# The row along the top of the arena: hearts, the time survived and the
 //# sand dollars. The game over card is here too.
@@ -487,6 +531,13 @@ end
 test "the time survived reads as minutes and seconds"
     assert time(65) == "1:05"
     assert time(600) == "10:00"
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: narwhal.nomi
@@ -1804,6 +1855,35 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    game = {..fresh([]), drops: [near, far]}
+
+    assert Game.in_reach(game, narwhal) == [near]
+    assert Game.gathered(game, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    game = {..fresh([]), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -2023,6 +2103,29 @@ test "every sixth enemy to arrive is a shark"
     assert Enemy.arriving(7).kind is .Crab
 end
 
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Enemy.arriving(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
 // FILE: hud.nomi
 //# The row along the top of the arena: hearts, the time survived and the
 //# sand dollars. The game over card is here too.
@@ -2129,6 +2232,13 @@ end
 test "the time survived reads as minutes and seconds"
     assert time(65) == "1:05"
     assert time(600) == "10:00"
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: narwhal.nomi
@@ -3015,6 +3125,35 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
 end
 
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    game = {..fresh([]), drops: [near, far]}
+
+    assert Game.in_reach(game, narwhal) == [near]
+    assert Game.gathered(game, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    game = {..fresh([]), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -3272,6 +3411,29 @@ test "every sixth enemy to arrive is a shark"
     assert Enemy.arriving(7).kind is .Crab
 end
 
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Enemy.arriving(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
 // FILE: hud.nomi
 //# The row along the top of the arena: hearts, the time survived and the
 //# sand dollars. The game over card is here too.
@@ -3378,6 +3540,13 @@ end
 test "the time survived reads as minutes and seconds"
     assert time(65) == "1:05"
     assert time(600) == "10:00"
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
 end
 
 // FILE: narwhal.nomi
