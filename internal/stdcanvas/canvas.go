@@ -145,8 +145,8 @@ type Step struct {
 	// X and Y are Move's offset and Line's end.
 	X, Y    float64
 	Degrees float64
-	// Factor is Scale's.
-	Factor float64
+	// Wide and Tall are Scale's: how much it stretches x and y.
+	Wide, Tall float64
 	// Amount is Opacity's, 0 for unseen to 1 for solid.
 	Amount float64
 	Radius float64
@@ -296,7 +296,7 @@ var fields = [...][]field{
 	OpRestore: nil,
 	OpMove:    {{"x", func(s *Step) any { return &s.X }}, {"y", func(s *Step) any { return &s.Y }}},
 	OpTurn:    {{"degrees", func(s *Step) any { return &s.Degrees }}},
-	OpScale:   {{"factor", func(s *Step) any { return &s.Factor }}},
+	OpScale:   {{"wide", func(s *Step) any { return &s.Wide }}, {"tall", func(s *Step) any { return &s.Tall }}},
 	OpOpacity: {{"amount", func(s *Step) any { return &s.Amount }}},
 	OpCircle: {
 		{"radius", func(s *Step) any { return &s.Radius }},

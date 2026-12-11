@@ -73,7 +73,7 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 		"Square{size: 3}":                              `"Square" is no step`,
 		"Move{x: 1.0}":                                 `want ", " at column 12`,
 		"Turn{degrees: ninety}":                        "want a Float at column 15",
-		"Scale{factor: 2}":                             "want a Float at column 15",
+		"Scale{wide: 2.0, tall: 2}":                    "want a Float at column 24",
 		"Circle{radius: 30, fill: ":                    "want a Float at column 16",
 		"Save{}":                                       "more after the step at column 5",
 		"Text{words: rocket, fill: Paint{red":          "want a quoted string at column 13",
@@ -140,7 +140,7 @@ func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 	op := func(o Op) rt.Int { return rt.SmallInt(int64(o)) }
 	third, tenth := 1.0/3, 0.1
 	codes := rt.ListFromGo([]rt.Int{
-		op(OpScale), bits(third),
+		op(OpScale), bits(third), bits(-2),
 		op(OpOpacity), bits(tenth),
 		op(OpMove), bits(0.5), bits(-20),
 		op(OpTurn), bits(22.5),
@@ -152,14 +152,14 @@ func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Step{
-		{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5},
+		{Op: OpScale, Wide: third, Tall: -2}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5},
 		{Op: OpOval, Width: 2.5, Height: 0.75, Fill: &Paint{1, 2, 3}},
 	}
 	if !reflect.DeepEqual(steps, want) {
 		t.Errorf("read %+v, want %+v", steps, want)
 	}
 	for i, text := range []string{
-		"Scale{factor: 0.3333333333333333}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}",
+		"Scale{wide: 0.3333333333333333, tall: -2.0}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}",
 		"Oval{width: 2.5, height: 0.75, fill: Some(Paint{red: 1, green: 2, blue: 3}), outline: None}",
 	} {
 		if got := steps[i].Text(); got != text {

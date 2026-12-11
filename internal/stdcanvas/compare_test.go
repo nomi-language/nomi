@@ -18,7 +18,10 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	moved := func(x, y, inner string) string {
 		return "Save\nMove{x: " + x + ", y: " + y + "}\n" + inner + "Restore\n"
 	}
-	scaled := func(k, inner string) string { return "Save\nScale{factor: " + k + "}\n" + inner + "Restore\n" }
+	stretched := func(w, h, inner string) string {
+		return "Save\nScale{wide: " + w + ", tall: " + h + "}\n" + inner + "Restore\n"
+	}
+	scaled := func(k, inner string) string { return stretched(k, k, inner) }
 	faded := func(a, inner string) string { return "Save\nOpacity{amount: " + a + "}\n" + inner + "Restore\n" }
 	turned := func(d, inner string) string { return "Save\nTurn{degrees: " + d + "}\n" + inner + "Restore\n" }
 	polygon := func(points, fill string) string {
@@ -60,6 +63,13 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		// sentence names how.
 		{"grown to the same size", scaled("2.0", circle("40.0")), circle("80.0"), false, ""},
 		{"grown by a part", scaled("1.5", circle("40.0")), scaled("1.25", circle("40.0")), false, DifferentSize},
+		// A stretch grows a shape by the square root of how much it grows
+		// its area. A mirror, or a stretch that keeps the area, is no
+		// sentence's difference, as a turn is not.
+		{"stretched wider", stretched("2.0", "1.0", circle("10.0")), circle("10.0"), false, DifferentSize},
+		{"stretched as much as grown", stretched("4.0", "1.0", circle("10.0")), circle("20.0"), false, ""},
+		{"mirrored", stretched("-1.0", "1.0", rect("10.0", "20.0", black)), rect("10.0", "20.0", black), false, ""},
+		{"mirrored after a move", stretched("-1.0", "1.0", moved("10.0", "0.0", circle("10.0"))), moved("10.0", "0.0", circle("10.0")), false, DifferentPlace},
 		{"turned", "Save\nTurn{degrees: 45.0}\n" + rect("10.0", "20.0", black) + "Restore\n", rect("10.0", "20.0", black), false, ""},
 		{"faded", faded("0.5", circle("10.0")), circle("10.0"), false, DifferentColor},
 		// An opacity replaces the one before, so a fade inside a fade is as
