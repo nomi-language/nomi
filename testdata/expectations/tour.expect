@@ -583,7 +583,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L1074
+C book/and-or-not.md:L1208
 E 0
 N 0
 H 0183640391636802a862d5c16d5561dac97cf087e2be030d02c5e190099ad066
@@ -594,12 +594,12 @@ T dbg line 5: lap(750) = 350
 T dbg line 6: safe?(750) = True
 T dbg line 7: safe?(250) = False
 T
-C book/and-or-not.md:L1134
+C book/and-or-not.md:L1268
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L1297
+C book/and-or-not.md:L1430
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

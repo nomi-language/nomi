@@ -285,7 +285,13 @@ Save
 Move{x: -100.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 0.5}
+Save
+Turn{degrees: -25.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -310,7 +316,7 @@ Move{x: 19.3, y: -0.25}
 Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 4.5), (-23.0, 1.5), (-23.5, -1.0), (-17.0, -3.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Save
 Move{x: 5.0, y: 3.0}
@@ -390,7 +396,13 @@ Save
 Move{x: -70.0, y: 30.0}
 Save
 Scale{factor: 3.0}
-Curve{points: [(-21.0, 2.5), (-27.0, 8.0), (-32.0, 9.5), (-29.0, 4.0), (-31.0, -2.0), (-27.0, -3.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
 Save
 Move{x: 8.0, y: 1.0}
 Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
@@ -1484,15 +1496,23 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 -->
 
@@ -1569,15 +1589,23 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -200.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Scale{factor: 5.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
 Restore
 -->
 
