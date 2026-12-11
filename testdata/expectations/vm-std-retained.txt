@@ -644,8 +644,10 @@ picture.nomi:clamp	ran
 picture.nomi:drawn?	ran
 picture.nomi:fade	ran
 picture.nomi:fill	ran
+picture.nomi:flip	ran
 picture.nomi:group	ran
 picture.nomi:line	ran
+picture.nomi:mirrored	ran
 picture.nomi:move	ran
 picture.nomi:outline	ran
 picture.nomi:paint	ran
@@ -655,7 +657,9 @@ picture.nomi:placed	ran
 picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
+picture.nomi:ring	ran
 picture.nomi:scale	ran
+picture.nomi:stroke	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran
 picture.nomi:wrap	ran
