@@ -121,6 +121,25 @@ fn eye(tick: Int) -> picture.Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 <!-- expect
 first frame:
@@ -176,6 +195,23 @@ Restore
 Restore
 Restore
 -->
+
+## Your tests come along
+
+At the bottom of the program are your tests from
+[chapter 12](/book/checking-your-work/), changed with the code. When code
+changes, its tests change with it, in the same step.
+
+- The two tests of `swing` are one now: the start, halfway round and the
+  return at tick 40. `Float.equal_within?(swing(10), 0, 0.001)` asks
+  whether `swing(10)` is within 0.001 of 0.
+- This program has no crab, so `blinking?` no longer asks about one. The
+  narwhal now blinks at tick 360, and `assert not blinking?(360)` would
+  fail. The test checks the edges of a blink instead: ticks 5, 6 and 60.
+- The tests of `across`, `heading_right?` and `safe?` went with the
+  functions they checked.
+- One test is new. It pins down `curl`: the nose, at 11, does not move,
+  and the tail end, at -23, moves by the whole pull.
 
 ## A narwhal
 
@@ -322,6 +358,25 @@ fn eye(tick: Int) -> picture.Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
 end
 ```
 
@@ -489,6 +544,25 @@ fn eye(tick: Int) -> picture.Picture
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
 ```
 
 Press **Run**. The narwhal stands where it stood before.
@@ -634,6 +708,25 @@ fn eye(tick: Int) -> picture.Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
 end
 ```
 
