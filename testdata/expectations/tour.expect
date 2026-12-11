@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 579
-declared-cases 234
+declared-cases 236
 failing 40
 C app-fields.md:L105
 E 0
@@ -295,59 +295,74 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1143
+C book/a-list-of-rocks.md:L1152
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-rocks.md:L1208
+E 0
+N 0
+H 29aafc41ba757a25206e6191176e46d4e4dab19563100115858b36de845d5226
+T dbg line 6: doubles = [2, 4, 6]
+T dbg line 7: numbers = [1, 2, 3]
+T
+C book/a-list-of-rocks.md:L1786
 E 1
 N 1
-H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
-T FAIL two rocks both move 10 to the right
-T   line 15: assertion failed
-T     assert all_nudged(rocks) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+H ecefbc82d4c63ffd83856fd2dc816381f0c15304a901678691455df734646a60
+T FAIL two crabs both move 10 to the right
+T   line 26: assertion failed
+T     assert all_nudged(crabs) == [
+T         Enemy{place: Place{x: 10, y: 0}},
+T         Enemy{place: Place{x: 60, y: 20}},
+T     ]
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       all_nudged(rocks)
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
-T FAIL one rock moves
-T   line 19: assertion failed
-T     assert all_nudged([Rock{x: -5, y: 7}]) == [Rock{x: 5, y: 7}]
+T       crabs
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 50.0, y: 20.0}}]
+T       all_nudged(crabs)
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 50.0, y: 20.0}}]
+T       [
+T           Enemy{place: Place{x: 10, y: 0}},
+T           Enemy{place: Place{x: 60, y: 20}},
+T       ]
+T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 60.0, y: 20.0}}]
+T FAIL one crab moves
+T   line 36: assertion failed
+T     assert all_nudged([crab]) == [moved]
 T     values:
-T       [Rock{x: -5, y: 7}]
-T         = [Rock{x: -5.0, y: 7.0}]
-T       all_nudged([Rock{x: -5, y: 7}])
-T         = [Rock{x: -5.0, y: 7.0}]
-T       [Rock{x: 5, y: 7}]
-T         = [Rock{x: 5.0, y: 7.0}]
-T ok no rocks stay no rocks
+T       [crab]
+T         = [Enemy{place: Place{x: -5.0, y: 7.0}}]
+T       all_nudged([crab])
+T         = [Enemy{place: Place{x: -5.0, y: 7.0}}]
+T       [moved]
+T         = [Enemy{place: Place{x: 5.0, y: 7.0}}]
+T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1228
+C book/a-list-of-rocks.md:L1889
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L18
+C book/a-list-of-rocks.md:L20
+E 0
+N 1
+H 1b8b19fa33cdf2f1cf350ad3e2fc5de85c7a12714b30dec0f3d893134dad6175
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 8 passed, 0 failed
+T
+C book/a-list-of-rocks.md:L2054
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L1802
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L799
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L870
-E 0
-N 0
-H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
-T dbg line 9: doubles = [2, 4, 6]
-T dbg line 10: numbers = [1, 2, 3]
 T
 C book/a-small-game.md:L1335
 E 1
@@ -852,7 +867,27 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L1023
+C book/keeping-some.md:L17
+E 0
+N 1
+H d7d28664dd44660d0be6db8feb29d65605ea2352c832890c6b50aa68f2a379d8
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 9 passed, 0 failed
+T
+C book/keeping-some.md:L1833
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L1898
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -860,7 +895,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L1059
+C book/keeping-some.md:L1934
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -879,57 +914,47 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L1120
+C book/keeping-some.md:L1995
 E 1
 N 1
-H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
-T FAIL the rock by the ship breaks
-T   line 21: assertion failed
-T     assert rocks_left(rocks, ship) == [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
+H 8968debcb19fc609d05e82e6c7971039fde9234a18a80bfa4a67af3af4c90a34
+T FAIL the crab by the narwhal bites and is gone
+T   line 15: assertion failed
+T     assert crabs_left([far, near, other], narwhal) == [far, other]
 T     values:
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 10.0, y: 5.0}, Rock{x: 120.0, y: 0.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
-T         = [Rock{x: 10.0, y: 5.0}]
-T       [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T FAIL rocks far from the ship all stay
-T   line 28: assertion failed
-T     assert rocks_left(rocks, ship) == rocks
+T       [far, near, other]
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 10.0, y: 5.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left([far, near, other], narwhal)
+T         = [Enemy{place: Place{x: 10.0, y: 5.0}}]
+T       [far, other]
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T FAIL crabs far from the narwhal all stay
+T   line 26: assertion failed
+T     assert crabs_left(crabs, narwhal) == crabs
 T     values:
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left(crabs, narwhal)
 T         = []
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T FAIL when every rock hits the ship, none are left
-T   line 35: assertion failed
-T     assert rocks_left(rocks, ship) == []
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T FAIL when every crab touches the narwhal, none are left
+T   line 37: assertion failed
+T     assert crabs_left(crabs, narwhal) == []
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
+T       crabs
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 12.0, y: -10.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left(crabs, narwhal)
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 12.0, y: -10.0}}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L1244
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/keeping-some.md:L19
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/keeping-some.md:L958
+C book/keeping-some.md:L2145
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
