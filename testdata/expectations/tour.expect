@@ -2214,7 +2214,7 @@ T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T test result: ok. 21 passed, 0 failed
 T
-C book/one-shot-or-none.md:L4073
+C book/one-shot-or-none.md:L4099
 E 0
 N 0
 H 324c1e8db003f1748a6305708a37eb272bdb169f38f8818b97f800e22af3b56a
@@ -2223,7 +2223,7 @@ T dbg line 3: next_year("forty") = None
 T dbg line 8: called(line) = Some("Ada, your order is ready")
 T dbg line 9: called(nobody) = None
 T
-C book/one-shot-or-none.md:L4111
+C book/one-shot-or-none.md:L4137
 E 0
 N 0
 H 5095b919645051249d9591ced3023caa35ea4aaa45061a99dac91f518f12bb12
@@ -2232,7 +2232,7 @@ T dbg line 3: Option.map(String.to_int("O"), fn n -> n + 5) = None
 T dbg line 4: Option.map(Iter.first([3, 1, 2]), fn n -> n * 10) = Some(30)
 T dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
 T
-C book/one-shot-or-none.md:L4141
+C book/one-shot-or-none.md:L4167
 E 1
 N 1
 H 960a44816a9ddccbe6503fcb8e7da8642151b8b8750b4590be192530725166ea
@@ -2245,7 +2245,7 @@ T         = Some(4)
 T ok an empty list has no first number
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/one-shot-or-none.md:L4187
+C book/one-shot-or-none.md:L4213
 E 1
 N 1
 H 310d1df1110501fa3b28d4653012f4080b99a3efe2da050880c2689ce0acb00f
@@ -2261,7 +2261,7 @@ T       risen(Some(Bubble{x: 5, y: 95}))
 T         = Some(Bubble{x: 5.0, y: 105.0})
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-shot-or-none.md:L4262
+C book/one-shot-or-none.md:L4288
 E 1
 N 1
 H 63340ca5f9b9dd3aa01e0bdc2b536631d5207806763fe343e74daa6f6989f48f
@@ -2618,7 +2618,7 @@ T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T test result: ok. 22 passed, 0 failed
 T
-C book/wave-after-wave.md:L4486
+C book/wave-after-wave.md:L4459
 E 0
 N 0
 H 01d886bc546a09529d0d731d40fa157236fc8655fdf6294c20cf56923cbf7172
@@ -2631,7 +2631,7 @@ T dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
 T dbg line 17: next(.OnItsWay(1)) = Delivered
 T dbg line 18: next(.Delivered) = Delivered
 T
-C book/wave-after-wave.md:L4548
+C book/wave-after-wave.md:L4521
 E 0
 N 0
 H 2f67c6d5556665e5fbf59e1a2c0b4aa7d8ce4cd20853d403d8a40ca0daf0fe5b
@@ -2640,7 +2640,7 @@ T dbg line 9: score(.Ring(4)) = 20
 T dbg line 10: score(.Ring(9)) = 1
 T dbg line 11: score(.Miss) = 0
 T
-C book/wave-after-wave.md:L4590
+C book/wave-after-wave.md:L4563
 E 1
 N 1
 H ff94c932a32d5bc1d33463323722b8c7cca43d539cbc00035b4f9e4a4869440d
@@ -2655,7 +2655,7 @@ T       says(.Hungry(3))
 T         = "I want treats"
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/wave-after-wave.md:L4655
+C book/wave-after-wave.md:L4628
 E 1
 N 1
 H 56a41c89a21cdf025641960665902f0d0f7fd2dd8fe527a9ff1260d67aaae3bb
@@ -2669,7 +2669,7 @@ T         = Counting(0)
 T ok a ringing timer keeps ringing
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/wave-after-wave.md:L4729
+C book/wave-after-wave.md:L4702
 E 1
 N 1
 H 5fefaf006be1b4f9a28360b3a95c7febdd0bf1881e2f31bdc8fc4ed05082d607

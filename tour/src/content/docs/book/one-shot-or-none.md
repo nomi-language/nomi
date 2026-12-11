@@ -1006,9 +1006,15 @@ end
 //# A shot from the narwhal's tusk.
 ```
 <!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
 ok every sixth enemy to arrive is a shark
+ok a crab touches the narwhal closer than 19, and not at 19
+ok every arriving enemy starts outside the arena
 ok the board keeps the three runs with the most sand dollars
 ok the time survived reads as minutes and seconds
+ok the hearts are as many as the health
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
@@ -1021,7 +1027,7 @@ ok the nose does not curl and the tail end curls the whole pull
 ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
-test result: ok. 15 passed, 0 failed
+test result: ok. 21 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
