@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 591
-declared-cases 250
-failing 46
+records 597
+declared-cases 254
+failing 49
 C app-fields.md:L105
 E 0
 N 1
@@ -1196,6 +1196,109 @@ C book/many-shapes.md:L60
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/maybe-nothing.md:L20
+E 0
+N 1
+H f5b689ee39ba1c194da9f77248deeaf3f8d4e5cba59adf08698bf17f1ea99aee
+T ok every sixth enemy to arrive is a shark
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 13 passed, 0 failed
+T
+C book/maybe-nothing.md:L3258
+E 0
+N 0
+H fbf82941a2f4a6f8ea93abfa558f88a825b2093ce9c3a74654f3bf174b37f434
+T dbg line 7: Iter.first(queue) = Some("ada")
+T dbg line 8: Iter.first(nobody) = None
+T Next up: ada
+T Nobody is waiting
+T dbg line 13: String.to_int("41") = Some(41)
+T dbg line 14: String.to_int("forty") = None
+T Next year you will be 42
+T "forty" is not a number
+T
+C book/maybe-nothing.md:L3320
+E 0
+N 0
+H d3798a4a691eb5437cade381f4571ab79bdefd2d3392da7b6f251e8a629d765e
+T dbg line 4: Iter.min_by(words, fn word -> String.length(word)) = Some("fig")
+T dbg line 5: Iter.first(Iter.filter(words, fn word -> String.length(word) > 9)) = None
+T dbg line 6: String.to_int("twelve") = None
+T dbg line 7: doubled(String.to_int("21")) = 42
+T dbg line 8: doubled(String.to_int("twelve")) = 0
+T
+C book/maybe-nothing.md:L3360
+E 1
+N 1
+H bda053f5aad92fb117b224c19d79d98da11ac08fb4e8444a46f63beaffecef1e
+T ok a number
+T FAIL not a number
+T   line 17: assertion failed
+T     assert hearts("lots") == 5
+T     values:
+T       hearts("lots")
+T         = 0
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L3418
+E 1
+N 1
+H a08e8081e805b9f34fcce5cfb55d776d3ccf0619af553178c9576e6412824d9b
+T FAIL the nearest of three
+T   line 21: assertion failed
+T     assert nearest(Place{x: 0, y: 0}, [left, near, high]) == Some(near)
+T     values:
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       [left, near, high]
+T         = [Place{x: -90.0, y: 0.0}, Place{x: 30.0, y: 10.0}, Place{x: 0.0, y: 120.0}]
+T       nearest(Place{x: 0, y: 0}, [left, near, high])
+T         = Some(Place{x: 0.0, y: 120.0})
+T       Some(near)
+T         = Some(Place{x: 30.0, y: 10.0})
+T ok none to find
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L3490
+E 1
+N 1
+H 2c7db1e0a2b2889862c419c57033de579e23b8d8c1d29119acda6a573f94f530
+T FAIL a crab close by
+T   line 23: assertion failed
+T     assert in_range(Some(crab), Place{x: 0, y: 0}, 110) == Some(crab)
+T     values:
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(crab), Place{x: 0, y: 0}, 110)
+T         = None
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T FAIL a crab far away
+T   line 27: assertion failed
+T     assert in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110) == None
+T     values:
+T       Some(Place{x: 300, y: 0})
+T         = Some(Place{x: 300.0, y: 0.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110)
+T         = Some(Place{x: 300.0, y: 0.0})
+T ok no crab at all
+T test result: FAILED. 1 passed, 2 failed
 T
 C book/more-than-one-file.md:L1545
 E 1
