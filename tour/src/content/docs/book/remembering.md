@@ -525,16 +525,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the narwhal swims its drift, and turns back at a wall"
-    free = Narwhal.swum(Narwhal.new())
-    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
-
-    assert free.place == Place{x: 1.5, y: 0.5}
-    assert free.facing == 1
-    assert turned.drift == Drift{across: -1.5, up: 0.5}
-    assert turned.facing == -1
-end
-
 test "the swing starts at -10, reaches 10 halfway round and comes back"
     assert swing(0) == -10
     assert swing(20) == 10
@@ -813,16 +803,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the narwhal swims its drift, and turns back at a wall"
-    free = Narwhal.swum(Narwhal.new())
-    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
-
-    assert free.place == Place{x: 1.5, y: 0.5}
-    assert free.facing == 1
-    assert turned.drift == Drift{across: -1.5, up: 0.5}
-    assert turned.facing == -1
-end
-
 test "the swing starts at -10, reaches 10 halfway round and comes back"
     assert swing(0) == -10
     assert swing(20) == 10
@@ -1084,16 +1064,6 @@ fn eye(tick: Int) -> Picture
     picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
-end
-
-test "the narwhal swims its drift, and turns back at a wall"
-    free = Narwhal.swum(Narwhal.new())
-    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
-
-    assert free.place == Place{x: 1.5, y: 0.5}
-    assert free.facing == 1
-    assert turned.drift == Drift{across: -1.5, up: 0.5}
-    assert turned.facing == -1
 end
 
 test "the swing starts at -10, reaches 10 halfway round and comes back"
@@ -1426,16 +1396,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the narwhal swims its drift, and turns back at a wall"
-    free = Narwhal.swum(Narwhal.new())
-    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
-
-    assert free.place == Place{x: 1.5, y: 0.5}
-    assert free.facing == 1
-    assert turned.drift == Drift{across: -1.5, up: 0.5}
-    assert turned.facing == -1
-end
-
 test "the swing starts at -10, reaches 10 halfway round and comes back"
     assert swing(0) == -10
     assert swing(20) == 10
@@ -1497,6 +1457,23 @@ end
 ```
 
 In `main.nomi`, put `step` back to its one line, `Narwhal.swum(narwhal)`.
+
+Last, add a test for `swum` in `narwhal.nomi`, above the other three. It
+takes one tick from two places. In the middle, the narwhal moves by its
+drift and faces right. At the right wall, 188, it swims past, so its
+drift across turns around and it faces left.
+
+```nomi
+test "the narwhal swims its drift, and turns back at a wall"
+    free = Narwhal.swum(Narwhal.new())
+    turned = Narwhal.swum({..Narwhal.new(), place: Place{x: 188, y: 0}})
+
+    assert free.place == Place{x: 1.5, y: 0.5}
+    assert free.facing == 1
+    assert turned.drift == Drift{across: -1.5, up: 0.5}
+    assert turned.facing == -1
+end
+```
 
 <!-- edit here -->
 
