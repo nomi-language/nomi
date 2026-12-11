@@ -17,7 +17,7 @@ const (
 	PrecRange          = 7  // .. ..=
 	PrecAdditive       = 8  // + - ||| ^^^
 	PrecMultiplicative = 9  // * / &&& <<< >>>
-	PrecPrefix         = 10 // prefix - and ~~~
+	PrecPrefix         = 10 // prefix -, ~~~, try and must
 	PrecCall           = 11 // a call's `(`
 	PrecField          = 12 // field access
 )
@@ -139,7 +139,8 @@ const (
 	LeftOperand Side = iota
 	// RightOperand is an infix operator's right operand.
 	RightOperand
-	// PrefixOperand is the operand of prefix `-`, `~~~` or `not`.
+	// PrefixOperand is the operand of prefix `-`, `~~~`, `try`, `must` or
+	// `not`.
 	PrefixOperand
 )
 
@@ -147,7 +148,7 @@ const (
 // operator written op holds without parentheses: the level the parser
 // parses that operand at.
 //
-//   - A prefix `-` or `~~~` holds PrecPrefix, and `not`
+//   - A prefix `-`, `~~~`, `try` or `must` holds PrecPrefix, and `not`
 //     NotOperandPrecedence.
 //   - `is` and `in` chain with no comparison, so their operands hold only
 //     what binds tighter than every comparison.

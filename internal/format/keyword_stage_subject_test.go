@@ -41,5 +41,10 @@ func TestFormat_KeywordStageIsNoCaseSubject(t *testing.T) {
 		"    |> Result.map_err(fn e -> e)?\n" +
 		"    |> if then Ok(1) else Ok(2)\n" +
 		"end\n"
-	formatsKeepingMeaning(t, src, src)
+	want = "fn f(n: Result<Bool, String>) -> Result<Int, String>\n" +
+		"    n\n" +
+		"    |> try Result.map_err(fn e -> e)\n" +
+		"    |> if then Ok(1) else Ok(2)\n" +
+		"end\n"
+	formatsKeepingMeaning(t, src, want)
 }

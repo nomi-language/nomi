@@ -23,16 +23,3 @@ end`
 	_, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)
 }
-
-// `try` is an ordinary name.
-func TestCheckTryIsAName(t *testing.T) {
-	src := `fn try(x: Int) -> Int
-  x * 2
-end
-fn demo() -> Int
-  try = try(3)
-  try + 1
-end`
-	_, errs := checkSourceWithStdlib(src)
-	expectNoErrorsT(t, errs)
-}

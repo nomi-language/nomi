@@ -228,9 +228,9 @@ These words are reserved and cannot name anything:
 
 `and`, `as`, `assert`, `begin`, `break`, `case`, `continue`, `dbg`, `defer`,
 `else`, `end`, `enum`, `export`, `extern`, `fn`, `for`, `if`, `impl`,
-`import`, `in`, `interface`, `is`, `not`, `once`, `opaque`, `or`, `pub`,
-`refute`, `return`, `self`, `struct`, `subtype`, `tap`, `test`, `then`,
-`type`, `typealias`, `unreachable`, `when`, `where`, `with`.
+`import`, `in`, `interface`, `is`, `must`, `not`, `once`, `opaque`, `or`,
+`pub`, `refute`, `return`, `self`, `struct`, `subtype`, `tap`, `test`,
+`then`, `try`, `type`, `typealias`, `unreachable`, `when`, `where`, `with`.
 
 One written as a parameter, a binding, a field or a function's name is the
 error `` `type` is a keyword (declares a distinct type), so it can't name a

@@ -113,6 +113,8 @@ const (
 	TAP         // tap — pipe stage that runs a Unit lambda on the piped value and passes it on
 	END         // end — closes a body opened by a header line
 	BEGIN       // begin — opens a block expression, closed by `end`
+	TRY         // try — prefix: propagates the failure of its operand, `try parse(text)`
+	MUST        // must — prefix: traps on the failure of its operand, `must Iter.first(xs)`
 	DOC_COMMENT // /// doc comment text
 	COMMENT     // // line comment
 	TEST_PROMPT // //! attached test line prompt

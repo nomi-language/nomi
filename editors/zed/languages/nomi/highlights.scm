@@ -152,6 +152,8 @@
 "typealias" @keyword
 "in" @keyword
 "is" @keyword
+"must" @keyword
+"try" @keyword
 "not" @keyword
 "or" @keyword
 "and" @keyword

@@ -1256,13 +1256,14 @@ type Dbg struct {
 func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
-// Unwrap is `expr!`, a postfix `!` written against an expression whose type
-// is a Result or an Option: `Map.get(m, k)!`, `user.nickname!`. Its value is
-// the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
-// and Col are the `!`'s position.
+// Unwrap is `must expr`, or a postfix `!` written against the expression,
+// whose type is a Result or an Option: `must Map.get(m, k)`,
+// `user.nickname!`. Its value is the payload of Ok or Some; an Err or a None
+// traps at the operator's line. Line and Col are the operator's position,
+// the `must` or the `!`.
 //
-// As a pipe stage, `text |> String.to_int()!` unwraps the stage's result:
-// the pipe's Right is the Unwrap, and its Expr the stage.
+// As a pipe stage, `text |> must String.to_int()` unwraps the stage's
+// result: the pipe's Right is the Unwrap, and its Expr the stage.
 type Unwrap struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2971,13 +2972,14 @@ type Continue struct {
 func (*Continue) NodeType() string { return "Continue" }
 func (n *Continue) LineNum() int   { return n.Line }
 
-// TryOp is a postfix `?`, `parse(text)?`: on an Ok or a Some its value is
-// the payload, and on an Err or a None the enclosing function, lambda or
-// test returns that value. Line and Col are the `?`'s position.
+// TryOp is `try expr`, or a postfix `?` written against the expression,
+// `parse(text)?`: on an Ok or a Some its value is the payload, and on an Err
+// or a None the enclosing function, lambda or test returns that value. Line
+// and Col are the operator's position, the `try` or the `?`.
 //
 // Expr is nil for a `?` stage of a pipe, whose operand is the pipe's Left:
-// `text |> parse()?` is the pipe `text |> parse()` and then a `?` stage, and
-// so is the `?` of `|> then? fn v -> ...`.
+// `text |> try parse()` is the pipe `text |> parse()` and then a `?` stage,
+// and so are `text |> parse()?` and the `?` of `|> then? fn v -> ...`.
 type TryOp struct {
 	TriviaCarrier
 	SpanCarrier

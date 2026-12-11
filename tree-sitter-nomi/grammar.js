@@ -460,7 +460,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|subtype|tap|test|then|todo|type(alias)?|unreachable|when|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|must|not|once|opaque|or|pub|refute|return|self|setup|struct|subtype|tap|test|then|todo|try|type(alias)?|unreachable|when|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -2384,21 +2384,36 @@ module.exports = grammar({
       ')',
     ))),
 
-    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
-    // Result or Option of the expression it is written against. It binds as
-    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
-    // `!=` is longer, so the lexer takes it where both could stand.
-    unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
-    lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
+    // `must Map.get(m, k)`, or a postfix `!`, `user.nickname!`: unwraps the
+    // Result or Option of its operand. The prefix `must` binds as prefix `-`
+    // does (10), so `must a.b` unwraps the field and `must a() + 1` adds to
+    // the payload. The postfix `!` binds as tightly as a call or a field
+    // access, so `a.b!.c` reads `(a.b)!.c`. `!=` is longer, so the lexer takes
+    // it where both could stand.
+    unwrap_expression: $ => choice(
+      prec(12, seq(field('value', $._expression), $.bang)),
+      prec(10, seq('must', field('value', $._expression))),
+    ),
+    lambda_body_unwrap_expression: $ => choice(
+      prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
+      prec(10, seq('must', field('value', $._lambda_body_expression))),
+    ),
     bang: _ => token.immediate('!'),
-    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
-    // an Err or a None the enclosing function returns it. It binds as a `!`
-    // does. In a pipe, `x |> f()?` reads the `?` against the stage. After a
-    // lowercase name the `?` is the name's (`identifier`), so a try on a
-    // name is written `(found)?`. Two in a row, `f()??`, parse as nested;
-    // the Go parser refuses them, and `(f()?)?` is how Nomi writes it.
-    try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
-    lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
+    // `try parse(text)`, or a postfix `?`, `parse(text)?`: on an Ok or a
+    // Some the payload, and on an Err or a None the enclosing function
+    // returns it. Each binds as `must` and `!` do. In a pipe, `x |> try f()`
+    // and `x |> f()?` try the stage. After a lowercase name the `?` is the
+    // name's (`identifier`), so a postfix try on a name is written
+    // `(found)?`. Two in a row, `f()??`, parse as nested; the Go parser
+    // refuses them, and `(f()?)?` is how Nomi writes it.
+    try_expression: $ => choice(
+      prec(12, seq(field('value', $._expression), $.question)),
+      prec(10, seq('try', field('value', $._expression))),
+    ),
+    lambda_body_try_expression: $ => choice(
+      prec(12, seq(field('value', $._lambda_body_expression), $.question)),
+      prec(10, seq('try', field('value', $._lambda_body_expression))),
+    ),
     question: _ => token.immediate('?'),
 
     field_access: $ => choice(

@@ -3,7 +3,6 @@ package parser
 import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/token"
 	"reflect"
 	"strings"
 	"testing"
@@ -2872,26 +2871,6 @@ func TestParseTryKeywordPosition(t *testing.T) {
 	tryOp := expr.(*ast.TryOp)
 	if tryOp.Line != 1 || tryOp.Col != 6 {
 		t.Errorf("expected the `?` at (1,6), got (%d,%d)", tryOp.Line, tryOp.Col)
-	}
-}
-
-func TestTryIsAName(t *testing.T) {
-	// `try` and `try_send` are ordinary identifiers.
-	for _, src := range []string{"try", "try_send"} {
-		tokens := lexer.Lex(src)
-		if tokens[0].Type != token.IDENT || tokens[0].Lexeme != src {
-			t.Fatalf("%s: got %s %q, want an IDENT", src, tokens[0].Type, tokens[0].Lexeme)
-		}
-	}
-	// `try` binds a value and names a function.
-	nodes := parse(t, "fn try(x: Int) -> Int\n    x\nend\ntry = try(1)")
-	if fn, ok := nodes[0].(*ast.FuncDef); !ok || fn.Name != "try" {
-		t.Fatalf("first node is %#v, want fn try", nodes[0])
-	}
-	if call, ok := parseExpr(t, "try(1)").(*ast.Call); !ok {
-		t.Fatalf("try(1) is not a call")
-	} else if id, ok := call.Func.(*ast.Ident); !ok || id.Name != "try" {
-		t.Fatalf("callee is %#v", call.Func)
 	}
 }
 
