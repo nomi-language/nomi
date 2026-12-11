@@ -195,7 +195,7 @@ func TestTry_CarriesNoBoundary(t *testing.T) {
 	if uses := tr.AppendUses(nil); len(uses) != 1 || uses[0] != 4 {
 		t.Errorf("a reads %v", uses)
 	}
-	if got := tr.String(); got != `try t4 "parse(-1)?"` {
+	if got := tr.String(); got != `try t4 "try parse(-1)"` {
 		t.Errorf("String is %q", got)
 	}
 	if tr.Src() == NoTemp {

@@ -173,7 +173,7 @@ test "a name that traps fails its row under the rendered row"
 
     assert AssertionFailure.format(failure) == """
         subtest 0: line 164: its name trapped: `NonZeroInt.try_from(n)` found nothing
-          "\${12 / NonZeroInt.try_from(n)!}"
+          "\${12 / must NonZeroInt.try_from(n)}"
         1 of 3 subtests failed
         """
 end

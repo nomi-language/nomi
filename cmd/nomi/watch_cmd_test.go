@@ -182,7 +182,7 @@ func TestRunWatch_RunsAgainOnEveryChange(t *testing.T) {
 	at := out.await(t, ctx, 0, "one\n")
 
 	writeSource(t, app, "import std::io\n\nfn main()\n  io.print(\"two!\")\nend\n")
-	at = out.await(t, ctx, at, "app.nomi changed; running again\nmust two\n")
+	at = out.await(t, ctx, at, "app.nomi changed; running again\ntwo!\n")
 
 	// A build error is printed as `nomi run` prints it, and the next change
 	// runs again.

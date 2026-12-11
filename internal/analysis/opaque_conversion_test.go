@@ -224,7 +224,7 @@ func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 		{"a generic function value", "    f: (Int) -> Option<Pct> = gen.make\n    dbg f(5)\n", "Pct", bound("Pct", "TryFrom<Int>"), 34},
 		{"a type with a TryFrom of its own", "    dbg gen.from_float<Kelvin>(1.0)\n", "Kelvin", bound("Kelvin", "TryFrom<Float>"), 9},
 		{"an impl's where", "    dbg gen.Maker.build(gen.Box{v: must ids.pct(5)}, 7)\n", "Pct", "no impl of `TryFrom` for `Pct` (required by the call `gen.Maker.build`)", 24},
-		{"a TryFrom value", "    dbg take(must ids.pct(5))\n", "Pct", "no impl of `TryFrom` for `Pct` (required by parameter `x` of `take`)", 21},
+		{"a TryFrom value", "    dbg take(must ids.pct(5))\n", "Pct", "no impl of `TryFrom` for `Pct` (required by parameter `x` of `take`)", 26},
 		{"a call through TryFrom", "    q: Option<Pct> = TryFrom.try_from(7)\n    dbg q\n", "Pct", "no impl of `TryFrom` for `Pct` (required by the call `TryFrom.try_from`)", 38},
 	}
 	for _, tc := range cases {

@@ -67,5 +67,5 @@ fn main()
     end
     io.inspect(f(4))
 end
-`, "label 2\nbody 5\nmust 2\nmust first\nOk(20)\nmust first\nErr(\"neg -1\")\ntry 5\n4\nn=2\nSpot{n: 4}\nSpot{n: 3}\none\npos\n1\n")
+`, "label 2\nbody 5\n2!\nfirst!\nOk(20)\nfirst!\nErr(\"neg -1\")\n5?\n4\nn=2\nSpot{n: 4}\nSpot{n: 3}\none\npos\n1\n")
 }

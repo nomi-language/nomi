@@ -78,7 +78,7 @@ fn main() -> Result<Unit, io.Error>
     _ = try fs.read_text("notes.txt")
     Ok(Unit)
 end
-`, []string{"std::fs | program | main.nomi:7:21 | call fs.read_text | main(root)"}},
+`, []string{"std::fs | program | main.nomi:7:25 | call fs.read_text | main(root)"}},
 		{"network client", `import
     std::http
     std::url.Url
@@ -88,14 +88,14 @@ fn main() -> Result<Unit, http.Error>
     _ = try http.get(must Url.parse("https://example.com"))
     Ok(Unit)
 end
-`, []string{"std::http | program | main.nomi:7:17 | call http.get | main(root)"}},
+`, []string{"std::http | program | main.nomi:7:21 | call http.get | main(root)"}},
 		{"server", `import std::http
 
 fn main() -> Result<Unit, http.Error>
     _ = try http.listen()
     Ok(Unit)
 end
-`, []string{"std::http | program | main.nomi:4:20 | call http.listen | main(root)"}},
+`, []string{"std::http | program | main.nomi:4:24 | call http.listen | main(root)"}},
 		{"process", `import
     std::io
     std::process.{self, Command}
@@ -105,7 +105,7 @@ fn main() -> Result<Unit, io.Error>
     _ = try process.run(Command{program: "make"})
     Ok(Unit)
 end
-`, []string{"std::process | program | main.nomi:7:20 | call process.run | main(root)"}},
+`, []string{"std::process | program | main.nomi:7:24 | call process.run | main(root)"}},
 		{"output", `import std::io
 
 fn main()

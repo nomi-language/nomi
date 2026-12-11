@@ -36,7 +36,7 @@ fn main()
   end
   read(True) |> io.print()
   read(False) |> io.print()
-end`, "hello\nmust hello\n"},
+end`, "hello\nhello!\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
