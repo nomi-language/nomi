@@ -544,44 +544,44 @@ T       podium(runners)
 T         = ["MO", "ELI"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-thing-with-parts.md:L18
+C book/a-thing-with-parts.md:L1009
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L315
-E 0
-N 0
-H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
-T dbg line 11: moved.x = 150.0
-T dbg line 12: moved.size = 1.0
-T dbg line 13: ship.x = 0.0
-T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
-T
-C book/a-thing-with-parts.md:L519
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L645
+C book/a-thing-with-parts.md:L1363
 E 1
 N 1
-H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
+H 602cdb23741a2f01c42ff91586a5366d9b124b44abfc01eafe0d19cb529c76d2
 T FAIL grown doubles the size
-T   line 15: assertion failed
-T     assert grown(ship).size == 100%
+T   line 16: assertion failed
+T     assert grown(narwhal).size == 200%
 T     values:
-T       ship
-T         = Ship{size: 0.5, x: 10.0, y: 20.0}
-T       grown(ship).size
-T         = 0.5
+T       narwhal
+T         = Narwhal{age: 0, size: 1.0, x: 10.0, y: 20.0}
+T       grown(narwhal).size
+T         = 1.0
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L711
+C book/a-thing-with-parts.md:L1431
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L19
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L652
+E 0
+N 0
+H e27c9e5f37f196b57bef75b978685dcc61b63275f2bb029f489447a4dffede32
+T dbg line 12: moved.x = 150.0
+T dbg line 13: moved.size = 2.0
+T dbg line 14: narwhal.x = 0.0
+T dbg line 15: moved = Narwhal{x: 150.0, y: 50.0, size: 2.0, age: 0}
 T
 C book/and-or-not.md:L1212
 E 0
