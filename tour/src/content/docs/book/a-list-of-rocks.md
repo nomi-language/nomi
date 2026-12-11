@@ -1,48 +1,271 @@
 ---
-title: "18. A list of rocks"
-description: "Learn Programming with Nomi, chapter 18: keep every rock of the game in one list, and do something to each of them with Iter.map."
+title: "18. A list of crabs"
+description: "Learn Programming with Nomi, chapter 18: keep every crab of the game in one list, and do something with each of them with Iter.map."
 ---
 
-The game of [chapter 17](/book/change-the-game/) has a ship, a star to
-catch, a score and walls. It has nothing to avoid. This chapter puts rocks
-in the sky. It is the first chapter of Part 3, which is about programs
-that work with many things at once.
+The game of [chapter 17](/book/change-the-game/) has a narwhal, sand
+dollars to gather, a count and walls. Nothing else lives in the sea. This
+chapter puts crabs in it. It is the first chapter of Part 3, which is about
+programs that work with many things at once.
 
 Start with the program below. It is the game you finished in
-[chapter 17](/book/change-the-game/#into-the-game), with no rocks yet.
-Press **Play**, click the picture, and fly the ship with the arrow keys:
-the walls keep it on the canvas, and catching the star adds one to the
-score. In this chapter you change this program, step by step, until rocks
-fall through the sky.
+[chapter 17](/book/change-the-game/#a-narwhal-that-glides), with one more
+tab, `enemies.nomi`. It holds the crab you drew in
+[chapter 7](/book/functions-that-use-functions/), which now takes its color
+as an input. The input's type is `picture.Color`, the type of `.Orange` and
+every other color. Nothing calls `crab` yet. Press **Play**, click the
+picture and swim the narwhal around. In this chapter you change this
+program, step by step, until crabs cross the sea.
 
 ```nomi-run build
 // FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    narwhal.{Narwhal, Place}
+    screen
 end
 
 struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
 end
 
 fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+    canvas.run(fresh(), step, scene)
 end
 
+fn fresh() -> Game
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+    }
+end
+
+// One tick of the game.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    cleared = Game.gathered(game, narwhal)
+
+    {..cleared, narwhal:}
 end
 
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    [
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
+end
+
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(screen.wide / 2 - 70, row)
+end
+
+// FILE: enemies.nomi
+//# The crabs in the arena.
+
+import std::picture.{self, Picture}
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    legs =
+        [
+            leg(-7, 3,  -5, 6,  color),
+            leg(7,  3,  5,  6,  color),
+            leg(-8, -1, -5, -4, color),
+            leg(8,  -1, 5,  -4, color),
+            leg(-6, -4, -4, -5, color),
+            leg(6,  -4, 4,  -5, color),
+            leg(-3, 4,  0,  5,  color),
+            leg(3,  4,  0,  5,  color),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12, color), claw(12, color)]
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn leg(x: Float, y: Float, across: Float, up: Float, color: picture.Color) -> Picture
+    picture.line(across, up)
+    |> picture.outline(color, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float, color: picture.Color) -> Picture
+    picture.oval(6, 8)
+    |> picture.fill(color)
+    |> picture.move(x, 10)
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  1.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        // The tail beats only while the narwhal moves faster than 0.2 a
+        // tick: while the drift's square is more than 0.2's.
+        beat = if drift.across * drift.across + drift.up * drift.up > 0.2 * 0.2 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
+    end
+end
+
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
 end
 
 fn between(n: Float, low: Float, high: Float) -> Float
@@ -51,386 +274,388 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
 
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+    ahead - behind
 end
 
-fn key_down?(input: Input, key: Key) -> Bool
+fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
 end
 
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
     |> picture.group()
+    |> picture.move(8, 1)
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
-// FILE: space.nomi
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the sea floor drawn on it.
+
 import std::picture.{self, Picture}
 
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
+once wide: Float = 400
+once high: Float = 300
 
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
+ok between keeps a number inside its limits
+ok an eased drift goes a share of the way
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok the tail beats only while the narwhal moves
+test result: ok. 8 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 reads input
 -->
 
-## Five rocks, one field
+## Five crabs in one list
 
-One rock would be one more field in `Game`, one more line in `scene` and
-one more line in `step`. Five rocks would be five of each, and twenty
-would be twenty of each. A list holds them all in one field. In this
-section the rocks stand still. Later in this chapter they fall.
+One crab would be one more part in `Game`, one more line in `scene` and
+one more line in `step`. Five crabs would be five of each, and twenty
+would be twenty of each. A list holds them all in one part. In this
+section the crabs stand still. Later in this chapter they walk.
 
 ### A list in the state
 
-`Rock` is a struct in `space.nomi`, beside `Star`. It has an `x` and a
-`y`, as `Star` does, and its own `draw`, which makes a brown circle. Open
-`space.nomi`, the second tab, and add `Rock` below `Star`, above
-`sky`:
+A crab in the game is an `Enemy`: a struct with one part, its `place`, and
+its own `draw`. Open `enemies.nomi`, the second tab. Add `narwhal.Place` to
+its import, and add `Enemy` below the import:
 
 ```nomi
-struct Rock
-    x: Float
-    y: Float
+import
+    std::picture.{self, Picture}
+    narwhal.Place
+end
 
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
+struct Enemy
+    place: Place
+
+    fn draw(enemy: Enemy) -> Picture
+        Place.moved_to(crab(.Orange), enemy.place)
     end
 end
 ```
 
-`Game`, in `main.nomi`, gets a fourth field, `rocks`. Its type is
-`List<Rock>`, a list of rocks. You have written lists since
+`Game`, in `main.nomi`, gets a fourth part, `enemies`. Its type is
+`List<Enemy>`, a list of enemies. You have written lists since
 [chapter 3](/book/many-shapes/), with square brackets and commas. Those
 were lists of pictures. A list can hold values of any type, as long as
-every item has the same type. Change `Game` to this:
-
-```nomi
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
-```
-
-The field names `Rock`, so the import at the top of `main.nomi` names it
-too, beside `Ship` and `Star`. Change the import to this:
+every item has the same type. Add `enemies.Enemy` to the import at the top
+of `main.nomi`, and the new part to `Game`:
 
 ```nomi
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
+    enemies.Enemy
+    narwhal.{Narwhal, Place}
+    screen
 end
+
+struct Game
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+    enemies:     List<Enemy>
 ```
 
-`main` writes the five rocks into a list, one on each line, and names it
-`all_rocks`. Then it puts that list in the game as `rocks`. Change `main`
-to this:
+`fresh` writes the five crabs into a list, `crabs`, one on each line, and
+puts it in the game as `enemies`. Change `fresh` to this:
 
 ```nomi
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+fn fresh() -> Game
+    crabs = [
+        Enemy{place: Place{x: -170, y: -100}},
+        Enemy{place: Place{x: -100, y: -40}},
+        Enemy{place: Place{x: -30, y: 20}},
+        Enemy{place: Place{x: 40, y: 80}},
+        Enemy{place: Place{x: 110, y: -70}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+        enemies:     crabs,
     }
-
-    canvas.run(start, step, scene)
 end
 ```
 
 <!-- edit here -->
 
-```nomi-step
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
-
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
-
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
-    ]
-
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
-end
-
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
-
-    if has_caught?(moved) then scored(moved) else moved
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-
-Press **Play**. The game holds five rocks now, but you see none of them,
+Press **Play**. The game holds five crabs now, but you see none of them,
 because `scene` does not draw them yet.
 
-### Something for each rock
+### Something for each crab
 
-`scene` needs a picture of every rock. `draw_rocks`, a new function, makes
-one picture of them all. Add it to `main.nomi`, below `scene`:
-
-```nomi
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-```
-
-`scene` calls `draw_rocks` after the star and before the ship, so the
-ship flies in front of the rocks. Change `scene` to this:
+`scene` needs a picture of every crab. Add one line to its list, after the
+sand dollar and before the narwhal, so the narwhal swims over the crabs:
 
 ```nomi
+// The picture of the game.
 fn scene(game: Game) -> Picture
     [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        ..Iter.map(game.enemies, Enemy.draw),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
     ]
     |> picture.group()
 end
@@ -438,246 +663,319 @@ end
 
 <!-- edit here -->
 
-```nomi-step
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
+Press **Play**. Five orange crabs stand on the sea floor, and the narwhal
+swims over them. They stand still, because `step` does not move them.
 
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
+The new line works in two parts:
 
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
-    ]
-
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
-end
-
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
-
-    if has_caught?(moved) then scored(moved) else moved
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
-    |> picture.group()
-end
-
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-
-Press **Play**. Five brown rocks stand in the sky, and the ship flies in
-front of them. Nothing in `step` changes at this step, so the rocks stand
-still.
-
-`draw_rocks` makes the picture of the rocks in three steps:
-
-- `Iter.map(Rock.draw)` calls `Rock.draw` once for each rock and hands on
-  the five pictures, in the same order. `Rock.draw` has no parentheses
-  after it, because you are not calling it. You are handing it to
-  `Iter.map`, which calls it, as you handed `scene` to `canvas.animate` in
+- `Iter.map(game.enemies, Enemy.draw)` calls `Enemy.draw` once for each
+  crab and hands on the five pictures, in the same order. `Enemy.draw` has
+  no parentheses after it, because you are not calling it. You are handing
+  it to `Iter.map`, which calls it, as you handed `scene` to
+  `canvas.animate` in
   [chapter 8](/book/time-is-a-number/#handing-over-a-function).
-- `Iter.to_list()` collects those pictures into a list, because `Iter.map`
-  hands its results on one at a time and `picture.group` takes a list.
-  Chapter 22 says more about this step.
-- `picture.group()` makes one picture of the list, as it has since
-  [chapter 3](/book/many-shapes/).
+- The two dots in front put each of those pictures into the list, where
+  the line stands. They work as the two dots of a changed copy,
+  `{..game, ...}`, which bring in every part of the struct.
 
-`Iter` is short for "iterate", which means to go through things one
-after another. Its functions work through a list an item at a time, and
-`map` is the one you will use most.
+`Iter` is short for "iterate", which means to go through things one after
+another. `map` is the `Iter` function you will use most.
 
-Nothing in `draw_rocks` says five. It works for one rock, for fifty, and
+Nothing in the new line says five. It works for one crab, for fifty, and
 for none.
 
 ## Change it
 
 Make these changes to your program, and press **Play** after each.
 
-1. In `main`, add a sixth rock to the list: `Rock{x: -110, y: 40},` on a
-   line of its own. Nothing else has to change.
-2. Take out every rock but one. The program still runs.
-3. In `space.nomi`, the second tab, change `.Brown` in `Rock.draw` to
-   `.Orange`. Every rock changes, because `Iter.map` calls the same
-   function for each of them.
-4. Take the `|> Iter.to_list()` line out of `draw_rocks`. The message
-   says that `picture.group` takes a `List<Picture>` and the pipe passes
-   an `Iter<Picture>`, and its help line gives the fix. Put the line
-   back.
+1. In `fresh`, add a sixth crab to the list:
+   `Enemy{place: Place{x: 150, y: 20}},` on a line of its own. Nothing
+   else has to change.
+2. Take out every crab but one. The program still runs.
+3. In `enemies.nomi`, the second tab, change `.Orange` in `Enemy.draw` to
+   `.Red`. Every crab changes, because `Iter.map` calls the same function
+   for each of them.
+4. In `scene`, take out the two dots in front of `Iter.map`. The message
+   says the list expected a `Picture` and got an `Iter<Picture>`, pictures
+   not yet put in. Put the dots back.
 5. Press **Reset to this step** above your program, and then **Are you
-   sure?**. Your program is back as it was before these changes, ready
-   next part.
+   sure?**. Your program is back as it was before these changes, ready for
+   the next part.
 
 <!-- edit here -->
 
 ```nomi-step
 // FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
+    enemies.Enemy
+    narwhal.{Narwhal, Place}
+    screen
 end
 
 struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+    enemies:     List<Enemy>
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
 end
 
 fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+    canvas.run(fresh(), step, scene)
+end
+
+fn fresh() -> Game
+    crabs = [
+        Enemy{place: Place{x: -170, y: -100}},
+        Enemy{place: Place{x: -100, y: -40}},
+        Enemy{place: Place{x: -30, y: 20}},
+        Enemy{place: Place{x: 40, y: 80}},
+        Enemy{place: Place{x: 110, y: -70}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+        enemies:     crabs,
     }
-
-    canvas.run(start, step, scene)
 end
 
+// One tick of the game.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    cleared = Game.gathered(game, narwhal)
+
+    {..cleared, narwhal:}
 end
 
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    [
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        ..Iter.map(game.enemies, Enemy.draw),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
+end
+
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(screen.wide / 2 - 70, row)
+end
+
+// FILE: enemies.nomi
+//# The crabs in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Place
+end
+
+struct Enemy
+    place: Place
+
+    fn draw(enemy: Enemy) -> Picture
+        Place.moved_to(crab(.Orange), enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    legs =
+        [
+            leg(-7, 3,  -5, 6,  color),
+            leg(7,  3,  5,  6,  color),
+            leg(-8, -1, -5, -4, color),
+            leg(8,  -1, 5,  -4, color),
+            leg(-6, -4, -4, -5, color),
+            leg(6,  -4, 4,  -5, color),
+            leg(-3, 4,  0,  5,  color),
+            leg(3,  4,  0,  5,  color),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12, color), claw(12, color)]
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn leg(x: Float, y: Float, across: Float, up: Float, color: picture.Color) -> Picture
+    picture.line(across, up)
+    |> picture.outline(color, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float, color: picture.Color) -> Picture
+    picture.oval(6, 8)
+    |> picture.fill(color)
+    |> picture.move(x, 10)
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  1.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        // The tail beats only while the narwhal moves faster than 0.2 a
+        // tick: while the drift's square is more than 0.2's.
+        beat = if drift.across * drift.across + drift.up * drift.up > 0.2 * 0.2 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
+    end
+end
+
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
 end
 
 fn between(n: Float, low: Float, high: Float) -> Float
@@ -686,115 +984,170 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
 
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+    ahead - behind
 end
 
-fn key_down?(input: Input, key: Key) -> Bool
+fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
 end
 
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
     |> picture.group()
+    |> picture.move(8, 1)
 end
 
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
-// FILE: space.nomi
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the sea floor drawn on it.
+
 import std::picture.{self, Picture}
 
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
+once wide: Float = 400
+once high: Float = 300
 
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 
 ## Any list, any function
 
-`Iter.map` is not only for rocks. In chapters 6 and 7 a row of trees was
-a list with one call to `tree` for each place. The program below starts
-from a list of the places and maps `tree` over it.
+`Iter.map` is not only for crabs. In [chapter 6](/book/your-own-shapes/) a
+row of sand dollars was a list with one call of `sand_dollar` for each
+place. The program below starts from a list of the places and maps
+`sand_dollar` over it.
 
 ```nomi-run
 import
@@ -803,54 +1156,39 @@ import
 end
 
 fn main()
-    [-120, 0, 120]
-    |> Iter.map(tree)
-    |> Iter.to_list()
+    [..Iter.map([-120, -60, 0, 60, 120], sand_dollar)]
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Float) -> picture.Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
-
-    crown =
-        picture.circle(35)
-        |> picture.fill(.Green)
-        |> picture.move(0, 55)
-
-    [trunk, crown]
-    |> picture.group()
-    |> picture.move(x, -30)
+fn sand_dollar(x: Float) -> picture.Picture
+    picture.circle(10)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> picture.move(x, -130)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -120.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
-Restore
+Move{x: -120.0, y: -130.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
-Restore
+Move{x: -60.0, y: -130.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 120.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 0.0, y: -130.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
+Save
+Move{x: 60.0, y: -130.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 120.0, y: -130.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 -->
 
@@ -858,23 +1196,20 @@ Numbers go in and pictures come out. The items `Iter.map` hands on can
 have a different type from the items it was given. What has to fit is the
 function: it takes one item of the list as its input.
 
-Add a fourth number to the list and press **Run**. A fourth tree
+Add a sixth number to the list and press **Run**. A sixth sand dollar
 appears.
 
 ## Predict it
 
-This program draws nothing. It maps `double` over a list of numbers,
-then prints the result and the list it started from. Decide what the two
-lines print, then press **Show me**.
+This program draws nothing. It maps `double` over a list of numbers, then
+prints the result and the list it started from. Decide what the two lines
+print, then press **Show me**.
 
 ```nomi-run predict
 fn main()
     numbers = [1, 2, 3]
 
-    doubles =
-        numbers
-        |> Iter.map(double)
-        |> Iter.to_list()
+    doubles = [..Iter.map(numbers, double)]
 
     dbg doubles
     dbg numbers
@@ -885,124 +1220,386 @@ fn double(n: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 9: doubles = [2, 4, 6]
-dbg line 10: numbers = [1, 2, 3]
+dbg line 6: doubles = [2, 4, 6]
+dbg line 7: numbers = [1, 2, 3]
 -->
 
-`doubles` is `[2, 4, 6]`: each number went through `double`. `numbers` is
-still `[1, 2, 3]`. `Iter.map` makes new values and leaves the list it was
-given alone, as a changed copy of a struct leaves the struct alone.
+`doubles` is `[2, 4, 6]`: each number went through `double`, and the two
+dots put the results in a new list. `numbers` is still `[1, 2, 3]`.
+`Iter.map` makes new values and leaves the list it was given alone, as a
+changed copy of a struct leaves the struct alone.
 
-## Rocks that fall
+## Crabs that cross
 
 A game changes because `step` makes a new state from the old one each
 tick. A list in the state changes the same way: `step` makes a new list
 from the old one, and `Iter.map` is how.
 
-Go on with your program, the standing rocks.
+Go on with your program, the standing crabs.
 
-`fallen` makes the next rock from one rock: two lower, or back at the top
-once it is below the bottom edge. It is a rule about one rock and knows
-nothing about lists. A function that belongs to `Rock` goes inside
-`struct Rock`, beside `draw`, as in
-[chapter 14](/book/more-than-one-file/). In `space.nomi`, add `fallen`
-there, so that `Rock` reads:
+`stepped` makes the next crab from one crab: 1.2 to the left, or back in
+at the right once it is past the left edge. It is a rule about one crab
+and knows nothing about lists. The edge is half the screen's width and 15
+more, so a crab is out of sight before it comes back. In `enemies.nomi`,
+add `screen` to the import, and add `stepped` to `Enemy`, so that the
+import and `Enemy` read:
 
 ```nomi
-struct Rock
-    x: Float
-    y: Float
+import
+    std::picture.{self, Picture}
+    narwhal.Place
+    screen
+end
 
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
+struct Enemy
+    place: Place
+
+    // A crab walks left 1.2 a tick. Past the left edge, it comes back in at
+    // the right.
+    fn stepped(enemy: Enemy) -> Enemy
+        edge = screen.wide / 2 + 15
+        x = enemy.place.x - 1.2
+
+        {..enemy, place: Place{x: if x < -edge then edge else x, y: enemy.place.y}}
     end
 
-    fn fallen(rock: Rock) -> Rock
-        if rock.y < -160 then
-            {..rock, y: 160}
-        else
-            {..rock, y: rock.y - 2}
-        end
+    fn draw(enemy: Enemy) -> Picture
+        Place.moved_to(crab(.Orange), enemy.place)
     end
 end
 ```
 
-`all_fallen` maps that rule over the rocks and collects the results into
-a list, because the `rocks` field is a `List<Rock>`. It calls the rule
-through its type, as `Rock.fallen`, the way `draw_rocks` calls
-`Rock.draw`. Add `all_fallen` to `main.nomi`, below `step`:
+`advanced` makes the next game, with every crab stepped. It maps the rule
+over the crabs and puts what comes out in a new list, with `[..` in front
+and `]` after, because the `enemies` part is a `List<Enemy>`. In
+`main.nomi`, add it to `Game`, above `gathered`:
 
 ```nomi
-fn all_fallen(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.fallen)
-    |> Iter.to_list()
-end
+    fn advanced(game: Game) -> Game
+        {..game, enemies: [..Iter.map(game.enemies, Enemy.stepped)]}
+    end
 ```
 
-`step` puts that list into the moved game, beside the steered ship. Its
-first line is the one that changes. Change `step` to this:
+`step` calls it before the narwhal gathers. Change `step` to this:
 
 ```nomi
+// The stages run in this order: the enemies advance, and the narwhal
+// gathers what is in reach.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    moved = Game.advanced(game)
+
+    cleared = Game.gathered(moved, narwhal)
+
+    {..cleared, narwhal:}
 end
+```
+
+Last, the crabs should walk in from past the right edge. In `fresh`, add
+400 to each crab's `x`:
+
+```nomi
+    crabs = [
+        Enemy{place: Place{x: 230, y: -100}},
+        Enemy{place: Place{x: 300, y: -40}},
+        Enemy{place: Place{x: 370, y: 20}},
+        Enemy{place: Place{x: 440, y: 80}},
+        Enemy{place: Place{x: 510, y: -70}},
+    ]
 ```
 
 <!-- edit here -->
 
 ```nomi-step
 // FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
+    enemies.Enemy
+    narwhal.{Narwhal, Place}
+    screen
 end
 
 struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+    enemies:     List<Enemy>
+
+    fn advanced(game: Game) -> Game
+        {..game, enemies: [..Iter.map(game.enemies, Enemy.stepped)]}
+    end
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
 end
 
 fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+    canvas.run(fresh(), step, scene)
+end
+
+fn fresh() -> Game
+    crabs = [
+        Enemy{place: Place{x: 230, y: -100}},
+        Enemy{place: Place{x: 300, y: -40}},
+        Enemy{place: Place{x: 370, y: 20}},
+        Enemy{place: Place{x: 440, y: 80}},
+        Enemy{place: Place{x: 510, y: -70}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+        enemies:     crabs,
     }
-
-    canvas.run(start, step, scene)
 end
 
+// The stages run in this order: the enemies advance, and the narwhal
+// gathers what is in reach.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    moved = Game.advanced(game)
+
+    cleared = Game.gathered(moved, narwhal)
+
+    {..cleared, narwhal:}
 end
 
-fn all_fallen(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.fallen)
-    |> Iter.to_list()
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    [
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        ..Iter.map(game.enemies, Enemy.draw),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
 end
 
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(screen.wide / 2 - 70, row)
+end
+
+// FILE: enemies.nomi
+//# The crabs in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Place
+    screen
+end
+
+struct Enemy
+    place: Place
+
+    // A crab walks left 1.2 a tick. Past the left edge, it comes back in at
+    // the right.
+    fn stepped(enemy: Enemy) -> Enemy
+        edge = screen.wide / 2 + 15
+        x = enemy.place.x - 1.2
+
+        {..enemy, place: Place{x: if x < -edge then edge else x, y: enemy.place.y}}
+    end
+
+    fn draw(enemy: Enemy) -> Picture
+        Place.moved_to(crab(.Orange), enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    legs =
+        [
+            leg(-7, 3,  -5, 6,  color),
+            leg(7,  3,  5,  6,  color),
+            leg(-8, -1, -5, -4, color),
+            leg(8,  -1, 5,  -4, color),
+            leg(-6, -4, -4, -5, color),
+            leg(6,  -4, 4,  -5, color),
+            leg(-3, 4,  0,  5,  color),
+            leg(3,  4,  0,  5,  color),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12, color), claw(12, color)]
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn leg(x: Float, y: Float, across: Float, up: Float, color: picture.Color) -> Picture
+    picture.line(across, up)
+    |> picture.outline(color, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float, color: picture.Color) -> Picture
+    picture.oval(6, 8)
+    |> picture.fill(color)
+    |> picture.move(x, 10)
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  1.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        // The tail beats only while the narwhal moves faster than 0.2 a
+        // tick: while the drift's square is more than 0.2's.
+        beat = if drift.across * drift.across + drift.up * drift.up > 0.2 * 0.2 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
+    end
+end
+
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
 end
 
 fn between(n: Float, low: Float, high: Float) -> Float
@@ -1011,1307 +1608,640 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
 
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
+    ahead - behind
 end
 
-fn key_down?(input: Input, key: Key) -> Bool
+fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
 end
 
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
     |> picture.group()
+    |> picture.move(8, 1)
 end
 
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
 end
 
-// FILE: space.nomi
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the sea floor drawn on it.
+
 import std::picture.{self, Picture}
 
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
+once wide: Float = 400
+once high: Float = 300
 
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-
-    fn fallen(rock: Rock) -> Rock
-        if rock.y < -160 then
-            {..rock, y: 160}
-        else
-            {..rock, y: rock.y - 2}
-        end
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 
-Press **Play**. The rocks fall, and each one that leaves the bottom comes
-back at the top.
+Press **Play**. The crabs walk in from the right one after another, cross
+the sea, and come back in at the right.
 
-The program maps over its rocks twice each tick. In `scene` it makes
-pictures from rocks. In `step` it makes rocks from rocks.
+The program maps over its crabs twice each tick. In `scene` it makes
+pictures from crabs. In `step` it makes crabs from crabs.
 
-For now a rock passes through the ship and nothing happens, and chapters
+For now a crab walks under the narwhal and nothing happens, and chapters
 20 and 21 change that.
 
 ## Your turn
 
 ### Ten to the right
 
-`all_nudged` should hand back the rocks it was given, each moved 10 to
-the right. `nudged` moves one rock and is already written. `all_nudged`
-hands the list back as it was. Fix it until all three tests pass.
+`all_nudged` should hand back the crabs it was given, each moved 10 to the
+right. `nudged` moves one crab and is already written. `all_nudged` hands
+the list back as it was. Fix it until all three tests pass.
 
 ```nomi-run lesson
-// FILE: main.nomi
-import space.Rock
-
-fn all_nudged(rocks: List<Rock>) -> List<Rock>
-    rocks
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
 end
 
-fn nudged(rock: Rock) -> Rock
-    {..rock, x: rock.x + 10}
+struct Enemy
+    place: Place
+end
+
+fn all_nudged(crabs: List<Enemy>) -> List<Enemy>
+    crabs
+end
+
+fn nudged(enemy: Enemy) -> Enemy
+    {..enemy, place: Place{x: enemy.place.x + 10, y: enemy.place.y}}
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two rocks both move 10 to the right"
-    rocks = [Rock{x: 0, y: 0}, Rock{x: 50, y: 20}]
+test "two crabs both move 10 to the right"
+    crabs = [
+        Enemy{place: Place{x: 0, y: 0}},
+        Enemy{place: Place{x: 50, y: 20}},
+    ]
 
-    assert all_nudged(rocks) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+    assert all_nudged(crabs) == [
+        Enemy{place: Place{x: 10, y: 0}},
+        Enemy{place: Place{x: 60, y: 20}},
+    ]
 end
 
-test "one rock moves"
-    assert all_nudged([Rock{x: -5, y: 7}]) == [Rock{x: 5, y: 7}]
+test "one crab moves"
+    crab = Enemy{place: Place{x: -5, y: 7}}
+    moved = Enemy{place: Place{x: 5, y: 7}}
+
+    assert all_nudged([crab]) == [moved]
 end
 
-test "no rocks stay no rocks"
+test "no crabs stay no crabs"
     assert all_nudged([]) == []
 end
-
-// FILE: space.nomi
-struct Rock
-    x: Float
-    y: Float
-end
 ```
 
 ```nomi-hint
-Iter.map(nudged) calls nudged once for each rock.
+Iter.map(crabs, nudged) calls nudged once for each crab.
 ```
 
 ```nomi-hint
-Pipe rocks into Iter.map(nudged), and then into Iter.to_list().
+Put what it hands on in a list with two dots in front: [..Iter.map(crabs, nudged)].
 ```
 
 ```nomi-solution
-// FILE: main.nomi
-import space.Rock
-
-fn all_nudged(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(nudged)
-    |> Iter.to_list()
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
 end
 
-fn nudged(rock: Rock) -> Rock
-    {..rock, x: rock.x + 10}
+struct Enemy
+    place: Place
+end
+
+fn all_nudged(crabs: List<Enemy>) -> List<Enemy>
+    [..Iter.map(crabs, nudged)]
+end
+
+fn nudged(enemy: Enemy) -> Enemy
+    {..enemy, place: Place{x: enemy.place.x + 10, y: enemy.place.y}}
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two rocks both move 10 to the right"
-    rocks = [Rock{x: 0, y: 0}, Rock{x: 50, y: 20}]
+test "two crabs both move 10 to the right"
+    crabs = [
+        Enemy{place: Place{x: 0, y: 0}},
+        Enemy{place: Place{x: 50, y: 20}},
+    ]
 
-    assert all_nudged(rocks) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+    assert all_nudged(crabs) == [
+        Enemy{place: Place{x: 10, y: 0}},
+        Enemy{place: Place{x: 60, y: 20}},
+    ]
 end
 
-test "one rock moves"
-    assert all_nudged([Rock{x: -5, y: 7}]) == [Rock{x: 5, y: 7}]
+test "one crab moves"
+    crab = Enemy{place: Place{x: -5, y: 7}}
+    moved = Enemy{place: Place{x: 5, y: 7}}
+
+    assert all_nudged([crab]) == [moved]
 end
 
-test "no rocks stay no rocks"
+test "no crabs stay no crabs"
     assert all_nudged([]) == []
 end
+```
 
-// FILE: space.nomi
-struct Rock
+### A bubble for each crab
+
+Here the crabs are only shells. `bubble` is written: it makes a small
+white ring a little above one crab. Nothing calls it yet. In the goal
+there is a bubble above every crab. Add the bubbles to the list in
+`scene`, after the crabs.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture.{self, Picture}
+end
+
+// A point in the arena.
+struct Place
     x: Float
     y: Float
 end
-```
 
-### A shadow for each rock
+struct Enemy
+    place: Place
 
-`shadow` is written: it makes a small gray circle at the bottom of the
-picture, under one rock. Nothing calls it yet. In the goal there is a
-shadow under every rock. Write a function that makes one picture of the
-shadows from a list of rocks, and call it in `scene`, before the rocks.
-
-```nomi-run lesson
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
-
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
+    // The crab's shell. The game draws its legs, claws and eyes too.
+    fn draw(enemy: Enemy) -> Picture
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(.Orange)
+        |> picture.move(enemy.place.x, enemy.place.y)
+    end
 end
 
 fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+    crabs = [
+        Enemy{place: Place{x: -120, y: -60}},
+        Enemy{place: Place{x: -20, y: 40}},
+        Enemy{place: Place{x: 90, y: -10}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
+    canvas.show(scene(crabs))
 end
 
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
-
-    if has_caught?(moved) then scored(moved) else moved
-end
-
-fn all_fallen(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.fallen)
-    |> Iter.to_list()
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn scene(crabs: List<Enemy>) -> Picture
+    [floor(), ..Iter.map(crabs, Enemy.draw)]
     |> picture.group()
 end
 
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
+// A bubble a little above one crab.
+fn bubble(enemy: Enemy) -> Picture
+    picture.circle(3)
+    |> picture.outline(.White, 1)
+    |> picture.move(enemy.place.x, enemy.place.y + 14)
 end
 
-fn shadow(rock: Rock) -> Picture
-    picture.circle(10)
-    |> picture.fill(.Gray)
-    |> picture.move(rock.x, -140)
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-
-    fn fallen(rock: Rock) -> Rock
-        if rock.y < -160 then
-            {..rock, y: 160}
-        else
-            {..rock, y: rock.y - 2}
-        end
-    end
-end
-
-fn sky() -> Picture
+fn floor() -> Picture
     picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -20.0, y: 40.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: 80.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: 90.0, y: -10.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
-Save
-Move{x: -75.0, y: 30.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 60.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 10.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 40.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-reads input
 -->
 
 ```nomi-hint
-It looks like draw_rocks, with shadow in place of Rock.draw: pipe rocks into Iter.map(shadow), then Iter.to_list(), then picture.group().
+It looks like the crabs' line, with bubble in place of Enemy.draw.
 ```
 
 ```nomi-hint
-In scene, add a call to it with game.rocks to the list, right before draw_rocks(game.rocks).
+Add ..Iter.map(crabs, bubble) to the list in scene, after ..Iter.map(crabs, Enemy.draw).
 ```
 
 ```nomi-solution
-// FILE: main.nomi
 import
-    std::canvas.{self, Input, Key}
+    std::canvas
     std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
 end
 
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+end
+
+struct Enemy
+    place: Place
+
+    // The crab's shell. The game draws its legs, claws and eyes too.
+    fn draw(enemy: Enemy) -> Picture
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(.Orange)
+        |> picture.move(enemy.place.x, enemy.place.y)
+    end
 end
 
 fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+    crabs = [
+        Enemy{place: Place{x: -120, y: -60}},
+        Enemy{place: Place{x: -20, y: 40}},
+        Enemy{place: Place{x: 90, y: -10}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
+    canvas.show(scene(crabs))
 end
 
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_fallen(game.rocks)}
-
-    if has_caught?(moved) then scored(moved) else moved
-end
-
-fn all_fallen(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.fallen)
-    |> Iter.to_list()
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_shadows(game.rocks),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn scene(crabs: List<Enemy>) -> Picture
+    [floor(), ..Iter.map(crabs, Enemy.draw), ..Iter.map(crabs, bubble)]
     |> picture.group()
 end
 
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
+// A bubble a little above one crab.
+fn bubble(enemy: Enemy) -> Picture
+    picture.circle(3)
+    |> picture.outline(.White, 1)
+    |> picture.move(enemy.place.x, enemy.place.y + 14)
 end
 
-fn draw_shadows(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(shadow)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn shadow(rock: Rock) -> Picture
-    picture.circle(10)
-    |> picture.fill(.Gray)
-    |> picture.move(rock.x, -140)
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-
-    fn fallen(rock: Rock) -> Rock
-        if rock.y < -160 then
-            {..rock, y: 160}
-        else
-            {..rock, y: rock.y - 2}
-        end
-    end
-end
-
-fn sky() -> Picture
+fn floor() -> Picture
     picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Move{x: -20.0, y: 40.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: -150.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Move{x: 90.0, y: -10.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: -75.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Move{x: -120.0, y: -46.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0})}
 Restore
 Save
-Move{x: 0.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Move{x: -20.0, y: 54.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0})}
 Restore
 Save
-Move{x: 75.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: -140.0}
-Circle{radius: 10.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 80.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 30.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 60.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 10.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 40.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: 90.0, y: 4.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0})}
 Restore
 -->
 
-### Rocks from the side
+### Crabs that climb
 
-`step` moves the rocks with `all_slid`, which maps `Rock.slid` over the
-list. `slid` hands its rock back as it was, so the rocks stand still. In
-the goal each rock moves 3 to the right every tick, and one that goes past
-the right edge, where `x` is more than 200, comes back at the left edge.
-Change only `slid`, in `Rock` in `space.nomi`: the list code stays
-as it is, because `Iter.map` does not care what the rule is.
+`step` moves the crabs by mapping `Enemy.stepped` over them. `stepped`
+hands its crab back as it was, so the crabs stand still. In the goal each
+crab walks up 2 every tick, and one that goes past the top edge, where `y`
+is more than 165, comes back in at the bottom, at -165. Change only
+`stepped`: the list code stays as it is, because `Iter.map` does not care
+what the rule is.
 
 ```nomi-run lesson
-// FILE: main.nomi
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
 end
 
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+end
+
+struct Enemy
+    place: Place
+
+    fn stepped(enemy: Enemy) -> Enemy
+        enemy
+    end
+
+    // The crab's shell. The game draws its legs, claws and eyes too.
+    fn draw(enemy: Enemy) -> Picture
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(.Orange)
+        |> picture.move(enemy.place.x, enemy.place.y)
+    end
 end
 
 fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
+    crabs = [
+        Enemy{place: Place{x: -120, y: -60}},
+        Enemy{place: Place{x: -20, y: 40}},
+        Enemy{place: Place{x: 90, y: 120}},
     ]
 
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
+    canvas.run(crabs, step, scene)
 end
 
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_slid(game.rocks)}
-
-    if has_caught?(moved) then scored(moved) else moved
+fn step(crabs: List<Enemy>, _input: Input) -> List<Enemy>
+    [..Iter.map(crabs, Enemy.stepped)]
 end
 
-fn all_slid(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.slid)
-    |> Iter.to_list()
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
+fn scene(crabs: List<Enemy>) -> Picture
+    [floor(), ..Iter.map(crabs, Enemy.draw)]
     |> picture.group()
 end
 
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-
-    fn slid(rock: Rock) -> Rock
-        rock
-    end
-end
-
-fn sky() -> Picture
+fn floor() -> Picture
     picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-reads input
--->
-
-```nomi-hint
-Write slid the way fallen was written earlier in the chapter: an if that checks the rock, with x in place of y.
-```
-
-```nomi-hint
-If rock.x > 200, hand back {..rock, x: -200}. Otherwise hand back {..rock, x: rock.x + 3}.
-```
-
-```nomi-solution
-// FILE: main.nomi
-import
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    space.{self, Rock, Ship, Star}
-end
-
-struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
-    rocks: List<Rock>
-end
-
-fn main()
-    all_rocks = [
-        Rock{x: -150, y: 140},
-        Rock{x: -75, y: 90},
-        Rock{x: 0, y: 120},
-        Rock{x: 75, y: 70},
-        Rock{x: 150, y: 100},
-    ]
-
-    start = Game{
-        ship:  Ship{x: -120, y: -60, speed: 4},
-        star:  Star{x: 100, y: 60},
-        score: 0,
-        rocks: all_rocks,
-    }
-
-    canvas.run(start, step, scene)
-end
-
-fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input)), rocks: all_slid(game.rocks)}
-
-    if has_caught?(moved) then scored(moved) else moved
-end
-
-fn all_slid(rocks: List<Rock>) -> List<Rock>
-    rocks
-    |> Iter.map(Rock.slid)
-    |> Iter.to_list()
-end
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
-fn scene(game: Game) -> Picture
-    [
-        space.sky(),
-        Star.draw(game.star),
-        draw_rocks(game.rocks),
-        Ship.draw(game.ship),
-        draw_score(game.score),
-    ]
-    |> picture.group()
-end
-
-fn draw_rocks(rocks: List<Rock>) -> Picture
-    rocks
-    |> Iter.map(Rock.draw)
-    |> Iter.to_list()
-    |> picture.group()
-end
-
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
-end
-
-// FILE: space.nomi
-import std::picture.{self, Picture}
-
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
-
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
-
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
-    end
-end
-
-struct Star
-    x: Float
-    y: Float
-
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
-    end
-end
-
-struct Rock
-    x: Float
-    y: Float
-
-    fn draw(rock: Rock) -> Picture
-        picture.circle(14)
-        |> picture.fill(.Brown)
-        |> picture.move(rock.x, rock.y)
-    end
-
-    fn slid(rock: Rock) -> Rock
-        if rock.x > 200 then
-            {..rock, x: -200}
-        else
-            {..rock, x: rock.x + 3}
-        end
-    end
-end
-
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -150.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -75.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 75.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Save
-Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -60.0, y: 140.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: 15.0, y: 90.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -20.0, y: 40.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 90.0, y: 120.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
-Save
-Move{x: 165.0, y: 70.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
-Save
-Move{x: -164.0, y: 100.0}
-Circle{radius: 14.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
-Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: -120.0, y: -60.0}
-Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Rectangle{width: 90.0, height: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Move{x: -20.0, y: 40.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 90.0, y: 120.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+-->
+
+```nomi-hint
+Write stepped the way the game's stepped was written earlier in the chapter, with y in place of x, and adding 2 instead of taking away 1.2.
+```
+
+```nomi-hint
+Work out y = enemy.place.y + 2. Then hand back {..enemy, place: Place{x: enemy.place.x, y: if y > 165 then -165 else y}}.
+```
+
+```nomi-solution
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+end
+
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+end
+
+struct Enemy
+    place: Place
+
+    fn stepped(enemy: Enemy) -> Enemy
+        y = enemy.place.y + 2
+
+        {..enemy, place: Place{x: enemy.place.x, y: if y > 165 then -165 else y}}
+    end
+
+    // The crab's shell. The game draws its legs, claws and eyes too.
+    fn draw(enemy: Enemy) -> Picture
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(.Orange)
+        |> picture.move(enemy.place.x, enemy.place.y)
+    end
+end
+
+fn main()
+    crabs = [
+        Enemy{place: Place{x: -120, y: -60}},
+        Enemy{place: Place{x: -20, y: 40}},
+        Enemy{place: Place{x: 90, y: 120}},
+    ]
+
+    canvas.run(crabs, step, scene)
+end
+
+fn step(crabs: List<Enemy>, _input: Input) -> List<Enemy>
+    [..Iter.map(crabs, Enemy.stepped)]
+end
+
+fn scene(crabs: List<Enemy>) -> Picture
+    [floor(), ..Iter.map(crabs, Enemy.draw)]
+    |> picture.group()
+end
+
+fn floor() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: -120.0, y: -60.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -20.0, y: 40.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 90.0, y: 120.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: -120.0, y: 0.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -20.0, y: 100.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 90.0, y: -151.0}
+Curve{points: [(-9.0, 0.0), (-6.0, 5.0), (6.0, 5.0), (9.0, 0.0), (6.0, -5.0), (-6.0, -5.0)], fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
 ## What you learned
 
-- A list can hold structs. Its type names what is in it: `List<Rock>`.
-- A list can be a field of the state, so one field holds every rock.
+- A list can hold structs. Its type names what is in it: `List<Enemy>`.
+- A list can be a part of the state, so one part holds every crab.
 - `Iter.map` calls a function once for each item of a list and hands on
   the results, in the same order.
 - A function handed to another function is written by its name, with no
   parentheses.
-- `Iter.to_list` collects what `Iter.map` hands on into a list.
+- Two dots in a list put in everything `Iter.map` hands on:
+  `[..Iter.map(crabs, nudged)]`.
 - `Iter.map` makes new values. The list it was given stays as it was.
 - A program written with `Iter.map` does not say how many items there
   are.
 
 Next: [A function with no name](/book/a-function-with-no-name/), where the
-rocks follow the ship.
+crabs follow the narwhal, with a function that has no name.
