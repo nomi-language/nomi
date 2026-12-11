@@ -496,6 +496,9 @@ fn floor() -> Picture
 end
 ```
 <!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab walks left 1.2 a tick, and past the left edge it comes back at the right
 ok between keeps a number inside its limits
 ok an eased drift goes a share of the way
 ok the narwhal glides: it speeds up over several ticks
@@ -504,7 +507,7 @@ ok the swing starts at -10, reaches 10 halfway round and comes back
 ok the narwhal blinks for 6 ticks of every 60
 ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
-test result: ok. 8 passed, 0 failed
+test result: ok. 11 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

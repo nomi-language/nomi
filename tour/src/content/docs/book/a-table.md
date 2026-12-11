@@ -828,8 +828,14 @@ fn purse(dollars: Int, x: Float, y: Float) -> Picture
 end
 ```
 <!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
 ok every sixth enemy to arrive is a shark
+ok a crab touches the narwhal closer than 19, and not at 19
+ok every arriving enemy starts outside the arena
 ok the time survived reads as minutes and seconds
+ok the hearts are as many as the health
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
@@ -840,7 +846,7 @@ ok the tail beats only while the narwhal moves
 ok between keeps a number inside its limits
 ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
-test result: ok. 12 passed, 0 failed
+test result: ok. 18 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
