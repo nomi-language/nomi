@@ -395,8 +395,8 @@ pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Pic
 end
 
 // A step as host.present takes it: its code, then its numbers. An Int (a
-// color's part, a polygon's count of points) crosses as itself and a Float
-// (a length, a place, an angle, a factor) as its IEEE 754 bits
+// color's part, a count of points) crosses as itself and a Float (a
+// length, a place, an angle, a factor) as its IEEE 754 bits
 // (Float.to_bits), so both arrive exact. The codes are internal/stdcanvas's,
 // which reads them back.
 fn step_codes(step: Step) -> List<Int>
@@ -420,29 +420,36 @@ fn step_codes(step: Step) -> List<Int>
             [6, Float.to_bits(amount)]
 
         .Circle{radius:, fill:, outline:} ->
-            [7, Float.to_bits(radius), ..paint_codes(fill), ..outline_codes(outline)]
+            [7, Float.to_bits(radius), ..fill_codes(fill), ..outline_codes(outline)]
 
         .Rectangle{width: w, height: h, fill:, outline:} ->
-            [8, Float.to_bits(w), Float.to_bits(h), ..paint_codes(fill), ..outline_codes(outline)]
+            [8, Float.to_bits(w), Float.to_bits(h), ..fill_codes(fill), ..outline_codes(outline)]
+
+        .Oval{width: w, height: h, fill:, outline:} ->
+            [12, Float.to_bits(w), Float.to_bits(h), ..fill_codes(fill), ..outline_codes(outline)]
 
         .Line{x:, y:, color:, thickness:} ->
             [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
 
-        .Ring{radius:, color:, thickness:} ->
-            [12, Float.to_bits(radius), ..paint_codes(color), Float.to_bits(thickness)]
-
         .Text{fill:, outline:, ..} ->
-            [10, ..paint_codes(fill), ..outline_codes(outline)]
+            [10, ..fill_codes(fill), ..outline_codes(outline)]
 
-        // A polygon's points cross as their count and then each x and y.
         .Polygon{points:, fill:, outline:} ->
-            corners =
-                points
-                |> Iter.flat_map(fn (x, y) -> [Float.to_bits(x), Float.to_bits(y)])
-                |> Iter.to_list()
+            [11, ..point_codes(points), ..fill_codes(fill), ..outline_codes(outline)]
 
-            [11, List.length(points), ..corners, ..paint_codes(fill), ..outline_codes(outline)]
+        .Curve{points:, fill:, outline:} ->
+            [13, ..point_codes(points), ..fill_codes(fill), ..outline_codes(outline)]
     end
+end
+
+// A polygon's or a curve's points as their count and then each x and y.
+fn point_codes(points: List<(Float, Float)>) -> List<Int>
+    corners =
+        points
+        |> Iter.flat_map(fn (x, y) -> [Float.to_bits(x), Float.to_bits(y)])
+        |> Iter.to_list()
+
+    [List.length(points), ..corners]
 end
 
 fn step_words(step: Step) -> List<String>
@@ -454,6 +461,14 @@ end
 
 fn paint_codes(paint: Paint) -> List<Int>
     [paint.red, paint.green, paint.blue]
+end
+
+// A fill as 1 and its color, or four zeros for none.
+fn fill_codes(fill: Option<Paint>) -> List<Int>
+    case fill
+        Some(paint) -> [1, ..paint_codes(paint)]
+        None        -> [0, 0, 0, 0]
+    end
 end
 
 // An outline as 1 and its color and thickness, or five zeros for none.
@@ -488,6 +503,7 @@ end
 
 test "each step crosses as its code and its numbers"
     red = Paint{red: 255, green: 0, blue: 0}
+    fill = Some(red)
     edge = Some(Outline{color: red, thickness: 4})
     bits = Float.to_bits
     four = bits(4)
@@ -499,9 +515,10 @@ test "each step crosses as its code and its numbers"
     assert step_codes(.Scale{factor: 0.5}) == [5, 0x3FE0_0000_0000_0000]
     assert step_codes(.Opacity{amount: 0.25}) == [6, 0x3FD0_0000_0000_0000]
 
-    assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
+    assert step_codes(.Circle{radius: 9, fill:, outline: None}) == [
         7,
         bits(9),
+        1,
         255,
         0,
         0,
@@ -512,10 +529,26 @@ test "each step crosses as its code and its numbers"
         0,
     ]
 
-    assert step_codes(.Rectangle{width: 2, height: 3, fill: red, outline: edge}) == [
+    // A shape with nothing inside crosses its fill as four zeros.
+    assert step_codes(.Circle{radius: 9, fill: None, outline: edge}) == [
+        7,
+        bits(9),
+        0,
+        0,
+        0,
+        0,
+        1,
+        255,
+        0,
+        0,
+        four,
+    ]
+
+    assert step_codes(.Rectangle{width: 2, height: 3, fill:, outline: edge}) == [
         8,
         bits(2),
         bits(3),
+        1,
         255,
         0,
         0,
@@ -524,6 +557,21 @@ test "each step crosses as its code and its numbers"
         0,
         0,
         four,
+    ]
+
+    assert step_codes(.Oval{width: 2, height: 3, fill:, outline: None}) == [
+        12,
+        bits(2),
+        bits(3),
+        1,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
     ]
 
     assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [
@@ -536,20 +584,11 @@ test "each step crosses as its code and its numbers"
         bits(5),
     ]
 
-    assert step_codes(.Ring{radius: 3, color: red, thickness: 5}) == [
-        12,
-        bits(3),
-        255,
-        0,
-        0,
-        bits(5),
+    assert step_codes(.Text{words: "hi", fill:, outline: None}) == [
+        10, 1, 255, 0, 0, 0, 0, 0, 0, 0,
     ]
 
-    assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
-        10, 255, 0, 0, 0, 0, 0, 0, 0,
-    ]
-
-    assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill: red, outline: edge}) == [
+    assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill:, outline: edge}) == [
         11,
         3,
         bits(1),
@@ -558,6 +597,7 @@ test "each step crosses as its code and its numbers"
         bits(4),
         bits(5),
         bits(-6),
+        1,
         255,
         0,
         0,
@@ -568,10 +608,30 @@ test "each step crosses as its code and its numbers"
         four,
     ]
 
-    assert step_codes(.Polygon{points: [], fill: red, outline: None}) == [
-        11, 0, 255, 0, 0, 0, 0, 0, 0, 0,
+    assert step_codes(.Polygon{points: [], fill:, outline: None}) == [
+        11, 0, 1, 255, 0, 0, 0, 0, 0, 0, 0,
     ]
 
-    assert step_words(.Text{words: "hi", fill: red, outline: None}) == ["hi"]
+    assert step_codes(.Curve{points: [(1, 2), (-3, 4), (5, -6)], fill: None, outline: None}) == [
+        13,
+        3,
+        bits(1),
+        bits(2),
+        bits(-3),
+        bits(4),
+        bits(5),
+        bits(-6),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    ]
+
+    assert step_words(.Text{words: "hi", fill:, outline: None}) == ["hi"]
     assert step_words(.Save) == []
 end

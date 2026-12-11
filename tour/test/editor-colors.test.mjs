@@ -24,8 +24,8 @@ import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 const SOURCE = 'import std::io\n\nfn main()\n    io.println("hi")\nend';
 const LESSON = `${SOURCE}\n\ntest "it runs"\n    assert True\nend`;
 const FILES = `// FILE: main.nomi\n${SOURCE}\n\n// FILE: nomi.toml\n[package]\nname = "hi"`;
-const STILL = "first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}";
-const MOVING = `${STILL}\nlater frame:\nStage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const STILL = "first frame:\nStage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}";
+const MOVING = `${STILL}\nlater frame:\nStage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}`;
 
 // The blocks, in page order, by the name a failure gives.
 const BLOCKS = [

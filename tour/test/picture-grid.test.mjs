@@ -51,7 +51,7 @@ test("the grid's lines fall at the stage's multiples of 100", () => {
 const toml = '[package]\nname = "picture"\nentry_points = ["main"]\n\n[dependencies]\nplay = { dir = "tour_packages/play" }';
 const program = (body) => `import play\n\nfn main()\n    ${body} |> play.show()\nend`;
 const twoFiles = (body) => `// FILE: main.nomi\n${program(body)}\n\n// FILE: nomi.toml\n${toml}`;
-const circle = (r) => `Circle{radius: ${r}.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const circle = (r) => `Circle{radius: ${r}.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}`;
 const frame = (r) => `first frame:\nStage{width: 400, height: 300}\n${circle(r)}`;
 // An animation's record, and a game's: an animation whose program reads
 // its input.

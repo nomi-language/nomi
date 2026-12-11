@@ -101,12 +101,15 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpTurn, Degrees: 90},
 		{Op: OpScale, Factor: 0.5},
 		{Op: OpOpacity, Amount: 0.25},
-		{Op: OpCircle, Radius: 30, Fill: red},
-		{Op: OpRectangle, Width: 40, Height: 10, Fill: red, Outline: edge},
+		{Op: OpCircle, Radius: 30, Fill: &red},
+		{Op: OpRectangle, Width: 40, Height: 10, Fill: &red, Outline: edge},
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
-		{Op: OpText, Words: "🚀", Fill: red, Outline: edge},
-		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: blue, Outline: edge},
-		{Op: OpRing, Radius: 7, Color: red, Thickness: 1.5},
+		{Op: OpText, Words: "🚀", Fill: &red, Outline: edge},
+		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: &blue, Outline: edge},
+		{Op: OpOval, Width: 40, Height: 10, Fill: &red},
+		// A square's four corners: each edge's controls are a sixth of the
+		// way along the line from the point before to the point after.
+		{Op: OpCurve, Points: []Point{{0, 0}, {6, 0}, {6, 6}, {0, 6}}, Fill: &blue},
 		{Op: OpRestore},
 	}
 	// One step of every kind: a kind added to Op without a step here fails.
@@ -165,11 +168,50 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		"lineWidth = 3",
 		"stroke()",
 		"beginPath()",
-		"arc(0, 0, 7, 0, 6.283)",
-		`strokeStyle = "rgb(255, 0, 0)"`,
-		"lineWidth = 1.5",
-		"stroke()",
+		"ellipse(0, 0, 20, 5, 0, 0, 6.283)",
+		`fillStyle = "rgb(255, 0, 0)"`,
+		"fill()",
+		"beginPath()",
+		"moveTo(0, 0)",
+		"bezierCurveTo(1, -1, 5, -1, 6, 0)",
+		"bezierCurveTo(7, 1, 7, 5, 6, 6)",
+		"bezierCurveTo(5, 7, 1, 7, 0, 6)",
+		"bezierCurveTo(-1, 5, -1, 1, 0, 0)",
+		"closePath()",
+		`fillStyle = "rgb(0, 0, 255)"`,
+		"fill()",
 		"restore()",
+		"restore()",
+	))
+}
+
+// A shape with no fill is never filled: only its outline is drawn, and a
+// text with no fill is only stroked.
+func TestBrowser_AShapeWithNoFillDrawsOnlyItsOutline(t *testing.T) {
+	ctx := newFakeContext(400, 300)
+	white := &Outline{Color: Paint{Red: 255, Green: 255, Blue: 255}, Thickness: 2}
+	newBrowser(ctx.value, nil).Present(on400([]Step{
+		{Op: OpCircle, Radius: 30, Outline: white},
+		{Op: OpText, Words: "hi", Outline: white},
+		{Op: OpOval, Width: 4, Height: 2},
+	}))
+	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
+		"beginPath()",
+		"arc(0, 0, 30, 0, 6.283)",
+		`strokeStyle = "rgb(255, 255, 255)"`,
+		"lineWidth = 2",
+		"stroke()",
+		"save()",
+		"scale(1, -1)",
+		`font = "24px system-ui, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif"`,
+		`textAlign = "center"`,
+		`textBaseline = "middle"`,
+		`strokeStyle = "rgb(255, 255, 255)"`,
+		"lineWidth = 2",
+		`strokeText("hi", 0, 0)`,
+		"restore()",
+		"beginPath()",
+		"ellipse(0, 0, 2, 1, 0, 0, 6.283)",
 		"restore()",
 	))
 }
@@ -216,20 +258,22 @@ func TestBrowser_SavesNestAndBalance(t *testing.T) {
 	}
 }
 
-// A circle or a ring of no radius, a polygon of fewer than three points
-// and an edge of no thickness draw nothing, and an opacity past its range is held to
-// it.
+// A circle of no radius, an oval of no width or height, a polygon or a
+// curve of fewer than three points and an edge of no thickness draw
+// nothing, and an opacity past its range is held to it.
 func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	ctx := newFakeContext(400, 300)
+	black := &Paint{}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
-		{Op: OpCircle, Radius: -4},
+		{Op: OpCircle, Radius: -4, Fill: black},
 		{Op: OpLine, X: 1, Y: 1, Thickness: 0},
-		{Op: OpRing, Radius: 0, Thickness: 2},
-		{Op: OpRing, Radius: 3, Thickness: 0},
+		{Op: OpOval, Width: 0, Height: 2, Fill: black},
+		{Op: OpOval, Width: 3, Height: -1, Fill: black},
 		{Op: OpOpacity, Amount: 1.5},
-		{Op: OpCircle, Radius: 2, Outline: &Outline{Thickness: 0}},
-		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}},
-		{Op: OpPolygon},
+		{Op: OpCircle, Radius: 2, Fill: black, Outline: &Outline{Thickness: 0}},
+		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}, Fill: black},
+		{Op: OpPolygon, Fill: black},
+		{Op: OpCurve, Points: []Point{{1, 1}, {2, 2}}, Fill: black},
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"globalAlpha = 1",

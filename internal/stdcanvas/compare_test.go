@@ -7,8 +7,9 @@ import "testing"
 // a reader can see, or in a way no sentence names.
 func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	const (
-		black = "Paint{red: 0, green: 0, blue: 0}"
-		green = "Paint{red: 0, green: 128, blue: 0}"
+		black = "Some(Paint{red: 0, green: 0, blue: 0})"
+		green = "Some(Paint{red: 0, green: 128, blue: 0})"
+		none  = "None"
 	)
 	circle := func(r string) string { return "Circle{radius: " + r + ", fill: " + black + ", outline: None}\n" }
 	rect := func(w, h, fill string) string {
@@ -23,9 +24,13 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	polygon := func(points, fill string) string {
 		return "Polygon{points: " + points + ", fill: " + fill + ", outline: None}\n"
 	}
-	ring := func(r, color, thickness string) string {
-		return "Ring{radius: " + r + ", color: " + color + ", thickness: " + thickness + "}\n"
+	oval := func(w, h, fill string) string {
+		return "Oval{width: " + w + ", height: " + h + ", fill: " + fill + ", outline: None}\n"
 	}
+	curve := func(points, fill string) string {
+		return "Curve{points: " + points + ", fill: " + fill + ", outline: None}\n"
+	}
+	const square = "[(0.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)]"
 	const (
 		stage = "Stage{width: 400, height: 300}\n"
 		wide  = "Stage{width: 800, height: 300}\n"
@@ -71,14 +76,22 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		// Turned about the origin, the first point lands elsewhere.
 		{"a polygon turned", turned("90.0", polygon("[(10.0, 0.0), (20.0, 0.0), (10.0, 10.0)]", green)), polygon("[(10.0, 0.0), (20.0, 0.0), (10.0, 10.0)]", green), false, DifferentPlace},
 		{"the same box, other corners", polygon("[(0.0, 0.0), (40.0, 0.0), (0.0, 30.0)]", green), polygon("[(0.0, 0.0), (40.0, 30.0), (0.0, 30.0)]", green), false, ""},
-		// A ring is sized by its radius and thickness, and colored by its
-		// color.
-		{"the same ring", ring("20.0", green, "2.0"), ring("20.0", green, "2.0"), true, ""},
-		{"a circle for a ring", ring("20.0", black, "2.0"), circle("20.0"), false, DifferentKind},
-		{"a wider ring", ring("20.0", green, "2.0"), ring("30.0", green, "2.0"), false, DifferentSize},
-		{"a thicker ring", ring("20.0", green, "2.0"), ring("20.0", green, "4.0"), false, DifferentSize},
-		{"a ring left black", ring("20.0", green, "2.0"), ring("20.0", black, "2.0"), false, DifferentColor},
-		{"a ring moved", moved("5.0", "0.0", ring("20.0", green, "2.0")), ring("20.0", green, "2.0"), false, DifferentPlace},
+		// An oval is sized by its width and height.
+		{"the same oval", oval("40.0", "20.0", green), oval("40.0", "20.0", green), true, ""},
+		{"a circle for an oval", oval("40.0", "40.0", black), circle("20.0"), false, DifferentKind},
+		{"a wider oval", oval("40.0", "20.0", green), oval("60.0", "20.0", green), false, DifferentSize},
+		{"an oval on its side", oval("40.0", "20.0", green), oval("20.0", "40.0", green), false, DifferentSize},
+		{"an oval moved", moved("5.0", "0.0", oval("40.0", "20.0", green)), oval("40.0", "20.0", green), false, DifferentPlace},
+		// A curve is sized and placed as a polygon is.
+		{"the same curve", curve(square, green), curve(square, green), true, ""},
+		{"a polygon for a curve", curve(square, green), polygon(square, green), false, DifferentKind},
+		{"a curve with a point moved out", curve(square, green), curve("[(0.0, 0.0), (40.0, 0.0), (40.0, 50.0), (0.0, 30.0)]", green), false, DifferentSize},
+		{"a curve with its first point moved", curve(square, green), curve("[(5.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)]", green), false, DifferentPlace},
+		{"a curve with a point moved inside", curve(square, green), curve("[(0.0, 0.0), (40.0, 0.0), (30.0, 20.0), (0.0, 30.0)]", green), false, ""},
+		{"a curve moved", curve(square, green), moved("0.0", "5.0", curve(square, green)), false, DifferentPlace},
+		// A shape with nothing inside is another color than a filled one.
+		{"a ring for a disc", circle("10.0"), "Circle{radius: 10.0, fill: None, outline: None}\n", false, DifferentColor},
+		{"an empty oval", oval("40.0", "20.0", none), oval("40.0", "20.0", none), true, ""},
 	} {
 		goal, err := ParseFrame(stage + c.goal)
 		if err != nil {
@@ -108,13 +121,13 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 // reported as differing later.
 func TestCompareSeen_ComparesTheLaterFrameWhenTheGoalMoves(t *testing.T) {
 	frame := func(x string) *Frame {
-		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0.0}\nText{words: \"🌞\", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n")
+		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0.0}\nText{words: \"🌞\", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return &f
 	}
-	turned, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: -140.0, y: 0.0}\nTurn{degrees: 90.0}\nText{words: \"🌞\", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n")
+	turned, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: -140.0, y: 0.0}\nTurn{degrees: 90.0}\nText{words: \"🌞\", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
 	if err != nil {
 		t.Fatal(err)
 	}
