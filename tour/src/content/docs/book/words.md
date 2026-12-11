@@ -1,11 +1,12 @@
 ---
 title: "4. Words"
-description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a shop sign, and see what happens when a function gets the wrong kind of value."
+description: "Learn Programming with Nomi, chapter 4: put words on the canvas, draw a game's start screen, and see what happens when a function gets the wrong kind of value."
 ---
 
-In this chapter you put words on the canvas and build a shop sign. You also
-meet a mistake the computer catches for you: giving a function the wrong
-kind of value.
+In this chapter you put words on the canvas and draw a start screen. It is
+the first screen of Tusk, the game this book builds. You meet its narwhal
+in chapter 7. You also meet a mistake the computer catches for you: giving
+a function the wrong kind of value.
 
 ## Words on the canvas
 
@@ -46,12 +47,12 @@ them:
 
 ## Change it
 
-The program below draws a shop sign from a list of three pictures: a post,
-a board, and the words. The words come last, so they are drawn on top of the
-board. Make these changes in it.
+The program below draws the start screen from a list of two pictures: the
+dark sea, which fills the canvas, and the game's name. The words come last,
+so they are drawn on top of the sea. Make these changes in it.
 
-1. Change `Shell Shop 🐚` to words of your own and press **Run**.
-2. Black words are hard to see on the dark board. Color them like sand.
+1. Change `Tusk 🌊` to a name of your own for the game and press **Run**.
+2. Black words are hard to see on the dark sea. Color them cream.
    Click at the end of the line `picture.text(...)`, press Enter, type this
    line, and press **Run**:
 
@@ -67,15 +68,10 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(290, 110)
-        |> picture.fill(.Rgb((18, 48, 78)))
-        |> picture.move(0, 40),
-
-        picture.text("Shell Shop 🐚")
+        picture.text("Tusk 🌊")
         |> picture.move(0, 40),
     ]
     |> picture.group()
@@ -251,8 +247,9 @@ picture matches it, and press **Run** to compare.
 
 ### A second line
 
-This sign says `Shell Shop`. Add a second line of words under the first:
-the text `Open today`, filled with `.Yellow` and moved to 0, 20.
+This screen says `Tusk`. Add a second line of words under the first, to
+say who made the game: the text `by Ada`, filled with `.Yellow` and moved
+to 0, 20. Once your picture matches, change `Ada` to your own name.
 
 ```nomi-run lesson frame
 import
@@ -262,15 +259,10 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(290, 110)
-        |> picture.fill(.Rgb((18, 48, 78)))
-        |> picture.move(0, 40),
-
-        picture.text("Shell Shop")
+        picture.text("Tusk")
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
     ]
@@ -300,7 +292,7 @@ The second line is one more picture at the end of the list, after the last comma
 ```
 
 ```nomi-hint
-It takes three lines: picture.text("Open today"), then a pipe and picture.fill(.Yellow), then a pipe and picture.move(0, 20) with a comma after it.
+It takes three lines: picture.text("by Ada"), then a pipe and picture.fill(.Yellow), then a pipe and picture.move(0, 20) with a comma after it.
 ```
 
 ```nomi-solution
@@ -311,19 +303,14 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(290, 110)
-        |> picture.fill(.Rgb((18, 48, 78)))
-        |> picture.move(0, 40),
-
-        picture.text("Shell Shop")
+        picture.text("Tusk")
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
 
-        picture.text("Open today")
+        picture.text("by Ada")
         |> picture.fill(.Yellow)
         |> picture.move(0, 20),
     ]
@@ -354,11 +341,11 @@ Restore
 
 ### Bigger words
 
-Under the words, this sign has a sand dollar: a small dark circle on a
-bigger light one. The words are too small to read from the beach. Make
-them bigger, which is a scale of 180%. The words grow where they are, as
+Under the words, this screen has a sand dollar: a cream circle with five
+small tan dots in a ring. The game's name is too small for a title. Make
+it bigger, which is a scale of 350%. The words grow where they are, as
 the circle did in [chapter 2](/book/color-and-place/#predict-it), so they
-stay in their place on the sign, above the sand dollar.
+stay in their place, above the sand dollar.
 
 ```nomi-run lesson frame
 import
@@ -368,25 +355,36 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(290, 110)
-        |> picture.fill(.Rgb((18, 48, 78)))
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 40),
 
-        picture.text("Shell Shop")
+        picture.circle(18)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, 62),
+        |> picture.move(0, -60),
 
-        picture.circle(20)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, 20),
-
-        picture.circle(6)
+        picture.circle(3)
         |> picture.fill(.Rgb((200, 180, 140)))
-        |> picture.move(0, 20),
+        |> picture.move(0, -50),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(9, -57),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-9, -57),
     ]
     |> picture.group()
     |> canvas.show()
@@ -418,7 +416,7 @@ Restore
 -->
 
 ```nomi-hint
-Add one line after the words' picture.fill(...): a pipe, then picture.scale(180%).
+Add one line after the words' picture.fill(...): a pipe, then picture.scale(350%).
 ```
 
 ```nomi-solution
@@ -429,26 +427,37 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(290, 110)
-        |> picture.fill(.Rgb((18, 48, 78)))
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.scale(350%)
         |> picture.move(0, 40),
 
-        picture.text("Shell Shop")
+        picture.circle(18)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(180%)
-        |> picture.move(0, 62),
+        |> picture.move(0, -60),
 
-        picture.circle(20)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, 20),
-
-        picture.circle(6)
+        picture.circle(3)
         |> picture.fill(.Rgb((200, 180, 140)))
-        |> picture.move(0, 20),
+        |> picture.move(0, -50),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(9, -57),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-9, -57),
     ]
     |> picture.group()
     |> canvas.show()
