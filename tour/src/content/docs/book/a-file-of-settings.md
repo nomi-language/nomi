@@ -2009,10 +2009,15 @@ end
 
 `main` now starts the game with `fresh(Settings.built_in(), [])`, and the
 `.Over` arm of `step` starts a new run with
-`fresh(game.settings, game.runs)`. The tests in `narwhal.nomi` and
-`shop.nomi` call `Narwhal.new()`; each of those calls becomes
-`Narwhal.new(Settings.built_in())`, and `shop.nomi` imports
-`settings.Settings` too. Nomi points at each call you miss.
+`fresh(game.settings, game.runs)`.
+
+Every test that builds a narwhal changes with it. The tests in
+`narwhal.nomi`, `enemies.nomi`, `fight.nomi` and `shop.nomi` call
+`Narwhal.new()`; each of those calls becomes
+`Narwhal.new(Settings.built_in())`. So the tests check the narwhal with
+the built-in numbers, whatever a player writes in `tusk.txt`.
+`enemies.nomi`, `fight.nomi` and `shop.nomi` import `settings.Settings`
+too. Nomi points at each call you miss.
 
 <!-- edit here -->
 
@@ -2589,6 +2594,7 @@ import
     drops.Drop
     narwhal.Narwhal
     place.Place
+    settings.Settings
 end
 
 struct Traits
@@ -2772,7 +2778,7 @@ fn shark(color: picture.Color) -> Picture
 end
 
 test "a crab touches the narwhal closer than 19, and not at 19"
-    narwhal = Narwhal.new()
+    narwhal = Narwhal.new(Settings.built_in())
 
     assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
     assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
@@ -2796,6 +2802,7 @@ import
     enemies.Enemy
     narwhal.Narwhal
     place.Place
+    settings.Settings
     shots.Shot
     waves.Wave
 end
@@ -2964,7 +2971,7 @@ fn total(drops: List<Drop>) -> Int
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
-    narwhal = Narwhal.new()
+    narwhal = Narwhal.new(Settings.built_in())
     near = Drop{place: Place{x: 20, y: 0}, worth: 1}
     far = Drop{place: Place{x: 30, y: 0}, worth: 1}
     fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
@@ -2974,7 +2981,7 @@ test "a sand dollar in reach is gathered and one out of reach is not"
 end
 
 test "every crab takes its step each tick"
-    narwhal = Narwhal.new()
+    narwhal = Narwhal.new(Settings.built_in())
     one = Enemy.new(Place{x: 50, y: 0}, .Crab)
     two = Enemy.new(Place{x: 100, y: 50}, .Crab)
     fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
@@ -2984,7 +2991,7 @@ test "every crab takes its step each tick"
 end
 
 test "a crab that touches the narwhal bites and is gone"
-    narwhal = Narwhal.new()
+    narwhal = Narwhal.new(Settings.built_in())
     near = Enemy.new(Place{x: 10, y: 0}, .Crab)
     far = Enemy.new(Place{x: 100, y: 0}, .Crab)
     fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
