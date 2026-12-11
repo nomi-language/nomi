@@ -91,11 +91,11 @@ Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 290.0, height: 110.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Shell Shop 🐚", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
 
@@ -287,11 +287,11 @@ Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 290.0, height: 110.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Restore
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Shell Shop", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
 Restore
 -->
 
@@ -340,15 +340,15 @@ Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 290.0, height: 110.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Restore
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Shell Shop", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
 Restore
 Save
 Move{x: 0.0, y: 20.0}
-Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Text{words: "Open today", fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->
 
@@ -401,11 +401,19 @@ Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 290.0, height: 110.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: 62.0}
+Text{words: "Shell Shop", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Circle{radius: 20.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Circle{radius: 6.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
 Restore
 -->
 
@@ -455,14 +463,22 @@ Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}
 Restore
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Rectangle{width: 290.0, height: 110.0, fill: Paint{red: 18, green: 48, blue: 78}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
+Move{x: 0.0, y: 62.0}
 Save
-Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Scale{factor: 1.8}
+Text{words: "Shell Shop", fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
 Restore
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Circle{radius: 20.0, fill: Paint{red: 240, green: 225, blue: 190}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 20.0}
+Circle{radius: 6.0, fill: Paint{red: 200, green: 180, blue: 140}, outline: None}
 Restore
 -->
 
