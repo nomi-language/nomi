@@ -1,20 +1,20 @@
 ---
 title: "11. And, or, not"
-description: "Learn Programming with Nomi, chapter 11: join two questions with and and or, turn one around with not, and light a window only at night."
+description: "Learn Programming with Nomi, chapter 11: join two questions with and and or, turn one around with not, and let a crab peek out from behind a rock only when it is safe."
 ---
 
-[Chapter 10](/book/decisions/#day-and-night)'s day ran from midnight to
-noon, which one question could tell. A real day runs from morning to
-evening, and "is it day?" then takes two questions at once.
+[Chapter 10](/book/decisions/) turned the narwhal around with `if`, which
+asked one question. A crab that hides from the narwhal needs two
+questions at once.
 
 Start with the program below. It is the program
 [chapter 10](/book/decisions/#change-it) ended with, with two new pieces.
-`house` is split into two functions, `roof` and `wall`, with the same
-code, and `window` draws a gray square on the wall. `scene` lists the
-window last, so it is drawn on top of the wall. Press **Play**: the sky is
-blue until hour 12 and black after it, as in chapter 10, and the window
-stays gray. In this chapter you change this program, step by step, until
-the window is lit only at night.
+`rock` draws a gray rock on the sand, and `peeking_crab` draws the crab
+from [chapter 7](/book/functions-that-use-functions/) behind it. `scene`
+lists the rock after the crab, so the rock is drawn on top. Press
+**Play**: the narwhal swims to the right edge and back, and the crab
+stays hidden. In this chapter you change this program, step by step,
+until the crab peeks out only when it is safe.
 
 ```nomi-run build
 import
@@ -27,45 +27,168 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window()]
+    [water(), peeking_crab(), rock(), sand(), narwhal(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+fn peeking_crab() -> picture.Picture
+    crab(140, -125)
+    |> picture.scale(300%)
 end
 
-fn sky_color(tick: Int) -> picture.Color
-    if hour(tick) < 12 then .Blue else .Black
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
-fn roof() -> picture.Picture
-    picture.rectangle(113, 113)
-    |> picture.turn(45)
-    |> picture.fill(.Red)
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
 end
 
-fn wall() -> picture.Picture
-    picture.rectangle(160, 120)
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn crab(x: Float, y: Float) -> picture.Picture
+    legs =
+        [
+            leg(-7, 3,  -5, 6),
+            leg(7,  3,  5,  6),
+            leg(-8, -1, -5, -4),
+            leg(8,  -1, 5,  -4),
+            leg(-6, -4, -4, -5),
+            leg(6,  -4, 4,  -5),
+            leg(-3, 4,  0,  5),
+            leg(3,  4,  0,  5),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12), claw(12)]
+        |> picture.group()
+
+    eyes =
+        [crab_eye(-3), crab_eye(3)]
+        |> picture.group()
+
+    [legs, claws, shell(), eyes]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
     |> picture.fill(.Orange)
-    |> picture.move(0, -60)
 end
 
-fn window() -> picture.Picture
-    picture.rectangle(40, 40)
-    |> picture.fill(.Gray)
-    |> picture.move(0, -50)
+fn leg(x: Float, y: Float, across: Float, up: Float) -> picture.Picture
+    picture.line(across, up)
+    |> picture.outline(.Orange, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float) -> picture.Picture
+    picture.circle(3.5)
+    |> picture.fill(.Orange)
+    |> picture.move(x, 10)
+end
+
+fn crab_eye(x: Float) -> picture.Picture
+    white =
+        picture.circle(2)
+        |> picture.fill(.White)
+
+    pupil =
+        picture.circle(1)
+        |> picture.fill(.Black)
+
+    [white, pupil]
+    |> picture.group()
+    |> picture.move(x, 10)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
@@ -111,35 +234,44 @@ Restore
 
 ## Two questions at once
 
-It is day from 6 o'clock until 18 o'clock, which is 6 in the evening. That
-is two questions, and both must be true:
+The crab, on the right, is safe when the narwhal is past the middle,
+`across(tick) < 0`, and on its way back, `lap(tick) >= 200`. Both must be
+true:
 
 ```nomi
-hour(tick) >= 6 and hour(tick) < 18
+across(tick) < 0 and lap(tick) >= 200
 ```
 
 `and` joins two questions into one. The answer is `True` only when both
-answers are `True`. At hour 3 the first is false, at hour 20 the second is
-false, and at hour 10 both are true.
+answers are `True`. At tick 50 of a lap the second is false, at tick 250
+the first is false, and at tick 350 both are true.
 
-The question gets a name, `day?`. Its answer is `True` or `False`, so its
-type is `Bool`. Add this function under `sky_color`:
+The question gets a name, `safe?`. Its answer is `True` or `False`, so its
+type is `Bool`. Add this function under `peeking_crab`:
 
 ```nomi
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and lap(tick) >= 200
 end
 ```
 
-In [chapter 10's day and night](/book/decisions/#day-and-night), `sky`
-took its color from `sky_color`. Now `sky` asks `day?` and chooses the
-color itself. Change `sky` to this, and delete `sky_color`, which nothing
-uses now:
+Change `peeking_crab` to ask `safe?` with `if`, as `narwhal` asks
+`heading_right?`:
 
 ```nomi
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn peeking_crab(tick: Int) -> picture.Picture
+    crab(140, if safe?(tick) then -75 else -125)
+    |> picture.scale(300%)
+end
+```
+
+It now takes the tick, so in `scene` change `peeking_crab()` to
+`peeking_crab(tick)` as well:
+
+```nomi
+fn scene(tick: Int) -> picture.Picture
+    [water(), peeking_crab(tick), rock(), sand(), narwhal(tick)]
+    |> picture.group()
 end
 ```
 
@@ -156,57 +288,186 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window()]
+    [water(), peeking_crab(tick), rock(), sand(), narwhal(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn peeking_crab(tick: Int) -> picture.Picture
+    crab(140, if safe?(tick) then -75 else -125)
+    |> picture.scale(300%)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and lap(tick) >= 200
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
 end
 
-fn roof() -> picture.Picture
-    picture.rectangle(113, 113)
-    |> picture.turn(45)
-    |> picture.fill(.Red)
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
-fn wall() -> picture.Picture
-    picture.rectangle(160, 120)
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn crab(x: Float, y: Float) -> picture.Picture
+    legs =
+        [
+            leg(-7, 3,  -5, 6),
+            leg(7,  3,  5,  6),
+            leg(-8, -1, -5, -4),
+            leg(8,  -1, 5,  -4),
+            leg(-6, -4, -4, -5),
+            leg(6,  -4, 4,  -5),
+            leg(-3, 4,  0,  5),
+            leg(3,  4,  0,  5),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12), claw(12)]
+        |> picture.group()
+
+    eyes =
+        [crab_eye(-3), crab_eye(3)]
+        |> picture.group()
+
+    [legs, claws, shell(), eyes]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
     |> picture.fill(.Orange)
-    |> picture.move(0, -60)
 end
 
-fn window() -> picture.Picture
-    picture.rectangle(40, 40)
-    |> picture.fill(.Gray)
-    |> picture.move(0, -50)
+fn leg(x: Float, y: Float, across: Float, up: Float) -> picture.Picture
+    picture.line(across, up)
+    |> picture.outline(.Orange, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float) -> picture.Picture
+    picture.circle(3.5)
+    |> picture.fill(.Orange)
+    |> picture.move(x, 10)
+end
+
+fn crab_eye(x: Float) -> picture.Picture
+    white =
+        picture.circle(2)
+        |> picture.fill(.White)
+
+    pupil =
+        picture.circle(1)
+        |> picture.fill(.Black)
+
+    [white, pupil]
+    |> picture.group()
+    |> picture.move(x, 10)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Play**. The sky starts black, turns blue at hour 6, and turns
-black again at hour 18.
+Press **Play**. On the narwhal's way back, once it is past the middle,
+the crab peeks out over the rock. It hides when the narwhal turns at
+the left edge.
 
 ## One or the other
 
-Night is the rest: before 6, or from 18 on. Either one is enough:
+The crab hides the rest of the time: while the narwhal is on its half,
+or swimming toward it. Either one is enough:
 
 ```nomi
-hour(tick) < 6 or hour(tick) >= 18
+across(tick) >= 0 or heading_right?(tick)
 ```
 
 `or` also joins two questions. The answer is `True` when at least one of
@@ -214,26 +475,14 @@ the answers is `True`.
 
 ## The other way around
 
-The window is lit when it is not day. `not` turns an answer around: `not`
-before `True` is `False`, and before `False` it is `True`. So the window
-asks `not day?(tick)`, and has no need of a second function for night.
-Change `window` to this:
+`heading_right?` asks `lap(tick) < 200`, and `safe?` asks the opposite,
+`lap(tick) >= 200`. `not` turns an answer around: `not` before `True` is
+`False`, and before `False` it is `True`. So `safe?` can ask
+`not heading_right?(tick)` instead. Change `safe?` to this:
 
 ```nomi
-fn window(tick: Int) -> picture.Picture
-    picture.rectangle(40, 40)
-    |> picture.fill(if not day?(tick) then .Yellow else .Gray)
-    |> picture.move(0, -50)
-end
-```
-
-`window` now takes the tick, so in `scene` change `window()` to
-`window(tick)` as well:
-
-```nomi
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window(tick)]
-    |> picture.group()
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
 end
 ```
 
@@ -250,61 +499,190 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window(tick)]
+    [water(), peeking_crab(tick), rock(), sand(), narwhal(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn peeking_crab(tick: Int) -> picture.Picture
+    crab(140, if safe?(tick) then -75 else -125)
+    |> picture.scale(300%)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
 end
 
-fn roof() -> picture.Picture
-    picture.rectangle(113, 113)
-    |> picture.turn(45)
-    |> picture.fill(.Red)
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
-fn wall() -> picture.Picture
-    picture.rectangle(160, 120)
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn crab(x: Float, y: Float) -> picture.Picture
+    legs =
+        [
+            leg(-7, 3,  -5, 6),
+            leg(7,  3,  5,  6),
+            leg(-8, -1, -5, -4),
+            leg(8,  -1, 5,  -4),
+            leg(-6, -4, -4, -5),
+            leg(6,  -4, 4,  -5),
+            leg(-3, 4,  0,  5),
+            leg(3,  4,  0,  5),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12), claw(12)]
+        |> picture.group()
+
+    eyes =
+        [crab_eye(-3), crab_eye(3)]
+        |> picture.group()
+
+    [legs, claws, shell(), eyes]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
     |> picture.fill(.Orange)
-    |> picture.move(0, -60)
 end
 
-fn window(tick: Int) -> picture.Picture
-    picture.rectangle(40, 40)
-    |> picture.fill(if not day?(tick) then .Yellow else .Gray)
-    |> picture.move(0, -50)
+fn leg(x: Float, y: Float, across: Float, up: Float) -> picture.Picture
+    picture.line(across, up)
+    |> picture.outline(.Orange, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float) -> picture.Picture
+    picture.circle(3.5)
+    |> picture.fill(.Orange)
+    |> picture.move(x, 10)
+end
+
+fn crab_eye(x: Float) -> picture.Picture
+    white =
+        picture.circle(2)
+        |> picture.fill(.White)
+
+    pupil =
+        picture.circle(1)
+        |> picture.fill(.Black)
+
+    [white, pupil]
+    |> picture.group()
+    |> picture.move(x, 10)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Play**. The window is gray by day and yellow at night.
+Press **Play**. The crab peeks at the same times, and `safe?` now says
+what it means.
 
 ## Change it
 
 Make these changes to your program, and press **Play** after each.
 
-1. In `day?`, change `6` to `9`. The day starts three hours later, and
-   the window stays lit until then.
-2. In `window`, change `not day?(tick)` to `hour(tick) >= 18`. The
-   window is now lit in the evening only. At midnight the hours start
-   again from 0, and it goes dark.
-3. In the same place, add `or hour(tick) < 2` after `hour(tick) >= 18`.
-   The window now stays lit for two hours after midnight.
+1. In `safe?`, change `0` to `-50`. The crab waits until the narwhal is
+   farther away.
+2. In `peeking_crab`, change `safe?(tick)` to `not heading_right?(tick)`.
+   The crab peeks the whole way back, even while the narwhal is close.
+   At the left edge the lap starts again from 0, and it hides.
+3. In the same place, add `or lap(tick) < 50` after
+   `not heading_right?(tick)`. The crab stays out for 50 ticks after the
+   narwhal turns.
 
 <!-- edit here -->
 
@@ -319,45 +697,172 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), roof(), wall(), window(tick)]
+    [water(), peeking_crab(tick), rock(), sand(), narwhal(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn peeking_crab(tick: Int) -> picture.Picture
+    crab(140, if safe?(tick) then -75 else -125)
+    |> picture.scale(300%)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 60)
-    |> picture.fill(.Green)
-    |> picture.move(0, -120)
+fn narwhal(tick: Int) -> picture.Picture
+    shape =
+        [tail(), body(), tusk(), eye()]
+        |> picture.group()
+        |> picture.scale(300%)
+
+    facing =
+        if heading_right?(tick) then
+            shape
+        else
+            picture.flip(shape)
+        end
+
+    facing
+    |> picture.move(across(tick), 30)
 end
 
-fn roof() -> picture.Picture
-    picture.rectangle(113, 113)
-    |> picture.turn(45)
-    |> picture.fill(.Red)
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
-fn wall() -> picture.Picture
-    picture.rectangle(160, 120)
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn tail() -> picture.Picture
+    picture.polygon([(-22, 3), (-29, 10), (-32, 6), (-27, 2.5), (-32, -1), (-28, -4)])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.polygon([
+            (2,   10),
+            (-6,  9.6),
+            (-13, 8),
+            (-19, 5.8),
+            (-24, 4.6),
+            (-24, 1),
+            (-18, -2),
+            (-11, -6),
+            (-4,  -9),
+            (2,   -10),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    head =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.polygon([(-1, -6), (-8, -13), (-3.5, -13.5), (3, -8)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, head, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    picture.polygon([(0, 1.4), (24, 0), (0, -1.4)])
+    |> picture.fill(.Rgb((170, 205, 245)))
+    |> picture.move(8, 0)
+end
+
+fn eye() -> picture.Picture
+    picture.circle(1.5)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(4, 3)
+end
+
+fn crab(x: Float, y: Float) -> picture.Picture
+    legs =
+        [
+            leg(-7, 3,  -5, 6),
+            leg(7,  3,  5,  6),
+            leg(-8, -1, -5, -4),
+            leg(8,  -1, 5,  -4),
+            leg(-6, -4, -4, -5),
+            leg(6,  -4, 4,  -5),
+            leg(-3, 4,  0,  5),
+            leg(3,  4,  0,  5),
+        ]
+        |> picture.group()
+
+    claws =
+        [claw(-12), claw(12)]
+        |> picture.group()
+
+    eyes =
+        [crab_eye(-3), crab_eye(3)]
+        |> picture.group()
+
+    [legs, claws, shell(), eyes]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
     |> picture.fill(.Orange)
-    |> picture.move(0, -60)
 end
 
-fn window(tick: Int) -> picture.Picture
-    picture.rectangle(40, 40)
-    |> picture.fill(if not day?(tick) then .Yellow else .Gray)
-    |> picture.move(0, -50)
+fn leg(x: Float, y: Float, across: Float, up: Float) -> picture.Picture
+    picture.line(across, up)
+    |> picture.outline(.Orange, 2)
+    |> picture.move(x, y)
+end
+
+fn claw(x: Float) -> picture.Picture
+    picture.circle(3.5)
+    |> picture.fill(.Orange)
+    |> picture.move(x, 10)
+end
+
+fn crab_eye(x: Float) -> picture.Picture
+    white =
+        picture.circle(2)
+        |> picture.fill(.White)
+
+    pupil =
+        picture.circle(1)
+        |> picture.fill(.Black)
+
+    [white, pupil]
+    |> picture.group()
+    |> picture.move(x, 10)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
@@ -371,17 +876,31 @@ fn main()
     dbg 3 < 5 and 5 < 4
     dbg 3 < 5 or 5 < 4
     dbg not (3 < 5)
-    dbg hour(100)
-    dbg day?(100)
-    dbg day?(200)
+    dbg lap(750)
+    dbg safe?(750)
+    dbg safe?(250)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
+end
+
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
 end
 ```
 <!-- expect
@@ -393,8 +912,9 @@ dbg line 6: day?(100) = True
 dbg line 7: day?(200) = False
 -->
 
-The answers are `False`, `True`, `False`, 10, `True` and `False`. Tick 100
-is hour 10, which is day. Tick 200 is hour 20, which is not.
+The answers are `False`, `True`, `False`, 350, `True` and `False`. At
+tick 750 the narwhal is on its way back and past the middle. At tick 250
+it is on its way back, but not past the middle yet.
 
 The parentheses in `not (3 < 5)` make `not` turn around the whole
 question.
@@ -405,10 +925,11 @@ Each of these programs has a goal picture that changes. **Play** runs the
 goal and yours side by side, tick by tick; pause, or drag the slider, to
 compare them at any tick. Change the program until yours does the same.
 
-### A porch light
+### A crab that never comes out
 
-This light should be on at night: before hour 6, or from hour 18 on. It
-never comes on, and the sky never goes dark. Fix `night?`.
+This program draws the crab's shell behind its rock, and no narwhal. It
+should peek out while the narwhal is on the left: in the first 100 ticks of a lap, or
+from tick 300 on. It never does. Fix `far?`.
 
 ```nomi-run lesson
 import
@@ -421,26 +942,38 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), light(tick)]
+    [water(), peeking_shell(tick), rock()]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn peeking_shell(tick: Int) -> picture.Picture
+    shell()
+    |> picture.scale(300%)
+    |> picture.move(140, if far?(tick) then -50 else -125)
+end
+
+fn far?(tick: Int) -> Bool
+    lap(tick) < 100 and lap(tick) >= 300
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+    |> picture.fill(.Orange)
+end
+
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(if night?(tick) then .Black else .Blue)
-end
-
-fn night?(tick: Int) -> Bool
-    hour(tick) < 6 and hour(tick) >= 18
-end
-
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn light(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(if night?(tick) then .Yellow else .Gray)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -455,7 +988,7 @@ Circle{radius: 30.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None
 -->
 
 ```nomi-hint
-No hour is both less than 6 and at least 18, so and is never True here. Night is one or the other.
+No lap is both less than 100 and at least 300, so and is never True here. Far away is one or the other.
 ```
 
 ```nomi-solution
@@ -469,26 +1002,38 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), light(tick)]
+    [water(), peeking_shell(tick), rock()]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
+fn peeking_shell(tick: Int) -> picture.Picture
+    shell()
+    |> picture.scale(300%)
+    |> picture.move(140, if far?(tick) then -50 else -125)
+end
+
+fn far?(tick: Int) -> Bool
+    lap(tick) < 100 or lap(tick) >= 300
+end
+
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
+end
+
+fn shell() -> picture.Picture
+    picture.polygon([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+    |> picture.fill(.Orange)
+end
+
+fn rock() -> picture.Picture
+    picture.circle(55)
+    |> picture.fill(.Rgb((60, 70, 70)))
+    |> picture.move(140, -115)
+end
+
+fn water() -> picture.Picture
     picture.rectangle(400, 300)
-    |> picture.fill(if night?(tick) then .Black else .Blue)
-end
-
-fn night?(tick: Int) -> Bool
-    hour(tick) < 6 or hour(tick) >= 18
-end
-
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn light(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(if night?(tick) then .Yellow else .Gray)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -502,12 +1047,12 @@ Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, o
 Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
-### A light that blinks at night
+### A bubble that blinks on the way out
 
-This lamp is lit all night. Make it blink at night instead. The program
-has a function `blinking?` for that, which nothing calls yet: it says
-`True` for 10 ticks and `False` for the next 10. The lamp should stay dark
-all day, as it does now.
+This bubble shows the whole time the narwhal swims right. Make it blink
+then instead, with `blinking?`, which nothing calls yet: it says `True`
+for 10 ticks and `False` for the next 10. On the way back the bubble
+stays below the canvas, out of sight, as it does now.
 
 ```nomi-run lesson
 import
@@ -520,30 +1065,31 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), lamp(tick)]
+    [water(), bubble(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn bubble(tick: Int) -> picture.Picture
+    picture.circle(10)
+    |> picture.fill(.White)
+    |> picture.move(0, if heading_right?(tick) then 0 else -200)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(if not day?(tick) then .Yellow else .Gray)
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
 end
 
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 20) < 10
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -558,7 +1104,7 @@ Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
-The lamp is lit when two things are both true: it is not day, and blinking?(tick) says True. Join the second question to the first with and.
+The bubble shows when two things are both true: heading_right?(tick) says True, and blinking?(tick) says True. Join the second question to the first with and.
 ```
 
 ```nomi-solution
@@ -572,30 +1118,31 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), lamp(tick)]
+    [water(), bubble(tick)]
     |> picture.group()
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(if day?(tick) then .Blue else .Black)
+fn bubble(tick: Int) -> picture.Picture
+    picture.circle(10)
+    |> picture.fill(.White)
+    |> picture.move(0, if heading_right?(tick) and blinking?(tick) then 0 else -200)
 end
 
-fn day?(tick: Int) -> Bool
-    hour(tick) >= 6 and hour(tick) < 18
+fn heading_right?(tick: Int) -> Bool
+    lap(tick) < 200
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(if not day?(tick) and blinking?(tick) then .Yellow else .Gray)
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
 end
 
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 20) < 10
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
@@ -614,8 +1161,9 @@ Circle{radius: 30.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None
 - `and` joins two questions. The answer is `True` only when both are.
 - `or` joins two questions. The answer is `True` when at least one is.
 - `not` turns an answer around.
-- A question with a name, such as `day?`, can be used inside other
-  questions.
+- A question with a name, such as `heading_right?`, can be used inside
+  other questions.
 
 Next: [Checking your work](/book/checking-your-work/), where you write
-checks that a function does what you meant.
+checks that `across`, `heading_right?`, `lap` and `safe?` do what you
+meant.
