@@ -14,7 +14,7 @@ from [chapter 7](/book/functions-that-use-functions/) behind it. `scene`
 lists the rock after the crab, so the rock is drawn on top. Press
 **Play**: the narwhal swims to the right edge and back, and the crab
 stays hidden. In this chapter you change this program, step by step,
-until the crab peeks out only when it is safe.
+until the crab peeks out only when it is safe and the narwhal blinks.
 
 ```nomi-run build
 import
@@ -44,7 +44,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -77,22 +77,36 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
     back =
         picture.curve([
             (11,    0),
             (8,     6.5),
             (1,     9.5),
             (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
             (-8,    -7),
             (1,     -9),
             (8,     -6.5),
@@ -488,7 +502,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), eye()]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -521,22 +535,36 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
+
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
     back =
         picture.curve([
             (11,    0),
             (8,     6.5),
             (1,     9.5),
             (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
+            (-16,   5.5 + bend / 2),
+            (-23,   3.5 + bend),
+            (-23.5, 1 + bend),
+            (-17,   -2.5 + bend / 2),
             (-8,    -7),
             (1,     -9),
             (8,     -6.5),
@@ -672,6 +700,62 @@ fn safe?(tick: Int) -> Bool
 end
 ```
 
+The narwhal should blink for 6 ticks in every 60, but keep its eye open
+while the crab is out. Add this function under `safe?`:
+
+```nomi
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and not safe?(tick)
+end
+```
+
+`eye` takes the tick and picks the oval's height with an `if`:
+
+```nomi
+fn eye(tick: Int) -> picture.Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+```
+
+The flipper moves out of `body` into its own function, drawn with its
+base at 0, 0 like the tail. It turns by the swing the other way, so it
+paddles against the tail:
+
+```nomi
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
+
+    picture.curve([
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5 + bend / 2),
+        (-23,   3.5 + bend),
+        (-23.5, 1 + bend),
+        (-17,   -2.5 + bend / 2),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.move(-2, -6)
+end
+```
+
+In `narwhal`, the list becomes
+`[tail(tick), tusk(), body(tick), flipper(tick), eye(tick)]`.
+
 <!-- edit here -->
 
 ```nomi-step
@@ -698,6 +782,10 @@ fn safe?(tick: Int) -> Bool
     across(tick) < 0 and not heading_right?(tick)
 end
 
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and not safe?(tick)
+end
+
 fn rock() -> picture.Picture
     picture.circle(55)
     |> picture.fill(.Rgb((60, 70, 70)))
@@ -706,7 +794,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), flipper(tick), eye(tick)]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -739,34 +827,47 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
-    back =
-        picture.curve([
-            (11,    0),
-            (8,     6.5),
-            (1,     9.5),
-            (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
-            (-8,    -7),
-            (1,     -9),
-            (8,     -6.5),
-        ])
-        |> picture.fill(.Rgb((125, 170, 230)))
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
 
-    flipper =
-        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
-        |> picture.fill(.Rgb((95, 140, 205)))
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
 
-    [back, flipper]
-    |> picture.group()
+    picture.curve([
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5 + bend / 2),
+        (-23,   3.5 + bend),
+        (-23.5, 1 + bend),
+        (-17,   -2.5 + bend / 2),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.move(-2, -6)
 end
 
 fn tusk() -> picture.Picture
@@ -785,8 +886,10 @@ fn groove(x: Float, tall: Float) -> picture.Picture
     |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
-fn eye() -> picture.Picture
-    picture.oval(2.6, 3.2)
+fn eye(tick: Int) -> picture.Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
@@ -862,7 +965,7 @@ end
 ```
 
 Press **Play**. The crab peeks at the same times, and `safe?` now says
-what it means.
+what it means. The narwhal blinks, but never while the crab is out.
 
 ## Change it
 
@@ -903,6 +1006,10 @@ fn safe?(tick: Int) -> Bool
     across(tick) < 0 and not heading_right?(tick)
 end
 
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and not safe?(tick)
+end
+
 fn rock() -> picture.Picture
     picture.circle(55)
     |> picture.fill(.Rgb((60, 70, 70)))
@@ -911,7 +1018,7 @@ end
 
 fn narwhal(tick: Int) -> picture.Picture
     shape =
-        [tail(), tusk(), body(), eye()]
+        [tail(tick), tusk(), body(tick), flipper(tick), eye(tick)]
         |> picture.group()
         |> picture.scale(300%)
 
@@ -944,34 +1051,47 @@ fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
 end
 
-fn tail() -> picture.Picture
-    picture.curve([(-21, 2.5), (-27, 8), (-32, 9.5), (-29, 4), (-31, -2), (-27, -3.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
 end
 
-fn body() -> picture.Picture
-    back =
-        picture.curve([
-            (11,    0),
-            (8,     6.5),
-            (1,     9.5),
-            (-8,    8.5),
-            (-16,   5.5),
-            (-23,   3.5),
-            (-23.5, 1),
-            (-17,   -2.5),
-            (-8,    -7),
-            (1,     -9),
-            (8,     -6.5),
-        ])
-        |> picture.fill(.Rgb((125, 170, 230)))
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(swing(tick) * 2.5)
+    |> picture.move(-22, 2.5 + swing(tick) / 5)
+end
 
-    flipper =
-        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
-        |> picture.fill(.Rgb((95, 140, 205)))
+fn body(tick: Int) -> picture.Picture
+    bend = swing(tick) / 5
 
-    [back, flipper]
-    |> picture.group()
+    picture.curve([
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5 + bend / 2),
+        (-23,   3.5 + bend),
+        (-23.5, 1 + bend),
+        (-17,   -2.5 + bend / 2),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(0 - swing(tick) * 2)
+    |> picture.move(-2, -6)
 end
 
 fn tusk() -> picture.Picture
@@ -990,8 +1110,10 @@ fn groove(x: Float, tall: Float) -> picture.Picture
     |> picture.move(x - 0.7, 0 - tall / 2)
 end
 
-fn eye() -> picture.Picture
-    picture.oval(2.6, 3.2)
+fn eye(tick: Int) -> picture.Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
     |> picture.fill(.Rgb((20, 30, 48)))
     |> picture.move(5, 3)
 end
@@ -1287,12 +1409,11 @@ Circle{radius: 55.0, fill: Some(Paint{red: 60, green: 70, blue: 70}), outline: N
 Restore
 -->
 
-### A bubble that blinks on the way out
+### A narwhal that blinks at the wrong time
 
-This bubble shows the whole time the narwhal swims right. Make it blink
-then instead, with `blinking?`, which nothing calls yet: it says `True`
-for 10 ticks and `False` for the next 10. On the way back the bubble
-stays below the canvas, out of sight, as it does now.
+This program draws only the narwhal's head. Its eye should blink as
+yours does now, but it blinks only while the crab is out. Fix
+`blinking?`.
 
 ```nomi-run lesson
 import
@@ -1305,14 +1426,44 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), head(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    picture.circle(10)
-    |> picture.fill(.White)
-    |> picture.move(0, if heading_right?(tick) then 0 else -200)
+fn head(tick: Int) -> picture.Picture
+    face =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    [face, eye(tick)]
+    |> picture.group()
+    |> picture.scale(500%)
+end
+
+fn eye(tick: Int) -> picture.Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and safe?(tick)
+end
+
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
+end
+
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
 fn heading_right?(tick: Int) -> Bool
@@ -1321,10 +1472,6 @@ end
 
 fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
-end
-
-fn blinking?(tick: Int) -> Bool
-    Int.remainder(tick, 20) < 10
 end
 
 fn water() -> picture.Picture
@@ -1350,7 +1497,7 @@ Restore
 -->
 
 ```nomi-hint
-The bubble shows when two things are both true: heading_right?(tick) says True, and blinking?(tick) says True. Join the second question to the first with and.
+Put a word before safe?(tick) that turns its answer around.
 ```
 
 ```nomi-solution
@@ -1364,14 +1511,44 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [water(), bubble(tick)]
+    [water(), head(tick)]
     |> picture.group()
 end
 
-fn bubble(tick: Int) -> picture.Picture
-    picture.circle(10)
-    |> picture.fill(.White)
-    |> picture.move(0, if heading_right?(tick) and blinking?(tick) then 0 else -200)
+fn head(tick: Int) -> picture.Picture
+    face =
+        picture.circle(10)
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    [face, eye(tick)]
+    |> picture.group()
+    |> picture.scale(500%)
+end
+
+fn eye(tick: Int) -> picture.Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6 and not safe?(tick)
+end
+
+fn safe?(tick: Int) -> Bool
+    across(tick) < 0 and not heading_right?(tick)
+end
+
+fn across(tick: Int) -> Float
+    time = Int.to_float(lap(tick))
+
+    if heading_right?(tick) then
+        time - 100
+    else
+        300 - time
+    end
 end
 
 fn heading_right?(tick: Int) -> Bool
@@ -1380,10 +1557,6 @@ end
 
 fn lap(tick: Int) -> Int
     Int.remainder(tick, 400)
-end
-
-fn blinking?(tick: Int) -> Bool
-    Int.remainder(tick, 20) < 10
 end
 
 fn water() -> picture.Picture
@@ -1413,9 +1586,9 @@ Restore
 - `and` joins two questions. The answer is `True` only when both are.
 - `or` joins two questions. The answer is `True` when at least one is.
 - `not` turns an answer around.
-- A question with a name, such as `heading_right?`, can be used inside
-  other questions.
+- A question with a name, such as `safe?`, can be used inside other
+  questions.
 
 Next: [Checking your work](/book/checking-your-work/), where you write
-checks that `across`, `heading_right?`, `lap` and `safe?` do what you
-meant.
+checks that `across`, `heading_right?`, `lap`, `safe?`, `swing` and
+`blinking?` do what you meant.
