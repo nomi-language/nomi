@@ -14,8 +14,10 @@
 //     `String.join_list` (internal/stdformat), which read the program's CLDR
 //     data, and std/canvas/host's `present`, which takes a frame's steps
 //     as internal/stdcanvas's Step, the Go form of std::picture's `Step`
-//     enum (internal/stdcanvas package doc, "How a frame crosses"). The VM
-//     calls them through generated adapters (internal/stdlibadapters).
+//     enum (internal/stdcanvas package doc, "How a frame and a sound cross"), and its
+//     `sounding`, which takes its own `Playing` structs as
+//     internal/stdcanvas's Playing. The VM calls them through generated
+//     adapters (internal/stdlibadapters).
 //   - RtFuncs: the functions over rt values the VM reaches for std's scalar,
 //     text, byte, checksum, JSON, Decimal and concurrency primitives, most
 //     of them rt's own, and std/hash's digests (internal/stdhash, outside rt
@@ -176,10 +178,11 @@
 //     standard stream is a terminal, its size or its color, and changing
 //     its mode (`io.stream_is_terminal?`, `terminal/host`) are Outside with
 //     no class: a target with no terminal answers that there is none.
-//   - Drawing a frame and waiting for a screen's next tick
-//     (`canvas/host.present`, `next_input`) are Outside, with the class
-//     `display`, which only a js/wasm module has: the screen is the one
-//     the machine's host gave it (internal/stdcanvas).
+//   - Drawing a frame, saying what sounds and waiting for a screen's next
+//     tick (`canvas/host.present`, `sounding`, `next_input`) are Outside,
+//     with the class `display`, which only a js/wasm module has: the
+//     screen, and the sound it plays, are the ones the machine's host gave
+//     it (internal/stdcanvas).
 //   - Embedded files (`embed/host`) are part of the program: Inside.
 //   - `locale.locale_load_raw` fetches a locale's file over the network in
 //     a browser: Outside. It has no Class: a native or wasip1 runner loads
