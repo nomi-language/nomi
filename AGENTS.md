@@ -842,8 +842,9 @@ the doctest:
 - **`build`**: the program a chapter's steps change, an editable block like
   any other. It starts with its code collapsed: where it was written the
   page shows a header, "Your program so far", the program's tabs and its
-  first lines, fading, and under them the block's picture, with its Play,
-  and its output. A press on the tabs or lines opens the editor there.
+  first lines, fading, and under them the block's picture, with its Play.
+  Its recorded output is put away with the code; a run's output, an error
+  included, shows. A press on the tabs or lines opens the editor there.
   Each line after the block that reads exactly `<!-- edit here -->`,
   before the next build block, is a step's place: the page shows a header there, "Your program", and joined under it the
   program's tabs and first lines, a press on which brings the block's editor, with its picture and

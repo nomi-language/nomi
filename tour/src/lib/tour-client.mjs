@@ -1566,6 +1566,10 @@ function showRecorded(panel, recorded, expectError, button, parser, query) {
   if (output) output += "\n";
   showOutput(panel, output, error, stage, parser, query);
   panel.setNote(button ? recordedNote(button) : "");
+  // What the panel shows is the record, not a run's output: a build block
+  // collapsed where it was written puts it away with its code (tour.css),
+  // and the next showOutput, a run's, brings the panel back.
+  panel.panel.classList.add("is-recorded");
 }
 
 // A ```nomi-run predict block asks the reader what it will do before it
@@ -4263,6 +4267,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 // block that fails on purpose holds in its expect block (showRecorded).
 function showOutput(panel, output, error, stage, parser, query, kept = false) {
   const out = panel.out;
+  panel.panel.classList.remove("is-recorded");
   panel.setHeading(error ? stage : "");
   panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
   panel.panel.classList.toggle("is-silent", !output && !error && !kept);

@@ -992,6 +992,12 @@ pre.nomi-tour {
   .nomi-edit-place:not(.is-held) > .nomi-interactive > :is(.nomi-main, .nomi-tree) {
     display: none;
   }
+  /* Collapsed, the block's recorded output is put away with its code: the
+     reader finished this program in the last chapter. A run's output, an
+     error included, shows (the panel is no longer .is-recorded). */
+  .nomi-edit-place:not(.is-held) > .nomi-interactive .nomi-out-panel.is-recorded > :is(.nomi-out-head, .nomi-out) {
+    display: none;
+  }
   .nomi-edit-place:not(.is-held) > pre {
     height: 0;
     margin: 0;
