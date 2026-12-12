@@ -1,6 +1,7 @@
 package stdcanvas
 
 import (
+	"context"
 	"reflect"
 	"strings"
 	"testing"
@@ -99,4 +100,32 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 			t.Errorf("ParseFrame(%q) answers %v, want %q", text, err, want)
 		}
 	}
+}
+
+// std/canvas/host's `sounding` hands what sounds to the display the
+// frame's context carries, which a Recording keeps in place of what it
+// kept before, and with no display it traps with NoDisplay.
+func TestSounding_ReachesARecording(t *testing.T) {
+	rec := NewRecording()
+	fr := rt.NewFrame(WithDisplay(context.Background(), rec))
+	if got := rec.Sounds(); got != nil {
+		t.Fatalf("a recording that heard nothing holds %v", got)
+	}
+	slide := 880.0
+	beep := []Playing{{Began: rt.SmallInt(4), Voices: []Voice{{Length: 0.1, Source: "square", Hertz: 440, SlideTo: &slide, Volume: 0.5, Gains: [][]Gain{{{0, 1}, {0.1, 0}}}}}}}
+	Sounding(fr, beep)
+	if got := rec.Sounds(); !reflect.DeepEqual(got, beep) {
+		t.Errorf("the recording holds %#v, want %#v", got, beep)
+	}
+	Sounding(fr, []Playing{})
+	if got := rec.Sounds(); got == nil || len(got) != 0 {
+		t.Errorf("after the program said nothing sounds the recording holds %#v, want an empty list", got)
+	}
+	defer func() {
+		if e, ok := recover().(*rt.Error); !ok || e.Msg != NoDisplay {
+			t.Errorf("sounding with no display stopped with %v, want %q", e, NoDisplay)
+		}
+	}()
+	Sounding(rt.NewFrame(context.Background()), beep)
+	t.Error("sounding with no display returned")
 }

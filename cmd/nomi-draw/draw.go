@@ -164,11 +164,15 @@ type drawing struct {
 // (stdcanvas.Browser.Events), or null for a picture that does not start.
 // page is the page's side of a picture's run:
 //
-//	{ presented(tick, output), drawn(), done({ output, error }), compared({ frame, matches, difference, tick }) }
+//	{ presented(tick, output), sounds?(event), drawn(), done({ output, error }), compared({ frame, matches, difference, tick }) }
 //
 // presented is called after each frame the program's screen draws, with
 // its tick (stdcanvas.Browser.OnShow) and the output the program wrote at
-// that tick, "" for none (pageScreen.NextInput), drawn once its main has
+// that tick, "" for none (pageScreen.NextInput). sounds, when the page has
+// it, is called at a frame drawn after what the program sounds changed,
+// with stdcanvas.SoundEvent.Value's object (stdcanvas.Browser.OnSounds);
+// the goal's picture of a goal lesson whose goal moves is never called,
+// since the reader hears their own program. drawn is called once its main has
 // returned, and done after it with the run's output, its last tick's and
 // what it wrote after for a program that passed ticks, and its failure as
 // the tour shows one (vmrunner.FormatFailure), "" for none. The page
@@ -229,6 +233,12 @@ func draw(this js.Value, args []js.Value) any {
 		answers[i] = d.events
 	}
 	follow(drawings)
+	for _, d := range drawings {
+		// The goal's program sounds nothing: the reader hears their own.
+		if d.page.Get("sounds").Type() == js.TypeFunction && !d.solution {
+			d.screen.OnSounds(func(e stdcanvas.SoundEvent) { d.page.Call("sounds", e.Value()) })
+		}
+	}
 	run := &liveRun{done: make(chan struct{})}
 	for _, d := range drawings {
 		run.screens = append(run.screens, d.screen)

@@ -9,8 +9,9 @@ import (
 )
 
 // Display is a screen a program draws on through std::canvas: Present
-// shows a frame, and NextInput waits for the next tick and answers the
-// input then, or false once the screen has closed.
+// shows a frame, Sounding is told what sounds now, and NextInput waits for
+// the next tick and answers the input then, or false once the screen has
+// closed.
 type Display = stdcanvas.Display
 
 // DisplayFrame is what one `canvas.show` hands a Display, its stage and
@@ -21,12 +22,22 @@ type (
 	DisplayOp    = stdcanvas.Op
 )
 
+// DisplayPlaying is a sound one `canvas.sounding` hands a Display, the tick
+// it began at and its voices, DisplayVoice one voice, its times in
+// seconds, and DisplayGain one point of a voice's loudness curve.
+type (
+	DisplayPlaying = stdcanvas.Playing
+	DisplayVoice   = stdcanvas.Voice
+	DisplayGain    = stdcanvas.Gain
+)
+
 // DisplayInput is std::canvas's `Input`: the keys held and the pointer at
 // one tick.
 type DisplayInput = stdcanvas.Input
 
 // RecordingDisplay is a Display for tests: it answers a script of inputs,
-// one per tick, then reports closed, and keeps every frame presented.
+// one per tick, then reports closed, and keeps every frame presented and
+// what the program said sounds last.
 type RecordingDisplay = stdcanvas.Recording
 
 // NewRecordingDisplay is a RecordingDisplay over script.

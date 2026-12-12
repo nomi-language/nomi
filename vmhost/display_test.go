@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
+	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -218,6 +220,56 @@ end
 		if f.Stage != (stdcanvas.Stage{Width: 640, Height: 360}) || len(f.Steps) != 1 || f.Steps[0].Op != stdcanvas.OpCircle || f.Steps[0].Radius != want[i] {
 			t.Errorf("frame %d is not a circle of radius %v on the stage 640 by 360:\n%s", i, want[i], f.Text())
 		}
+	}
+}
+
+// soundCount is a recording display that keeps each list of sounds the
+// program hands it.
+type soundCount struct {
+	*vmhost.RecordingDisplay
+	heard [][]vmhost.DisplayPlaying
+}
+
+func (s *soundCount) Sounding(playing []vmhost.DisplayPlaying) {
+	s.heard = append(s.heard, playing)
+	s.RecordingDisplay.Sounding(playing)
+}
+
+// animate_with_sound, and so run_with_sound, says what sounds only when it
+// differs from what sounded before: nothing at the ticks that sound
+// nothing, a beep begun at tick 2 once, and nothing once it is gone. Each
+// voice reaches the display with its times in seconds.
+func TestDisplay_AnimateWithSoundSaysWhatSoundsWhenItChanges(t *testing.T) {
+	src := `import
+    std::canvas
+    std::duration.Duration
+    std::picture
+    std::pitch.Pitch
+    std::sound
+end
+
+fn main()
+    beep = sound.tone(Pitch"A4", Duration"250ms", .Square) |> sound.after(Duration"500ms")
+
+    canvas.animate_with_sound(
+        sound: fn tick -> if tick >= 2 and tick < 4 then [sound.at(beep, 2)] else [],
+        fn tick -> picture.circle(Int.to_float(tick)),
+    )
+end
+`
+	rec := &soundCount{RecordingDisplay: vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, 5)...)}
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(rec.Frames()); n != 6 {
+		t.Fatalf("animate_with_sound presented %d frames over 5 inputs, want 6", n)
+	}
+	want := [][]vmhost.DisplayPlaying{
+		{{Began: rt.SmallInt(2), Voices: []vmhost.DisplayVoice{{Start: 0.5, Length: 0.25, Source: "square", Hertz: 440, Volume: 1, Gains: [][]vmhost.DisplayGain{}}}}},
+		{},
+	}
+	if !reflect.DeepEqual(rec.heard, want) {
+		t.Errorf("the display heard %#v, want %#v", rec.heard, want)
 	}
 }
 

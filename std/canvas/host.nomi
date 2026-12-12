@@ -1,14 +1,16 @@
 //# The Go-backed half of std::canvas: a frame handed to the display the
-//# machine has, and the input of the display's next tick
+//# machine has, what sounds now, and the input of the display's next tick
 //# (internal/stdcanvas). A frame crosses as its stage's width and height
-//# and its steps, std::picture's, as they are. It is internal; a program
-//# imports std::canvas.
+//# and its steps, std::picture's, as they are. A sound crosses as the tick
+//# it began at and its voices, each std::sound's `Voice` in plain parts.
+//# It is internal; a program imports std::canvas.
 
 import
     bool.Bool
     float.Float
     int.Int
     lists.List
+    option.Option
     picture.Step
     strings.String
     unit.Unit
@@ -18,9 +20,33 @@ end
 /// `height` units.
 host fn present(width: Int, height: Int, steps: List<Step>) -> Unit
 
+/// Tells the display what sounds now, in place of what sounded before.
+host fn sounding(playing: List<Playing>) -> Unit
+
 /// Waits for the display's next tick and answers whether it is still open,
 /// then its input: the names of the keys held, the pointer's x and y in
 /// stage units, whether its main button is held, and whether it went down
 /// since the tick before. A display that has closed answers False and
 /// nothing held.
 host fn next_input() -> (Bool, List<String>, Float, Float, Bool, Bool)
+
+/// A sound that sounds: the display's tick it began at, and its voices.
+struct Playing
+    began:  Int
+    voices: List<Voice>
+end
+
+/// One of a sound's voices as it crosses: std::sound's `Voice` with its
+/// start and length in seconds on the sound's clock, its source named
+/// `"sine"`, `"square"`, `"triangle"`, `"saw"` or `"noise"`, a tone's hertz
+/// (0 for noise) and the hertz it slides to, and each loudness curve as its
+/// points, each a time in seconds and a level.
+struct Voice
+    start:    Float
+    length:   Float
+    source:   String
+    hertz:    Float
+    slide_to: Option<Float>
+    volume:   Float
+    gains:    List<List<(Float, Float)>>
+end
