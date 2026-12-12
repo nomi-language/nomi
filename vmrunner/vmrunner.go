@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cpuprofile"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdcanvas"
+	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
@@ -133,9 +135,25 @@ type config struct {
 	stop context.Context
 	// hostCalls is WithHostCalls' host, or nil.
 	hostCalls *hostCalls
-	// display is the screen a page handed the program, or nil
-	// (display_js.go).
+	// display is WithDisplay's screen, or nil.
 	display stdcanvas.Display
+	// files is WithFiles' file system, or nil.
+	files stdio.Backend
+}
+
+// WithDisplay gives the program a screen to draw on, which std::canvas's
+// show, run and animate reach: the canvas a page handed the program
+// (display_js.go), or the tour's (cmd/nomi-draw).
+func WithDisplay(d stdcanvas.Display) Option {
+	return func(c *config) { c.display = d }
+}
+
+// WithFiles makes the program's std/fs calls reach files, an in-memory
+// file system, rather than the build's default (internal/stdio): the
+// tour's drawing runner gives each run its block's files
+// (stdio.BlockMemory).
+func WithFiles(files stdio.Backend) Option {
+	return func(c *config) { c.files = files }
 }
 
 // WithStop bounds what a load or a run runs by ctx: the boot (Start, Boot,
@@ -190,7 +208,7 @@ func Main(opts ...Option) {
 	// elsewhere these do nothing.
 	seedPageFiles()
 	if d := pageDisplay(); d != nil {
-		opts = append(opts[:len(opts):len(opts)], func(c *config) { c.display = d })
+		opts = append(opts[:len(opts):len(opts)], WithDisplay(d))
 	}
 	if serveCalls(image, opts) {
 		return
@@ -304,8 +322,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		fmt.Fprintf(stderr, "nomi: %v\n", err)
 		return 1
 	}
-	m := vm.NewProgram(entry, im.Modules, stdout).WithHosts(hosts...).WithErrorOutput(stderr).WithLocaleData(locales).WithPhrases(phrases(im)).
-		WithEmbeddedSource(newImageEmbedded(im.Files, image.files)).WithDisplay(cfg.display)
+	m := cfg.machine(im, entry, image, hosts, locales, stdout, stderr)
 	if in != nil {
 		m = m.WithInput(in)
 	}
@@ -338,7 +355,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		return 1
 	}
 	if limit {
-		WriteBlocked(stderr, label, []string{"[vm] machine limit: " + failure.Error()})
+		WriteBlocked(stderr, label, []string{MachineLimit(failure)})
 		return 1
 	}
 	if failure != nil {
@@ -346,6 +363,19 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		return vm.ExitCode(failure)
 	}
 	return 0
+}
+
+// machine is the machine a run and a boot of im open on entry: the
+// program's code, hosts, locale data, phrases and embedded files, its
+// output to stdout and stderr, and the screen and file system the runner
+// was given.
+func (cfg *config) machine(im ir.Image, entry *ir.Module, image *Image, hosts []HostTable, locales *cldrdata.Data, stdout, stderr io.Writer) *vm.Machine {
+	m := vm.NewProgram(entry, im.Modules, stdout).WithHosts(hosts...).WithErrorOutput(stderr).WithLocaleData(locales).WithPhrases(phrases(im)).
+		WithEmbeddedSource(newImageEmbedded(im.Files, image.files)).WithDisplay(cfg.display)
+	if cfg.files != nil {
+		m = m.WithFiles(cfg.files)
+	}
+	return m
 }
 
 // localeData is the CLDR data image carries (ir.Image.Locales), decoded:
@@ -494,6 +524,51 @@ func WriteBlocked(w io.Writer, label string, reasons []string) {
 		fmt.Fprintf(w, "BLOCKED %s %s\n", label, reason)
 	}
 	fmt.Fprintln(w, "the VM cannot run this program")
+}
+
+// MachineLimit is the reason a report gives for a run a machine limit
+// stopped (a BLOCKED line's, a blocked case's), from the limit's error.
+func MachineLimit(err error) string {
+	return "[vm] machine limit: " + err.Error()
+}
+
+// BlockedText is the text of a program the VM cannot run for reasons that
+// have no source diagnostic, one reason a line under its heading.
+func BlockedText(reasons []string) string {
+	return "the VM cannot run this program:\n  " + strings.Join(reasons, "\n  ")
+}
+
+// FormatFailure is a program's failure as plain, uncolored text with no
+// trailing newline, for a host that shows it in its own UI: the tour's
+// page, for a run of the compiler's (vmhost.FormatFailure) and of its
+// drawing runner's (an Instance's Main).
+func FormatFailure(err error) string {
+	var rf *runFailure
+	if errors.As(err, &rf) && rf.limit {
+		return BlockedText([]string{MachineLimit(rf.err)})
+	}
+	var exit *vm.Exit
+	if errors.As(err, &exit) {
+		// The message the program prints, then the status it exits with,
+		// which a page has no other way to show.
+		status := fmt.Sprintf("exit status %d", exit.Code)
+		if exit.Message == "" {
+			return status
+		}
+		return exit.Message + "\n" + status
+	}
+	var assertionErr *rt.AssertionFailure
+	if errors.As(err, &assertionErr) {
+		return rt.FormatAssertionFailure(assertionErr)
+	}
+	var earlyErr *rt.EarlyReturnFailure
+	if errors.As(err, &earlyErr) {
+		return rt.FormatEarlyReturnFailure(earlyErr)
+	}
+	if rf != nil {
+		return rf.err.Error()
+	}
+	return err.Error()
 }
 
 // WriteFailure renders a program's failure as `nomi run` prints it:

@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -46,7 +47,7 @@ import (
 // pattern whose base does not exist (Program.Warnings), with Diagnostics
 // at each one: a build holds the files its patterns name.
 func (p *Program) BuildImage() (image []byte, usesCompiler bool, err error) {
-	return p.buildImage(false)
+	return p.buildImage(false, true)
 }
 
 // BuildExportsImage is BuildImage for a host that calls the program's
@@ -55,7 +56,7 @@ func (p *Program) BuildImage() (image []byte, usesCompiler bool, err error) {
 // program may have no `fn main` when it has exported functions, the image
 // records each one, and each is a root the build must be able to run.
 func (p *Program) BuildExportsImage() (image []byte, usesCompiler bool, err error) {
-	return p.buildImage(true)
+	return p.buildImage(true, true)
 }
 
 // WebDeclarations is the nomi.d.ts `nomi build --web` writes beside
@@ -65,8 +66,28 @@ func (p *Program) WebDeclarations() string {
 	return webtypes.Declarations(filepath.Base(p.prog.Entry().Path), p.res.Exports, webtypes.ModulesOf(p.prog))
 }
 
-func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool, err error) {
-	im, usesCompiler, need, err := p.image(withExports)
+// RunImage is the image of the program for a runner that runs it as `nomi
+// run` runs it, with its files region after its code: BuildImage's, except
+// that a `todo`, a `dbg` and an `embed` pattern whose base does not exist
+// are left to the run, as `nomi run` leaves them. The tour's page builds
+// one for each program that draws and hands it to its drawing runner
+// (cmd/nomi-draw), which links no front end. usesCompiler is BuildImage's.
+func (p *Program) RunImage() (image []byte, usesCompiler bool, err error) {
+	image, usesCompiler, err = p.buildImage(false, false)
+	if err != nil {
+		return nil, false, err
+	}
+	var files bytes.Buffer
+	if err := p.writeEmbedded(&files, image); err != nil {
+		return nil, false, err
+	}
+	return append(image, files.Bytes()...), usesCompiler, nil
+}
+
+// buildImage is the image BuildImage, BuildExportsImage and RunImage
+// write. A release refuses leftovers and missing embeds.
+func (p *Program) buildImage(withExports, release bool) (image []byte, usesCompiler bool, err error) {
+	im, usesCompiler, need, err := p.image(withExports, release)
 	if err != nil {
 		return nil, false, err
 	}
@@ -76,18 +97,21 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 }
 
 // image is the image BuildImage writes, without its locale data, and the
-// parts of that data the program reaches.
-func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, need localeNeed, err error) {
+// parts of that data the program reaches. Only a release refuses a
+// program's leftovers and missing embeds.
+func (p *Program) image(withExports, release bool) (im ir.Image, usesCompiler bool, need localeNeed, err error) {
 	if !withExports || !p.HasExports() {
 		if err := p.RequireMain("build"); err != nil {
 			return ir.Image{}, false, localeNeed{}, err
 		}
 	}
-	if sites := p.leftovers(); len(sites) > 0 {
-		return ir.Image{}, false, localeNeed{}, &LeftoversRemain{Sites: sites}
-	}
-	if ds := p.missingEmbeds(); len(ds) > 0 {
-		return ir.Image{}, false, localeNeed{}, ds
+	if release {
+		if sites := p.leftovers(); len(sites) > 0 {
+			return ir.Image{}, false, localeNeed{}, &LeftoversRemain{Sites: sites}
+		}
+		if ds := p.missingEmbeds(); len(ds) > 0 {
+			return ir.Image{}, false, localeNeed{}, ds
+		}
 	}
 	// nomi.toml's [effects] lists hold what the image's roots reach.
 	if ds, _ := p.effectProblems(Roots{Exports: withExports}); len(ds) > 0 {

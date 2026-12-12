@@ -3,8 +3,8 @@
 package stdcanvas
 
 // Seeking and clocks shared by several displays, with programs that run
-// on the display as the tour's runner runs one (cmd/nomi-wasm's
-// runSource): main again from its start while Ended asks.
+// on the display as the tour's runner runs one (cmd/nomi-draw's run):
+// main again from its start while Ended asks.
 
 import (
 	"testing"

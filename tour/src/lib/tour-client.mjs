@@ -343,7 +343,7 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // text, and later, its later frame or null for a goal whose program has
 // ended by then, and cbs.onCompared hears how what the run shows compares
 // with the goal: once, or beside a goal that moves a match and then
-// perhaps a difference (cmd/nomi-wasm's draw.go).
+// perhaps a difference (cmd/nomi-draw's draw.go).
 function dispatchDraw(runs) {
   ensureWorker();
   const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
@@ -1756,7 +1756,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
-// runs it shows the recorded first frame, drawn by the worker (nomiStill).
+// runs it shows the recorded first frame, drawn by the worker (the drawing runner's still).
 // Running hands a fresh canvas to the worker as an OffscreenCanvas (a
 // canvas transfers once), where the program draws on it from Go.
 //
@@ -2253,7 +2253,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // the Run button back in the time control's, and builds the control the
   // first time. The control takes over a run in flight as if it had
   // started it: playing, at the tick shown. Every drawing run keeps the
-  // input it answers (cmd/nomi-wasm's draw), so the slider seeks a run
+  // input it answers (cmd/nomi-draw's draw), so the slider seeks a run
   // the Run button started as it seeks any other.
   const useControl = (on) => {
     moving = on;
@@ -2535,7 +2535,7 @@ function blockRuns(draws, manual, lesson) {
 // what the panel shows. Once the run has printed anything the panel stays
 // in place (showOutput's kept), empty at a tick with no output, through
 // the run's end, whose output is its last tick's and what came after
-// (cmd/nomi-wasm's pageScreen.NextInput). A still picture's panel shows
+// (cmd/nomi-draw's pageScreen.NextInput). A still picture's panel shows
 // the run's output when it ends.
 //
 // A goal lesson's run (lesson, with its goal) is also its check, which

@@ -36,7 +36,7 @@ The repository root is the compiler's Go module,
 
 | Path | What it is |
 |---|---|
-| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file; a release `nomi` carries its platform's two builds of it), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build), `nomi-docgen` (stdlib reference). |
+| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file; a release `nomi` carries its platform's two builds of it), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build: the tour's compiler), `nomi-draw` (the tour's drawing runner, a module beside it with no front end, which runs a block's pictures), `nomi-docgen` (stdlib reference). |
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
@@ -951,9 +951,11 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
-The program runs only on the picture's button, on its own goroutine in
-the worker, drawing on an OffscreenCanvas, and one block's pictures run
-at a time. A still picture's button is Run, which reads Stop once the
+The program runs only on the picture's button, drawing on an
+OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
+module with no front end that the compiler hands the program's image, so
+a collection never marks the compiler's heap while it plays; one block's
+pictures run at a time. A still picture's button is Run, which reads Stop once the
 program has run for 400 ms, so a picture drawn and done never shows it;
 the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:

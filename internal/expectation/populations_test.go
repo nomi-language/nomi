@@ -32,6 +32,7 @@ import (
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/vmcmd"
 	"github.com/nomi-language/nomi/std"
@@ -378,8 +379,8 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
 	// A block that draws runs on the screen every recorded run of a block
-	// draws on (tourpackages.Screen).
-	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithDisplay(tourpackages.Screen()))
+	// draws on (stdcanvas.TourScreen).
+	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithDisplay(stdcanvas.TourScreen()))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}
