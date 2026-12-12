@@ -3,7 +3,6 @@ package stdcanvas
 import (
 	"context"
 	"fmt"
-	"math"
 	"strconv"
 	"strings"
 
@@ -44,16 +43,11 @@ func displayOf(fr *rt.Frame) Display {
 	return nil
 }
 
-// Present is std/canvas/host's `present`: the frame on a stage width by
-// height that codes and words spell (package doc, "How a frame crosses"),
-// handed to the display.
-func Present(fr *rt.Frame, width, height rt.Int, codes *rt.List[rt.Int], words *rt.List[string]) rt.Unit {
-	d := displayOf(fr)
-	steps, err := readSteps(codes, words)
-	if err != nil {
-		rt.Trap("canvas.show: " + err.Error())
-	}
-	d.Present(Frame{Stage: Stage{Width: width.Saturated(), Height: height.Saturated()}, Steps: steps})
+// Present is std/canvas/host's `present`: the frame of steps on a stage
+// width by height, handed to the display. The steps are std::picture's,
+// read by the generated adapter (package doc, "How a frame crosses").
+func Present(fr *rt.Frame, width, height rt.Int, steps []Step) rt.Unit {
+	displayOf(fr).Present(Frame{Stage: Stage{Width: width.Saturated(), Height: height.Saturated()}, Steps: steps})
 	return rt.Unit{}
 }
 
@@ -95,8 +89,10 @@ func (s Stage) Text() string {
 // `(Float, Float)`.
 type Point struct{ X, Y float64 }
 
-// Paint is std::picture's `Paint`: red, green and blue, each 0 to 255.
-type Paint struct{ Red, Green, Blue int64 }
+// Paint is std::picture's `Paint`: red, green and blue, each 0 to 255 as
+// std::picture makes one. Each is an Int as Nomi holds it, so a part past
+// 255 arrives as written, and a display decides what it shows.
+type Paint struct{ Red, Green, Blue rt.Int }
 
 // Outline is std::picture's `Outline`: an edge's color and thickness.
 type Outline struct {
@@ -104,8 +100,9 @@ type Outline struct {
 	Thickness float64
 }
 
-// Op is which of std::picture's `Step` variants a Step is. Its value is the
-// variant's code as a frame crosses (std/canvas.nomi's `step_codes`).
+// Op is which of std::picture's `Step` variants a Step is: its tag, the
+// variant's place in the declaration, from 1, as the generated adapter
+// writes it (package doc, "How a frame crosses").
 type Op uint8
 
 const (
@@ -117,10 +114,10 @@ const (
 	OpOpacity
 	OpCircle
 	OpRectangle
+	OpOval
 	OpLine
 	OpText
 	OpPolygon
-	OpOval
 	OpCurve
 )
 
@@ -138,8 +135,11 @@ func (o Op) String() string {
 	return opNames[o]
 }
 
-// Step is one step of a frame: std::picture's `Step`. Only the fields its
-// Op's variant declares are set. Every number but a Paint's is a Float.
+// Step is one step of a frame: std::picture's `Step`, as the generated
+// adapter reads it: Op is its tag, and each field the variant declares is
+// the Go field of its name, which variants that declare it share. Only the
+// fields its Op's variant declares are set. Every number but a Paint's is
+// a Float.
 type Step struct {
 	Op Op
 	// X and Y are Move's offset and Line's end.
@@ -173,112 +173,6 @@ type Frame struct {
 	Steps []Step
 }
 
-// readSteps reads a frame's steps back from the numbers and words they
-// crossed as.
-func readSteps(codes *rt.List[rt.Int], words *rt.List[string]) ([]Step, error) {
-	var nums []int64
-	for l := codes; l != nil; l = l.Tail {
-		nums = append(nums, l.Head.Saturated())
-	}
-	var texts []string
-	for l := words; l != nil; l = l.Tail {
-		texts = append(texts, l.Head)
-	}
-	r := &reader{nums: nums, words: texts}
-	var steps []Step
-	for r.at < len(r.nums) {
-		s, err := r.step()
-		if err != nil {
-			return nil, err
-		}
-		steps = append(steps, s)
-	}
-	if len(r.words) != 0 {
-		return nil, fmt.Errorf("%d words with no text step", len(r.words))
-	}
-	return steps, nil
-}
-
-// reader walks a frame's numbers and words.
-type reader struct {
-	nums  []int64
-	at    int
-	words []string
-	err   error
-}
-
-func (r *reader) num() int64 {
-	if r.at >= len(r.nums) {
-		if r.err == nil {
-			r.err = fmt.Errorf("a step ends early")
-		}
-		return 0
-	}
-	n := r.nums[r.at]
-	r.at++
-	return n
-}
-
-// float reads a Float, which crosses as its IEEE 754 bits.
-func (r *reader) float() float64 { return math.Float64frombits(uint64(r.num())) }
-
-func (r *reader) paint() Paint { return Paint{Red: r.num(), Green: r.num(), Blue: r.num()} }
-
-// fill reads a fill: 1 and its color, or 0 and three numbers for none.
-func (r *reader) fill() *Paint {
-	has, p := r.num(), r.paint()
-	if has == 0 {
-		return nil
-	}
-	return &p
-}
-
-func (r *reader) outline() *Outline {
-	has, edge := r.num(), Outline{Color: r.paint(), Thickness: r.float()}
-	if has == 0 {
-		return nil
-	}
-	return &edge
-}
-
-// step reads one step: its code, then its fields (fields), as
-// std/canvas.nomi's `step_codes` writes them. A Float crosses as its IEEE
-// 754 bits (reader.float). A Text step's words come from the frame's
-// words.
-func (r *reader) step() (Step, error) {
-	s := Step{Op: Op(r.num())}
-	if !s.Op.known() {
-		return s, fmt.Errorf("%d is no step's code", s.Op)
-	}
-	for _, f := range fields[s.Op] {
-		switch v := f.of(&s).(type) {
-		case *float64:
-			*v = r.float()
-		case *Paint:
-			*v = r.paint()
-		case **Paint:
-			*v = r.fill()
-		case **Outline:
-			*v = r.outline()
-		case *string:
-			if len(r.words) == 0 {
-				return s, fmt.Errorf("a text step has no words")
-			}
-			*v, r.words = r.words[0], r.words[1:]
-		case *[]Point:
-			// Their count, then each x and y.
-			n := r.num()
-			if n < 0 || n > int64(len(r.nums)-r.at)/2 {
-				return s, fmt.Errorf("a %s of %d points ends early", strings.ToLower(s.Op.String()), n)
-			}
-			for range n {
-				*v = append(*v, Point{X: r.float(), Y: r.float()})
-			}
-		}
-	}
-	return s, r.err
-}
-
 // A field is one field of a `Step` variant: its name, and where a Step
 // keeps it, as a *float64, a *Paint, a **Paint (nil for no fill), a
 // **Outline (nil for no outline), a *string or a *[]Point.
@@ -288,9 +182,8 @@ type field struct {
 }
 
 // fields is each Op's fields, in the order std::picture's `Step`
-// declares them. A frame crosses in that order (reader.step; a Text
-// step's words cross apart, in the frame's words), and a step's text form
-// names them in that order (Step.Text, ParseFrame).
+// declares them. A step's text form names them in that order (Step.Text,
+// ParseFrame).
 var fields = [...][]field{
 	OpSave:    nil,
 	OpRestore: nil,
@@ -380,7 +273,8 @@ func (s Step) Text() string {
 	return fmt.Sprintf("%s{%s}", s.Op, strings.Join(parts, ", "))
 }
 
-// paintText is p as Step.Text writes it, and textReader.paint reads it.
+// paintText is p as Step.Text writes it, and textReader.paint reads it:
+// each part as Nomi writes the Int.
 func paintText(p Paint) string {
 	return fmt.Sprintf("Paint{red: %d, green: %d, blue: %d}", p.Red, p.Green, p.Blue)
 }
@@ -551,11 +445,11 @@ func (p *textReader) float() float64 {
 func (p *textReader) paint() Paint {
 	var c Paint
 	p.literal("Paint{red: ")
-	c.Red = p.int()
+	c.Red = rt.SmallInt(p.int())
 	p.literal(", green: ")
-	c.Green = p.int()
+	c.Green = rt.SmallInt(p.int())
 	p.literal(", blue: ")
-	c.Blue = p.int()
+	c.Blue = rt.SmallInt(p.int())
 	p.literal("}")
 	return c
 }

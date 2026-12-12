@@ -450,6 +450,7 @@ pub fn steps(picture: Picture) -> List<Step>
     styled_steps(
         picture,
         Style{fill: Some(black), fill_set: False, outline: None, outline_set: False, opacity: 1.0},
+        [],
     )
 end
 
@@ -469,67 +470,74 @@ end
 
 once black = Paint{red: 0, green: 0, blue: 0}
 
-fn styled_steps(picture: Picture, style: Style) -> List<Step>
+// The steps that paint `picture` in `style`, then `after`. The steps are
+// put in front of `after`, the last first, so a picture's steps are one
+// list built in one pass, each step added once and none copied: a group
+// paints its pictures from the last to the first.
+fn styled_steps(picture: Picture, style: Style, after: List<Step>) -> List<Step>
     case picture
         .Empty ->
-            []
+            after
 
         .Circle(radius) ->
             if drawn?(radius) then
-                [.Circle{radius:, fill: style.fill, outline: style.outline}]
+                [.Circle{radius:, fill: style.fill, outline: style.outline}, ..after]
             else
-                []
+                after
             end
 
         .Rectangle{width: w, height: h} ->
             if drawn?(w) and drawn?(h) then
-                [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
+                [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}, ..after]
             else
-                []
+                after
             end
 
         .Oval{width: w, height: h} ->
             if drawn?(w) and drawn?(h) then
-                [.Oval{width: w, height: h, fill: style.fill, outline: style.outline}]
+                [.Oval{width: w, height: h, fill: style.fill, outline: style.outline}, ..after]
             else
-                []
+                after
             end
 
         .Line{x:, y:} ->
             edge = stroke(style)
-            [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
+            [.Line{x:, y:, color: edge.color, thickness: edge.thickness}, ..after]
 
         .Polygon(points) ->
             if List.length(points) >= 3 then
-                [.Polygon{points:, fill: style.fill, outline: style.outline}]
+                [.Polygon{points:, fill: style.fill, outline: style.outline}, ..after]
             else
-                []
+                after
             end
 
         .Curve(points) ->
             if List.length(points) >= 3 then
-                [.Curve{points:, fill: style.fill, outline: style.outline}]
+                [.Curve{points:, fill: style.fill, outline: style.outline}, ..after]
             else
-                []
+                after
             end
 
         .Text(words) ->
-            [.Text{words:, fill: style.fill, outline: style.outline}]
+            [.Text{words:, fill: style.fill, outline: style.outline}, ..after]
 
         .Group(pictures) ->
             within = {..style, fill_set: False, outline_set: False}
-            pictures |> Iter.flat_map(fn p -> styled_steps(p, within)) |> Iter.to_list()
+
+            pictures
+            |> Iter.reverse()
+            |> Iter.reduce(after, fn rest, p -> styled_steps(p, within, rest))
 
         .Fill{picture: inner, color:} ->
             if style.fill_set then
-                styled_steps(inner, style)
+                styled_steps(inner, style, after)
             else
-                styled_steps(inner, {..style, fill: paint(color), fill_set: True})
+                styled_steps(inner, {..style, fill: paint(color), fill_set: True}, after)
             end
 
         .Outline{picture: inner, color:, thickness:} ->
             if style.outline_set then
-                styled_steps(inner, style)
+                styled_steps(inner, style, after)
             else
                 edge =
                     if drawn?(thickness) then
@@ -539,39 +547,47 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
                         None
                     end
 
-                styled_steps(inner, {..style, outline: edge, outline_set: True})
+                styled_steps(inner, {..style, outline: edge, outline_set: True}, after)
             end
 
         .Move{picture: inner, x:, y:} ->
             if Float.finite?(x) and Float.finite?(y) then
-                wrap(Step.Move{x:, y:}, styled_steps(inner, style))
+                wrap(Step.Move{x:, y:}, inner, style, after)
             else
-                []
+                after
             end
 
         .Turn{picture: inner, degrees:} ->
             case placed(inner)
                 Some((x, y, rest)) ->
-                    styled_steps(.Move{picture: .Turn{picture: rest, degrees:}, x:, y:}, style)
+                    styled_steps(
+                        .Move{picture: .Turn{picture: rest, degrees:}, x:, y:},
+                        style,
+                        after,
+                    )
 
                 None ->
                     if Float.finite?(degrees) then
-                        wrap(Step.Turn{degrees:}, styled_steps(inner, style))
+                        wrap(Step.Turn{degrees:}, inner, style, after)
                     else
-                        []
+                        after
                     end
             end
 
         .Scale{picture: inner, wide:, tall:} ->
             case placed(inner)
                 Some((x, y, rest)) ->
-                    styled_steps(.Move{picture: .Scale{picture: rest, wide:, tall:}, x:, y:}, style)
+                    styled_steps(
+                        .Move{picture: .Scale{picture: rest, wide:, tall:}, x:, y:},
+                        style,
+                        after,
+                    )
 
                 None ->
                     if stretches?(wide) and stretches?(tall) then
-                        wrap(Step.Scale{wide:, tall:}, styled_steps(inner, style))
+                        wrap(Step.Scale{wide:, tall:}, inner, style, after)
                     else
-                        []
+                        after
                     end
             end
 
@@ -579,9 +595,9 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             opacity = style.opacity * (1.0 - Float.clamp(amount, 0.0..=1.0))
 
             if opacity > 0.0 then
-                wrap(Step.Opacity{amount: opacity}, styled_steps(inner, {..style, opacity:}))
+                wrap(Step.Opacity{amount: opacity}, inner, {..style, opacity:}, after)
             else
-                []
+                after
             end
     end
 end
@@ -652,12 +668,16 @@ fn stretches?(factor: Float) -> Bool
     factor != 0 and Float.finite?(factor)
 end
 
-// `inner` between a Save with `change` and a Restore, or nothing when
-// `inner` draws nothing.
-fn wrap(change: Step, inner: List<Step>) -> List<Step>
-    case inner
-        [] -> []
-        _  -> [.Save, change, ..inner, .Restore]
+// The steps of `inner` in `style` between a Save with `change` and a
+// Restore, then `after`; or `after` alone when `inner` draws nothing.
+fn wrap(change: Step, inner: Picture, style: Style, after: List<Step>) -> List<Step>
+    closed = [.Restore, ..after]
+    painted = styled_steps(inner, style, closed)
+
+    if List.length(painted) == List.length(closed) then
+        after
+    else
+        [.Save, change, ..painted]
     end
 end
 

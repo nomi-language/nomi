@@ -22,7 +22,8 @@ import (
 //   - rt's tagged-struct encoding of a std enum (rt.Json, rt.Ordering,
 //     rt.Restart, rt.Backoff, rt.GiveUp, rt.Wait, rt.FlushOutcome): a Go
 //     struct whose first field is `Tag uint8`, 1-based in declaration order,
-//     with one Go field per payload. The Nomi value is an enum record.
+//     with one Go field per payload. The Nomi value is an enum record. An
+//     adapter package's enum crosses the same way (taggedLayout).
 //   - the rt types a VM holds directly in the ref bank (rt.Decimal,
 //     rt.Context, rt.Supervisor, rt.Dynamic), which pass through unconverted.
 
@@ -278,20 +279,24 @@ type taggedVariant struct {
 	fields []goField // parallel to Fields
 }
 
-// taggedLayout reads rt's tagged-struct encoding of enum s off Go type t and
+// taggedLayout reads the tagged-struct encoding of enum s off Go type t and
 // refuses any drift between the two: a data payload with no Go field, or a Go
-// field no variant claims.
+// field no variant claims. The encoding is a Go struct whose first field is
+// the tag, of a uint8 kind, 1-based in declaration order (tagField), and whose
+// other fields hold the payloads: one field for a positional variant's,
+// named for the variant, and one per field of a variant with fields, named
+// for the field. Variants may share a field: Move's x and Line's x are
+// stdcanvas.Step's X. rt's are `Tag uint8`; stdcanvas.Step's is `Op Op`.
 func taggedLayout(s *Shape, t reflect.Type) ([]taggedVariant, error) {
-	if t.Kind() != reflect.Struct || t.PkgPath() != rtPkg || t.NumField() == 0 ||
-		t.Field(0).Name != "Tag" || t.Field(0).Type.Kind() != reflect.Uint8 {
-		return nil, fmt.Errorf("a user enum does not cross the host boundary unless its Go type is rt's tagged-struct "+
-			"encoding of it (a struct in rt whose first field is `Tag uint8`); Go %s is not, and %s is an enum", t, s.Name)
+	if t.Kind() != reflect.Struct || t.NumField() == 0 || t.Field(0).Type.Kind() != reflect.Uint8 {
+		return nil, fmt.Errorf("an enum crosses the host boundary as a Go struct whose first field is its tag, "+
+			"a uint8 (rt's are `Tag uint8`); Go %s is not, and %s is an enum", t, s.Name)
 	}
 	fields, err := goFields(t)
 	if err != nil {
 		return nil, err
 	}
-	claimed := map[string]bool{"tag": true}
+	claimed := map[string]bool{strcase.ToSnake(tagField(t)): true}
 	out := make([]taggedVariant, len(s.Variants))
 	for i, v := range s.Variants {
 		tv := taggedVariant{ShapeVariant: v, tag: i + 1}
@@ -325,8 +330,14 @@ func taggedLayout(s *Shape, t reflect.Type) ([]taggedVariant, error) {
 	return out, nil
 }
 
-// inEnum writes the body of an `in` method reading an enum record into rt's
-// tagged struct.
+// tagField is the name of the tag field of a tagged struct: its first.
+func tagField(t reflect.Type) string { return t.Field(0).Name }
+
+// inEnum writes the body of an `in` method reading an enum record into its
+// tagged struct. A positional variant's payload is read as a value; a
+// variant's fields are read as a struct's are (readField), by their offsets
+// in a record laid out by the enum's descriptor, so a Float is read
+// unboxed.
 func (g *Generator) inEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 	tvs, err := taggedLayout(s, t)
 	if err != nil {
@@ -335,22 +346,32 @@ func (g *Generator) inEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 	fmt.Fprintf(w, "\tr, tag, err := hostadapt.Variant(v, %q)\n\tif err != nil {\n\t\treturn out, err\n\t}\n\t_ = r\n\tswitch tag {\n", s.Name)
 	for _, tv := range tvs {
 		fmt.Fprintf(w, "\tcase %q:\n", tv.Name)
+		if tv.Shape == rt.VariantFields {
+			slots := make([]rt.SlotType, len(tv.Fields))
+			for j, f := range tv.Fields {
+				slots[j] = f.Shape.Slot()
+			}
+			offsets := layoutOffsets(slots)
+			var body bytes.Buffer
+			for j, f := range tv.Fields {
+				if err := g.readField(&body, g.enumDesc(s), j, offsets[j], f, tv.fields[j]); err != nil {
+					return fmt.Errorf("%s.%s.%s: %w", s.Name, tv.Name, f.Name, err)
+				}
+			}
+			w.WriteString(indent(body.String()))
+		}
 		for j, f := range tv.Fields {
+			if tv.Shape != rt.VariantPositional {
+				break
+			}
 			conv, err := g.in(f.Shape, tv.fields[j].typ)
 			if err != nil {
 				return fmt.Errorf("%s.%s: %w", s.Name, tv.Name, err)
 			}
-			where := tv.Name
-			if tv.Shape == rt.VariantPositional {
-				fmt.Fprintf(w, "\t\t{\n\t\t\tp := hostadapt.Payload(r)\n")
-			} else {
-				where += "." + f.Name
-				fmt.Fprintf(w, "\t\t{\n\t\t\tp, err := hostadapt.VariantField(r, %q)\n\t\t\tif err != nil {\n\t\t\t\treturn out, err\n\t\t\t}\n", f.Name)
-			}
-			fmt.Fprintf(w, "\t\t\tx, err := b.%s(fr, p)\n\t\t\tif err != nil {\n\t\t\t\treturn out, fmt.Errorf(\"%s: %%w\", err)\n\t\t\t}\n\t\t\tout.%s = x\n\t\t}\n",
-				conv, where, tv.fields[j].path)
+			fmt.Fprintf(w, "\t\t{\n\t\t\tx, err := b.%s(fr, hostadapt.Payload(r))\n\t\t\tif err != nil {\n\t\t\t\treturn out, fmt.Errorf(\"%s: %%w\", err)\n\t\t\t}\n\t\t\tout.%s = x\n\t\t}\n",
+				conv, tv.Name, tv.fields[j].path)
 		}
-		fmt.Fprintf(w, "\t\tout.Tag = %d\n", tv.tag)
+		fmt.Fprintf(w, "\t\tout.%s = %d\n", tagField(t), tv.tag)
 	}
 	fmt.Fprintf(w, "\tdefault:\n\t\treturn out, fmt.Errorf(\"%s has no variant %%q\", tag)\n\t}\n\treturn out, nil\n", s.Name)
 	return nil
@@ -368,7 +389,7 @@ func (g *Generator) outEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 		return err
 	}
 	d := g.enumDesc(s)
-	w.WriteString("\tswitch v.Tag {\n")
+	fmt.Fprintf(w, "\tswitch v.%s {\n", tagField(t))
 	for i, tv := range tvs {
 		fmt.Fprintf(w, "\tcase %d:\n", tv.tag)
 		if tv.Shape == rt.VariantBare {
@@ -395,6 +416,6 @@ func (g *Generator) outEnum(w *bytes.Buffer, s *Shape, t reflect.Type) error {
 		w.WriteString(indent(body.String()))
 		w.WriteString("\t\treturn r, nil\n")
 	}
-	fmt.Fprintf(w, "\t}\n\treturn nil, fmt.Errorf(\"Go %s carries tag %%d, which names no variant of %s\", v.Tag)\n", goT, s.Name)
+	fmt.Fprintf(w, "\t}\n\treturn nil, fmt.Errorf(\"Go %s carries tag %%d, which names no variant of %s\", v.%s)\n", goT, s.Name, tagField(t))
 	return nil
 }

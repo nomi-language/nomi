@@ -107,7 +107,7 @@ var contextCheckedRows = map[string]bool{
 	"terminal/host.read_byte": true,
 	// The display the frame's context carries:
 	// TestRtFuncs_CanvasRowsReachTheFramesDisplay.
-	"canvas/host.present": true, "canvas/host.next_input": true,
+	"canvas/host.next_input": true,
 	// Starting programs and the fake: TestRtFuncs_ProcessesAndTheFake.
 	"process/host.start": true, "process/host.child_stdin": true, "process/host.child_stdout": true,
 	"process/host.child_stderr": true, "process/host.wait": true, "process/host.captured": true,
