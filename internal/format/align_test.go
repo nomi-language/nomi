@@ -155,6 +155,18 @@ func TestFormat_WhatDoesNotAlign(t *testing.T) {
 	roundTrip(t, "fn f() -> List<P>\n    [\n        p(1, 200),\n        q(33333, 4),\n    ]\nend\n")
 }
 
+// A row in parentheses is a row: the formatter drops them, so it aligns
+// on the first format as the second would. Parentheses with a comment
+// beside them stay, and their row is not one.
+func TestFormat_ARowInParenthesesAligns(t *testing.T) {
+	formatsKeepingMeaning(t,
+		"fn f() -> List<Leg>\n    [\n        (leg(-7, 3, -5, 6)),\n        leg(7, 3, 5, 6),\n        ((leg(-8, -1, -5, -4))),\n    ]\n    |> (g())\nend\n",
+		"fn f() -> List<Leg>\n    [\n        leg(-7, 3,  -5, 6),\n        leg(7,  3,  5,  6),\n        leg(-8, -1, -5, -4),\n    ]\n    |> (g())\nend\n")
+	formatsKeepingMeaning(t,
+		"fn f() -> List<(Int, Int)>\n    [\n        ((1, 200)),\n        (33333, 4),\n    ]\nend\n",
+		"fn f() -> List<(Int, Int)>\n    [\n        ((1, 200)),\n        (33333, 4),\n    ]\nend\n")
+}
+
 // A comment may hold bytes that are not UTF-8, the mark bytes among them:
 // they come back as written and are never read as marks.
 func TestFormat_CommentBytesAreNeverMarks(t *testing.T) {

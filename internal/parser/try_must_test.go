@@ -102,13 +102,18 @@ func TestTryMust_BindLikePrefixMinus(t *testing.T) {
 // In a pipe the keyword goes in front of the stage and acts on the stage's
 // result: `|> try f()` is the stage `f()` and then a `try` stage, a TryOp
 // with no operand, and `|> must f()` is the Unwrap over the stage. A `then`,
-// `case` or `if` stage takes the keyword the same way.
+// `case` or `if` stage takes the keyword the same way. A stage in
+// parentheses is the same stage with or without a keyword in front: the
+// piped value goes to the parenthesized expression, which the checker
+// rejects as it rejects any stage that is not a call.
 func TestTryMust_InAPipeActOnTheStage(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{"text |> try parse() |> connect(timeout)", "(((text |> parse()) |> ?) |> connect(timeout))"},
 		{"text |> must parse() |> connect(timeout)", "((text |> (must parse())) |> connect(timeout))"},
 		{"text |> try Json.decode<User>()", "((text |> Json.decode()) |> ?)"},
+		{"x |> (make())", "(x |> [make()])"},
 		{"x |> try (make())", "((x |> [make()]) |> ?)"},
+		{"x |> try ((make()))", "((x |> [make()]) |> ?)"},
 		{"x |> must (make())", "(x |> (must [make()]))"},
 		{"xs |> not must Iter.empty?()", "(xs |> (not (must Iter.empty?())))"},
 		{"x |> try f() |> dbg", "(((x |> f()) |> ?) |> dbg)"},

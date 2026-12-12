@@ -177,7 +177,9 @@
 // several lines breaks the run because its lines are not consecutive items.
 // Since the layout never sees padding and the parser ignores spacing
 // within a line, a second format makes the same breaks and the same
-// padding.
+// padding. For that a block judges each item as it is written, without the
+// parentheses the formatter drops: a row in parentheses aligns with its
+// neighbors on the first format (rowItem).
 //
 // The block a mark names is the construct whose items align: one per case,
 // struct declaration, literal, argument list or parameter list, made as it
