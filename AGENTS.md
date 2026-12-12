@@ -856,9 +856,9 @@ the doctest:
   place, and while the editor is there the header shows "Reset to this step", which asks and
   then types the step's program into the editor as an edit. Without a
   script no button shows
-  and the block stays where it was written, its code shown. The doctest fails a marker with
-  no build block above it on its page, a build block with no marker
-  after it, and a step fence that follows no build block's marker or does
+  and the block stays where it was written, its code shown. A build block with no marker is a
+  whole program the page shows collapsed (the book's last page). The doctest fails a marker with
+  no build block above it on its page, and a step fence that follows no build block's marker or does
   not compile. It combines with none of `lesson`, `predict`, `compile-only`
   and `error`.
 - **`frame`**: the editor mutes the lines every program has, the frame:

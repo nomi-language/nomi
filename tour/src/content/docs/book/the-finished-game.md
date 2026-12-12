@@ -17,7 +17,7 @@ Start reading at `main` in `main.nomi`, then `step` and `scene`. Each
 other file is one thing in the game. `tusk.txt` holds the narwhal's
 starting numbers, and you can change them there.
 
-```nomi-run
+```nomi-run build
 // FILE: main.nomi
 //# The game: its state, what one tick does to it, and what it looks like.
 //# Start at `main`, then read `step` and `scene`.

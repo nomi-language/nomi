@@ -35,9 +35,10 @@ import (
 // marked (checkTourReads). A ```nomi-run predict block runs as any other
 // and needs the expect block its page reveals (predictErrors). A
 // ```nomi-run build block carries none of the words that show a block
-// another way (buildErrors), and is followed by an `<!-- edit here -->`
-// line, which a page has only after one, and which a ```nomi-step fence,
-// the build block's program after that step, may follow (editHereErrors). A
+// another way (buildErrors). An `<!-- edit here -->` line comes only after
+// one, and a ```nomi-step fence, the build block's program after that
+// step, may follow it (editHereErrors). A build block with no such line is
+// a whole program the page shows collapsed. A
 // ```nomi-run frame block declares a `fn main` (frameErrors). Any other
 // info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
@@ -293,9 +294,8 @@ func buildErrors(b doctest.Block) string {
 // editHereErrors answers what is wrong with a page's doctest.EditHere
 // markers and their doctest.StepLang fences, one message each: a marker
 // brings the editor of the nearest ```nomi-run build block above it to its
-// place, so it needs one, and a build block is there to be brought to the
-// steps after it, so it needs a marker before the next build block or the
-// end of the page. A step fence is the program the page offers in the
+// place, so it needs one. A build block needs no marker: with none it is a
+// whole program the page shows collapsed. A step fence is the program the page offers in the
 // reader's place at its marker, so it follows a marker of a build block
 // (stepError), and compile answers a program's compile error, or "".
 func editHereErrors(page string, compile func(code string) string) []string {
@@ -308,24 +308,16 @@ func editHereErrors(page string, compile func(code string) string) []string {
 		orphan(line)
 	}
 	var build *doctest.Block // the build block the markers belong to
-	steps := 0               // its markers
-	unmarked := func() {
-		if build != nil && steps == 0 {
-			msgs = append(msgs, fmt.Sprintf("line %d: a ```nomi-run build block is brought to the steps after it, and this one has no %s line before the next build block or the end of the page", build.Line, doctest.EditHere))
-		}
-	}
 	placed := map[int]bool{} // the lines of the step fences that follow a build block's marker
 	for i, b := range blocks {
 		if b.Lang == "nomi-run" && b.HasInfo(doctest.InfoBuild) {
-			unmarked()
-			build, steps = &blocks[i], 0
+			build = &blocks[i]
 		}
 		for _, m := range b.EditHere {
 			if build == nil {
 				orphan(m.Line)
 				continue
 			}
-			steps++
 			if m.Step != nil {
 				placed[m.Step.Line] = true
 				if msg := stepError(*build, *m.Step, compile); msg != "" {
@@ -334,7 +326,6 @@ func editHereErrors(page string, compile func(code string) string) []string {
 			}
 		}
 	}
-	unmarked()
 	for _, b := range blocks {
 		if b.Lang == doctest.StepLang && !placed[b.Line] {
 			msgs = append(msgs, fmt.Sprintf("line %d: a ```%s fence is the build block's program after a step, so it comes right after a build block's %s line, with only blank lines between", b.Line, doctest.StepLang, doctest.EditHere))
@@ -363,9 +354,9 @@ func stepError(build, step doctest.Block, compile func(code string) string) stri
 }
 
 // A build block is an editor the reader changes, and each of its markers
-// comes after it: a page with a build block and a marker passes, a marker
-// with no build block above it fails, a build block with no marker after it
-// fails, and so does a build block that is a lesson.
+// comes after it: a page with a build block and a marker passes, and so
+// does one whose build block has no marker; a marker with no build block
+// above it fails, and so does a build block that is a lesson.
 func TestTourDoctest_ABuildBlockHasItsMarkersAfterIt(t *testing.T) {
 	const marker = "<!-- edit here -->\n"
 	block := func(words string) string { return "```nomi-run " + words + "\nfn main()\nend\n```\n\n" }
@@ -379,10 +370,7 @@ func TestTourDoctest_ABuildBlockHasItsMarkersAfterIt(t *testing.T) {
 			"line 1: <!-- edit here --> brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it",
 			"line 8: <!-- edit here --> brings the editor of the ```nomi-run build block above it to its place, and no build block comes before it",
 		}},
-		{"unmarked", block("build") + "text\n\n" + block("build") + marker + block("build"), []string{
-			"line 1: a ```nomi-run build block is brought to the steps after it, and this one has no <!-- edit here --> line before the next build block or the end of the page",
-			"line 14: a ```nomi-run build block is brought to the steps after it, and this one has no <!-- edit here --> line before the next build block or the end of the page",
-		}},
+		{"unmarked", block("build") + "text\n\n" + block("build") + marker + block("build"), nil},
 	} {
 		if got := editHereErrors(c.page, func(string) string { return "" }); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q\n%s", c.name, got, c.want, c.page)
