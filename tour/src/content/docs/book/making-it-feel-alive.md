@@ -9098,8 +9098,7 @@ Each leg turns before it moves, so it turns about where it joins the
 shell, up to 20 degrees each way, four times as fast as the narwhal's
 tail. `beat` is 1 or -1, so each leg swings the other way from its
 neighbor. The arms and eye stalks stay still. Each claw gets two pointed
-fingers, in a new function `claw`, and they turn apart when the narwhal
-is near.
+fingers, in a new function `claw`.
 
 A shark's tail must turn about where it joins the body, at `(-22, 0)`.
 So its points are now measured from there, and it moves into place after
@@ -9129,15 +9128,16 @@ for the tusk. A shark turned past straight up would swim on its back, so
 one that points left rolls over first, and its belly stays down. The roll
 is the narwhal's. `Enemy` gets a `roll`, and `stepped` moves it a quarter
 of the way each tick. The two lines that did this for the narwhal move
-into functions in `pose.nomi`, `rolled` and `squeeze`, so that the shark
+into functions in `pose.nomi`, `eased` and `squeeze`, so that the shark
 can share them.
 
-The whole shark rocks a little the other way, a beat late, and its jaw
-drops when the narwhal is near. `Enemy.draw` works out `near?`, closer
-than 60 to the narwhal, and hands each shape the enemy's age. Two new
-tests check that an enemy grows a tick older each step and that a shark
-rolls over. The next step has these lines and the rest of `crab` and
-`shark`.
+The whole shark rocks a little the other way, a beat late. Its jaw and a
+crab's claws open with `eased` too. `Enemy` gets a `gape`, which
+`stepped` moves toward 1 while the narwhal is closer than 60 and back
+toward 0 when it is not, so they open and shut over a few ticks. Three
+new tests check that an enemy grows a tick older each step, that a shark
+rolls over, and that an enemy near the narwhal opens up. The next step
+has these lines and the rest of `crab` and `shark`.
 
 <!-- edit here -->
 
@@ -9593,9 +9593,10 @@ struct Enemy
     stung:  Int
     age:    Int
     roll:   Float
+    gape:   Float
 
     fn new(place: Place, kind: Kind) -> Enemy
-        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1}
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1, gape: 0}
     end
 
     fn traits(enemy: Enemy) -> Traits
@@ -9604,13 +9605,15 @@ struct Enemy
 
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         upright = if narwhal.place.x < enemy.place.x then -1.0 else 1.0
+        wide = if Place.distance(enemy.place, narwhal.place) < 60 then 1.0 else 0.0
 
         {
             ..enemy,
             place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
             stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
             age:   enemy.age + 1,
-            roll:  pose.rolled(enemy.roll, upright),
+            roll:  pose.eased(enemy.roll, upright),
+            gape:  pose.eased(enemy.gape, wide),
         }
     end
 
@@ -9638,15 +9641,18 @@ struct Enemy
                 Enemy.traits(enemy).color
             end
 
-        near? = Place.distance(enemy.place, narwhal.place) < 60
-
         shape =
             case enemy.kind
                 .Crab ->
-                    crab(color, enemy.age, near?)
+                    crab(color, enemy.age, enemy.gape)
 
                 .Shark ->
-                    pointed(shark(color, enemy.age, near?), enemy.roll, enemy.place, narwhal.place)
+                    pointed(
+                        shark(color, enemy.age, enemy.gape),
+                        enemy.roll,
+                        enemy.place,
+                        narwhal.place,
+                    )
             end
 
         Place.moved_to(shape, enemy.place)
@@ -9677,8 +9683,8 @@ end
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
 // four times as fast as the narwhal's tail. Each claw has two fingers,
-// which open when the narwhal is near.
-fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
+// which open as `gape` goes from 0 to 1.
+fn crab(color: picture.Color, age: Int, gape: Float) -> Picture
     shell =
         picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
         |> picture.fill(color)
@@ -9726,7 +9732,7 @@ fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
 
     claws =
         [-12.0, 12.0]
-        |> Iter.map(fn x -> picture.move(claw(color, near?), x, 10))
+        |> Iter.map(fn x -> picture.move(claw(color, gape), x, 10))
         |> Iter.to_list()
         |> picture.group()
 
@@ -9735,8 +9741,8 @@ end
 
 // A claw is a palm and two pointed fingers, which turn apart about where
 // they join the palm.
-fn claw(color: picture.Color, open?: Bool) -> Picture
-    apart = if open? then 34.0 else 4.0
+fn claw(color: picture.Color, gape: Float) -> Picture
+    apart = 4 + 30 * gape
 
     fingers =
         [1.0, -1.0]
@@ -9757,9 +9763,9 @@ fn claw(color: picture.Color, open?: Bool) -> Picture
 end
 
 // A shark's tail sweeps about where it joins the body, and the whole shark
-// rocks a little the other way, a beat late. Its jaw drops when the
-// narwhal is near.
-fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
+// rocks a little the other way, a beat late. Its jaw drops as `gape`
+// goes from 0 to 1.
+fn shark(color: picture.Color, age: Int, gape: Float) -> Picture
     belly = picture.Color.Rgb((225, 230, 235))
 
     tail =
@@ -9823,12 +9829,16 @@ fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
         |> picture.fill(color)
 
     jaw =
-        if near? then
-            [throat, teeth, picture.turn(chin, Angle"-28deg")]
+        if gape < 0.05 then
+            mouth
+        else
+            [
+                picture.stretch(throat, 100%, gape),
+                picture.stretch(teeth, 100%, gape),
+                picture.turn(chin, Angle.degrees(-28 * gape)),
+            ]
             |> picture.group()
             |> picture.move(14, -3)
-        else
-            mouth
         end
 
     picture.group([tail, fin, flipper, body, under, gills, jaw, eye(17, 3)])
@@ -9876,6 +9886,15 @@ test "a shark right of the narwhal rolls over, a quarter of the way each step"
     assert shark.roll == 1
     assert after.roll == 0.5
     assert pose.squeeze(after.roll) == 0.7
+end
+
+test "an enemy near the narwhal opens up a quarter of the way each step"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Enemy.stepped(Enemy.new(Place{x: 30, y: 0}, .Crab), narwhal, 1)
+    far = Enemy.stepped(Enemy.new(Place{x: 150, y: 0}, .Crab), narwhal, 1)
+
+    assert near.gape == 0.25
+    assert far.gape == 0
 end
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
@@ -10668,7 +10687,7 @@ struct Pose
         {
             ..pose,
             facing:,
-            roll: rolled(pose.roll, upright),
+            roll: eased(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
         }
     end
@@ -10700,9 +10719,10 @@ struct Pose
     end
 end
 
-// A roll a quarter of the way nearer to `upright`, which is 1 or -1.
-fn rolled(roll: Float, upright: Float) -> Float
-    roll + (upright - roll) * 25%
+// A number a quarter of the way nearer to where it is heading. Done each
+// tick, it starts fast and settles.
+fn eased(now: Float, toward: Float) -> Float
+    now + (toward - now) * 25%
 end
 
 // How tall a rolling swimmer is drawn, from its roll. It is never thinner
@@ -11856,9 +11876,10 @@ struct Enemy
     stung:  Int
     age:    Int
     roll:   Float
+    gape:   Float
 
     fn new(place: Place, kind: Kind) -> Enemy
-        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1}
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1, gape: 0}
     end
 
     fn traits(enemy: Enemy) -> Traits
@@ -11867,13 +11888,15 @@ struct Enemy
 
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         upright = if narwhal.place.x < enemy.place.x then -1.0 else 1.0
+        wide = if Place.distance(enemy.place, narwhal.place) < 60 then 1.0 else 0.0
 
         {
             ..enemy,
             place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
             stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
             age:   enemy.age + 1,
-            roll:  pose.rolled(enemy.roll, upright),
+            roll:  pose.eased(enemy.roll, upright),
+            gape:  pose.eased(enemy.gape, wide),
         }
     end
 
@@ -11901,15 +11924,18 @@ struct Enemy
                 Enemy.traits(enemy).color
             end
 
-        near? = Place.distance(enemy.place, narwhal.place) < 60
-
         shape =
             case enemy.kind
                 .Crab ->
-                    crab(color, enemy.age, near?)
+                    crab(color, enemy.age, enemy.gape)
 
                 .Shark ->
-                    pointed(shark(color, enemy.age, near?), enemy.roll, enemy.place, narwhal.place)
+                    pointed(
+                        shark(color, enemy.age, enemy.gape),
+                        enemy.roll,
+                        enemy.place,
+                        narwhal.place,
+                    )
             end
 
         Place.moved_to(shape, enemy.place)
@@ -11940,8 +11966,8 @@ end
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
 // four times as fast as the narwhal's tail. Each claw has two fingers,
-// which open when the narwhal is near.
-fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
+// which open as `gape` goes from 0 to 1.
+fn crab(color: picture.Color, age: Int, gape: Float) -> Picture
     shell =
         picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
         |> picture.fill(color)
@@ -11989,7 +12015,7 @@ fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
 
     claws =
         [-12.0, 12.0]
-        |> Iter.map(fn x -> picture.move(claw(color, near?), x, 10))
+        |> Iter.map(fn x -> picture.move(claw(color, gape), x, 10))
         |> Iter.to_list()
         |> picture.group()
 
@@ -11998,8 +12024,8 @@ end
 
 // A claw is a palm and two pointed fingers, which turn apart about where
 // they join the palm.
-fn claw(color: picture.Color, open?: Bool) -> Picture
-    apart = if open? then 34.0 else 4.0
+fn claw(color: picture.Color, gape: Float) -> Picture
+    apart = 4 + 30 * gape
 
     fingers =
         [1.0, -1.0]
@@ -12020,9 +12046,9 @@ fn claw(color: picture.Color, open?: Bool) -> Picture
 end
 
 // A shark's tail sweeps about where it joins the body, and the whole shark
-// rocks a little the other way, a beat late. Its jaw drops when the
-// narwhal is near.
-fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
+// rocks a little the other way, a beat late. Its jaw drops as `gape`
+// goes from 0 to 1.
+fn shark(color: picture.Color, age: Int, gape: Float) -> Picture
     belly = picture.Color.Rgb((225, 230, 235))
 
     tail =
@@ -12086,12 +12112,16 @@ fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
         |> picture.fill(color)
 
     jaw =
-        if near? then
-            [throat, teeth, picture.turn(chin, Angle"-28deg")]
+        if gape < 0.05 then
+            mouth
+        else
+            [
+                picture.stretch(throat, 100%, gape),
+                picture.stretch(teeth, 100%, gape),
+                picture.turn(chin, Angle.degrees(-28 * gape)),
+            ]
             |> picture.group()
             |> picture.move(14, -3)
-        else
-            mouth
         end
 
     picture.group([tail, fin, flipper, body, under, gills, jaw, eye(17, 3)])
@@ -12139,6 +12169,15 @@ test "a shark right of the narwhal rolls over, a quarter of the way each step"
     assert shark.roll == 1
     assert after.roll == 0.5
     assert pose.squeeze(after.roll) == 0.7
+end
+
+test "an enemy near the narwhal opens up a quarter of the way each step"
+    narwhal = Narwhal.new(Settings.built_in())
+    near = Enemy.stepped(Enemy.new(Place{x: 30, y: 0}, .Crab), narwhal, 1)
+    far = Enemy.stepped(Enemy.new(Place{x: 150, y: 0}, .Crab), narwhal, 1)
+
+    assert near.gape == 0.25
+    assert far.gape == 0
 end
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
@@ -12931,7 +12970,7 @@ struct Pose
         {
             ..pose,
             facing:,
-            roll: rolled(pose.roll, upright),
+            roll: eased(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
         }
     end
@@ -12963,9 +13002,10 @@ struct Pose
     end
 end
 
-// A roll a quarter of the way nearer to `upright`, which is 1 or -1.
-fn rolled(roll: Float, upright: Float) -> Float
-    roll + (upright - roll) * 25%
+// A number a quarter of the way nearer to where it is heading. Done each
+// tick, it starts fast and settles.
+fn eased(now: Float, toward: Float) -> Float
+    now + (toward - now) * 25%
 end
 
 // How tall a rolling swimmer is drawn, from its roll. It is never thinner
