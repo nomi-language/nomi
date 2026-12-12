@@ -9113,6 +9113,25 @@ it turns:
         |> picture.move(-22, 0)
 ```
 
+A shark also points at the narwhal now. In `Enemy.draw`, the two `.Shark`
+arms become one, `pointed(shark(color, enemy.age), enemy.place,
+narwhal.place)`, which hands the shark to a new function:
+
+```nomi
+fn pointed(shape: Picture, from: Place, to: Place) -> Picture
+    side: Float = if to.x < from.x then -1 else 1
+
+    shape
+    |> picture.stretch(100%, side)
+    |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
+end
+```
+
+`Angle.atan2` gives the angle from the shark to the narwhal, as it does
+for the tusk. A shark turned past straight up would swim on its back, so
+one that points left is flipped top to bottom first, and its belly stays
+down.
+
 The whole shark rocks a little the other way, a beat late. `Enemy.draw`
 works out `near?`, closer than 60 to the narwhal, and hands each shape
 the enemy's age. A new test checks that an enemy grows a tick older each
@@ -9617,13 +9636,23 @@ struct Enemy
 
         shape =
             case enemy.kind
-                .Crab -> crab(color, enemy.age, near?)
-                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color, enemy.age))
-                .Shark -> shark(color, enemy.age)
+                .Crab  -> crab(color, enemy.age, near?)
+                .Shark -> pointed(shark(color, enemy.age), enemy.place, narwhal.place)
             end
 
         Place.moved_to(shape, enemy.place)
     end
+end
+
+// A shape drawn facing right, turned to point from one place at another.
+// Pointing left, it is mirrored top to bottom first, so that its belly
+// stays down.
+fn pointed(shape: Picture, from: Place, to: Place) -> Picture
+    side: Float = if to.x < from.x then -1 else 1
+
+    shape
+    |> picture.stretch(100%, side)
+    |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
 end
 
 fn eye(x: Float, y: Float) -> Picture
@@ -9793,7 +9822,6 @@ test "an enemy grows a tick older each step"
     assert crab.age == 0
     assert Enemy.stepped(Enemy.stepped(crab, narwhal, 1), narwhal, 1).age == 2
 end
-
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
 //# arena, and what one tick does to them.
@@ -11288,7 +11316,8 @@ range 110
 ```
 
 Press **Play**. The crabs scuttle toward the narwhal and open their
-claws as they close in. From wave 2, the sharks sweep their tails.
+claws as they close in. From wave 2, the sharks sweep their tails and
+turn to face the narwhal.
 
 ## Change it
 
@@ -11809,13 +11838,23 @@ struct Enemy
 
         shape =
             case enemy.kind
-                .Crab -> crab(color, enemy.age, near?)
-                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color, enemy.age))
-                .Shark -> shark(color, enemy.age)
+                .Crab  -> crab(color, enemy.age, near?)
+                .Shark -> pointed(shark(color, enemy.age), enemy.place, narwhal.place)
             end
 
         Place.moved_to(shape, enemy.place)
     end
+end
+
+// A shape drawn facing right, turned to point from one place at another.
+// Pointing left, it is mirrored top to bottom first, so that its belly
+// stays down.
+fn pointed(shape: Picture, from: Place, to: Place) -> Picture
+    side: Float = if to.x < from.x then -1 else 1
+
+    shape
+    |> picture.stretch(100%, side)
+    |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
 end
 
 fn eye(x: Float, y: Float) -> Picture
@@ -11985,7 +12024,6 @@ test "an enemy grows a tick older each step"
     assert crab.age == 0
     assert Enemy.stepped(Enemy.stepped(crab, narwhal, 1), narwhal, 1).age == 2
 end
-
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
 //# arena, and what one tick does to them.
