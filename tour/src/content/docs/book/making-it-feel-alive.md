@@ -9097,9 +9097,9 @@ each row gets a fifth number, `beat`. They are drawn like this:
 Each leg turns before it moves, so it turns about where it joins the
 shell, up to 20 degrees each way, four times as fast as the narwhal's
 tail. `beat` is 1 or -1, so each leg swings the other way from its
-neighbor. The arms and eye stalks stay still, and the claws get
-`picture.stretch(open, open)`, where `open` is 130% when the narwhal is
-near and 100% when it is not.
+neighbor. The arms and eye stalks stay still. Each claw gets two pointed
+fingers, in a new function `claw`, and they turn apart when the narwhal
+is near.
 
 A shark's tail must turn about where it joins the body, at `(-22, 0)`.
 So its points are now measured from there, and it moves into place after
@@ -9114,28 +9114,30 @@ it turns:
 ```
 
 A shark also points at the narwhal now. In `Enemy.draw`, the two `.Shark`
-arms become one, `pointed(shark(color, enemy.age), enemy.place,
-narwhal.place)`, which hands the shark to a new function:
+arms become one, which hands the shark to a new function:
 
 ```nomi
-fn pointed(shape: Picture, from: Place, to: Place) -> Picture
-    side: Float = if to.x < from.x then -1 else 1
-
+fn pointed(shape: Picture, roll: Float, from: Place, to: Place) -> Picture
     shape
-    |> picture.stretch(100%, side)
+    |> picture.stretch(100%, pose.squeeze(roll))
     |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
 end
 ```
 
 `Angle.atan2` gives the angle from the shark to the narwhal, as it does
 for the tusk. A shark turned past straight up would swim on its back, so
-one that points left is flipped top to bottom first, and its belly stays
-down.
+one that points left rolls over first, and its belly stays down. The roll
+is the narwhal's. `Enemy` gets a `roll`, and `stepped` moves it a quarter
+of the way each tick. The two lines that did this for the narwhal move
+into functions in `pose.nomi`, `rolled` and `squeeze`, so that the shark
+can share them.
 
-The whole shark rocks a little the other way, a beat late. `Enemy.draw`
-works out `near?`, closer than 60 to the narwhal, and hands each shape
-the enemy's age. A new test checks that an enemy grows a tick older each
-step. The next step has these lines and the rest of `crab` and `shark`.
+The whole shark rocks a little the other way, a beat late, and its jaw
+drops when the narwhal is near. `Enemy.draw` works out `near?`, closer
+than 60 to the narwhal, and hands each shape the enemy's age. Two new
+tests check that an enemy grows a tick older each step and that a shark
+rolls over. The next step has these lines and the rest of `crab` and
+`shark`.
 
 <!-- edit here -->
 
@@ -9590,9 +9592,10 @@ struct Enemy
     health: Int
     stung:  Int
     age:    Int
+    roll:   Float
 
     fn new(place: Place, kind: Kind) -> Enemy
-        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0}
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1}
     end
 
     fn traits(enemy: Enemy) -> Traits
@@ -9600,11 +9603,14 @@ struct Enemy
     end
 
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        upright = if narwhal.place.x < enemy.place.x then -1.0 else 1.0
+
         {
             ..enemy,
             place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
             stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
             age:   enemy.age + 1,
+            roll:  pose.rolled(enemy.roll, upright),
         }
     end
 
@@ -9636,8 +9642,11 @@ struct Enemy
 
         shape =
             case enemy.kind
-                .Crab  -> crab(color, enemy.age, near?)
-                .Shark -> pointed(shark(color, enemy.age), enemy.place, narwhal.place)
+                .Crab ->
+                    crab(color, enemy.age, near?)
+
+                .Shark ->
+                    pointed(shark(color, enemy.age, near?), enemy.roll, enemy.place, narwhal.place)
             end
 
         Place.moved_to(shape, enemy.place)
@@ -9645,13 +9654,11 @@ struct Enemy
 end
 
 // A shape drawn facing right, turned to point from one place at another.
-// Pointing left, it is mirrored top to bottom first, so that its belly
-// stays down.
-fn pointed(shape: Picture, from: Place, to: Place) -> Picture
-    side: Float = if to.x < from.x then -1 else 1
-
+// Rolled over, it is mirrored top to bottom first, so that pointing left
+// its belly stays down.
+fn pointed(shape: Picture, roll: Float, from: Place, to: Place) -> Picture
     shape
-    |> picture.stretch(100%, side)
+    |> picture.stretch(100%, pose.squeeze(roll))
     |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
 end
 
@@ -9669,8 +9676,8 @@ end
 
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
-// four times as fast as the narwhal's tail. The claws open when the
-// narwhal is near.
+// four times as fast as the narwhal's tail. Each claw has two fingers,
+// which open when the narwhal is near.
 fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
     shell =
         picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
@@ -9717,25 +9724,42 @@ fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
         |> Iter.to_list()
         |> picture.group()
 
-    open: Float = if near? then 130% else 100%
-
     claws =
         [-12.0, 12.0]
-        |> Iter.map(fn x ->
-            picture.oval(6, 8)
-            |> picture.fill(color)
-            |> picture.stretch(open, open)
-            |> picture.move(x, 10)
-        end)
+        |> Iter.map(fn x -> picture.move(claw(color, near?), x, 10))
         |> Iter.to_list()
         |> picture.group()
 
     picture.group([walking, still, claws, shell, eye(-3, 10), eye(3, 10)])
 end
 
+// A claw is a palm and two pointed fingers, which turn apart about where
+// they join the palm.
+fn claw(color: picture.Color, open?: Bool) -> Picture
+    apart = if open? then 34.0 else 4.0
+
+    fingers =
+        [1.0, -1.0]
+        |> Iter.map(fn side ->
+            picture.polygon([(-1.7, 0), (1.7, 0), (0, 8)])
+            |> picture.fill(color)
+            |> picture.turn(Angle.degrees(apart * side))
+            |> picture.move(-1.4 * side, 2.5)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    palm =
+        picture.oval(6, 8)
+        |> picture.fill(color)
+
+    picture.group([fingers, palm])
+end
+
 // A shark's tail sweeps about where it joins the body, and the whole shark
-// rocks a little the other way, a beat late.
-fn shark(color: picture.Color, age: Int) -> Picture
+// rocks a little the other way, a beat late. Its jaw drops when the
+// narwhal is near.
+fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
     belly = picture.Color.Rgb((225, 230, 235))
 
     tail =
@@ -9786,7 +9810,28 @@ fn shark(color: picture.Color, age: Int) -> Picture
         |> picture.outline(.Black, 1)
         |> picture.move(24, -3)
 
-    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+    throat =
+        picture.polygon([(0, 0), (12, 1), (11, -6)])
+        |> picture.fill(.Rgb((150, 30, 40)))
+
+    teeth =
+        picture.polygon([(3, 0.3), (4, -1.5), (5, 0.4), (6, -1.5), (7, 0.5), (8, -1.5), (9, 0.7)])
+        |> picture.fill(.White)
+
+    chin =
+        picture.curve([(0, 0), (11, 0), (9, -3), (0, -3.5)])
+        |> picture.fill(color)
+
+    jaw =
+        if near? then
+            [throat, teeth, picture.turn(chin, Angle"-28deg")]
+            |> picture.group()
+            |> picture.move(14, -3)
+        else
+            mouth
+        end
+
+    picture.group([tail, fin, flipper, body, under, gills, jaw, eye(17, 3)])
     |> picture.turn(Angle.degrees(pose.swing(age - 5) * -0.3))
 end
 
@@ -9821,6 +9866,16 @@ test "an enemy grows a tick older each step"
 
     assert crab.age == 0
     assert Enemy.stepped(Enemy.stepped(crab, narwhal, 1), narwhal, 1).age == 2
+end
+
+test "a shark right of the narwhal rolls over, a quarter of the way each step"
+    narwhal = Narwhal.new(Settings.built_in())
+    shark = Enemy.new(Place{x: 100, y: 0}, .Shark)
+    after = Enemy.stepped(shark, narwhal, 1)
+
+    assert shark.roll == 1
+    assert after.roll == 0.5
+    assert pose.squeeze(after.roll) == 0.7
 end
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
@@ -10613,7 +10668,7 @@ struct Pose
         {
             ..pose,
             facing:,
-            roll: pose.roll + (upright - pose.roll) * 25%,
+            roll: rolled(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
         }
     end
@@ -10624,17 +10679,9 @@ struct Pose
         kick = 1 + between(pose.surge, 0, 0.3) * 3
 
         // The roll squeezes the narwhal from top to bottom and brings it back
-        // as its mirror image. It is never drawn thinner than 70%: a flat
-        // picture squeezed to nothing is a line, and a real narwhal rolling
-        // over is not. The tusk stays on the line it points along. A surge
-        // makes it longer and thinner; braking, shorter and fatter.
-        thick =
-            case
-                pose.roll < -0.7 -> pose.roll
-                pose.roll < 0    -> -0.7
-                pose.roll < 0.7  -> 0.7
-                _                -> pose.roll
-            end
+        // as its mirror image. The tusk stays on the line it points along. A
+        // surge makes it longer and thinner; braking, shorter and fatter.
+        thick = squeeze(pose.roll)
 
         // Mirrored, the narwhal's up is down, so the curl is drawn the other
         // way to stay on the turn's side.
@@ -10650,6 +10697,23 @@ struct Pose
         |> picture.group()
         |> picture.stretch(1 + pose.surge, thick * (1 - pose.surge))
         |> picture.turn(pose.facing)
+    end
+end
+
+// A roll a quarter of the way nearer to `upright`, which is 1 or -1.
+fn rolled(roll: Float, upright: Float) -> Float
+    roll + (upright - roll) * 25%
+end
+
+// How tall a rolling swimmer is drawn, from its roll. It is never thinner
+// than 70%: a flat picture squeezed to nothing is a line, and a real
+// narwhal rolling over is not.
+fn squeeze(roll: Float) -> Float
+    case
+        roll < -0.7 -> roll
+        roll < 0    -> -0.7
+        roll < 0.7  -> 0.7
+        _           -> roll
     end
 end
 
@@ -10792,7 +10856,6 @@ test "the lean eases toward a turn and back to 0"
     assert easing.lean > 0 and easing.lean < turning.lean
     assert Float.equal_within?(settled.lean, 0, 0.01)
 end
-
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
 //# it.
@@ -11316,8 +11379,8 @@ range 110
 ```
 
 Press **Play**. The crabs scuttle toward the narwhal and open their
-claws as they close in. From wave 2, the sharks sweep their tails and
-turn to face the narwhal.
+claws as they close in. From wave 2, the sharks sweep their tails, turn
+to face the narwhal and open their jaws.
 
 ## Change it
 
@@ -11792,9 +11855,10 @@ struct Enemy
     health: Int
     stung:  Int
     age:    Int
+    roll:   Float
 
     fn new(place: Place, kind: Kind) -> Enemy
-        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0}
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0, age: 0, roll: 1}
     end
 
     fn traits(enemy: Enemy) -> Traits
@@ -11802,11 +11866,14 @@ struct Enemy
     end
 
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        upright = if narwhal.place.x < enemy.place.x then -1.0 else 1.0
+
         {
             ..enemy,
             place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
             stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
             age:   enemy.age + 1,
+            roll:  pose.rolled(enemy.roll, upright),
         }
     end
 
@@ -11838,8 +11905,11 @@ struct Enemy
 
         shape =
             case enemy.kind
-                .Crab  -> crab(color, enemy.age, near?)
-                .Shark -> pointed(shark(color, enemy.age), enemy.place, narwhal.place)
+                .Crab ->
+                    crab(color, enemy.age, near?)
+
+                .Shark ->
+                    pointed(shark(color, enemy.age, near?), enemy.roll, enemy.place, narwhal.place)
             end
 
         Place.moved_to(shape, enemy.place)
@@ -11847,13 +11917,11 @@ struct Enemy
 end
 
 // A shape drawn facing right, turned to point from one place at another.
-// Pointing left, it is mirrored top to bottom first, so that its belly
-// stays down.
-fn pointed(shape: Picture, from: Place, to: Place) -> Picture
-    side: Float = if to.x < from.x then -1 else 1
-
+// Rolled over, it is mirrored top to bottom first, so that pointing left
+// its belly stays down.
+fn pointed(shape: Picture, roll: Float, from: Place, to: Place) -> Picture
     shape
-    |> picture.stretch(100%, side)
+    |> picture.stretch(100%, pose.squeeze(roll))
     |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
 end
 
@@ -11871,8 +11939,8 @@ end
 
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
-// four times as fast as the narwhal's tail. The claws open when the
-// narwhal is near.
+// four times as fast as the narwhal's tail. Each claw has two fingers,
+// which open when the narwhal is near.
 fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
     shell =
         picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
@@ -11919,25 +11987,42 @@ fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
         |> Iter.to_list()
         |> picture.group()
 
-    open: Float = if near? then 130% else 100%
-
     claws =
         [-12.0, 12.0]
-        |> Iter.map(fn x ->
-            picture.oval(6, 8)
-            |> picture.fill(color)
-            |> picture.stretch(open, open)
-            |> picture.move(x, 10)
-        end)
+        |> Iter.map(fn x -> picture.move(claw(color, near?), x, 10))
         |> Iter.to_list()
         |> picture.group()
 
     picture.group([walking, still, claws, shell, eye(-3, 10), eye(3, 10)])
 end
 
+// A claw is a palm and two pointed fingers, which turn apart about where
+// they join the palm.
+fn claw(color: picture.Color, open?: Bool) -> Picture
+    apart = if open? then 34.0 else 4.0
+
+    fingers =
+        [1.0, -1.0]
+        |> Iter.map(fn side ->
+            picture.polygon([(-1.7, 0), (1.7, 0), (0, 8)])
+            |> picture.fill(color)
+            |> picture.turn(Angle.degrees(apart * side))
+            |> picture.move(-1.4 * side, 2.5)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    palm =
+        picture.oval(6, 8)
+        |> picture.fill(color)
+
+    picture.group([fingers, palm])
+end
+
 // A shark's tail sweeps about where it joins the body, and the whole shark
-// rocks a little the other way, a beat late.
-fn shark(color: picture.Color, age: Int) -> Picture
+// rocks a little the other way, a beat late. Its jaw drops when the
+// narwhal is near.
+fn shark(color: picture.Color, age: Int, near?: Bool) -> Picture
     belly = picture.Color.Rgb((225, 230, 235))
 
     tail =
@@ -11988,7 +12073,28 @@ fn shark(color: picture.Color, age: Int) -> Picture
         |> picture.outline(.Black, 1)
         |> picture.move(24, -3)
 
-    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+    throat =
+        picture.polygon([(0, 0), (12, 1), (11, -6)])
+        |> picture.fill(.Rgb((150, 30, 40)))
+
+    teeth =
+        picture.polygon([(3, 0.3), (4, -1.5), (5, 0.4), (6, -1.5), (7, 0.5), (8, -1.5), (9, 0.7)])
+        |> picture.fill(.White)
+
+    chin =
+        picture.curve([(0, 0), (11, 0), (9, -3), (0, -3.5)])
+        |> picture.fill(color)
+
+    jaw =
+        if near? then
+            [throat, teeth, picture.turn(chin, Angle"-28deg")]
+            |> picture.group()
+            |> picture.move(14, -3)
+        else
+            mouth
+        end
+
+    picture.group([tail, fin, flipper, body, under, gills, jaw, eye(17, 3)])
     |> picture.turn(Angle.degrees(pose.swing(age - 5) * -0.3))
 end
 
@@ -12023,6 +12129,16 @@ test "an enemy grows a tick older each step"
 
     assert crab.age == 0
     assert Enemy.stepped(Enemy.stepped(crab, narwhal, 1), narwhal, 1).age == 2
+end
+
+test "a shark right of the narwhal rolls over, a quarter of the way each step"
+    narwhal = Narwhal.new(Settings.built_in())
+    shark = Enemy.new(Place{x: 100, y: 0}, .Shark)
+    after = Enemy.stepped(shark, narwhal, 1)
+
+    assert shark.roll == 1
+    assert after.roll == 0.5
+    assert pose.squeeze(after.roll) == 0.7
 end
 // FILE: fight.nomi
 //# One wave's fight: the enemies, shots, sand dollars and cues in the
@@ -12815,7 +12931,7 @@ struct Pose
         {
             ..pose,
             facing:,
-            roll: pose.roll + (upright - pose.roll) * 25%,
+            roll: rolled(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
         }
     end
@@ -12826,17 +12942,9 @@ struct Pose
         kick = 1 + between(pose.surge, 0, 0.3) * 3
 
         // The roll squeezes the narwhal from top to bottom and brings it back
-        // as its mirror image. It is never drawn thinner than 70%: a flat
-        // picture squeezed to nothing is a line, and a real narwhal rolling
-        // over is not. The tusk stays on the line it points along. A surge
-        // makes it longer and thinner; braking, shorter and fatter.
-        thick =
-            case
-                pose.roll < -0.7 -> pose.roll
-                pose.roll < 0    -> -0.7
-                pose.roll < 0.7  -> 0.7
-                _                -> pose.roll
-            end
+        // as its mirror image. The tusk stays on the line it points along. A
+        // surge makes it longer and thinner; braking, shorter and fatter.
+        thick = squeeze(pose.roll)
 
         // Mirrored, the narwhal's up is down, so the curl is drawn the other
         // way to stay on the turn's side.
@@ -12852,6 +12960,23 @@ struct Pose
         |> picture.group()
         |> picture.stretch(1 + pose.surge, thick * (1 - pose.surge))
         |> picture.turn(pose.facing)
+    end
+end
+
+// A roll a quarter of the way nearer to `upright`, which is 1 or -1.
+fn rolled(roll: Float, upright: Float) -> Float
+    roll + (upright - roll) * 25%
+end
+
+// How tall a rolling swimmer is drawn, from its roll. It is never thinner
+// than 70%: a flat picture squeezed to nothing is a line, and a real
+// narwhal rolling over is not.
+fn squeeze(roll: Float) -> Float
+    case
+        roll < -0.7 -> roll
+        roll < 0    -> -0.7
+        roll < 0.7  -> 0.7
+        _           -> roll
     end
 end
 
@@ -12994,7 +13119,6 @@ test "the lean eases toward a turn and back to 0"
     assert easing.lean > 0 and easing.lean < turning.lean
     assert Float.equal_within?(settled.lean, 0, 0.01)
 end
-
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
 //# it.
