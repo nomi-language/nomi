@@ -70,6 +70,8 @@ pub enum Shape
     Wrap Int
     Dot
 end
+
+pub once level = 9
 `,
 		"main.nomi": `import std::io
 
@@ -114,6 +116,8 @@ struct Wrap
 end
 
 once idle = 3
+
+once level = "own"
 
 fn boxes()
     import right.{Box, total}
@@ -192,8 +196,9 @@ end
 
 fn idles()
     import std::canvas.idle
+    import right.level
 
-    io.print("${idle.pointer_x} ${Set.size(idle.keys)}")
+    io.print("${idle.pointer_x} ${Set.size(idle.keys)} ${level + 1}")
 end
 
 fn main()
@@ -206,7 +211,7 @@ fn main()
     idles()
     Id(s) = Id("own")
     c: Count = "count"
-    io.print("${Box.size(Box{n: 7})} ${Kind.C} ${s} ${Pair{x: 1}.x} ${Named.label(c)} ${Wrap{side: "w"}.side} ${idle}")
+    io.print("${Box.size(Box{n: 7})} ${Kind.C} ${s} ${Pair{x: 1}.x} ${Named.label(c)} ${Wrap{side: "w"}.side} ${idle} ${level}")
 end
 `,
 	})
@@ -214,8 +219,8 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatalf("run: %v\noutput so far:\n%s", err, out.String())
 	}
-	want := "3 6 abc q\nabcxyz\nright A right B 2 False\n6 3\n3 xy y\nint 4 int 1,int 2 int 3int 3\n2\n0.0 0\n" +
-		"7 local C own 1 count w 3\n"
+	want := "3 6 abc q\nabcxyz\nright A right B 2 False\n6 3\n3 xy y\nint 4 int 1,int 2 int 3int 3\n2\n0.0 0 10\n" +
+		"7 local C own 1 count w 3 own\n"
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
