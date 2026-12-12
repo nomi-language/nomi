@@ -226,11 +226,11 @@ fn main()
         [
             picture.line(-5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(-8, -1),
+            |> picture.move(-7, -4),
 
             picture.line(5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(8, -1),
+            |> picture.move(7, -4),
         ]
         |> picture.group()
 
@@ -263,11 +263,11 @@ Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue
 Save
 Scale{wide: 8.0, tall: 8.0}
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
@@ -551,7 +551,7 @@ Restore
 
 ### A second claw
 
-This crab has all its lines: two arms, four legs and two eye stalks. It
+This crab has all its lines: two arms, eight legs and two eye stalks. It
 has one claw, on the left. Use the name `claw` a
 second time to add the same claw on the right, moved to `reach`, 10.
 
@@ -582,21 +582,37 @@ fn main()
             |> picture.outline(.Orange, 2)
             |> picture.move(7, 3),
 
+            picture.line(-6, 1)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-9, 1),
+
+            picture.line(6, 1)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(9, 1),
+
+            picture.line(-6, -2)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -2),
+
+            picture.line(6, -2)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -2),
+
             picture.line(-5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(-8, -1),
+            |> picture.move(-7, -4),
 
             picture.line(5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(8, -1),
+            |> picture.move(7, -4),
 
-            picture.line(-4, -5)
+            picture.line(-3, -5)
             |> picture.outline(.Orange, 2)
-            |> picture.move(-6, -4),
+            |> picture.move(-5, -5),
 
-            picture.line(4, -5)
+            picture.line(3, -5)
             |> picture.outline(.Orange, 2)
-            |> picture.move(6, -4),
+            |> picture.move(5, -5),
 
             picture.line(0, 5)
             |> picture.outline(.Orange, 2)
@@ -660,20 +676,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -732,21 +764,37 @@ fn main()
             |> picture.outline(.Orange, 2)
             |> picture.move(7, 3),
 
+            picture.line(-6, 1)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-9, 1),
+
+            picture.line(6, 1)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(9, 1),
+
+            picture.line(-6, -2)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -2),
+
+            picture.line(6, -2)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -2),
+
             picture.line(-5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(-8, -1),
+            |> picture.move(-7, -4),
 
             picture.line(5, -4)
             |> picture.outline(.Orange, 2)
-            |> picture.move(8, -1),
+            |> picture.move(7, -4),
 
-            picture.line(-4, -5)
+            picture.line(-3, -5)
             |> picture.outline(.Orange, 2)
-            |> picture.move(-6, -4),
+            |> picture.move(-5, -5),
 
-            picture.line(4, -5)
+            picture.line(3, -5)
             |> picture.outline(.Orange, 2)
-            |> picture.move(6, -4),
+            |> picture.move(5, -5),
 
             picture.line(0, 5)
             |> picture.outline(.Orange, 2)
@@ -813,20 +861,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}

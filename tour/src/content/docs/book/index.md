@@ -110,4 +110,7 @@ All eleven of these chapters are written.
 36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
     and a body that curls into a turn
 
+The book ends with [The finished game](/book/the-finished-game/): the
+whole of Tusk on one page, to play and to read.
+
 Start with [A first picture](/book/a-first-picture/).

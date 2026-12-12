@@ -1587,6 +1587,15 @@ button.nomi-copy > svg + svg {
    a dark picture and a dark one on a light picture. It takes no pointer
    events, so the program has the pointer as before. The page hides it
    while the reader has turned it off (the root's nomi-grid-off). */
+/* The picture shown before a run, over the run's own canvas until its
+   first frame (tour-client.mjs, keep). */
+.nomi-stage-canvas.is-kept {
+  pointer-events: none;
+}
+.nomi-hold-button.is-starting {
+  opacity: 0.7;
+  cursor: progress;
+}
 .nomi-stage-grid {
   position: relative;
   overflow: hidden;
@@ -1696,6 +1705,65 @@ button.nomi-grid-button:hover {
 .nomi-grid-button:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
+}
+/* A picture's Full screen button (tour-client.mjs's fullButton), drawn as
+   the Grid button is, and the picture on the whole screen: the heading,
+   the canvas and the control in the middle, the canvas as large as the
+   screen's height lets it be. */
+.nomi-full-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sl-color-accent);
+  font-size: 0;
+  line-height: 1;
+  cursor: pointer;
+}
+.nomi-full-button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--nomi-full-icon) center / contain no-repeat;
+  mask: var(--nomi-full-icon) center / contain no-repeat;
+  --nomi-full-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4'/%3E%3C/svg%3E");
+}
+.nomi-full-button[aria-pressed="true"]::before {
+  --nomi-full-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4'/%3E%3C/svg%3E");
+}
+.nomi-full-button:hover {
+  border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+}
+.nomi-full-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+.nomi-stage.is-full {
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  padding: 1em;
+  overflow: auto;
+  background: var(--tour-out-bg, var(--sl-color-bg));
+  color: var(--tour-fg, var(--sl-color-text));
+  --nomi-full-width: calc((100vh - 9em) * var(--stage-width, 4) / var(--stage-height, 3));
+}
+.nomi-stage.is-full > .nomi-out-head,
+.nomi-stage.is-full > .nomi-stage-canvas,
+.nomi-stage.is-full > .nomi-stage-grid,
+.nomi-stage.is-full > .nomi-stage-control {
+  width: calc(100% - 2em);
+  max-width: var(--nomi-full-width);
+  justify-self: center;
 }
 /* A goal lesson's two pictures, the goal and the reader's: side by side
    where the panel has room for both, one above the other where it has

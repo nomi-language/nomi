@@ -6,7 +6,9 @@
 // shown; Pause holds the run, the slider seeks it, and the next start is
 // Play. A run the reader gives a key keeps only its button until the next
 // start, and a game, a block whose record says its program reads its
-// input, has only its button from the start and in every run. A run on a
+// input, has only its button from the start and in every run. From a
+// run's start to its first frame the button reads Starting… and the
+// picture shown before stays on screen. A run on a
 // picture with the time control that ends on its own having drawn tick 0
 // alone brings the Run button back. A still run as recorded keeps its Run
 // button.
@@ -62,7 +64,9 @@ window.Worker = class {
           this.drawing.add(p.id);
           send({ id: p.id, kind: "start" });
           send({ id: p.id, kind: "sem", semtokens: [] });
-          send({ id: p.id, kind: "frame", tick: 0 });
+          // slow holds a run's first frame back, as compiling a long
+          // program does, until the test sends it (frame).
+          if (!window.slow) send({ id: p.id, kind: "frame", tick: 0 });
         }
       } else {
         send({ id: m.id, kind: "start" });
@@ -297,6 +301,57 @@ test("a picture's control follows whether its program runs on", async (t) => {
       edited: { hold: "Play", slider: true, readout: true },
       again: { hold: "Pause", slider: true, readout: true },
     }, "a game's time control is its button alone from the start and in every run");
+
+    // A picture has a Full screen button, which asks the browser to show
+    // its stage on the whole screen and, once it does, to show the page
+    // again. Headless Chrome grants no request a script makes, so the
+    // browser's part is stood in for here.
+    const full = await page.evaluate(`(async () => {${IN_PAGE}
+      const asked = [];
+      let shown = null;
+      Element.prototype.requestFullscreen = function () { asked.push("in:" + this.className); shown = this; document.dispatchEvent(new Event("fullscreenchange")); return Promise.resolve(); };
+      document.exitFullscreen = () => { asked.push("out"); shown = null; document.dispatchEvent(new Event("fullscreenchange")); return Promise.resolve(); };
+      Object.defineProperty(document, "fullscreenElement", { get: () => shown, configurable: true });
+      const b = block(2).querySelector("button.nomi-full-button");
+      const said = { buttons: [0, 1, 2].map((i) => block(i).querySelectorAll("button.nomi-full-button").length), before: b.getAttribute("aria-pressed") };
+      b.click();
+      await frames();
+      said.on = b.getAttribute("aria-pressed") + " " + block(2).querySelector(".nomi-stage").classList.contains("is-full");
+      b.click();
+      await frames();
+      said.off = b.getAttribute("aria-pressed") + " " + block(2).querySelector(".nomi-stage").classList.contains("is-full");
+      said.asked = asked;
+      return said;
+    })()`);
+    assert.deepEqual(full, {
+      buttons: [1, 1, 1],
+      before: "false",
+      on: "true true",
+      off: "false false",
+      asked: ["in:nomi-stage", "out"],
+    }, "a picture's Full screen button shows its stage on the whole screen and the page again");
+
+    // From a run's start to its first frame the button reads Starting…
+    // and the picture shown before stays over the run's blank canvas.
+    const starting = await page.evaluate(`(async () => {${IN_PAGE}
+      const kept = () => block(2).querySelectorAll("canvas.nomi-stage-canvas.is-kept").length;
+      const state = () => ({ hold: hold(2).textContent, busy: hold(2).classList.contains("is-starting"), kept: kept(), canvases: block(2).querySelectorAll("canvas").length });
+      const said = { before: state() };
+      window.slow = true;
+      await started(hold(2));
+      said.starting = state();
+      window.frame(0);
+      await frames();
+      said.drawn = state();
+      window.slow = false;
+      await edit(2);
+      return said;
+    })()`);
+    assert.deepEqual(starting, {
+      before: { hold: "Play", busy: false, kept: 0, canvases: 1 },
+      starting: { hold: "Starting…", busy: true, kept: 1, canvases: 2 },
+      drawn: { hold: "Pause", busy: false, kept: 0, canvases: 1 },
+    }, "a run shows Starting… and the picture before it until its first frame");
   } finally {
     await page?.close();
     server.close();

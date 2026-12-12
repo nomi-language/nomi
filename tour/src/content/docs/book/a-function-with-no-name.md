@@ -180,10 +180,14 @@ fn crab(color: picture.Color) -> Picture
         [
             leg(-7, 3,  -5, 6,  color),
             leg(7,  3,  5,  6,  color),
-            leg(-8, -1, -5, -4, color),
-            leg(8,  -1, 5,  -4, color),
-            leg(-6, -4, -4, -5, color),
-            leg(6,  -4, 4,  -5, color),
+            leg(-9, 1,  -6, 1,  color),
+            leg(9,  1,  6,  1,  color),
+            leg(-8, -2, -6, -2, color),
+            leg(8,  -2, 6,  -2, color),
+            leg(-7, -4, -5, -4, color),
+            leg(7,  -4, 5,  -4, color),
+            leg(-5, -5, -3, -5, color),
+            leg(5,  -5, 3,  -5, color),
             leg(-3, 4,  0,  5,  color),
             leg(3,  4,  0,  5,  color),
         ]
@@ -526,20 +530,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -580,20 +600,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -634,20 +670,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -688,20 +740,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -742,20 +810,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -856,20 +940,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -910,20 +1010,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -964,20 +1080,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -1018,20 +1150,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -1072,20 +1220,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -1386,10 +1550,14 @@ fn crab(color: picture.Color) -> Picture
         [
             leg(-7, 3,  -5, 6,  color),
             leg(7,  3,  5,  6,  color),
-            leg(-8, -1, -5, -4, color),
-            leg(8,  -1, 5,  -4, color),
-            leg(-6, -4, -4, -5, color),
-            leg(6,  -4, 4,  -5, color),
+            leg(-9, 1,  -6, 1,  color),
+            leg(9,  1,  6,  1,  color),
+            leg(-8, -2, -6, -2, color),
+            leg(8,  -2, 6,  -2, color),
+            leg(-7, -4, -5, -4, color),
+            leg(7,  -4, 5,  -4, color),
+            leg(-5, -5, -3, -5, color),
+            leg(5,  -5, 3,  -5, color),
             leg(-3, 4,  0,  5,  color),
             leg(3,  4,  0,  5,  color),
         ]
@@ -1957,10 +2125,14 @@ fn crab(color: picture.Color) -> Picture
         [
             leg(-7, 3,  -5, 6,  color),
             leg(7,  3,  5,  6,  color),
-            leg(-8, -1, -5, -4, color),
-            leg(8,  -1, 5,  -4, color),
-            leg(-6, -4, -4, -5, color),
-            leg(6,  -4, 4,  -5, color),
+            leg(-9, 1,  -6, 1,  color),
+            leg(9,  1,  6,  1,  color),
+            leg(-8, -2, -6, -2, color),
+            leg(8,  -2, 6,  -2, color),
+            leg(-7, -4, -5, -4, color),
+            leg(7,  -4, 5,  -4, color),
+            leg(-5, -5, -3, -5, color),
+            leg(5,  -5, 3,  -5, color),
             leg(-3, 4,  0,  5,  color),
             leg(3,  4,  0,  5,  color),
         ]
@@ -2489,10 +2661,14 @@ fn crab(color: picture.Color) -> Picture
         [
             leg(-7, 3,  -5, 6,  color),
             leg(7,  3,  5,  6,  color),
-            leg(-8, -1, -5, -4, color),
-            leg(8,  -1, 5,  -4, color),
-            leg(-6, -4, -4, -5, color),
-            leg(6,  -4, 4,  -5, color),
+            leg(-9, 1,  -6, 1,  color),
+            leg(9,  1,  6,  1,  color),
+            leg(-8, -2, -6, -2, color),
+            leg(8,  -2, 6,  -2, color),
+            leg(-7, -4, -5, -4, color),
+            leg(7,  -4, 5,  -4, color),
+            leg(-5, -5, -3, -5, color),
+            leg(5,  -5, 3,  -5, color),
             leg(-3, 4,  0,  5,  color),
             leg(3,  4,  0,  5,  color),
         ]
@@ -2815,9 +2991,9 @@ end
 
 ## Lambdas that draw
 
-The crab's eight legs are eight calls of `leg`, each with four numbers
-and the same `color`. Here is the crab on its own, drawn large, with
-lambdas making its legs and claws. Press **Run**.
+The crab's eight legs, two arms and two eye stalks are twelve calls of
+`leg`, each with four numbers and the same `color`. Here is the crab on
+its own, drawn large, with lambdas making its legs and claws. Press **Run**.
 
 ```nomi-run
 import
@@ -2851,10 +3027,14 @@ fn crab(color: picture.Color) -> Picture
     limbs: List<(Float, Float, Float, Float)> = [
         (-7, 3,  -5, 6),
         (7,  3,  5,  6),
-        (-8, -1, -5, -4),
-        (8,  -1, 5,  -4),
-        (-6, -4, -4, -5),
-        (6,  -4, 4,  -5),
+        (-9, 1,  -6, 1),
+        (9,  1,  6,  1),
+        (-8, -2, -6, -2),
+        (8,  -2, 6,  -2),
+        (-7, -4, -5, -4),
+        (7,  -4, 5,  -4),
+        (-5, -5, -3, -5),
+        (5,  -5, 3,  -5),
         (-3, 4,  0,  5),
         (3,  4,  0,  5),
     ]
@@ -2896,20 +3076,36 @@ Move{x: 7.0, y: 3.0}
 Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -8.0, y: -1.0}
+Move{x: -9.0, y: 1.0}
+Line{x: -6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 9.0, y: 1.0}
+Line{x: 6.0, y: 1.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -2.0}
+Line{x: -6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -2.0}
+Line{x: 6.0, y: -2.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -7.0, y: -4.0}
 Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 8.0, y: -1.0}
+Move{x: 7.0, y: -4.0}
 Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: -6.0, y: -4.0}
-Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: -5.0, y: -5.0}
+Line{x: -3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 6.0, y: -4.0}
-Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Move{x: 5.0, y: -5.0}
+Line{x: 3.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
 Move{x: -3.0, y: 4.0}
@@ -2942,8 +3138,8 @@ Restore
 -->
 
 - Values held together in parentheses, as the points of `picture.curve`
-  are, make a **tuple**. Each tuple in `limbs` is one leg: where it
-  starts, and how far it reaches.
+  are, make a **tuple**. Each tuple in `limbs` is one leg, arm or eye
+  stalk: where it starts, and how far it reaches.
 - `List<(Float, Float, Float, Float)>` says each tuple holds four
   `Float`s. Without it, `-7` would be an `Int`. The `.0` in `-12.0` does
   the same for the claws.
@@ -3159,10 +3355,14 @@ fn crab(color: picture.Color) -> Picture
     limbs: List<(Float, Float, Float, Float)> = [
         (-7, 3,  -5, 6),
         (7,  3,  5,  6),
-        (-8, -1, -5, -4),
-        (8,  -1, 5,  -4),
-        (-6, -4, -4, -5),
-        (6,  -4, 4,  -5),
+        (-9, 1,  -6, 1),
+        (9,  1,  6,  1),
+        (-8, -2, -6, -2),
+        (8,  -2, 6,  -2),
+        (-7, -4, -5, -4),
+        (7,  -4, 5,  -4),
+        (-5, -5, -3, -5),
+        (5,  -5, 3,  -5),
         (-3, 4,  0,  5),
         (3,  4,  0,  5),
     ]

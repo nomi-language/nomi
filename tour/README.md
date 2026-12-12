@@ -184,6 +184,15 @@ storage throws keeps it for the page. A game's picture has no grid, no
 readout and no Grid button, whatever the choice, and neither has its
 static view. `test/picture-grid.test.mjs` holds the client to this.
 
+A picture with a program of its own, and no goal beside it, has a Full
+screen button in its heading (`fullButton`): it asks the browser to show
+the stage, the heading, canvas and control, on the whole screen
+(`requestFullscreen`), and the stage carries `is-full` while it is, which
+tour.css lays out with the canvas as large as the screen's height allows.
+The run's canvas changes size as in any resize, and has the keys. The
+button, or the browser's Escape, shows the page again. A browser that
+shows no element full screen gets no button.
+
 A still picture's button is Run. It reads Stop once the program has run
 for 400 ms (`STOP_AFTER_MS`), so a picture that is drawn and done never
 shows it, and a click ends a run in flight whatever the button reads. An animation has a time control under its canvas
@@ -191,7 +200,11 @@ instead (`timeControl`), there from the start and in the static view of a
 block of several files: one button, a slider, and the tick of the frame
 shown ("tick 0"). The worker reports each frame drawn with its tick
 (`{ kind: "frame", tick }`). The button reads Play: it starts the program,
-then reads Pause while the program goes. Pause holds the program
+then reads Pause while the program goes. From the start to the run's
+first frame it reads "Starting…" (`is-starting`), since the worker
+compiles the program before it draws, a second or two for a long one;
+through that wait the canvas shown before lies over the run's own
+(`keep`, `is-kept`), so the picture never goes blank. Pause holds the program
 (`pause()` among the `display` calls) and reads Play until the reader
 lets it go on (`resume()`). The slider sets the program's time
 (`seek(tick)`): the display runs the program again from its start when

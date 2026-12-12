@@ -1831,6 +1831,7 @@ const STAGE_STOP_LABEL = "Stop the program";
 // How long a still picture's program runs before its Run button reads Stop.
 const STOP_AFTER_MS = 400;
 const STAGE_PAUSE_LABEL = "Pause the program";
+const STAGE_STARTING_LABEL = "The program is starting";
 const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
 const STAGE_TIME_LABEL = "The program's time, in ticks";
@@ -1888,15 +1889,21 @@ function timeControl() {
     // show draws the control at tick, its slider reaching max unless the
     // reader holds it (dragging), its button reading Pause while the
     // program goes (playing) and Play while it is held (started) or has
-    // not started. A run the reader has given a key (keyed) has no
+    // not started. From a run's start to its first frame (starting) the
+    // button reads Starting…: the page compiles the program first, which
+    // takes a second or two for a long one. A run the reader has given a key (keyed) has no
     // slider and no tick: its course is the reader's, a seek would play it again from
     // its start, and a game goes on past any span a slider reads well at.
-    show({ tick, max, playing, started, dragging, keyed }) {
+    show({ tick, max, playing, started, starting, dragging, keyed }) {
       slider.hidden = readout.hidden = keyed;
       readout.textContent = "tick " + tick;
-      button.textContent = playing ? "Pause" : "Play";
+      button.textContent = starting ? "Starting…" : playing ? "Pause" : "Play";
       button.classList.toggle("is-held", !playing);
-      button.setAttribute("aria-label", playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL);
+      button.classList.toggle("is-starting", starting);
+      button.setAttribute(
+        "aria-label",
+        starting ? STAGE_STARTING_LABEL : playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL,
+      );
       if (!dragging) {
         slider.max = String(max);
         slider.value = String(tick);
@@ -1958,6 +1965,42 @@ function gridButton() {
   return b;
 }
 
+// fullButton builds a picture's Full screen button, which shows stage, the
+// picture with its heading and its control, alone on the whole screen, and
+// shows the page again; a browser's own Escape does that too. A run goes
+// on across the change: its canvas's new size reaches it as any other does
+// (wire). It answers null where a browser shows no element full screen.
+const FULL_LABEL = "Show the picture on the whole screen";
+const FULL_BACK_LABEL = "Show the picture in the page";
+function fullButton(stage) {
+  const enter = () => stage.requestFullscreen ?? stage.webkitRequestFullscreen;
+  if (typeof enter() !== "function") return null;
+  const shown = () => (document.fullscreenElement ?? document.webkitFullscreenElement ?? null) === stage;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nomi-full-button";
+  const mark = () => {
+    stage.classList.toggle("is-full", shown());
+    b.setAttribute("aria-pressed", String(shown()));
+    b.title = shown() ? FULL_BACK_LABEL : FULL_LABEL;
+    b.setAttribute("aria-label", b.title);
+  };
+  mark();
+  b.addEventListener("click", () => {
+    const done = shown() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : enter().call(stage);
+    // A browser that refuses leaves the picture where it is.
+    done?.catch?.(() => {});
+  });
+  for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+    document.addEventListener(type, () => {
+      mark();
+      // The picture has the keys on the whole screen, as after Play.
+      if (shown()) stage.querySelector("canvas.nomi-stage-canvas:not(.is-kept)")?.focus({ preventScroll: true });
+    });
+  }
+  return b;
+}
+
 // stageGrid builds the grid over a canvas whose stage is shape, [width,
 // height]: a line for each of gridLines, which carries its number.
 function stageGrid(shape) {
@@ -1994,7 +2037,8 @@ function pointerPlace(c, shape, e) {
 // its tests, and answers the runs' ids, this picture's first; the block
 // calls ended(id, clean) when a run reports its end, clean with no error,
 // and shown(id, tick) for each frame it draws. Every picture has the grid
-// and the pointer's readout, and one with a launch a Grid button (the
+// and the pointer's readout, one with a launch and no partner a Full
+// screen button (fullButton), and one with a launch a Grid button (the
 // section above). With no launch the picture only shows frames, and has no
 // button: a goal lesson's goal, whose grid the reader's picture's Grid
 // button reaches. With readsInput, a program that reads its input (the
@@ -2027,7 +2071,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // The Grid button sits beside the title, before the pointer's place it
   // turns on and off, and away from the Run button at the heading's end.
   // A picture played with keys has neither.
-  head.append(title, ...(readsInput ? [] : [...(launch ? [gridButton()] : []), where]), note);
+  // A picture with a program of its own, and no goal beside it, has a Full
+  // screen button after them.
+  const full = launch && !partner ? fullButton(el) : null;
+  head.append(title, ...(readsInput ? [] : [...(launch ? [gridButton()] : []), where]), ...(full ? [full] : []), note);
   el.append(head);
   const supported =
     typeof OffscreenCanvas === "function" &&
@@ -2045,11 +2092,30 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let canvas = null;
   let grid = null; // the grid over the canvas
   let shape = DEFAULT_STAGE; // the stage the canvas shows
+  // kept is the canvas of the picture shown before a run, laid over the
+  // run's own until its first frame: the page compiles the program before
+  // it draws, and through that wait the reader sees the picture they
+  // pressed Play on, not a blank one.
+  let kept = null;
+  const unkeep = () => {
+    kept?.remove();
+    kept = null;
+  };
+  const keep = (before, over) => {
+    if (!before) return;
+    before.className = "nomi-stage-canvas is-kept";
+    before.removeAttribute("tabindex");
+    before.removeAttribute("aria-label");
+    before.setAttribute("aria-hidden", "true");
+    over.after(before);
+    kept = before;
+  };
   // fresh puts a new canvas in the old one's place, since a canvas is
   // handed to the worker once, shaped like the stage of text, a frame's
   // text, and draws the grid over it for that stage, but on a picture
   // played with keys.
   const fresh = (text = frame) => {
+    unkeep();
     const c = document.createElement("canvas");
     c.className = "nomi-stage-canvas";
     const named = stageOf(text);
@@ -2227,7 +2293,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // showTime draws the time control at the tick the canvas shows, keyed
   // from the start for a program that reads its input.
   const showTime = () =>
-    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging, keyed: keyed || readsInput });
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), starting: live() && !drew, dragging, keyed: keyed || readsInput });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -2368,7 +2434,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       // A failed run put the canvas away; it comes back before the new
       // one is measured, so the program draws at the canvas's own size.
       el.closest(".nomi-out-panel")?.classList.remove("is-failed");
+      const before = canvas;
       const c = fresh();
+      keep(before, c);
       const offscreen = handOver(c);
       const beside = partner?.lend() ?? null;
       const ids = launch(beside ? [offscreen, beside] : [offscreen]);
@@ -2401,6 +2469,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     shown(id, at) {
       if (id !== runId || !live()) return false;
       drew = true;
+      unkeep();
       beyond ||= at > 0;
       if (beyond && !moving && follows) useControl(true);
       if (sought !== null) {

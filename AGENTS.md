@@ -856,9 +856,9 @@ the doctest:
   place, and while the editor is there the header shows "Reset to this step", which asks and
   then types the step's program into the editor as an edit. Without a
   script no button shows
-  and the block stays where it was written, its code shown. The doctest fails a marker with
-  no build block above it on its page, a build block with no marker
-  after it, and a step fence that follows no build block's marker or does
+  and the block stays where it was written, its code shown. A build block with no marker is a
+  whole program the page shows collapsed (the book's last page). The doctest fails a marker with
+  no build block above it on its page, and a step fence that follows no build block's marker or does
   not compile. It combines with none of `lesson`, `predict`, `compile-only`
   and `error`.
 - **`frame`**: the editor mutes the lines every program has, the frame:
@@ -952,6 +952,9 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
+A picture with a program has a Full screen button beside its heading,
+which shows the picture and its control alone on the whole screen; a run
+goes on across the change.
 The program runs only on the picture's button, drawing on an
 OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
 module with no front end that the compiler hands the program's image, so
@@ -963,7 +966,9 @@ animation has a time control under its canvas instead, from the start:
 one button, the tick of the frame shown ("tick 0"), and a slider that
 sets the program's time. The button reads Play, and Pause while the
 program goes: Play starts the program or lets it go on, and Pause holds
-it. The slider shows the frame of the tick chosen and holds the program
+it. From a run's start to its first frame, while the page compiles the
+program, it reads "Starting…" and the picture shown before stays on
+screen. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas
