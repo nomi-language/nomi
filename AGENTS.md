@@ -952,6 +952,9 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
+A picture with a program has a Full screen button beside its heading,
+which shows the picture and its control alone on the whole screen; a run
+goes on across the change.
 The program runs only on the picture's button, drawing on an
 OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
 module with no front end that the compiler hands the program's image, so

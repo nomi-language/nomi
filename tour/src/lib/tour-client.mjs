@@ -1965,6 +1965,42 @@ function gridButton() {
   return b;
 }
 
+// fullButton builds a picture's Full screen button, which shows stage, the
+// picture with its heading and its control, alone on the whole screen, and
+// shows the page again; a browser's own Escape does that too. A run goes
+// on across the change: its canvas's new size reaches it as any other does
+// (wire). It answers null where a browser shows no element full screen.
+const FULL_LABEL = "Show the picture on the whole screen";
+const FULL_BACK_LABEL = "Show the picture in the page";
+function fullButton(stage) {
+  const enter = () => stage.requestFullscreen ?? stage.webkitRequestFullscreen;
+  if (typeof enter() !== "function") return null;
+  const shown = () => (document.fullscreenElement ?? document.webkitFullscreenElement ?? null) === stage;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nomi-full-button";
+  const mark = () => {
+    stage.classList.toggle("is-full", shown());
+    b.setAttribute("aria-pressed", String(shown()));
+    b.title = shown() ? FULL_BACK_LABEL : FULL_LABEL;
+    b.setAttribute("aria-label", b.title);
+  };
+  mark();
+  b.addEventListener("click", () => {
+    const done = shown() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : enter().call(stage);
+    // A browser that refuses leaves the picture where it is.
+    done?.catch?.(() => {});
+  });
+  for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+    document.addEventListener(type, () => {
+      mark();
+      // The picture has the keys on the whole screen, as after Play.
+      if (shown()) stage.querySelector("canvas.nomi-stage-canvas:not(.is-kept)")?.focus({ preventScroll: true });
+    });
+  }
+  return b;
+}
+
 // stageGrid builds the grid over a canvas whose stage is shape, [width,
 // height]: a line for each of gridLines, which carries its number.
 function stageGrid(shape) {
@@ -2001,7 +2037,8 @@ function pointerPlace(c, shape, e) {
 // its tests, and answers the runs' ids, this picture's first; the block
 // calls ended(id, clean) when a run reports its end, clean with no error,
 // and shown(id, tick) for each frame it draws. Every picture has the grid
-// and the pointer's readout, and one with a launch a Grid button (the
+// and the pointer's readout, one with a launch and no partner a Full
+// screen button (fullButton), and one with a launch a Grid button (the
 // section above). With no launch the picture only shows frames, and has no
 // button: a goal lesson's goal, whose grid the reader's picture's Grid
 // button reaches. With readsInput, a program that reads its input (the
@@ -2034,7 +2071,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // The Grid button sits beside the title, before the pointer's place it
   // turns on and off, and away from the Run button at the heading's end.
   // A picture played with keys has neither.
-  head.append(title, ...(readsInput ? [] : [...(launch ? [gridButton()] : []), where]), note);
+  // A picture with a program of its own, and no goal beside it, has a Full
+  // screen button after them.
+  const full = launch && !partner ? fullButton(el) : null;
+  head.append(title, ...(readsInput ? [] : [...(launch ? [gridButton()] : []), where]), ...(full ? [full] : []), note);
   el.append(head);
   const supported =
     typeof OffscreenCanvas === "function" &&

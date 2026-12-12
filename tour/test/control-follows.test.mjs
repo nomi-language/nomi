@@ -302,6 +302,35 @@ test("a picture's control follows whether its program runs on", async (t) => {
       again: { hold: "Pause", slider: true, readout: true },
     }, "a game's time control is its button alone from the start and in every run");
 
+    // A picture has a Full screen button, which asks the browser to show
+    // its stage on the whole screen and, once it does, to show the page
+    // again. Headless Chrome grants no request a script makes, so the
+    // browser's part is stood in for here.
+    const full = await page.evaluate(`(async () => {${IN_PAGE}
+      const asked = [];
+      let shown = null;
+      Element.prototype.requestFullscreen = function () { asked.push("in:" + this.className); shown = this; document.dispatchEvent(new Event("fullscreenchange")); return Promise.resolve(); };
+      document.exitFullscreen = () => { asked.push("out"); shown = null; document.dispatchEvent(new Event("fullscreenchange")); return Promise.resolve(); };
+      Object.defineProperty(document, "fullscreenElement", { get: () => shown, configurable: true });
+      const b = block(2).querySelector("button.nomi-full-button");
+      const said = { buttons: [0, 1, 2].map((i) => block(i).querySelectorAll("button.nomi-full-button").length), before: b.getAttribute("aria-pressed") };
+      b.click();
+      await frames();
+      said.on = b.getAttribute("aria-pressed") + " " + block(2).querySelector(".nomi-stage").classList.contains("is-full");
+      b.click();
+      await frames();
+      said.off = b.getAttribute("aria-pressed") + " " + block(2).querySelector(".nomi-stage").classList.contains("is-full");
+      said.asked = asked;
+      return said;
+    })()`);
+    assert.deepEqual(full, {
+      buttons: [1, 1, 1],
+      before: "false",
+      on: "true true",
+      off: "false false",
+      asked: ["in:nomi-stage", "out"],
+    }, "a picture's Full screen button shows its stage on the whole screen and the page again");
+
     // From a run's start to its first frame the button reads Starting…
     // and the picture shown before stays over the run's blank canvas.
     const starting = await page.evaluate(`(async () => {${IN_PAGE}
