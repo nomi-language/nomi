@@ -55,7 +55,7 @@
 // frame's text is its stage on the first line, as Nomi writes the `Stage`
 // value, then one step per line. The tour records a block's first frame as
 // that text, shapes the block's picture to its stage, and draws it from
-// there before the block runs (cmd/nomi-wasm's nomiStill).
+// there before the block runs (cmd/nomi-draw's still).
 //
 // # In a browser
 //
@@ -63,7 +63,9 @@
 // drawing context, a canvas's or, in a worker, an OffscreenCanvas's. It
 // knows nothing of the page that made it: the web runner's nomi.js hands
 // it a context through vmrunner (display_js.go), and the tour hands it one
-// through cmd/nomi-wasm (draw.go).
+// through its drawing runner (cmd/nomi-draw's draw.go), a module of its
+// own beside the tour's compiler, which boots each program's image with
+// vmrunner (vmrunner.WithDisplay).
 //
 // Present clears the canvas and sets the stage's transform: the frame's
 // stage, as large as the canvas holds with its shape kept, centered, y up.
@@ -127,8 +129,8 @@
 // Pause holds it. A program cannot run backward. For a tick before the one
 // it is at, its next NextInput answers closed, its main returns, and its
 // runner, which calls Ended each time main returns, runs main again from
-// its start on the same display (cmd/nomi-wasm's runSource drops the
-// output of a main it runs again). The display then counts from 0, and
+// its start on the same display (cmd/nomi-draw's run drops the output of
+// a main it runs again). The display then counts from 0, and
 // NextInput answers each tick before the one sought at once, with no wait,
 // while Present draws none of their frames. Each such tick's input is the
 // one the display answered at that tick in this run, which it keeps when
@@ -212,7 +214,7 @@
 // picture may move. A goal's record is two frames, which a Watch over the
 // run's display keeps (Seen): the first frame the program presents, and
 // the frame on the screen when it asks for the input after a later tick,
-// the last tick of the tour's recording screen (tourpackages.ScreenTicks).
+// the last tick of the tour's recording screen (TourTicks).
 // A program that asks fewer times, one that shows a picture once or whose
 // screen closes sooner, shows no later frame, and a goal whose program has
 // ended by then records none. CompareSeen compares the first frames, and
@@ -224,14 +226,14 @@
 // where the page cannot draw (nomiRun, mode "frame"), and its drawing run
 // beside a goal that stands still judge a run this way.
 //
-// Beside a goal that moves, the tour's drawing run (cmd/nomi-wasm's
+// Beside a goal that moves, the tour's drawing run (cmd/nomi-draw's
 // draw.go) runs the solution on the goal's picture, on the reader's input,
 // and judges the reader's run by it instead (InStep): the frame each
 // program draws at a tick (Browser.OnShow) with the other's at that tick,
 // with Compare, for every tick both draw. InStep keeps only the frame
 // waiting for its pair. It settles a difference at the first tick whose
 // frames differ, and a match once the frames have been the same at every
-// tick through ScreenTicks, and goes on comparing after a match to settle
+// tick through TourTicks, and goes on comparing after a match to settle
 // the first difference after it. Each is told once, and nothing after a
 // difference, and nothing once either run has ended (End). A run that
 // ends with nothing told is judged by the goal's record, as the doctest

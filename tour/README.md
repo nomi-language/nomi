@@ -135,15 +135,23 @@ calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
 `splitFrame` cuts that line, so no frame holds it. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
-pixels. Before any run the
-worker draws the recorded frame on it (`nomiStill`, the Go display the
-program draws with, reading the frame's text). The picture's button
-hands a fresh canvas to the worker as an `OffscreenCanvas` (`{ op:
-"draw", pictures }`, each picture `{ id, source, canvas }`). `nomiDraw`
-starts each picture's program on its own goroutine, all on one clock
-(`stdcanvas.Clock`), and returns, and each run's end arrives as a plain
-run's answer, its tests' report included. One block's pictures run at a
-time. While the canvas has focus every key but Escape reaches the
+pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
+Go module in the worker, `nomi-draw.wasm.gz`, which links the VM and no
+front end. The worker loads it the first time the page draws, so a page
+with no pictures never fetches it. A program drawing in the compiler's
+module, whose heap holds about 300 MB of compiler state, paused for a
+third of a second at each collection, every few seconds; the runner's
+heap is the program's own. Before any run the worker draws the recorded
+frame on the picture (the runner's `still`, the Go display the program
+draws with, reading the frame's text). The picture's button hands a
+fresh canvas to the worker as an `OffscreenCanvas` (`{ op: "draw",
+pictures }`, each picture `{ id, source, canvas }`). The compiler
+compiles each picture's program to the image `nomi build` would make
+(`nomiBuildPicture`), the runner's `draw` starts each one on its own
+goroutine, all on one clock (`stdcanvas.Clock`), and returns, and when a
+program's main returns the compiler runs its tests (`nomiPictureEnd`),
+so each run's end arrives as a plain run's answer, its tests' report
+included. One block's pictures run at a time. While the canvas has focus every key but Escape reaches the
 program (`{ op: "display", id }`), and the keys that scroll the page do not
 scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
 keys back, and leaving it lets go of every key and the button. A click
@@ -219,7 +227,7 @@ picture with the Run button whose run draws a frame past tick 0 (`{ kind:
 time control at that frame, during the run: the same canvas and the same
 run, the control playing and at the tick shown. The reader can then pause,
 play and seek that run, since every drawing run keeps the input it answers
-(`Record` in cmd/nomi-wasm's `draw`), and the next start is the control's
+(`Record` in cmd/nomi-draw's `draw`), and the next start is the control's
 Play. A picture with the time control whose run ends on its own, with no
 error, having drawn tick 0 alone gets the Run button back. A stopped run,
 a failed one, or one that drew nothing, changes nothing. This is how a reader who edits a still
@@ -231,7 +239,7 @@ the client to this.
 An animation's output panel shows what its program wrote at the tick on
 screen: from the answer of that tick's input up to its frame, and for tick
 0 everything before the first frame. The Go side keeps the run's output a
-tick at a time (`pageScreen.NextInput` in `cmd/nomi-wasm/draw.go`) and hands
+tick at a time (`pageScreen.NextInput` in `cmd/nomi-draw/draw.go`) and hands
 each frame drawn its tick's output, so the frame of a tick a seek asked for
 comes with that tick's output alone, not the replayed ticks'. The worker
 adds it to the frame's message only when it is not the output it sent last
@@ -261,7 +269,7 @@ gives the keys to "Yours". The solution gets the reader's input at each
 tick too (`stdcanvas.Browser.Follow`), so a game's goal follows the
 reader's steering.
 The reader's drawing run carries the goal (`{ goal, later }` in its
-picture), and `nomiDraw` posts how the run compares with it
+picture), and the runner's `draw` posts how the run compares with it
 (`{ kind: "compared" }`) as soon as that is known. Beside a goal that
 stands still it compares the run's first frame with the goal's
 (`stdcanvas.CompareSeen`), at that frame. Beside a goal that moves it

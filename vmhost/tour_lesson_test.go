@@ -161,11 +161,11 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 
 // lessonSeen runs a goal lesson's files as cmd/nomi-wasm's nomiRun runs
 // them in mode "frame", its main on the screen of every recorded tour run
-// (tourpackages.Screen) watched to its last tick, and answers what it
+// (stdcanvas.TourScreen) watched to its last tick, and answers what it
 // showed, which the page's Run compares, or what keeps it from drawing.
 func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 	t.Helper()
-	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
+	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
 	src, err := tourpackages.Source(code)
 	if err != nil {
 		return seen, "is not loaded by the tour:\n" + err.Error()
@@ -190,7 +190,7 @@ func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 // reader presses its button.
 func lessonRecord(t *testing.T, b doctest.Block) string {
 	t.Helper()
-	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
+	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
 	src, err := tourpackages.Source(b.Code)
 	if err != nil {
 		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)
@@ -577,7 +577,7 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 	still := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
 		{"a still", circleProgram("30"), doctest.WithFrame("", still, "", false)},
-		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false)},
 	} {
 		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
 		if len(blocks) != 1 {
@@ -599,7 +599,7 @@ func TestTourDoctest_AProgramThatReadsItsInputIsRecordedSo(t *testing.T) {
 	circle := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
 		{"a game", game, doctest.WithFrame("", circle, circle, true)},
-		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false)},
 	} {
 		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
 		if len(blocks) != 1 {
@@ -631,11 +631,11 @@ func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100), false); goal != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
 	_, first, later, draws, _ := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
-	if !draws || strings.Join(first, "\n")+"\n" != slidAt(-100) || strings.Join(later, "\n")+"\n" != slidAt(2*tourpackages.ScreenTicks-100) {
+	if !draws || strings.Join(first, "\n")+"\n" != slidAt(-100) || strings.Join(later, "\n")+"\n" != slidAt(2*stdcanvas.TourTicks-100) {
 		t.Errorf("the goal reads back as %q and %q", first, later)
 	}
 }

@@ -4,6 +4,8 @@
 #
 #   nomi.wasm            VM + analyzer (GOOS=js GOARCH=wasm) — nomiRun + nomiSemTokens
 #                        (staged for the site as nomi.wasm.gz; see below)
+#   nomi-draw.wasm       the drawing runner (cmd/nomi-draw): VM, no front end, which
+#                        runs a block's pictures (staged as nomi-draw.wasm.gz)
 #   wasm_exec.js         Go's wasm glue
 #   tree-sitter-nomi.wasm  the grammar (parser + scanner), via the tree-sitter CLI
 #   highlights.scm       the grammar's highlight queries (same file Zed uses)
@@ -61,6 +63,13 @@ GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false \
 # memory" instead of taking the tab to 4 GiB. See internal/wasmmem;
 # vmhost/tour_bundle_test.go applies the same cap to its rebuild.
 go run -C "$ROOT" ./internal/wasmmem/capwasm "$OUT/nomi.wasm"
+
+# The drawing runner, built with the same flags and capped the same way,
+# which vmhost/tour_bundle_test.go's rebuild matches. It links no front end
+# and embeds no std bundle: the compiler hands it each program's image.
+echo "==> drawing runner wasm"
+GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false -o "$OUT/nomi-draw.wasm" ./cmd/nomi-draw
+go run -C "$ROOT" ./internal/wasmmem/capwasm "$OUT/nomi-draw.wasm"
 # The glue must come from the toolchain that built nomi.wasm, which is the one
 # go.mod selects, not whatever `go` resolves to in the caller's cwd.
 GOROOT_WASM="$(go env -C "$ROOT" GOROOT)"
@@ -154,8 +163,11 @@ mkdir -p "$SITE_NOMI"
 # from the header, so the same wasm always gives the same .gz. The
 # uncompressed build stays in $OUT. `npm run build` (check-dist.mjs) fails on
 # any file over 25 MiB and on an uncompressed nomi.wasm in dist/.
-rm -f "$SITE_NOMI/nomi.wasm"
+rm -f "$SITE_NOMI/nomi.wasm" "$SITE_NOMI/nomi-draw.wasm"
 gzip -9 -n -c "$OUT/nomi.wasm" > "$SITE_NOMI/nomi.wasm.gz"
+# The drawing runner is staged gzipped too, for the same reader in
+# run-worker.js (fetchWasm), though it is far under the limit.
+gzip -9 -n -c "$OUT/nomi-draw.wasm" > "$SITE_NOMI/nomi-draw.wasm.gz"
 cp "$OUT/wasm_exec.js" "$OUT/tree-sitter-nomi.wasm" \
    "$OUT/web-tree-sitter.wasm" "$OUT/web-tree-sitter.js" "$OUT/highlights.scm" \
    "$OUT/marked.esm.js" "$OUT/purify.es.mjs" "$SITE_NOMI/"

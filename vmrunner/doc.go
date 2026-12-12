@@ -22,6 +22,10 @@
 //
 // It is a public package because an embedder that runs compiled programs is a
 // separate Go module, which can import only this module's public packages.
+// The tour's drawing runner (cmd/nomi-draw) is one such host inside this
+// module: it boots each program's image (Boot, an Instance's Main) on the
+// page's canvas and the block's files (WithDisplay, WithFiles), and shows
+// a failure as the tour's compiler shows one (FormatFailure).
 //
 // # Pruning
 //
