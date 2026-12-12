@@ -2991,9 +2991,9 @@ end
 
 ## Lambdas that draw
 
-The crab's eight legs are eight calls of `leg`, each with four numbers
-and the same `color`. Here is the crab on its own, drawn large, with
-lambdas making its legs and claws. Press **Run**.
+The crab's eight legs, two arms and two eye stalks are twelve calls of
+`leg`, each with four numbers and the same `color`. Here is the crab on
+its own, drawn large, with lambdas making its legs and claws. Press **Run**.
 
 ```nomi-run
 import
@@ -3138,8 +3138,8 @@ Restore
 -->
 
 - Values held together in parentheses, as the points of `picture.curve`
-  are, make a **tuple**. Each tuple in `limbs` is one leg: where it
-  starts, and how far it reaches.
+  are, make a **tuple**. Each tuple in `limbs` is one leg, arm or eye
+  stalk: where it starts, and how far it reaches.
 - `List<(Float, Float, Float, Float)>` says each tuple holds four
   `Float`s. Without it, `-7` would be an `Int`. The `.0` in `-12.0` does
   the same for the claws.
