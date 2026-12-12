@@ -9,7 +9,7 @@ import (
 )
 
 // A subtype of a `type` is written as that type's literal (spec §3 *Literal
-// forms*, §4 *Literals, `try_from` and `unchecked`*): the type's named
+// forms*, §4 *Literals and `try_from`*): the type's named
 // literal, its call form on a literal, and for a type over a list, vector,
 // set or map the unnamed literal, each where the subtype is expected or in
 // the subtype's call form, and the subtype's own name in front of the
@@ -374,8 +374,8 @@ end
 // A subtype of a `type` over what is no list takes no unnamed list, at any
 // depth of its chain: with `type Outer Sub when ...` over `subtype Sub Over`
 // over `type Over S when ...` over a subtype of a list, Outer has no
-// unnamed literal, so neither has `subtype Top Outer` (spec §4 *Literals,
-// `try_from` and `unchecked`*). Outer's call form takes the list, and the
+// unnamed literal, so neither has `subtype Top Outer` (spec §4 *Literals and
+// `try_from`*). Outer's call form takes the list, and the
 // help says to write it. A `type` over a `type` over a type over Int is
 // helped the same way.
 func TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt(t *testing.T) {

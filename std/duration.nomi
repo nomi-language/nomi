@@ -120,7 +120,7 @@ pub opaque type Duration Int
     //! assert Duration.abs(Duration.seconds(5)) == Duration.seconds(5)
     //
     pub fn abs(Duration(ns)) -> NonNegativeDuration
-        NonNegativeDuration.unchecked(Duration(Int.abs(ns)))
+        must NonNegativeDuration.try_from(Duration(Int.abs(ns)))
     end
 
     /// The Duration in nanoseconds, exactly. A negative Duration gives a

@@ -62,7 +62,7 @@ pub opaque struct Range<T> where T: Comparable
     //! refute Range.contains?(Range.from("m"), "a")
     //
     pub fn from<T>(n: T) -> ClosedRange<T> where T: Comparable
-        ClosedRange.unchecked(Range{start: n, stop: None, inclusive: False})
+        must ClosedRange.try_from(Range{start: n, stop: None, inclusive: False})
     end
 
     /// Returns the range of Ints that starts at 0 and has no end. Limit it
@@ -72,7 +72,7 @@ pub opaque struct Range<T> where T: Comparable
     //! assert Range.naturals() |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
     //
     pub fn naturals() -> ClosedRange<Int>
-        ClosedRange.unchecked(Range{start: 0, stop: None, inclusive: False})
+        Range.from(0)
     end
 
     /// Returns a lazy `Iter` that walks the range in steps of `by`.

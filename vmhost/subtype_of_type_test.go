@@ -11,7 +11,7 @@ import (
 )
 
 // A subtype of a `type` is written as that type's literal (spec §3 *Literal
-// forms*, §4 *Literals, `try_from` and `unchecked`*): the type's named
+// forms*, §4 *Literals and `try_from`*): the type's named
 // literal and its call form on a literal, where the subtype is expected or
 // in the subtype's call form, the unnamed literal for a type over a list,
 // vector, set or map, and the subtype's own name in front of what the

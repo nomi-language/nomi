@@ -123,7 +123,7 @@ func TestSubtypeJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 }
 
 // Std's lengths, sizes, counts and indices are NonNegativeInts (spec §4
-// *Literals, `try_from` and `unchecked`*), so each passes where one is
+// *Literals and `try_from`*), so each passes where one is
 // expected, and a literal or a lambda's computed result beside one is an
 // Int: a later argument, a range's other endpoint, an accumulator a lambda
 // computes.

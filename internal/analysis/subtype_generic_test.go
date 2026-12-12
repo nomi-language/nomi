@@ -67,7 +67,7 @@ func TestGenericSubtype_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"a literal at its type arguments", "fn main()\n    xs: Many<Int> = [1, 2]\n    _ = xs\nend\n"},
 		{"try_from solves its type argument", "fn f(xs: List<String>) -> Option<Many<String>>\n    Many.try_from(xs)\nend\n"},
-		{"unchecked in the declaring file", "fn f(xs: List<Int>) -> Many<Int>\n    Many.unchecked(xs)\nend\n"},
+		{"must try_from", "fn f(xs: List<Int>) -> Many<Int>\n    must Many.try_from(xs)\nend\n"},
 		{"a bounded rule's try_from", "fn f(xs: List<Int>) -> Option<Ascending<Int>>\n    Ascending.try_from(xs)\nend\n"},
 		{"up to its base", "fn f(xs: Many<Int>) -> List<Int>\n    xs\nend\n"},
 		{"up to its base, converting the elements", "fn f(xs: Many<Circle>) -> Int\n    plain(xs)\nend\n"},

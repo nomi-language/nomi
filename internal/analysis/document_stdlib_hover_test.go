@@ -211,7 +211,7 @@ pub opaque type Even Int
 end
 
 pub fn one() -> Positive
-    Positive.unchecked(1)
+    must Positive.try_from(1)
 end
 
 pub fn positive(n: Int) -> Option<Positive>
@@ -223,7 +223,7 @@ pub fn span(low: Int, high: Int) -> Option<Span>
 end
 
 pub fn unit_span() -> Span
-    Span.unchecked({low: 0, high: 1})
+    must Span.try_from({low: 0, high: 1})
 end
 
 pub fn even(n: Int) -> Option<Even>
@@ -231,13 +231,13 @@ pub fn even(n: Int) -> Option<Even>
 end
 
 pub fn zero() -> Even
-    Even.unchecked(0)
+    must Even.try_from(0)
 end
 `
 
 // A std file opened as a document is checked with the impl blocks the front
 // end writes for its declarations, as `nomi check` checks it: a call of a
-// subtype's `unchecked` or `try_from` in the declaring file resolves, and
+// subtype's `try_from` in the declaring file resolves, and
 // each written function has its type, which hover shows.
 func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testing.T) {
 	lib := loadStd()
@@ -255,10 +255,7 @@ func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testin
 	}
 	for _, want := range []struct{ typ, fn, sig string }{
 		{"Positive", "try_from", "(Int) -> Option<Positive>"},
-		{"Positive", "unchecked", "(Int) -> Positive"},
 		{"Span", "try_from", "({low: Int, high: Int}) -> Option<Span>"},
-		{"Span", "unchecked", "({low: Int, high: Int}) -> Span"},
-		{"Even", "unchecked", "(Int) -> Even"},
 	} {
 		sym := doc.Analysis.LookupTypeMethod(want.typ, want.fn)
 		if sym == nil {
@@ -270,11 +267,8 @@ func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testin
 		}
 	}
 	// Each call names the written function, for hover and go-to-definition.
-	for _, call := range []string{"Positive.unchecked(1)", "Positive.try_from(n)", "Span.try_from(", "Span.unchecked(", "Even.try_from(n)", "Even.unchecked(0)"} {
-		name := "unchecked"
-		if strings.Contains(call, "try_from") {
-			name = "try_from"
-		}
+	for _, call := range []string{"Positive.try_from(1)", "Positive.try_from(n)", "Span.try_from({low:,", "Span.try_from({low: 0", "Even.try_from(n)", "Even.try_from(0)"} {
+		name := "try_from"
 		pos, ok := posInSource(stdSubtypeDoc, call, name)
 		if !ok {
 			t.Fatalf("could not locate %s", call)

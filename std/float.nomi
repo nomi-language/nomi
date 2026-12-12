@@ -491,7 +491,7 @@ pub subtype NonNegativeFloat Float
     //! assert NonNegativeFloat.sqrt(0.0) == 0.0
     //
     pub fn sqrt(x: NonNegativeFloat) -> NonNegativeFloat
-        NonNegativeFloat.unchecked(Float.sqrt(x))
+        must NonNegativeFloat.try_from(Float.sqrt(x))
     end
 end
 
@@ -509,7 +509,7 @@ pub subtype PositiveFloat NonNegativeFloat and NonZeroFloat
     //! assert PositiveFloat.sqrt(6.25) == 2.5
     //
     pub fn sqrt(x: PositiveFloat) -> PositiveFloat
-        PositiveFloat.unchecked(Float.sqrt(x))
+        must PositiveFloat.try_from(Float.sqrt(x))
     end
 end
 

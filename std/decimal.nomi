@@ -170,7 +170,7 @@ pub host type Decimal
     //! assert Decimal.abs(-1.50d) == 1.50d
     //
     pub fn abs(d: Decimal) -> NonNegativeDecimal
-        NonNegativeDecimal.unchecked(if d < 0d then 0d - d else d)
+        must NonNegativeDecimal.try_from(if d < 0d then 0d - d else d)
     end
 
     /// Returns -d (scale preserved). Negating zero stays zero.

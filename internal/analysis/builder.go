@@ -233,7 +233,7 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 			continue
 		}
 		if blk.SynthOriginLine != 0 && IsSynthesizedLine(blk.Line) {
-			// A subtype's generated `try_from` and `unchecked` sit beside
+			// A subtype's generated `try_from` sits beside
 			// the block its file writes (subtype_synthesis.go).
 			continue
 		}

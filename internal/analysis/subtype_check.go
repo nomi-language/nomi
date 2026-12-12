@@ -1329,14 +1329,13 @@ func literalTypeUnder(t *DistinctType, have Type) *DistinctType {
 	return nil
 }
 
-// checkUncheckedSubtype types a generated `unchecked`'s body: the value,
-// of the subtype's base, as the subtype.
+// checkUncheckedSubtype types the value a generated `try_from` builds once
+// the rules hold: the value, of the subtype's base, as the subtype.
 func (c *checker) checkUncheckedSubtype(n *ast.UncheckedSubtype) Type {
 	t := c.reg.Lookup(n.Subtype)
 	if dt, ok := t.(*DistinctType); ok && len(dt.TypeParamDefs) > 0 {
 		// A generic subtype at fresh type arguments, which the value
-		// solves: `NonEmptyList.unchecked(xs)` with xs a List<Int> is a
-		// NonEmptyList<Int>.
+		// solves: built from xs, a List<Int>, it is a NonEmptyList<Int>.
 		t = c.freshDistinct(dt, nil)
 	}
 	base := subtypeBaseOf(t)
@@ -1604,13 +1603,13 @@ func (c *checker) checkSubtypeHasARule(n *ast.TypeDef, dt *DistinctType) bool {
 // checkSubtypeImpl reports an interface impl whose receiver is a
 // distinct subtype: the subtype's value is its base's at run time,
 // so it has its base's impls and none of its own (subtype.go). An
-// inherent block, and the functions generated for it, are allowed.
+// inherent block, and the `try_from` generated for it, are allowed.
 func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 	if n.Interface == nil && !IsSynthesizedLine(n.Line) && n.Receiver != nil {
-		// The generated functions' names are taken.
+		// The generated function's name is taken.
 		if recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil); err == nil && IsSubtype(recv) {
 			for _, item := range n.Items {
-				if fd, ok := item.(*ast.FuncDef); ok && (fd.Name == "try_from" || fd.Name == "unchecked") {
+				if fd, ok := item.(*ast.FuncDef); ok && fd.Name == "try_from" {
 					c.addError(fd.Line, fd.Col, fmt.Sprintf("`%s.%s` is generated for `%s`; name this function otherwise", recv, fd.Name, recv))
 				}
 			}
@@ -1925,8 +1924,8 @@ func nonEmptyByType(t Type) bool {
 }
 
 // holdsSomething reports whether the value of n, a checked expression,
-// holds at least one element or character (spec §4 *Literals, `try_from`
-// and `unchecked`*): its type is non-empty (nonEmptyByType), it is a
+// holds at least one element or character (spec §4 *Literals and
+// `try_from`*): its type is non-empty (nonEmptyByType), it is a
 // literal that holds something (literalHoldsSomething), a read of a
 // binding whose value proved it (bindRange), or a block whose last
 // expression, or an `if` or `case` whose every branch that finishes,

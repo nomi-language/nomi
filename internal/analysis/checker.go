@@ -6516,7 +6516,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	c.checkSubtypeImpl(n)
 	if IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
 		// An impl the compiler wrote (a derive, the universal Debug, a
-		// subtype's `try_from` and `unchecked`) for a type with a part
+		// subtype's `try_from`) for a type with a part
 		// of no type, or with a part whose type holds one
 		// (hasPartOfNoType): the declaration's error says why, and the
 		// functions read the part at a type it does not have. A derive's
@@ -8944,14 +8944,14 @@ func (c *checker) opaqueOutside(t Type) (name, home string) {
 
 // OpaqueConstructionCode tags the error for building a value of an opaque
 // type outside its defining file: its call form, its literal, a variant,
-// or a function the compiler provides for it (`try_from`, `unchecked`).
+// or the `try_from` the compiler provides for it.
 // Its one argument is the type's name.
 const OpaqueConstructionCode = "opaque-construction"
 
 // refuseOpaqueConstruction reports, at line and col, a construction of t
 // when t is an opaque type this file may not build (opaqueOutside), and
 // answers whether it did. member is the function the compiler provides
-// for t that the construction calls (`try_from`, `unchecked`), "" for the
+// for t that the construction calls (`try_from`), "" for the
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
 //
@@ -15667,19 +15667,6 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 						tqTypeName, n.Field.Name, tqTypeName))
 					return nil
 				}
-			}
-			if t := c.reg.Lookup(tqTypeName); IsSubtype(t) && n.Field.Name == "unchecked" {
-				// The generated `unchecked` is private to the declaring
-				// file (subtype_synthesis.go). Of an opaque type it is
-				// construction, refused as such, since its `try_from` is
-				// private too.
-				if c.refuseOpaqueConstruction(fieldPos.Line, fieldPos.Col, t, n.Field.Name) {
-					return nil
-				}
-				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-					"`%s.unchecked` builds a %s without checking its rule, and only the file that declares %s may call it", tqTypeName, tqTypeName, tqTypeName)}.WithHint(fmt.Sprintf(
-					"check the value with `%s.try_from(...)`, an `Option<%s>`", tqTypeName, tqTypeName)))
-				return nil
 			}
 			if hidden := c.fa.unseenTypeMethod(tqTypeName, n.Field.Name); hidden != nil {
 				c.report(c.fa.unseen(c.fa.Program().Packages, hidden, tqTypeName+"."+n.Field.Name, fieldPos.Line, fieldPos.Col))

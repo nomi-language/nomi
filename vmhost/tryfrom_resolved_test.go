@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// What a `type` gets, `try_from`, `unchecked` and its TryFrom impl, is
+// Whether a `type` gets `try_from`, its TryFrom impl, is
 // decided by what its inner type's name resolves to (spec §4 *Validated
 // types*), so a subtype another file declares, or names through a
 // typealias, is one; and a generic validated type implements TryFrom at

@@ -7,7 +7,7 @@ import (
 )
 
 // A subtype of a tuple, and a `type` over a tuple with a rule in its
-// chain (spec §4 *Literals, `try_from` and `unchecked`*, *Validated
+// chain (spec §4 *Literals and `try_from`*, *Validated
 // types*): no form builds a value that breaks the rule. A literal is
 // checked when the program is compiled on every route a value takes into
 // the type, and a tuple with a part computed when the program runs does not

@@ -12,8 +12,8 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// A function the front end writes for a declaration (a subtype's `try_from`
-// and `unchecked`, an opaque type's Debug, a derive's function) stands at a
+// A function the front end writes for a declaration (a subtype's
+// `try_from`, an opaque type's Debug, a derive's function) stands at a
 // synthesized position, which is no line of any file. Each request that
 // answers a place for one answers the declaration it was written for
 // (analysis.WrittenFor), in the file that declares it.
@@ -47,18 +47,15 @@ derive Comparable for Point
 const writtenUses = `
 pub fn uses()
     _ = Port.try_from(80)
-    _ = Port.unchecked(80)
     _ = Span.try_from({low: 1, high: 2})
-    _ = Span.unchecked({low: 1, high: 2})
     _ = Even.try_from(2)
-    _ = Even.unchecked(2)
-    _ = Even.inspect(Even.unchecked(4))
+    _ = Even.inspect(must Even.try_from(4))
     _ = Point.compare(Point{x: 1}, Point{x: 2})
 end
 `
 
 // writtenImporter calls them from another file, which may call each but
-// the opaque type's and the private `unchecked`.
+// the opaque type's.
 const writtenImporter = `import ports.{Point, Port, Span}
 
 pub fn uses()
@@ -75,11 +72,8 @@ type writtenTarget struct{ call, fn, decl, name string }
 
 var writtenInOwnFile = []writtenTarget{
 	{"Port.try_from(", "try_from", "subtype Port", "Port"},
-	{"Port.unchecked(", "unchecked", "subtype Port", "Port"},
 	{"Span.try_from(", "try_from", "struct Span", "Span"},
-	{"Span.unchecked(", "unchecked", "struct Span", "Span"},
 	{"Even.try_from(", "try_from", "opaque type Even", "Even"},
-	{"Even.unchecked(", "unchecked", "opaque type Even", "Even"},
 	{"Even.inspect(", "inspect", "opaque type Even", "Even"},
 	{"Point.compare(", "compare", "derive Comparable for Point", "Comparable"},
 }
@@ -177,7 +171,6 @@ func TestDefinition_AWrittenFunctionInAStdDocumentAnswersTheDocument(t *testing.
 	s := NewServer()
 	s.docs.Open(subtypeStdURI, subtypeStdDoc)
 	wantWrittenDefinitions(t, s, subtypeStdURI, subtypeStdDoc, subtypeStdURI, subtypeStdDoc, []writtenTarget{
-		{"Positive.unchecked(", "unchecked", "subtype Positive", "Positive"},
 		{"Positive.try_from(", "try_from", "subtype Positive", "Positive"},
 	})
 }
@@ -275,13 +268,12 @@ func TestRename_RefusesAWrittenFunction(t *testing.T) {
 		src := writtenTypes + writtenUses
 		s, uri := openClean(t, map[string]string{"ports.nomi": src}, "ports.nomi")
 		check(t, s, uri, src, "Port.try_from(", "try_from", "'try_from' is not written in the source: it comes with the declaration of Port, and cannot be renamed")
-		check(t, s, uri, src, "Span.unchecked(", "unchecked", "'unchecked' is not written in the source: it comes with the declaration of Span, and cannot be renamed")
+		check(t, s, uri, src, "Span.try_from(", "try_from", "'try_from' is not written in the source: it comes with the declaration of Span, and cannot be renamed")
 		check(t, s, uri, src, "Point.compare(", "compare", "'compare' implements Comparable.compare; it must keep the interface's name")
 	})
 	t.Run("a std document", func(t *testing.T) {
 		s := NewServer()
 		s.docs.Open(subtypeStdURI, subtypeStdDoc)
-		check(t, s, subtypeStdURI, subtypeStdDoc, "Positive.unchecked(", "unchecked", "'unchecked' is not written in the source: it comes with the declaration of Positive, and cannot be renamed")
 		check(t, s, subtypeStdURI, subtypeStdDoc, "Positive.try_from(", "try_from", "'try_from' is not written in the source: it comes with the declaration of Positive, and cannot be renamed")
 	})
 }

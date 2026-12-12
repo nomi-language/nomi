@@ -66,15 +66,11 @@ func TestSubtype_CompletionOffersTryFrom(t *testing.T) {
 	if !labels["try_from"] {
 		t.Errorf("completion after `Positive.` lacks try_from: %v", labels)
 	}
-	if labels["unchecked"] != true {
-		// unchecked is the declaring file's, and this is it.
-		t.Errorf("completion in the declaring file lacks unchecked: %v", labels)
-	}
 }
 
-// A `type` gets `try_from` and `unchecked` only when its inner type
-// resolves to a subtype: one over a plain type offers neither, and one over
-// a subtype a `typealias` names offers both.
+// A `type` gets `try_from` only when its inner type resolves to a
+// subtype: one over a plain type does not offer it, and one over a subtype
+// a `typealias` names does.
 func TestSubtype_CompletionOffersTryFromOnlyOverASubtype(t *testing.T) {
 	for _, tc := range []struct {
 		name, decl string
@@ -90,8 +86,8 @@ func TestSubtype_CompletionOffersTryFromOnlyOverASubtype(t *testing.T) {
 			uri := "file:///test.nomi"
 			s.docs.Open(uri, src)
 			labels := completionLabels(t, s, uri, line, len("    _ = Wrap."))
-			if labels["try_from"] != tc.want || labels["unchecked"] != tc.want {
-				t.Errorf("completion after `Wrap.` offers try_from %v and unchecked %v, want %v: %v", labels["try_from"], labels["unchecked"], tc.want, labels)
+			if labels["try_from"] != tc.want {
+				t.Errorf("completion after `Wrap.` offers try_from %v, want %v: %v", labels["try_from"], tc.want, labels)
 			}
 		})
 	}
@@ -144,7 +140,7 @@ end
 }
 
 // subtypeStdDoc is a std file, which names what it imports by hand, that
-// declares a subtype and calls the functions written for it.
+// declares a subtype and calls the `try_from` written for it.
 const subtypeStdDoc = `import
     std::int.Int
     std::option.Option
@@ -155,7 +151,7 @@ pub subtype Positive Int
 end
 
 pub fn one() -> Positive
-    Positive.unchecked(1)
+    must Positive.try_from(1)
 end
 
 pub fn positive(n: Int) -> Option<Positive>
@@ -166,11 +162,10 @@ end
 const subtypeStdURI = "file:///path/to/std/positive.nomi"
 
 // In a std document, as in any other, hover on a call of a subtype's
-// `unchecked` or `try_from` shows the function's signature.
+// `try_from` shows the function's signature.
 func TestSubtype_HoverOnAWrittenFunctionInAStdDocument(t *testing.T) {
 	for name, want := range map[string]string{
-		"unchecked": "fn unchecked(value: Int) -> Positive",
-		"try_from":  "fn try_from(value: Int) -> Option<Positive>",
+		"try_from": "fn try_from(value: Int) -> Option<Positive>",
 	} {
 		input, pos := hoverMarkerPosition(t, strings.Replace(subtypeStdDoc, "Positive."+name+"(", "Positive.▮"+name+"(", 1))
 		s := NewServer()
@@ -190,14 +185,14 @@ func TestSubtype_HoverOnAWrittenFunctionInAStdDocument(t *testing.T) {
 }
 
 // Completion after the subtype's name in the std file that declares it
-// offers both functions.
+// offers its `try_from`.
 func TestSubtype_CompletionOffersTheWrittenFunctionsInAStdDocument(t *testing.T) {
-	src := strings.Replace(subtypeStdDoc, "    Positive.unchecked(1)", "    Positive.", 1)
+	src := strings.Replace(subtypeStdDoc, "    must Positive.try_from(1)", "    Positive.", 1)
 	s := NewServer()
 	s.docs.Open(subtypeStdURI, src)
 	line := strings.Count(src[:strings.Index(src, "    Positive.\n")], "\n")
 	labels := completionLabels(t, s, subtypeStdURI, line, len("    Positive."))
-	if !labels["try_from"] || !labels["unchecked"] {
-		t.Errorf("completion after `Positive.` in its std file offers try_from %v and unchecked %v: %v", labels["try_from"], labels["unchecked"], labels)
+	if !labels["try_from"] {
+		t.Errorf("completion after `Positive.` in its std file lacks try_from: %v", labels)
 	}
 }

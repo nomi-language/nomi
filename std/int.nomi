@@ -385,7 +385,7 @@ pub host type Int
     //! assert Int.abs(-9_223_372_036_854_775_808) == 9_223_372_036_854_775_808
     //
     pub fn abs(n: Int) -> NonNegativeInt
-        NonNegativeInt.unchecked(if n < 0 then -n else n)
+        must NonNegativeInt.try_from(if n < 0 then -n else n)
     end
 
     /// The sign of `n`: -1 for a negative `n`, 0 for 0 and 1 for a

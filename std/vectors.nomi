@@ -263,7 +263,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.of(1, [2, 3]) == Vector[1, 2, 3]
     //
     pub fn of<T>(first: T, rest: Vector<T>) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(Vector.concat([first], rest))
+        must NonEmptyVector.try_from(Vector.concat([first], rest))
     end
 
     /// The first element.
@@ -285,7 +285,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.take([4, 5, 6], 2) == Vector[4, 5]
     //
     pub fn take<T>(vector: NonEmptyVector<T>, n: PositiveInt) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(Vector.slice(vector, 0, n))
+        must NonEmptyVector.try_from(Vector.slice(vector, 0, n))
     end
 
     /// The last `n` elements in their order, or all of them when there are
@@ -294,7 +294,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //
     pub fn take_last<T>(vector: NonEmptyVector<T>, n: PositiveInt) -> NonEmptyVector<T>
         count = Vector.length(vector)
-        NonEmptyVector.unchecked(Vector.slice(vector, count - n, count))
+        must NonEmptyVector.try_from(Vector.slice(vector, count - n, count))
     end
 
     /// The number of elements, at least one.
@@ -369,7 +369,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.map([1, 2], fn n -> n + 1) == Vector[2, 3]
     //
     pub fn map<T, U>(vector: NonEmptyVector<T>, f: (T) -> U) -> NonEmptyVector<U>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.map(vector, f)
             |> Iter.to_vector()
         )
@@ -379,7 +379,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.with_index(["a"]) == Vector[(0, "a")]
     //
     pub fn with_index<T>(vector: NonEmptyVector<T>) -> NonEmptyVector<(NonNegativeInt, T)>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.with_index(vector)
             |> Iter.to_vector()
         )
@@ -389,7 +389,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.reverse([1, 2, 3]) == Vector[3, 2, 1]
     //
     pub fn reverse<T>(vector: NonEmptyVector<T>) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.reverse(vector)
             |> Iter.to_vector()
         )
@@ -404,7 +404,7 @@ pub subtype NonEmptyVector<T> Vector<T>
         vector:    NonEmptyVector<T>,
         direction: Direction = Direction.Ascending,
     ) -> NonEmptyVector<T> where T: Comparable
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.sort(vector, direction)
             |> Iter.to_vector()
         )
@@ -426,7 +426,7 @@ pub subtype NonEmptyVector<T> Vector<T>
         direction: Direction = Direction.Ascending,
         key:       (T) -> K,
     ) -> NonEmptyVector<T> where K: Comparable
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.sort_by(vector, direction, key)
             |> Iter.to_vector()
         )
@@ -437,7 +437,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.sort_with([3, 1, 2], Int.compare) == Vector[1, 2, 3]
     //
     pub fn sort_with<T>(vector: NonEmptyVector<T>, compare: (T, T) -> Ordering) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.sort_with(vector, compare)
             |> Iter.to_vector()
         )
@@ -448,7 +448,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.scan([3, 1, 4], 0, fn total, n -> total + n) == Vector[3, 4, 8]
     //
     pub fn scan<T, U>(vector: NonEmptyVector<T>, from: U, f: (U, T) -> U) -> NonEmptyVector<U>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.scan(vector, from, f)
             |> Iter.to_vector()
         )
@@ -459,7 +459,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.zip([1, 2, 3], ["a", "b"]) == Vector[(1, "a"), (2, "b")]
     //
     pub fn zip<T, U>(a: NonEmptyVector<T>, b: NonEmptyVector<U>) -> NonEmptyVector<(T, U)>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.zip(a, b)
             |> Iter.to_vector()
         )
@@ -470,7 +470,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.intersperse([1], 0) == Vector[1]
     //
     pub fn intersperse<T>(vector: NonEmptyVector<T>, separator: T) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(
+        must NonEmptyVector.try_from(
             Iter.intersperse(vector, separator)
             |> Iter.to_vector()
         )
@@ -517,7 +517,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.concat([1], Vector[2, 3]) == Vector[1, 2, 3]
     //
     pub fn concat<T>(a: NonEmptyVector<T>, b: Vector<T>) -> NonEmptyVector<T>
-        NonEmptyVector.unchecked(Vector.concat(a, b))
+        must NonEmptyVector.try_from(Vector.concat(a, b))
     end
 end
 
