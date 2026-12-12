@@ -4321,12 +4321,12 @@ T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 19
-H 2b0235dd1eddcc3648eb0ef5d37a6c7baa3749b4fd018defd5c718e990f7c181
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / every Ok answers in the order of the tasks
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / the first Err to finish answers, not the first in the list
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / an Err cancels the tasks still running and waits for them
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / no tasks is Ok with no values
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / a task that traps stops the wait with its fault
+H 4876687950a64b33dda149b265dfbf2e3f58ca3febfa5f52562325d234d1edc8
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / every Ok answers in the order of the tasks
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / the first Err to finish answers, not the first in the list
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / an Err cancels the tasks still running and waits for them
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / no tasks is Ok with no values
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / a task that traps stops the wait with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the first body to finish answers
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the losers are canceled and waited for
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a body that traps first ends the race with its fault

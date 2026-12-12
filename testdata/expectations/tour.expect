@@ -228,12 +228,12 @@ T
 C book/a-file-of-settings.md:L11137
 E 0
 N 0
-H 81e6bf0593278681b7a547ed739c82ce3b91efc47a4f9315c00ceeb220ff3344
+H a3cb6d57b1e4334a16d537077924a5b0b4a37937f05e2bc3ed8d1d473d055f2a
 T dbg line 2: String.words("  range   110 ") = ["range", "110"]
 T dbg line 3: String.to_float("110") = Some(110.0)
 T dbg line 4: String.to_float("fast") = None
-T dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
-T dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
+T dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
+T dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
 T
 C book/a-file-of-settings.md:L11175
 E 1

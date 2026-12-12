@@ -627,7 +627,7 @@ T ok PositiveFloat.sqrt
 C fs
 E 0
 N 84
-H e2c68093404eb06485a5b315b9098b8f6bbba895b44e664a5d1e872fe7bcbe04
+H 5cfe48653b03d5a0fb36fe561a83c330bbd128b338a9486099ead6853c9e626c
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -639,7 +639,7 @@ T ok fs.open
 T ok fs.create
 T ok fs.open_file
 T ok fs.lock
-T ok fs.try_lock
+T ok fs.lock_now
 T ok fs.unlock
 T ok fs.within
 T ok fs.list
@@ -1006,14 +1006,14 @@ T ok io.replay
 C iter
 E 0
 N 63
-H 8a0d1a5f04391ec74a144f221882d9cf256e6214b2f62d9316832c7cee4a8fe0
+H 8fa37597e754cd0e7f13336001630a0e5e2bdb466774b6c7c132fbf8de798add
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
 T ok Iter.map_reduce
 T ok Iter.find
 T ok Iter.find_map
-T ok Iter.try_reduce
+T ok Iter.reduce_ok
 T ok Iter.find_index
 T ok Iter.sort_with
 T ok Iter.sort
@@ -1771,12 +1771,12 @@ T ok system.nomi_release
 C tasks
 E 0
 N 10
-H 51ff0ea2a1318bde0c2711cd0821722a67c836ebd03bc38e970fa0bfcd06c807
+H 199fb886df56176d10f18766c8e433571f0e161cfcf26dcbfb7c939a2f13e334
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
 T ok Task.await_all
-T ok Task.try_await_all
+T ok Task.await_all_ok
 T ok Task.race
 T ok Task.within
 T ok Task.stream

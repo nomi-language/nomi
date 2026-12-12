@@ -695,7 +695,7 @@ T
 C fs
 E 0
 N 89
-H c26dbd01a270bcb12e04f14c3aa80833b4f1aedb76387bf54e0337a8a5f20a8d
+H b44a558ec7614c478c3babe9ed0303cac8796593b0bed776cffe73f8390056e9
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 110-118
 T ok <root>/std/fs.nomi :: read //! test lines 249-252
 T ok <root>/std/fs.nomi :: read_text //! test lines 270-276
@@ -707,7 +707,7 @@ T ok <root>/std/fs.nomi :: open //! test lines 419-430
 T ok <root>/std/fs.nomi :: create //! test lines 458-494
 T ok <root>/std/fs.nomi :: open_file //! test lines 528-618
 T ok <root>/std/fs.nomi :: lock //! test lines 677-691
-T ok <root>/std/fs.nomi :: try_lock //! test lines 717-734
+T ok <root>/std/fs.nomi :: lock_now //! test lines 717-734
 T ok <root>/std/fs.nomi :: unlock //! test lines 758-773
 T ok <root>/std/fs.nomi :: within //! test lines 825-836
 T ok <root>/std/fs.nomi :: list //! test lines 855-865
@@ -1103,14 +1103,14 @@ T
 C iter
 E 0
 N 63
-H 2b89bc6b5b7809895c263075694b3a40251f76795b32cab97a2a632ed16e784c
+H 19c4c8a564859fafb533682534f48bcf769f9f0fd6e7a1abe45b8efd92476fbd
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 273-293
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 324-337
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 351-355
 T ok <root>/std/iter.nomi :: impl / map_reduce //! test lines 370-388
 T ok <root>/std/iter.nomi :: impl / find //! test lines 396-398
 T ok <root>/std/iter.nomi :: impl / find_map //! test lines 415-422
-T ok <root>/std/iter.nomi :: impl / try_reduce //! test lines 440-466
+T ok <root>/std/iter.nomi :: impl / reduce_ok //! test lines 440-466
 T ok <root>/std/iter.nomi :: impl / find_index //! test lines 488-490
 T ok <root>/std/iter.nomi :: impl / sort_with //! test line 508
 T ok <root>/std/iter.nomi :: impl / sort //! test lines 518-520
@@ -2023,12 +2023,12 @@ T
 C tasks
 E 0
 N 10
-H 5230b5256aeab1a35ef6abc753cc8f4c6719b298031b999badadd4973f349ae6
+H f8fdcde19460d914181e703fd12b49e363b1ed6545228b132b5667f32e88f393
 T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 69-75
 T ok <root>/std/tasks.nomi :: impl / await //! test lines 88-94
 T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 109-116
 T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 135-142
-T ok <root>/std/tasks.nomi :: impl / try_await_all //! test lines 156-172
+T ok <root>/std/tasks.nomi :: impl / await_all_ok //! test lines 156-172
 T ok <root>/std/tasks.nomi :: impl / race //! test lines 190-198
 T ok <root>/std/tasks.nomi :: impl / within //! test lines 232-235
 T ok <root>/std/tasks.nomi :: impl / stream //! test lines 257-278

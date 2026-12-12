@@ -3743,6 +3743,9 @@ std/fs.nomi:lock default 3	ran
 std/fs.nomi:lock default 4	ran
 std/fs.nomi:lock default 5	ran
 std/fs.nomi:lock_code	ran
+std/fs.nomi:lock_now	ran
+std/fs.nomi:lock_now default 3	ran
+std/fs.nomi:lock_now default 4	ran
 std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
@@ -3774,9 +3777,6 @@ std/fs.nomi:sync_dir	ran
 std/fs.nomi:temp_dir	ran
 std/fs.nomi:touch	ran
 std/fs.nomi:truncate	ran
-std/fs.nomi:try_lock	ran
-std/fs.nomi:try_lock default 3	ran
-std/fs.nomi:try_lock default 4	ran
 std/fs.nomi:unlock	ran
 std/fs.nomi:unlock default 2	ran
 std/fs.nomi:unlock default 3	ran
