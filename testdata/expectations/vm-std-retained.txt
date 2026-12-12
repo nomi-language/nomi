@@ -53,7 +53,6 @@ bits.nomi:Bits.value	ran
 bits.nomi:Bits.width	ran
 bits.nomi:Error.to_string	ran
 bits.nomi:FieldBits.option_from	ran
-bits.nomi:FieldBits.unchecked	ran
 bits.nomi:read_bit	ran
 bool.nomi:Bool.compare	ran
 bool.nomi:Bool.inspect	ran
@@ -348,7 +347,6 @@ code_points.nomi:Codepoint.step_by	ran
 code_points.nomi:Codepoint.steps_between	ran
 code_points.nomi:Codepoint.to_digit	ran
 code_points.nomi:Codepoint.to_int	ran
-code_points.nomi:Codepoint.unchecked	ran
 collation.nomi:Collator.compare	ran
 collation.nomi:Collator.inspect	ran
 collation.nomi:Collator.new	ran
@@ -384,13 +382,9 @@ decimal.nomi:Decimal.sign	ran
 decimal.nomi:Decimal.step_by	ran
 decimal.nomi:Decimal.zero?	ran
 decimal.nomi:NonNegativeDecimal.option_from	ran
-decimal.nomi:NonNegativeDecimal.unchecked	ran
 decimal.nomi:NonZeroDecimal.option_from	ran
-decimal.nomi:NonZeroDecimal.unchecked	ran
 decimal.nomi:PositiveDecimal.option_from	ran
-decimal.nomi:PositiveDecimal.unchecked	ran
 decimal.nomi:Ratios.option_from	ran
-decimal.nomi:Ratios.unchecked	ran
 decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
@@ -421,11 +415,8 @@ duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
 duration.nomi:Duration.to_string	ran
 duration.nomi:NonNegativeDuration.option_from	ran
-duration.nomi:NonNegativeDuration.unchecked	ran
 duration.nomi:NonZeroDuration.option_from	ran
-duration.nomi:NonZeroDuration.unchecked	ran
 duration.nomi:PositiveDuration.option_from	ran
-duration.nomi:PositiveDuration.unchecked	ran
 duration.nomi:ascii_digit?	ran
 duration.nomi:digits_end	ran
 duration.nomi:duration.Duration.format default 3	ran
@@ -460,14 +451,11 @@ float.nomi:Float.parse_in	ran
 float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.round	ran
 float.nomi:Float.sign	ran
-float.nomi:NonNegativeFloat.sqrt	ran
 float.nomi:NonNegativeFloat.option_from	ran
-float.nomi:NonNegativeFloat.unchecked	ran
+float.nomi:NonNegativeFloat.sqrt	ran
 float.nomi:NonZeroFloat.option_from	ran
-float.nomi:NonZeroFloat.unchecked	ran
-float.nomi:PositiveFloat.sqrt	ran
 float.nomi:PositiveFloat.option_from	ran
-float.nomi:PositiveFloat.unchecked	ran
+float.nomi:PositiveFloat.sqrt	ran
 float.nomi:float.Float.format default 3	ran
 float.nomi:float.Float.format default 4	ran
 float.nomi:float.Float.format_percent default 3	ran
@@ -548,15 +536,10 @@ int.nomi:Int.step_by	ran
 int.nomi:Int.steps_between	ran
 int.nomi:Int.to_digits	ran
 int.nomi:Int64.option_from	ran
-int.nomi:Int64.unchecked	ran
 int.nomi:NonNegativeInt.option_from	ran
-int.nomi:NonNegativeInt.unchecked	ran
 int.nomi:NonZeroInt.option_from	ran
-int.nomi:NonZeroInt.unchecked	ran
 int.nomi:PositiveInt.option_from	ran
-int.nomi:PositiveInt.unchecked	ran
 int.nomi:Radix.option_from	ran
-int.nomi:Radix.unchecked	ran
 int.nomi:int.Int.format default 3	ran
 int.nomi:int.Int.format default 4	ran
 int.nomi:int.Int.from_digits default 2	ran
@@ -613,7 +596,6 @@ json.nomi:Json.to_json	ran
 json.nomi:Json.to_string	ran
 json.nomi:JsonObject.fields	ran
 json.nomi:JsonObject.option_from	ran
-json.nomi:JsonObject.unchecked	ran
 json.nomi:NaiveDateTime.from_json	ran
 json.nomi:NaiveDateTime.to_json	ran
 json.nomi:String.from_json	ran
@@ -648,19 +630,12 @@ money/format.nomi:format	ran
 money/format.nomi:label	ran
 money/format.nomi:parse	ran
 passwords/host.nomi:Cost.option_from	ran
-passwords/host.nomi:Cost.unchecked	ran
 passwords/host.nomi:HashLength.option_from	ran
-passwords/host.nomi:HashLength.unchecked	ran
 passwords/host.nomi:Kib.option_from	ran
-passwords/host.nomi:Kib.unchecked	ran
 passwords/host.nomi:Lanes.option_from	ran
-passwords/host.nomi:Lanes.unchecked	ran
 passwords/host.nomi:LogCost.option_from	ran
-passwords/host.nomi:LogCost.unchecked	ran
 passwords/host.nomi:Passes.option_from	ran
-passwords/host.nomi:Passes.unchecked	ran
 passwords/host.nomi:ScryptFactor.option_from	ran
-passwords/host.nomi:ScryptFactor.unchecked	ran
 path.nomi:has_drive?	ran
 path.nomi:in_set	ran
 path.nomi:match_name?	ran
@@ -702,7 +677,6 @@ plural.nomi:PluralCategory.to_string	ran
 process/host.nomi:Child.inspect	ran
 process/host.nomi:Fake.inspect	ran
 random.nomi:Error.to_string	ran
-random.nomi:FiniteRange.unchecked	ran
 random.nomi:Seed.from_int	ran
 random.nomi:Seed.from_os	ran
 random.nomi:Seed.inspect	ran
@@ -749,12 +723,11 @@ strings.nomi:NonEmptyString.first	ran
 strings.nomi:NonEmptyString.last	ran
 strings.nomi:NonEmptyString.lowercase	ran
 strings.nomi:NonEmptyString.normalize	ran
+strings.nomi:NonEmptyString.option_from	ran
 strings.nomi:NonEmptyString.repeat	ran
 strings.nomi:NonEmptyString.reverse	ran
 strings.nomi:NonEmptyString.take	ran
 strings.nomi:NonEmptyString.take_last	ran
-strings.nomi:NonEmptyString.option_from	ran
-strings.nomi:NonEmptyString.unchecked	ran
 strings.nomi:NonEmptyString.uppercase	ran
 strings.nomi:String.Contains<Codepoint>.contains?	ran
 strings.nomi:String.Contains<Regex<C>>.contains?	ran

@@ -92,7 +92,7 @@ T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
 N 86
-H ff56900ff6609a8091c74305d364b3233ef961246665fc82a50ff43570aa1dcd
+H 77a8ced9bedace091b999df9fabd34c9279d7b1b1ca3406261de2a84f2cddd57
 T ok Byte.to_int
 T ok Byte.wrapping_shift_left
 T ok Byte.wrapping_shift_right

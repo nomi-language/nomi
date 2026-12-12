@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 396
+records 404
 declared-cases 0
-failing 97
+failing 98
 C assert_subject_test.nomi@b946d06d983d4f0c
 E 1
 N 0
@@ -2733,258 +2733,6 @@ T ok <dir>/group_test.nomi :: overridden / reads the setup's override
 T ok <dir>/group_test.nomi :: overridden / reads its own override
 T test result: ok. 3 passed, 0 failed
 T
-C group_test.nomi@1adef518b2915e32
-E 0
-N 0
-H 9fb3004f92c0c9f46e3113d502f2bcaa2b914ec2bfb95e62d939d76edf503bd4
-S -- counter_app.nomi 6212 --
-S //# A single long-lived worker owning mutable state, driven by messages.
-S //#
-S //# This is the shape you reach for when several callers need to share
-S //# state that has to change: instead of guarding it, give it to one task
-S //# and talk to that task. Nothing else can reach the state, and one task
-S //# handles one message at a time, so there is nothing to guard.
-S //#
-S //# **The server is a value started by a helper.** `start()` builds
-S //# the inbox, the group, and the worker, and hands back the one field the
-S //# app's config struct stores. Callers touch neither a channel nor a group.
-S //#
-S //# Owning its group is what lets the server declare `Restart.Permanent`
-S //# — a worker meant to run until something stops it has failed if it
-S //# returns on its own. A group shared with one-shot work could not say
-S //# that, since for that work returning is exactly the point.
-S //#
-S //# The state lives in `Iter.loop`'s accumulator, inside the task. That is
-S //# what makes it private: a binding inside a running task is not
-S //# reachable from anywhere else, so "who else might be writing this?" has
-S //# one answer, and it is nobody.
-S
-S import
-S     std::channels.{Channel, Receiver, Sender}
-S     std::duration.Duration
-S     std::io
-S     std::supervisors.{Backoff, Restart, Supervisor}
-S end
-S
-S /// What callers can ask the worker to do.
-S ///
-S /// `Increment` is fire-and-forget. `Get` needs an answer, so it carries
-S /// the channel to answer on — a request wanting a reply brings its own
-S /// return address, since a channel only goes one way.
-S pub enum Request
-S     Increment Int
-S     Get {reply: Channel<Int>}
-S     Explode
-S end
-S
-S /// A running counter. Holding one is how you address the worker; the
-S /// channel inside is an implementation detail callers never see.
-S pub struct Counter
-S     inbox: Channel<Request>
-S end
-S
-S /// Create the inbox, the group, and the worker. One call, and the
-S /// caller stores one field.
-S ///
-S /// Creating the group here is legal because `boot` calls this — the
-S /// rule is that groups are created *during* boot, not that the call is
-S /// written inside it. Calling `start()` from anywhere boot does not reach is a
-S /// compile error.
-S ///
-S /// Owning its own group is what lets the server set
-S /// `Restart.Permanent`. A shared group cannot: permanence says
-S /// returning is a failure, which is right for this worker and wrong for
-S /// the one-shot work that would sit beside it.
-S fn start() -> Counter
-S     inbox = Channel.buffered<Request>(16)
-S
-S     // The group handle is not kept. Every group is registered with the
-S     // runtime when it is created, and shutdown drains all of them, so
-S     // holding one only matters if you want to `Supervisor.flush` on it —
-S     // which for a permanent worker you cannot do anyway, since it never
-S     // finishes.
-S     _ =
-S         Supervisor.new(
-S             shutdown_timeout: Duration.seconds(5),
-S             max_running:      1,
-S             restart:          Restart.Permanent,
-S             backoff: Backoff.Exponential{
-S                 max_restarts: 3,
-S                 max_elapsed:  Duration.minutes(5),
-S             },
-S         )
-S         |> Supervisor.spawn(fn -> serve(inbox))
-S
-S     Counter{inbox:}
-S end
-S
-S /// The worker. Runs until its inbox closes or shutdown cancels it.
-S ///
-S /// `count` is the state. It is an ordinary loop accumulator, so each
-S /// branch returns the next value: updating the state and returning from
-S /// the handler are the same act, and there is no way to forget one.
-S ///
-S /// What serializes the work is that exactly one of these runs per
-S /// inbox — not the group's `max_running`, which is about how much of
-S /// the group's whole workload runs at once.
-S fn serve(inbox: Channel<Request>) -> Unit
-S     _final = Iter.loop(0, fn count ->
-S         case Receiver.receive(inbox.receiver)
-S             Some(Request.Increment(n)) ->
-S                 count + n
-S
-S             Some(Request.Get{reply:}) ->
-S                 // Best-effort: a caller that gave up is not worth crashing over.
-S                 _ = Sender.send(reply.sender, count)
-S                 count
-S
-S             // Stands in for a handler with a bug in it.
-S             Some(Request.Explode) ->
-S                 divisor = must NonZeroInt.option_from(0)
-S                 count / divisor
-S
-S             // The inbox closed and drained: no more work is coming.
-S             None ->
-S                 break count
-S         end
-S     end)
-S
-S     Unit
-S end
-S
-S /// Fire-and-forget: returns as soon as the message is queued.
-S pub fn increment(counter: Counter, n: Int) -> Unit
-S     case Sender.send(counter.inbox.sender, Request.Increment(n))
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S /// Ask and wait. The reply channel is made per call, so two callers in
-S /// flight can never take each other's answer.
-S ///
-S /// Capacity 1 so the worker never blocks handing the reply back, even
-S /// if this caller has already given up and stopped listening.
-S pub fn get(counter: Counter) -> Int
-S     reply = Channel.buffered<Int>(1)
-S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
-S
-S     case Receiver.receive(reply.receiver)
-S         Some(v) -> v
-S         None    -> 0
-S     end
-S end
-S
-S pub fn explode(counter: Counter) -> Unit
-S     case Sender.send(counter.inbox.sender, Request.Explode)
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S // There is deliberately no `flush` here.
-S //
-S // `Supervisor.flush` waits for a group's tasks to *finish*, and a
-S // permanent worker never does — waiting on this server's group blocks
-S // until shutdown cancels it, which under a virtual clock is reported as
-S // a deadlock. It is the right answer to the wrong question.
-S //
-S // `get` is the synchronization point instead: it round-trips through
-S // the worker, so everything queued before it has necessarily been
-S // handled by the time it returns. A request that wants an answer is
-S // also a barrier.
-S pub struct Config
-S     context: Context
-S
-S     // One field. The server owns its inbox, its group, and its policy, so
-S     // adding a second server adds one more field and nothing else.
-S     counter: Counter
-S end
-S
-S pub fn boot() -> Result<Config, String>
-S     Ok(Config{context: Context.root(), counter: start()})
-S end
-S
-S fn main()
-S     increment(Config.counter, 5)
-S     increment(Config.counter, 7)
-S     io.print("count=${get(Config.counter)}")
-S end
-S
-S -- group_test.nomi 2355 --
-S // Exercises the message-driven counter in counter_app.nomi, booted as that
-S // entry file boots it.
-S import
-S     std::testing.Clock
-S     counter_app.{self, Config, explode, get, increment}
-S end
-S
-S group "a message-driven worker"
-S     // Nothing here sleeps, but the worker blocks on its inbox and the group
-S     // drains at the end of every case — all of which a virtual clock makes
-S     // instant and repeatable.
-S     clock Clock.Virtual
-S
-S     boot counter_app.boot()
-S
-S     test "messages accumulate into state a caller can read back"
-S         increment(Config.counter, 5)
-S         increment(Config.counter, 7)
-S
-S         assert get(Config.counter) == 12
-S     end
-S
-S     test "each caller gets its own reply"
-S         increment(Config.counter, 1)
-S         first = get(Config.counter)
-S         increment(Config.counter, 1)
-S         second = get(Config.counter)
-S
-S         assert first == 1
-S         assert second == 2
-S     end
-S
-S     test "a handler that breaks restarts the worker with fresh state"
-S         increment(Config.counter, 5)
-S         explode(Config.counter) // the handler divides by zero
-S         increment(Config.counter, 7)
-S
-S         // The group re-invoked the spawn's closure, so the loop started over
-S         // from 0 and only the message after the crash counts. Restarting
-S         // rebuilds state, exactly as re-running the function would — there is
-S         // nothing else it could do, since the closure is the only description
-S         // of the work.
-S         //
-S         // Note what survived: the inbox. The closure captured it, so the
-S         // restarted worker reads the same channel and messages queued during
-S         // the crash are still there. The failed message itself is gone,
-S         // consumed before the handler broke, so a poison message cannot loop.
-S         assert get(Config.counter) == 7
-S     end
-S
-S     test "a call observes every cast queued before it"
-S         // Casts return as soon as the message is queued, so nothing here has
-S         // necessarily run yet.
-S         increment(Config.counter, 1)
-S         increment(Config.counter, 2)
-S         increment(Config.counter, 3)
-S
-S         // The inbox is FIFO and one worker drains it, so this reply cannot
-S         // come back before all three have been applied. That ordering is the
-S         // whole reason to put state behind a single task.
-S         assert get(Config.counter) == 6
-S     end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
-T ok <dir>/group_test.nomi :: a message-driven worker / each caller gets its own reply
-T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
-T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
-T test result: ok. 4 passed, 0 failed
-T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: `NonZeroInt.option_from(0)` found nothing — retrying in <jitter>
-T
 C group_test.nomi@5b33bb4d3009e43a
 E 1
 N 0
@@ -3404,6 +3152,258 @@ T         = 1s
 T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
 T test result: FAILED. 2 passed, 4 failed
 T
+C group_test.nomi@ca83435a9a969b99
+E 0
+N 0
+H 2125178609d6e94f5dd0aaa8d6e0ca87fbd0394fbf029e39418e8da28b7eeda8
+S -- counter_app.nomi 6215 --
+S //# A single long-lived worker owning mutable state, driven by messages.
+S //#
+S //# This is the shape you reach for when several callers need to share
+S //# state that has to change: instead of guarding it, give it to one task
+S //# and talk to that task. Nothing else can reach the state, and one task
+S //# handles one message at a time, so there is nothing to guard.
+S //#
+S //# **The server is a value started by a helper.** `start()` builds
+S //# the inbox, the group, and the worker, and hands back the one field the
+S //# app's config struct stores. Callers touch neither a channel nor a group.
+S //#
+S //# Owning its group is what lets the server declare `Restart.Permanent`
+S //# — a worker meant to run until something stops it has failed if it
+S //# returns on its own. A group shared with one-shot work could not say
+S //# that, since for that work returning is exactly the point.
+S //#
+S //# The state lives in `Iter.loop`'s accumulator, inside the task. That is
+S //# what makes it private: a binding inside a running task is not
+S //# reachable from anywhere else, so "who else might be writing this?" has
+S //# one answer, and it is nobody.
+S
+S import
+S     std::channels.{Channel, Receiver, Sender}
+S     std::duration.Duration
+S     std::io
+S     std::supervisors.{Backoff, Restart, Supervisor}
+S end
+S
+S /// What callers can ask the worker to do.
+S ///
+S /// `Increment` is fire-and-forget. `Get` needs an answer, so it carries
+S /// the channel to answer on — a request wanting a reply brings its own
+S /// return address, since a channel only goes one way.
+S pub enum Request
+S     Increment Int
+S     Get {reply: Channel<Int>}
+S     Explode
+S end
+S
+S /// A running counter. Holding one is how you address the worker; the
+S /// channel inside is an implementation detail callers never see.
+S pub struct Counter
+S     inbox: Channel<Request>
+S end
+S
+S /// Create the inbox, the group, and the worker. One call, and the
+S /// caller stores one field.
+S ///
+S /// Creating the group here is legal because `boot` calls this — the
+S /// rule is that groups are created *during* boot, not that the call is
+S /// written inside it. Calling `start()` from anywhere boot does not reach is a
+S /// compile error.
+S ///
+S /// Owning its own group is what lets the server set
+S /// `Restart.Permanent`. A shared group cannot: permanence says
+S /// returning is a failure, which is right for this worker and wrong for
+S /// the one-shot work that would sit beside it.
+S fn start() -> Counter
+S     inbox = Channel.buffered<Request>(16)
+S
+S     // The group handle is not kept. Every group is registered with the
+S     // runtime when it is created, and shutdown drains all of them, so
+S     // holding one only matters if you want to `Supervisor.flush` on it —
+S     // which for a permanent worker you cannot do anyway, since it never
+S     // finishes.
+S     _ =
+S         Supervisor.new(
+S             shutdown_timeout: Duration.seconds(5),
+S             max_running:      1,
+S             restart:          Restart.Permanent,
+S             backoff: Backoff.Exponential{
+S                 max_restarts: 3,
+S                 max_elapsed:  Duration.minutes(5),
+S             },
+S         )
+S         |> Supervisor.spawn(fn -> serve(inbox))
+S
+S     Counter{inbox:}
+S end
+S
+S /// The worker. Runs until its inbox closes or shutdown cancels it.
+S ///
+S /// `count` is the state. It is an ordinary loop accumulator, so each
+S /// branch returns the next value: updating the state and returning from
+S /// the handler are the same act, and there is no way to forget one.
+S ///
+S /// What serializes the work is that exactly one of these runs per
+S /// inbox — not the group's `max_running`, which is about how much of
+S /// the group's whole workload runs at once.
+S fn serve(inbox: Channel<Request>) -> Unit
+S     _final = Iter.loop(0, fn count ->
+S         case Receiver.receive(inbox.receiver)
+S             Some(Request.Increment(n)) ->
+S                 count + n
+S
+S             Some(Request.Get{reply:}) ->
+S                 // Best-effort: a caller that gave up is not worth crashing over.
+S                 _ = Sender.send(reply.sender, count)
+S                 count
+S
+S             // Stands in for a handler with a bug in it.
+S             Some(Request.Explode) ->
+S                 divisor = must NonZeroInt.option_from(0)
+S                 count / divisor
+S
+S             // The inbox closed and drained: no more work is coming.
+S             None ->
+S                 break count
+S         end
+S     end)
+S
+S     Unit
+S end
+S
+S /// Fire-and-forget: returns as soon as the message is queued.
+S pub fn increment(counter: Counter, n: Int) -> Unit
+S     case Sender.send(counter.inbox.sender, Request.Increment(n))
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S /// Ask and wait. The reply channel is made per call, so two callers in
+S /// flight can never take each other's answer.
+S ///
+S /// Capacity 1 so the worker never blocks handing the reply back, even
+S /// if this caller has already given up and stopped listening.
+S pub fn get(counter: Counter) -> Int
+S     reply = Channel.buffered<Int>(1)
+S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
+S
+S     case Receiver.receive(reply.receiver)
+S         Some(v) -> v
+S         None    -> 0
+S     end
+S end
+S
+S pub fn explode(counter: Counter) -> Unit
+S     case Sender.send(counter.inbox.sender, Request.Explode)
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S // There is deliberately no `flush` here.
+S //
+S // `Supervisor.flush` waits for a group's tasks to *finish*, and a
+S // permanent worker never does — waiting on this server's group blocks
+S // until shutdown cancels it, which under a virtual clock is reported as
+S // a deadlock. It is the right answer to the wrong question.
+S //
+S // `get` is the synchronization point instead: it round-trips through
+S // the worker, so everything queued before it has necessarily been
+S // handled by the time it returns. A request that wants an answer is
+S // also a barrier.
+S pub struct Config
+S     context: Context
+S
+S     // One field. The server owns its inbox, its group, and its policy, so
+S     // adding a second server adds one more field and nothing else.
+S     counter: Counter
+S end
+S
+S pub fn boot() -> Result<Config, String>
+S     Ok(Config{context: Context.root(), counter: start()})
+S end
+S
+S fn main()
+S     increment(Config.counter, 5)
+S     increment(Config.counter, 7)
+S     io.print("count=${get(Config.counter)}")
+S end
+S
+S -- group_test.nomi 2355 --
+S // Exercises the message-driven counter in counter_app.nomi, booted as that
+S // entry file boots it.
+S import
+S     std::testing.Clock
+S     counter_app.{self, Config, explode, get, increment}
+S end
+S
+S group "a message-driven worker"
+S     // Nothing here sleeps, but the worker blocks on its inbox and the group
+S     // drains at the end of every case — all of which a virtual clock makes
+S     // instant and repeatable.
+S     clock Clock.Virtual
+S
+S     boot counter_app.boot()
+S
+S     test "messages accumulate into state a caller can read back"
+S         increment(Config.counter, 5)
+S         increment(Config.counter, 7)
+S
+S         assert get(Config.counter) == 12
+S     end
+S
+S     test "each caller gets its own reply"
+S         increment(Config.counter, 1)
+S         first = get(Config.counter)
+S         increment(Config.counter, 1)
+S         second = get(Config.counter)
+S
+S         assert first == 1
+S         assert second == 2
+S     end
+S
+S     test "a handler that breaks restarts the worker with fresh state"
+S         increment(Config.counter, 5)
+S         explode(Config.counter) // the handler divides by zero
+S         increment(Config.counter, 7)
+S
+S         // The group re-invoked the spawn's closure, so the loop started over
+S         // from 0 and only the message after the crash counts. Restarting
+S         // rebuilds state, exactly as re-running the function would — there is
+S         // nothing else it could do, since the closure is the only description
+S         // of the work.
+S         //
+S         // Note what survived: the inbox. The closure captured it, so the
+S         // restarted worker reads the same channel and messages queued during
+S         // the crash are still there. The failed message itself is gone,
+S         // consumed before the handler broke, so a poison message cannot loop.
+S         assert get(Config.counter) == 7
+S     end
+S
+S     test "a call observes every cast queued before it"
+S         // Casts return as soon as the message is queued, so nothing here has
+S         // necessarily run yet.
+S         increment(Config.counter, 1)
+S         increment(Config.counter, 2)
+S         increment(Config.counter, 3)
+S
+S         // The inbox is FIFO and one worker drains it, so this reply cannot
+S         // come back before all three have been applied. That ordering is the
+S         // whole reason to put state behind a single task.
+S         assert get(Config.counter) == 6
+S     end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
+T ok <dir>/group_test.nomi :: a message-driven worker / each caller gets its own reply
+T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
+T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
+T test result: ok. 4 passed, 0 failed
+T --- stderr ---
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.option_from(0)` found nothing — retrying in <jitter>
+T
 C group_test.nomi@da33d13d978e693e
 E 0
 N 0
@@ -3625,7 +3625,7 @@ T
 C group_test.nomi@de981ff0ab6f017f
 E 1
 N 0
-H f6809736d0b4ad6a6351284cae346b0cb9b5020e717379f8793ed6aac2fd7ac6
+H e70488f10ad225dc6bc4eb52a17dd0deae25862715bfefc1fa3af9b9e8e8a8af
 S -- group_test.nomi 302 --
 S pub struct App
 S   context: Context
@@ -3637,7 +3637,7 @@ S   0
 S end
 S
 S pub fn boot() -> Result<App, String>
-S   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.option_from(zero())})
+S   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.try_from(zero())})
 S end
 S
 S fn main() end
@@ -3651,8 +3651,12 @@ S   end
 S end
 S
 S
-T FAIL <dir>/group_test.nomi :: group / never reaches its body
-T   line 11: `NonZeroInt.option_from(zero())` found nothing
+T FAIL <dir>/group_test.nomi
+T error: type 'NonZeroInt' has no member 'try_from'
+T   --> <dir>/group_test.nomi:11:59
+T    |
+T 11 |   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.try_from(zero())})
+T    |                                                           ^^^^^^^^
 T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@e0eab7c7a589e285
@@ -3760,6 +3764,39 @@ T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
 T   line 80: assertion failed
 T     assert drain() |> Iter.all_match?(fn m -> m == "y")
 T test result: FAILED. 2 passed, 2 failed
+T
+C group_test.nomi@e6be339f6bde3408
+E 1
+N 0
+H b1d248bfb1d6a67249fe240ab7c1c87af9d10c2b478971f5adb561eac87d6880
+S -- group_test.nomi 305 --
+S pub struct App
+S   context: Context
+S   n: Int
+S end
+S
+S fn zero() -> Int
+S   0
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.option_from(zero())})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot()
+S
+S   test "never reaches its body"
+S     assert App.n == 10
+S   end
+S end
+S
+S
+T FAIL <dir>/group_test.nomi :: group / never reaches its body
+T   line 11: `NonZeroInt.option_from(zero())` found nothing
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@ea3d2a296c940e76
 E 0
@@ -8138,7 +8175,7 @@ H 0705ac138e952a20316e87e75e86af891f0a2b829d9db6e0f1f3aabcc5937341
 T mine(1)
 T mine(2)
 T
-C internal/irbuild/testdata/std_option_boundary.nomi@244c72ae3c3b2a06
+C internal/irbuild/testdata/std_option_boundary.nomi@65684f358f8e23e8
 E 0
 N 0
 H 125f27e8deb6802e3ee7d3acbb94b34cd3885423634c516d0e83fdebb9bf6e92
@@ -8196,7 +8233,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@0de717fde4a7b2e2
+C internal/irbuild/testdata/stdkey_overloads.nomi@983beafc3c2a1679
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
@@ -8263,10 +8300,10 @@ T before
 T --- stderr ---
 T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
-C internal/irbuild/testdata/stdlib_trap_lambda.nomi@bc61f0d947ed4654
+C internal/irbuild/testdata/stdlib_trap_lambda.nomi@9e2d8a194cb50760
 E 1
 N 0
-H fff350577b32e77af0529d62c51bb91fb32efaa6c7da526f6c455f7493287c45
+H 324a1f318ea32ae9de725426dff5c534b4199977294ca690fd445c5df9dc9c37
 T before
 T --- stderr ---
 T line 12: `NonZeroInt.option_from(divisor)` found nothing
@@ -8853,10 +8890,10 @@ T       3 < 2
 T         = False
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/tests_trap.nomi@4f9f0226475d77f8
+C internal/irbuild/testdata/tests_trap.nomi@886e4db8f5246617
 E 1
 N 0
-H f2049e71a9c9fb2b087da2a5c7d1d32c44a233fe4229ff34ac6df1b0434dd87f
+H a2dd40bae42600822feadffd6ed7c94c25c36eabc3cdb889856e83ae0ca80feb
 T FAIL <dir>/tests_trap.nomi :: a fault inside a test
 T   line 6: `NonZeroInt.option_from(zero)` found nothing
 T ok <dir>/tests_trap.nomi :: the next case still runs
@@ -9305,10 +9342,10 @@ T ok <dir>/virtual_clock.nomi :: back on the system clock / a tiny real sleep st
 T ok <dir>/virtual_clock.nomi :: no clause / the real clock is the default
 T test result: ok. 6 passed, 0 failed
 T
-C internal/irbuild/testdata/virtual_clock_trap.nomi@f8956b292238746d
+C internal/irbuild/testdata/virtual_clock_trap.nomi@677d9da74885c715
 E 1
 N 0
-H 618bf95f560ce59752a6617bf7467393cfc509e61507f85bf5700d0210cd7b3b
+H f805f03173fd702d44776e0aff5a5b74f52f7c049275a99c4030a067fcbf1d87
 T FAIL <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
 T   line 27: `NonZeroInt.option_from(n)` found nothing
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
@@ -9854,6 +9891,25 @@ T 3 |  io.print(Int.divide(1, 1 - 1))
 T   |                         ^
 T   = help: `Int.divide` divides by a NonZeroInt
 T
+C main.nomi@3a65d85d672eef77
+E 1
+N 0
+H 48f32a2a16f77633d1caceb85834b1f89d5d3041b09294f03a6ef2bf592bd163
+S -- main.nomi 139 --
+S import std::io
+S fn main()
+S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
+S   io.print(n)
+S   acc / must NonZeroInt.option_from(n)
+S  end))
+S end
+S
+S
+T 1
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.option_from(n)` found nothing
+T
 C main.nomi@4d7140c8c96df3c3
 E 1
 N 0
@@ -9880,6 +9936,30 @@ T 8 |   1 / n
 T   |       ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
 T
+C main.nomi@4ff0420b4a8e13d4
+E 1
+N 0
+H e0e7145445e0a11b497676b21c137ec4077c52df3a11be7fcff0a2b36db328d4
+S -- main.nomi 218 --
+S import std::io
+S fn main()
+S  xs = Iter.map([2, 1], fn n ->
+S      io.print(n)
+S      n
+S  end)
+S  io.inspect(Iter.sort_with(xs, fn a, b ->
+S   io.print("compare")
+S   Int.compare(a / must NonZeroInt.option_from(b - b), b)
+S  end))
+S end
+S
+S
+T 2
+T 1
+T compare
+T --- stderr ---
+T line 9: `NonZeroInt.option_from(b - b)` found nothing
+T
 C main.nomi@5cecff7ca9c3f0fd
 E 1
 N 0
@@ -9902,7 +9982,7 @@ T
 C main.nomi@5f7d7e9dd9f32b36
 E 1
 N 0
-H f76a746490301ad3dffc8b0d338cacfa6e0c08aa9541a2b17c344d02ca1d33cd
+H c53a13ddb4846f0589e2ae8a13e80021961b2b17cef027546bc56c24d49b10ea
 S -- main.nomi 215 --
 S import std::io
 S fn main()
@@ -9912,16 +9992,39 @@ S      n
 S  end)
 S  io.inspect(Iter.sort_with(xs, fn a, b ->
 S   io.print("compare")
-S   Int.compare(a / must NonZeroInt.option_from(b - b), b)
+S   Int.compare(a / must NonZeroInt.try_from(b - b), b)
 S  end))
 S end
 S
 S
-T 2
-T 1
-T compare
 T --- stderr ---
-T line 9: `NonZeroInt.option_from(b - b)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:9:35
+T   |
+T 9 |   Int.compare(a / must NonZeroInt.try_from(b - b), b)
+T   |                                   ^^^^^^^^
+T
+C main.nomi@747c8c01773ec25d
+E 1
+N 0
+H d88e858337c67bce88117075cad3a42502b4343363ef07d465a103714afa6dfc
+S -- main.nomi 172 --
+S import std::io
+S fn main()
+S  xs = Iter.map([1, 0, 2], fn n ->
+S   io.print(n)
+S   10 / must NonZeroInt.option_from(n)
+S  end)
+S  io.print("created")
+S  io.inspect(Iter.to_list(xs))
+S end
+S
+S
+T created
+T 1
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@877498feb0f87f85
 E 1
@@ -9974,29 +10077,30 @@ T
 C main.nomi@9b81648ab1c56331
 E 1
 N 0
-H 7fded0a1950b75be24fcb239353e6bb0d03d3e83c0b179ffd74ec447a343904d
+H 3a48664ff89851d0b3c41a038ccef06ec210012e6b0b5c326878e83c50b0442e
 S -- main.nomi 169 --
 S import std::io
 S fn main()
 S  xs = Iter.map([1, 0, 2], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.option_from(n)
+S   10 / must NonZeroInt.try_from(n)
 S  end)
 S  io.print("created")
 S  io.inspect(Iter.to_list(xs))
 S end
 S
 S
-T created
-T 1
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.option_from(n)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:5:24
+T   |
+T 5 |   10 / must NonZeroInt.try_from(n)
+T   |                        ^^^^^^^^
 T
 C main.nomi@a22ea9f2c3210cb3
 E 1
 N 0
-H 7390a81d0e64e977a804754f8f05a815351e681d439423a83afed9c4c3f7388e
+H 90ec0ff3383d869e39aeda229248c77d85eb58e752cd07dc279c685c2df25456
 S -- main.nomi 209 --
 S import std::io
 S fn source() -> Result<Int, Int>
@@ -10005,36 +10109,41 @@ S end
 S fn main()
 S  io.inspect(Result.map_err(source(), fn n: Int ->
 S   io.print("callback")
-S   1 / must NonZeroInt.option_from(n)
+S   1 / must NonZeroInt.try_from(n)
 S  end))
 S  io.print("after")
 S end
 S
 S
-T callback
 T --- stderr ---
-T line 8: `NonZeroInt.option_from(n)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:8:23
+T   |
+T 8 |   1 / must NonZeroInt.try_from(n)
+T   |                       ^^^^^^^^
 T
 C main.nomi@a3fa665259e2557d
 E 1
 N 0
-H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+H 3a48664ff89851d0b3c41a038ccef06ec210012e6b0b5c326878e83c50b0442e
 S -- main.nomi 162 --
 S import std::io
 S fn main()
 S  xs = Iter.map([0, 1], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.option_from(n)
+S   10 / must NonZeroInt.try_from(n)
 S  end)
 S  io.print("created")
 S  io.print(Iter.count(xs))
 S end
 S
 S
-T created
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.option_from(n)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:5:24
+T   |
+T 5 |   10 / must NonZeroInt.try_from(n)
+T   |                        ^^^^^^^^
 T
 C main.nomi@b2effdd841ce139e
 E 0
@@ -10202,26 +10311,28 @@ T
 C main.nomi@bd9f2369eb738cc7
 E 1
 N 0
-H ed5df14cf582e48993a518e7ecac28f42f24ba151eae782a9907c23b4e8812bd
+H ce2f21c70cf0a75ea16681480248dcdfc413ea67bd18f5d0c1df967bc2fc4c7e
 S -- main.nomi 136 --
 S import std::io
 S fn main()
 S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
 S   io.print(n)
-S   acc / must NonZeroInt.option_from(n)
+S   acc / must NonZeroInt.try_from(n)
 S  end))
 S end
 S
 S
-T 1
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.option_from(n)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:5:25
+T   |
+T 5 |   acc / must NonZeroInt.try_from(n)
+T   |                         ^^^^^^^^
 T
 C main.nomi@dfe50c0afca81c9f
 E 1
 N 0
-H d543bddab6cf88f26e3a6e52248d3c29a8e63a3f547a3a021484962d49e98758
+H 9e612b29e5d337e8768cb23353b93dc2f10d5cb92eaa1f316fc31632e650354b
 S -- main.nomi 191 --
 S import std::io
 S fn main()
@@ -10247,23 +10358,25 @@ T
 C main.nomi@e379702a1f792931
 E 1
 N 0
-H 194a4e22f11b1da0a4f718abe2dcc4db4b8d2c91874b8e2189b1ff910ae3103e
+H 3a48664ff89851d0b3c41a038ccef06ec210012e6b0b5c326878e83c50b0442e
 S -- main.nomi 163 --
 S import std::io
 S fn main()
 S  xs = Iter.map([0, 1], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.option_from(n)
+S   10 / must NonZeroInt.try_from(n)
 S  end)
 S  io.print("created")
 S  io.print(Iter.empty?(xs))
 S end
 S
 S
-T created
-T 0
 T --- stderr ---
-T line 5: `NonZeroInt.option_from(n)` found nothing
+T error: type 'NonZeroInt' has no member 'try_from'
+T  --> <dir>/main.nomi:5:24
+T   |
+T 5 |   10 / must NonZeroInt.try_from(n)
+T   |                        ^^^^^^^^
 T
 C main.nomi@e43ff89e9dab9cf6
 E 1
@@ -10286,6 +10399,27 @@ T   |
 T 5 |   acc / n
 T   |         ^
 T   = help: check it first (`if n == 0 then ...`) or take a NonZeroInt
+T
+C main.nomi@e775f8a6d3fcdd0d
+E 1
+N 0
+H e782e2fe2e90f8cfde63e414d7f56c35324721ff17295cd1c76a405f724d30b7
+S -- main.nomi 165 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / must NonZeroInt.option_from(n)
+S  end)
+S  io.print("created")
+S  io.print(Iter.count(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@e8453f69bbb8675c
 E 1
@@ -10311,6 +10445,49 @@ S
 T short list
 T --- stderr ---
 T line 6: unreachable: callers pass two or more
+T
+C main.nomi@f9b030bd72d3c4b4
+E 1
+N 0
+H e782e2fe2e90f8cfde63e414d7f56c35324721ff17295cd1c76a405f724d30b7
+S -- main.nomi 166 --
+S import std::io
+S fn main()
+S  xs = Iter.map([0, 1], fn n ->
+S   io.print(n)
+S   10 / must NonZeroInt.option_from(n)
+S  end)
+S  io.print("created")
+S  io.print(Iter.empty?(xs))
+S end
+S
+S
+T created
+T 0
+T --- stderr ---
+T line 5: `NonZeroInt.option_from(n)` found nothing
+T
+C main.nomi@fd0dbe42f7bcd618
+E 1
+N 0
+H f06de5233e625cd55a413c7ace31f45c31fa0f4d3921dc003587cd1ff7714dbc
+S -- main.nomi 212 --
+S import std::io
+S fn source() -> Result<Int, Int>
+S     Err(0)
+S end
+S fn main()
+S  io.inspect(Result.map_err(source(), fn n: Int ->
+S   io.print("callback")
+S   1 / must NonZeroInt.option_from(n)
+S  end))
+S  io.print("after")
+S end
+S
+S
+T callback
+T --- stderr ---
+T line 8: `NonZeroInt.option_from(n)` found nothing
 T
 C main_test.nomi@11392b87df1c7e0a
 E 0
@@ -11073,7 +11250,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@4ddcc6f1d0a70583
+C tests/12-derives-and-standard-interfaces/add_test.nomi@90616a889aa21442
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0

@@ -1008,7 +1008,7 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H 5064920bc094f3cc3107734e563666e54d5ec9c31be30561426ef725a9955fcb
+H b8392628fcfdf739914f678b030b8697c787402bbb0d40012a9debb7af9ce6f9
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap in a test body
 T   line 13: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
@@ -1064,7 +1064,7 @@ T
 C subtests_names_report.nomi
 E 1
 N 12
-H e81e9ed35b13b2eef134cfa1f7466d2b58f9908e264ef25fbff11569703c540d
+H 68276fca30c36c77dfbf6f647e4d58e127bcfe37f9ec1d8a322112944442d02e
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a failed row reports its name
 T   subtest "year divisible by 400 is leap year": line 20: assertion failed
 T     assert leap_year?(year) == expected
@@ -1111,7 +1111,7 @@ T
 C subtests_report.nomi
 E 1
 N 14
-H e4e256f46e76e4c69d7801673b9b7ca1df11a17592a6081f4820490a70274989
+H b63afd46cb3bcf8a04f79ce171017ea0868d700cd7a3f516c16dce5e7e72a11e
 T FAIL <root>/internal/irbuild/testdata/subtests_report.nomi :: two of four rows fail
 T   subtest ("abc", True): line 18: assertion failed
 T     assert palindrome?(line) == known_palindrome
@@ -1523,7 +1523,7 @@ T
 C tests_trap.nomi
 E 1
 N 2
-H c62c5f3db9a5b00e917450664f9b4848efa9b8f98bb321efc8b6999d506d0d58
+H 503c53c735b457496220b4b029f69871f1a0a20e39d393a352a5fdd5288d817f
 T FAIL <root>/internal/irbuild/testdata/tests_trap.nomi :: a fault inside a test
 T   line 6: `NonZeroInt.option_from(zero)` found nothing
 T ok <root>/internal/irbuild/testdata/tests_trap.nomi :: the next case still runs
@@ -1670,7 +1670,7 @@ T
 C virtual_clock_trap.nomi
 E 1
 N 2
-H 489c270a34edeeadcd0629221461af1fb5428ec97c0a6358bdf47380e65fef50
+H 8cc997610c474b2064aed727ff6cc783fbb06ecf22d8d697874fb7d0611fceec
 T FAIL <root>/internal/irbuild/testdata/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
 T   line 27: `NonZeroInt.option_from(n)` found nothing
 T ok <root>/internal/irbuild/testdata/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
