@@ -332,10 +332,6 @@ calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
 canvas.nomi:Key.code	ran
 canvas.nomi:Key.from_code	ran
-canvas.nomi:fill_codes	ran
-canvas.nomi:outline_codes	ran
-canvas.nomi:paint_codes	ran
-canvas.nomi:step_words	ran
 checksum.nomi:adler32	ran
 checksum.nomi:crc32	ran
 checksum.nomi:crc32c	ran
@@ -697,7 +693,6 @@ picture.nomi:stretches?	ran
 picture.nomi:stroke	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran
-picture.nomi:wrap	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
