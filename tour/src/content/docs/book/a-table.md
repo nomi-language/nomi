@@ -1,7 +1,6 @@
 ---
 title: "25. A table"
 description: "Learn Programming with Nomi, chapter 25: keep a list of records, sort it with Iter.sort_by and keep the first few with Iter.take, so the game over card lists the three best runs."
-next: false
 ---
 
 When the narwhal is beaten, the game over card says how long it lasted.

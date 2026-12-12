@@ -1,7 +1,6 @@
 ---
 title: "32. Types that rule things out"
 description: "Learn Programming with Nomi, chapter 32: give a number a subtype that rules out the values it must never have, so a number written in the code is checked before the program runs and any other is checked once with option_from."
-next: false
 ---
 
 In chapter 28, `Wave.arrival` checked that the gap was not 0 before it

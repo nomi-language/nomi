@@ -1,7 +1,6 @@
 ---
 title: "27. One shot, or none"
 description: "Learn Programming with Nomi, chapter 27: keep an Option as a part of the game's state, change the value inside it with Option.map, and let the narwhal fire one bubble at a time."
-next: false
 ---
 
 The narwhal points its tusk at enemies, but it cannot hurt them yet. In

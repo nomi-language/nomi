@@ -1,7 +1,6 @@
 ---
 title: "33. Finding the bug"
 description: "Learn Programming with Nomi, chapter 33: find a bug with a method: see it happen, narrow down where it can be, write a test that fails, fix it, and keep the test."
-next: false
 ---
 
 The game passes all 34 of its tests, and it can still be wrong. A test

@@ -1,7 +1,6 @@
 ---
 title: "31. Choosing tests"
 description: "Learn Programming with Nomi, chapter 31: choose the cases a change must get right, write their tests before the change and watch them fail, then let the narwhal fire on a reload with any number of bubbles in the water."
-next: false
 ---
 
 The narwhal fires one bubble, waits until it is gone, and fires the next.

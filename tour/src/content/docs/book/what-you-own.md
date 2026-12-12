@@ -1,7 +1,6 @@
 ---
 title: "35. What you own"
 description: "Learn Programming with Nomi, chapter 35: describe each thing the shop sells as a row of data, with a name, a price and an effect that carries its own number, and let one function apply any effect to the narwhal."
-next: false
 ---
 
 The shop sells three things, and each of them is spread over three

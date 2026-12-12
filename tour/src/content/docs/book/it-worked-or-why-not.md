@@ -1,7 +1,6 @@
 ---
 title: "29. It worked, or why not"
 description: "Learn Programming with Nomi, chapter 29: open a shop between waves where buying hands back a Result, Ok with the purchase or Err with the reason it was refused, and pass a failure up with ?."
-next: false
 ---
 
 When a wave ends, the game rests for three seconds and the next wave

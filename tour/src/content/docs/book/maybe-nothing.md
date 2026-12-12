@@ -1,7 +1,6 @@
 ---
 title: "26. Maybe nothing"
 description: "Learn Programming with Nomi, chapter 26: meet Option, a value that may not be there, find the nearest enemy with Iter.min_by, and turn the narwhal's tusk toward a target with a case on Some and None."
-next: false
 ---
 
 Part 4, the last part, begins here. The narwhal starts to fight back, the

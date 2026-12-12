@@ -1,7 +1,6 @@
 ---
 title: "34. Money"
 description: "Learn Programming with Nomi, chapter 34: make the sand dollars money with Decimal, an exact number for prices, then take a percent off, raise the prices each wave and round to whole cents."
-next: false
 ---
 
 Tusk is complete enough to play: waves of crabs and sharks, a shop

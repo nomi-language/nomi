@@ -1,7 +1,6 @@
 ---
 title: "28. Wave after wave"
 description: "Learn Programming with Nomi, chapter 28: write an enum whose kinds carry values, take each value out in a case, and send the enemies in waves with a rest between them."
-next: false
 ---
 
 The fight of chapter 27 never lets up: an enemy arrives every second until

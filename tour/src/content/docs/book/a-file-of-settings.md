@@ -1,7 +1,6 @@
 ---
 title: "30. A file of settings"
 description: "Learn Programming with Nomi, chapter 30: read the game's numbers from a file, cut its text into lines and words, give each way the file can be wrong a name, and fall back on the built-in numbers."
-next: false
 ---
 
 The narwhal's hearts, speed and range are numbers written in the code. In
