@@ -701,7 +701,7 @@ fn chain_test(n: Int) -> Result<Unit, String>
 
     (p, plan) = Planner.extract_plan_from_constraints(p, Vector[edit_c])
 
-    p = try Iter.try_reduce(0..100, p, fn p, i ->
+    p = try Iter.reduce_ok(0..100, p, fn p, i ->
         p = Plan.execute(plan, Planner.set_value(p, 0, i))
 
         if Planner.variable(p, n).value == i then

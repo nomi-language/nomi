@@ -252,7 +252,7 @@ pub struct Money
     //
     pub fn sum(amounts: Iter<Money>, currency: Currency) -> Result<Money, CurrencyMismatch>
         zero = Money{amount: Int.to_decimal(0), currency:}
-        Iter.try_reduce(amounts, zero, Money.add)
+        Iter.reduce_ok(amounts, zero, Money.add)
     end
 
     // Ok when a and b are in one currency, else the mismatch.

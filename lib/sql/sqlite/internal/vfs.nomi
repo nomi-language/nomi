@@ -524,10 +524,10 @@ fn range_lock(f: File, mode: Int, start: NonNegativeInt, length: PositiveInt) ->
                 |> Result.map(fn _ -> LockAttempt.Acquired)
 
             1 ->
-                fs.try_lock(f, LockMode.Shared, start:, length: Some(length))
+                fs.lock_now(f, LockMode.Shared, start:, length: Some(length))
 
             _ ->
-                fs.try_lock(f, LockMode.Exclusive, start:, length: Some(length))
+                fs.lock_now(f, LockMode.Exclusive, start:, length: Some(length))
         end
 
     case attempt

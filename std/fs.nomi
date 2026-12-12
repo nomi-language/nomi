@@ -621,7 +621,7 @@ pub fn open_file(path: String, access = Access.Read) -> Result<File, Error>
     Dir.open_file(Dir{files: host.here()}, path, access:)
 end
 
-/// How a lock on a `File` holds its bytes (`fs.lock`, `fs.try_lock`).
+/// How a lock on a `File` holds its bytes (`fs.lock`, `fs.lock_now`).
 pub enum LockMode
     /// Any number of handles may hold a shared lock on the same bytes.
     Shared
@@ -633,7 +633,7 @@ end
 
 derive Equatable for LockMode
 
-/// What `fs.try_lock` found.
+/// What `fs.lock_now` found.
 pub enum LockAttempt
     /// The handle holds the lock.
     Acquired
@@ -709,7 +709,7 @@ end
 /// or another, and nothing changed.
 ///
 /// ```nomi
-/// case try fs.try_lock(f, .Exclusive)
+/// case try fs.lock_now(f, .Exclusive)
 ///     .Acquired -> write_page(f)
 ///     .Busy     -> Err(Busy)
 /// end
@@ -723,17 +723,17 @@ end
 //!     defer File.close_quietly(b)
 //!
 //!     Ok([
-//!         try try_lock(a, LockMode.Exclusive, length: Some(100)),
-//!         try try_lock(b, LockMode.Shared),
-//!         try try_lock(b, LockMode.Exclusive, start: 100),
-//!         try try_lock(a, LockMode.Shared, start: 50, length: Some(100)),
+//!         try lock_now(a, LockMode.Exclusive, length: Some(100)),
+//!         try lock_now(b, LockMode.Shared),
+//!         try lock_now(b, LockMode.Exclusive, start: 100),
+//!         try lock_now(a, LockMode.Shared, start: 50, length: Some(100)),
 //!     ])
 //! end)
 //!
 //! busy = LockAttempt.Busy
 //! assert ran.value == Ok([LockAttempt.Acquired, busy, LockAttempt.Acquired, busy])
 //
-pub fn try_lock(
+pub fn lock_now(
     f:      File,
     mode:   LockMode,
     start:  NonNegativeInt = 0,
@@ -764,10 +764,10 @@ end
 //!     defer File.close_quietly(b)
 //!     try lock(a, LockMode.Exclusive)
 //!     try unlock(a, length: Some(10))
-//!     freed = try try_lock(b, LockMode.Exclusive, length: Some(10))
-//!     kept = try try_lock(b, LockMode.Exclusive, start: 10)
+//!     freed = try lock_now(b, LockMode.Exclusive, length: Some(10))
+//!     kept = try lock_now(b, LockMode.Exclusive, start: 10)
 //!     try File.close(a)
-//!     Ok((freed, kept, try try_lock(b, LockMode.Exclusive, start: 10)))
+//!     Ok((freed, kept, try lock_now(b, LockMode.Exclusive, start: 10)))
 //! end)
 //!
 //! assert ran.value == Ok((LockAttempt.Acquired, LockAttempt.Busy, LockAttempt.Acquired))

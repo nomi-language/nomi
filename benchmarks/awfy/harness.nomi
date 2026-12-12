@@ -35,7 +35,7 @@ pub fn run(name: String, config: Config, inner_loop: (Int) -> Bool) -> Result<Un
     io.print("Starting ${name} benchmark ...")
 
     1..=config.iterations
-    |> try Iter.try_reduce(Unit, fn _, _ ->
+    |> try Iter.reduce_ok(Unit, fn _, _ ->
         if inner_loop(config.inner) then
             Ok(Unit)
         else

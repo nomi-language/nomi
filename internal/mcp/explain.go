@@ -193,7 +193,7 @@ var explanations = map[string]string{
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
 		"is not awaited or canceled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
-		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
+		"`Task.await_all_ok`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
 		"A path that leaves the block early, by `try`, `return`, `break` or `continue`, needs nothing: the block cancels " +

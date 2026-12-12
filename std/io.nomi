@@ -1074,7 +1074,7 @@ host fn collected(w: Writer) -> Bytes
 ///
 /// A write reaches the file, and every reader of it, as it is made, and
 /// reaches the disk later. `File.sync` waits until it has, so it outlasts a
-/// crash. `fs.lock` and `fs.try_lock` take a lock on the file or a range of
+/// crash. `fs.lock` and `fs.lock_now` take a lock on the file or a range of
 /// its bytes, which other handles on the file respect, in this program and
 /// in others.
 pub host type File

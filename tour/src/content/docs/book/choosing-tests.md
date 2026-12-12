@@ -1282,7 +1282,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -3436,7 +3436,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -5232,7 +5232,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -7029,7 +7029,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -7521,7 +7521,7 @@ degrees at a time, 85 and then 90. A test of a moment that cannot happen
 checks a narwhal that does not exist. A better test gets there as a
 player would.
 
-`Iter.reduce` is `Iter.try_reduce` for a function that cannot fail.
+`Iter.reduce` is `Iter.reduce_ok` for a function that cannot fail.
 `0..600` is the numbers from 0 up to 600, without 600, so there are 600
 of them: 600 ticks of holding the right arrow. `_` stands for the number,
 which the lambda does not use. In `narwhal.nomi`, change the line that
@@ -8829,7 +8829,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -10654,7 +10654,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line

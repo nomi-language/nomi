@@ -31,7 +31,7 @@
 //#   `permutations`, `combinations`. An adapter is lazy: it reads nothing
 //#   until a terminal asks it for elements.
 //# - **Terminals** read the source and return a value: `reduce`,
-//#   `try_reduce`, `map_reduce`, `find`, `find_index`, `find_map`, `each`,
+//#   `reduce_ok`, `map_reduce`, `find`, `find_index`, `find_map`, `each`,
 //#   `any_match?`, `all_match?`, `contains?`, `empty?`, `first`, `last`,
 //#   `get`, `count`, `count_by`, `min`, `max`, `min_by`, `max_by`, `sum`,
 //#   `sum_by`, `product`, `product_by`, `mean`, `mean_by`, `sort`, `sort_by`,
@@ -68,7 +68,7 @@
 //# source does not have, use `Iter.min` and `Iter.max`: each returns an
 //# `Option`, `None` when the source is empty.
 //#
-//# `Iter.scan`, `Iter.map_reduce` and `Iter.try_reduce` take their starting
+//# `Iter.scan`, `Iter.map_reduce` and `Iter.reduce_ok` take their starting
 //# value the same way, and so does `Iter.loop`, which has no source:
 //# `Iter.loop(0, step)`. `Iter.scan` is lazy and yields each state after the
 //# starting value, one per element; `Iter.map_reduce` reads the whole source
@@ -444,13 +444,13 @@ impl Iter<T>
     //!     end
     //! end
     //!
-    //! assert Iter.try_reduce(["1", "2", "3"], 0, add_digit) == Ok(6)
-    //! assert Iter.try_reduce(["1", "x", "3", "y"], 0, add_digit) == Err("not a number: x")
-    //! assert Iter.try_reduce([], 10, add_digit) == Ok(10)
+    //! assert Iter.reduce_ok(["1", "2", "3"], 0, add_digit) == Ok(6)
+    //! assert Iter.reduce_ok(["1", "x", "3", "y"], 0, add_digit) == Err("not a number: x")
+    //! assert Iter.reduce_ok([], 10, add_digit) == Ok(10)
     //!
     //! over_ten =
     //!     Iter.from(1)
-    //!     |> Iter.try_reduce(0, fn total, n ->
+    //!     |> Iter.reduce_ok(0, fn total, n ->
     //!         if total > 10 then Err(total) else Ok(total + n)
     //!     end)
     //!
@@ -461,11 +461,11 @@ impl Iter<T>
     //!     |> Iter.map(fn n ->
     //!         if n == 4 then unreachable "read past the Err" else n
     //!     end)
-    //!     |> Iter.try_reduce(0, fn total, n -> if n == 3 then Err(total) else Ok(total + n))
+    //!     |> Iter.reduce_ok(0, fn total, n -> if n == 3 then Err(total) else Ok(total + n))
     //!
     //! assert guarded == Err(3)
     //
-    pub fn try_reduce<T, U, E>(source: Iter<T>, from: U, f: (U, T) -> Result<U, E>) -> Result<U, E>
+    pub fn reduce_ok<T, U, E>(source: Iter<T>, from: U, f: (U, T) -> Result<U, E>) -> Result<U, E>
         reduce(source, Ok(from), fn state, item ->
             case state
                 Ok(value) ->

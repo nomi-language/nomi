@@ -286,7 +286,7 @@ func fileSync(f File, dataOnly bool) Result[Unit, IOError] {
 	})
 }
 
-// FileLock is std/fs/host's `lock`, which `fs.lock`, `fs.try_lock` and
+// FileLock is std/fs/host's `lock`, which `fs.lock`, `fs.lock_now` and
 // `fs.unlock` call: the handle's lock on length bytes from start (0: to
 // past any end) becomes mode. It answers false when
 // another handle holds a lock there that conflicts and wait has passed;

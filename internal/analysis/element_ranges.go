@@ -67,7 +67,7 @@ var iterElemCallbacks = map[string][]int{
 	"group_by": {0}, "count_by": {0}, "min_by": {0}, "max_by": {0},
 	"sum_by": {0}, "mean_by": {0}, "product_by": {0}, "chunk_by": {0},
 	"sort_by": {0}, "sort_with": {0, 1},
-	"reduce": {1}, "scan": {1}, "try_reduce": {1}, "map_reduce": {1},
+	"reduce": {1}, "scan": {1}, "reduce_ok": {1}, "map_reduce": {1},
 }
 
 // iterPassThrough are the std Iter functions whose result's elements are

@@ -102,7 +102,7 @@ fn apply(account: Account, event: Event) -> Result<Account, String>
 end
 
 fn replay(account: Account, events: List<Event>) -> Result<Account, String>
-    Iter.try_reduce(events, account, apply)
+    Iter.reduce_ok(events, account, apply)
 end
 
 fn find_owner(accounts: List<Account>, owner: String) -> Option<Account>
@@ -125,6 +125,6 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`Iter.try_reduce` is the fold that stops at the first `Err`, which Kotlin
+`Iter.reduce_ok` is the fold that stops at the first `Err`, which Kotlin
 spells with `mapCatching`. `{..account, balance:}` is `copy`: a new value
 with one field replaced.

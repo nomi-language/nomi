@@ -18,8 +18,8 @@ fn locked() -> Result<(LockAttempt, LockAttempt), io.Error>
     defer File.close_quietly(a)
     b = try fs.open_file("db", access: Access.ReadWrite)
     defer File.close_quietly(b)
-    first = try fs.try_lock(a, LockMode.Exclusive)
-    Ok((first, try fs.try_lock(b, LockMode.Shared)))
+    first = try fs.lock_now(a, LockMode.Exclusive)
+    Ok((first, try fs.lock_now(b, LockMode.Shared)))
 end
 
 fn synced() -> Result<Unit, io.Error>

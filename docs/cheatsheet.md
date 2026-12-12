@@ -525,7 +525,7 @@ entry_points = ["main"]
   instant.
 - Tasks start only in a `concurrent` block (on its own line, to `end`),
   which waits for them: `Task.spawn(fn -> ...)` and `Task.await(task)`, from
-  `std::tasks`. Await or cancel each task; `Task.try_await_all`, `Task.race`
+  `std::tasks`. Await or cancel each task; `Task.await_all_ok`, `Task.race`
   and `Task.within` cancel the rest. `std::channels` splits a channel into a
   `Sender` and `Receiver`. A `Supervisor` is made only in `boot`;
   std::actors's `Agent` owns a value.

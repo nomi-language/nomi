@@ -43,7 +43,7 @@ pub struct Robot
     /// turns left and `A` advances one step. Stops at the first letter it
     /// does not know.
     pub fn move(robot: Robot, instructions: String) -> Result<Robot, Error>
-        Iter.try_reduce(instructions, robot, step)
+        Iter.reduce_ok(instructions, robot, step)
     end
 end
 

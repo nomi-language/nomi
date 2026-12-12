@@ -1537,7 +1537,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -4164,7 +4164,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -6422,7 +6422,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -8602,7 +8602,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -10749,7 +10749,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line

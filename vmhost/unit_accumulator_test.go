@@ -3,7 +3,7 @@ package vmhost_test
 import "testing"
 
 // Unit is a value like any other where an Iter function takes a starting
-// value, a seed or an element: a fold over Unit (`try_reduce`, `reduce`,
+// value, a seed or an element: a fold over Unit (`reduce_ok`, `reduce`,
 // `scan`, `map_reduce`, `loop`), a source built from one (`repeat`,
 // `iterate`) and a std body instantiated at it (`intersperse`, `contains`).
 func TestRun_IterFunctionsTakeUnitAsTheirValue(t *testing.T) {
@@ -18,8 +18,8 @@ fn check(n: Int) -> Result<Unit, String>
 end
 
 fn main()
-    io.inspect(Iter.try_reduce([1, 2], Unit, fn _, n -> check(n)))
-    io.inspect(Iter.try_reduce([1, 9, 3], Unit, fn _, n -> check(n)))
+    io.inspect(Iter.reduce_ok([1, 2], Unit, fn _, n -> check(n)))
+    io.inspect(Iter.reduce_ok([1, 9, 3], Unit, fn _, n -> check(n)))
     io.inspect(Iter.reduce([1, 2], Unit, fn u, n ->
         io.print("saw ${n}")
         u

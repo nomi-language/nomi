@@ -117,7 +117,7 @@ at once will use up the connection pool.
 
 [`Task.spawn_all`](/reference/tasks/#taskspawn_all) starts a batch with a
 limit on how many run at once. `Task.await_all` collects the results in
-order, and `Task.try_await_all` stops at the first `Err`:
+order, and `Task.await_all_ok` stops at the first `Err`:
 
 ```nomi-run
 // FILE: main.nomi
@@ -143,7 +143,7 @@ fn main()
         concurrent
             paths
             |> Task.spawn_all(words, max_running: 8)
-            |> Task.try_await_all()
+            |> Task.await_all_ok()
         end
 
     dbg all_or_nothing
@@ -179,7 +179,7 @@ not the order they finished: `b.txt`, `a.txt`, then `missing.txt`. `words`
 returns a `Result`, so the file that isn't there is an `Err` in the list, and
 the other two still finish. Use it when you want every answer.
 
-[`Task.try_await_all`](/reference/tasks/#tasktry_await_all) is for a batch
+[`Task.await_all_ok`](/reference/tasks/#taskawait_all_ok) is for a batch
 where one `Err` makes the rest useless. It returns `Ok` with every value in
 order, or the first `Err` to arrive, in the order the tasks finish. When an
 `Err` arrives, it cancels the tasks still running and waits for them to stop
@@ -273,9 +273,9 @@ A runtime failure, such as a `must` on `None`, works the same way. You find
 out about it when you await that task. So await first the task you most want
 to hear from.
 
-[`Task.await_all` and `Task.try_await_all`](#running-a-batch) are different.
+[`Task.await_all` and `Task.await_all_ok`](#running-a-batch) are different.
 They wait for a whole batch, so a failure in any task of the batch, or for
-`try_await_all` an `Err`, shows up as soon as it happens.
+`await_all_ok` an `Err`, shows up as soon as it happens.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -545,7 +545,7 @@ teaches both.
 
 ## Channels
 
-`Task.race`, `Task.try_await_all`, `timer.every` and std's agents and actors
+`Task.race`, `Task.await_all_ok`, `timer.every` and std's agents and actors
 are written over channels, and most programs need no channel of their own.
 Use one for a stream of events: signals, file changes, messages from a
 websocket, or values one task makes and another reads as they come. Use

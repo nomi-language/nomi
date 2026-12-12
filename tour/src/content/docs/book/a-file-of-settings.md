@@ -5482,10 +5482,10 @@ Nothing calls `changed` yet, so the game plays as before.
 ## Every line
 
 `changed` applies one line, and the file has several. Each line starts
-from the settings the line before it left. `Iter.try_reduce` does this.
+from the settings the line before it left. `Iter.reduce_ok` does this.
 It starts from a value and calls a function with that value and the
 first item, then with the answer and the second item, and so on to the
-end. The function hands back a `Result`, and `try_reduce` stops at the
+end. The function hands back a `Result`, and `reduce_ok` stops at the
 first `Err` and hands it back, so the lines after a problem are never
 read. With no problem, it hands back the last answer in an `Ok`.
 
@@ -5506,7 +5506,7 @@ Add `import std::fs` under the first line of `settings.nomi`, and add
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 ```
 
@@ -6810,7 +6810,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -8552,7 +8552,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -10269,7 +10269,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -11104,7 +11104,7 @@ end
 // The numbers in the file at `path`, one to a line, added up.
 fn total(path: String) -> Result<Int, Problem>
     case fs.read_text(path)
-        Ok(text) -> Iter.try_reduce(String.lines(text), 0, added)
+        Ok(text) -> Iter.reduce_ok(String.lines(text), 0, added)
         Err(_)   -> Err(.NoFile)
     end
 end
@@ -11139,8 +11139,8 @@ fn main()
     dbg String.words("  range   110 ")
     dbg String.to_float("110")
     dbg String.to_float("fast")
-    dbg Iter.try_reduce(["4", "x", "y"], 0, added)
-    dbg Iter.try_reduce([], 0, added)
+    dbg Iter.reduce_ok(["4", "x", "y"], 0, added)
+    dbg Iter.reduce_ok([], 0, added)
 end
 
 fn added(sum: Int, text: String) -> Result<Int, String>
@@ -11153,8 +11153,8 @@ end
 dbg line 2: String.words("  range   110 ") = ["range", "110"]
 dbg line 3: String.to_float("110") = Some(110.0)
 dbg line 4: String.to_float("fast") = None
-dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
-dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
+dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
+dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
 -->
 
 `String.words` drops the spaces at both ends and between, so the first
@@ -11248,7 +11248,7 @@ skips such lines. Fix it until all three tests pass.
 // The numbers on the lines, added up. The first line that is not a number
 // stops the adding, and is named.
 fn total(lines: List<String>) -> Result<Int, String>
-    Iter.try_reduce(lines, 0, added)
+    Iter.reduce_ok(lines, 0, added)
 end
 
 fn added(sum: Int, line: String) -> Result<Int, String>
@@ -11273,7 +11273,7 @@ end
 ```
 
 ```nomi-hint
-added hands back an Ok for every line, so try_reduce never stops.
+added hands back an Ok for every line, so reduce_ok never stops.
 ```
 
 ```nomi-hint
@@ -11284,7 +11284,7 @@ In the None arm, hand back Err(line).
 // The numbers on the lines, added up. The first line that is not a number
 // stops the adding, and is named.
 fn total(lines: List<String>) -> Result<Int, String>
-    Iter.try_reduce(lines, 0, added)
+    Iter.reduce_ok(lines, 0, added)
 end
 
 fn added(sum: Int, line: String) -> Result<Int, String>
@@ -11421,7 +11421,7 @@ end
   `Option.to_result` turns its `None` into a named problem.
 - An enum of problems gives each way the input can be wrong a name, and
   a function on it gives each one words.
-- `Iter.try_reduce` goes through a list with a function that may fail,
+- `Iter.reduce_ok` goes through a list with a function that may fail,
   and stops at the first `Err`.
 - `main` handles the `Err`: it tells the player and goes on with numbers
   it trusts.

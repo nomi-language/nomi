@@ -160,7 +160,7 @@ fn described(
 
     defer wire.close(link)
 
-    made = try Iter.try_reduce(migrations, Made{tables: {}, columns: {}}, fn made, m ->
+    made = try Iter.reduce_ok(migrations, Made{tables: {}, columns: {}}, fn made, m ->
         migrate(link, made, m)
     end)
 
@@ -470,7 +470,7 @@ fn statement_of(
 
         Ok((oids, fields)) ->
             (with_params, params) =
-                Iter.try_reduce(oids, (ds, []), fn (d, names), oid ->
+                Iter.reduce_ok(oids, (ds, []), fn (d, names), oid ->
                     (next, name) = try type_name(link, d, oid, -1)
                     Ok((next, names + [name]))
                 end)
@@ -479,7 +479,7 @@ fn statement_of(
             (outer, planned) = outer_joined(link, text, Iter.count(oids))
 
             (with_columns, columns) =
-                Iter.try_reduce(fields, (with_params, []), fn (d, cols), f ->
+                Iter.reduce_ok(fields, (with_params, []), fn (d, cols), f ->
                     (next, c) = try column_of(link, d, f, outer, planned, depth)
                     Ok((next, cols + [c]))
                 end)

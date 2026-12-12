@@ -573,12 +573,12 @@ func (w *settleWalk) isSettler(n ast.Node) bool {
 
 // isTaskSettleSymbol reports whether sym is one of std's functions that
 // settle every task they are given: they await it, or cancel it, or both
-// (`Task.try_await_all` awaits each task and, at the first `Err`, cancels
+// (`Task.await_all_ok` awaits each task and, at the first `Err`, cancels
 // the rest and waits for them to stop). The other functions std/tasks
 // declares over a task do neither: `Debug.inspect` renders a handle, and
 // `Task.race` and `Task.within` take bodies, not tasks.
 func isTaskSettleSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	for _, name := range [...]string{"await", "await_all", "try_await_all", "outcome", "cancel"} {
+	for _, name := range [...]string{"await", "await_all", "await_all_ok", "outcome", "cancel"} {
 		if isTaskFunctionSymbol(fa, sym, name) {
 			return true
 		}

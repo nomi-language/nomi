@@ -1436,7 +1436,7 @@ states themselves, and it stays lazy, so it can run over an unbounded source
 under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs.
 
-A fold whose step can fail is `Iter.try_reduce(rolls, Game.new(), Game.roll)`,
+A fold whose step can fail is `Iter.reduce_ok(rolls, Game.new(), Game.roll)`,
 which stops at the first `Err`, not an `Iter.reduce` with `try` on a `Result`
 accumulator, which visits every element and whose `try` leaves only the lambda.
 
@@ -2357,7 +2357,7 @@ These updates copy:
 - an update of a value a closure captured;
 - every step's update of a fold's accumulator, when the step is a function
   value the function was passed or took out of a value, as
-  `Iter.try_reduce`'s step is, or uses `break` or `continue`.
+  `Iter.reduce_ok`'s step is, or uses `break` or `continue`.
 
 ```nomi
 // in place: a word already seen is asked about before the put, and each

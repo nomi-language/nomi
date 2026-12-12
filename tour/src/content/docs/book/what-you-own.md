@@ -1392,7 +1392,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -3686,7 +3686,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -5691,7 +5691,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -7660,7 +7660,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -9704,7 +9704,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -11695,7 +11695,7 @@ struct Settings
     fn read(text: String) -> Result<Settings, Problem>
         text
         |> String.lines()
-        |> Iter.try_reduce(Settings.built_in(), Settings.changed)
+        |> Iter.reduce_ok(Settings.built_in(), Settings.changed)
     end
 
     // A line is a name and a number, as in `speed 1.5`. An empty line
@@ -12216,7 +12216,7 @@ With all four: heat 3, cheese 2, 12.25
 - `Plain` carries nothing, and its arm in `applied` hands back the pizza
   as it was.
 - `topped` adds a topping's price and applies its effect.
-  `Iter.reduce` works like `Iter.try_reduce` from chapter 30, with a
+  `Iter.reduce` works like `Iter.reduce_ok` from chapter 30, with a
   function that cannot fail: it starts from the plain pizza and tops it
   with each row in turn.
 

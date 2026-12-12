@@ -2,7 +2,7 @@ import bowling.{Error, Game}
 
 /// The game after `rolls`, each of which must succeed.
 fn play(rolls: List<Int>) -> Result<Game, Error>
-    Iter.try_reduce(rolls, Game.new(), Game.roll)
+    Iter.reduce_ok(rolls, Game.new(), Game.roll)
 end
 
 test "score"

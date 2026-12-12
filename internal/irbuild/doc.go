@@ -1704,7 +1704,7 @@
 // template of an inherent block is generic over the block parameters its
 // signature names and no others (`stdTemplateParams`,
 // analysis.ImplFuncBlockParams), since a call determines no other: `fn
-// try_await_all<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
+// await_all_ok<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver

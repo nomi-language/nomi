@@ -100,7 +100,7 @@ has the test rules.
 `fs.lines(path)` is an `Iter` over a file's lines, each without its line
 ending. Each item is a `Result`, since a read can fail partway through.
 `Result.collect` turns the items into one `Result` holding a list, which
-stops at the first error. `Iter.try_reduce` folds them with a function that
+stops at the first error. `Iter.reduce_ok` folds them with a function that
 returns a `Result`, and stops at the first `Err`:
 
 ```nomi-run
@@ -120,7 +120,7 @@ end
 
 fn count_errors(path: String) -> Result<Int, io.Error>
     fs.lines(path)
-    |> Iter.try_reduce(0, fn count, line ->
+    |> Iter.reduce_ok(0, fn count, line ->
         if String.starts_with?(try line, "ERROR") then
             Ok(count + 1)
         else
