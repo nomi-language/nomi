@@ -122,7 +122,8 @@
 // A page that plays sound asks to hear what the program sounds (OnSounds).
 // The display keeps what the program said sounds last, each sound with an
 // id: a playing with the began and the voices of one that sounded before is
-// that sound, and keeps its id, and any other gets the next one. At the
+// that sound, and keeps its id, and any other starts and gets the next one
+// (sounds.say, which a Recording decides a start by too). At the
 // next frame it draws, it tells the page what changed since it last told
 // it, once, as a SoundEvent: its tick, the ids of the sounds that stopped
 // and the sounds that started, which the page reads as a plain object
@@ -223,9 +224,17 @@
 //
 // Recording is a display for tests: it hands out a script of inputs, one
 // per tick, then reports closed, and keeps every frame presented, whose
-// text form (Frame.Text) is its stage and then one step per line, and what
-// the program said sounds last (Sounds). A Watch hands what sounds to the
-// display under it as it is.
+// text form (Frame.Text) is its stage and then one step per line, what
+// the program said sounds last (Sounds), and every sound the program
+// started, in order (Started): the tick it was at, the count of inputs
+// handed out, when the program first said the sound sounds, and the sound.
+// A sound starts by the rule the Browser tells a page of a start by
+// (sounds.say), so a sound that goes on sounding is kept once. A started
+// sound's text form (Started.Text) is its tick and then the playing as Nomi
+// writes std/canvas/host's `Playing` value, on one line, in the style of a
+// step's; the tour records a block's started sounds as those lines after
+// its frames (SoundsText). A Watch hands what sounds to the display under
+// it as it is.
 //
 // # Comparing frames
 //
