@@ -1619,7 +1619,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/making-it-feel-alive.md:L13525
+C book/making-it-feel-alive.md:L13649
 E 0
 N 0
 H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
@@ -1635,7 +1635,7 @@ T 8: 90.0, 10.0 to go
 T 9: 92.5, 7.5 to go
 T 10: 94.4, 5.6 to go
 T
-C book/making-it-feel-alive.md:L13570
+C book/making-it-feel-alive.md:L13694
 E 0
 N 0
 H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
@@ -1644,7 +1644,7 @@ T dbg line 3: eased(50, 100, 50%) = 75.0
 T dbg line 4: eased(0, 100, 100%) = 100.0
 T dbg line 5: eased(100, 0, 50%) = 50.0
 T
-C book/making-it-feel-alive.md:L13602
+C book/making-it-feel-alive.md:L13726
 E 1
 N 1
 H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
@@ -1660,7 +1660,7 @@ T         = [Cue{age: 20, mark: "pop"}]
 T ok no cues stay no cues
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/making-it-feel-alive.md:L13675
+C book/making-it-feel-alive.md:L13799
 E 1
 N 1
 H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
@@ -1679,7 +1679,7 @@ T       eased(100, 100, 25%)
 T         = 125.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/making-it-feel-alive.md:L13729
+C book/making-it-feel-alive.md:L13853
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
