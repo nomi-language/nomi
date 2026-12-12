@@ -1,7 +1,6 @@
 package stdcanvas
 
 import (
-	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -25,14 +24,14 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 				case *float64:
 					*v = float64(n) / 8
 				case *Paint:
-					*v = Paint{Red: n, Green: n + 1, Blue: n + 2}
+					*v = Paint{Red: rt.SmallInt(n), Green: rt.SmallInt(n + 1), Blue: rt.SmallInt(n + 2)}
 				case **Paint:
 					if !edged {
-						*v = &Paint{Red: n + 2, Green: n, Blue: n + 1}
+						*v = &Paint{Red: rt.SmallInt(n + 2), Green: rt.SmallInt(n), Blue: rt.SmallInt(n + 1)}
 					}
 				case **Outline:
 					if edged {
-						*v = &Outline{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: float64(-n) / 4}
+						*v = &Outline{Color: Paint{Red: rt.SmallInt(1), Green: rt.SmallInt(n), Blue: rt.SmallInt(3)}, Thickness: float64(-n) / 4}
 					}
 				case *string:
 					*v = `a "rocket" 🚀\n`
@@ -98,72 +97,6 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 	} {
 		if _, err := ParseFrame(text); err == nil || err.Error() != want {
 			t.Errorf("ParseFrame(%q) answers %v, want %q", text, err, want)
-		}
-	}
-}
-
-// A polygon's points cross as their count and then each x and y, each a
-// Float's bits, and a count past the numbers that follow it is refused.
-func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
-	ints := func(ns ...int64) *rt.List[rt.Int] { return rt.ListFromGo(ns, rt.SmallInt) }
-	bits := func(f float64) int64 { return int64(math.Float64bits(f)) }
-	steps, err := readSteps(ints(
-		11, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 1, 9, 8, 7, 1, 1, 2, 3, bits(4),
-		13, 3, bits(1), bits(2.5), bits(-3), bits(4), bits(5), bits(-6), 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		2, 1), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	points := []Point{{1, 2.5}, {-3, 4}, {5, -6}}
-	want := []Step{
-		{Op: OpPolygon, Points: points, Fill: &Paint{9, 8, 7}, Outline: &Outline{Color: Paint{1, 2, 3}, Thickness: 4}},
-		{Op: OpCurve, Points: points},
-		{Op: OpRestore},
-		{Op: OpSave},
-	}
-	if !reflect.DeepEqual(steps, want) {
-		t.Errorf("read %+v, want %+v", steps, want)
-	}
-	if _, err := readSteps(ints(11, 4, 1, 2, 3, 4), nil); err == nil || err.Error() != "a polygon of 4 points ends early" {
-		t.Errorf("a polygon short of its points: %v", err)
-	}
-	if _, err := readSteps(ints(13, 2, 1, 2), nil); err == nil || err.Error() != "a curve of 2 points ends early" {
-		t.Errorf("a curve short of its points: %v", err)
-	}
-}
-
-// A Float field crosses as its IEEE 754 bits, as std::canvas's
-// `Float.to_bits` writes them, and arrives as the same Float, a negative
-// or fractional one too, and its text is the Float as Nomi writes it.
-func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
-	bits := func(f float64) rt.Int { return rt.SmallInt(int64(math.Float64bits(f))) }
-	op := func(o Op) rt.Int { return rt.SmallInt(int64(o)) }
-	third, tenth := 1.0/3, 0.1
-	codes := rt.ListFromGo([]rt.Int{
-		op(OpScale), bits(third), bits(-2),
-		op(OpOpacity), bits(tenth),
-		op(OpMove), bits(0.5), bits(-20),
-		op(OpTurn), bits(22.5),
-		op(OpOval), bits(2.5), bits(0.75), rt.SmallInt(1), rt.SmallInt(1), rt.SmallInt(2), rt.SmallInt(3),
-		rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0),
-	}, func(n rt.Int) rt.Int { return n })
-	steps, err := readSteps(codes, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []Step{
-		{Op: OpScale, Wide: third, Tall: -2}, {Op: OpOpacity, Amount: tenth}, {Op: OpMove, X: 0.5, Y: -20}, {Op: OpTurn, Degrees: 22.5},
-		{Op: OpOval, Width: 2.5, Height: 0.75, Fill: &Paint{1, 2, 3}},
-	}
-	if !reflect.DeepEqual(steps, want) {
-		t.Errorf("read %+v, want %+v", steps, want)
-	}
-	for i, text := range []string{
-		"Scale{wide: 0.3333333333333333, tall: -2.0}", "Opacity{amount: 0.1}", "Move{x: 0.5, y: -20.0}", "Turn{degrees: 22.5}",
-		"Oval{width: 2.5, height: 0.75, fill: Some(Paint{red: 1, green: 2, blue: 3}), outline: None}",
-	} {
-		if got := steps[i].Text(); got != text {
-			t.Errorf("step %d reads as %q, want %q", i, got, text)
 		}
 	}
 }

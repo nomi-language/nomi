@@ -13,6 +13,8 @@ import (
 	"syscall/js"
 	"testing"
 	"time"
+
+	"github.com/nomi-language/nomi/rt"
 )
 
 // fakeContext is a 2D context on a canvas w by h pixels that records each
@@ -92,8 +94,8 @@ func checkCalls(t *testing.T, got, want []string) {
 // stands for, in order.
 func TestBrowser_EveryStepDraws(t *testing.T) {
 	ctx := newFakeContext(400, 300)
-	red := Paint{Red: 255}
-	blue := Paint{Blue: 255}
+	red := Paint{Red: rt.SmallInt(255)}
+	blue := Paint{Blue: rt.SmallInt(255)}
 	edge := &Outline{Color: blue, Thickness: 3}
 	steps := []Step{
 		{Op: OpSave},
@@ -189,7 +191,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 // text with no fill is only stroked.
 func TestBrowser_AShapeWithNoFillDrawsOnlyItsOutline(t *testing.T) {
 	ctx := newFakeContext(400, 300)
-	white := &Outline{Color: Paint{Red: 255, Green: 255, Blue: 255}, Thickness: 2}
+	white := &Outline{Color: Paint{Red: rt.SmallInt(255), Green: rt.SmallInt(255), Blue: rt.SmallInt(255)}, Thickness: 2}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: 30, Outline: white},
 		{Op: OpText, Words: "hi", Outline: white},

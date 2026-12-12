@@ -262,6 +262,82 @@ func TestDisplay_ALongAnimationReturns(t *testing.T) {
 	}
 }
 
+// arena is a game's frame: a hero and 30 enemies, each drawn from a
+// curve, an oval and a circle with fills and outlines, every one moved by
+// the tick, so no frame repeats the one before.
+const arena = `import
+    std::canvas
+    std::picture.{self, Picture}
+end
+
+fn enemy(i: Int, tick: Int) -> Picture
+    x = Int.to_float(i * 13 + tick) - 200
+    y = Int.to_float(i * 7) - 100
+
+    picture.group([
+        picture.oval(14, 9) |> picture.fill(.Green) |> picture.outline(.Black, thickness: 1),
+        picture.curve([(-6, 0), (0, 8), (6, 0), (0, -4)]) |> picture.fill(.Purple) |> picture.outline(.Red),
+        picture.circle(2) |> picture.fill(.White) |> picture.move(3, 2),
+    ])
+    |> picture.move(x, y)
+end
+
+fn scene(tick: Int) -> Picture
+    hero =
+        picture.group([
+            picture.curve([(-10, 0), (0, 14), (10, 0), (0, -8)]) |> picture.fill(.Blue),
+            picture.circle(4) |> picture.fill(.White) |> picture.outline(.Black),
+            picture.text("hero") |> picture.move(0, 20),
+        ])
+        |> picture.move(Int.to_float(tick), 0)
+
+    enemies = 0..30 |> Iter.map(fn i -> enemy(i, tick)) |> Iter.to_list()
+    picture.group([hero, ..enemies])
+end
+
+fn main()
+    canvas.animate(scene)
+end
+`
+
+// arenaFrameBytes bounds what one tick of arena allocates: its scene, the
+// scene's steps (picture.steps) and the frame's crossing to the display, a
+// []Step read from the list. It is about 257 KB of 279 steps, of which the
+// crossing is about 66 KB.
+const arenaFrameBytes = 300_000
+
+// What a program allocates to show a frame is counted, not timed: the
+// bytes the Go runtime allocates over a run of many ticks less a run of few,
+// over the ticks between, so loading and the first calls count for
+// nothing. A frame's picture crosses to the display once, as its steps.
+func TestDisplay_AFrameAllocatesWithinItsBound(t *testing.T) {
+	src := bookSource(t, arena)
+	allocated := func(ticks int) (uint64, int) {
+		rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, ticks)...)
+		p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithDisplay(rec))
+		if err != nil {
+			t.Fatalf("the program does not load: %v", err)
+		}
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		if err := p.Run(context.Background(), &bytes.Buffer{}, nil, false); err != nil {
+			t.Fatal(err)
+		}
+		runtime.ReadMemStats(&after)
+		frames := rec.Frames()
+		return after.TotalAlloc - before.TotalAlloc, len(frames[len(frames)-1].Steps)
+	}
+	const few, many = 10, 110
+	low, _ := allocated(few)
+	high, steps := allocated(many)
+	perFrame := (high - low) / (many - few)
+	t.Logf("%d bytes a frame of %d steps", perFrame, steps)
+	if perFrame > arenaFrameBytes {
+		t.Errorf("a frame of %d steps allocates %d bytes, past the bound of %d", steps, perFrame, arenaFrameBytes)
+	}
+}
+
 // A program run with no display stops at its first drawing with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
 	src := `import
