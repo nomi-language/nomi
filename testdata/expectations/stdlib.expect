@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 104
-declared-cases 1704
+declared-cases 1705
 failing 0
 C actors
 E 0
@@ -330,17 +330,18 @@ T test result: ok. 82 passed, 0 failed
 T
 C canvas
 E 0
-N 8
-H 60807c2a51b923449e8eaaa6d0066f3679aa2ac5c93a9c549be8264f112fbdf4
-T ok <root>/std/canvas.nomi :: Stage //! test lines 62-63
-T ok <root>/std/canvas.nomi :: Key //! test lines 78-80
-T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 142-144
-T ok <root>/std/canvas.nomi :: impl / code //! test lines 152-154
-T ok <root>/std/canvas.nomi :: Input //! test lines 288-290
-T ok <root>/std/canvas.nomi :: idle //! test line 305
+N 9
+H a3fa19b2495126b195ba0c1ca214a32ca4a387d7959222d341cfb1aa6d3624a5
+T ok <root>/std/canvas.nomi :: Stage //! test lines 73-74
+T ok <root>/std/canvas.nomi :: Key //! test lines 89-91
+T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 153-155
+T ok <root>/std/canvas.nomi :: impl / code //! test lines 163-165
+T ok <root>/std/canvas.nomi :: Input //! test lines 299-301
+T ok <root>/std/canvas.nomi :: idle //! test line 316
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: a key's code reads back as the key
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/canvas.nomi :: a playing crosses with its times in seconds and its sources by name
+T test result: ok. 9 passed, 0 failed
 T
 C channels
 E 0
