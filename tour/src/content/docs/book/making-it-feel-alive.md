@@ -1,7 +1,6 @@
 ---
 title: "36. Making it feel alive"
 description: "Learn Programming with Nomi, chapter 36: make every event in the game show, with cues that are drawn and then age away and with looks that ease toward where they should be, while every rule stays as it was."
-next: false
 ---
 
 Much of what happens in Tusk is hard to see. A beaten crab is gone from
@@ -14050,7 +14049,9 @@ come from a file you can edit, and every hit, pop and turn shows.
 ## Where to go from here
 
 This is the end of the book. You started with one circle and finished
-with a game of seventeen files that you wrote, tested and mended.
+with a game of seventeen files that you wrote, tested and mended. The
+whole of it is on the next page, [The finished game](/book/the-finished-game/),
+to play and to read.
 
 - To keep the game, put Nomi on your own computer:
   [Install](/tooling/install/). There the game is a folder of files, and

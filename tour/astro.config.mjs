@@ -298,6 +298,7 @@ export default defineConfig({
 								{ label: '34. Money', link: '/book/money/' },
 								{ label: '35. What you own', link: '/book/what-you-own/' },
 								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
+								{ label: 'The finished game', link: '/book/the-finished-game/' },
 							],
 						},
 					],
